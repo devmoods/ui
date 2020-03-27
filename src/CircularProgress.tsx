@@ -1,0 +1,68 @@
+import React, { HTMLProps } from 'react';
+import cx from 'classnames';
+import styles from './CircularProgress.module.css';
+
+type Props = {
+  size?: number;
+  thickness?: number;
+  value?: number;
+  color?: string;
+} & HTMLProps<HTMLDivElement>;
+
+// From Material-UI
+export function CircularProgress({
+  size = 44,
+  thickness = 3.6,
+  value,
+  color = '#a2c14f',
+  ...props
+}: Props) {
+  const circleStyle = {} as any;
+  const rootStyle = {} as any;
+  const rootProps = {} as any;
+
+  if (typeof value === 'number') {
+    const circumference = 2 * Math.PI * ((size - thickness) / 2);
+    circleStyle.strokeDasharray = circumference.toFixed(3);
+    rootProps['aria-valuenow'] = Math.round(value);
+
+    circleStyle.strokeDashoffset = `${(
+      ((100 - value) / 100) *
+      circumference
+    ).toFixed(3)}px`;
+    rootStyle.transform = 'rotate(-90deg)';
+  }
+
+  return (
+    <div
+      className={cx(styles.root, {
+        [styles.indeterminate]: value == null,
+        [styles.static]: typeof value === 'number'
+      })}
+      style={{
+        color,
+        width: size,
+        height: size,
+        ...rootStyle
+      }}
+      role="progressbar"
+      {...rootProps}
+      {...props}
+    >
+      <svg viewBox={`${size / 2} ${size / 2} ${size} ${size}`}>
+        <circle
+          className={cx(styles.circle, {
+            [styles.circleIndeterminate]: value == null,
+            [styles.circleStatic]: typeof value === 'number'
+          })}
+          style={circleStyle}
+          cx={size}
+          cy={size}
+          r={(size - thickness) / 2}
+          fill="none"
+          strokeWidth={thickness}
+        />
+      </svg>
+    </div>
+  );
+}

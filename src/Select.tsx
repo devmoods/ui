@@ -1,0 +1,55 @@
+import React, { HTMLProps, ReactNode, forwardRef } from 'react';
+import cx from 'classnames';
+import styles from './Select.module.css';
+import { TextErrorMessage, Label } from './Form';
+import { IoIosArrowDown } from 'react-icons/io';
+
+export type SelectOption = [string, string];
+
+type Props = {
+  options: SelectOption[];
+  label?: ReactNode;
+  error?: string;
+  hint?: string;
+} & Omit<HTMLProps<HTMLSelectElement>, 'label' | 'size'>;
+
+export const Select = forwardRef<HTMLSelectElement, Props>(
+  ({ options, error, hint, label, ...props }, ref) => {
+    return (
+      <div className={cx(styles.root)}>
+        {label && <Label htmlFor={props.id}>{label}</Label>}
+        {hint && (
+          <div className={styles.hint} id={`${props.id}_hint`}>
+            {hint}
+          </div>
+        )}
+        <div className={cx(styles.selectContainer, !!error && styles.error)}>
+          <div className={styles.arrow}>
+            <IoIosArrowDown />
+          </div>
+          <select
+            ref={ref}
+            {...props}
+            className={cx(
+              styles.select,
+              props.className,
+              !!error && styles.error
+            )}
+            aria-describedby={cx(
+              props['aria-describedby'],
+              hint && `${props.id}_hint`
+            )}
+          >
+            {options.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {error && <TextErrorMessage role="alert">{error}</TextErrorMessage>}
+      </div>
+    );
+  }
+);

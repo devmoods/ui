@@ -1,0 +1,19 @@
+.root {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.root th {
+  font-weight: 600;
+  border-bottom-width: 2px;
+  text-align: left;
+}
+
+.root td {
+  border: 1px solid #ddd;
+}
+
+.root td,
+.root th {
+  padding: 6px 8px;
+}

@@ -1,0 +1,78 @@
+.root {
+  display: flex;
+  flex-direction: row;
+  outline: none;
+}
+
+.button {
+  color: white;
+  background: #0074d9;
+  border: 0;
+  font-size: 32px;
+  width: 32px;
+  height: 32px;
+  line-height: 1;
+  border-radius: 4px;
+  transition: opacity 0.1s;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.button:disabled {
+  background: #ddd !important;
+  color: #fff;
+  cursor: not-allowed;
+}
+
+.button:hover {
+  background: #097ee4;
+}
+
+.value {
+  width: 40px;
+  margin: 0 4px;
+  height: 32px;
+  text-align: center;
+  background: #fafafa;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  font-size: inherit;
+}
+
+.root.error .value {
+  border-color: #bd180a;
+}
+
+.value:hover {
+  background: white;
+}
+
+.value:focus {
+  box-shadow: 0 0 0 3px rgba(64, 122, 230, 0.6);
+  border-color: transparent;
+}
+
+.value:disabled {
+  background: #f0f0f0;
+  color: #666;
+  cursor: not-allowed;
+  border-color: #ccc;
+}
+
+.value::-webkit-outer-spin-button,
+.value::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.hidden {
+  opacity: 0;
+}
+
+.hiddenText {
+  color: transparent;
+}
+
+.numberInput {
+  appearance: textfield;
+}

@@ -1,0 +1,105 @@
+:root {
+  --reach-dialog: 1;
+  --modal-header-height: 60px;
+}
+
+.overlay {
+  background: rgba(0, 0, 0, 0.4);
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialog {
+  max-width: 640px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  background: white;
+  box-shadow: 0 3px 3px 0 rgba(0, 0, 0, 0.14), 0 3px 4px 0 rgba(0, 0, 0, 0.12),
+    0 1px 8px 0 rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  position: relative;
+  outline: none;
+}
+
+@media (max-width: 767px) {
+  .dialog {
+    margin: 8px;
+  }
+}
+
+.header {
+  height: var(--modal-header-height);
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-left: 24px;
+}
+
+.title {
+  font-weight: 600;
+  font-size: 24px;
+}
+
+.content {
+  max-height: 80vh;
+  overflow: auto;
+  padding: 24px;
+  padding-top: 8px;
+  position: relative;
+}
+
+/**
+ * Shadow-on-scroll effect
+ */
+.dialog::before {
+  height: 12px;
+  background: linear-gradient(180deg, #ccc, transparent 60%);
+  position: absolute;
+  right: 0;
+  left: 0;
+  top: var(--modal-header-height);
+  content: ' ';
+  z-index: 1;
+}
+
+.content::before {
+  height: 12px;
+  background: #fff;
+  position: absolute;
+  right: 0;
+  left: 0;
+  top: 0;
+  content: ' ';
+  z-index: 1;
+}
+
+.closeButton {
+  background: transparent;
+  border: none;
+  color: #333;
+  font-size: 48px;
+  line-height: 1;
+  margin-top: 2px;
+  padding: 0 4px;
+  overflow: hidden;
+  user-select: none;
+  cursor: pointer;
+}
+
+.closeButton:focus {
+  outline: none;
+}
+
+.closeButton::-moz-focus-inner {
+  border: 0;
+}

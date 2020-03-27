@@ -1,0 +1,34 @@
+.legend {
+  margin: 0;
+  width: auto;
+  font-weight: 600;
+  padding-bottom: 8px;
+  display: flex;
+  width: 100%;
+}
+
+.label {
+  margin: 0;
+  font-weight: 600;
+  display: flex;
+  padding-bottom: 8px;
+  width: 100%;
+  cursor: pointer;
+}
+
+.errorText {
+  color: #bd180a;
+  font-size: 90%;
+  margin-top: 5px;
+}
+
+.textErrorMessage {
+  line-height: inherit;
+}
+
+.helperText {
+  margin: 0 0 16px 0;
+  font-size: 90%;
+  line-height: 1;
+  color: #333;
+}

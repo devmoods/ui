@@ -1,0 +1,47 @@
+.root {
+  line-height: 1;
+  color: #a2c14e;
+}
+
+.static {
+  transition: transform 0.1s;
+}
+
+.circle {
+  stroke: currentColor;
+}
+
+.indeterminate {
+  animation: circular-rotate 1.4s linear infinite;
+}
+
+.circleStatic {
+  transition: stroke-dashoffset 0.2s;
+}
+
+.circleIndeterminate {
+  animation: circular-dash 1.4s ease-in-out infinite;
+  stroke-dasharray: 80px, 200px;
+  stroke-dashoffset: 0;
+}
+
+@keyframes circular-rotate {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes circular-dash {
+  0% {
+    stroke-dasharray: 1px, 200px;
+    stroke-dashoffset: 0px;
+  }
+  50% {
+    stroke-dasharray: 100px, 200px;
+    stroke-dashoffset: -15px;
+  }
+  100% {
+    stroke-dasharray: 100px, 200px;
+    stroke-dashoffset: -125px;
+  }
+}

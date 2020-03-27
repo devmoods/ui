@@ -1,0 +1,49 @@
+.accordionRow {
+  border-bottom: 1px solid #ddd;
+}
+
+.accordionRow:hover {
+  background: #fafafa;
+}
+
+.accordionRow:last-child {
+  border: 0;
+}
+
+.accordionRow[aria-expanded='true'] .accordionRowArrow {
+  transform: rotate(-180deg);
+}
+
+.accordionRow[aria-expanded='false'] .accordionRowArrow {
+  transform: rotate(0);
+}
+
+.accordionRow[aria-expanded='true'] .accordionHeader {
+  font-weight: 600;
+}
+
+.accordionHeader {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 20px;
+  border: 0;
+  background: transparent;
+  padding: 16px;
+  cursor: pointer;
+  position: relative;
+}
+
+.accordionHeader:focus {
+  background: #fafafa;
+  box-shadow: 0 0 0 3px rgba(64, 122, 230, 0.6);
+  border-color: transparent;
+}
+
+.accordionHeader::-moz-focus-inner {
+  border: 0;
+}
+
+.accordionContent {
+  padding: 8px 16px 16px 24px;
+}

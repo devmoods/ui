@@ -1,0 +1,42 @@
+/* Used to detect in JavaScript if apps have loaded styles or not. */
+:root {
+  --reach-menu-button: 1;
+}
+
+.menuButton {
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+}
+
+.list {
+  outline: none;
+  width: 205px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  margin-top: 4px;
+}
+
+.listItem {
+  padding: 12px;
+  cursor: pointer;
+  background: white;
+  border-bottom: 1px solid #ddd;
+  font-size: 90%;
+}
+
+.listItem:last-child {
+  border: 0;
+}
+
+.listItem:hover,
+.listItem[data-selected] {
+  background: #fafafa;
+}
+
+.listItem:focus {
+  box-shadow: 0 0 0 3px rgba(64, 122, 230, 0.6);
+  border-color: transparent;
+}
