@@ -30,6 +30,16 @@ export function Basic() {
         <Button variant="outlined">None</Button>
         <Button variant="text">None</Button>
       </div>
+      <div>
+        <Button
+          style={{
+            ['--color' as any]: 'green',
+            ['--hover-color' as any]: 'black'
+          }}
+        >
+          Random Colors
+        </Button>
+      </div>
     </>
   );
 }

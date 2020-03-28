@@ -2,15 +2,17 @@ import React, {
   HTMLProps,
   ChangeEventHandler,
   useState,
-  useCallback
+  useCallback,
+  ReactNode
 } from 'react';
 import cx from 'classnames';
 import styles from './Checkbox.module.css';
 
 type Props = {
+  label?: ReactNode;
   error?: string;
   onChange?: ChangeEventHandler<HTMLInputElement>;
-} & Omit<HTMLProps<HTMLInputElement>, 'onChange'>;
+} & Omit<HTMLProps<HTMLInputElement>, 'onChange' | 'label'>;
 
 export function Checkbox({ label, error, ...props }: Props) {
   return (
@@ -29,7 +31,7 @@ export function Checkbox({ label, error, ...props }: Props) {
           !!error && styles.error
         )}
       />
-      <div className={styles.labelText}>{label}</div>
+      {label && <div className={styles.labelText}>{label}</div>}
     </label>
   );
 }

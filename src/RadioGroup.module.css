@@ -46,7 +46,7 @@ input[type='radio'].input {
 }
 
 .input:checked ~ .customInput {
-  border: 2px solid #0074d9;
+  border: 2px solid var(--radio-color);
 }
 
 .input:checked:disabled ~ .customInput {
@@ -62,7 +62,7 @@ input[type='radio'].input {
 .input ~ .customInput::after {
   content: ' ';
   border-radius: 100%;
-  background: #0074d9;
+  background: var(--radio-color);
   border: 3px solid #fff;
   position: absolute;
   top: 0;
@@ -86,6 +86,7 @@ input[type='radio'].input {
 .radioGroup {
   display: flex;
   flex-direction: column;
+  --radio-color: #0074d9;
 }
 
 .label {

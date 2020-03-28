@@ -5,6 +5,8 @@
   cursor: pointer;
   padding: 4px 0;
   margin: 4px 0;
+  --checkbox-color: #0074d9;
+  --checkbox-check-color: #fff;
 }
 
 .root:first-of-type {
@@ -56,8 +58,8 @@
 }
 
 .checkbox.checked {
-  background: #0074d9;
-  border-color: #0074d9;
+  background: var(--checkbox-color);
+  border-color: var(--checkbox-color);
 }
 
 .checkbox.checked.disabled {
@@ -88,7 +90,7 @@
 }
 
 .checkbox.checked::after {
-  border-color: #fff;
+  border-color: var(--checkbox-check-color);
   transform: translate(4px, 5px) rotate(-45deg) scale(1);
 }
 
