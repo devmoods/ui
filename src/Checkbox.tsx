@@ -14,9 +14,12 @@ type Props = {
   onChange?: ChangeEventHandler<HTMLInputElement>;
 } & Omit<HTMLProps<HTMLInputElement>, 'onChange' | 'label'>;
 
-export function Checkbox({ label, error, ...props }: Props) {
+export function Checkbox({ label, error, style, className, ...props }: Props) {
   return (
-    <label className={cx(styles.root, props.disabled && styles.disabled)}>
+    <label
+      className={cx(styles.root, props.disabled && styles.disabled, className)}
+      style={style}
+    >
       <input
         type="checkbox"
         {...props}
