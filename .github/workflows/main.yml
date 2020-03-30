@@ -24,11 +24,11 @@ jobs:
             nodeModules-
 
       - run: yarn install --frozen-lockfile
-      - env:
+        env:
           CI: true
 
       - run: yarn tsc
-      - env:
+        env:
           CI: true
 
       - run: yarn test --ci --coverage --maxWorkers=2
