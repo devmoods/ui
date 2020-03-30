@@ -12,7 +12,7 @@ type Props = {
 // From Material-UI
 export function CircularProgress({
   size = 44,
-  thickness = 3.6,
+  thickness = 3,
   value,
   color = '#a2c14f',
   ...props

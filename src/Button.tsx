@@ -8,6 +8,8 @@ export type ButtonIntent = 'danger' | 'none';
 type Props = HTMLProps<any> & {
   variant?: ButtonVariant;
   intent?: ButtonIntent;
+  rounded?: boolean;
+  color?: string;
   as?: any;
   to?: string;
 };
@@ -19,6 +21,7 @@ export const Button = forwardRef<any, Props>(
       variant = 'contained',
       intent = 'none',
       className,
+      color,
       style,
       ...props
     },
@@ -27,6 +30,7 @@ export const Button = forwardRef<any, Props>(
     const styleProps = useButtonStyles({
       variant,
       intent,
+      color,
       className,
       style
     });
@@ -45,11 +49,15 @@ export const Button = forwardRef<any, Props>(
 export function useButtonStyles({
   variant = 'contained',
   intent = 'none',
+  color,
   style,
   className
 }: Props = {}) {
   return {
-    style,
+    style: {
+      backgroundColor: color,
+      ...style
+    },
     className: cx(
       styles.root,
       styles[variant],
