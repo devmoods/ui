@@ -1,3 +1,9 @@
+:root {
+  --Button-color: var(--primaryColor);
+  --Button-hoverColor: var(--primaryColorLight);
+  --Button-textColor: #fff;
+}
+
 .root {
   border: 0;
   border-radius: 4px;
@@ -5,10 +11,9 @@
   font-weight: 600;
   text-transform: none;
   cursor: pointer;
-  color: #282828;
   padding: 12px;
   background: var(--color);
-  color: #fff;
+  color: var(--Button-textColor);
   transition-property: border, background-color, color;
   transition-duration: 0.2s;
   display: inline-flex;
@@ -39,8 +44,8 @@
 }
 
 .root.intent-none {
-  --color: #0074d9;
-  --hover-color: #097ee4;
+  --color: var(--Button-color);
+  --hover-color: var(--Button-hoverColor);
 }
 
 .text {

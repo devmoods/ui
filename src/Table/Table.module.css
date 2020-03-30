@@ -10,10 +10,10 @@
 }
 
 .root td {
-  border: 1px solid #ddd;
+  border-top: 1px solid #ddd;
 }
 
 .root td,
 .root th {
-  padding: 6px 8px;
+  padding: 8px 12px;
 }

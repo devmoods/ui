@@ -1,6 +1,10 @@
+:root {
+  --CircularProgress-color: var(--secondaryColor);
+}
+
 .root {
   line-height: 1;
-  color: #a2c14e;
+  color: var(--CircularProgress-color);
 }
 
 .static {

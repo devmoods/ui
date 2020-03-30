@@ -4,20 +4,20 @@
   padding: 16px;
   position: relative;
   color: #282828;
-  font-size: 16px;
+  font-size: 90%;
 }
 
 .title {
   font-weight: 600;
-  font-size: 18px;
   display: flex;
   align-items: center;
 }
 
 .title > svg {
-  font-size: 24px;
+  font-size: 32px;
   color: var(--close-button-color);
   margin-right: 6px;
+  opacity: 0.9;
 }
 
 .closeButton {
@@ -28,7 +28,7 @@
   border: none;
   background: transparent;
   color: var(--close-button-color);
-  font-size: 32px;
+  font-size: 40px;
 }
 
 .content {

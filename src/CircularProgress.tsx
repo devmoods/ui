@@ -14,7 +14,7 @@ export function CircularProgress({
   size = 44,
   thickness = 3,
   value,
-  color = '#a2c14f',
+  color = 'var(--CircularProgress-color)',
   ...props
 }: Props) {
   const circleStyle = {} as any;

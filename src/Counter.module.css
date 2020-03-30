@@ -6,7 +6,7 @@
 
 .button {
   color: white;
-  background: #0074d9;
+  background: var(--Button-color);
   border: 0;
   font-size: 32px;
   width: 32px;
@@ -25,7 +25,7 @@
 }
 
 .button:hover {
-  background: #097ee4;
+  background: var(--Button-hoverColor);
 }
 
 .value {

@@ -1,6 +1,7 @@
 import React, { HTMLProps, forwardRef } from 'react';
 import cx from 'classnames';
 import styles from './Button.module.css';
+import { adjustColor } from './theme';
 
 export type ButtonVariant = 'contained' | 'outlined' | 'text';
 export type ButtonIntent = 'danger' | 'none';
@@ -55,7 +56,10 @@ export function useButtonStyles({
 }: Props = {}) {
   return {
     style: {
-      backgroundColor: color,
+      ...(color && {
+        ['--Button-color' as any]: color,
+        ['--Button-hoverColor' as any]: adjustColor(color, 20)
+      }),
       ...style
     },
     className: cx(

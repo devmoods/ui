@@ -7,8 +7,9 @@ import { CircularProgress } from './CircularProgress';
 import { Checkbox } from './Checkbox';
 import { Alert } from './Alert';
 import { AccordionRow, Accordion } from './Accordion';
-import { Popover } from './Popover';
 import { Stack } from './Layout';
+import { ThemeProvider, useTheme, createTheme } from './theme';
+import { RadioGroup, Radio } from './RadioGroup';
 
 export default {
   title: '@Devmoods UI'
@@ -31,89 +32,119 @@ function Section({ component, children }: any) {
   );
 }
 
+function ThemePicker() {
+  const { setTheme } = useTheme();
+  return (
+    <Stack horizontal>
+      {['#0074d9', '#9c27b0', '#546e7a', '#c2185b', '#444444'].map(color => (
+        <Button
+          key={color}
+          color={color}
+          onClick={() => setTheme(createTheme({ primaryColor: color }))}
+        >
+          {color}
+        </Button>
+      ))}
+    </Stack>
+  );
+}
+
 export function Basic() {
   const [checked, setChecked] = useState(false);
   return (
-    <>
-      <h1
-        style={{
-          background: '#282828',
-          color: 'white',
-          fontSize: 80,
-          padding: 16,
-          fontWeight: 600,
-          letterSpacing: -2,
-          transform: 'rotate(1deg)',
-          userSelect: 'none'
-        }}
-      >
-        @devmoods/ui
-      </h1>
+    <ThemeProvider>
+      <div>
+        <h1
+          style={{
+            background: '#282828',
+            color: 'white',
+            fontSize: 80,
+            padding: 16,
+            fontWeight: 600,
+            letterSpacing: -2,
+            transform: 'rotate(1deg)',
+            userSelect: 'none',
+            marginBottom: 32
+          }}
+        >
+          @devmoods/ui
+        </h1>
 
-      <Stack spacing={48}>
-        <Section component="Input">
-          <Input
-            label="Username"
-            hint="A short memorable name"
-            placeholder="james"
-          />
-        </Section>
+        <ThemePicker />
 
-        <Section component="Checkbox">
-          <Checkbox
-            label="I understand"
-            checked={checked}
-            onChange={e => setChecked(e.target.checked)}
-          />
-        </Section>
+        <Stack spacing={48}>
+          <Section component="Input">
+            <Input
+              label="Username"
+              hint="A short memorable name"
+              placeholder="james"
+            />
+          </Section>
 
-        <Section component="Counter">
-          <Counter id="" name="" value={0} onChange={() => {}} />
-        </Section>
+          <Section component="Checkbox">
+            <Checkbox
+              label="I understand"
+              checked={checked}
+              onChange={e => setChecked(e.target.checked)}
+            />
+            <Checkbox label="I consent" checked />
+          </Section>
 
-        <Section component="Select">
-          <Select
-            options={[
-              ['', ''],
-              ['A', 'Label A'],
-              ['B', 'Label B']
-            ]}
-          />
-        </Section>
+          <Section component="RadioGroup">
+            <RadioGroup name="test" onChange={() => {}} value="foo">
+              <Radio value="foo" label="Foo" />
+              <Radio value="bar" label="Bar" />
+            </RadioGroup>
+          </Section>
 
-        <Section component="CircularProgress">
-          <Stack horizontal>
-            <CircularProgress />
-            <CircularProgress size={32} thickness={2} />
-          </Stack>
-        </Section>
+          <Section component="Counter">
+            <Counter id="" name="" value={0} onChange={() => {}} />
+          </Section>
 
-        <Section component="Button">
-          <Stack alignItems="flex-start">
+          <Section component="Select">
+            <Select
+              options={[
+                ['', ''],
+                ['A', 'Label A'],
+                ['B', 'Label B']
+              ]}
+            />
+          </Section>
+
+          <Section component="CircularProgress">
             <Stack horizontal>
-              <Button>Submit</Button>
-              <Button variant="text">Go back</Button>
+              <CircularProgress />
+              <CircularProgress size={32} thickness={2} />
             </Stack>
+          </Section>
 
-            <Button color="#343434">Continue with Google</Button>
-          </Stack>
-        </Section>
+          <Section component="Button">
+            <Stack alignItems="flex-start">
+              <Stack horizontal>
+                <Button>Submit</Button>
+                <Button variant="text">Go back</Button>
+              </Stack>
 
-        <Section component="Alert">
-          <Alert title="Error" intent="error" onClose={() => {}}>
-            Something happened.
-          </Alert>
-        </Section>
+              <Button color="#343434">Continue with Google</Button>
+            </Stack>
+          </Section>
 
-        <Section component="Accordion">
-          <Accordion>
-            <AccordionRow title="Question A">Yes, we can!</AccordionRow>
-            <AccordionRow title="Question B">
-              Just press this button <Button>Submit</Button>
-            </AccordionRow>
-          </Accordion>
-        </Section>
-      </Stack>
-    </>
+          <Section component="Alert">
+            <Alert title="Error" intent="error" onClose={() => {}}>
+              Something happened.
+            </Alert>
+          </Section>
+
+          <Section component="Accordion">
+            <Accordion>
+              <AccordionRow title="Question A">Yes, we can!</AccordionRow>
+              <AccordionRow title="Question B">
+                Just press this button <Button>Submit</Button>
+              </AccordionRow>
+            </Accordion>
+          </Section>
+        </Stack>
+      </div>
+    </ThemeProvider>
   );
 }

@@ -16,6 +16,7 @@ export * from './Popover';
 export * from './RadioGroup';
 export * from './Select';
 export * from './Table';
+export * from './theme';
 export * from './useCounter';
 export * from './useMedia';
 export * from './useThrottle';
