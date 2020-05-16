@@ -1,0 +1,29 @@
+import React, { useState } from 'react';
+import { CheckboxGroup } from './CheckboxGroup';
+import { Checkbox } from './Checkbox';
+import { Stack } from './Layout';
+
+export default {
+  title: 'CheckboxGroup',
+  component: CheckboxGroup
+};
+
+export function Basic() {
+  const [value, setValue] = useState<string[]>([]);
+  return (
+    <>
+      <CheckboxGroup value={value} onChange={setValue}>
+        <Checkbox value="a">
+          Value A <small>Most Popular</small>
+        </Checkbox>
+
+        <Stack horizontal alignItems="center">
+          <Checkbox value="b">Value B</Checkbox>
+          <Checkbox value="c">Value C</Checkbox>
+        </Stack>
+      </CheckboxGroup>
+
+      {JSON.stringify(value, null, 2)}
+    </>
+  );
+}

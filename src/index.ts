@@ -3,6 +3,7 @@ export * from './Alert';
 export * from './Badge';
 export * from './Button';
 export * from './Checkbox';
+export * from './CheckboxGroup';
 export * from './CircularProgress';
 export * from './Counter';
 export * from './Dialog';
