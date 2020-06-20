@@ -1,4 +1,4 @@
-import React, { ReactNode, createContext, ChangeEvent } from 'react';
+import React, { ReactNode, createContext, ChangeEvent, useMemo } from 'react';
 
 type Props = {
   value: string[];
@@ -12,25 +12,26 @@ export const CheckboxGroupContext = createContext<{
 } | null>(null);
 
 export function CheckboxGroup({ value: values, children, onChange }: Props) {
-  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { checked, value } = e.target;
-    const valueSet = new Set(values);
+  const contextValue = useMemo(
+    () => ({
+      onChange: (e: ChangeEvent<HTMLInputElement>) => {
+        const { checked, value } = e.target;
+        const valueSet = new Set(values);
 
-    if (checked) {
-      valueSet.add(value);
-    } else {
-      valueSet.delete(value);
-    }
+        if (checked) {
+          valueSet.add(value);
+        } else {
+          valueSet.delete(value);
+        }
 
-    onChange([...valueSet]);
-  };
-
-  const contextValue = {
-    onChange: handleChange,
-    isChecked(checkboxValue: string) {
-      return values.includes(checkboxValue);
-    }
-  };
+        onChange([...valueSet]);
+      },
+      isChecked(checkboxValue: string) {
+        return values.includes(checkboxValue);
+      }
+    }),
+    [values, onChange]
+  );
 
   return (
     <div role="group">

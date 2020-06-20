@@ -10,7 +10,7 @@ import cx from 'classnames';
 import styles from './Checkbox.module.css';
 import { CheckboxGroupContext } from './CheckboxGroup';
 
-type Props = {
+export type CheckboxProps = {
   // @deprecated
   label?: ReactNode;
   error?: string;
@@ -24,7 +24,7 @@ export function Checkbox({
   style,
   className,
   ...props
-}: Props) {
+}: CheckboxProps) {
   const [checked, onChange] = useCheckboxGroup(props);
 
   return (
@@ -58,7 +58,7 @@ export function Checkbox({
   );
 }
 
-function useCheckboxGroup(props: Props) {
+function useCheckboxGroup(props: CheckboxProps) {
   const context = useContext(CheckboxGroupContext);
   if (context == null) {
     return [props.checked, props.onChange] as const;
@@ -70,11 +70,11 @@ function useCheckboxGroup(props: Props) {
   ] as const;
 }
 
-export function useCheckbox(
-  defaultValue?: boolean
-): [boolean | undefined, Props['onChange']] {
-  const [value, setValue] = useState(defaultValue);
-  const onChange = useCallback(e => setValue(e.target.checked), []);
+export function useCheckboxState(
+  defaultChecked?: boolean
+): [boolean | undefined, CheckboxProps['onChange']] {
+  const [checked, setChecked] = useState(defaultChecked);
+  const onChange = useCallback(e => setChecked(e.target.checked), []);
 
-  return [value, onChange];
+  return [checked, onChange];
 }

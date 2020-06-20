@@ -1,5 +1,5 @@
 import React from 'react';
-import { Checkbox, useCheckbox } from './Checkbox';
+import { Checkbox, useCheckboxState } from './Checkbox';
 
 export default {
   title: 'Checkbox',
@@ -7,7 +7,7 @@ export default {
 };
 
 export function Basic() {
-  const [checked, onChange] = useCheckbox();
+  const [checked, onChange] = useCheckboxState();
   return (
     <>
       <Checkbox label="I accept the terms" checked />
