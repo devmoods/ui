@@ -25,7 +25,7 @@ export function Checkbox({
   className,
   ...props
 }: CheckboxProps) {
-  const [checked, onChange] = useCheckboxGroup(props);
+  const [name, checked, onChange, disabled] = useCheckboxGroupContext(props);
 
   return (
     <label
@@ -33,12 +33,14 @@ export function Checkbox({
       style={style}
     >
       <input
+        name={name}
         type="checkbox"
         {...props}
         checked={checked}
         onChange={onChange}
         aria-invalid={error ? 'true' : 'false'}
         className={styles.input}
+        disabled={disabled}
       />
       <div
         className={cx(
@@ -58,15 +60,17 @@ export function Checkbox({
   );
 }
 
-function useCheckboxGroup(props: CheckboxProps) {
+function useCheckboxGroupContext(props: CheckboxProps) {
   const context = useContext(CheckboxGroupContext);
   if (context == null) {
-    return [props.checked, props.onChange] as const;
+    return [props.name, props.checked, props.onChange, props.disabled] as const;
   }
 
   return [
+    context.name,
     context.isChecked((props.value as unknown) as string),
-    context.onChange
+    context.onChange,
+    context.disabled
   ] as const;
 }
 

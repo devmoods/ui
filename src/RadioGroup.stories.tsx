@@ -15,6 +15,7 @@ export function Basic() {
         name="input"
         value={value}
         onChange={e => setValue(e.target.value)}
+        disabled
       >
         <Radio label="First" value="first" />
         <Radio label="Second" value="second" />

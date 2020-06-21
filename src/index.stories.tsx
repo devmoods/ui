@@ -7,9 +7,10 @@ import { CircularProgress } from './CircularProgress';
 import { Checkbox } from './Checkbox';
 import { Alert } from './Alert';
 import { AccordionRow, Accordion } from './Accordion';
-import { Stack } from './Layout';
+import { Stack, Spacer } from './Layout';
 import { ThemeProvider, useTheme, createTheme } from './theme';
-import { RadioGroup, Radio } from './RadioGroup';
+import { RadioGroup, Radio, useRadioGroupState } from './RadioGroup';
+import { CheckboxGroup, useCheckboxGroupState } from './CheckboxGroup';
 
 export default {
   title: '@Devmoods UI'
@@ -51,6 +52,9 @@ function ThemePicker() {
 
 export function Basic() {
   const [checked, setChecked] = useState(false);
+  const radioGroupState = useRadioGroupState();
+  const checkboxGroupState = useCheckboxGroupState(['two']);
+
   return (
     <ThemeProvider>
       <div>
@@ -87,11 +91,18 @@ export function Basic() {
               checked={checked}
               onChange={e => setChecked(e.target.checked)}
             />
-            <Checkbox label="I consent" checked />
+
+            <Spacer />
+
+            <CheckboxGroup name="numbers" {...checkboxGroupState}>
+              <Checkbox value="one">One</Checkbox>
+              <Checkbox value="two">Two</Checkbox>
+              <Checkbox value="three">Three</Checkbox>
+            </CheckboxGroup>
           </Section>
 
           <Section component="RadioGroup">
-            <RadioGroup name="test" onChange={() => {}} value="foo">
+            <RadioGroup name="test" {...radioGroupState}>
               <Radio value="foo" label="Foo" />
               <Radio value="bar" label="Bar" />
             </RadioGroup>

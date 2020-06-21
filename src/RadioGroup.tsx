@@ -3,32 +3,32 @@ import React, {
   useContext,
   useMemo,
   ReactNode,
-  HTMLProps
+  HTMLProps,
+  ChangeEventHandler,
+  useState,
+  ChangeEvent,
+  useCallback
 } from 'react';
 import cx from 'classnames';
 import styles from './RadioGroup.module.css';
 
+type RadioValue = HTMLProps<HTMLInputElement>['value'];
+
 const RadioGroupContext = createContext<{
-  selectedValue: string | null | undefined;
-  onChange: (value: string) => void;
+  onChange: ChangeEventHandler<HTMLInputElement>;
+  isChecked: (value: RadioValue) => boolean;
   name: string;
   disabled?: boolean;
-}>({
-  selectedValue: null,
-  onChange: () => {},
-  name: ''
-});
+} | null>(null);
 
-export type RadioGroupChangeEvent = { target: { name: string; value: any } };
-
-type Props = {
+export type RadioGroupProps = {
   as?: any;
   children: ReactNode;
   name: string;
-  onChange: (e: RadioGroupChangeEvent) => void;
+  onChange: ChangeEventHandler<HTMLInputElement>;
   onBlur?: any;
   error?: boolean;
-  value?: string | null;
+  value?: RadioValue;
 } & Omit<HTMLProps<HTMLDivElement>, 'onChange' | 'value'>;
 
 export function RadioGroup({
@@ -40,20 +40,13 @@ export function RadioGroup({
   children,
   error,
   ...rest
-}: Props) {
+}: RadioGroupProps) {
   const contextValue = useMemo(
     () => ({
       name,
-      selectedValue: value,
       disabled,
-      onChange: (value: any) => {
-        onChange({
-          target: {
-            name,
-            value
-          }
-        });
-      }
+      isChecked: (radioValue: RadioValue) => value === radioValue,
+      onChange
     }),
     [name, value, onChange, disabled]
   );
@@ -73,7 +66,6 @@ export function RadioGroup({
 
 export type RadioProps = {
   label?: ReactNode;
-  value: string | null;
   labelClassName?: string;
   labelSelectedClassName?: string;
   inputClassName?: string;
@@ -89,11 +81,9 @@ export function Radio({
   children,
   ...rest
 }: RadioProps) {
-  const { name, selectedValue, onChange, disabled } = useContext(
-    RadioGroupContext
-  );
+  const { name, isChecked, onChange, disabled } = useRadioGroupContext();
 
-  const selected = selectedValue === value;
+  const selected = isChecked(value);
 
   return (
     <label
@@ -113,7 +103,7 @@ export function Radio({
         checked={selected}
         type="radio"
         name={name}
-        onChange={() => onChange(value)}
+        onChange={onChange}
         disabled={disabled}
       />
 
@@ -126,6 +116,26 @@ export function Radio({
   );
 }
 
-export function useRadio() {
-  return useContext(RadioGroupContext);
+export function useRadioGroupContext() {
+  const context = useContext(RadioGroupContext);
+  if (context == null) {
+    throw new Error('<Radio /> must be used inside a <RadioGroup />');
+  }
+  return context;
+}
+
+export function useRadioGroupState(
+  initialValue?: string
+): Pick<RadioGroupProps, 'value' | 'onChange'> {
+  const [value, setValue] = useState(initialValue);
+
+  const onChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => setValue(e.target.value),
+    []
+  );
+
+  return {
+    value,
+    onChange
+  };
 }
