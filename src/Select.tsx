@@ -6,14 +6,14 @@ import { IoIosArrowDown } from 'react-icons/io';
 
 export type SelectOption = [string, string];
 
-type Props = {
+export type SelectProps = {
   options: SelectOption[];
   label?: ReactNode;
   error?: string;
   hint?: string;
 } & Omit<HTMLProps<HTMLSelectElement>, 'label' | 'size'>;
 
-export const Select = forwardRef<HTMLSelectElement, Props>(
+export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ options, error, hint, label, ...props }, ref) => {
     return (
       <div className={cx(styles.root)}>
