@@ -31,6 +31,23 @@ module.exports = {
       ]
     });
 
+    config.module.rules.push({
+      test: /\.module\.scss$/,
+      include: path.resolve(__dirname, '../src'),
+      use: [
+        require.resolve('style-loader'),
+        {
+          loader: require.resolve('css-loader'),
+          options: {
+            modules: true,
+            importLoaders: 1
+          }
+        },
+        require.resolve('postcss-loader'),
+        require.resolve('sass-loader')
+      ]
+    });
+
     config.resolve.extensions.push('.ts', '.tsx');
     return config;
   }

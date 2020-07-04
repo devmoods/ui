@@ -46,7 +46,8 @@
   background: #fafafa;
   padding: 0;
   width: 100%;
-  transition: background 0.2s;
+  transition-property: border, background-color, color, box-shadow;
+  transition-duration: 0.2s;
   overflow: hidden;
 }
 

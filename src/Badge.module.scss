@@ -9,4 +9,14 @@
   white-space: nowrap;
   vertical-align: middle;
   font-weight: 600;
+  user-select: none;
+}
+
+.badge-danger {
+  background: var(--colors-danger);
+  color: white;
+}
+
+.badge-pill {
+  border-radius: 99em;
 }

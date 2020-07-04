@@ -16,6 +16,8 @@
   transition: opacity 0.1s;
   opacity: 1;
   cursor: pointer;
+  transition-property: border, background-color, color, box-shadow;
+  transition-duration: 0.2s;
 }
 
 .button:disabled {
@@ -24,8 +26,14 @@
   cursor: not-allowed;
 }
 
-.button:hover {
-  background: var(--Button-hoverColor);
+@media (hover: hover) {
+  .button:hover {
+    background: var(--Button-hoverColor);
+  }
+}
+
+.button:active {
+  background: var(--Button-activeColor);
 }
 
 .button:focus {
@@ -41,6 +49,8 @@
   border: 1px solid #bbb;
   border-radius: 4px;
   font-size: inherit;
+  transition-property: border, background-color, color, box-shadow;
+  transition-duration: 0.2s;
 }
 
 .root.error .value {

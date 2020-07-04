@@ -60,7 +60,8 @@ export default [
             stage: 2
           })
         ],
-        minimize: true
+        minimize: true,
+        use: ['sass']
       })
     ],
     output: [
