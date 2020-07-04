@@ -9,17 +9,39 @@ import React, {
 import { CSSPropertyAccessorProxy, flatten, cssProxy } from './utils';
 import { useMediaQueries } from './useMediaQueries';
 
-type ThemedComponent<T = { [key: string]: any }> = T & {
+const createMediaQuery = (n: string) => `screen and (min-width: ${n})`;
+
+type BaseThemeDefinition = {
+  colors: {
+    primary?: string;
+    secondary?: string;
+    danger?: string;
+    [key: string]: string | undefined;
+  };
+  spacing?: { [key: string]: string };
+  borderRadius?: { [key: string]: any };
+  shadows?: { [key: string]: any };
   [key: string]: any;
 };
 
-const createMediaQuery = (n: string) => `screen and (min-width: ${n})`;
+export function createTheme(
+  tokens: BaseThemeDefinition,
+  breakpoints = [
+    createMediaQuery('0px'),
+    createMediaQuery('576px'),
+    createMediaQuery('1200px')
+  ]
+) {
+  const {
+    primary = '#0074d9',
+    secondary = '#a2c14e',
+    danger = '#d2322d',
+    ...restColors
+  } = tokens.colors;
 
-export function createTheme(colors: { primary?: string; secondary?: string }) {
-  const { primary = '#0074d9', secondary = '#a2c14e', ...restColors } = colors;
-  const danger = '#d2322d';
   return {
     tokens: {
+      ...tokens,
       spacing: {
         none: '0px',
         xxs: '2px',
@@ -28,7 +50,8 @@ export function createTheme(colors: { primary?: string; secondary?: string }) {
         m: '16px',
         l: '24px',
         xl: '32px',
-        xxl: '64px'
+        xxl: '64px',
+        ...tokens.spacing
       },
       colors: {
         primary,
@@ -42,19 +65,29 @@ export function createTheme(colors: { primary?: string; secondary?: string }) {
         dangerDark: adjustColor(danger, -20),
         focusRing: 'rgba(64, 122, 230, 0.6)',
         ...restColors
+      },
+      shadows: {
+        elevation1:
+          '0 1px 2px rgba(0, 0, 0, 0.1), 0 1px 4px rgba(0, 0, 0, 0.1)',
+        ...tokens.shadows
+      },
+      borderRadius: {
+        s: '4px',
+        ...tokens.borderRadius
       }
     },
-    breakpoints: [
-      createMediaQuery('0px'),
-      createMediaQuery('576px'),
-      createMediaQuery('1200px')
-    ]
+    breakpoints
   };
 }
 
 const defaultTheme = createTheme({
-  primary: '#0074d9',
-  secondary: '#a2c14e'
+  colors: {
+    primary: '#0074d9',
+    secondary: '#a2c14e'
+  },
+  borderRadius: {
+    s: '4px'
+  }
 });
 
 export type Theme = typeof defaultTheme;
