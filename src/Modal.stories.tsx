@@ -1,6 +1,5 @@
 import React from 'react';
-import { Modal } from './Modal';
-import { action } from '@storybook/addon-actions';
+import { Modal, useModalState } from './Modal';
 import { Button } from './Button';
 import { Alert } from './Alert';
 
@@ -10,9 +9,11 @@ export default {
 };
 
 export function Basic() {
+  const [toggle, modalProps] = useModalState(true);
   return (
     <>
-      <Modal title="Modal Title" onDismiss={action('onDismiss')}>
+      <Button onClick={toggle}>Open Modal</Button>
+      <Modal title="Modal Title" {...modalProps}>
         This is a modal window powered by <a href="#">@reach/dialog</a>. You can
         have a bunch of content here.
         <ul>

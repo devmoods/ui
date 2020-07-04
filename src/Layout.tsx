@@ -1,7 +1,12 @@
 import React, { HTMLProps, CSSProperties } from 'react';
-import { cx } from './utils';
+import { cx, forwardRefWithAs } from './utils';
 import styles from './Layout.module.css';
-import { ResponsiveValue, useResponsiveValues } from './useResponsiveValue';
+import {
+  ResponsiveValue,
+  useResponsiveValues,
+  useResponsiveValue
+} from './useResponsiveValue';
+import { Spacing, useTokens } from './theme';
 
 type FlexJustify =
   | 'flex-start'
@@ -13,109 +18,216 @@ type FlexJustify =
 
 type FlexAlign = 'flex-start' | 'flex-end' | 'center' | 'stretch';
 
-type LayoutProps = {
-  as?: any;
-  display?: 'flex' | 'block' | 'inline-flex' | 'inline-block' | 'none';
-  spacing?: number;
+type Display =
+  | 'flex'
+  | 'grid'
+  | 'block'
+  | 'inline-flex'
+  | 'inline-block'
+  | 'none';
+
+type ResponsiveSpacingValue = ResponsiveValue<number | Spacing>;
+
+export interface LayoutProps {
+  display?: Display;
+  spacing?: ResponsiveSpacingValue;
   justifyContent?: FlexJustify;
   alignItems?: FlexAlign;
-  paddingY?: number;
-  paddingX?: number;
-  padding?: number;
-  paddingTop?: number;
-  paddingBottom?: number;
-  paddingLeft?: number;
-  paddingRight?: number;
-};
-
-export function Spacer({ height = 32 }: { height?: number }) {
-  return <div style={{ height }} />;
+  paddingY?: ResponsiveSpacingValue;
+  paddingX?: ResponsiveSpacingValue;
+  padding?: ResponsiveSpacingValue;
+  paddingTop?: ResponsiveSpacingValue;
+  paddingBottom?: ResponsiveSpacingValue;
+  paddingLeft?: ResponsiveSpacingValue;
+  paddingRight?: ResponsiveSpacingValue;
+  marginY?: ResponsiveSpacingValue;
+  marginX?: ResponsiveSpacingValue;
+  margin?: ResponsiveSpacingValue;
+  marginTop?: ResponsiveSpacingValue;
+  marginBottom?: ResponsiveSpacingValue;
+  marginLeft?: ResponsiveSpacingValue;
+  marginRight?: ResponsiveSpacingValue;
 }
 
-function padding({
-  paddingLeft,
-  paddingRight,
-  paddingTop,
-  paddingBottom,
-  paddingX,
-  paddingY,
-  padding,
-  ...rest
-}: LayoutProps) {
+export interface SpacerProps extends Omit<HTMLProps<HTMLDivElement>, 'height'> {
+  height?: ResponsiveValue<number | Spacing>;
+}
+
+export function Spacer({ height = 'm' }: SpacerProps) {
+  const heightValue = useResponsiveValue(height);
+  return <div style={{ height: heightValue }} />;
+}
+
+function useLayoutStyles(props: LayoutProps) {
+  const tokens = useTokens();
+  const {
+    paddingLeft,
+    paddingRight,
+    paddingTop,
+    paddingBottom,
+    paddingX,
+    paddingY,
+    padding,
+    marginLeft,
+    marginRight,
+    marginTop,
+    marginBottom,
+    marginX,
+    marginY,
+    margin,
+    ...rest
+  } = props;
+
+  const [
+    paddingLeftValue,
+    paddingRightValue,
+    paddingTopValue,
+    paddingBottomValue,
+    paddingXValue,
+    paddingYValue,
+    paddingValue
+  ] = useResponsiveValues([
+    paddingLeft,
+    paddingRight,
+    paddingTop,
+    paddingBottom,
+    paddingX,
+    paddingY,
+    padding
+  ]).map(x => (typeof x === 'number' || x == null ? x : tokens.spacing[x]));
+
+  const [
+    marginLeftValue,
+    marginRightValue,
+    marginTopValue,
+    marginBottomValue,
+    marginXValue,
+    marginYValue,
+    marginValue
+  ] = useResponsiveValues([
+    marginLeft,
+    marginRight,
+    marginTop,
+    marginBottom,
+    marginX,
+    marginY,
+    margin
+  ]).map(x => (typeof x === 'number' || x == null ? x : tokens.spacing[x]));
+
   const style: CSSProperties = {};
 
-  if (paddingX != null) {
-    style.paddingLeft = paddingX;
-    style.paddingRight = paddingX;
+  if (paddingXValue != null) {
+    style.paddingLeft = paddingXValue;
+    style.paddingRight = paddingXValue;
   }
 
-  if (paddingY != null) {
-    style.paddingTop = paddingY;
-    style.paddingBottom = paddingY;
+  if (paddingYValue != null) {
+    style.paddingTop = paddingYValue;
+    style.paddingBottom = paddingYValue;
   }
 
-  if (padding != null) {
-    style.padding = padding;
+  if (paddingLeftValue != null) {
+    style.paddingLeft = paddingLeftValue;
   }
 
-  return {
-    style,
-    rest
-  };
+  if (paddingRightValue != null) {
+    style.paddingRight = paddingRightValue;
+  }
+
+  if (paddingTopValue != null) {
+    style.paddingTop = paddingTopValue;
+  }
+
+  if (paddingBottomValue != null) {
+    style.paddingBottom = paddingBottomValue;
+  }
+
+  if (paddingValue != null) {
+    style.padding = paddingValue;
+  }
+
+  if (marginXValue != null) {
+    style.marginLeft = marginXValue;
+    style.marginRight = marginXValue;
+  }
+
+  if (marginYValue != null) {
+    style.marginTop = marginTopValue;
+    style.marginBottom = marginBottomValue;
+  }
+
+  if (marginLeftValue != null) {
+    style.marginLeft = marginLeftValue;
+  }
+
+  if (marginRightValue != null) {
+    style.marginRight = marginRightValue;
+  }
+
+  if (marginTopValue != null) {
+    style.marginTop = marginTopValue;
+  }
+
+  if (marginBottomValue != null) {
+    style.marginBottom = marginBottomValue;
+  }
+
+  if (marginValue != null) {
+    style.margin = marginValue;
+  }
+
+  return [style, rest] as const;
 }
 
-type StackProps = {
+export interface StackProps extends LayoutProps {
   horizontal?: ResponsiveValue<boolean>;
-} & HTMLProps<any> &
-  LayoutProps;
+}
 
 /**
  * Stack
  */
-export function Stack({
-  spacing = 8,
-  justifyContent = 'flex-start',
-  alignItems = 'stretch',
-  horizontal = false,
-  ...props
-}: StackProps) {
-  const [horizontalValue] = useResponsiveValues([horizontal]);
+export const Stack = forwardRefWithAs<StackProps, 'div'>(
+  (
+    {
+      as: Component = 'div',
+      spacing = 'm',
+      justifyContent = 'flex-start',
+      alignItems = 'stretch',
+      horizontal = false,
+      ...props
+    },
+    ref
+  ) => {
+    const [horizontalValue, spacingValue] = useResponsiveValues([
+      horizontal,
+      spacing
+    ]);
 
-  return (
-    <Box
-      {...props}
-      className={cx(
-        horizontalValue ? styles.hstack : styles.vstack,
-        props.className
-      )}
-      style={{
-        justifyContent,
-        alignItems,
-        ['--spacing' as any]: `${spacing}px`,
-        ...props.style
-      }}
-    />
-  );
-}
+    const tokens = useTokens();
 
-/**
- * Box
- */
-export function Box({
-  as: Component = 'div',
-  ...props
-}: HTMLProps<any> & LayoutProps) {
-  const { style, rest } = padding(props);
+    const [layoutStyles, rest] = useLayoutStyles(props);
 
-  return (
-    <Component
-      {...rest}
-      className={cx(styles.box, props.className)}
-      style={{
-        ...style,
-        display: props.display,
-        ...props.style
-      }}
-    />
-  );
-}
+    return (
+      <Component
+        ref={ref}
+        {...rest}
+        className={cx(
+          horizontalValue ? styles.hstack : styles.vstack,
+          props.className
+        )}
+        style={{
+          justifyContent,
+          alignItems,
+          ...layoutStyles,
+          ['--spacing' as any]:
+            spacingValue == null
+              ? undefined
+              : typeof spacingValue === 'number'
+              ? `${spacing}px`
+              : tokens.spacing[spacingValue],
+          ...props.style
+        }}
+      />
+    );
+  }
+);

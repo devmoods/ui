@@ -56,6 +56,9 @@ const defaultTheme = createTheme({
 
 export type Theme = typeof defaultTheme;
 
+export type Spacing = keyof Theme['tokens']['spacing'];
+export type Colors = keyof Theme['tokens']['colors'];
+
 const ThemeContext = createContext<{
   theme: Theme;
   setTheme: (theme: Theme) => void;
@@ -111,6 +114,11 @@ export function useTheme() {
 export function useBreakpoints() {
   const { breakpoints } = useTheme();
   return breakpoints;
+}
+
+export function useTokens() {
+  const { tokens } = useTheme();
+  return tokens;
 }
 
 function updateCssVariables(variables: { [key: string]: any }) {

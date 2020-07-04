@@ -1,19 +1,27 @@
-import React, { ReactNode, ComponentProps } from 'react';
+import React, { ReactNode, ComponentProps, useState } from 'react';
 import { DialogOverlay, DialogContent } from '@reach/dialog';
 import { useNavigate, useMatch } from '@reach/router';
 import { IoIosClose } from 'react-icons/io';
 import styles from './Modal.module.css';
 
-type Props = {
+export interface ModalProps {
   children?: ReactNode;
   title?: ReactNode;
+  isOpen?: boolean;
   onDismiss?: () => void;
   initialFocusRef?: ComponentProps<typeof DialogOverlay>['initialFocusRef'];
-};
+}
 
-export function Modal({ title, onDismiss, initialFocusRef, children }: Props) {
+export function Modal({
+  title,
+  isOpen,
+  onDismiss,
+  initialFocusRef,
+  children
+}: ModalProps) {
   return (
     <DialogOverlay
+      isOpen={isOpen}
       onDismiss={onDismiss}
       className={styles.overlay}
       initialFocusRef={initialFocusRef}
@@ -33,7 +41,7 @@ export function Modal({ title, onDismiss, initialFocusRef, children }: Props) {
   );
 }
 
-export function useModalState(path: string): [boolean, () => void, () => void] {
+export function useModalRoute(path: string): [boolean, () => void, () => void] {
   const match = useMatch(path);
   const navigate = useNavigate();
 
@@ -41,4 +49,15 @@ export function useModalState(path: string): [boolean, () => void, () => void] {
   const dismiss = () => navigate('./', { replace: true });
 
   return [!!match, open, dismiss];
+}
+
+export function useModalState(initialOpen = false) {
+  const [open, setOpen] = useState(initialOpen);
+  return [
+    () => setOpen(open => !open),
+    {
+      isOpen: open,
+      onDismiss: () => setOpen(false)
+    }
+  ];
 }

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Dialog } from './Dialog';
-import { action } from '@storybook/addon-actions';
 import { Button } from '.';
 
 export default {
@@ -9,13 +8,14 @@ export default {
 };
 
 export function Basic() {
-  const [isOpen, setOpen] = useState(false);
+  const [isOpen, setOpen] = useState(true);
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Do it</Button>
+      <Button onClick={() => setOpen(true)}>Open Dialog</Button>
       {isOpen && (
         <Dialog
           title="Are you sure?"
+          onConfirm={() => setOpen(false)}
           onCancel={() => setOpen(false)}
           intent="danger"
         >
