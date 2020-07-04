@@ -6,87 +6,94 @@ import React, {
   useState,
   useMemo
 } from 'react';
+import { CSSPropertyAccessorProxy, flatten, cssProxy } from './utils';
+import { useMediaQueries } from './useMediaQueries';
 
 type ThemedComponent<T = { [key: string]: any }> = T & {
   [key: string]: any;
 };
 
-export type Theme = {
-  backgroundColor?: string;
-  textColor?: string;
-  primaryColor?: string;
-  primaryColorDark?: string;
-  primaryColorLight?: string;
-  secondaryColor?: string;
-  secondaryColorDark?: string;
-  secondaryColorLight?: string;
-  Button?: ThemedComponent<{
-    color?: string;
-    hoverColor?: string;
-  }>;
-  CircularProgress?: ThemedComponent<{
-    color?: string;
-  }>;
-  Checkbox?: ThemedComponent<{
-    color?: string;
-    checkColor?: string;
-  }>;
-  Radio?: ThemedComponent;
-  [key: string]: ThemedComponent | string | undefined;
-};
+const createMediaQuery = (n: string) => `screen and (min-width: ${n})`;
 
-export function createTheme(theme: Theme): Theme {
-  const {
-    primaryColor = '#0074d9',
-    secondaryColor = '#a2c14e',
-    ...rest
-  } = theme;
+export function createTheme(colors: { primary?: string; secondary?: string }) {
+  const { primary = '#0074d9', secondary = '#a2c14e', ...restColors } = colors;
+
   return {
-    primaryColor,
-    secondaryColor,
-    primaryColorLight: adjustColor(primaryColor, 20),
-    primaryColorDark: adjustColor(primaryColor, -20),
-    secondaryColorLight: adjustColor(secondaryColor, 20),
-    secondaryColorDark: adjustColor(secondaryColor, -20),
-    ...rest
+    tokens: {
+      spacing: {
+        none: '0px',
+        xxs: '2px',
+        xs: '4px',
+        s: '8px',
+        m: '16px',
+        l: '24px',
+        xl: '32px',
+        xxl: '64px'
+      },
+      colors: {
+        primary,
+        secondary,
+        primaryLight: adjustColor(primary, 20),
+        primaryDark: adjustColor(primary, -20),
+        secondaryLight: adjustColor(secondary, 20),
+        secondaryDark: adjustColor(secondary, -20),
+        ...restColors
+      }
+    },
+    breakpoints: [
+      createMediaQuery('0px'),
+      createMediaQuery('576px'),
+      createMediaQuery('1200px')
+    ]
   };
 }
 
 const defaultTheme = createTheme({
-  primaryColor: '#0074d9',
-  secondaryColor: '#a2c14e'
+  primary: '#0074d9',
+  secondary: '#a2c14e'
 });
+
+export type Theme = typeof defaultTheme;
 
 const ThemeContext = createContext<{
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  tokens: CSSPropertyAccessorProxy<Theme>;
+  breakpoints: boolean[];
 }>({
   theme: defaultTheme,
-  setTheme: () => {}
+  setTheme: () => {},
+  tokens: cssProxy(defaultTheme),
+  breakpoints: [false, false, true]
 });
 
-export function useTheme() {
-  return useContext(ThemeContext);
+export interface ThemeProviderProps {
+  theme?: Theme;
+  children: ReactNode;
+  injectCssCustomProperties?: boolean;
 }
 
 export function ThemeProvider({
   theme = defaultTheme,
-  children
-}: {
-  theme?: Theme;
-  children: ReactNode;
-}) {
+  children,
+  injectCssCustomProperties = true
+}: ThemeProviderProps) {
   const [currentTheme, setCurrentTheme] = useState(theme);
 
   useLayoutEffect(() => {
-    const flattened = flattenObject(currentTheme);
-    updateCssVariables(flattened);
-  }, [currentTheme]);
+    if (injectCssCustomProperties) {
+      updateCssVariables(flatten(currentTheme.tokens as any));
+    }
+  }, [currentTheme, injectCssCustomProperties]);
+
+  const breakpoints = useMediaQueries(theme.breakpoints);
 
   const value = useMemo(
     () => ({
       theme: currentTheme,
-      setTheme: setCurrentTheme
+      tokens: cssProxy(currentTheme),
+      setTheme: setCurrentTheme,
+      breakpoints
     }),
     [currentTheme]
   );
@@ -96,35 +103,30 @@ export function ThemeProvider({
   );
 }
 
+export function useTheme() {
+  return useContext(ThemeContext);
+}
+
+export function useBreakpoints() {
+  const { breakpoints } = useTheme();
+  return breakpoints;
+}
+
 function updateCssVariables(variables: { [key: string]: any }) {
   for (const value in variables) {
     document.documentElement.style.setProperty(`--${value}`, variables[value]);
   }
 }
 
-function flattenObject(
-  obj: { [key: string]: any },
-  parent: string = '',
-  res: { [key: string]: any } = {}
-) {
-  for (let key in obj) {
-    let propName = parent ? parent + '-' + key : key;
-    if (typeof obj[key] === 'object' && !Array.isArray(obj[key])) {
-      flattenObject(obj[key], propName, res);
-    } else {
-      res[propName] = obj[key];
-    }
-  }
-  return res;
-}
-
 export function adjustColor(color: string, amount: number) {
-  return `#${color
+  const adjusted = color
     .replace(/^#/, '')
     .replace(/../g, color =>
       (
         '0' +
         Math.min(255, Math.max(0, parseInt(color, 16) + amount)).toString(16)
       ).substr(-2)
-    )}`;
+    );
+
+  return `#${adjusted}`;
 }

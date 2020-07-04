@@ -41,7 +41,13 @@ function ThemePicker() {
         <Button
           key={color}
           color={color}
-          onClick={() => setTheme(createTheme({ primaryColor: color }))}
+          onClick={() =>
+            setTheme(
+              createTheme({
+                primary: color
+              })
+            )
+          }
         >
           {color}
         </Button>

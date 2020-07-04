@@ -1,5 +1,5 @@
 :root {
-  --CircularProgress-color: var(--secondaryColor);
+  --CircularProgress-color: var(--colors-secondary);
 }
 
 .root {

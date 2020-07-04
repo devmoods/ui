@@ -1,5 +1,5 @@
 :root {
-  --Checkbox-color: var(--primaryColor);
+  --Checkbox-color: var(--colors-primary);
   --Checkbox-checkColor: #fff;
 }
 

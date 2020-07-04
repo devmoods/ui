@@ -1,5 +1,5 @@
 :root {
-  --Radio-color: var(--primaryColor);
+  --Radio-color: var(--colors-primary);
 }
 
 .customInput {

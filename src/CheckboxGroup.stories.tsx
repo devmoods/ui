@@ -12,7 +12,7 @@ export function Basic() {
   const [value, setValue] = useState<string[]>([]);
   return (
     <>
-      <CheckboxGroup value={value} onChange={setValue}>
+      <CheckboxGroup name="values" value={value} onChange={setValue}>
         <Checkbox value="a">
           Value A <small>Most Popular</small>
         </Checkbox>

@@ -1,3 +1,157 @@
+import * as React from 'react';
+
 import classnames from 'classnames';
 
+import decamelize from 'decamelize';
+
 export const cx = classnames;
+
+type Value = number | string | null;
+
+const toKebabCase = (value: string) => decamelize(value, '-');
+
+type LeafValue = string | number | boolean | number;
+
+export function flatten<T extends Record<string, any>>(
+  obj: Record<string, T | LeafValue>,
+  parentPath: string[] = [],
+  result: Record<string, LeafValue> = {}
+) {
+  for (const key of Object.keys(obj)) {
+    const val = obj[key];
+    const path = parentPath.concat([toKebabCase(key)]);
+    if (typeof val === 'object' && val != null) {
+      flatten(val, path, result);
+    } else {
+      // eslint-disable-next-line
+      result[path.join('-')] = val;
+    }
+  }
+
+  return result;
+}
+
+export type PropertyAccessorProxy<T, U = unknown> = {
+  [P in keyof T]: T[P] extends Value ? U : PropertyAccessorProxy<T[P], U>;
+};
+
+function propertyAccessorProxy<T extends object, U = unknown>(
+  object: T,
+  fn: (path: string[]) => U,
+  path: string[] = []
+): PropertyAccessorProxy<T, U> {
+  return new Proxy(object, {
+    get(target, property, receiver) {
+      const newPath = path.concat(property.toString());
+      const value = Reflect.get(target, property, receiver);
+      return value && typeof value === 'object' && !Array.isArray(value)
+        ? propertyAccessorProxy(value, fn, newPath)
+        : fn(newPath);
+    }
+  }) as PropertyAccessorProxy<T, U>;
+}
+
+export type CSSPropertyAccessorProxy<T extends object> = PropertyAccessorProxy<
+  T,
+  string
+>;
+
+export function cssProxy<T extends object>(
+  object: T
+): CSSPropertyAccessorProxy<T> {
+  return propertyAccessorProxy(
+    object,
+    path => `var(--${path.map(toKebabCase).join('-')})`
+  );
+}
+
+export type As<BaseProps = any> = React.ElementType<BaseProps>;
+
+export type PropsWithAs<
+  ComponentType extends As,
+  ComponentProps
+> = ComponentProps &
+  Omit<
+    React.ComponentPropsWithRef<ComponentType>,
+    'as' | keyof ComponentProps
+  > & {
+    as?: ComponentType;
+  };
+
+export type PropsFromAs<
+  ComponentType extends As,
+  ComponentProps
+> = (PropsWithAs<ComponentType, ComponentProps> & { as: ComponentType }) &
+  PropsWithAs<ComponentType, ComponentProps>;
+
+export type ComponentWithForwardedRef<
+  ElementType extends React.ElementType,
+  ComponentProps
+> = React.ForwardRefExoticComponent<
+  ComponentProps &
+    React.HTMLProps<React.ElementType<ElementType>> &
+    React.ComponentPropsWithRef<ElementType>
+>;
+
+export interface ComponentWithAs<ComponentType extends As, ComponentProps> {
+  <TT extends As>(
+    props: PropsWithAs<TT, ComponentProps>
+  ): React.ReactElement | null;
+  (
+    props: PropsWithAs<ComponentType, ComponentProps>
+  ): React.ReactElement | null;
+
+  displayName?: string;
+  defaultProps?: Partial<PropsWithAs<ComponentType, ComponentProps>>;
+}
+
+export function forwardRefWithAs<Props, ComponentType extends As = 'div'>(
+  comp: (
+    props: PropsFromAs<ComponentType, Props>,
+    ref: React.RefObject<any>
+  ) => React.ReactElement | null
+) {
+  return (React.forwardRef(comp as any) as unknown) as ComponentWithAs<
+    ComponentType,
+    Props
+  >;
+}
+
+export type AssignableRef<ValueType> =
+  | {
+      bivarianceHack(instance: ValueType | null): void;
+    }['bivarianceHack']
+  | React.MutableRefObject<ValueType | null>;
+
+export function assignRef<RefValueType = any>(
+  ref: AssignableRef<RefValueType> | null | undefined,
+  value: any
+) {
+  if (ref == null) return;
+  if (typeof ref === 'function') {
+    ref(value);
+  } else {
+    try {
+      // eslint-disable-next-line no-param-reassign
+      ref.current = value;
+    } catch (error) {
+      throw new Error(`Cannot assign value "${value}" to ref "${ref}"`);
+    }
+  }
+}
+
+export function useForkedRef<RefValueType = any>(
+  ...refs: (AssignableRef<RefValueType> | null | undefined)[]
+) {
+  return React.useMemo(() => {
+    if (refs.every(ref => ref == null)) {
+      return null;
+    }
+    return (node: any) => {
+      refs.forEach(ref => {
+        assignRef(ref, node);
+      });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...refs]);
+}

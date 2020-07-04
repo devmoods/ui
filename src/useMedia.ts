@@ -15,10 +15,9 @@ export function useMedia(query: string, initialMatches = true) {
     }
 
     const mediaQueryList = window.matchMedia(query);
-
     setMatches(mediaQueryList.matches);
 
-    const handleChange = (e: any) => {
+    const handleChange = (e: MediaQueryListEvent) => {
       setMatches(e.matches);
     };
 

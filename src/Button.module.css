@@ -1,6 +1,6 @@
 :root {
-  --Button-color: var(--primaryColor);
-  --Button-hoverColor: var(--primaryColorLight);
+  --Button-color: var(--colors-primary);
+  --Button-hoverColor: var(--colors-primary-light);
   --Button-textColor: #fff;
 }
 

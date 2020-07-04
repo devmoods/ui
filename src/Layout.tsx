@@ -1,6 +1,7 @@
 import React, { HTMLProps, CSSProperties } from 'react';
 import { cx } from './utils';
 import styles from './Layout.module.css';
+import { ResponsiveValue, useResponsiveValues } from './useResponsiveValue';
 
 type FlexJustify =
   | 'flex-start'
@@ -64,7 +65,7 @@ function padding({
 }
 
 type StackProps = {
-  horizontal?: boolean;
+  horizontal?: ResponsiveValue<boolean>;
 } & HTMLProps<any> &
   LayoutProps;
 
@@ -78,11 +79,13 @@ export function Stack({
   horizontal = false,
   ...props
 }: StackProps) {
+  const [horizontalValue] = useResponsiveValues([horizontal]);
+
   return (
     <Box
       {...props}
       className={cx(
-        horizontal ? styles.hstack : styles.vstack,
+        horizontalValue ? styles.hstack : styles.vstack,
         props.className
       )}
       style={{
