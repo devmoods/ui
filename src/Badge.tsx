@@ -1,11 +1,15 @@
-import React, { HTMLProps, forwardRef } from 'react';
-import { cx } from './utils';
+import React, { HTMLProps, forwardRef, ReactNode } from 'react';
+import { cx, forwardRefWithAs } from './utils';
 import styles from './Badge.module.css';
 
-type Props = HTMLProps<HTMLDivElement>;
+export interface BadgeProps {
+  children: ReactNode;
+}
 
-export const Badge = forwardRef<HTMLDivElement, Props>(
-  ({ className, ...props }, ref) => {
-    return <div ref={ref} {...props} className={cx(styles.badge, className)} />;
+export const Badge = forwardRefWithAs<BadgeProps, 'span'>(
+  ({ as: Component = 'span', className, ...props }, ref) => {
+    return (
+      <Component ref={ref} {...props} className={cx(styles.badge, className)} />
+    );
   }
 );

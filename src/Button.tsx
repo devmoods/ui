@@ -1,21 +1,22 @@
-import React, { HTMLProps, forwardRef } from 'react';
+import React, { HTMLProps, forwardRef, ComponentProps } from 'react';
 import cx from 'classnames';
 import styles from './Button.module.css';
 import { adjustColor } from './theme';
+import { forwardRefWithAs } from './utils';
 
 export type ButtonVariant = 'contained' | 'outlined' | 'text';
 export type ButtonIntent = 'danger' | 'none';
 
-type Props = HTMLProps<any> & {
+export interface ButtonProps {
   variant?: ButtonVariant;
   intent?: ButtonIntent;
   rounded?: boolean;
   color?: string;
   as?: any;
   to?: string;
-};
+}
 
-export const Button = forwardRef<any, Props>(
+export const Button = forwardRefWithAs<ButtonProps, 'button'>(
   (
     {
       as: Component = 'button',
@@ -53,7 +54,7 @@ export function useButtonStyles({
   color,
   style,
   className
-}: Props = {}) {
+}: ComponentProps<typeof Button> = {}) {
   return {
     style: {
       ...(color && {

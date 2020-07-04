@@ -59,12 +59,12 @@ export type Theme = typeof defaultTheme;
 const ThemeContext = createContext<{
   theme: Theme;
   setTheme: (theme: Theme) => void;
-  tokens: CSSPropertyAccessorProxy<Theme>;
+  tokens: CSSPropertyAccessorProxy<Theme['tokens']>;
   breakpoints: boolean[];
 }>({
   theme: defaultTheme,
   setTheme: () => {},
-  tokens: cssProxy(defaultTheme),
+  tokens: cssProxy(defaultTheme.tokens),
   breakpoints: [false, false, true]
 });
 
@@ -92,7 +92,7 @@ export function ThemeProvider({
   const value = useMemo(
     () => ({
       theme: currentTheme,
-      tokens: cssProxy(currentTheme),
+      tokens: cssProxy(currentTheme.tokens),
       setTheme: setCurrentTheme,
       breakpoints
     }),

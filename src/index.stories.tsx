@@ -11,6 +11,7 @@ import { Stack, Spacer } from './Layout';
 import { ThemeProvider, useTheme, createTheme } from './theme';
 import { RadioGroup, Radio, useRadioGroupState } from './RadioGroup';
 import { CheckboxGroup, useCheckboxGroupState } from './CheckboxGroup';
+import { Badge } from './Badge';
 
 export default {
   title: '@Devmoods UI'
@@ -83,6 +84,14 @@ export function Basic() {
         <ThemePicker />
 
         <Stack spacing={48}>
+          <Section component="Badge">
+            <Stack horizontal spacing={12}>
+              <Badge>Hello World</Badge>
+              <Badge>1st</Badge>
+              <Badge>2nd</Badge>
+              <Badge>Great choice</Badge>
+            </Stack>
+          </Section>
           <Section component="Input">
             <Input
               label="Username"
