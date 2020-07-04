@@ -37,6 +37,7 @@ export function createTheme(colors: { primary?: string; secondary?: string }) {
         primaryDark: adjustColor(primary, -20),
         secondaryLight: adjustColor(secondary, 20),
         secondaryDark: adjustColor(secondary, -20),
+        focusRing: 'rgba(64, 122, 230, 0.6)',
         ...restColors
       }
     },

@@ -29,6 +29,10 @@
   color: #777 !important;
 }
 
+.input:focus {
+  outline: none !important;
+}
+
 .input::-ms-clear {
   display: none;
 }
@@ -54,7 +58,7 @@
 .inputContainer.error:focus-within {
   border-color: transparent;
   background: white;
-  box-shadow: 0 0 0 3px rgba(64, 122, 230, 0.6);
+  box-shadow: 0 0 0 3px var(--colors-focus-ring);
 }
 
 .inputContainer.error {
