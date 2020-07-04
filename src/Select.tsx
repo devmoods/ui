@@ -6,12 +6,13 @@ import { IoIosArrowDown } from 'react-icons/io';
 
 export type SelectOption = [string, string];
 
-export type SelectProps = {
+export interface SelectProps
+  extends Omit<HTMLProps<HTMLSelectElement>, 'label' | 'size'> {
   options: SelectOption[];
   label?: ReactNode;
   error?: string;
   hint?: string;
-} & Omit<HTMLProps<HTMLSelectElement>, 'label' | 'size'>;
+}
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ options, error, hint, label, ...props }, ref) => {

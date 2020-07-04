@@ -1,9 +1,9 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState, useCallback, CSSProperties } from 'react';
 import cx from 'classnames';
 import styles from './Counter.module.css';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
-type Props = {
+export interface CounterProps {
   id?: string;
   name?: string;
   value: number;
@@ -12,10 +12,9 @@ type Props = {
   max?: number;
   disabled?: boolean;
   error?: boolean;
-};
-
-const HOME_KEY = 36;
-const END_KEY = 35;
+  className?: string;
+  style?: CSSProperties;
+}
 
 /**
  * <Counter />
@@ -30,8 +29,10 @@ export function Counter({
   min = 0,
   max = Infinity,
   disabled,
-  error
-}: Props) {
+  error,
+  className,
+  style
+}: CounterProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleChange = (value: number) => {
@@ -45,23 +46,30 @@ export function Counter({
   };
 
   const handleKeyDown = (e: any) => {
-    const keyCode = e.which;
-    if (keyCode === HOME_KEY) {
+    const { key } = e;
+    if (key === 'Home') {
       e.preventDefault();
       handleChange(min);
-    } else if (keyCode === END_KEY && max < Infinity) {
+    } else if (key === 'End' && max < Infinity) {
       e.preventDefault();
       handleChange(max);
+    } else if (key === 'ArrowUp') {
+      e.preventDefault();
+      handleChange(value + 1);
+    } else if (key === 'ArrowDown') {
+      e.preventDefault();
+      handleChange(value - 1);
     }
   };
 
   return (
     <div
-      className={cx(styles.root, error && styles.error)}
+      className={cx(styles.root, error && styles.error, className)}
       aria-valuenow={value}
       aria-valuemin={min}
       aria-valuemax={max === Infinity ? undefined : max}
       tabIndex={-1}
+      style={style}
     >
       <button
         type="button"
@@ -80,7 +88,9 @@ export function Counter({
         ref={inputRef}
         id={id}
         role="spinbutton"
-        type="number"
+        type="tel"
+        inputMode="numeric"
+        pattern="[0-9]*"
         className={cx(styles.value, styles.numberInput)}
         min={min}
         max={max}
@@ -104,4 +114,15 @@ export function Counter({
       </button>
     </div>
   );
+}
+
+export function useCounterState(
+  initialValue = 0
+): Pick<CounterProps, 'value' | 'onChange'> {
+  const [value, setValue] = useState(initialValue);
+  const onChange = useCallback((e: any) => setValue(e.target.value), []);
+  return {
+    value,
+    onChange
+  };
 }

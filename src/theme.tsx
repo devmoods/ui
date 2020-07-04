@@ -17,7 +17,7 @@ const createMediaQuery = (n: string) => `screen and (min-width: ${n})`;
 
 export function createTheme(colors: { primary?: string; secondary?: string }) {
   const { primary = '#0074d9', secondary = '#a2c14e', ...restColors } = colors;
-
+  const danger = '#d2322d';
   return {
     tokens: {
       spacing: {
@@ -37,6 +37,9 @@ export function createTheme(colors: { primary?: string; secondary?: string }) {
         primaryDark: adjustColor(primary, -20),
         secondaryLight: adjustColor(secondary, 20),
         secondaryDark: adjustColor(secondary, -20),
+        danger,
+        dangerLight: adjustColor(danger, 20),
+        dangerDark: adjustColor(danger, -20),
         focusRing: 'rgba(64, 122, 230, 0.6)',
         ...restColors
       }

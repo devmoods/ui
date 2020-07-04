@@ -37,10 +37,14 @@ export const Button = forwardRefWithAs<ButtonProps, 'button'>(
       style
     });
 
+    // :active on iOS
+    const onTouchStart = () => {};
+
     return (
       <Component
         ref={ref}
         type={Component === 'button' ? 'button' : undefined}
+        onTouchStart={onTouchStart}
         {...props}
         {...styleProps}
       />

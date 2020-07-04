@@ -28,6 +28,10 @@
   background: var(--Button-hoverColor);
 }
 
+.button:focus {
+  outline: none !important;
+}
+
 .value {
   width: 40px;
   margin: 0 4px;
@@ -48,6 +52,7 @@
 }
 
 .value:focus {
+  outline: none !important;
   box-shadow: 0 0 0 3px rgba(64, 122, 230, 0.6);
   border-color: transparent;
 }
