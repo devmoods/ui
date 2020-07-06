@@ -13,6 +13,7 @@ import React, {
 } from 'react';
 import { forwardRefWithAs } from './utils';
 import styles from './RadioGroup.module.css';
+import { Stack } from '.';
 
 type RadioValue = HTMLProps<HTMLInputElement>['value'];
 
@@ -27,7 +28,7 @@ export type RadioGroupProps = {
 export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
   function RadioGroup(
     {
-      as: Component = 'div',
+      as: Component = StandardRadioGroupLayout,
       name,
       value,
       onChange,
@@ -156,3 +157,15 @@ export function useRadioGroupContext(
     onChange: context.onChange
   };
 }
+
+export const InlineRadioGroupLayout = forwardRefWithAs<{}, 'div'>(
+  ({ as: Component = 'div', ...props }, ref) => {
+    return <Stack ref={ref} horizontal {...props} />;
+  }
+);
+
+export const StandardRadioGroupLayout = forwardRefWithAs<{}, 'div'>(
+  ({ as: Component = 'div', ...props }, ref) => {
+    return <Stack ref={ref} spacing="s" {...props} />;
+  }
+);

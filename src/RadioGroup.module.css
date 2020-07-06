@@ -89,11 +89,6 @@ input[type='radio'].input {
   background: #757575;
 }
 
-.radioGroup {
-  display: flex;
-  flex-direction: column;
-}
-
 .label {
   display: flex;
   cursor: pointer;

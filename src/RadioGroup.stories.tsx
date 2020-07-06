@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
-import { RadioGroup, Radio } from './RadioGroup';
-
-import { Stack } from './Layout';
+import { RadioGroup, Radio, InlineRadioGroupLayout } from './RadioGroup';
 
 export default {
   title: 'RadioGroup',
@@ -18,11 +16,9 @@ export function Basic() {
         onChange={e => setValue(e.target.value)}
         disabled={false}
       >
-        <Stack spacing="s">
-          <Radio value="first">First</Radio>
-          <Radio value="second">Second</Radio>
-          <Radio value="third">Third</Radio>
-        </Stack>
+        <Radio value="first">First</Radio>
+        <Radio value="second">Second</Radio>
+        <Radio value="third">Third</Radio>
       </RadioGroup>
     </>
   );
