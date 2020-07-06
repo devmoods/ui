@@ -15,14 +15,16 @@
   outline: none;
   display: inline-block;
   vertical-align: middle;
+  transition-property: background, border-color;
+  transition-duration: 200ms;
 }
 
 .radioGroup.error .customInput {
   border-color: #bd180a;
 }
 
-.customInput:hover {
-  background: white;
+.label:hover > .customInput {
+  border-color: #999;
 }
 
 input[type='radio'].input {
@@ -95,9 +97,8 @@ input[type='radio'].input {
 .label {
   display: flex;
   cursor: pointer;
-  padding: 4px 0;
-  margin: 4px 0;
-  align-items: center;
+  align-items: flex-start;
+  font-weight: 400;
 }
 
 .label.disabled {

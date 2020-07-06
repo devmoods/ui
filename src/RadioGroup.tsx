@@ -1,128 +1,78 @@
-import React, {
-  createContext,
-  useContext,
-  useMemo,
-  ReactNode,
-  HTMLProps,
-  ChangeEventHandler,
-  useState,
-  ChangeEvent,
-  useCallback
-} from 'react';
 import cx from 'classnames';
+import React, {
+  ChangeEvent,
+  ChangeEventHandler,
+  HTMLProps,
+  createContext,
+  useCallback,
+  useMemo,
+  useState,
+  ReactNode,
+  forwardRef,
+  useContext
+} from 'react';
+import { forwardRefWithAs } from './utils';
 import styles from './RadioGroup.module.css';
 
 type RadioValue = HTMLProps<HTMLInputElement>['value'];
 
-const RadioGroupContext = createContext<{
-  onChange: ChangeEventHandler<HTMLInputElement>;
-  isChecked: (value: RadioValue) => boolean;
-  name: string;
-  disabled?: boolean;
-} | null>(null);
-
 export type RadioGroupProps = {
-  as?: any;
-  children: ReactNode;
-  name: string;
+  name?: string;
   onChange: ChangeEventHandler<HTMLInputElement>;
-  onBlur?: any;
   error?: boolean;
   value?: RadioValue;
-} & Omit<HTMLProps<HTMLDivElement>, 'onChange' | 'value'>;
+  disabled?: boolean;
+};
 
-export function RadioGroup({
-  as: Component = 'div',
-  name,
-  value,
-  onChange,
-  disabled,
-  children,
-  error,
-  ...rest
-}: RadioGroupProps) {
-  const contextValue = useMemo(
-    () => ({
+export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
+  function RadioGroup(
+    {
+      as: Component = 'div',
       name,
+      value,
+      onChange,
       disabled,
-      isChecked: (radioValue: RadioValue) => value === radioValue,
-      onChange
-    }),
-    [name, value, onChange, disabled]
-  );
+      children,
+      error,
+      ...props
+    },
+    ref
+  ) {
+    const contextValue = useMemo(
+      () => ({
+        name,
+        disabled,
+        isChecked: (radioValue: RadioValue) => value === radioValue,
+        onChange
+      }),
+      [name, value, onChange, disabled]
+    );
 
-  return (
-    <RadioGroupContext.Provider value={contextValue}>
-      <Component
-        role="radiogroup"
-        {...rest}
-        className={cx(rest.className, styles.radioGroup, error && styles.error)}
-      >
-        {children}
-      </Component>
-    </RadioGroupContext.Provider>
-  );
-}
-
-export type RadioProps = {
-  label?: ReactNode;
-  labelClassName?: string;
-  labelSelectedClassName?: string;
-  inputClassName?: string;
-  children?: ((selected: boolean) => ReactNode) | ReactNode;
-} & HTMLProps<HTMLInputElement>;
-
-export function Radio({
-  label,
-  value,
-  labelClassName,
-  labelSelectedClassName,
-  inputClassName,
-  children,
-  ...rest
-}: RadioProps) {
-  const { name, isChecked, onChange, disabled } = useRadioGroupContext();
-
-  const selected = isChecked(value);
-
-  return (
-    <label
-      className={cx(
-        styles.label,
-        labelClassName,
-        selected && styles.labelSelected,
-        selected && labelSelectedClassName,
-        disabled && styles.disabled
-      )}
-    >
-      <input
-        {...rest}
-        className={cx(styles.input, inputClassName)}
-        value={value}
-        aria-checked={selected}
-        checked={selected}
-        type="radio"
-        name={name}
-        onChange={onChange}
-        disabled={disabled}
-      />
-
-      {typeof children === 'function'
-        ? (children as any)(selected)
-        : children || <span className={styles.customInput} />}
-
-      {label}
-    </label>
-  );
-}
-
-export function useRadioGroupContext() {
-  const context = useContext(RadioGroupContext);
-  if (context == null) {
-    throw new Error('<Radio /> must be used inside a <RadioGroup />');
+    return (
+      <RadioGroupContext.Provider value={contextValue}>
+        <Component
+          ref={ref}
+          role="radiogroup"
+          {...props}
+          className={cx(
+            styles.radioGroup,
+            props.className,
+            error && styles.error
+          )}
+        >
+          {children}
+        </Component>
+      </RadioGroupContext.Provider>
+    );
   }
-  return context;
-}
+);
+
+export const RadioGroupContext = createContext<{
+  onChange: ChangeEventHandler<HTMLInputElement>;
+  isChecked: (value: RadioValue) => boolean;
+  name?: string;
+  disabled?: boolean;
+} | null>(null);
 
 export function useRadioGroupState(
   initialValue?: string
@@ -137,5 +87,72 @@ export function useRadioGroupState(
   return {
     value,
     onChange
+  };
+}
+
+export interface RadioProps extends HTMLProps<HTMLInputElement> {
+  error?: boolean;
+
+  children?: ((checked: boolean) => ReactNode) | ReactNode;
+  className?: string;
+}
+
+/**
+ * `<Radio />` renders a custom styled radio button input element
+ *
+ * ```tsx
+ * <Radio value="1" checked>Option 1</Radio>
+ * ```
+ *
+ * When used inside `<RadioGroup />` the group controls
+ * the `checked` prop
+ */
+export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
+  { children, className, error, ...props },
+  forwardedRef
+) {
+  const inputProps = useRadioGroupContext(props);
+  return (
+    // eslint-disable-next-line jsx-a11y/label-has-associated-control
+    <label
+      className={cx(
+        styles.label,
+        inputProps.disabled && styles.disabled,
+        error && styles.error,
+        className
+      )}
+    >
+      <input
+        ref={forwardedRef}
+        {...props}
+        className={styles.input}
+        aria-checked={inputProps.checked}
+        type="radio"
+        {...inputProps}
+      />
+      <span className={styles.customInput} />
+      <div className={styles.label}>
+        {typeof children === 'function'
+          ? (children as any)(inputProps.checked)
+          : children}
+      </div>
+    </label>
+  );
+});
+
+export function useRadioGroupContext(
+  props: RadioProps
+): Pick<RadioProps, 'value' | 'name' | 'checked' | 'disabled' | 'onChange'> {
+  const context = useContext(RadioGroupContext);
+  if (context == null) {
+    return props;
+  }
+
+  return {
+    value: props.value,
+    name: context.name,
+    checked: context.isChecked((props.value as unknown) as string),
+    disabled: context.disabled,
+    onChange: context.onChange
   };
 }
