@@ -37,7 +37,7 @@ export type PropertyAccessorProxy<T, U = unknown> = {
 
 function propertyAccessorProxy<T extends object, U = unknown>(
   object: T,
-  fn: (path: string[]) => U,
+  fn: (path: string[], value: any) => U,
   path: string[] = []
 ): PropertyAccessorProxy<T, U> {
   return new Proxy(object, {
@@ -46,14 +46,14 @@ function propertyAccessorProxy<T extends object, U = unknown>(
       const value = Reflect.get(target, property, receiver);
       return value && typeof value === 'object' && !Array.isArray(value)
         ? propertyAccessorProxy(value, fn, newPath)
-        : fn(newPath);
+        : fn(newPath, value);
     }
   }) as PropertyAccessorProxy<T, U>;
 }
 
 export type CSSPropertyAccessorProxy<T extends object> = PropertyAccessorProxy<
   T,
-  string
+  CssCustomProperty<string>
 >;
 
 export function cssProxy<T extends object>(
@@ -61,8 +61,23 @@ export function cssProxy<T extends object>(
 ): CSSPropertyAccessorProxy<T> {
   return propertyAccessorProxy(
     object,
-    path => `var(--${path.map(toKebabCase).join('-')})`
+    (path, value) => new CssCustomProperty(path, value)
   );
+}
+
+export class CssCustomProperty<T = string> {
+  value: T;
+  path: string[];
+  constructor(path: string[], value: T) {
+    this.path = path;
+    this.value = value;
+  }
+  raw() {
+    return this.value;
+  }
+  valueOf() {
+    return `var(--${this.path.map(toKebabCase).join('-')})`;
+  }
 }
 
 export type As<BaseProps = any> = React.ElementType<BaseProps>;

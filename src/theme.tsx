@@ -54,6 +54,7 @@ export function createTheme(
         ...tokens.spacing
       },
       colors: {
+        primaryText: '#282828',
         primary,
         secondary,
         primaryLight: adjustColor(primary, 20),
@@ -64,6 +65,7 @@ export function createTheme(
         dangerLight: adjustColor(danger, 20),
         dangerDark: adjustColor(danger, -20),
         focusRing: 'rgba(64, 122, 230, 0.6)',
+        white: '#fff',
         ...restColors
       },
       shadows: {

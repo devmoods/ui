@@ -1,7 +1,7 @@
 .badge {
   display: inline-block;
   background: #ddd;
-  color: #282828;
+  color: var(--colors-primary-text);
   padding: 4px 8px;
   border-radius: 4px;
   font-size: 14px;

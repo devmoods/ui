@@ -24,7 +24,7 @@
 }
 
 .root:focus-within {
-  outline: solid 3px rgba(64, 122, 230, 0.6);
+  outline: solid 3px var(--colors-focus-ring);
   outline-offset: 4px;
 }
 

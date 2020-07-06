@@ -1,6 +1,3 @@
-.root {
-}
-
 .selectContainer {
   min-width: 0;
   width: 100%;
@@ -19,9 +16,6 @@
   pointer-events: none;
 }
 
-.selectContainer.error {
-}
-
 .select {
   border: 1px solid #bbb;
   background: #fafafa;
@@ -36,17 +30,17 @@
 }
 
 .select:hover {
-  background: #fff;
+  background: var(--colors-white);
 }
 
 .select.error {
   border-color: transparent;
-  box-shadow: 0 0 0 2px #bd180a;
+  box-shadow: 0 0 0 2px var(--colors-danger);
 }
 
 .select:focus,
 .select.error:focus {
-  box-shadow: 0 0 0 3px rgba(64, 122, 230, 0.6);
+  box-shadow: 0 0 0 3px var(--colors-focus-ring);
   border-color: transparent;
   outline: none;
 }

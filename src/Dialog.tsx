@@ -28,7 +28,7 @@ export function Dialog({
     <Modal initialFocusRef={cancelRef} title={title}>
       {children}
 
-      <Stack horizontal spacing={8} style={{ marginTop: tokens.spacing.l }}>
+      <Stack horizontal spacing="s" marginTop="l">
         <Button onClick={onConfirm} intent={intent}>
           Confirm
         </Button>
