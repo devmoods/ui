@@ -2,8 +2,9 @@ import React, { HTMLProps, ReactNode, forwardRef } from 'react';
 import cx from 'classnames';
 import styles from './Input.module.css';
 import { Label, HelperText, TextErrorMessage } from './Form';
+import { forwardRefWithAs } from './utils';
 
-type Props = {
+export interface InputProps {
   error?: string;
   hint?: string;
   label?: ReactNode;
@@ -11,11 +12,12 @@ type Props = {
   multiline?: boolean;
   startAdornment?: ReactNode;
   endAdornment?: ReactNode;
-} & HTMLProps<HTMLInputElement | HTMLTextAreaElement>;
+}
 
-export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, Props>(
+export const Input = forwardRefWithAs<InputProps, 'input'>(
   (
     {
+      as: Component = 'input',
       label,
       error,
       hint,
@@ -27,7 +29,8 @@ export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, Props>(
     },
     ref
   ) => {
-    const Component = (multiline ? 'textarea' : 'input') as any;
+    const InputComponent: any =
+      Component === 'input' ? (multiline ? 'textarea' : 'input') : Component;
 
     return (
       <div className={cx(styles.root)} style={{ maxWidth: size }}>
@@ -38,7 +41,7 @@ export const Input = forwardRef<HTMLInputElement | HTMLTextAreaElement, Props>(
           {startAdornment && (
             <div className={styles.startAdornment}>{startAdornment}</div>
           )}
-          <Component
+          <InputComponent
             ref={ref}
             {...props}
             aria-describedby={cx(

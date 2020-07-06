@@ -1,0 +1,55 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-smoothing: antialiased;
+}
+
+body {
+  font-size: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
+    Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+}
+
+label {
+  cursor: pointer;
+}
+
+.dmk-visually-hidden {
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+  height: 1px;
+  width: 1px;
+  margin: -1px !important;
+  padding: 0;
+  overflow: hidden;
+  position: absolute;
+}
+
+$spacing: xxs xs s m l xl xxl;
+
+@each $value in $spacing {
+  .dmk-p-#{$value} {
+    padding: var(--spacing-#{$value});
+  }
+  .dmk-pt-#{$value} {
+    padding-top: var(--spacing-#{$value});
+  }
+  .dmk-pb-#{$value} {
+    padding-bottom: var(--spacing-#{$value});
+  }
+  .dmk-pl-#{$value} {
+    padding-left: var(--spacing-#{$value});
+  }
+  .dmk-pr-#{$value} {
+    padding-right: var(--spacing-#{$value});
+  }
+  .dmk-px-#{$value} {
+    padding-left: var(--spacing-#{$value});
+    padding-right: var(--spacing-#{$value});
+  }
+  .dmk-py-#{$value} {
+    padding-top: var(--spacing-#{$value});
+    padding-bottom: var(--spacing-#{$value});
+  }
+}

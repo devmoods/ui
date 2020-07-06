@@ -117,63 +117,63 @@ function useLayoutStyles(props: LayoutProps) {
   const style: CSSProperties = {};
 
   if (paddingXValue != null) {
-    style.paddingLeft = paddingXValue;
-    style.paddingRight = paddingXValue;
+    style.paddingLeft = paddingXValue.valueOf();
+    style.paddingRight = paddingXValue.valueOf();
   }
 
   if (paddingYValue != null) {
-    style.paddingTop = paddingYValue;
-    style.paddingBottom = paddingYValue;
+    style.paddingTop = paddingYValue.valueOf();
+    style.paddingBottom = paddingYValue.valueOf();
   }
 
   if (paddingLeftValue != null) {
-    style.paddingLeft = paddingLeftValue;
+    style.paddingLeft = paddingLeftValue.valueOf();
   }
 
   if (paddingRightValue != null) {
-    style.paddingRight = paddingRightValue;
+    style.paddingRight = paddingRightValue.valueOf();
   }
 
   if (paddingTopValue != null) {
-    style.paddingTop = paddingTopValue;
+    style.paddingTop = paddingTopValue.valueOf();
   }
 
   if (paddingBottomValue != null) {
-    style.paddingBottom = paddingBottomValue;
+    style.paddingBottom = paddingBottomValue.valueOf();
   }
 
   if (paddingValue != null) {
-    style.padding = paddingValue;
+    style.padding = paddingValue.valueOf();
   }
 
   if (marginXValue != null) {
-    style.marginLeft = marginXValue;
-    style.marginRight = marginXValue;
+    style.marginLeft = marginXValue.valueOf();
+    style.marginRight = marginXValue.valueOf();
   }
 
   if (marginYValue != null) {
-    style.marginTop = marginTopValue;
-    style.marginBottom = marginBottomValue;
+    style.marginTop = marginTopValue?.valueOf();
+    style.marginBottom = marginBottomValue?.valueOf();
   }
 
   if (marginLeftValue != null) {
-    style.marginLeft = marginLeftValue;
+    style.marginLeft = marginLeftValue.valueOf();
   }
 
   if (marginRightValue != null) {
-    style.marginRight = marginRightValue;
+    style.marginRight = marginRightValue.valueOf();
   }
 
   if (marginTopValue != null) {
-    style.marginTop = marginTopValue;
+    style.marginTop = marginTopValue.valueOf();
   }
 
   if (marginBottomValue != null) {
-    style.marginBottom = marginBottomValue;
+    style.marginBottom = marginBottomValue.valueOf();
   }
 
   if (marginValue != null) {
-    style.margin = marginValue;
+    style.margin = marginValue.valueOf();
   }
 
   return [style, rest] as const;

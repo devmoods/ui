@@ -1,27 +1,27 @@
 import React, { ReactNode, ComponentProps } from 'react';
 import { Menu, MenuButton, MenuItem, MenuList } from '@reach/menu-button';
 import styles from './DropdownMenu.module.css';
-import { Button, useButtonStyles } from './Button';
+import { Button, ButtonProps, useButtonStyles } from './Button';
 import { IoIosArrowDown } from 'react-icons/io';
 
-type Item = {
+export interface DropdownMenuItem {
   label: ReactNode;
-  action: () => any;
-};
+  action: () => void;
+}
 
-type Props = {
-  items: Item[];
+export interface DropdownMenuProps {
+  items: DropdownMenuItem[];
   label?: string;
-  buttonProps?: ComponentProps<typeof Button>;
+  buttonProps?: ButtonProps;
   arrow?: boolean;
-};
+}
 
 export function DropdownMenu({
   items,
   label = 'Menu',
   buttonProps = {},
   arrow = true
-}: Props) {
+}: DropdownMenuProps) {
   const { className: buttonClassName } = useButtonStyles(buttonProps);
   return (
     <Menu>

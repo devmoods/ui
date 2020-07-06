@@ -45,7 +45,9 @@ function ThemePicker() {
           onClick={() =>
             setTheme(
               createTheme({
-                primary: color
+                colors: {
+                  primary: color
+                }
               })
             )
           }

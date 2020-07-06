@@ -85,7 +85,8 @@ export function createTheme(
 const defaultTheme = createTheme({
   colors: {
     primary: '#0074d9',
-    secondary: '#a2c14e'
+    secondary: '#a2c14e',
+    focusRing: '#fbb124'
   },
   borderRadius: {
     s: '4px'

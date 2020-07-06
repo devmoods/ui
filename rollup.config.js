@@ -25,7 +25,8 @@ export default [
           hashPrefix: 'prefix'
         },
         config: true,
-        minimize: true
+        minimize: true,
+        use: ['sass']
       }),
       commonjs(),
       babel({
@@ -51,7 +52,7 @@ export default [
     ]
   },
   {
-    input: './src/global.css',
+    input: './src/global.scss',
     plugins: [
       postcss({
         extract: true,
