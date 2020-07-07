@@ -1,25 +1,20 @@
-import React, {
-  ReactNode,
-  createContext,
-  ChangeEvent,
-  useMemo,
-  useState
-} from 'react';
+import React, { ReactNode, ChangeEvent, useMemo, useState } from 'react';
+import { createNamedContext } from './utils';
 
-type Props = {
+export interface CheckboxGroupProps {
   name: string;
   value: string[];
   onChange: (value: string[]) => void;
   children: ReactNode;
   disabled?: boolean;
-};
+}
 
-export const CheckboxGroupContext = createContext<{
+export const CheckboxGroupContext = createNamedContext<{
   name: string;
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
   disabled?: boolean;
   isChecked: (value: string) => boolean;
-} | null>(null);
+} | null>('CheckboxGroupContext', null);
 
 export function CheckboxGroup({
   name,
@@ -27,7 +22,7 @@ export function CheckboxGroup({
   children,
   onChange,
   disabled
-}: Props) {
+}: CheckboxGroupProps) {
   const contextValue = useMemo(
     () => ({
       name,

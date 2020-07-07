@@ -170,3 +170,12 @@ export function useForkedRef<RefValueType = any>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...refs]);
 }
+
+export function createNamedContext<ContextValueType>(
+  name: string,
+  defaultValue: ContextValueType
+): React.Context<ContextValueType> {
+  const Ctx = React.createContext<ContextValueType>(defaultValue);
+  Ctx.displayName = name;
+  return Ctx;
+}

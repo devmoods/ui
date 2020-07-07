@@ -39,7 +39,7 @@ export function Checkbox({
         checked={checked}
         onChange={onChange}
         aria-invalid={error ? 'true' : 'false'}
-        className={styles.input}
+        className="dmk-visually-hidden"
         disabled={disabled}
       />
       <div

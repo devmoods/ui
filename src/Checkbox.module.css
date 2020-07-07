@@ -5,7 +5,7 @@
 
 .root {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   margin-bottom: 0;
   cursor: pointer;
 }
@@ -25,17 +25,6 @@
 .root:focus-within {
   outline: solid 3px var(--colors-focus-ring);
   outline-offset: 4px;
-}
-
-.input {
-  border: 0;
-  clip: rect(0, 0, 0, 0);
-  height: 1px;
-  width: 1px;
-  margin: -1px !important;
-  padding: 0;
-  overflow: hidden;
-  position: absolute;
 }
 
 .checkbox {
@@ -99,5 +88,4 @@
 
 .labelText {
   flex: 1;
-  line-height: 1.5;
 }

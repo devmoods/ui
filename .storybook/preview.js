@@ -4,6 +4,6 @@ import { ThemeProvider } from '../src/theme';
 
 addDecorator(storyFn => (
   <ThemeProvider>
-    <div className="example-stack">{storyFn()}</div>
+    <div style={{ padding: 20 }}>{storyFn()}</div>
   </ThemeProvider>
 ));

@@ -27,30 +27,6 @@
   border-color: #999;
 }
 
-input[type='radio'].input {
-  appearance: none;
-  border: 0;
-  clip: rect(0, 0, 0, 0);
-  height: 1px;
-  width: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  position: absolute;
-}
-
-input[type='radio'].input {
-  appearance: none;
-  border: 0;
-  clip: rect(0, 0, 0, 0);
-  height: 1px;
-  width: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  position: absolute;
-}
-
 .input:checked ~ .customInput {
   border: 2px solid var(--Radio-color);
 }

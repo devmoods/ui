@@ -3,7 +3,6 @@ import React, {
   ChangeEvent,
   ChangeEventHandler,
   HTMLProps,
-  createContext,
   useCallback,
   useMemo,
   useState,
@@ -11,9 +10,10 @@ import React, {
   forwardRef,
   useContext
 } from 'react';
-import { forwardRefWithAs } from './utils';
+import { forwardRefWithAs, createNamedContext } from './utils';
 import styles from './RadioGroup.module.css';
 import { Stack } from '.';
+import { VisuallyHidden } from './VisuallyHidden';
 
 type RadioValue = HTMLProps<HTMLInputElement>['value'];
 
@@ -68,12 +68,12 @@ export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
   }
 );
 
-export const RadioGroupContext = createContext<{
+export const RadioGroupContext = createNamedContext<{
   onChange: ChangeEventHandler<HTMLInputElement>;
   isChecked: (value: RadioValue) => boolean;
   name?: string;
   disabled?: boolean;
-} | null>(null);
+} | null>('RadioGroupContext', null);
 
 export function useRadioGroupState(
   initialValue?: string
@@ -126,7 +126,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
       <input
         ref={forwardedRef}
         {...props}
-        className={styles.input}
+        className={cx('dmk-visually-hidden', styles.input)}
         aria-checked={inputProps.checked}
         type="radio"
         {...inputProps}
@@ -159,13 +159,13 @@ export function useRadioGroupContext(
 }
 
 export const InlineRadioGroupLayout = forwardRefWithAs<{}, 'div'>(
-  ({ as: Component = 'div', ...props }, ref) => {
+  function InlineRadioGroupLayout({ as: Component = 'div', ...props }, ref) {
     return <Stack ref={ref} horizontal {...props} />;
   }
 );
 
 export const StandardRadioGroupLayout = forwardRefWithAs<{}, 'div'>(
-  ({ as: Component = 'div', ...props }, ref) => {
+  function StandardRadioGroupLayout({ as: Component = 'div', ...props }, ref) {
     return <Stack ref={ref} spacing="s" {...props} />;
   }
 );
