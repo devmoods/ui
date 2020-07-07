@@ -10,11 +10,9 @@ export function Basic() {
   const [checked, onChange] = useCheckboxState();
   return (
     <>
-      <Checkbox
-        label="I accept the terms"
-        checked={checked}
-        onChange={onChange}
-      />
+      <Checkbox checked={checked} onChange={onChange}>
+        I accept the terms
+      </Checkbox>
     </>
   );
 }

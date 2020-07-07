@@ -1,5 +1,6 @@
 import React, { ReactNode, ChangeEvent, useMemo, useState } from 'react';
-import { createNamedContext } from './utils';
+import { createNamedContext, forwardRefWithAs } from './utils';
+import { Stack } from './Layout';
 
 export interface CheckboxGroupProps {
   name: string;
@@ -16,44 +17,48 @@ export const CheckboxGroupContext = createNamedContext<{
   isChecked: (value: string) => boolean;
 } | null>('CheckboxGroupContext', null);
 
-export function CheckboxGroup({
-  name,
-  value: values,
-  children,
-  onChange,
-  disabled
-}: CheckboxGroupProps) {
-  const contextValue = useMemo(
-    () => ({
-      name,
-      disabled,
-      onChange: (e: ChangeEvent<HTMLInputElement>) => {
-        const { checked, value } = e.target;
-        const valueSet = new Set(values);
+export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
+  function CheckboxGroup({
+    as: Component = StandardCheckboxGroupLayout,
+    name,
+    value: values,
+    children,
+    onChange,
+    disabled,
+    ...props
+  }) {
+    const contextValue = useMemo(
+      () => ({
+        name,
+        disabled,
+        onChange: (e: ChangeEvent<HTMLInputElement>) => {
+          const { checked, value } = e.target;
+          const valueSet = new Set(values);
 
-        if (checked) {
-          valueSet.add(value);
-        } else {
-          valueSet.delete(value);
+          if (checked) {
+            valueSet.add(value);
+          } else {
+            valueSet.delete(value);
+          }
+
+          onChange([...valueSet]);
+        },
+        isChecked(checkboxValue: string) {
+          return values.includes(checkboxValue);
         }
+      }),
+      [values, onChange]
+    );
 
-        onChange([...valueSet]);
-      },
-      isChecked(checkboxValue: string) {
-        return values.includes(checkboxValue);
-      }
-    }),
-    [values, onChange]
-  );
-
-  return (
-    <div role="group" data-checkbox-group={name}>
+    return (
       <CheckboxGroupContext.Provider value={contextValue}>
-        {children}
+        <Component role="group" data-checkbox-group={name} {...props}>
+          {children}
+        </Component>
       </CheckboxGroupContext.Provider>
-    </div>
-  );
-}
+    );
+  }
+);
 
 export function useCheckboxGroupState(initialValues: string[] = []) {
   const [values, setValues] = useState(initialValues);
@@ -62,3 +67,18 @@ export function useCheckboxGroupState(initialValues: string[] = []) {
     onChange: setValues
   };
 }
+
+export const InlineCheckboxGroupLayout = forwardRefWithAs<{}, 'div'>(
+  function InlineCheckboxGroupLayout({ as: Component = 'div', ...props }, ref) {
+    return <Stack ref={ref} horizontal {...props} />;
+  }
+);
+
+export const StandardCheckboxGroupLayout = forwardRefWithAs<{}, 'div'>(
+  function StandardCheckboxGroupLayout(
+    { as: Component = 'div', ...props },
+    ref
+  ) {
+    return <Stack ref={ref} spacing="s" {...props} />;
+  }
+);

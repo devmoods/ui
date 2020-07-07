@@ -2,7 +2,23 @@
   --Radio-color: var(--colors-primary);
 }
 
-.customInput {
+.root {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 0;
+  cursor: pointer;
+}
+
+.root.disabled {
+  cursor: not-allowed;
+}
+
+.root:focus-within {
+  outline: solid 3px var(--colors-focus-ring);
+  outline-offset: 4px;
+}
+
+.radio {
   border: 1px solid #bbb;
   background: #fafafa;
   appearance: none;
@@ -19,29 +35,29 @@
   transition-duration: 200ms;
 }
 
-.radioGroup.error .customInput {
-  border-color: #bd180a;
-}
-
-.label:hover > .customInput {
+.root:hover > .radio {
   border-color: #999;
 }
 
-.input:checked ~ .customInput {
+.input[aria-invalid='true'] ~ .radio {
+  border-color: #bd180a;
+}
+
+.input:checked ~ .radio {
   border: 2px solid var(--Radio-color);
 }
 
-.input:checked:disabled ~ .customInput {
+.input:checked:disabled ~ .radio {
   border: 2px solid #757575;
 }
 
-.input:disabled ~ .customInput {
+.input:disabled ~ .radio {
   background: #f0f0f0;
   cursor: not-allowed;
   border-color: #ccc;
 }
 
-.input ~ .customInput::after {
+.radio::after {
   content: ' ';
   border-radius: 100%;
   background: var(--Radio-color);
@@ -56,27 +72,11 @@
   transition: transform 0.1s;
 }
 
-.input:checked ~ .customInput::after {
+.input:checked ~ .radio::after {
   opacity: 1;
   transform: scale(1);
 }
 
-.input:disabled ~ .customInput::after {
+.input:disabled ~ .radio::after {
   background: #757575;
-}
-
-.label {
-  display: flex;
-  cursor: pointer;
-  align-items: flex-start;
-  font-weight: 400;
-}
-
-.label.disabled {
-  cursor: not-allowed;
-}
-
-.label:focus-within {
-  outline: solid 3px var(--colors-focus-ring);
-  outline-offset: 4px;
 }

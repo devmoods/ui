@@ -11,67 +11,58 @@ import styles from './Checkbox.module.css';
 import { CheckboxGroupContext } from './CheckboxGroup';
 
 export type CheckboxProps = {
-  // @deprecated
-  label?: ReactNode;
-  error?: string;
+  error?: boolean;
   onChange?: ChangeEventHandler<HTMLInputElement>;
 } & Omit<HTMLProps<HTMLInputElement>, 'onChange' | 'label'>;
 
 export function Checkbox({
   children,
-  label,
   error,
   style,
   className,
   ...props
 }: CheckboxProps) {
-  const [name, checked, onChange, disabled] = useCheckboxGroupContext(props);
+  const inputProps = useCheckboxGroupContext(props);
 
   return (
     <label
-      className={cx(styles.root, props.disabled && styles.disabled, className)}
+      className={cx(
+        styles.root,
+        inputProps.disabled && styles.disabled,
+        error && styles.error,
+        className
+      )}
       style={style}
     >
       <input
         name={name}
         type="checkbox"
         {...props}
-        checked={checked}
-        onChange={onChange}
         aria-invalid={error ? 'true' : 'false'}
-        className="dmk-visually-hidden"
-        disabled={disabled}
+        className={cx('dmk-visually-hidden', styles.hiddenCheckbox)}
+        {...inputProps}
       />
-      <div
-        className={cx(
-          styles.checkbox,
-          checked && styles.checked,
-          props.disabled && styles.disabled,
-          !!error && styles.error
-        )}
-      />
-      {(label || children) && (
-        <div className={styles.labelText}>
-          {label}
-          {children}
-        </div>
-      )}
+      <span className={styles.checkbox} />
+      <span>{children}</span>
     </label>
   );
 }
 
-function useCheckboxGroupContext(props: CheckboxProps) {
+function useCheckboxGroupContext(
+  props: CheckboxProps
+): Pick<CheckboxProps, 'value' | 'name' | 'checked' | 'disabled' | 'onChange'> {
   const context = useContext(CheckboxGroupContext);
   if (context == null) {
-    return [props.name, props.checked, props.onChange, props.disabled] as const;
+    return props;
   }
 
-  return [
-    context.name,
-    context.isChecked((props.value as unknown) as string),
-    context.onChange,
-    context.disabled
-  ] as const;
+  return {
+    value: props.value,
+    name: context.name,
+    checked: context.isChecked((props.value as unknown) as string),
+    disabled: context.disabled,
+    onChange: context.onChange
+  };
 }
 
 export function useCheckboxState(

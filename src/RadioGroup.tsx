@@ -17,13 +17,13 @@ import { VisuallyHidden } from './VisuallyHidden';
 
 type RadioValue = HTMLProps<HTMLInputElement>['value'];
 
-export type RadioGroupProps = {
+export interface RadioGroupProps {
   name?: string;
   onChange: ChangeEventHandler<HTMLInputElement>;
   error?: boolean;
   value?: RadioValue;
   disabled?: boolean;
-};
+}
 
 export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
   function RadioGroup(
@@ -54,6 +54,7 @@ export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
         <Component
           ref={ref}
           role="radiogroup"
+          data-radio-group={name}
           {...props}
           className={cx(
             styles.radioGroup,
@@ -93,7 +94,6 @@ export function useRadioGroupState(
 
 export interface RadioProps extends HTMLProps<HTMLInputElement> {
   error?: boolean;
-
   children?: ((checked: boolean) => ReactNode) | ReactNode;
   className?: string;
 }
@@ -109,34 +109,35 @@ export interface RadioProps extends HTMLProps<HTMLInputElement> {
  * the `checked` prop
  */
 export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
-  { children, className, error, ...props },
+  { children, className, style, error, ...props },
   forwardedRef
 ) {
   const inputProps = useRadioGroupContext(props);
   return (
-    // eslint-disable-next-line jsx-a11y/label-has-associated-control
     <label
       className={cx(
-        styles.label,
+        styles.root,
         inputProps.disabled && styles.disabled,
         error && styles.error,
         className
       )}
+      style={style}
     >
       <input
         ref={forwardedRef}
         {...props}
         className={cx('dmk-visually-hidden', styles.input)}
         aria-checked={inputProps.checked}
+        aria-invalid={error ? 'true' : 'false'}
         type="radio"
         {...inputProps}
       />
-      <span className={styles.customInput} />
-      <div className={styles.label}>
+      <span className={styles.radio} />
+      <span>
         {typeof children === 'function'
           ? (children as any)(inputProps.checked)
           : children}
-      </div>
+      </span>
     </label>
   );
 });

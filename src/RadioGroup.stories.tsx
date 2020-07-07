@@ -6,6 +6,24 @@ export default {
   component: RadioGroup
 };
 
+export const API = () => {
+  const [value, setValue] = useState<string>();
+  return (
+    <>
+      <RadioGroup
+        name="input"
+        value={value}
+        onChange={e => setValue(e.target.value)}
+        disabled={false}
+      >
+        <Radio value="first">First</Radio>
+        <Radio value="second">Second</Radio>
+        <Radio value="third">Third</Radio>
+      </RadioGroup>
+    </>
+  );
+};
+
 export function Basic() {
   const [value, setValue] = useState<string>();
   return (

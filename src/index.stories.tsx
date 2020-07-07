@@ -104,10 +104,11 @@ export function Basic() {
 
           <Section component="Checkbox">
             <Checkbox
-              label="I understand"
               checked={checked}
               onChange={e => setChecked(e.target.checked)}
-            />
+            >
+              I understand
+            </Checkbox>
 
             <Spacer />
 
