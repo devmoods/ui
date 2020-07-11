@@ -1,13 +1,7 @@
-import React, {
-  useState,
-  useRef,
-  useEffect,
-  useCallback,
-  useMemo
-} from 'react';
+import React, { useRef, useEffect } from 'react';
 import { PaginationControls } from './PaginationControls';
 import { Table, useTable, useStaticTableData } from './Table';
-import { Stack } from '../Layout';
+import { Stack, Box } from '../Layout';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 
 type Order = 'desc' | 'asc';
@@ -63,26 +57,27 @@ export function ExampleTable() {
   return (
     <div>
       <Table
+        caption="List of products"
         items={data.results}
         renderHeaderRow={() => (
           <tr>
             <th onClick={() => onSort('name')}>
-              Name {orderBy === 'name' && orderIcon}
+              <span>Name {orderBy === 'name' && orderIcon}</span>
             </th>
             <th onClick={() => onSort('quantity')}>
-              Quantity {orderBy === 'quantity' && orderIcon}
+              <span>Quantity {orderBy === 'quantity' && orderIcon}</span>
             </th>
           </tr>
         )}
         renderRow={row => (
           <tr>
-            <td>{row.name}</td>
-            <td>{row.quantity}</td>
+            <td style={{ width: '50%' }}>{row.name}</td>
+            <td style={{ width: '50%' }}>{row.quantity}</td>
           </tr>
         )}
       />
 
-      <Stack padding={16}>
+      <Box padding="m">
         <PaginationControls
           limit={limit}
           onLimitChange={onLimitChange}
@@ -91,7 +86,7 @@ export function ExampleTable() {
           offset={offset}
           total={data ? data.count : latestTotal.current}
         />
-      </Stack>
+      </Box>
     </div>
   );
 }

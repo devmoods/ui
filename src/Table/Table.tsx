@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import { cx } from '../utils';
 import styles from './Table.module.css';
+import { VisuallyHidden } from '../VisuallyHidden';
 
 type Order = 'desc' | 'asc';
 
@@ -16,6 +17,7 @@ type Props<T> = {
   renderHeaderRow: () => ReactNode;
   renderRow: (row: T, index: number) => ReactNode;
   items: T[] | null;
+  caption?: ReactNode;
 } & HTMLProps<HTMLTableElement>;
 
 export function Table<T>({
@@ -23,10 +25,12 @@ export function Table<T>({
   renderRow,
   items,
   loading,
+  caption,
   ...props
 }: Props<T>) {
   return (
     <table {...props} className={cx(styles.root, props.className)}>
+      {caption && <VisuallyHidden as="caption">{caption}</VisuallyHidden>}
       <thead>{renderHeaderRow()}</thead>
       {items && items.length > 0 && (
         <tbody>{(items || []).map(renderRow)}</tbody>
