@@ -3,6 +3,7 @@ import { DialogOverlay, DialogContent } from '@reach/dialog';
 import { useNavigate, useMatch } from '@reach/router';
 import { IoIosClose } from 'react-icons/io';
 import styles from './Modal.module.css';
+import { cx } from './utils';
 
 export interface ModalProps {
   children?: ReactNode;
@@ -26,16 +27,16 @@ export function Modal({
       className={styles.overlay}
       initialFocusRef={initialFocusRef}
     >
-      <DialogContent className={styles.dialog}>
-        <div className={styles.header}>
-          <h1 className={styles.title}>{title}</h1>
+      <DialogContent className={cx(styles.dialog, styles.withTitle)}>
+        <div className={cx(styles.header, styles.withTitle)}>
+          {title && <h1 className={styles.title}>{title}</h1>}
           {onDismiss && (
             <button className={styles.closeButton} onClick={onDismiss}>
               <IoIosClose />
             </button>
           )}
         </div>
-        <div className={styles.content}>{children}</div>
+        <div className={cx(styles.content, styles.withTitle)}>{children}</div>
       </DialogContent>
     </DialogOverlay>
   );
