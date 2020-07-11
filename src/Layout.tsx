@@ -56,7 +56,17 @@ export interface SpacerProps extends Omit<HTMLProps<HTMLDivElement>, 'height'> {
 
 export function Spacer({ height = 'm' }: SpacerProps) {
   const heightValue = useResponsiveValue(height);
-  return <div style={{ height: heightValue }} />;
+  const tokens = useTokens();
+  return (
+    <div
+      style={{
+        height:
+          typeof heightValue === 'number'
+            ? heightValue
+            : tokens.spacing[heightValue].valueOf()
+      }}
+    />
+  );
 }
 
 function useLayoutStyles(props: LayoutProps) {

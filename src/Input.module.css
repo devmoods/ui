@@ -12,6 +12,7 @@
   font-family: inherit;
   min-width: 0;
   width: 100%;
+  color: var(--colors-forms-text);
 }
 
 .input::-moz-focus-inner {
@@ -19,14 +20,14 @@
 }
 
 .input:disabled {
-  background: #f0f0f0;
-  color: #666;
+  background: var(--colors-forms-background-disabled);
+  color: var(--colors-forms-text-disabled);
   cursor: not-allowed;
-  border-color: #ccc;
+  border-color: var(--colors-forms-border-disabled);
 }
 
 .input::placeholder {
-  color: #777 !important;
+  color: var(--colors-forms-placeholder) !important;
 }
 
 .input:focus {
@@ -42,8 +43,8 @@
   align-items: center;
   position: relative;
   border-radius: 4px;
-  border: 1px solid #bbb;
-  background: #fafafa;
+  border: 1px solid var(--colors-forms-border);
+  background: var(--colors-forms-background);
   padding: 0;
   width: 100%;
   transition-property: border, background-color, color, box-shadow;
@@ -52,18 +53,19 @@
 }
 
 .inputContainer:hover {
-  background: #fff;
+  background: var(--colors-forms-background-hover);
+  border-color: var(--colors-forms-border-hover);
 }
 
 .inputContainer:focus-within,
 .inputContainer.error:focus-within {
-  border-color: transparent;
-  background: white;
+  border-color: var(--colors-forms-border-focus);
+  background: var(--colors-forms-background-focus);
   box-shadow: 0 0 0 3px var(--colors-focus-ring);
 }
 
 .inputContainer.error {
-  border-color: #bd180a;
+  border-color: var(--colors-forms-error);
 }
 
 .startAdornment {
@@ -77,6 +79,7 @@
 .endAdornment,
 .startAdornment {
   font-size: 80%;
+  font-weight: 500;
   color: #999;
   user-select: none;
 }

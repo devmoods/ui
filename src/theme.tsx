@@ -66,6 +66,20 @@ export function createTheme(
         dangerDark: adjustColor(danger, -20),
         focusRing: 'rgba(64, 122, 230, 0.6)',
         white: '#fff',
+        forms: {
+          border: '#ccc',
+          borderHover: '#bbb',
+          borderFocus: 'transparent',
+          borderDisabled: '#ccc',
+          background: '#f9f9f9',
+          backgroundHover: '#fff',
+          backgroundFocus: '#fff',
+          backgroundDisabled: '#f0f0f0',
+          text: '#333',
+          textDisabled: '#888',
+          placeholder: '#888',
+          error: '#bd180a'
+        },
         ...restColors
       },
       shadows: {

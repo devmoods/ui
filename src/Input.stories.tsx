@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Input } from './Input';
 import { IoIosEye, IoIosEyeOff } from 'react-icons/io';
 import { Button } from './Button';
+import { Stack } from './Layout';
 
 export default {
   title: 'Input',
@@ -11,7 +12,7 @@ export default {
 export function Basic() {
   const [show, setShow] = useState(false);
   return (
-    <>
+    <Stack>
       <Input id="username" label="Username" hint="A short memorable name" />
       <Input id="name" label="Your name" placeholder="John Wilkes Booth" />
       <Input label="Amount" size={200} endAdornment="NOK" />
@@ -31,6 +32,6 @@ export function Basic() {
       />
       <Input placeholder="Write something..." multiline />
       <Input value="Some Input here" disabled />
-    </>
+    </Stack>
   );
 }

@@ -12,6 +12,7 @@ import { ThemeProvider, useTheme, createTheme } from './theme';
 import { RadioGroup, Radio, useRadioGroupState } from './RadioGroup';
 import { CheckboxGroup, useCheckboxGroupState } from './CheckboxGroup';
 import { Badge } from './Badge';
+import { Modal, useModalState } from './Modal';
 
 export default {
   title: '@Devmoods UI'
@@ -63,6 +64,7 @@ export function Basic() {
   const [checked, setChecked] = useState(false);
   const radioGroupState = useRadioGroupState();
   const checkboxGroupState = useCheckboxGroupState(['two']);
+  const [toggleModal, modalProps] = useModalState();
 
   return (
     <ThemeProvider>
@@ -121,8 +123,8 @@ export function Basic() {
 
           <Section component="RadioGroup">
             <RadioGroup name="test" {...radioGroupState}>
-              <Radio value="foo" label="Foo" />
-              <Radio value="bar" label="Bar" />
+              <Radio value="foo">Foo</Radio>
+              <Radio value="bar">Bar</Radio>
             </RadioGroup>
           </Section>
 
@@ -171,6 +173,11 @@ export function Basic() {
                 Just press this button <Button>Submit</Button>
               </AccordionRow>
             </Accordion>
+          </Section>
+
+          <Section component="Modal">
+            <Button onClick={toggleModal}>Toggle</Button>
+            <Modal {...modalProps}>Hello World</Modal>
           </Section>
         </Stack>
       </div>
