@@ -18,15 +18,18 @@ export const CheckboxGroupContext = createNamedContext<{
 } | null>('CheckboxGroupContext', null);
 
 export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
-  function CheckboxGroup({
-    as: Component = StandardCheckboxGroupLayout,
-    name,
-    value: values,
-    children,
-    onChange,
-    disabled,
-    ...props
-  }) {
+  function CheckboxGroup(
+    {
+      as: Component = StandardCheckboxGroupLayout,
+      name,
+      value: values,
+      children,
+      onChange,
+      disabled,
+      ...props
+    },
+    forwardedRef
+  ) {
     const contextValue = useMemo(
       () => ({
         name,
@@ -52,7 +55,12 @@ export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
 
     return (
       <CheckboxGroupContext.Provider value={contextValue}>
-        <Component role="group" data-checkbox-group={name} {...props}>
+        <Component
+          ref={forwardedRef}
+          role="group"
+          data-checkbox-group={name}
+          {...props}
+        >
           {children}
         </Component>
       </CheckboxGroupContext.Provider>
