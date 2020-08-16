@@ -19,7 +19,7 @@ export default [
     plugins: [
       resolve({ extensions }),
       postcss({
-        extract: 'dist/styles.css',
+        extract: 'styles.css',
         modules: {
           generateScopedName: '[hash:base64:5]',
           hashPrefix: 'prefix'
