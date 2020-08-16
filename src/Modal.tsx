@@ -60,5 +60,5 @@ export function useModalState(initialOpen = false) {
       isOpen: open,
       onDismiss: () => setOpen(false)
     }
-  ];
+  ] as const;
 }
