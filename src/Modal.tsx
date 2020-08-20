@@ -1,6 +1,5 @@
 import React, { ReactNode, ComponentProps, useState } from 'react';
 import { DialogOverlay, DialogContent } from '@reach/dialog';
-import { useNavigate, useMatch } from '@reach/router';
 import { IoIosClose } from 'react-icons/io';
 import styles from './Modal.module.css';
 import { cx } from './utils';
@@ -40,16 +39,6 @@ export function Modal({
       </DialogContent>
     </DialogOverlay>
   );
-}
-
-export function useModalRoute(path: string): [boolean, () => void, () => void] {
-  const match = useMatch(path);
-  const navigate = useNavigate();
-
-  const open = () => navigate(path);
-  const dismiss = () => navigate('./', { replace: true });
-
-  return [!!match, open, dismiss];
 }
 
 export function useModalState(initialOpen = false) {

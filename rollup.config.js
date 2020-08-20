@@ -15,7 +15,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 export default [
   {
     input: './src/index.ts',
-    external: Object.keys(pkg.peerDependencies || {}),
+    external: Object.keys(pkg.peerDependencies || {}).concat(['prop-types']),
     plugins: [
       resolve({ extensions }),
       postcss({
