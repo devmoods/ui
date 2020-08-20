@@ -84,7 +84,7 @@
     "testRegex": "\\.spec\\.(js|jsx|ts|tsx)$",
     "moduleNameMapper": {
       "^.+\\.(jpg|jpeg|png|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm)$": "<rootDir>/src/__mocks__/file-stub.js",
-      "^.+\\.css$": "<rootDir>/src/__mocks__/css-stub.js"
+      "^.+\\.s?css$": "<rootDir>/src/__mocks__/css-stub.js"
     }
   },
   "dependencies": {

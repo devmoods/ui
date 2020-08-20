@@ -5,46 +5,54 @@ import { render, fireEvent } from '@testing-library/react';
 test('<RadioGroup />', () => {
   const { container } = render(
     <RadioGroup name="best-food" value="PIZZA" onChange={() => {}}>
-      <Radio label="Pizza" value="PIZZA" />
-      <Radio label="Spaghetti" value="SPAGHETTI" />
+      <Radio value="PIZZA">Pizza</Radio>
+      <Radio value="SPAGHETTI">Spaghetti</Radio>
     </RadioGroup>
   );
 
   expect(container.firstChild).toMatchInlineSnapshot(`
     <div
-      class="radioGroup"
+      class="vstack radioGroup"
+      data-radio-group="best-food"
       role="radiogroup"
+      style="justify-content: flex-start; align-items: stretch; --spacing: var(--spacing-s);"
     >
       <label
-        class="label labelSelected"
+        class="root"
       >
         <input
           aria-checked="true"
+          aria-invalid="false"
           checked=""
-          class="input"
+          class="dmk-visually-hidden input"
           name="best-food"
           type="radio"
           value="PIZZA"
         />
         <span
-          class="customInput"
+          class="radio"
         />
-        Pizza
+        <span>
+          Pizza
+        </span>
       </label>
       <label
-        class="label"
+        class="root"
       >
         <input
           aria-checked="false"
-          class="input"
+          aria-invalid="false"
+          class="dmk-visually-hidden input"
           name="best-food"
           type="radio"
           value="SPAGHETTI"
         />
         <span
-          class="customInput"
+          class="radio"
         />
-        Spaghetti
+        <span>
+          Spaghetti
+        </span>
       </label>
     </div>
   `);
@@ -55,17 +63,12 @@ test('<RadioGroup /> should call onChange when an item is clicked', () => {
 
   const { getByText } = render(
     <RadioGroup name="best-food" value="PIZZA" onChange={onChange}>
-      <Radio label="Pizza" value="PIZZA" />
-      <Radio label="Spaghetti" value="SPAGHETTI" />
+      <Radio value="PIZZA">Pizza</Radio>
+      <Radio value="SPAGHETTI">Spaghetti</Radio>
     </RadioGroup>
   );
 
   fireEvent.click(getByText('Spaghetti'));
 
-  expect(onChange).toHaveBeenCalledWith({
-    target: {
-      name: 'best-food',
-      value: 'SPAGHETTI'
-    }
-  });
+  expect(onChange).toHaveBeenCalled();
 });
