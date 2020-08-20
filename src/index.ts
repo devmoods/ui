@@ -22,3 +22,4 @@ export * from './useCounter';
 export * from './useMedia';
 export * from './useThrottle';
 export * from './useToggle';
+export * from './utils';
