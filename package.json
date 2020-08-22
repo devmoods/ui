@@ -28,7 +28,7 @@
     "prepublishOnly": "yarn build",
     "format": "prettier 'src/**/*.{js,ts,tsx,css,md}' --write",
     "import-sort": "import-sort --write 'src/**/*.{js,jsx,ts,tsx}'",
-    "test": "jest"
+    "test": "NODE_ENV=test jest"
   },
   "main": "dist/index.cjs.js",
   "module": "dist/index.js",
