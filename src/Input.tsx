@@ -1,8 +1,8 @@
-import cx from 'classnames';
 import * as React from 'react';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
 import styles from './Input.module.css';
+import { cx } from './utils';
 import { forwardRefWithAs } from './utils';
 
 export interface InputProps {

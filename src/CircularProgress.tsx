@@ -1,7 +1,7 @@
-import cx from 'classnames';
 import * as React from 'react';
 
 import styles from './CircularProgress.module.css';
+import { cx } from './utils';
 
 type Props = {
   size?: number;

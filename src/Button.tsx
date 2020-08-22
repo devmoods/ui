@@ -1,8 +1,8 @@
-import cx from 'classnames';
 import * as React from 'react';
 
 import styles from './Button.module.css';
 import { adjustColor } from './theme';
+import { cx } from './utils';
 import { forwardRefWithAs } from './utils';
 
 export type ButtonVariant = 'contained' | 'outlined' | 'text';

@@ -1,4 +1,3 @@
-import cx from 'classnames';
 import * as React from 'react';
 import {
   IoIosAlert,
@@ -9,6 +8,7 @@ import {
 import { IconType } from 'react-icons/lib/cjs';
 
 import styles from './Alert.module.css';
+import { cx } from './utils';
 
 type Props = {
   intent: 'success' | 'error' | 'warning' | 'info' | 'none';

@@ -1,7 +1,7 @@
-import cx from 'classnames';
 import * as React from 'react';
 
 import styles from './RadioGroup.module.css';
+import { cx } from './utils';
 import { createNamedContext, forwardRefWithAs } from './utils';
 import { VisuallyHidden } from './VisuallyHidden';
 import { Stack } from '.';

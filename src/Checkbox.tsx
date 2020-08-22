@@ -1,8 +1,8 @@
-import cx from 'classnames';
 import * as React from 'react';
 
 import styles from './Checkbox.module.css';
 import { CheckboxGroupContext } from './CheckboxGroup';
+import { cx } from './utils';
 
 export type CheckboxProps = {
   error?: boolean;
