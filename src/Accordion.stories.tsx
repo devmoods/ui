@@ -1,6 +1,7 @@
-import React from 'react';
-import { Accordion, AccordionRow } from './Accordion';
 import { action } from '@storybook/addon-actions';
+import React from 'react';
+
+import { Accordion, AccordionRow } from './Accordion';
 import { Badge } from './Badge';
 import { Stack } from './Layout';
 

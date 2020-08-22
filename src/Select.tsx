@@ -1,8 +1,9 @@
-import React, { HTMLProps, ReactNode, forwardRef } from 'react';
 import cx from 'classnames';
-import styles from './Select.module.css';
-import { TextErrorMessage, Label } from './Form';
+import React, { HTMLProps, ReactNode, forwardRef } from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
+
+import { Label, TextErrorMessage } from './Form';
+import styles from './Select.module.css';
 
 export type SelectOption = [string, string];
 

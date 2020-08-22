@@ -1,5 +1,6 @@
-import React, { HTMLProps } from 'react';
 import cx from 'classnames';
+import React, { HTMLProps } from 'react';
+
 import styles from './Form.module.css';
 
 type Props<T> = {

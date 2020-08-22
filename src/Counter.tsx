@@ -1,7 +1,8 @@
-import React, { useRef, useState, useCallback, CSSProperties } from 'react';
 import cx from 'classnames';
-import styles from './Counter.module.css';
+import React, { CSSProperties, useCallback, useRef, useState } from 'react';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io';
+
+import styles from './Counter.module.css';
 
 export interface CounterProps {
   id?: string;

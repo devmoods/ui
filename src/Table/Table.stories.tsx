@@ -1,8 +1,9 @@
-import React, { useRef, useEffect } from 'react';
-import { PaginationControls } from './PaginationControls';
-import { Table, useTable, useStaticTableData } from './Table';
-import { Stack, Box } from '../Layout';
+import React, { useEffect, useRef } from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
+
+import { Box, Stack } from '../Layout';
+import { PaginationControls } from './PaginationControls';
+import { Table, useStaticTableData, useTable } from './Table';
 
 type Order = 'desc' | 'asc';
 

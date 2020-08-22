@@ -1,7 +1,8 @@
 import React from 'react';
-import { Select } from '../Select';
+
 import { Counter } from '../Counter';
 import { Stack } from '../Layout';
+import { Select } from '../Select';
 
 type Props = {
   [key: string]: any;

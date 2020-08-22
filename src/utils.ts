@@ -1,8 +1,6 @@
-import * as React from 'react';
-
 import classnames from 'classnames';
-
 import decamelize from 'decamelize';
+import * as React from 'react';
 
 export const cx = classnames;
 

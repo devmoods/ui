@@ -1,6 +1,7 @@
-import React, { ReactNode, ComponentProps, useState } from 'react';
-import { DialogOverlay, DialogContent } from '@reach/dialog';
+import { DialogContent, DialogOverlay } from '@reach/dialog';
+import React, { ComponentProps, ReactNode, useState } from 'react';
 import { IoIosClose } from 'react-icons/io';
+
 import styles from './Modal.module.css';
 import { cx } from './utils';
 

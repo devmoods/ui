@@ -3,17 +3,18 @@ import React, {
   ChangeEvent,
   ChangeEventHandler,
   HTMLProps,
-  useCallback,
-  useMemo,
-  useState,
   ReactNode,
   forwardRef,
-  useContext
+  useCallback,
+  useContext,
+  useMemo,
+  useState
 } from 'react';
-import { forwardRefWithAs, createNamedContext } from './utils';
+
 import styles from './RadioGroup.module.css';
-import { Stack } from '.';
+import { createNamedContext, forwardRefWithAs } from './utils';
 import { VisuallyHidden } from './VisuallyHidden';
+import { Stack } from '.';
 
 type RadioValue = HTMLProps<HTMLInputElement>['value'];
 

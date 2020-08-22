@@ -1,7 +1,8 @@
-import React, { useRef, ReactNode } from 'react';
-import { Modal } from './Modal';
+import React, { ReactNode, useRef } from 'react';
+
 import { Button } from './Button';
 import { Stack } from './Layout';
+import { Modal } from './Modal';
 import { useTokens } from './theme';
 
 export type DialogIntent = 'none' | 'danger';

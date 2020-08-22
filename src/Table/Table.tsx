@@ -1,13 +1,14 @@
 import React, {
-  ReactNode,
   HTMLProps,
-  useState,
+  ReactNode,
   useCallback,
-  useMemo
+  useMemo,
+  useState
 } from 'react';
+
 import { cx } from '../utils';
-import styles from './Table.module.css';
 import { VisuallyHidden } from '../VisuallyHidden';
+import styles from './Table.module.css';
 
 type Order = 'desc' | 'asc';
 

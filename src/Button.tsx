@@ -1,5 +1,6 @@
-import React, { HTMLProps, forwardRef, ComponentProps } from 'react';
 import cx from 'classnames';
+import React, { ComponentProps, HTMLProps, forwardRef } from 'react';
+
 import styles from './Button.module.css';
 import { adjustColor } from './theme';
 import { forwardRefWithAs } from './utils';

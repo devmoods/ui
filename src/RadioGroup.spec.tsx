@@ -1,6 +1,7 @@
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
-import { RadioGroup, Radio } from './RadioGroup';
-import { render, fireEvent } from '@testing-library/react';
+
+import { Radio, RadioGroup } from './RadioGroup';
 
 test('<RadioGroup />', () => {
   const { container } = render(

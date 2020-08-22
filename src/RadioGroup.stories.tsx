@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { RadioGroup, Radio, InlineRadioGroupLayout } from './RadioGroup';
+
+import { InlineRadioGroupLayout, Radio, RadioGroup } from './RadioGroup';
 
 export default {
   title: 'RadioGroup',

@@ -1,6 +1,7 @@
-import React, { ReactNode, ChangeEvent, useMemo, useState } from 'react';
-import { createNamedContext, forwardRefWithAs } from './utils';
+import React, { ChangeEvent, ReactNode, useMemo, useState } from 'react';
+
 import { Stack } from './Layout';
+import { createNamedContext, forwardRefWithAs } from './utils';
 
 export interface CheckboxGroupProps {
   name: string;

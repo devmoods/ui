@@ -1,18 +1,19 @@
 import React, {
-  createContext,
-  useState,
-  useContext,
   Children,
-  cloneElement,
-  useMemo,
-  ReactNode,
-  ReactElement,
-  SetStateAction,
   Dispatch,
-  useCallback
+  ReactElement,
+  ReactNode,
+  SetStateAction,
+  cloneElement,
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState
 } from 'react';
-import styles from './Accordion.module.css';
 import { IoIosArrowDown } from 'react-icons/io';
+
+import styles from './Accordion.module.css';
 
 type Toggle = Dispatch<SetStateAction<number | null>>;
 

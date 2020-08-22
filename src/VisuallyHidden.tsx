@@ -1,7 +1,8 @@
+import cx from 'classnames';
 import React from 'react';
+
 import { forwardRefWithAs } from './utils';
 import styles from './VisuallyHidden.module.css';
-import cx from 'classnames';
 
 export const VisuallyHidden = forwardRefWithAs<{}, 'div'>(
   function VisuallyHidden({ as: Component = 'div', className, ...props }, ref) {

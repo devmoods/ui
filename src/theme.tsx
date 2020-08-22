@@ -1,13 +1,14 @@
 import React, {
+  ReactNode,
   createContext,
   useContext,
   useLayoutEffect,
-  ReactNode,
-  useState,
-  useMemo
+  useMemo,
+  useState
 } from 'react';
-import { CSSPropertyAccessorProxy, flatten, cssProxy } from './utils';
+
 import { useMediaQueries } from './useMediaQueries';
+import { CSSPropertyAccessorProxy, cssProxy, flatten } from './utils';
 
 const createMediaQuery = (n: string) => `screen and (min-width: ${n})`;
 

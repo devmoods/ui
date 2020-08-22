@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Select, SelectOption } from './Select';
 import { action } from '@storybook/addon-actions';
+import React, { useState } from 'react';
+
+import { Select, SelectOption } from './Select';
 
 export default {
   title: 'Select',

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { CheckboxGroup } from './CheckboxGroup';
+
 import { Checkbox } from './Checkbox';
+import { CheckboxGroup } from './CheckboxGroup';
 import { Stack } from './Layout';
-import { useTokens } from './theme';
 import { InlineRadioGroupLayout } from './RadioGroup';
+import { useTokens } from './theme';
 
 export default {
   title: 'CheckboxGroup',

@@ -1,12 +1,13 @@
-import React, { HTMLProps, CSSProperties } from 'react';
-import { cx, forwardRefWithAs } from './utils';
+import React, { CSSProperties, HTMLProps } from 'react';
+
 import styles from './Layout.module.css';
+import { Spacing, useTokens } from './theme';
 import {
   ResponsiveValue,
-  useResponsiveValues,
-  useResponsiveValue
+  useResponsiveValue,
+  useResponsiveValues
 } from './useResponsiveValue';
-import { Spacing, useTokens } from './theme';
+import { cx, forwardRefWithAs } from './utils';
 
 type FlexJustify =
   | 'flex-start'

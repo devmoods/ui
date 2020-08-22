@@ -1,13 +1,14 @@
-import React, { ReactNode, HTMLProps } from 'react';
 import cx from 'classnames';
-import styles from './Alert.module.css';
+import React, { HTMLProps, ReactNode } from 'react';
 import {
-  IoIosClose,
   IoIosAlert,
-  IoIosInformationCircle,
-  IoIosCheckmarkCircle
+  IoIosCheckmarkCircle,
+  IoIosClose,
+  IoIosInformationCircle
 } from 'react-icons/io';
 import { IconType } from 'react-icons/lib/cjs';
+
+import styles from './Alert.module.css';
 
 type Props = {
   intent: 'success' | 'error' | 'warning' | 'info' | 'none';

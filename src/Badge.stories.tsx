@@ -1,8 +1,9 @@
 import React from 'react';
+
 import { Badge, BadgeIntent } from './Badge';
-import { useCycle } from './useCycle';
 import { Button } from './Button';
 import { Stack } from './Layout';
+import { useCycle } from './useCycle';
 
 export default {
   title: 'Badge'

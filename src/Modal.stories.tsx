@@ -1,7 +1,8 @@
 import React from 'react';
-import { Modal, useModalState } from './Modal';
-import { Button } from './Button';
+
 import { Alert } from './Alert';
+import { Button } from './Button';
+import { Modal, useModalState } from './Modal';
 
 export default {
   title: 'Modal',

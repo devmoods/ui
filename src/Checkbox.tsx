@@ -1,12 +1,13 @@
-import React, {
-  HTMLProps,
-  ChangeEventHandler,
-  useState,
-  useCallback,
-  ReactNode,
-  useContext
-} from 'react';
 import cx from 'classnames';
+import React, {
+  ChangeEventHandler,
+  HTMLProps,
+  ReactNode,
+  useCallback,
+  useContext,
+  useState
+} from 'react';
+
 import styles from './Checkbox.module.css';
 import { CheckboxGroupContext } from './CheckboxGroup';
 
