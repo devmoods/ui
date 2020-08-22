@@ -5,7 +5,7 @@ import {
   IoIosClose,
   IoIosInformationCircle
 } from 'react-icons/io';
-import { IconType } from 'react-icons/lib/cjs';
+import { IconType } from 'react-icons/lib';
 
 import styles from './Alert.module.css';
 import { cx } from './utils';
