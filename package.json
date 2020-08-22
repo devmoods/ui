@@ -1,14 +1,17 @@
 {
-  "name": "@devmoods/ui",
+  "name": "@hanse/kit",
   "version": "1.0.7",
   "description": "",
   "author": {
     "name": "hanse",
     "email": "hanse@koren.im"
   },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com/"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/devmoods/ui.git"
+    "url": "https://github.com/hanse/kit.git"
   },
   "files": [
     "dist",
