@@ -2,6 +2,10 @@
 
 > All of the lights.
 
+```
+npm install @devmoods/ui --registry=https://npm.pkg.github.com/
+```
+
 ## Publishing
 
 This library is published to the [GitHub Package Registry]().

@@ -1,5 +1,5 @@
 {
-  "name": "@hanse/kit",
+  "name": "@devmoods/ui",
   "version": "1.0.7",
   "description": "",
   "author": {
@@ -11,7 +11,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/hanse/kit.git"
+    "url": "https://github.com/devmoods/ui.git"
   },
   "files": [
     "dist",
