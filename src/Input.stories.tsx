@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import * as React from 'react';
 import { IoIosEye, IoIosEyeOff } from 'react-icons/io';
 
 import { Button } from './Button';
@@ -11,7 +11,7 @@ export default {
 };
 
 export function Basic() {
-  const [show, setShow] = useState(false);
+  const [show, setShow] = React.useState(false);
   return (
     <Stack>
       <Input id="username" label="Username" hint="A short memorable name" />

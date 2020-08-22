@@ -1,5 +1,4 @@
-import { action } from '@storybook/addon-actions';
-import React from 'react';
+import * as React from 'react';
 import { IoIosTrash } from 'react-icons/io';
 
 import { Button } from './Button';

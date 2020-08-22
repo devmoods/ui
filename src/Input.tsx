@@ -1,5 +1,5 @@
 import cx from 'classnames';
-import React, { HTMLProps, ReactNode, forwardRef } from 'react';
+import * as React from 'react';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
 import styles from './Input.module.css';
@@ -8,11 +8,11 @@ import { forwardRefWithAs } from './utils';
 export interface InputProps {
   error?: string;
   hint?: string;
-  label?: ReactNode;
+  label?: React.ReactNode;
   size?: string | number;
   multiline?: boolean;
-  startAdornment?: ReactNode;
-  endAdornment?: ReactNode;
+  startAdornment?: React.ReactNode;
+  endAdornment?: React.ReactNode;
 }
 
 export const Input = forwardRefWithAs<InputProps, 'input'>(

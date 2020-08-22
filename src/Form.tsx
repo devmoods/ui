@@ -1,11 +1,11 @@
 import cx from 'classnames';
-import React, { HTMLProps } from 'react';
+import * as React from 'react';
 
 import styles from './Form.module.css';
 
 type Props<T> = {
   error?: boolean;
-} & HTMLProps<T>;
+} & React.HTMLProps<T>;
 
 export function FieldSet({
   error,

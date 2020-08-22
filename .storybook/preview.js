@@ -1,5 +1,6 @@
-import React from 'react';
 import { addDecorator } from '@storybook/react';
+import * as React from 'react';
+
 import { ThemeProvider } from '../src/theme';
 
 addDecorator(storyFn => (

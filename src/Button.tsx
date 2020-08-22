@@ -1,5 +1,5 @@
 import cx from 'classnames';
-import React, { ComponentProps, HTMLProps, forwardRef } from 'react';
+import * as React from 'react';
 
 import styles from './Button.module.css';
 import { adjustColor } from './theme';
@@ -59,7 +59,7 @@ export function useButtonStyles({
   color,
   style,
   className
-}: ComponentProps<typeof Button> = {}) {
+}: React.ComponentProps<typeof Button> = {}) {
   return {
     style: {
       ...(color && {

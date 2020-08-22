@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import * as React from 'react';
 
 import { Checkbox } from './Checkbox';
 import { CheckboxGroup } from './CheckboxGroup';
 import { Stack } from './Layout';
-import { InlineRadioGroupLayout } from './RadioGroup';
 import { useTokens } from './theme';
 
 export default {
@@ -12,7 +11,7 @@ export default {
 };
 
 export const API = () => {
-  const [value, setValue] = useState<string[]>([]);
+  const [value, setValue] = React.useState<string[]>([]);
   return (
     <div>
       <CheckboxGroup name="values" value={value} onChange={setValue}>
@@ -25,7 +24,7 @@ export const API = () => {
 };
 
 export function Basic() {
-  const [value, setValue] = useState<string[]>([]);
+  const [value, setValue] = React.useState<string[]>([]);
   const tokens = useTokens();
   return (
     <div

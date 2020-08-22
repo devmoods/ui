@@ -1,7 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import * as React from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 
-import { Box, Stack } from '../Layout';
+import { Box } from '../Layout';
 import { PaginationControls } from './PaginationControls';
 import { Table, useStaticTableData, useTable } from './Table';
 
@@ -39,7 +39,7 @@ export function ExampleTable() {
     onSort
   } = useTable<Product>('name');
 
-  const latestTotal = useRef(0);
+  const latestTotal = React.useRef(0);
   const data = useStaticTableData<Product>(products, {
     limit,
     offset,
@@ -47,7 +47,7 @@ export function ExampleTable() {
     orderBy
   });
 
-  useEffect(() => {
+  React.useEffect(() => {
     if (data) {
       latestTotal.current = data.count;
     }

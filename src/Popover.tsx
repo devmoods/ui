@@ -1,27 +1,21 @@
-import {
-  Menu,
-  MenuButton,
-  MenuItem,
-  MenuList,
-  MenuPopover
-} from '@reach/menu-button';
-import React, { ComponentProps, ReactNode } from 'react';
+import { Menu, MenuButton, MenuPopover } from '@reach/menu-button';
+import * as React from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
 import { Button, useButtonStyles } from './Button';
 import styles from './DropdownMenu.module.css';
 
 type Item = {
-  label: ReactNode;
+  label: React.ReactNode;
   action: () => any;
 };
 
 type Props = {
   items?: Item[];
   label?: string;
-  buttonProps?: ComponentProps<typeof Button>;
+  buttonProps?: React.ComponentProps<typeof Button>;
   arrow?: boolean;
-  children?: ReactNode;
+  children?: React.ReactNode;
 };
 
 export function Popover({

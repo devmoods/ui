@@ -1,4 +1,4 @@
-import React, { ReactNode, useRef } from 'react';
+import * as React from 'react';
 
 import { Button } from './Button';
 import { Stack } from './Layout';
@@ -9,8 +9,8 @@ export type DialogIntent = 'none' | 'danger';
 
 export interface DialogProps {
   intent?: DialogIntent;
-  title?: ReactNode;
-  children: ReactNode;
+  title?: React.ReactNode;
+  children: React.ReactNode;
   onCancel?: () => void;
   onConfirm?: () => void;
 }
@@ -22,7 +22,7 @@ export function Dialog({
   onConfirm,
   children
 }: DialogProps) {
-  const cancelRef = useRef();
+  const cancelRef = React.useRef();
   const tokens = useTokens();
 
   return (

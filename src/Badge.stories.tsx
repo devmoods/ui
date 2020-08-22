@@ -1,4 +1,4 @@
-import React from 'react';
+import * as React from 'react';
 
 import { Badge, BadgeIntent } from './Badge';
 import { Button } from './Button';

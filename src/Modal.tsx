@@ -1,16 +1,18 @@
 import { DialogContent, DialogOverlay } from '@reach/dialog';
-import React, { ComponentProps, ReactNode, useState } from 'react';
+import * as React from 'react';
 import { IoIosClose } from 'react-icons/io';
 
 import styles from './Modal.module.css';
 import { cx } from './utils';
 
 export interface ModalProps {
-  children?: ReactNode;
-  title?: ReactNode;
+  children?: React.ReactNode;
+  title?: React.ReactNode;
   isOpen?: boolean;
   onDismiss?: () => void;
-  initialFocusRef?: ComponentProps<typeof DialogOverlay>['initialFocusRef'];
+  initialFocusRef?: React.ComponentProps<
+    typeof DialogOverlay
+  >['initialFocusRef'];
 }
 
 export function Modal({
@@ -43,7 +45,7 @@ export function Modal({
 }
 
 export function useModalState(initialOpen = false) {
-  const [open, setOpen] = useState(initialOpen);
+  const [open, setOpen] = React.useState(initialOpen);
   return [
     () => setOpen(open => !open),
     {

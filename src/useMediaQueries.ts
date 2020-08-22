@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import * as React from 'react';
 
 /**
  * Attach multiple MediaQuery listeners
@@ -12,9 +12,9 @@ import { useEffect, useMemo, useState } from 'react';
  * ```
  */
 export function useMediaQueries(mediaQueries: string[]) {
-  const queries = useMemo(() => mediaQueries, [mediaQueries]);
+  const queries = React.useMemo(() => mediaQueries, [mediaQueries]);
 
-  const [matches, setMatches] = useState<boolean[]>(() => {
+  const [matches, setMatches] = React.useState<boolean[]>(() => {
     if (!window.matchMedia) {
       return [true];
     }
@@ -22,7 +22,7 @@ export function useMediaQueries(mediaQueries: string[]) {
     return queries.map(query => window.matchMedia(query).matches);
   });
 
-  useEffect(() => {
+  React.useEffect(() => {
     if (!window.matchMedia) {
       return undefined;
     }

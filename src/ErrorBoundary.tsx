@@ -1,11 +1,11 @@
-import React, { Component, ReactNode } from 'react';
+import * as React from 'react';
 
 type Props = {
-  fallback?: ReactNode;
+  fallback?: React.ReactNode;
   onError?: (error: Error, info: any) => void;
 };
 
-export class ErrorBoundary extends Component<Props> {
+export class ErrorBoundary extends React.Component<Props> {
   state = {
     error: false
   };

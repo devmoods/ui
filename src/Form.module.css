@@ -32,3 +32,9 @@
   line-height: 1;
   color: #333;
 }
+
+.fieldSet {
+  border: none;
+  margin: 0;
+  padding: 0;
+}

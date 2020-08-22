@@ -1,26 +1,14 @@
-import React, {
-  Children,
-  Dispatch,
-  ReactElement,
-  ReactNode,
-  SetStateAction,
-  cloneElement,
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState
-} from 'react';
+import * as React from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
 import styles from './Accordion.module.css';
 
-type Toggle = Dispatch<SetStateAction<number | null>>;
+type Toggle = React.Dispatch<React.SetStateAction<number | null>>;
 
-const AccordionContext = createContext<[number, Toggle] | null>(null);
+const AccordionContext = React.createContext<[number, Toggle] | null>(null);
 
 function useAccordion() {
-  const context = useContext(AccordionContext);
+  const context = React.useContext(AccordionContext);
   if (context == null) {
     throw new Error('useAccordion must be used inside an Accordion');
   }
@@ -28,8 +16,8 @@ function useAccordion() {
 }
 
 type AccordionRowProps = {
-  title: ReactNode;
-  children: ReactNode;
+  title: React.ReactNode;
+  children: React.ReactNode;
   index?: number;
 };
 
@@ -53,7 +41,9 @@ export function AccordionRow({ title, children, index }: AccordionRowProps) {
 
 type Props = {
   as?: any; // Component
-  children: ReactElement<AccordionRowProps>[] | ReactElement<AccordionRowProps>;
+  children:
+    | React.ReactElement<AccordionRowProps>[]
+    | React.ReactElement<AccordionRowProps>;
   initialIndex?: number;
   [key: string]: any;
 };
@@ -64,11 +54,11 @@ export function Accordion({
   initialIndex,
   ...componentProps
 }: Props) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(
+  const [activeIndex, setActiveIndex] = React.useState<number | null>(
     initialIndex ?? null
   );
 
-  const value = useMemo(
+  const value = React.useMemo(
     () => [activeIndex, setActiveIndex] as [number, Toggle],
     [activeIndex, setActiveIndex]
   );
@@ -76,10 +66,10 @@ export function Accordion({
   return (
     <Component {...componentProps}>
       <AccordionContext.Provider value={value}>
-        {Children.toArray(children)
+        {React.Children.toArray(children)
           .filter(child => (child as any).type === AccordionRow)
           .map((child, index) => {
-            return cloneElement(child as any, {
+            return React.cloneElement(child as any, {
               index
             });
           })}

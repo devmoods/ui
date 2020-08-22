@@ -1,11 +1,14 @@
-import { useCallback, useState } from 'react';
+import * as React from 'react';
 
 export function useCounter(
   initialCount: number | (() => number) = 0
 ): [number, () => void] {
-  const [count, setCount] = useState(initialCount);
+  const [count, setCount] = React.useState(initialCount);
 
-  const increaseCounter = useCallback(() => setCount(count => count + 1), []);
+  const increaseCounter = React.useCallback(
+    () => setCount(count => count + 1),
+    []
+  );
 
   return [count, increaseCounter];
 }

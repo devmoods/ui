@@ -1,11 +1,11 @@
-import { useCallback, useState } from 'react';
+import * as React from 'react';
 
 export function useToggle(
   initialValue: boolean | (() => boolean) = false
 ): [boolean, (nextValue?: any) => void] {
-  const [value, setValue] = useState<boolean>(initialValue);
+  const [value, setValue] = React.useState<boolean>(initialValue);
 
-  const toggle = useCallback(
+  const toggle = React.useCallback(
     (nextValue?: any) => {
       if (typeof nextValue === 'boolean') {
         setValue(nextValue);

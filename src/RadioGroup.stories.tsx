@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import * as React from 'react';
 
 import { InlineRadioGroupLayout, Radio, RadioGroup } from './RadioGroup';
 
@@ -8,7 +8,7 @@ export default {
 };
 
 export const API = () => {
-  const [value, setValue] = useState<string>();
+  const [value, setValue] = React.useState<string>();
   return (
     <>
       <RadioGroup
@@ -26,7 +26,7 @@ export const API = () => {
 };
 
 export function Basic() {
-  const [value, setValue] = useState<string>();
+  const [value, setValue] = React.useState<string>();
   return (
     <>
       <RadioGroup

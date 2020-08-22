@@ -1,4 +1,4 @@
-import React, { ChangeEvent, ReactNode, useMemo, useState } from 'react';
+import * as React from 'react';
 
 import { Stack } from './Layout';
 import { createNamedContext, forwardRefWithAs } from './utils';
@@ -7,13 +7,13 @@ export interface CheckboxGroupProps {
   name: string;
   value: string[];
   onChange: (value: string[]) => void;
-  children: ReactNode;
+  children: React.ReactNode;
   disabled?: boolean;
 }
 
 export const CheckboxGroupContext = createNamedContext<{
   name: string;
-  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   disabled?: boolean;
   isChecked: (value: string) => boolean;
 } | null>('CheckboxGroupContext', null);
@@ -31,11 +31,11 @@ export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
     },
     forwardedRef
   ) {
-    const contextValue = useMemo(
+    const contextValue = React.useMemo(
       () => ({
         name,
         disabled,
-        onChange: (e: ChangeEvent<HTMLInputElement>) => {
+        onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
           const { checked, value } = e.target;
           const valueSet = new Set(values);
 
@@ -70,7 +70,7 @@ export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
 );
 
 export function useCheckboxGroupState(initialValues: string[] = []) {
-  const [values, setValues] = useState(initialValues);
+  const [values, setValues] = React.useState(initialValues);
   return {
     value: values,
     onChange: setValues

@@ -1,10 +1,4 @@
-import React, {
-  HTMLProps,
-  ReactNode,
-  useCallback,
-  useMemo,
-  useState
-} from 'react';
+import * as React from 'react';
 
 import { cx } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
@@ -13,13 +7,13 @@ import styles from './Table.module.css';
 type Order = 'desc' | 'asc';
 
 type Props<T> = {
-  children?: ReactNode;
+  children?: React.ReactNode;
   loading?: boolean;
-  renderHeaderRow: () => ReactNode;
-  renderRow: (row: T, index: number) => ReactNode;
+  renderHeaderRow: () => React.ReactNode;
+  renderRow: (row: T, index: number) => React.ReactNode;
   items: T[] | null;
-  caption?: ReactNode;
-} & HTMLProps<HTMLTableElement>;
+  caption?: React.ReactNode;
+} & React.HTMLProps<HTMLTableElement>;
 
 export function Table<T>({
   renderHeaderRow,
@@ -41,18 +35,18 @@ export function Table<T>({
 }
 
 export function useTable<T>(initialOrderBy: keyof T) {
-  const [limit, setLimit] = useState(10);
-  const [page, setPage] = useState(1);
-  const [orderBy, setOrderBy] = useState<keyof T>(initialOrderBy);
-  const [order, setOrder] = useState<Order>('desc');
+  const [limit, setLimit] = React.useState(10);
+  const [page, setPage] = React.useState(1);
+  const [orderBy, setOrderBy] = React.useState<keyof T>(initialOrderBy);
+  const [order, setOrder] = React.useState<Order>('desc');
   const offset = (page - 1) * limit;
 
-  const onLimitChange = useCallback((newLimit: number) => {
+  const onLimitChange = React.useCallback((newLimit: number) => {
     setLimit(newLimit);
     setPage(1);
   }, []);
 
-  const onSort = useCallback(
+  const onSort = React.useCallback(
     (column: keyof T) => {
       if (orderBy === column) {
         setOrder(order => (order === 'asc' ? 'desc' : 'asc'));
@@ -64,7 +58,7 @@ export function useTable<T>(initialOrderBy: keyof T) {
     [orderBy]
   );
 
-  const onPageChange = useCallback((page: number) => {
+  const onPageChange = React.useCallback((page: number) => {
     setPage(page);
   }, []);
 
@@ -94,7 +88,7 @@ export function useStaticTableData<T>(
     order: Order;
   }
 ): { count: number; results: T[] } {
-  return useMemo(() => {
+  return React.useMemo(() => {
     const results = items.sort((a, b) => {
       if (a[orderBy] < b[orderBy]) {
         return order === 'asc' ? -1 : 1;

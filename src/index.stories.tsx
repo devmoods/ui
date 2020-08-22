@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import * as React from 'react';
 
 import { Accordion, AccordionRow } from './Accordion';
 import { Alert } from './Alert';
@@ -62,7 +62,7 @@ function ThemePicker() {
 }
 
 export function Basic() {
-  const [checked, setChecked] = useState(false);
+  const [checked, setChecked] = React.useState(false);
   const radioGroupState = useRadioGroupState();
   const checkboxGroupState = useCheckboxGroupState(['two']);
   const [toggleModal, modalProps] = useModalState();

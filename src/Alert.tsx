@@ -1,5 +1,5 @@
 import cx from 'classnames';
-import React, { HTMLProps, ReactNode } from 'react';
+import * as React from 'react';
 import {
   IoIosAlert,
   IoIosCheckmarkCircle,
@@ -12,10 +12,10 @@ import styles from './Alert.module.css';
 
 type Props = {
   intent: 'success' | 'error' | 'warning' | 'info' | 'none';
-  title?: ReactNode;
-  children?: ReactNode;
+  title?: React.ReactNode;
+  children?: React.ReactNode;
   onClose?: () => void;
-} & HTMLProps<HTMLDivElement>;
+} & React.HTMLProps<HTMLDivElement>;
 
 const ICONS: { [key in Props['intent']]: IconType } = {
   success: IoIosCheckmarkCircle,

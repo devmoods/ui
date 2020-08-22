@@ -1,12 +1,12 @@
 import { Menu, MenuButton, MenuItem, MenuList } from '@reach/menu-button';
-import React, { ComponentProps, ReactNode } from 'react';
+import * as React from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
-import { Button, ButtonProps, useButtonStyles } from './Button';
+import { ButtonProps, useButtonStyles } from './Button';
 import styles from './DropdownMenu.module.css';
 
 export interface DropdownMenuItem {
-  label: ReactNode;
+  label: React.ReactNode;
   action: () => void;
 }
 

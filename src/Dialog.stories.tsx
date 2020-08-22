@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import * as React from 'react';
 
 import { Dialog } from './Dialog';
 import { Button } from '.';
@@ -9,7 +9,7 @@ export default {
 };
 
 export function Basic() {
-  const [isOpen, setOpen] = useState(true);
+  const [isOpen, setOpen] = React.useState(true);
   return (
     <>
       <Button onClick={() => setOpen(true)}>Open Dialog</Button>

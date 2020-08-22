@@ -1,5 +1,5 @@
 import cx from 'classnames';
-import React, { HTMLProps } from 'react';
+import * as React from 'react';
 
 import styles from './CircularProgress.module.css';
 
@@ -8,7 +8,7 @@ type Props = {
   thickness?: number;
   value?: number;
   color?: string;
-} & HTMLProps<HTMLDivElement>;
+} & React.HTMLProps<HTMLDivElement>;
 
 // From Material-UI
 export function CircularProgress({

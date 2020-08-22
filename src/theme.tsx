@@ -1,11 +1,4 @@
-import React, {
-  ReactNode,
-  createContext,
-  useContext,
-  useLayoutEffect,
-  useMemo,
-  useState
-} from 'react';
+import * as React from 'react';
 
 import { useMediaQueries } from './useMediaQueries';
 import { CSSPropertyAccessorProxy, cssProxy, flatten } from './utils';
@@ -112,7 +105,7 @@ export type Theme = typeof defaultTheme;
 export type Spacing = keyof Theme['tokens']['spacing'];
 export type Colors = keyof Theme['tokens']['colors'];
 
-const ThemeContext = createContext<{
+const ThemeContext = React.createContext<{
   theme: Theme;
   setTheme: (theme: Theme) => void;
   tokens: CSSPropertyAccessorProxy<Theme['tokens']>;
@@ -126,7 +119,7 @@ const ThemeContext = createContext<{
 
 export interface ThemeProviderProps {
   theme?: Theme;
-  children: ReactNode;
+  children: React.ReactNode;
   injectCssCustomProperties?: boolean;
 }
 
@@ -135,9 +128,9 @@ export function ThemeProvider({
   children,
   injectCssCustomProperties = true
 }: ThemeProviderProps) {
-  const [currentTheme, setCurrentTheme] = useState(theme);
+  const [currentTheme, setCurrentTheme] = React.useState(theme);
 
-  useLayoutEffect(() => {
+  React.useLayoutEffect(() => {
     if (injectCssCustomProperties) {
       updateCssVariables(flatten(currentTheme.tokens as any));
     }
@@ -145,7 +138,7 @@ export function ThemeProvider({
 
   const breakpoints = useMediaQueries(theme.breakpoints);
 
-  const value = useMemo(
+  const value = React.useMemo(
     () => ({
       theme: currentTheme,
       tokens: cssProxy(currentTheme.tokens),
@@ -161,7 +154,7 @@ export function ThemeProvider({
 }
 
 export function useTheme() {
-  return useContext(ThemeContext);
+  return React.useContext(ThemeContext);
 }
 
 export function useBreakpoints() {

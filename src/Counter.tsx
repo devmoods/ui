@@ -1,5 +1,5 @@
 import cx from 'classnames';
-import React, { CSSProperties, useCallback, useRef, useState } from 'react';
+import * as React from 'react';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
 import styles from './Counter.module.css';
@@ -14,7 +14,7 @@ export interface CounterProps {
   disabled?: boolean;
   error?: boolean;
   className?: string;
-  style?: CSSProperties;
+  style?: React.CSSProperties;
 }
 
 /**
@@ -34,7 +34,7 @@ export function Counter({
   className,
   style
 }: CounterProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
 
   const handleChange = (value: number) => {
     const newValue = Math.max(min, Math.min(max, value || 0));
@@ -120,8 +120,8 @@ export function Counter({
 export function useCounterState(
   initialValue = 0
 ): Pick<CounterProps, 'value' | 'onChange'> {
-  const [value, setValue] = useState(initialValue);
-  const onChange = useCallback((e: any) => setValue(e.target.value), []);
+  const [value, setValue] = React.useState(initialValue);
+  const onChange = React.useCallback((e: any) => setValue(e.target.value), []);
   return {
     value,
     onChange

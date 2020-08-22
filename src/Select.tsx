@@ -1,21 +1,21 @@
-import cx from 'classnames';
-import React, { HTMLProps, ReactNode, forwardRef } from 'react';
+import * as React from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
 import { Label, TextErrorMessage } from './Form';
 import styles from './Select.module.css';
+import { cx } from './utils';
 
 export type SelectOption = [string, string];
 
 export interface SelectProps
-  extends Omit<HTMLProps<HTMLSelectElement>, 'label' | 'size'> {
+  extends Omit<React.HTMLProps<HTMLSelectElement>, 'label' | 'size'> {
   options: SelectOption[];
-  label?: ReactNode;
+  label?: React.ReactNode;
   error?: string;
   hint?: string;
 }
 
-export const Select = forwardRef<HTMLSelectElement, SelectProps>(
+export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   ({ options, error, hint, label, ...props }, ref) => {
     return (
       <div className={cx(styles.root)}>

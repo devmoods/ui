@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import * as React from 'react';
 
 export function useMedia(query: string, initialMatches = true) {
-  const [matches, setMatches] = useState(() => {
+  const [matches, setMatches] = React.useState(() => {
     if (!window.matchMedia) {
       return initialMatches;
     }
@@ -9,7 +9,7 @@ export function useMedia(query: string, initialMatches = true) {
     return window.matchMedia(query).matches;
   });
 
-  useEffect(() => {
+  React.useEffect(() => {
     if (!window.matchMedia) {
       return;
     }

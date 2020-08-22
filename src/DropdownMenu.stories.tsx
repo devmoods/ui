@@ -1,7 +1,6 @@
 import { action } from '@storybook/addon-actions';
-import React from 'react';
+import * as React from 'react';
 
-import { Accordion, AccordionRow } from './Accordion';
 import { DropdownMenu } from './DropdownMenu';
 
 export default {

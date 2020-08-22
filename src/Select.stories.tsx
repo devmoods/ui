@@ -1,5 +1,4 @@
-import { action } from '@storybook/addon-actions';
-import React, { useState } from 'react';
+import * as React from 'react';
 
 import { Select, SelectOption } from './Select';
 
@@ -9,7 +8,7 @@ export default {
 };
 
 export function Basic() {
-  const [value, setValue] = useState<string>();
+  const [value, setValue] = React.useState<string>();
   const options: SelectOption[] = ['A', 'B', 'C', 'D', 'E'].map(c => [
     c,
     `Option ${c}`
