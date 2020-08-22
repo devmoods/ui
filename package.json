@@ -23,7 +23,7 @@
     "tsc": "tsc --noEmit",
     "build:types": "tsc --emitDeclarationOnly --project tsconfig.build.json",
     "build:js": "NODE_ENV=production rollup -c",
-    "build": "yarn run build:types && npm run build:js",
+    "build": "yarn run clean && yarn run build:types && npm run build:js",
     "build:storybook": "build-storybook -c .storybook -o build",
     "prepublishOnly": "yarn build",
     "format": "prettier 'src/**/*.{js,ts,tsx,css,md}' --write",
