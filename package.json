@@ -6,9 +6,6 @@
     "name": "hanse",
     "email": "hanse@koren.im"
   },
-  "publishConfig": {
-    "registry": "https://npm.pkg.github.com/"
-  },
   "repository": {
     "type": "git",
     "url": "https://github.com/devmoods/ui.git"
