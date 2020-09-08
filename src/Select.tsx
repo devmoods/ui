@@ -8,15 +8,20 @@ import { cx } from './utils';
 export type SelectOption = [string, string];
 
 export interface SelectProps
-  extends Omit<React.HTMLProps<HTMLSelectElement>, 'label' | 'size'> {
+  extends Omit<
+    React.HTMLProps<HTMLSelectElement>,
+    'label' | 'size' | 'value' | 'onChange'
+  > {
   options: SelectOption[];
   label?: React.ReactNode;
   error?: string;
   hint?: string;
+  value?: string | null;
+  onChange?: React.ChangeEventHandler<HTMLSelectElement>;
 }
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-  ({ options, error, hint, label, ...props }, ref) => {
+  ({ options, error, hint, label, value, ...props }, ref) => {
     return (
       <div className={cx(styles.root)}>
         {label && <Label htmlFor={props.id}>{label}</Label>}
@@ -32,6 +37,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           <select
             ref={ref}
             {...props}
+            value={value === null ? '' : value}
             className={cx(
               styles.select,
               props.className,

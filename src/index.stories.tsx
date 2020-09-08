@@ -66,6 +66,7 @@ export function Basic() {
   const radioGroupState = useRadioGroupState();
   const checkboxGroupState = useCheckboxGroupState(['two']);
   const [toggleModal, modalProps] = useModalState();
+  const [selectedValue, setSelectedValue] = React.useState<string>('');
 
   return (
     <ThemeProvider>
@@ -135,6 +136,8 @@ export function Basic() {
 
           <Section component="Select">
             <Select
+              onChange={e => setSelectedValue(e.target.value)}
+              value={selectedValue}
               options={[
                 ['', ''],
                 ['A', 'Label A'],
