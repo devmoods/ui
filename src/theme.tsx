@@ -1,7 +1,12 @@
 import * as React from 'react';
 
 import { useMediaQueries } from './useMediaQueries';
-import { CSSPropertyAccessorProxy, cssProxy, flatten } from './utils';
+import {
+  CSSPropertyAccessorProxy,
+  createNamedContext,
+  cssProxy,
+  flatten
+} from './utils';
 
 const createMediaQuery = (n: string) => `screen and (min-width: ${n})`;
 
@@ -109,12 +114,10 @@ const ThemeContext = React.createContext<{
   theme: Theme;
   setTheme: (theme: Theme) => void;
   tokens: CSSPropertyAccessorProxy<Theme['tokens']>;
-  breakpoints: boolean[];
 }>({
   theme: defaultTheme,
   setTheme: () => {},
-  tokens: cssProxy(defaultTheme.tokens),
-  breakpoints: [false, false, true]
+  tokens: cssProxy(defaultTheme.tokens)
 });
 
 export interface ThemeProviderProps {
@@ -136,20 +139,21 @@ export function ThemeProvider({
     }
   }, [currentTheme, injectCssCustomProperties]);
 
-  const breakpoints = useMediaQueries(theme.breakpoints);
-
   const value = React.useMemo(
     () => ({
       theme: currentTheme,
       tokens: cssProxy(currentTheme.tokens),
-      setTheme: setCurrentTheme,
-      breakpoints
+      setTheme: setCurrentTheme
     }),
     [currentTheme]
   );
 
   return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+    <ThemeContext.Provider value={value}>
+      <BreakpointsProvider breakpoints={theme.breakpoints}>
+        {children}
+      </BreakpointsProvider>
+    </ThemeContext.Provider>
   );
 }
 
@@ -158,13 +162,33 @@ export function useTheme() {
 }
 
 export function useBreakpoints() {
-  const { breakpoints } = useTheme();
-  return breakpoints;
+  return React.useContext(BreakpointsContext);
 }
 
 export function useTokens() {
   const { tokens } = useTheme();
   return tokens;
+}
+
+const BreakpointsContext = createNamedContext<boolean[]>('BreakpointsContext', [
+  false,
+  false,
+  true
+]);
+
+function BreakpointsProvider({
+  breakpoints,
+  children
+}: {
+  breakpoints: string[];
+  children: React.ReactNode;
+}) {
+  const value = useMediaQueries(breakpoints);
+  return (
+    <BreakpointsContext.Provider value={value}>
+      {children}
+    </BreakpointsContext.Provider>
+  );
 }
 
 function updateCssVariables(variables: { [key: string]: any }) {
