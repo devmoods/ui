@@ -13,7 +13,7 @@ import { Spacer, Stack } from './Layout';
 import { Modal, useModalState } from './Modal';
 import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
 import { Select } from './Select';
-import { ThemeProvider, createTheme, useTheme } from './theme';
+import { ThemeProvider, createTheme, useBreakpoints, useTheme } from './theme';
 
 export default {
   title: '@Devmoods UI'
@@ -61,6 +61,11 @@ function ThemePicker() {
   );
 }
 
+function BreakpointTester() {
+  const breakpoints = useBreakpoints();
+  return <pre>{JSON.stringify(breakpoints, null, 2)}</pre>;
+}
+
 export function Basic() {
   const [checked, setChecked] = React.useState(false);
   const radioGroupState = useRadioGroupState();
@@ -88,6 +93,8 @@ export function Basic() {
         </h1>
 
         <ThemePicker />
+
+        <BreakpointTester />
 
         <Stack spacing={48}>
           <Section component="Badge">
