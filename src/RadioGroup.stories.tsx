@@ -10,35 +10,48 @@ export default {
 export const API = () => {
   const [value, setValue] = React.useState<string>();
   return (
-    <>
-      <RadioGroup
-        name="input"
-        value={value}
-        onChange={e => setValue(e.target.value)}
-        disabled={false}
-      >
-        <Radio value="first">First</Radio>
-        <Radio value="second">Second</Radio>
-        <Radio value="third">Third</Radio>
-      </RadioGroup>
-    </>
+    <RadioGroup
+      name="input"
+      value={value}
+      onChange={e => setValue(e.target.value)}
+      disabled={false}
+    >
+      <Radio value="first">First</Radio>
+      <Radio value="second">Second</Radio>
+      <Radio value="third">Third</Radio>
+    </RadioGroup>
   );
 };
 
 export function Basic() {
   const [value, setValue] = React.useState<string>();
   return (
-    <>
-      <RadioGroup
-        name="input"
-        value={value}
-        onChange={e => setValue(e.target.value)}
-        disabled={false}
-      >
-        <Radio value="first">First</Radio>
-        <Radio value="second">Second</Radio>
-        <Radio value="third">Third</Radio>
-      </RadioGroup>
-    </>
+    <RadioGroup
+      name="input"
+      value={value}
+      onChange={e => setValue(e.target.value)}
+      disabled={false}
+    >
+      <Radio value="first">First</Radio>
+      <Radio value="second">Second</Radio>
+      <Radio value="third">Third</Radio>
+    </RadioGroup>
+  );
+}
+
+export function Inline() {
+  const [value, setValue] = React.useState<string>();
+  return (
+    <RadioGroup
+      as={InlineRadioGroupLayout}
+      name="input"
+      value={value}
+      onChange={e => setValue(e.target.value)}
+      disabled={false}
+    >
+      <Radio value="first">First</Radio>
+      <Radio value="second">Second</Radio>
+      <Radio value="third">Third</Radio>
+    </RadioGroup>
   );
 }

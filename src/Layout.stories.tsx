@@ -12,7 +12,10 @@ export function Basic() {
       <div style={{ background: 'pink' }}>Hello World</div>
       <div style={{ background: 'pink' }}>Hello World</div>
       <div style={{ background: 'pink' }}>Hello World</div>
-      <div style={{ background: 'pink' }}>Hello World</div>
+      <Stack horizontal spacing="xxl">
+        <div style={{ background: 'green' }}>Hello</div>
+        <div style={{ background: 'green' }}>World</div>
+      </Stack>
     </Stack>
   );
 }

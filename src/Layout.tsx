@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import styles from './Layout.module.css';
+import styles from './Layout.module.scss';
 import { Spacing, useTokens } from './theme';
 import {
   ResponsiveValue,
@@ -27,7 +27,7 @@ type Display =
   | 'inline-block'
   | 'none';
 
-type ResponsiveSpacingValue = ResponsiveValue<number | Spacing>;
+type ResponsiveSpacingValue = ResponsiveValue<Spacing>;
 
 export interface LayoutProps {
   display?: ResponsiveValue<Display>;
@@ -237,8 +237,6 @@ export const Stack = forwardRefWithAs<StackProps, 'div'>(function Stack(
     spacing
   ]);
 
-  const tokens = useTokens();
-
   const [layoutStyles, rest] = useLayoutStyles({
     alignItems,
     justifyContent,
@@ -251,16 +249,12 @@ export const Stack = forwardRefWithAs<StackProps, 'div'>(function Stack(
       {...rest}
       className={cx(
         horizontalValue ? styles.hstack : styles.vstack,
-        props.className
+        props.className,
+        typeof spacingValue !== 'number' &&
+          styles[`stack--spacing-${spacingValue}`]
       )}
       style={{
         ...layoutStyles,
-        ['--spacing' as any]:
-          spacingValue == null
-            ? undefined
-            : typeof spacingValue === 'number'
-            ? `${spacing}px`
-            : tokens.spacing[spacingValue],
         ...props.style
       }}
     />

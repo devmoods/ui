@@ -1,0 +1,23 @@
+$stack-spacing: none xxs xs s m l xl xxl;
+
+@each $value in $stack-spacing {
+  .vstack.stack--spacing-#{$value} > * + * {
+    margin-top: var(--spacing-#{$value});
+  }
+
+  .hstack.stack--spacing-#{$value} > * + * {
+    margin-left: var(--spacing-#{$value});
+  }
+}
+
+.vstack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.hstack {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+}

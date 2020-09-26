@@ -13,10 +13,10 @@ test('<RadioGroup />', () => {
 
   expect(container.firstChild).toMatchInlineSnapshot(`
     <div
-      class="vstack radioGroup"
+      class="vstack radioGroup stack--spacing-s"
       data-radio-group="best-food"
       role="radiogroup"
-      style="justify-content: flex-start; align-items: stretch; --spacing: var(--spacing-s);"
+      style="justify-content: flex-start; align-items: stretch;"
     >
       <label
         class="root"
