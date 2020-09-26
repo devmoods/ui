@@ -39,24 +39,24 @@ $spacing: none xxs xs s m l xl xxl;
     padding-top: var(--spacing-#{$value}) !important;
   }
   .dmk-pb-#{$value},
-  .dmk-padding-bottom-#{value} {
+  .dmk-padding-bottom-#{$value} {
     padding-bottom: var(--spacing-#{$value}) !important;
   }
   .dmk-pl-#{$value},
-  .dmk-padding-left-#{value} {
+  .dmk-padding-left-#{$value} {
     padding-left: var(--spacing-#{$value}) !important;
   }
   .dmk-pr-#{$value},
-  .dmk-padding-right-#{value} {
+  .dmk-padding-right-#{$value} {
     padding-right: var(--spacing-#{$value}) !important;
   }
   .dmk-px-#{$value},
-  .dmk-padding-x-#{value} {
+  .dmk-padding-x-#{$value} {
     padding-left: var(--spacing-#{$value}) !important;
     padding-right: var(--spacing-#{$value}) !important;
   }
   .dmk-py-#{$value},
-  .dmk-padding-y-#{value} {
+  .dmk-padding-y-#{$value} {
     padding-top: var(--spacing-#{$value}) !important;
     padding-bottom: var(--spacing-#{$value}) !important;
   }
@@ -71,24 +71,24 @@ $spacing: none xxs xs s m l xl xxl;
     margin-top: var(--spacing-#{$value}) !important;
   }
   .dmk-mb-#{$value},
-  .dmk-margin-bottom-#{value} {
+  .dmk-margin-bottom-#{$value} {
     margin-bottom: var(--spacing-#{$value}) !important;
   }
   .dmk-ml-#{$value},
-  .dmk-margin-left-#{value} {
+  .dmk-margin-left-#{$value} {
     margin-left: var(--spacing-#{$value}) !important;
   }
   .dmk-mr-#{$value},
-  .dmk-margin-right-#{value} {
+  .dmk-margin-right-#{$value} {
     margin-right: var(--spacing-#{$value}) !important;
   }
   .dmk-mx-#{$value},
-  .dmk-margin-x-#{value} {
+  .dmk-margin-x-#{$value} {
     margin-left: var(--spacing-#{$value}) !important;
     margin-right: var(--spacing-#{$value}) !important;
   }
   .dmk-my-#{$value},
-  .dmk-margin-y-#{value} {
+  .dmk-margin-y-#{$value} {
     margin-top: var(--spacing-#{$value}) !important;
     margin-bottom: var(--spacing-#{$value}) !important;
   }
