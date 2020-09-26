@@ -26,30 +26,70 @@ label {
   position: absolute;
 }
 
-$spacing: xxs xs s m l xl xxl;
+$spacing: none xxs xs s m l xl xxl;
 
 @each $value in $spacing {
-  .dmk-p-#{$value} {
-    padding: var(--spacing-#{$value});
+  // Padding
+  .dmk-p-#{$value},
+  .dmk-padding-#{$value} {
+    padding: var(--spacing-#{$value}) !important;
   }
-  .dmk-pt-#{$value} {
-    padding-top: var(--spacing-#{$value});
+  .dmk-pt-#{$value},
+  .dmk-padding-top-#{$value} {
+    padding-top: var(--spacing-#{$value}) !important;
   }
-  .dmk-pb-#{$value} {
-    padding-bottom: var(--spacing-#{$value});
+  .dmk-pb-#{$value},
+  .dmk-padding-bottom-#{value} {
+    padding-bottom: var(--spacing-#{$value}) !important;
   }
-  .dmk-pl-#{$value} {
-    padding-left: var(--spacing-#{$value});
+  .dmk-pl-#{$value},
+  .dmk-padding-left-#{value} {
+    padding-left: var(--spacing-#{$value}) !important;
   }
-  .dmk-pr-#{$value} {
-    padding-right: var(--spacing-#{$value});
+  .dmk-pr-#{$value},
+  .dmk-padding-right-#{value} {
+    padding-right: var(--spacing-#{$value}) !important;
   }
-  .dmk-px-#{$value} {
-    padding-left: var(--spacing-#{$value});
-    padding-right: var(--spacing-#{$value});
+  .dmk-px-#{$value},
+  .dmk-padding-x-#{value} {
+    padding-left: var(--spacing-#{$value}) !important;
+    padding-right: var(--spacing-#{$value}) !important;
   }
-  .dmk-py-#{$value} {
-    padding-top: var(--spacing-#{$value});
-    padding-bottom: var(--spacing-#{$value});
+  .dmk-py-#{$value},
+  .dmk-padding-y-#{value} {
+    padding-top: var(--spacing-#{$value}) !important;
+    padding-bottom: var(--spacing-#{$value}) !important;
+  }
+
+  // Margin
+  .dmk-m-#{$value},
+  .dmk-margin-#{$value} {
+    margin: var(--spacing-#{$value}) !important;
+  }
+  .dmk-mt-#{$value},
+  .dmk-margin-top-#{$value} {
+    margin-top: var(--spacing-#{$value}) !important;
+  }
+  .dmk-mb-#{$value},
+  .dmk-margin-bottom-#{value} {
+    margin-bottom: var(--spacing-#{$value}) !important;
+  }
+  .dmk-ml-#{$value},
+  .dmk-margin-left-#{value} {
+    margin-left: var(--spacing-#{$value}) !important;
+  }
+  .dmk-mr-#{$value},
+  .dmk-margin-right-#{value} {
+    margin-right: var(--spacing-#{$value}) !important;
+  }
+  .dmk-mx-#{$value},
+  .dmk-margin-x-#{value} {
+    margin-left: var(--spacing-#{$value}) !important;
+    margin-right: var(--spacing-#{$value}) !important;
+  }
+  .dmk-my-#{$value},
+  .dmk-margin-y-#{value} {
+    margin-top: var(--spacing-#{$value}) !important;
+    margin-bottom: var(--spacing-#{$value}) !important;
   }
 }
