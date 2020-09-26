@@ -1,3 +1,7 @@
+.root {
+  width: 100%;
+}
+
 .selectContainer {
   min-width: 0;
   width: 100%;
