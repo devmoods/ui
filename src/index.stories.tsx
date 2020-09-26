@@ -96,9 +96,9 @@ export function Basic() {
 
         <BreakpointTester />
 
-        <Stack spacing={48}>
+        <Stack spacing="xxl">
           <Section component="Badge">
-            <Stack horizontal spacing={12}>
+            <Stack horizontal spacing="m">
               <Badge>Hello World</Badge>
               <Badge>1st</Badge>
               <Badge>2nd</Badge>
