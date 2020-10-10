@@ -10,11 +10,16 @@ export function useCounter(
     step
   ]);
 
+  const decrease = React.useCallback(() => setCount(count => count - step), [
+    step
+  ]);
+
   const reset = React.useCallback(() => setCount(initialCount), []);
 
   return {
     value: count,
     increase,
+    decrease,
     reset
   };
 }
