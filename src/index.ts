@@ -24,6 +24,7 @@ export * from './useCounter';
 export * from './useCycle';
 export * from './useInterval';
 export * from './useMedia';
+export * from './useMounted';
 export * from './useResponsiveValue';
 export * from './useThrottle';
 export * from './useToggle';
