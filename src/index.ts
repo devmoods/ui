@@ -22,6 +22,7 @@ export * from './theme';
 export * from './useBoolean';
 export * from './useCounter';
 export * from './useCycle';
+export * from './useInterval';
 export * from './useMedia';
 export * from './useResponsiveValue';
 export * from './useThrottle';
