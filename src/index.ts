@@ -23,6 +23,7 @@ export * from './useBoolean';
 export * from './useCounter';
 export * from './useCycle';
 export * from './useMedia';
+export * from './useResponsiveValue';
 export * from './useThrottle';
 export * from './useToggle';
 export * from './utils';
