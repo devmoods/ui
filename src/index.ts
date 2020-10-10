@@ -29,3 +29,4 @@ export * from './useResponsiveValue';
 export * from './useThrottle';
 export * from './useToggle';
 export * from './utils';
+export * from './VisuallyHidden';
