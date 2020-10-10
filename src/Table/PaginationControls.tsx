@@ -2,11 +2,16 @@ import * as React from 'react';
 
 import { Counter } from '../Counter';
 import { Stack } from '../Layout';
-import { Select } from '../Select';
+import { Select, SelectProps } from '../Select';
 
-type Props = {
-  [key: string]: any;
-};
+export interface PaginationControlsProps {
+  limit: number;
+  onLimitChange: (limit: number) => void;
+  page: number;
+  onPageChange: (page: number) => void;
+  total: number;
+  offset?: number;
+}
 
 export function PaginationControls({
   limit,
@@ -15,7 +20,7 @@ export function PaginationControls({
   onPageChange,
   total,
   offset = 0
-}: Props) {
+}: PaginationControlsProps) {
   const maxPage = Math.ceil(total / Math.max(1, limit));
   return (
     <Stack horizontal alignItems="center">
@@ -36,12 +41,19 @@ export function PaginationControls({
   );
 }
 
-function RowLimitSelect({ value, onChange }: any) {
+type RowLimitSelectProps = Omit<
+  SelectProps,
+  'onChange' | 'options' | 'value'
+> & {
+  value: number | null;
+  onChange: (value: number) => void;
+};
+
+function RowLimitSelect({ value, onChange }: RowLimitSelectProps) {
   return (
     <Select
-      style={{ padding: 4, width: 140 }}
-      value={value}
-      onChange={(e: any) => onChange(+e.target.value)}
+      value={typeof value === 'number' ? value.toString() : value}
+      onChange={e => onChange(+e.target.value)}
       options={['10', '20', '50', '100'].map(rows => [rows, `${rows} rows`])}
     />
   );
