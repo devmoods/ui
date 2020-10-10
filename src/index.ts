@@ -14,6 +14,7 @@ export * from './Layout';
 export * from './Modal';
 export * from './Form';
 export * from './Popover';
+export * from './ProgressBar';
 export * from './RadioGroup';
 export * from './Select';
 export * from './Table';
