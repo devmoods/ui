@@ -10,11 +10,11 @@ export default {
 };
 
 export function Basic() {
-  const [intent, nextIntent] = useCycle<BadgeIntent>(['danger', 'none']);
+  const intent = useCycle<BadgeIntent>(['danger', 'none']);
   return (
     <Stack alignItems="flex-start">
-      <Badge intent={intent}>{intent}</Badge>
-      <Button onClick={nextIntent}>Change</Button>
+      <Badge intent={intent.value}>{intent.value}</Badge>
+      <Button onClick={intent.next}>Change</Button>
     </Stack>
   );
 }

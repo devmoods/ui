@@ -21,6 +21,7 @@ export * from './Table';
 export * from './theme';
 export * from './useBoolean';
 export * from './useCounter';
+export * from './useCycle';
 export * from './useMedia';
 export * from './useThrottle';
 export * from './useToggle';
