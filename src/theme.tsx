@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { useMediaQueries } from './useMediaQueries';
+import { useMediaBatch } from './useMedia';
 import {
   CSSPropertyAccessorProxy,
   createNamedContext,
@@ -183,7 +183,7 @@ function BreakpointsProvider({
   breakpoints: string[];
   children: React.ReactNode;
 }) {
-  const value = useMediaQueries(breakpoints);
+  const value = useMediaBatch(breakpoints);
   return (
     <BreakpointsContext.Provider value={value}>
       {children}
