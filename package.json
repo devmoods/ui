@@ -100,7 +100,6 @@
     "@reach/menu-button": "0.10.5",
     "classnames": "2.2.6",
     "date-fns": "2.15.0",
-    "decamelize": "4.0.0",
     "prop-types": "^15.6",
     "react-icons": "3.11.0"
   }

@@ -1,5 +1,4 @@
 import classnames from 'classnames';
-import decamelize from 'decamelize';
 import * as React from 'react';
 
 export const cx = classnames;
@@ -176,4 +175,11 @@ export function createNamedContext<ContextValueType>(
   const Ctx = React.createContext<ContextValueType>(defaultValue);
   Ctx.displayName = name;
   return Ctx;
+}
+
+function decamelize(str: string, separator: string) {
+  return str
+    .replace(/([a-z\d])([A-Z])/g, '$1' + separator + '$2')
+    .replace(/([A-Z]+)([A-Z][a-z\d]+)/g, '$1' + separator + '$2')
+    .toLowerCase();
 }

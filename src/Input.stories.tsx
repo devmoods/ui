@@ -19,7 +19,7 @@ export function Basic() {
       <Input label="Amount" size={200} endAdornment="NOK" />
       <Input id="hex-color" startAdornment="#" error="hello" />
       <Input
-        id="hex-color"
+        id="password"
         type={show ? 'text' : 'password'}
         endAdornment={
           <Button
