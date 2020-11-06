@@ -28,9 +28,14 @@
   width: 100%;
   cursor: pointer;
   font-size: inherit;
+  font-family: inherit;
   appearance: none;
   transition-property: box-shadow, border, background, outline;
   transition-duration: 0.2s;
+}
+
+.selection option {
+  font-family: inherit;
 }
 
 .select:hover {
