@@ -31,7 +31,7 @@
   font-family: inherit;
   appearance: none;
   transition-property: box-shadow, border, background, outline;
-  transition-duration: 0.2s;
+  transition-duration: 0.16s;
 }
 
 .selection option {
@@ -49,7 +49,7 @@
 
 .select:focus,
 .select.error:focus {
-  box-shadow: 0 0 0 3px var(--colors-focus-ring);
+  box-shadow: 0 0 0 2px var(--colors-focus-ring);
   border-color: transparent;
   outline: none;
 }

@@ -48,7 +48,7 @@
   padding: 0;
   width: 100%;
   transition-property: border, background-color, color, box-shadow;
-  transition-duration: 0.2s;
+  transition-duration: 0.16s;
   overflow: hidden;
 }
 
@@ -61,7 +61,7 @@
 .inputContainer.error:focus-within {
   border-color: var(--colors-forms-border-focus);
   background: var(--colors-forms-background-focus);
-  box-shadow: 0 0 0 3px var(--colors-focus-ring);
+  box-shadow: 0 0 0 2px var(--colors-focus-ring);
 }
 
 .inputContainer.error {
