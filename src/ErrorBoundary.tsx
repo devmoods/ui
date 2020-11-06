@@ -1,20 +1,23 @@
 import * as React from 'react';
 
-type Props = {
+import { Alert } from './Alert';
+
+export interface ErrorBoundaryProps {
   fallback?: React.ReactNode;
   onError?: (error: Error, info: any) => void;
-};
+}
 
-export class ErrorBoundary extends React.Component<Props> {
+export class ErrorBoundary extends React.Component<ErrorBoundaryProps> {
   state = {
     error: false
   };
 
   static defaultProps = {
     fallback: (
-      <div>
-        <h1>Error</h1>
-        <p>An error occurred</p>
+      <div className="dmk-padding-m">
+        <Alert intent="error" title="Error">
+          <p>An error occurred</p>
+        </Alert>
       </div>
     ),
     onError: (error: Error, info: any) => console.error(error, info)
@@ -39,4 +42,17 @@ export class ErrorBoundary extends React.Component<Props> {
 
     return this.props.children;
   }
+}
+
+export function useErrorHandler(givenError?: Error) {
+  const [error, setError] = React.useState<Error | null>(null);
+  if (givenError) {
+    throw givenError;
+  }
+
+  if (error) {
+    throw error;
+  }
+
+  return setError;
 }
