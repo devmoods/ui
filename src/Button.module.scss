@@ -43,6 +43,7 @@
 
 .root:active {
   background: var(--color-active);
+  transform: translateY(0.5px);
 }
 
 .root:focus {
@@ -81,7 +82,7 @@
 
 @media (hover: hover) {
   .text:hover {
-    background: rgba(0, 0, 0, 0.05);
+    background: rgba(0, 0, 0, 0.04);
   }
 }
 
@@ -97,7 +98,7 @@
 
 @media (hover: hover) {
   .outlined:hover {
-    background: #f9f9f9;
+    background: rgba(0, 0, 0, 0.02);
     color: var(--color-hover);
     border-color: var(--color-hover);
   }
