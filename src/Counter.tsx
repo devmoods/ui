@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
-import styles from './Counter.module.css';
+import styles from './Counter.module.scss';
 import { cx } from './utils';
 
 export interface CounterProps {

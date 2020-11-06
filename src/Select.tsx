@@ -2,7 +2,7 @@ import * as React from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
 import { Label, TextErrorMessage } from './Form';
-import styles from './Select.module.css';
+import styles from './Select.module.scss';
 import { cx } from './utils';
 
 export type SelectOption = [string, string];

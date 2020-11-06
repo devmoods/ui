@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
-import styles from './Input.module.css';
+import styles from './Input.module.scss';
 import { cx } from './utils';
 import { forwardRefWithAs } from './utils';
 

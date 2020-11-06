@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
-import styles from './Accordion.module.css';
+import styles from './Accordion.module.scss';
 
 type Toggle = React.Dispatch<React.SetStateAction<number | null>>;
 

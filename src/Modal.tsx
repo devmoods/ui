@@ -2,7 +2,7 @@ import { DialogContent, DialogOverlay } from '@reach/dialog';
 import * as React from 'react';
 import { IoIosClose } from 'react-icons/io';
 
-import styles from './Modal.module.css';
+import styles from './Modal.module.scss';
 import { cx } from './utils';
 
 export interface ModalProps {

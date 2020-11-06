@@ -3,7 +3,7 @@ import * as React from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
 import { ButtonProps, useButtonStyles } from './Button';
-import styles from './DropdownMenu.module.css';
+import styles from './DropdownMenu.module.scss';
 
 export interface DropdownMenuItem {
   label: React.ReactNode;

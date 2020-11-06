@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { cx } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
-import styles from './Table.module.css';
+import styles from './Table.module.scss';
 
 type Order = 'desc' | 'asc';
 

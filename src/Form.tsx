@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import styles from './Form.module.css';
+import styles from './Form.module.scss';
 import { cx } from './utils';
 
 type Props<T> = {

@@ -7,7 +7,7 @@ import {
 } from 'react-icons/io';
 import { IconType } from 'react-icons/lib';
 
-import styles from './Alert.module.css';
+import styles from './Alert.module.scss';
 import { cx } from './utils';
 
 type Props = {

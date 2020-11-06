@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import styles from './CircularProgress.module.css';
+import styles from './CircularProgress.module.scss';
 import { cx } from './utils';
 
 type Props = {
