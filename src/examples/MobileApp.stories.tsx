@@ -14,8 +14,8 @@ export function MobileApp() {
   return (
     <Stack spacing="l">
       <h1>Hello World</h1>
-      <Input />
-      <Input />
+      <Input label="Name" />
+      <Input label="Email" />
       <Button>Save</Button>
     </Stack>
   );

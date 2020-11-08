@@ -3,12 +3,12 @@ import * as React from 'react';
 import styles from './CircularProgress.module.scss';
 import { cx } from './utils';
 
-type Props = {
+export interface CircularProgressProps extends React.HTMLProps<HTMLDivElement> {
   size?: number;
   thickness?: number;
   value?: number;
   color?: string;
-} & React.HTMLProps<HTMLDivElement>;
+}
 
 // From Material-UI
 export function CircularProgress({
@@ -17,10 +17,10 @@ export function CircularProgress({
   value,
   color = 'var(--CircularProgress-color)',
   ...props
-}: Props) {
-  const circleStyle = {} as any;
-  const rootStyle = {} as any;
-  const rootProps = {} as any;
+}: CircularProgressProps) {
+  const circleStyle: React.CSSProperties = {};
+  const rootStyle: React.CSSProperties = {};
+  const rootProps: React.HTMLProps<HTMLDivElement> = {};
 
   if (typeof value === 'number') {
     const circumference = 2 * Math.PI * ((size - thickness) / 2);
