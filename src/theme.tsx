@@ -88,6 +88,10 @@ export function createTheme(
       borderRadius: {
         s: '4px',
         ...tokens.borderRadius
+      },
+      focusRing: {
+        width: '2px',
+        color: 'rgba(64, 122, 230, 0.6)'
       }
     },
     breakpoints

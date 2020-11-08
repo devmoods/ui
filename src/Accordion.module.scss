@@ -37,7 +37,7 @@
 .accordionHeader:focus {
   outline: none !important;
   background: #fafafa;
-  box-shadow: 0 0 0 2px var(--colors-focus-ring);
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
   border-color: transparent;
 }
 

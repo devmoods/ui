@@ -14,6 +14,7 @@
   top: 50%;
   transform: translateY(-50%);
   font-size: 24px;
+  color: #666;
   line-height: 1;
   margin-top: 2px;
   user-select: none;
@@ -49,7 +50,7 @@
 
 .select:focus,
 .select.error:focus {
-  box-shadow: 0 0 0 2px var(--colors-focus-ring);
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
   border-color: transparent;
   outline: none;
 }

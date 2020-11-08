@@ -23,6 +23,7 @@ export function Basic() {
         type={show ? 'text' : 'password'}
         endAdornment={
           <Button
+            tabIndex={-1}
             variant="text"
             style={{ fontSize: 32, lineHeight: 1, padding: 0 }}
             onClick={() => setShow(s => !s)}
