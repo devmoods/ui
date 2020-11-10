@@ -1,0 +1,38 @@
+// https://codepen.io/andreacrawford/pen/NvqJXW
+
+.rating {
+  display: inline-flex;
+  font-size: 28px;
+}
+
+.rating input {
+  position: absolute !important;
+  left: -9999px !important;
+}
+
+.rating label {
+  color: orange;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.1s;
+}
+
+.rating input:checked ~ label {
+  color: #ddd;
+}
+
+.rating:hover input ~ label {
+  color: orange;
+}
+
+.rating label[data-none='true'] {
+  color: white;
+}
+
+.rating label:hover ~ label {
+  color: #ddd;
+}
+
+.rating label:hover {
+  transform: scale(1.2);
+}
