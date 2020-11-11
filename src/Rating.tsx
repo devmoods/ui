@@ -7,9 +7,18 @@ export interface RatingProps {
   onChange?: (e: { target: { name?: string; value: number } }) => void;
   name?: string;
   max?: number;
+  labels?: string[];
+  showLabel?: boolean;
 }
 
-export function Rating({ value, name, onChange, max = 5 }: RatingProps) {
+export function Rating({
+  value,
+  name,
+  labels = [],
+  onChange,
+  max = 5,
+  showLabel = false
+}: RatingProps) {
   const handleChange: React.ChangeEventHandler<HTMLInputElement> = e => {
     onChange?.({
       target: {
@@ -19,23 +28,43 @@ export function Rating({ value, name, onChange, max = 5 }: RatingProps) {
     });
   };
 
+  const label = typeof value === 'number' && value > 0 ? labels[value - 1] : '';
+
   return (
-    <div className={styles.rating}>
-      {Array.from({ length: max + 1 }).map((_, i) => (
-        <React.Fragment key={i}>
-          <label htmlFor={`${name}-${i}`} data-none={i === 0}>
-            ★
-          </label>
-          <input
-            type="radio"
-            checked={typeof value === 'undefined' ? undefined : value === i}
-            id={`${name}-${i}`}
-            name={name}
-            value={i}
-            onChange={onChange ? handleChange : undefined}
-          />
-        </React.Fragment>
-      ))}
+    <div className={styles.container}>
+      <div className={styles.rating} role="group">
+        {Array.from({ length: max + 1 }).map((_, i) => (
+          <React.Fragment key={i}>
+            <label htmlFor={`${name}-${i}`} data-none={i === 0}>
+              ★
+            </label>
+            <input
+              type="radio"
+              checked={value === i}
+              id={`${name}-${i}`}
+              name={name}
+              value={i}
+              onChange={handleChange}
+            />
+          </React.Fragment>
+        ))}
+      </div>
+      {label && showLabel && (
+        <div className={styles.textLabel} key={label}>
+          {label}
+        </div>
+      )}
     </div>
   );
+}
+
+export function useRatingState(
+  initialValue = 0
+): Pick<RatingProps, 'value' | 'onChange'> {
+  const [value, setValue] = React.useState(initialValue);
+  const onChange = React.useCallback((e: any) => setValue(e.target.value), []);
+  return {
+    value,
+    onChange
+  };
 }

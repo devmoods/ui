@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { Rating } from './Rating';
+import { Rating, useRatingState } from './Rating';
 
 export default {
   title: 'Rating',
@@ -8,5 +8,26 @@ export default {
 };
 
 export function Basic() {
-  return <Rating name="rate" />;
+  const state = useRatingState();
+  return (
+    <Rating
+      name="rate"
+      labels={['Bad', 'OK', 'Good', 'Great', 'Awesome']}
+      max={5}
+      {...state}
+    />
+  );
+}
+
+export function WithShowLabel() {
+  const state = useRatingState();
+  return (
+    <Rating
+      name="rate"
+      labels={['Bad', 'OK', 'Good', 'Great', 'Awesome']}
+      showLabel
+      max={5}
+      {...state}
+    />
+  );
 }

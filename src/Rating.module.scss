@@ -3,6 +3,12 @@
 .rating {
   display: inline-flex;
   font-size: 28px;
+  transform: translateX(-30px);
+}
+
+.textLabel {
+  margin-top: 4px;
+  margin-left: 2px;
 }
 
 .rating input {
@@ -26,7 +32,7 @@
 }
 
 .rating label[data-none='true'] {
-  color: white;
+  color: transparent;
 }
 
 .rating label:hover ~ label {
