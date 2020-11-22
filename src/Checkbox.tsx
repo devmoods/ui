@@ -29,7 +29,6 @@ export function Checkbox({
       style={style}
     >
       <input
-        name={name}
         type="checkbox"
         {...props}
         aria-invalid={error ? 'true' : 'false'}
