@@ -8,13 +8,12 @@ export default {
 };
 
 export const API = () => {
-  const [value, setValue] = React.useState<string>();
+  const [value, setValue] = React.useState<string>('first');
   return (
     <RadioGroup
       name="input"
       value={value}
       onChange={e => setValue(e.target.value)}
-      disabled={false}
     >
       <Radio value="first">First</Radio>
       <Radio value="second">Second</Radio>

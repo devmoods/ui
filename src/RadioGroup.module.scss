@@ -19,8 +19,8 @@
 }
 
 .radio {
-  border: 1px solid #bbb;
-  background: #fafafa;
+  border: 1px solid var(--colors-forms-border);
+  background: var(--colors-forms-background);
   appearance: none;
   height: 24px;
   width: 24px;
@@ -36,7 +36,8 @@
 }
 
 .root:hover > .radio {
-  border-color: #999;
+  border-color: var(--colors-forms-border-hover);
+  background: var(--colors-forms-background-hover);
 }
 
 .input[aria-invalid='true'] ~ .radio {
@@ -48,13 +49,13 @@
 }
 
 .input:checked:disabled ~ .radio {
-  border: 2px solid #757575;
+  border-color: var(--colors-forms-text-disabled);
 }
 
 .input:disabled ~ .radio {
-  background: #f0f0f0;
+  background: var(--colors-forms-background-disabled);
   cursor: not-allowed;
-  border-color: #ccc;
+  border-color: var(--colors-forms-border-disabled);
 }
 
 .radio::after {

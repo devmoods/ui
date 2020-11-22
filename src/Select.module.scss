@@ -40,7 +40,8 @@
 }
 
 .select:hover {
-  background: var(--colors-white);
+  background: var(--colors-forms-background-hover);
+  border-color: var(--colors-forms-border-hover);
 }
 
 .select.error {
