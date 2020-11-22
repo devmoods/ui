@@ -3,13 +3,13 @@
   --input-padding: 12px;
 }
 
-// Height: 46 + 1 + 1 = 48
+// Height: 22 + 12 + 12 + 1 + 1
 .inputContainer {
   display: inline-flex;
   align-items: center;
   position: relative;
   border-radius: 4px;
-  border: 1px solid var(--colors-forms-border);
+  border: var(--colors-forms-border-width) solid var(--colors-forms-border);
   background: var(--colors-forms-background);
   padding: 0;
   width: 100%;

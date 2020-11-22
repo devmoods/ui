@@ -13,7 +13,7 @@ export default {
 
 export const Basic = () => {
   const error = useBoolean(false);
-  const disabled = useBoolean(true);
+  const disabled = useBoolean(false);
   return (
     <Stack horizontal>
       <Input
