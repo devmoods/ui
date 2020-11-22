@@ -5,6 +5,7 @@
   --Button-textColor: #fff;
 }
 
+// Height: 12+12+22+1+1=42
 .root {
   border: 1px solid transparent;
   border-radius: 4px;
@@ -14,6 +15,7 @@
   text-transform: none;
   cursor: pointer;
   padding: 12px;
+  line-height: 22px;
   background: var(--color);
   color: var(--Button-textColor);
   transition-property: border, background-color, color, opacity, box-shadow;
@@ -32,16 +34,16 @@
 
 @media (hover: hover) {
   a.root,
-  a.root:hover {
+  a.root:not(:disabled):hover {
     text-decoration: none !important;
   }
 
-  .root:hover {
+  .root:not(:disabled):hover {
     background: var(--color-hover);
   }
 }
 
-.root:active {
+.root:not(:disabled):active {
   background: var(--color-active);
   transform: translateY(0.5px);
 }
@@ -81,8 +83,8 @@
 }
 
 @media (hover: hover) {
-  .text:hover,
-  .text:active {
+  .text:not(:disabled):hover,
+  .text:not(:disabled):active {
     background: rgba(0, 0, 0, 0.04);
   }
 }
@@ -98,13 +100,13 @@
 }
 
 @media (hover: hover) {
-  .outlined:hover {
+  .outlined:not(:disabled):hover {
     background: rgba(0, 0, 0, 0.02);
     color: var(--color-hover);
     border-color: var(--color-hover);
   }
 
-  .outlined:active {
+  .outlined:not(:disabled):active {
     background: transparent;
     color: var(--color-active);
     border-color: var(--color-active);

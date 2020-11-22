@@ -26,6 +26,7 @@
   background: var(--colors-forms-background);
   border-radius: 4px;
   padding: 12px;
+  line-height: 22px;
   width: 100%;
   cursor: pointer;
   font-size: inherit;
@@ -45,8 +46,7 @@
 }
 
 .select.error {
-  border-color: transparent;
-  box-shadow: 0 0 0 2px var(--colors-forms-error);
+  border-color: var(--colors-forms-border-error);
 }
 
 .select:focus,

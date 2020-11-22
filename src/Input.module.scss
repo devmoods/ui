@@ -1,43 +1,9 @@
 .root {
   width: 100%;
+  --input-padding: 12px;
 }
 
-.input {
-  display: block;
-  resize: vertical;
-  padding: 12px;
-  border: 0;
-  background: transparent;
-  font-size: initial;
-  font-family: inherit;
-  min-width: 0;
-  width: 100%;
-  color: var(--colors-forms-text);
-}
-
-.input::-moz-focus-inner {
-  border: 0;
-}
-
-.input:disabled {
-  background: var(--colors-forms-background-disabled);
-  color: var(--colors-forms-text-disabled);
-  cursor: not-allowed;
-  border-color: var(--colors-forms-border-disabled);
-}
-
-.input::placeholder {
-  color: var(--colors-forms-placeholder) !important;
-}
-
-.input:focus {
-  outline: none !important;
-}
-
-.input::-ms-clear {
-  display: none;
-}
-
+// Height: 46 + 1 + 1 = 48
 .inputContainer {
   display: inline-flex;
   align-items: center;
@@ -50,11 +16,16 @@
   transition-property: border, background-color, color, box-shadow;
   transition-duration: 0.16s;
   overflow: hidden;
-}
 
-.inputContainer:hover {
-  background: var(--colors-forms-background-hover);
-  border-color: var(--colors-forms-border-hover);
+  &:hover {
+    border-color: var(--colors-forms-border-hover);
+    background: var(--colors-forms-background-hover);
+  }
+
+  &.disabled {
+    border-color: var(--colors-forms-border-disabled);
+    background: var(--colors-forms-background-disabled);
+  }
 }
 
 .inputContainer:focus-within,
@@ -65,15 +36,57 @@
 }
 
 .inputContainer.error {
-  border-color: var(--colors-forms-error);
+  border-color: var(--colors-forms-border-error);
+  background: var(--colors-forms-background-error);
+  color: var(--colors-forms-text-error);
+}
+
+.input {
+  display: block;
+  resize: vertical;
+  line-height: 22px;
+  padding: var(--input-padding);
+  border: 0;
+  background: transparent;
+  font-size: initial;
+  font-family: inherit;
+  min-width: 0;
+  width: 100%;
+  color: var(--colors-forms-text);
+}
+
+textarea.input {
+  height: auto;
+  padding: var(--input-padding);
+}
+
+.input::-moz-focus-inner {
+  border: 0;
+}
+
+.input:disabled {
+  color: var(--colors-forms-text-disabled);
+  cursor: not-allowed;
+}
+
+.input::placeholder {
+  color: var(--colors-forms-text-placeholder) !important;
+}
+
+.input:focus {
+  outline: none !important;
+}
+
+.input::-ms-clear {
+  display: none;
 }
 
 .startAdornment {
-  padding-left: 12px;
+  padding-left: var(--input-padding);
 }
 
 .endAdornment {
-  padding-right: 12px;
+  padding-right: var(--input-padding);
 }
 
 .endAdornment,

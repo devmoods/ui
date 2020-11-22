@@ -20,6 +20,7 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
     {
       as: Component = 'input',
       label,
+      disabled,
       error,
       hint,
       size,
@@ -38,12 +39,19 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
         {label && <Label htmlFor={props.id}>{label}</Label>}
         {hint && <HelperText id={`${props.id}_hint`}>{hint}</HelperText>}
 
-        <div className={cx(styles.inputContainer, !!error && styles.error)}>
+        <div
+          className={cx(
+            styles.inputContainer,
+            !!error && styles.error,
+            !!disabled && styles.disabled
+          )}
+        >
           {startAdornment && (
             <div className={styles.startAdornment}>{startAdornment}</div>
           )}
           <InputComponent
             ref={ref}
+            disabled={disabled}
             {...props}
             aria-describedby={cx(
               props['aria-describedby'],
