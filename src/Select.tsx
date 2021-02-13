@@ -31,9 +31,6 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           </div>
         )}
         <div className={cx(styles.selectContainer, !!error && styles.error)}>
-          <div className={styles.arrow}>
-            <IoIosArrowDown />
-          </div>
           <select
             ref={ref}
             {...props}
@@ -54,6 +51,10 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               </option>
             ))}
           </select>
+
+          <div className={styles.arrow}>
+            <IoIosArrowDown />
+          </div>
         </div>
 
         {error && <TextErrorMessage role="alert">{error}</TextErrorMessage>}

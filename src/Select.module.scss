@@ -9,16 +9,23 @@
 }
 
 .arrow {
+  padding: 0 10px 0 40px;
+  right: 4px;
   position: absolute;
-  right: 16px;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 1px;
+  bottom: 1px;
   font-size: 24px;
-  color: #666;
+  color: #444;
   line-height: 1;
-  margin-top: 2px;
   user-select: none;
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0),
+    var(--colors-forms-background) 50%
+  );
 }
 
 .select {
@@ -43,6 +50,14 @@
 .select:hover {
   background: var(--colors-forms-background-hover);
   border-color: var(--colors-forms-border-hover);
+}
+
+.select:hover ~ .arrow {
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0),
+    var(--colors-forms-background-hover) 50%
+  );
 }
 
 .select.error {

@@ -14,9 +14,11 @@ export function Basic() {
     `Option ${c}`
   ]);
 
+  options.push(['K', 'A Very Long Label That must be dealt with']);
+
   return (
-    <>
-      <Select options={options}></Select>
-    </>
+    <div style={{ maxWidth: 300 }}>
+      <Select options={options} />
+    </div>
   );
 }
