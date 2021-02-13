@@ -13,8 +13,6 @@ export interface ButtonProps {
   intent?: ButtonIntent;
   rounded?: boolean;
   color?: string;
-  as?: any;
-  to?: string;
 }
 
 export const Button = forwardRefWithAs<ButtonProps, 'button'>(

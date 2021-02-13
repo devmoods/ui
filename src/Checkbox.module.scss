@@ -10,7 +10,7 @@
   cursor: pointer;
 }
 
-.root.disabled {
+.root[data-disabled] {
   cursor: not-allowed;
 }
 
@@ -24,9 +24,9 @@
   width: 24px;
   border: 1px solid var(--colors-forms-border);
   background: var(--colors-forms-background);
-  border-radius: 4px;
+  border-radius: var(--colors-forms-border-radius);
   margin-right: 10px;
-  font-weight: bold;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;

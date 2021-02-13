@@ -8,7 +8,7 @@
 // Height: 12+12+22+1+1=42
 .root {
   border: var(--colors-forms-border-width) solid transparent;
-  border-radius: 4px;
+  border-radius: var(--colors-forms-border-radius);
   font-size: 18px;
   font-weight: 600;
   font-family: inherit;

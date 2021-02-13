@@ -35,7 +35,12 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
       Component === 'input' ? (multiline ? 'textarea' : 'input') : Component;
 
     return (
-      <div className={cx(styles.root)} style={{ maxWidth: size }}>
+      <div
+        className={cx(styles.root)}
+        style={{ maxWidth: size }}
+        data-error={!!error}
+        data-disabled={!!disabled}
+      >
         {label && <Label htmlFor={props.id}>{label}</Label>}
         {hint && <HelperText id={`${props.id}_hint`}>{hint}</HelperText>}
 

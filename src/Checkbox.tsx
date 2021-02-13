@@ -20,12 +20,9 @@ export function Checkbox({
 
   return (
     <label
-      className={cx(
-        styles.root,
-        inputProps.disabled && styles.disabled,
-        error && styles.error,
-        className
-      )}
+      data-disabled={inputProps.disabled}
+      data-error={error}
+      className={cx(styles.root, className)}
       style={style}
     >
       <input
