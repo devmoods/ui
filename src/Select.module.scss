@@ -10,10 +10,10 @@
 
 .arrow {
   padding: 0 10px 0 40px;
-  right: 4px;
+  right: calc(var(--colors-forms-border-width) + 2px);
   position: absolute;
-  top: 1px;
-  bottom: 1px;
+  top: var(--colors-forms-border-width);
+  bottom: var(--colors-forms-border-width);
   font-size: 24px;
   color: #444;
   line-height: 1;

@@ -22,7 +22,7 @@
 .checkbox {
   height: 24px;
   width: 24px;
-  border: 1px solid var(--colors-forms-border-width);
+  border: var(--colors-forms-border-width) solid var(--colors-forms-border);
   background: var(--colors-forms-background);
   border-radius: var(--colors-forms-border-radius);
   margin-right: 10px;
@@ -64,11 +64,11 @@
 .checkbox::after {
   content: '';
   position: absolute;
-  left: 0;
-  top: 0;
-  transform: translate(4px, 5px) rotate(-45deg) scale(0.6);
-  width: 13px;
-  height: 6px;
+  left: calc(5px - var(--colors-forms-border-width));
+  top: calc(6px - var(--colors-forms-border-width));
+  transform: rotate(-45deg) scale(0.6);
+  width: calc(24px / 2 + 1px);
+  height: calc(24px / 4);
   border: 2px solid transparent;
   border-top-style: solid;
   border-right-style: solid;
@@ -79,5 +79,5 @@
 
 .hiddenCheckbox:checked ~ .checkbox::after {
   border-color: var(--Checkbox-checkColor);
-  transform: translate(4px, 5px) rotate(-45deg) scale(1);
+  transform: rotate(-45deg) scale(1);
 }
