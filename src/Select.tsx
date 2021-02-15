@@ -21,12 +21,26 @@ export interface SelectProps
 }
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-  ({ options, error, hint, label, value, disabled, ...props }, ref) => {
+  (
+    {
+      style,
+      className,
+      options,
+      error,
+      hint,
+      label,
+      value,
+      disabled,
+      ...props
+    },
+    ref
+  ) => {
     return (
       <div
-        className={cx(styles.root)}
+        className={cx(styles.root, className)}
         data-error={!!error}
         data-disabled={!!disabled}
+        style={style}
       >
         {label && <Label htmlFor={props.id}>{label}</Label>}
         {hint && (
@@ -40,11 +54,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             {...props}
             disabled={disabled}
             value={value === null ? '' : value}
-            className={cx(
-              styles.select,
-              props.className,
-              !!error && styles.error
-            )}
+            className={cx(styles.select, !!error && styles.error)}
             aria-describedby={cx(
               props['aria-describedby'],
               hint && `${props.id}_hint`
