@@ -1,20 +1,14 @@
 import * as React from 'react';
 
+function toggleReducer(state: boolean, value?: boolean) {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  return !state;
+}
+
 export function useToggle(
-  initialValue: boolean | (() => boolean) = false
+  initialValue: boolean = false
 ): [boolean, (nextValue?: any) => void] {
-  const [value, setValue] = React.useState<boolean>(initialValue);
-
-  const toggle = React.useCallback(
-    (nextValue?: any) => {
-      if (typeof nextValue === 'boolean') {
-        setValue(nextValue);
-      } else {
-        setValue(currentValue => !currentValue);
-      }
-    },
-    [setValue]
-  );
-
-  return [value, toggle];
+  return React.useReducer(toggleReducer, initialValue);
 }
