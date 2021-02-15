@@ -19,7 +19,7 @@
 }
 
 .radio {
-  border: 1px solid var(--colors-forms-border);
+  border: var(--colors-forms-border-width) solid var(--colors-forms-border);
   background: var(--colors-forms-background);
   appearance: none;
   height: 24px;
@@ -45,7 +45,7 @@
 }
 
 .input:checked ~ .radio {
-  border: 2px solid var(--Radio-color);
+  border: calc(var(--colors-forms-border-width) + 1px) solid var(--Radio-color);
 }
 
 .input:checked:disabled ~ .radio {

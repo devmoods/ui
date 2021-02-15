@@ -1,12 +1,12 @@
 :root {
   --Checkbox-color: var(--colors-primary);
   --Checkbox-checkColor: #fff;
+  --Checkbox-size: 26px;
 }
 
 .root {
   display: flex;
-  align-items: flex-start;
-  margin-bottom: 0;
+  align-items: center;
   cursor: pointer;
 }
 
@@ -20,8 +20,8 @@
 }
 
 .checkbox {
-  height: 24px;
-  width: 24px;
+  height: var(--Checkbox-size);
+  width: var(--Checkbox-size);
   border: var(--colors-forms-border-width) solid var(--colors-forms-border);
   background: var(--colors-forms-background);
   border-radius: var(--colors-forms-border-radius);
@@ -30,6 +30,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   user-select: none;
   position: relative;
   transition-property: color, box-shadow;
@@ -64,12 +65,15 @@
 .checkbox::after {
   content: '';
   position: absolute;
-  left: calc(5px - var(--colors-forms-border-width));
-  top: calc(6px - var(--colors-forms-border-width));
+  left: calc(
+    calc(calc(var(--Checkbox-size) / 4) - var(--colors-forms-border-width)) -
+      1.5px
+  );
+  top: calc(calc(var(--Checkbox-size) / 4) - var(--colors-forms-border-width));
   transform: rotate(-45deg) scale(0.6);
-  width: calc(24px / 2 + 1px);
-  height: calc(24px / 4);
-  border: 2px solid transparent;
+  width: calc(var(--Checkbox-size) / 2 + 1px);
+  height: calc(var(--Checkbox-size) / 4);
+  border: calc(var(--Checkbox-size) / 12) solid transparent;
   border-top-style: solid;
   border-right-style: solid;
   border-top-style: none;
