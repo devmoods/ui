@@ -5,7 +5,9 @@ import styles from './Accordion.module.scss';
 
 type Toggle = React.Dispatch<React.SetStateAction<number | null>>;
 
-const AccordionContext = React.createContext<[number, Toggle] | null>(null);
+const AccordionContext = React.createContext<[number | null, Toggle] | null>(
+  null
+);
 
 function useAccordion() {
   const context = React.useContext(AccordionContext);
@@ -15,11 +17,11 @@ function useAccordion() {
   return context;
 }
 
-type AccordionRowProps = {
+export interface AccordionRowProps {
   title: React.ReactNode;
   children: React.ReactNode;
   index?: number;
-};
+}
 
 export function AccordionRow({ title, children, index }: AccordionRowProps) {
   const [activeIndex, setActiveIndex] = useAccordion();
@@ -39,30 +41,22 @@ export function AccordionRow({ title, children, index }: AccordionRowProps) {
   );
 }
 
-type Props = {
+export interface AccordionProps {
   as?: any; // Component
   children:
     | React.ReactElement<AccordionRowProps>[]
     | React.ReactElement<AccordionRowProps>;
   initialIndex?: number;
   [key: string]: any;
-};
+}
 
 export function Accordion({
   as: Component = 'div',
   children,
   initialIndex,
   ...componentProps
-}: Props) {
-  const [activeIndex, setActiveIndex] = React.useState<number | null>(
-    initialIndex ?? null
-  );
-
-  const value = React.useMemo(
-    () => [activeIndex, setActiveIndex] as [number, Toggle],
-    [activeIndex, setActiveIndex]
-  );
-
+}: AccordionProps) {
+  const value = React.useState<number | null>(initialIndex ?? null);
   return (
     <Component {...componentProps}>
       <AccordionContext.Provider value={value}>
