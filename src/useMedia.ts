@@ -21,9 +21,9 @@ export function useMedia(query: string, initialMatches = true) {
       setMatches(e.matches);
     };
 
-    mediaQueryList.addListener(handleChange);
+    mediaQueryList.addEventListener('change', handleChange);
     return () => {
-      mediaQueryList.removeListener(handleChange);
+      mediaQueryList.removeEventListener('change', handleChange);
     };
   }, [query]);
 
@@ -67,12 +67,12 @@ export function useMediaBatch(mediaQueries: string[]) {
     };
 
     for (const mediaQueryList of mediaQueryLists) {
-      mediaQueryList.addListener(handleChange);
+      mediaQueryList.addEventListener('change', handleChange);
     }
 
     return () => {
       for (const mediaQueryList of mediaQueryLists) {
-        mediaQueryList.removeListener(handleChange);
+        mediaQueryList.removeEventListener('change', handleChange);
       }
     };
   }, [queries]);
