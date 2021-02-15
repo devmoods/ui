@@ -11,12 +11,17 @@ export interface CheckboxGroupProps {
   disabled?: boolean;
 }
 
-export const CheckboxGroupContext = createNamedContext<{
+interface ContextValue {
   name: string;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onChange: React.ChangeEventHandler<HTMLInputElement>;
   disabled?: boolean;
   isChecked: (value: string) => boolean;
-} | null>('CheckboxGroupContext', null);
+}
+
+export const CheckboxGroupContext = createNamedContext<ContextValue | null>(
+  'CheckboxGroupContext',
+  null
+);
 
 export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
   function CheckboxGroup(
@@ -31,11 +36,11 @@ export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
     },
     forwardedRef
   ) {
-    const contextValue = React.useMemo(
+    const contextValue = React.useMemo<ContextValue>(
       () => ({
         name,
         disabled,
-        onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+        onChange: e => {
           const { checked, value } = e.target;
           const valueSet = new Set(values);
 
@@ -47,7 +52,7 @@ export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
 
           onChange([...valueSet]);
         },
-        isChecked(checkboxValue: string) {
+        isChecked(checkboxValue) {
           return values.includes(checkboxValue);
         }
       }),

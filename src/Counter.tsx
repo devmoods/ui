@@ -4,11 +4,15 @@ import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 import styles from './Counter.module.scss';
 import { cx } from './utils';
 
+export type CounterChangeEvent = (e: {
+  target: { name?: string; value: number };
+}) => void;
+
 export interface CounterProps {
   id?: string;
   name?: string;
   value: number;
-  onChange: (e: { target: { name?: string; value: number } }) => void;
+  onChange: CounterChangeEvent;
   min?: number;
   max?: number;
   disabled?: boolean;
