@@ -4,10 +4,12 @@
 }
 
 .menuButton {
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
+  display: inline-flex;
+  align-items: center;
+
+  svg:not(:only-child) {
+    margin-left: 4px;
+  }
 }
 
 .list {

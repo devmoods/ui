@@ -4,6 +4,7 @@ import { IoIosArrowDown } from 'react-icons/io';
 
 import { ButtonProps, useButtonStyles } from './Button';
 import styles from './DropdownMenu.module.scss';
+import { cx } from './utils';
 
 export interface DropdownMenuItem {
   label: React.ReactNode;
@@ -12,7 +13,7 @@ export interface DropdownMenuItem {
 
 export interface DropdownMenuProps {
   items: DropdownMenuItem[];
-  label?: string;
+  label?: React.ReactNode;
   buttonProps?: ButtonProps;
   arrow?: boolean;
 }
@@ -26,11 +27,9 @@ export function DropdownMenu({
   const { className: buttonClassName } = useButtonStyles(buttonProps);
   return (
     <Menu>
-      <MenuButton className={buttonClassName}>
-        <div style={{ display: 'inline-flex', alignItems: 'center' }}>
-          {label}
-          {arrow && <IoIosArrowDown style={{ marginLeft: 4 }} />}
-        </div>
+      <MenuButton className={cx(styles.menuButton, buttonClassName)}>
+        {label}
+        {arrow && <IoIosArrowDown />}
       </MenuButton>
       <MenuList className={styles.list}>
         {items.map(({ action, label }, index) => (
