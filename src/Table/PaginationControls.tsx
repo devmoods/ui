@@ -11,7 +11,10 @@ export interface PaginationControlsProps {
   onPageChange: (page: number) => void;
   total: number;
   offset?: number;
+  limits?: number[];
 }
+
+const defaultLimits = [10, 20, 50, 100];
 
 export function PaginationControls({
   limit,
@@ -19,7 +22,8 @@ export function PaginationControls({
   page,
   onPageChange,
   total,
-  offset = 0
+  offset = 0,
+  limits = defaultLimits
 }: PaginationControlsProps) {
   const maxPage = Math.ceil(total / Math.max(1, limit));
   return (
@@ -36,7 +40,7 @@ export function PaginationControls({
         min={1}
         max={maxPage}
       />
-      <RowLimitSelect onChange={onLimitChange} value={limit} />
+      <RowLimitSelect onChange={onLimitChange} value={limit} options={limits} />
     </Stack>
   );
 }
@@ -47,14 +51,15 @@ type RowLimitSelectProps = Omit<
 > & {
   value: number | null;
   onChange: (value: number) => void;
+  options: number[];
 };
 
-function RowLimitSelect({ value, onChange }: RowLimitSelectProps) {
+function RowLimitSelect({ value, onChange, options }: RowLimitSelectProps) {
   return (
     <Select
       value={typeof value === 'number' ? value.toString() : value}
       onChange={e => onChange(+e.target.value)}
-      options={['10', '20', '50', '100'].map(rows => [rows, `${rows} rows`])}
+      options={options.map(rows => [`${rows}`, `${rows} rows`])}
     />
   );
 }

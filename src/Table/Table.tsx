@@ -34,11 +34,23 @@ export function Table<T>({
   );
 }
 
-export function useTable<T>(initialOrderBy: keyof T) {
-  const [limit, setLimit] = React.useState(10);
-  const [page, setPage] = React.useState(1);
+export interface UseTableOptions<T> {
+  initialOrderBy: keyof T;
+  initialLimit?: number;
+  initialPage?: number;
+  initialOrder?: Order;
+}
+
+export function useTable<T>({
+  initialOrderBy,
+  initialLimit = 10,
+  initialPage = 1,
+  initialOrder = 'desc'
+}: UseTableOptions<T>) {
+  const [limit, setLimit] = React.useState(initialLimit);
+  const [page, setPage] = React.useState(initialPage);
   const [orderBy, setOrderBy] = React.useState<keyof T>(initialOrderBy);
-  const [order, setOrder] = React.useState<Order>('desc');
+  const [order, setOrder] = React.useState<Order>(initialOrder);
   const offset = (page - 1) * limit;
 
   const onLimitChange = React.useCallback((newLimit: number) => {

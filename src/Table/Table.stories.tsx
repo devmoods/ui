@@ -37,7 +37,9 @@ export function ExampleTable() {
     order,
     orderBy,
     onSort
-  } = useTable<Product>('name');
+  } = useTable<Product>({
+    initialOrderBy: 'name'
+  });
 
   const latestTotal = React.useRef(0);
   const data = useStaticTableData<Product>(products, {
