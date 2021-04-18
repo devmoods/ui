@@ -1,0 +1,70 @@
+.dmk-text {
+  &-large-title {
+    font-size: 34px;
+    line-height: 41px;
+    font-weight: 400;
+  }
+
+  &-title1 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+
+  &-title2 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  &-title3 {
+    font-size: 20px;
+    line-height: 25px;
+  }
+
+  &-headline {
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+
+  &-body {
+    font-size: 17px;
+    line-height: 22px;
+  }
+
+  &-callout {
+    font-size: 16px;
+    line-height: 21px;
+  }
+
+  &-subhead {
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  &-footnote {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  &-caption1 {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  &-caption2 {
+    font-size: 11px;
+    line-height: 13px;
+  }
+
+  &-thin {
+    font-weight: 300;
+  }
+
+  &-semibold {
+    font-weight: 600;
+  }
+
+  &-bold {
+    font-weight: 700;
+  }
+}

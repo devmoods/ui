@@ -1,3 +1,5 @@
+import '../dist/global.css';
+
 import { addDecorator } from '@storybook/react';
 import * as React from 'react';
 

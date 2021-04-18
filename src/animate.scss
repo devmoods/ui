@@ -1,5 +1,5 @@
 .dmk-animate-spin {
-  animation: hx-spin 1s linear infinite;
+  animation: dmk-spin 1s linear infinite;
 }
 
 @keyframes dmk-spin {
@@ -12,7 +12,7 @@
 }
 
 .dmk-animate-ping {
-  animation: hx-ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+  animation: dmk-ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
 @keyframes dmk-ping {
