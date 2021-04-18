@@ -1,0 +1,54 @@
+.dmk-animate-spin {
+  animation: hx-spin 1s linear infinite;
+}
+
+@keyframes dmk-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.dmk-animate-ping {
+  animation: hx-ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes dmk-ping {
+  75%,
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+.dmk-animate-pulse {
+  animation: dmk-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes dmk-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.dmk-animate-bounce {
+  animation: dmk-bounce 1s infinite;
+}
+
+@keyframes dmk-bounce {
+  0%,
+  100% {
+    transform: translateY(-25%);
+    animationtimingfunction: cubic-bezier(0.8, 0, 1, 1);
+  }
+  50% {
+    transform: translateY(0);
+    animationtimingfunction: cubic-bezier(0, 0, 0.2, 1);
+  }
+}
