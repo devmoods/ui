@@ -1,15 +1,9 @@
-import { action } from '@storybook/addon-actions';
 import * as React from 'react';
 import { IoIosSettings } from 'react-icons/io';
 
 import { DropdownMenu } from './DropdownMenu';
 
-export default {
-  title: 'DropdownMenu',
-  component: DropdownMenu
-};
-
-export function Basic() {
+export function Basic({ action }: any) {
   const items = [
     {
       label: 'Open',

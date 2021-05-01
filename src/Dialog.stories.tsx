@@ -3,13 +3,8 @@ import * as React from 'react';
 import { Dialog } from './Dialog';
 import { Button } from '.';
 
-export default {
-  title: 'Dialog',
-  component: Dialog
-};
-
 export function Basic() {
-  const [isOpen, setOpen] = React.useState(true);
+  const [isOpen, setOpen] = React.useState(false);
   return (
     <>
       <Button onClick={() => setOpen(true)}>Open Dialog</Button>

@@ -5,13 +5,6 @@ import { Box } from '../Layout';
 import { PaginationControls } from './PaginationControls';
 import { Table, TableContainer, useStaticTableData, useTable } from './Table';
 
-type Order = 'desc' | 'asc';
-
-export default {
-  title: 'Table',
-  component: Table
-};
-
 interface Product {
   id: number;
   name: string;

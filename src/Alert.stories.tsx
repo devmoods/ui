@@ -1,13 +1,7 @@
-import { action } from '@storybook/addon-actions';
 import * as React from 'react';
 
 import { Alert } from './Alert';
 import { Stack } from './Layout';
-
-export default {
-  title: 'Alert',
-  component: Alert
-};
 
 export function Intents() {
   return (
@@ -25,7 +19,7 @@ export function WithCloseButton() {
   const props = {
     title: 'Alert Title',
     children: <>Failed to submit</>,
-    onClose: action('onClose')
+    onClose: () => {}
   };
   return (
     <Stack spacing="m">

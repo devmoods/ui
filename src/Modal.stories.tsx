@@ -4,11 +4,6 @@ import { Alert } from './Alert';
 import { Button } from './Button';
 import { Modal, useModalState } from './Modal';
 
-export default {
-  title: 'Modal',
-  component: Modal
-};
-
 export function Basic() {
   const [toggle, modalProps] = useModalState(true);
   return (

@@ -3,11 +3,6 @@ import * as React from 'react';
 import { CircularProgress } from './CircularProgress';
 import { Loader } from './Loader';
 
-export default {
-  title: 'Loader',
-  component: Loader
-};
-
 export function Basic() {
   return (
     <Loader delay={1500}>

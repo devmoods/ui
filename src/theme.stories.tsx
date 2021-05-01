@@ -3,10 +3,6 @@ import * as React from 'react';
 import { Stack } from './Layout';
 import { adjustColor, useTokens } from './theme';
 
-export default {
-  title: 'Theme'
-};
-
 export const Intro = () => {
   const tokens = useTokens();
 

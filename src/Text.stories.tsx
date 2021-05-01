@@ -1,9 +1,5 @@
 import * as React from 'react';
 
-export default {
-  title: 'Text'
-};
-
 export const Typography = () => {
   return (
     <>

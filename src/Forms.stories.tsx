@@ -4,12 +4,7 @@ import { Button } from './Button';
 import { Input } from './Input';
 import { Stack } from './Layout';
 import { Select } from './Select';
-import { ThemeProvider, createTheme } from './theme';
 import { useBoolean } from './useBoolean';
-
-export default {
-  title: 'Forms'
-};
 
 export const Basic = () => {
   const error = useBoolean(false);

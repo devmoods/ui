@@ -2,16 +2,11 @@ import * as React from 'react';
 
 import { InlineRadioGroupLayout, Radio, RadioGroup } from './RadioGroup';
 
-export default {
-  title: 'RadioGroup',
-  component: RadioGroup
-};
-
 export const API = () => {
   const [value, setValue] = React.useState<string>('first');
   return (
     <RadioGroup
-      name="input"
+      name="input-1"
       value={value}
       onChange={e => setValue(e.target.value)}
     >
@@ -26,7 +21,7 @@ export function Basic() {
   const [value, setValue] = React.useState<string>();
   return (
     <RadioGroup
-      name="input"
+      name="input-2"
       value={value}
       onChange={e => setValue(e.target.value)}
       disabled={false}
@@ -43,7 +38,7 @@ export function Inline() {
   return (
     <RadioGroup
       as={InlineRadioGroupLayout}
-      name="input"
+      name="input-3"
       value={value}
       onChange={e => setValue(e.target.value)}
       disabled={false}

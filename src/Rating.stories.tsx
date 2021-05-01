@@ -2,11 +2,6 @@ import * as React from 'react';
 
 import { Rating, useRatingState } from './Rating';
 
-export default {
-  title: 'Rating',
-  component: Rating
-};
-
 export function Basic() {
   const state = useRatingState();
   return (

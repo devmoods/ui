@@ -5,10 +5,6 @@ import { Button } from './Button';
 import { Stack } from './Layout';
 import { useCycle } from './useCycle';
 
-export default {
-  title: 'Badge'
-};
-
 export function Basic() {
   const intent = useCycle<BadgeIntent>(['danger', 'none']);
   return (

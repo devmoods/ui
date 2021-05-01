@@ -5,11 +5,6 @@ import { Button } from './Button';
 import { Input } from './Input';
 import { Stack } from './Layout';
 
-export default {
-  title: 'Input',
-  component: Input
-};
-
 export function Basic() {
   const [show, setShow] = React.useState(false);
   return (
