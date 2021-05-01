@@ -46,6 +46,7 @@ import * as TextStories from '../Text.stories';
 import { ThemeProvider, createTheme, useBreakpoints, useTheme } from '../theme';
 import * as ThemeStories from '../theme.stories';
 import { useBoolean } from '../useBoolean';
+import { useResponsiveValue } from '../useResponsiveValue';
 import { cx } from '../utils';
 import styles from './storybook.module.scss';
 
@@ -321,31 +322,45 @@ function InitialContent() {
   );
 }
 
+function Logo() {
+  return (
+    <div
+      style={{
+        background: '#282828',
+        color: 'white',
+        fontSize: 40,
+        padding: 16,
+        fontWeight: 600,
+        letterSpacing: -2,
+        transform: 'rotate(1deg)',
+        userSelect: 'none'
+      }}
+    >
+      @devmoods/ui
+    </div>
+  );
+}
+
 function Header() {
   const menuOpen = useBoolean();
-  return (
-    <div className={styles.header}>
-      <h1
-        style={{
-          background: '#282828',
-          color: 'white',
-          fontSize: 40,
-          padding: 16,
-          fontWeight: 600,
-          letterSpacing: -2,
-          transform: 'rotate(1deg)',
-          userSelect: 'none'
-        }}
-      >
-        @devmoods/ui
-      </h1>
+  const hamburgerMenu = useResponsiveValue([true, false, false]);
 
+  return (
+    <Stack
+      horizontal={[false, true, true]}
+      justifyContent="space-between"
+      alignItems="center"
+      className={styles.header}
+    >
+      <Stack horizontal alignItems="center" justifyContent="space-between">
+        {hamburgerMenu && (
+          <HamburgerButton open={menuOpen.value} onClick={menuOpen.toggle} />
+        )}
+        <Logo />
+      </Stack>
       <ThemePicker />
       <BreakpointTester />
-      <div>
-        <HamburgerButton open={menuOpen.value} onClick={menuOpen.toggle} />
-      </div>
-    </div>
+    </Stack>
   );
 }
 
