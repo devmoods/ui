@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { IoIosArrowUp, IoIosArrowDown } from 'react-icons/io';
 
 import { cx } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
@@ -127,4 +128,106 @@ export function useStaticTableData<T>(
       results: results.slice(offset, offset + limit)
     };
   }, [items, limit, offset, orderBy, order]);
+}
+
+type Invert = '' | '-';
+// @ts-expect-error
+type SortKey<T extends Record<string, unknown>> = `${Invert}${keyof T}`;
+
+export function createSorter<T extends { [key: string]: any }>(
+  keys: SortKey<T>[]
+) {
+  const compare = (key: keyof T, a: T, b: T) => {
+    return a[key] > b[key];
+  };
+
+  return function sort(items: T[]) {
+    return items.slice().sort((a, b) => {
+      for (const key of keys) {
+        const ascending = key.charAt(0) === '-';
+        const actualKey = ascending ? key.slice(1) : key;
+        if (compare(actualKey, a, b)) {
+          return ascending ? -1 : 1;
+        } else if (compare(actualKey, b, a)) {
+          return ascending ? 1 : -1;
+        }
+      }
+      return 0;
+    });
+  };
+}
+
+export function createSorting<T extends { [key: string]: any }>() {
+  function sortReducer(state: SortKey<T>[], column: keyof T | null) {
+    if (column == null) {
+      return [];
+    }
+
+    if (state.includes(`-${column}` as SortKey<T>)) {
+      return state.filter(x => x !== `-${column}`);
+    }
+
+    if (state.includes(column as SortKey<T>)) {
+      return state.map(x => {
+        if (x === column) {
+          return `-${column}` as SortKey<T>;
+        }
+        return x;
+      });
+    }
+
+    return state.concat([column as SortKey<T>]);
+  }
+
+  return function useSorting(initialSortingColumns: SortKey<T>[] = []) {
+    const [sortColumns, onSortColumnClick] = React.useReducer(
+      sortReducer,
+      initialSortingColumns
+    );
+
+    const sorted = React.useMemo(() => {
+      return createSorter<T>(sortColumns);
+    }, [sortColumns]);
+
+    function renderSortColumnLabel(column: keyof T) {
+      const showPrio = sortColumns.length > 1;
+      let index;
+      if ((index = sortColumns.indexOf(column as any)) > -1) {
+        return (
+          <span>
+            {column} <IoIosArrowUp />{' '}
+            {showPrio && (
+              <sup className={styles.sortPrioIndicator}>{index + 1}</sup>
+            )}
+          </span>
+        );
+      } else if ((index = sortColumns.indexOf(`-${column}` as any)) > -1) {
+        return (
+          <span>
+            {column} <IoIosArrowDown />{' '}
+            {showPrio && (
+              <sup className={styles.sortPrioIndicator}>{index + 1}</sup>
+            )}
+          </span>
+        );
+      }
+      return <span>{column}</span>;
+    }
+
+    function getSortingColumnHeaderProps(column: keyof T) {
+      return {
+        ['data-sortable']: true,
+        onClick: () => onSortColumnClick(column),
+        children: renderSortColumnLabel(column)
+      };
+    }
+
+    return {
+      sortColumns,
+      onSortColumnClick,
+      sorted,
+      renderSortColumnLabel,
+      getSortingColumnHeaderProps
+    };
+  };
 }

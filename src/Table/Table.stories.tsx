@@ -1,9 +1,16 @@
 import * as React from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 
+import { Badge } from '../Badge';
 import { Box } from '../Layout';
 import { PaginationControls } from './PaginationControls';
-import { Table, TableContainer, useStaticTableData, useTable } from './Table';
+import {
+  Table,
+  TableContainer,
+  createSorting,
+  useStaticTableData,
+  useTable
+} from './Table';
 
 interface Product {
   id: number;
@@ -22,7 +29,7 @@ for (let i = 0; i < 1000; i++) {
   });
 }
 
-export function ExampleTable() {
+export function ProductTable() {
   const {
     limit,
     onLimitChange,
@@ -76,7 +83,7 @@ export function ExampleTable() {
           </tr>
         )}
         renderRow={row => (
-          <tr>
+          <tr key={row.id}>
             <td data-sticky>{row.name}</td>
             <td>{row.quantity}</td>
             <td>{row.price}</td>
@@ -94,6 +101,36 @@ export function ExampleTable() {
           total={data ? data.count : latestTotal.current}
         />
       </Box>
+    </TableContainer>
+  );
+}
+
+const useSorting = createSorting<Product>();
+
+export function MultiSort() {
+  const { sorted, getSortingColumnHeaderProps } = useSorting(['-price']);
+  const items = React.useMemo(() => sorted(products), [sorted]);
+
+  return (
+    <TableContainer>
+      <Table
+        caption="List of products"
+        items={items}
+        renderHeaderRow={() => (
+          <tr>
+            <th {...getSortingColumnHeaderProps('name')} />
+            <th {...getSortingColumnHeaderProps('quantity')} />
+            <th {...getSortingColumnHeaderProps('price')} />
+          </tr>
+        )}
+        renderRow={row => (
+          <tr key={row.id}>
+            <td>{row.name}</td>
+            <td>{row.quantity}</td>
+            <td>{row.price}</td>
+          </tr>
+        )}
+      />
     </TableContainer>
   );
 }

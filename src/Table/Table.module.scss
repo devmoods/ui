@@ -36,7 +36,7 @@
 .root th[data-sortable='true'] {
   cursor: pointer;
 
-  &:hover {
+  &:hover span {
     text-decoration: underline;
   }
 }
@@ -48,4 +48,8 @@
   box-shadow: rgb(225, 229, 234) 2px 0px 1px -1px,
     rgb(225, 229, 234) 0px -1px 0px 0px inset;
   background: rgb(255, 255, 255) none repeat scroll 0% 0%;
+}
+
+.sortPrioIndicator {
+  color: #777;
 }
