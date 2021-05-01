@@ -1,5 +1,5 @@
 .accordionRow {
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid #e0e4e9;
 }
 
 .accordionRow:hover {
@@ -10,11 +10,11 @@
   border: 0;
 }
 
-.accordionRow[aria-expanded='true'] .accordionRowArrow {
+.accordionRow[aria-expanded='true'] .accordionRowArrow svg {
   transform: rotate(-180deg);
 }
 
-.accordionRow[aria-expanded='false'] .accordionRowArrow {
+.accordionRow[aria-expanded='false'] .accordionRowArrow svg {
   transform: rotate(0);
 }
 
