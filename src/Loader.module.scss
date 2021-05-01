@@ -1,0 +1,17 @@
+.root {
+  animation: makeVisible 0s linear var(--loader-delay) forwards;
+  visibility: hidden;
+  display: inline-block;
+}
+
+.container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes makeVisible {
+  to {
+    visibility: visible;
+  }
+}
