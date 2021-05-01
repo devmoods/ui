@@ -12,8 +12,8 @@ export interface CircularProgressProps extends React.HTMLProps<HTMLDivElement> {
 
 // From Material-UI
 export function CircularProgress({
-  size = 44,
-  thickness = 3,
+  size = 52,
+  thickness = 2,
   value,
   color = 'var(--CircularProgress-color)',
   ...props
