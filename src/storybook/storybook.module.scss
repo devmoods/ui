@@ -1,0 +1,33 @@
+.sidebar {
+  max-height: 100vh;
+  position: sticky;
+  top: 0;
+  min-width: 0;
+  overflow: auto;
+  box-shadow: rgb(225, 229, 234) 2px 0px 1px -1px,
+    rgb(225, 229, 234) 0px -1px 0px 0px inset;
+  padding: var(--spacing-m);
+}
+
+.header {
+  padding: var(--spacing-m);
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  box-shadow: rgb(225, 229, 234) 2px 0px 1px -1px,
+    rgb(225, 229, 234) 0px -1px 0px 0px inset;
+}
+
+.contentContainer {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.content {
+  padding: var(--spacing-m);
+  width: 100%;
+  max-width: 1000px;
+  margin-left: auto;
+  margin-right: auto;
+}
