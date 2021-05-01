@@ -8,6 +8,8 @@ export type CounterChangeEvent = (e: {
   target: { name?: string; value: number };
 }) => void;
 
+export type CounterChangeEventHandler = (e: CounterChangeEvent) => void;
+
 export interface CounterProps {
   id?: string;
   name?: string;
