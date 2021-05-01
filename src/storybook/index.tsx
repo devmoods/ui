@@ -116,12 +116,6 @@ function Section({ component, children }: any) {
   );
 }
 
-function createThemeFromPrimaryColor(color: string) {
-  return createTheme({
-    colors: { primary: color }
-  });
-}
-
 const exampleColors = ['#0074d9', '#9c27b0', '#546e7a', '#c2185b', '#444444'];
 
 const THEMES = {
@@ -171,7 +165,13 @@ const THEMES = {
       color: '#b076cf',
       width: '3px'
     }
-  })
+  }),
+  ...exampleColors.reduce<{ [key: string]: any }>((acc, color) => {
+    acc[`color-${color}`] = createTheme({
+      colors: { primary: color }
+    });
+    return acc;
+  }, {})
 };
 
 function ThemePicker() {
