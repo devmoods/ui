@@ -2,11 +2,12 @@ import * as React from 'react';
 import { IoIosTrash } from 'react-icons/io';
 
 import { Button } from './Button';
+import { Stack } from './Layout';
 
 export function Basic() {
   return (
-    <>
-      <div>
+    <Stack>
+      <Stack horizontal>
         <Button variant="contained" intent="danger">
           Danger
           <IoIosTrash />
@@ -19,22 +20,39 @@ export function Basic() {
           Danger
           <IoIosTrash />
         </Button>
-      </div>
-      <div>
+      </Stack>
+      <Stack horizontal>
         <Button variant="contained">None</Button>
         <Button variant="outlined">None</Button>
         <Button variant="text">None</Button>
-      </div>
-      <div>
-        <Button
-          style={{
-            ['--color' as any]: 'green',
-            ['--hover-color' as any]: 'black'
-          }}
-        >
-          Random Colors
-        </Button>
-      </div>
-    </>
+      </Stack>
+    </Stack>
+  );
+}
+
+export function Wizards() {
+  return (
+    <Stack horizontal spacing="s">
+      <Button>Submit</Button>
+      <Button variant="text">Go back</Button>
+    </Stack>
+  );
+}
+
+export function SocialLogin() {
+  return (
+    <Button
+      style={{
+        borderRadius: '99em',
+        letterSpacing: 1,
+        background: 'black',
+        color: 'white',
+        textTransform: 'uppercase',
+        fontWeight: 500
+      }}
+      className="dmk-padding-x-l"
+    >
+      Continue with Spotify
+    </Button>
   );
 }

@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { Button } from './Button';
+import { Counter } from './Counter';
 import { Input } from './Input';
 import { Stack } from './Layout';
 import { Select } from './Select';
@@ -23,6 +24,7 @@ export const Basic = () => {
           ['b', 'Option B']
         ]}
       />
+      <Counter id="" name="" value={0} onChange={() => {}} />
       <Button
         style={{ minWidth: 120, alignSelf: 'start' }}
         disabled={disabled.value}

@@ -37,11 +37,27 @@
   }
 }
 
-.dmk-animate-bounce {
-  animation: dmk-bounce 1s infinite;
+.dmk-animate-bounce-x {
+  animation: dmk-bounce-x 1s infinite;
 }
 
-@keyframes dmk-bounce {
+@keyframes dmk-bounce-x {
+  0%,
+  100% {
+    transform: translateX(-25%);
+    animationtimingfunction: cubic-bezier(0.8, 0, 1, 1);
+  }
+  50% {
+    transform: translateX(0);
+    animationtimingfunction: cubic-bezier(0, 0, 0.2, 1);
+  }
+}
+
+.dmk-animate-bounce-y {
+  animation: dmk-bounce-y 1s infinite;
+}
+
+@keyframes dmk-bounce-y {
   0%,
   100% {
     transform: translateY(-25%);

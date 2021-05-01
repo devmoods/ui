@@ -2,6 +2,7 @@ import '../global.scss';
 
 import * as React from 'react';
 import { render } from 'react-dom';
+import { IoIosArrowBack, IoIosArrowDropleft } from 'react-icons/io';
 import {
   Link,
   Route,
@@ -217,119 +218,29 @@ function StoryComponent() {
 }
 
 function InitialContent() {
-  const [checked, setChecked] = React.useState(false);
-  const radioGroupState = useRadioGroupState();
-  const checkboxGroupState = useCheckboxGroupState(['two']);
-  const [toggleModal, modalProps] = useModalState();
-  const [selectedValue, setSelectedValue] = React.useState<string>('');
-
   return (
-    <Stack spacing="xxl">
-      <Section component="Badge">
-        <Stack horizontal spacing="m">
-          <Badge>Hello World</Badge>
-          <Badge intent="danger">1st</Badge>
-          <Badge intent="none">2nd</Badge>
-          <Badge>Great choice</Badge>
-        </Stack>
-      </Section>
-      <Section component="Input">
-        <Input
-          label="Username"
-          hint="A short memorable name"
-          placeholder="james"
-        />
-      </Section>
-
-      <Section component="Checkbox">
-        <Checkbox
-          checked={checked}
-          onChange={e => setChecked(e.target.checked)}
-        >
-          I understand
-        </Checkbox>
-
-        <Spacer />
-
-        <CheckboxGroup name="numbers" {...checkboxGroupState}>
-          <Checkbox value="one">One</Checkbox>
-          <Checkbox value="two">Two</Checkbox>
-          <Checkbox value="three">Three</Checkbox>
-        </CheckboxGroup>
-      </Section>
-
-      <Section component="RadioGroup">
-        <RadioGroup name="test" {...radioGroupState}>
-          <Radio value="foo">Foo</Radio>
-          <Radio value="bar">Bar</Radio>
-        </RadioGroup>
-      </Section>
-
-      <Section component="Counter">
-        <Counter id="" name="" value={0} onChange={() => {}} />
-      </Section>
-
-      <Section component="Select">
-        <Select
-          onChange={e => setSelectedValue(e.target.value)}
-          value={selectedValue}
-          options={[
-            ['', ''],
-            ['A', 'Label A'],
-            ['B', 'Label B']
-          ]}
-        />
-      </Section>
-
-      <Section component="CircularProgress">
-        <Stack horizontal>
-          <CircularProgress />
-          <CircularProgress size={32} thickness={2} />
-        </Stack>
-      </Section>
-
-      <Section component="Button">
-        <Stack alignItems="flex-start">
-          <Stack horizontal>
-            <Button>Submit</Button>
-            <Button variant="text">Go back</Button>
-          </Stack>
-
-          <Button color="#343434">Continue with Google</Button>
-        </Stack>
-      </Section>
-
-      <Section component="Alert">
-        <Alert title="Error" intent="error" onClose={() => {}}>
-          Something happened.
-        </Alert>
-      </Section>
-
-      <Section component="Accordion">
-        <Accordion>
-          <AccordionRow title="Question A">Yes, we can!</AccordionRow>
-          <AccordionRow title="Question B">
-            Just press this button <Button>Submit</Button>
-          </AccordionRow>
-        </Accordion>
-      </Section>
-
-      <Section component="Modal">
-        <Button onClick={toggleModal}>Toggle</Button>
-        <Modal {...modalProps}>Hello World</Modal>
-      </Section>
-    </Stack>
+    <div>
+      <h2 className="dmk-text-title2 dmk-text-semibold">
+        Welcome to <Logo size={20} />
+      </h2>
+      <p className="dmk-margin-top-m">
+        {' '}
+        <IoIosArrowBack className="dmk-animate-bounce-x" />
+        Start browsing the component library
+      </p>
+    </div>
   );
 }
 
-function Logo() {
+function Logo({ size = 40 }: any) {
   return (
     <div
       style={{
+        display: 'inline-block',
         background: '#282828',
         color: 'white',
-        fontSize: 40,
-        padding: 16,
+        fontSize: size,
+        padding: size / 4,
         fontWeight: 600,
         letterSpacing: -2,
         transform: 'rotate(1deg)',
