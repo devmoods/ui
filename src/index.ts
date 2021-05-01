@@ -9,6 +9,7 @@ export * from './Counter';
 export * from './Dialog';
 export * from './DropdownMenu';
 export * from './ErrorBoundary';
+export * from './HamburgerButton';
 export * from './Input';
 export * from './Layout';
 export * from './Modal';

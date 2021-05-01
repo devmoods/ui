@@ -28,6 +28,7 @@ import * as DialogStories from '../Dialog.stories';
 import * as DropdownMenuStories from '../DropdownMenu.stories';
 import { ErrorBoundary } from '../ErrorBoundary';
 import * as FormsStories from '../Forms.stories';
+import HamburgerButton from '../HamburgerButton';
 import { Input } from '../Input';
 import * as InputStories from '../Input.stories';
 import { Spacer, Stack } from '../Layout';
@@ -44,6 +45,7 @@ import * as TableStories from '../Table/Table.stories';
 import * as TextStories from '../Text.stories';
 import { ThemeProvider, createTheme, useBreakpoints, useTheme } from '../theme';
 import * as ThemeStories from '../theme.stories';
+import { useBoolean } from '../useBoolean';
 import { cx } from '../utils';
 import styles from './storybook.module.scss';
 
@@ -319,29 +321,38 @@ function InitialContent() {
   );
 }
 
+function Header() {
+  const menuOpen = useBoolean();
+  return (
+    <div className={styles.header}>
+      <h1
+        style={{
+          background: '#282828',
+          color: 'white',
+          fontSize: 40,
+          padding: 16,
+          fontWeight: 600,
+          letterSpacing: -2,
+          transform: 'rotate(1deg)',
+          userSelect: 'none'
+        }}
+      >
+        @devmoods/ui
+      </h1>
+
+      <ThemePicker />
+      <BreakpointTester />
+      <div>
+        <HamburgerButton open={menuOpen.value} onClick={menuOpen.toggle} />
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   return (
     <div className={styles.root}>
-      <div className={styles.header}>
-        <h1
-          style={{
-            background: '#282828',
-            color: 'white',
-            fontSize: 40,
-            padding: 16,
-            fontWeight: 600,
-            letterSpacing: -2,
-            transform: 'rotate(1deg)',
-            userSelect: 'none'
-          }}
-        >
-          @devmoods/ui
-        </h1>
-
-        <ThemePicker />
-        <BreakpointTester />
-      </div>
-
+      <Header />
       <div className={styles.contentContainer}>
         <Sidebar />
         <div className={styles.content}>
