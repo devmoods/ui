@@ -6,14 +6,23 @@ import styles from './Table.module.scss';
 
 type Order = 'desc' | 'asc';
 
-type Props<T> = {
+export function TableContainer(props: React.HTMLProps<HTMLDivElement>) {
+  return (
+    <div
+      {...props}
+      className={cx(styles.scrollableContainer, props.className)}
+    />
+  );
+}
+
+interface TableProps<T> extends React.HTMLProps<HTMLTableElement> {
   children?: React.ReactNode;
   loading?: boolean;
   renderHeaderRow: () => React.ReactNode;
   renderRow: (row: T, index: number) => React.ReactNode;
   items: T[] | null;
   caption?: React.ReactNode;
-} & React.HTMLProps<HTMLTableElement>;
+}
 
 export function Table<T>({
   renderHeaderRow,
@@ -22,7 +31,7 @@ export function Table<T>({
   loading,
   caption,
   ...props
-}: Props<T>) {
+}: TableProps<T>) {
   return (
     <table {...props} className={cx(styles.root, props.className)}>
       {caption && <VisuallyHidden as="caption">{caption}</VisuallyHidden>}

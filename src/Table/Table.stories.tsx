@@ -3,7 +3,7 @@ import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 
 import { Box } from '../Layout';
 import { PaginationControls } from './PaginationControls';
-import { Table, useStaticTableData, useTable } from './Table';
+import { Table, TableContainer, useStaticTableData, useTable } from './Table';
 
 type Order = 'desc' | 'asc';
 
@@ -12,18 +12,20 @@ export default {
   component: Table
 };
 
-type Product = {
+interface Product {
   id: number;
   name: string;
   quantity: number;
-};
+  price: number;
+}
 
 const products: Product[] = [];
 for (let i = 0; i < 1000; i++) {
   products.push({
     id: i,
-    name: `Product ${i + 1}`,
-    quantity: Math.floor(Math.random() * 20)
+    name: `Product With Long Desc ${i + 1}`,
+    quantity: Math.floor(Math.random() * 20),
+    price: Math.floor(Math.random() * 3000)
   });
 }
 
@@ -58,24 +60,33 @@ export function ExampleTable() {
   const orderIcon = order === 'asc' ? <IoIosArrowDown /> : <IoIosArrowUp />;
 
   return (
-    <div>
+    <TableContainer>
       <Table
         caption="List of products"
         items={data.results}
         renderHeaderRow={() => (
           <tr>
-            <th onClick={() => onSort('name')}>
+            <th
+              style={{ width: 400 }}
+              onClick={() => onSort('name')}
+              data-sortable
+              data-sticky
+            >
               <span>Name {orderBy === 'name' && orderIcon}</span>
             </th>
-            <th onClick={() => onSort('quantity')}>
+            <th onClick={() => onSort('quantity')} data-sortable>
               <span>Quantity {orderBy === 'quantity' && orderIcon}</span>
+            </th>
+            <th onClick={() => onSort('price')} data-sortable>
+              <span>Price {orderBy === 'price' && orderIcon}</span>
             </th>
           </tr>
         )}
         renderRow={row => (
           <tr>
-            <td style={{ width: '50%' }}>{row.name}</td>
-            <td style={{ width: '50%' }}>{row.quantity}</td>
+            <td data-sticky>{row.name}</td>
+            <td>{row.quantity}</td>
+            <td>{row.price}</td>
           </tr>
         )}
       />
@@ -90,6 +101,6 @@ export function ExampleTable() {
           total={data ? data.count : latestTotal.current}
         />
       </Box>
-    </div>
+    </TableContainer>
   );
 }
