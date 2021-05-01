@@ -27,7 +27,7 @@ export function createTheme(
   tokens: BaseThemeDefinition,
   breakpoints = [
     createMediaQuery('0px'),
-    createMediaQuery('576px'),
+    createMediaQuery('600px'),
     createMediaQuery('1200px')
   ]
 ) {
@@ -53,6 +53,7 @@ export function createTheme(
         ...tokens.spacing
       },
       colors: {
+        linkText: '#000000',
         primaryText: '#282828',
         primary,
         secondary,

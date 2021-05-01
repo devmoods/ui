@@ -32,6 +32,15 @@ label {
   cursor: pointer;
 }
 
+a {
+  color: var(--link-text);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 /*! minireset.css v0.0.6 | MIT License | github.com/jgthms/minireset.css */
 html,
 body,
