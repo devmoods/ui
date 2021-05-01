@@ -157,7 +157,7 @@ export function createSorter<T extends { [key: string]: any }>(
   };
 }
 
-export function createSorting<T extends { [key: string]: any }>() {
+export function createTableSorting<T extends { [key: string]: any }>() {
   function sortReducer(state: SortKey<T>[], column: keyof T | null) {
     if (column == null) {
       return [];

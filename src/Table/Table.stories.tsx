@@ -7,7 +7,7 @@ import { PaginationControls } from './PaginationControls';
 import {
   Table,
   TableContainer,
-  createSorting,
+  createTableSorting,
   useStaticTableData,
   useTable
 } from './Table';
@@ -105,7 +105,7 @@ export function ProductTable() {
   );
 }
 
-const useSorting = createSorting<Product>();
+const useSorting = createTableSorting<Product>();
 
 export function MultiSort() {
   const { sorted, getSortingColumnHeaderProps } = useSorting(['-price']);
