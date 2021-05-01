@@ -40,21 +40,27 @@ export function PaginationControls({
         min={1}
         max={maxPage}
       />
-      <RowLimitSelect onChange={onLimitChange} value={limit} options={limits} />
+      <PaginationControlsRowLimitSelect
+        onChange={onLimitChange}
+        value={limit}
+        options={limits}
+      />
     </Stack>
   );
 }
 
-type RowLimitSelectProps = Omit<
-  SelectProps,
-  'onChange' | 'options' | 'value'
-> & {
+export interface PaginationControlsRowLimitSelectProps
+  extends Omit<SelectProps, 'onChange' | 'options' | 'value'> {
   value: number | null;
   onChange: (value: number) => void;
   options: number[];
-};
+}
 
-function RowLimitSelect({ value, onChange, options }: RowLimitSelectProps) {
+export function PaginationControlsRowLimitSelect({
+  value,
+  onChange,
+  options
+}: PaginationControlsRowLimitSelectProps) {
   return (
     <Select
       value={typeof value === 'number' ? value.toString() : value}
