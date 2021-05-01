@@ -14,7 +14,7 @@
 }
 
 .root:focus-within {
-  outline: solid 2px var(--colors-focus-ring);
+  outline: solid 2px var(--focus-ring-color);
   outline-offset: 4px;
 }
 

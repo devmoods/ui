@@ -67,9 +67,12 @@
   position: absolute;
   left: calc(
     calc(calc(var(--Checkbox-size) / 4) - var(--colors-forms-border-width)) -
-      1.5px
+      0px
   );
-  top: calc(calc(var(--Checkbox-size) / 4) - var(--colors-forms-border-width));
+  top: calc(
+    calc(calc(var(--Checkbox-size) / 4) - var(--colors-forms-border-width)) +
+      1px
+  );
   transform: rotate(-45deg) scale(0.6);
   width: calc(var(--Checkbox-size) / 2 + 1px);
   height: calc(var(--Checkbox-size) / 4);

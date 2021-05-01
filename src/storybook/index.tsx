@@ -38,7 +38,7 @@ import * as ProgressBarStories from '../ProgressBar.stories';
 import { Radio, RadioGroup, useRadioGroupState } from '../RadioGroup';
 import * as RadioGroupStories from '../RadioGroup.stories';
 import * as RatingStories from '../Rating.stories';
-import { Select } from '../Select';
+import { Select, SelectOption } from '../Select';
 import * as SelectStories from '../Select.stories';
 import * as TableStories from '../Table/Table.stories';
 import * as TextStories from '../Text.stories';
@@ -112,28 +112,63 @@ function Section({ component, children }: any) {
   );
 }
 
+function createThemeFromPrimaryColor(color: string) {
+  return createTheme({
+    colors: { primary: color }
+  });
+}
+
+const exampleColors = ['#0074d9', '#9c27b0', '#546e7a', '#c2185b', '#444444'];
+
+const THEMES = {
+  default: createTheme({ colors: {} }),
+  snittfart: createTheme({
+    colors: {
+      primary: '#d75648',
+      focusRing: '#7EB1F6',
+      formsBorderRadius: '6px',
+      formsBorderWidth: '1px',
+      formsBorder: '#e4e4e4',
+      formsBorderBackground: '#f1f2f3'
+    }
+  }),
+  stonks: createTheme({
+    colors: {
+      primary: '#454545',
+      formsBorderRadius: '6px',
+      formsBorderWidth: '0px',
+      formsBackground: '#f2f2f2',
+      formsBackgroundHover: '#f0f0f0'
+    }
+  }),
+  groceries: createTheme({
+    colors: {
+      primary: '#2c313b',
+      formsBorderRadius: '6px',
+      formsBorderWidth: '0px',
+      formsBackground: '#f2f2f2',
+      formsBackgroundHover: '#f0f0f0'
+    },
+    focusRing: {
+      color: 'rgba(0, 0, 0, .7)',
+      width: '2px'
+    }
+  })
+};
+
 function ThemePicker() {
   const { setTheme } = useTheme();
+  const options = Object.keys(THEMES).map(
+    theme => [theme, theme] as SelectOption
+  );
+
+  const handleChange: React.ChangeEventHandler<HTMLSelectElement> = e => {
+    setTheme(THEMES[e.currentTarget.value as keyof typeof THEMES]);
+  };
   return (
-    <Stack horizontal>
-      {['#0074d9', '#9c27b0', '#546e7a', '#c2185b', '#444444'].map(color => (
-        <Button
-          key={color}
-          color={color}
-          onClick={() =>
-            setTheme(
-              createTheme({
-                colors: {
-                  primary: color
-                }
-              })
-            )
-          }
-        >
-          {color}
-        </Button>
-      ))}
-    </Stack>
+    <div style={{ width: 200 }}>
+      <Select options={options} onChange={handleChange} />
+    </div>
   );
 }
 
@@ -303,6 +338,7 @@ export function App() {
           @devmoods/ui
         </h1>
 
+        <ThemePicker />
         <BreakpointTester />
       </div>
 

@@ -64,7 +64,6 @@ export function createTheme(
         danger,
         dangerLight: adjustColor(danger, 20),
         dangerDark: adjustColor(danger, -20),
-        focusRing: 'rgba(64, 122, 230, 0.6)',
         white: '#fff',
         // Form specific colors
         formsBorder: '#ccc',
@@ -97,7 +96,8 @@ export function createTheme(
       },
       focusRing: {
         width: '2px',
-        color: 'rgba(64, 122, 230, 0.6)'
+        color: 'rgba(64, 122, 230, 0.6)',
+        ...tokens.focusRing
       }
     },
     breakpoints
@@ -107,11 +107,7 @@ export function createTheme(
 const defaultTheme = createTheme({
   colors: {
     primary: '#0074d9',
-    secondary: '#a2c14e',
-    focusRing: '#fbb124'
-  },
-  borderRadius: {
-    s: '4px'
+    secondary: '#a2c14e'
   }
 });
 
