@@ -2,11 +2,6 @@ import * as React from 'react';
 
 import { Checkbox, useCheckboxState } from './Checkbox';
 
-export default {
-  title: 'Checkbox',
-  component: Checkbox
-};
-
 export function Basic() {
   const [checked, onChange] = useCheckboxState();
   return (

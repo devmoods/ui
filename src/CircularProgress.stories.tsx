@@ -3,11 +3,6 @@ import * as React from 'react';
 import { CircularProgress } from './CircularProgress';
 import { Stack } from './Layout';
 
-export default {
-  title: 'CircularProgress',
-  component: CircularProgress
-};
-
 export function Basic() {
   return (
     <>

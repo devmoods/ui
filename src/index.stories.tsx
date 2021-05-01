@@ -1,12 +1,18 @@
+import './global.scss';
+
 import * as React from 'react';
+import { render } from 'react-dom';
 
 import { Accordion, AccordionRow } from './Accordion';
 import { Alert } from './Alert';
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { Checkbox } from './Checkbox';
+import * as CheckboxStories from './Checkbox.stories';
 import { CheckboxGroup, useCheckboxGroupState } from './CheckboxGroup';
+import * as CheckboxGroupStories from './CheckboxGroup.stories';
 import { CircularProgress } from './CircularProgress';
+import * as CircularProgressStories from './CircularProgress.stories';
 import { Counter } from './Counter';
 import { Input } from './Input';
 import { Spacer, Stack } from './Layout';
@@ -15,9 +21,23 @@ import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
 import { Select } from './Select';
 import { ThemeProvider, createTheme, useBreakpoints, useTheme } from './theme';
 
-export default {
-  title: '@Devmoods UI'
+const STORIES = {
+  CheckboxStories,
+  CheckboxGroupStories,
+  CircularProgressStories
 };
+
+function Sidebar() {
+  return (
+    <>
+      {Object.keys(STORIES).map(story => (
+        <div style={{ background: '#ddd' }}>
+          <a href="/">{story.replace('Stories', '')}</a>
+        </div>
+      ))}
+    </>
+  );
+}
 
 function Section({ component, children }: any) {
   return (
@@ -66,7 +86,7 @@ function BreakpointTester() {
   return <pre>{JSON.stringify(breakpoints, null, 2)}</pre>;
 }
 
-export function Basic() {
+export function App() {
   const [checked, setChecked] = React.useState(false);
   const radioGroupState = useRadioGroupState();
   const checkboxGroupState = useCheckboxGroupState(['two']);
@@ -75,7 +95,7 @@ export function Basic() {
 
   return (
     <ThemeProvider>
-      <div>
+      <div style={{ maxWidth: 1200, margin: '0 auto', paddingTop: 40 }}>
         <h1
           style={{
             background: '#282828',
@@ -92,6 +112,7 @@ export function Basic() {
           @devmoods/ui
         </h1>
 
+        <Sidebar />
         <ThemePicker />
 
         <BreakpointTester />
@@ -100,8 +121,8 @@ export function Basic() {
           <Section component="Badge">
             <Stack horizontal spacing="m">
               <Badge>Hello World</Badge>
-              <Badge>1st</Badge>
-              <Badge>2nd</Badge>
+              <Badge intent="danger">1st</Badge>
+              <Badge intent="none">2nd</Badge>
               <Badge>Great choice</Badge>
             </Stack>
           </Section>
@@ -195,3 +216,5 @@ export function Basic() {
     </ThemeProvider>
   );
 }
+
+render(<App />, document.getElementById('root'));
