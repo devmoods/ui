@@ -14,11 +14,6 @@
   cursor: not-allowed;
 }
 
-.root:focus-within {
-  outline: solid var(--focus-ring-width) var(--focus-ring-color);
-  outline-offset: 4px;
-}
-
 .checkbox {
   height: var(--Checkbox-size);
   width: var(--Checkbox-size);
@@ -60,6 +55,11 @@
   cursor: not-allowed;
   background: var(--colors-forms-background-disabled);
   border-color: var(--colors-forms-border-disabled);
+}
+
+.root:focus-within .checkbox {
+  outline: solid var(--focus-ring-width) var(--focus-ring-color);
+  outline-offset: 2px;
 }
 
 .checkbox::after {

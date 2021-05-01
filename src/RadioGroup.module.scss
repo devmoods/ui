@@ -13,11 +13,6 @@
   cursor: not-allowed;
 }
 
-.root:focus-within {
-  outline: solid 2px var(--focus-ring-color);
-  outline-offset: 4px;
-}
-
 .radio {
   border: var(--colors-forms-border-width) solid var(--colors-forms-border);
   background: var(--colors-forms-background);
@@ -38,6 +33,11 @@
 .root:hover > .radio {
   border-color: var(--colors-forms-border-hover);
   background: var(--colors-forms-background-hover);
+}
+
+.root:focus-within > .radio {
+  outline: solid var(--focus-ring-width) var(--focus-ring-color);
+  outline-offset: 2px;
 }
 
 .input[aria-invalid='true'] ~ .radio {
