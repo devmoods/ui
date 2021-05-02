@@ -6,7 +6,7 @@ export function Basic() {
   const state = useRatingState();
   return (
     <Rating
-      name="rate"
+      name="rate-1"
       labels={['Bad', 'OK', 'Good', 'Great', 'Awesome']}
       max={5}
       {...state}
@@ -18,7 +18,7 @@ export function WithShowLabel() {
   const state = useRatingState();
   return (
     <Rating
-      name="rate"
+      name="rate-2"
       labels={['Bad', 'OK', 'Good', 'Great', 'Awesome']}
       showLabel
       max={5}

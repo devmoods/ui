@@ -119,7 +119,7 @@ function Section({ component, children }: any) {
 const exampleColors = ['#0074d9', '#9c27b0', '#546e7a', '#c2185b', '#444444'];
 
 const THEMES = {
-  default: createTheme({ colors: {} }),
+  default: createTheme({}),
   snittfart: createTheme({
     colors: {
       primary: '#d75648',

@@ -11,7 +11,7 @@ import {
 const createMediaQuery = (n: string) => `screen and (min-width: ${n})`;
 
 type BaseThemeDefinition = {
-  colors: {
+  colors?: {
     primary?: string;
     secondary?: string;
     danger?: string;
@@ -20,8 +20,18 @@ type BaseThemeDefinition = {
   spacing?: { [key: string]: string };
   borderRadius?: { [key: string]: any };
   shadows?: { [key: string]: any };
+  focusRing?: {
+    color?: string;
+    width?: string;
+  };
   [key: string]: any;
 };
+
+export interface FullThemeDefinition extends ReturnType<typeof createTheme> {}
+
+export function defineTheme(theme: FullThemeDefinition) {
+  return createTheme(theme);
+}
 
 export function createTheme(
   tokens: BaseThemeDefinition,
@@ -36,7 +46,7 @@ export function createTheme(
     secondary = '#a2c14e',
     danger = '#d2322d',
     ...restColors
-  } = tokens.colors;
+  } = tokens.colors || {};
 
   return {
     tokens: {

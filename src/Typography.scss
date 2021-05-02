@@ -56,15 +56,27 @@
     line-height: 13px;
   }
 
-  &-thin {
+  &-thin,
+  &-300 {
     font-weight: 300;
   }
 
-  &-semibold {
+  &-normal,
+  &-400 {
+    font-weight: 400;
+  }
+
+  &-500 {
+    font-weight: 500;
+  }
+
+  &-semibold,
+  &-600 {
     font-weight: 600;
   }
 
-  &-bold {
+  &-bold,
+  &-700 {
     font-weight: 700;
   }
 }

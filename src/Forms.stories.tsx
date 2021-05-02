@@ -11,10 +11,11 @@ export const Basic = () => {
   const error = useBoolean(false);
   const disabled = useBoolean(false);
   return (
-    <Stack horizontal>
+    <Stack horizontal alignItems="center">
       <Input
         error={error.value ? 'error' : undefined}
         disabled={disabled.value}
+        placeholder="Write something..."
       />
       <Select
         error={error.value ? 'error' : undefined}

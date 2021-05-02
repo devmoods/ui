@@ -18,17 +18,29 @@ export const Intro = () => {
             }}
           >
             <Stack horizontal spacing="none" alignItems="center">
-              <span style={{ width: 160 }}> {color}</span>
+              <span
+                style={{
+                  width: 200,
+                  padding: '0 12px',
+                  color: 'rgba(0, 0, 0, 0.5)'
+                }}
+                className="dmk-text-500"
+              >
+                {' '}
+                {color}
+              </span>
               {Array.from({ length: 10 })
-                .map((_, i) => i * 30)
+                .map((_, i) => i * 12)
                 .map(n => (
                   <span
                     style={{
                       backgroundColor: adjustColor(token.raw(), n),
-                      padding: 10
+                      padding: 10,
+                      color: 'transparent',
+                      userSelect: 'none'
                     }}
                   >
-                    o
+                    {'X'}
                   </span>
                 ))}
             </Stack>
