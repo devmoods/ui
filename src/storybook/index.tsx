@@ -50,23 +50,36 @@ function useMenuOpenContext() {
   return context;
 }
 
+const ComingSoon = { Basic: () => <>Coming Soon</> };
+
+const AvatarStories = ComingSoon;
+const BreadcrumbsStories = ComingSoon;
+const SwitchStories = ComingSoon;
+const DateInputStories = ComingSoon;
+const PopoverStories = ComingSoon;
+
 const STORIES = {
   AlertStories,
+  AvatarStories,
   BadgeStories,
+  BreadcrumbsStories,
   ButtonStories,
   CheckboxStories,
   CheckboxGroupStories,
   CircularProgressStories,
+  DateInputStories,
   DialogStories,
   DropdownMenuStories,
   FormsStories,
   InputStories,
   LayoutStories,
   LoaderStories,
+  PopoverStories,
   ProgressBarStories,
   RadioGroupStories,
   RatingStories,
   SelectStories,
+  SwitchStories,
   TableStories,
   TextStories,
   ThemeStories
