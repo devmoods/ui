@@ -2,7 +2,7 @@ import '../global.scss';
 
 import * as React from 'react';
 import { render } from 'react-dom';
-import { IoIosArrowBack, IoIosArrowDropleft } from 'react-icons/io';
+import { IoIosArrowBack } from 'react-icons/io';
 import {
   Link,
   Route,
@@ -35,10 +35,20 @@ import * as TableStories from '../Table/Table.stories';
 import * as TextStories from '../Text.stories';
 import { ThemeProvider, createTheme, useBreakpoints, useTheme } from '../theme';
 import * as ThemeStories from '../theme.stories';
-import { useBoolean } from '../useBoolean';
+import { UseBoolean, useBoolean } from '../useBoolean';
 import { useResponsiveValue } from '../useResponsiveValue';
 import { cx } from '../utils';
 import styles from './storybook.module.scss';
+
+const MenuOpenContext = React.createContext<UseBoolean | null>(null);
+
+function useMenuOpenContext() {
+  const context = React.useContext(MenuOpenContext);
+  if (context == null) {
+    throw new Error('MenuOpenContext not available');
+  }
+  return context;
+}
 
 const STORIES = {
   AlertStories,
@@ -63,8 +73,13 @@ const STORIES = {
 };
 
 function Sidebar() {
+  const menuOpen = useMenuOpenContext();
+  const isMobile = useResponsiveValue([true, false, false]);
+
   return (
-    <div className={styles.sidebar}>
+    <div className={cx(styles.sidebar, menuOpen.value && styles.open)}>
+      <BreakpointTester />
+
       <ul>
         <li>
           <Link to="/">Home</Link>
@@ -79,28 +94,20 @@ function Sidebar() {
           const component = story.replace('Stories', '');
           return (
             <li key={component}>
-              <Link to={`/components/${component}`}>{component}</Link>
+              <Link
+                to={`/components/${component}`}
+                onClick={() => {
+                  if (isMobile) {
+                    menuOpen.disable();
+                  }
+                }}
+              >
+                {component}
+              </Link>
             </li>
           );
         })}
       </ul>
-    </div>
-  );
-}
-
-function Section({ component, children }: any) {
-  return (
-    <div>
-      <h3
-        style={{
-          marginBottom: 24,
-          padding: '12px 0',
-          borderBottom: '2px dashed #eee'
-        }}
-      >
-        <code>{`<${component}/>`}</code>
-      </h3>
-      {children}
     </div>
   );
 }
@@ -169,11 +176,13 @@ function ThemePicker() {
     theme => [theme, theme] as SelectOption
   );
 
+  const alignSelf = useResponsiveValue(['stretch', 'center', 'center']);
+
   const handleChange: React.ChangeEventHandler<HTMLSelectElement> = e => {
     setTheme(THEMES[e.currentTarget.value as keyof typeof THEMES]);
   };
   return (
-    <div style={{ width: 200 }}>
+    <div style={{ alignSelf, minWidth: 200 }}>
       <Select options={options} onChange={handleChange} />
     </div>
   );
@@ -181,7 +190,14 @@ function ThemePicker() {
 
 function BreakpointTester() {
   const breakpoints = useBreakpoints();
-  return <pre>{JSON.stringify(breakpoints)}</pre>;
+  return (
+    <div
+      style={{ fontSize: 14, background: '#eee', borderRadius: 4 }}
+      className="dmk-text-500 dmk-margin-bottom-m dmk-padding-s"
+    >
+      Breakpoints <code>{JSON.stringify(breakpoints)}</code>
+    </div>
+  );
 }
 
 function Viewport(props: React.HTMLProps<HTMLDivElement>) {
@@ -256,42 +272,57 @@ function Logo({ size = 40 }: any) {
 }
 
 function Header() {
-  const menuOpen = useBoolean();
-  const hamburgerMenu = useResponsiveValue([true, false, false]);
+  const menuOpen = useMenuOpenContext();
+  const isMobile = useResponsiveValue([true, false, false]);
 
   return (
     <Stack
       horizontal={[false, true, true]}
       justifyContent="space-between"
       alignItems="center"
-      className={styles.header}
+      className={cx(styles.header, isMobile && styles.mobile)}
     >
       <Stack horizontal alignItems="center" justifyContent="space-between">
-        {hamburgerMenu && (
+        {isMobile && (
           <HamburgerButton open={menuOpen.value} onClick={menuOpen.toggle} />
         )}
         <Logo />
       </Stack>
       <ThemePicker />
-      <BreakpointTester />
     </Stack>
   );
 }
 
 export function App() {
+  const menuOpen = useBoolean(true);
+  const isMobile = useResponsiveValue([true, false, false]);
+
+  React.useLayoutEffect(() => {
+    if (!isMobile) {
+      menuOpen.enable();
+    } else if (isMobile) {
+      menuOpen.disable();
+    }
+  }, [isMobile]);
+
   return (
-    <div className={styles.root}>
-      <Header />
-      <div className={styles.contentContainer}>
-        <Sidebar />
-        <div className={styles.content}>
-          <Routes>
-            <Route path="/components/:component" element={<StoryComponent />} />
-            <Route path="/" element={<InitialContent />} />
-          </Routes>
+    <MenuOpenContext.Provider value={menuOpen}>
+      <div className={styles.root}>
+        <Header />
+        <div className={cx(styles.contentContainer, isMobile && styles.mobile)}>
+          <Sidebar />
+          <div className={styles.content}>
+            <Routes>
+              <Route
+                path="/components/:component"
+                element={<StoryComponent />}
+              />
+              <Route path="/" element={<InitialContent />} />
+            </Routes>
+          </div>
         </div>
       </div>
-    </div>
+    </MenuOpenContext.Provider>
   );
 }
 
