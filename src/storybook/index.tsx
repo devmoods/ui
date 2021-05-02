@@ -31,6 +31,7 @@ import * as RadioGroupStories from '../RadioGroup.stories';
 import * as RatingStories from '../Rating.stories';
 import { Select, SelectOption } from '../Select';
 import * as SelectStories from '../Select.stories';
+import * as SwitchStories from '../Switch.stories';
 import * as TableStories from '../Table/Table.stories';
 import * as TextStories from '../Text.stories';
 import { ThemeProvider, createTheme, useBreakpoints, useTheme } from '../theme';
@@ -54,7 +55,6 @@ const ComingSoon = { Basic: () => <>Coming Soon</> };
 
 const AvatarStories = ComingSoon;
 const BreadcrumbsStories = ComingSoon;
-const SwitchStories = ComingSoon;
 const DateInputStories = ComingSoon;
 const PopoverStories = ComingSoon;
 

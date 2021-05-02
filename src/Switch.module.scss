@@ -1,0 +1,52 @@
+:root {
+  --Switch-width: 38px;
+  --Switch-height: 20px;
+}
+
+.root {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.input {
+  position: relative;
+  display: block;
+  width: calc(var(--Switch-width) + calc(var(--colors-forms-border-width) * 2));
+  height: calc(
+    var(--Switch-height) + calc(var(--colors-forms-border-width) * 2)
+  );
+  background-color: var(--colors-forms-background);
+  border-radius: 9999em;
+  transition: all 0.2s linear;
+  border: var(--colors-forms-border-width) solid var(--colors-forms-border);
+}
+
+.dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--Switch-height);
+  height: var(--Switch-height);
+  border-radius: 9999em;
+  background-color: var(--colors-forms-border);
+  transition: all 0.2s ease-in-out;
+}
+
+.label {
+  margin-left: 8px;
+}
+
+.root > input:checked ~ .input > .dot {
+  transform: translate3d(
+    calc(var(--Switch-width) - var(--Switch-height)),
+    0,
+    0
+  );
+  background-color: var(--colors-primary);
+}
+
+.root > input:focus ~ .input {
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+}

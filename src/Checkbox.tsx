@@ -38,7 +38,7 @@ export function Checkbox({
   );
 }
 
-function useCheckboxGroupContext(
+export function useCheckboxGroupContext(
   props: CheckboxProps
 ): Pick<CheckboxProps, 'value' | 'name' | 'checked' | 'disabled' | 'onChange'> {
   const context = React.useContext(CheckboxGroupContext);
