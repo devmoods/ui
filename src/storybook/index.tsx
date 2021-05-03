@@ -41,10 +41,10 @@ import { useResponsiveValue } from '../useResponsiveValue';
 import { cx } from '../utils';
 import styles from './storybook.module.scss';
 
-const MenuOpenContext = React.createContext<UseBoolean | null>(null);
+const GlobalMenuContext = React.createContext<UseBoolean | null>(null);
 
-function useMenuOpenContext() {
-  const context = React.useContext(MenuOpenContext);
+function useGlobalMenu() {
+  const context = React.useContext(GlobalMenuContext);
   if (context == null) {
     throw new Error('MenuOpenContext not available');
   }
@@ -86,11 +86,17 @@ const STORIES = {
 };
 
 function Sidebar() {
-  const menuOpen = useMenuOpenContext();
+  const menu = useGlobalMenu();
   const isMobile = useResponsiveValue([true, false, false]);
 
   return (
-    <div className={cx(styles.sidebar, menuOpen.value && styles.open)}>
+    <div
+      className={cx(
+        styles.sidebar,
+        isMobile && styles.mobile,
+        menu.value && styles.open
+      )}
+    >
       <BreakpointTester />
 
       <ul>
@@ -111,7 +117,7 @@ function Sidebar() {
                 to={`/components/${component}`}
                 onClick={() => {
                   if (isMobile) {
-                    menuOpen.disable();
+                    menu.disable();
                   }
                 }}
               >
@@ -194,6 +200,7 @@ function ThemePicker() {
   const handleChange: React.ChangeEventHandler<HTMLSelectElement> = e => {
     setTheme(THEMES[e.currentTarget.value as keyof typeof THEMES]);
   };
+
   return (
     <div style={{ alignSelf, minWidth: 200 }}>
       <Select options={options} onChange={handleChange} />
@@ -301,7 +308,7 @@ function Logo({ size = 40 }: any) {
 }
 
 function Header() {
-  const menuOpen = useMenuOpenContext();
+  const menu = useGlobalMenu();
   const isMobile = useResponsiveValue([true, false, false]);
 
   return (
@@ -313,7 +320,7 @@ function Header() {
     >
       <Stack horizontal alignItems="center" justifyContent="space-between">
         {isMobile && (
-          <HamburgerButton open={menuOpen.value} onClick={menuOpen.toggle} />
+          <HamburgerButton open={menu.value} onClick={menu.toggle} />
         )}
         <Logo />
       </Stack>
@@ -335,8 +342,8 @@ export function App() {
   }, [isMobile]);
 
   return (
-    <MenuOpenContext.Provider value={menuOpen}>
-      <div className={styles.root}>
+    <GlobalMenuContext.Provider value={menuOpen}>
+      <div className={cx(styles.root, isMobile && styles.mobile)}>
         <Header />
         <div className={cx(styles.contentContainer, isMobile && styles.mobile)}>
           <Sidebar />
@@ -351,7 +358,7 @@ export function App() {
           </div>
         </div>
       </div>
-    </MenuOpenContext.Provider>
+    </GlobalMenuContext.Provider>
   );
 }
 

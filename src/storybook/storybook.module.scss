@@ -1,3 +1,11 @@
+.root {
+  --header-height: 120px;
+
+  &.mobile {
+    --header-height: 200px;
+  }
+}
+
 .sidebar {
   max-height: 100vh;
   position: sticky;
@@ -11,13 +19,22 @@
   transform: translateX(-100%);
   transition: transform 200ms;
 
+  &.open {
+    transform: translateX(0);
+  }
+
   li a {
     padding-left: 8px;
   }
 }
 
-.sidebar.open {
-  transform: translateX(0);
+.sidebar.mobile {
+  position: absolute;
+  background: white;
+  top: var(--header-height);
+  z-index: var(--z-index-7);
+  right: 0;
+  left: 0;
 }
 
 .header {
@@ -25,30 +42,17 @@
   overflow: hidden;
   box-shadow: rgb(225, 229, 234) 2px 0px 1px -1px,
     rgb(225, 229, 234) 0px -1px 0px 0px inset;
-  height: 120px;
-}
-
-.header.mobile {
-  height: 200px;
+  height: var(--header-height);
 }
 
 .contentContainer {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
-  min-height: calc(100vh - 120px);
+  min-height: calc(100vh - var(--header-height));
 }
 
 .contentContainer.mobile {
   display: block;
-
-  .sidebar {
-    position: absolute;
-    background: white;
-    top: 120px;
-    z-index: var(--z-index-7);
-    right: 0;
-    left: 0;
-  }
 }
 
 .content {
