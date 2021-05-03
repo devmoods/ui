@@ -228,13 +228,18 @@ function StoryComponent() {
   const stories = Object.entries(STORIES[storyName as keyof typeof STORIES]);
 
   return (
-    <div>
+    <div className="dmk-padding-top-xl">
       <h1 className="dmk-text-large-title">{component}</h1>
-      <Stack className="dmk-margin-top-l" spacing="l">
+      <Stack className="dmk-margin-top-l" spacing="xxl">
         {stories.map(([name, Story]) => {
           return (
             <div key={name}>
-              <h2 className="dmk-text-title3 dmk-text-semibold">{name}</h2>
+              <h2
+                className="dmk-text-title3 dmk-text-semibold dmk-padding-bottom-s"
+                style={{ borderBottom: '1px solid #eee' }}
+              >
+                {name}
+              </h2>
 
               <div className="dmk-margin-top-m">
                 <Viewport>

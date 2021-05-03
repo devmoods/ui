@@ -5,6 +5,7 @@ import { Counter } from './Counter';
 import { Input } from './Input';
 import { Stack } from './Layout';
 import { Select } from './Select';
+import { Switch } from './Switch';
 import { useBoolean } from './useBoolean';
 
 export const Basic = () => {
@@ -35,3 +36,18 @@ export const Basic = () => {
     </Stack>
   );
 };
+
+export function Login() {
+  const handleSubmit: React.FormEventHandler<HTMLFormElement> = e => {
+    e.preventDefault();
+  };
+
+  return (
+    <Stack as="form" onSubmit={handleSubmit} spacing="xl">
+      <Input name="username" label="Username" />
+      <Input name="password" label="Password" />
+      <Switch name="consent">Accept the terms</Switch>
+      <Button type="submit">Login</Button>
+    </Stack>
+  );
+}
