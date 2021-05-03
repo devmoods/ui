@@ -21,7 +21,6 @@ import * as DialogStories from '../Dialog.stories';
 import * as DropdownMenuStories from '../DropdownMenu.stories';
 import { ErrorBoundary } from '../ErrorBoundary';
 import * as FormsStories from '../Forms.stories';
-import HamburgerButton from '../HamburgerButton';
 import * as InputStories from '../Input.stories';
 import { Stack } from '../Layout';
 import * as LayoutStories from '../Layout.stories';
@@ -29,6 +28,11 @@ import * as LoaderStories from '../Loader.stories';
 import * as ProgressBarStories from '../ProgressBar.stories';
 import * as RadioGroupStories from '../RadioGroup.stories';
 import * as RatingStories from '../Rating.stories';
+import {
+  ResponsiveSidebarAppHeader,
+  ResponsiveSidebarAppLayout,
+  useResponsiveSidebarAppLayoutGlobalSidebar
+} from '../ResponsiveSidebarApp';
 import { Select, SelectOption } from '../Select';
 import * as SelectStories from '../Select.stories';
 import * as SwitchStories from '../Switch.stories';
@@ -36,20 +40,9 @@ import * as TableStories from '../Table/Table.stories';
 import * as TextStories from '../Text.stories';
 import { ThemeProvider, createTheme, useBreakpoints, useTheme } from '../theme';
 import * as ThemeStories from '../theme.stories';
-import { UseBoolean, useBoolean } from '../useBoolean';
 import { useResponsiveValue } from '../useResponsiveValue';
 import { cx } from '../utils';
 import styles from './storybook.module.scss';
-
-const GlobalMenuContext = React.createContext<UseBoolean | null>(null);
-
-function useGlobalMenu() {
-  const context = React.useContext(GlobalMenuContext);
-  if (context == null) {
-    throw new Error('MenuOpenContext not available');
-  }
-  return context;
-}
 
 const ComingSoon = { Basic: () => <>Coming Soon</> };
 
@@ -86,19 +79,12 @@ const STORIES = {
 };
 
 function Sidebar() {
-  const menu = useGlobalMenu();
+  const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
   const isMobile = useResponsiveValue([true, false, false]);
 
   return (
-    <div
-      className={cx(
-        styles.sidebar,
-        isMobile && styles.mobile,
-        menu.value && styles.open
-      )}
-    >
+    <>
       <BreakpointTester />
-
       <ul>
         <li>
           <Link to="/">Home</Link>
@@ -127,7 +113,7 @@ function Sidebar() {
           );
         })}
       </ul>
-    </div>
+    </>
   );
 }
 
@@ -307,58 +293,23 @@ function Logo({ size = 40 }: any) {
   );
 }
 
-function Header() {
-  const menu = useGlobalMenu();
-  const isMobile = useResponsiveValue([true, false, false]);
-
-  return (
-    <Stack
-      horizontal={[false, true, true]}
-      justifyContent="space-between"
-      alignItems="center"
-      className={cx(styles.header, isMobile && styles.mobile)}
-    >
-      <Stack horizontal alignItems="center" justifyContent="space-between">
-        {isMobile && (
-          <HamburgerButton open={menu.value} onClick={menu.toggle} />
-        )}
-        <Logo />
-      </Stack>
-      <ThemePicker />
-    </Stack>
-  );
-}
-
 export function App() {
-  const menuOpen = useBoolean(true);
-  const isMobile = useResponsiveValue([true, false, false]);
-
-  React.useLayoutEffect(() => {
-    if (!isMobile) {
-      menuOpen.enable();
-    } else if (isMobile) {
-      menuOpen.disable();
-    }
-  }, [isMobile]);
-
   return (
-    <GlobalMenuContext.Provider value={menuOpen}>
-      <div className={cx(styles.root, isMobile && styles.mobile)}>
-        <Header />
-        <div className={cx(styles.contentContainer, isMobile && styles.mobile)}>
-          <Sidebar />
-          <div className={styles.content}>
-            <Routes>
-              <Route
-                path="/components/:component"
-                element={<StoryComponent />}
-              />
-              <Route path="/" element={<InitialContent />} />
-            </Routes>
-          </div>
-        </div>
-      </div>
-    </GlobalMenuContext.Provider>
+    <ResponsiveSidebarAppLayout
+      header={
+        <ResponsiveSidebarAppHeader
+          logo={<Logo />}
+          rightElement={<ThemePicker />}
+        />
+      }
+      sidebar={<Sidebar />}
+      mainContent={
+        <Routes>
+          <Route path="/components/:component" element={<StoryComponent />} />
+          <Route path="/" element={<InitialContent />} />
+        </Routes>
+      }
+    />
   );
 }
 

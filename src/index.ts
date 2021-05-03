@@ -18,6 +18,7 @@ export * from './Modal';
 export * from './ProgressBar';
 export * from './RadioGroup';
 export * from './Rating';
+export * from './ResponsiveSidebarApp';
 export * from './Select';
 export * from './Switch';
 export * from './Table';
