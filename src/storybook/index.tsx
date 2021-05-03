@@ -38,11 +38,12 @@ import * as SelectStories from '../Select.stories';
 import * as SwitchStories from '../Switch.stories';
 import * as TableStories from '../Table/Table.stories';
 import * as TextStories from '../Text.stories';
-import { ThemeProvider, createTheme, useBreakpoints, useTheme } from '../theme';
+import { ThemeProvider, useBreakpoints, useTheme } from '../theme';
 import * as ThemeStories from '../theme.stories';
 import { useResponsiveValue } from '../useResponsiveValue';
 import { cx } from '../utils';
 import styles from './storybook.module.scss';
+import { themes } from './themes';
 
 const ComingSoon = { Basic: () => <>Coming Soon</> };
 
@@ -117,74 +118,16 @@ function Sidebar() {
   );
 }
 
-const exampleColors = ['#0074d9', '#9c27b0', '#546e7a', '#c2185b', '#444444'];
-
-const THEMES = {
-  default: createTheme({}),
-  snittfart: createTheme({
-    colors: {
-      primary: '#d75648',
-      formsBorderRadius: '6px',
-      formsBorderWidth: '1px',
-      formsBorder: '#e4e4e4',
-      formsBorderBackground: '#f1f2f3'
-    },
-    focusRing: {
-      color: '#e9958c'
-    }
-  }),
-  stonks: createTheme({
-    colors: {
-      primary: '#454545',
-      formsBorderRadius: '6px',
-      formsBorderWidth: '0px',
-      formsBackground: '#f2f2f2',
-      formsBackgroundHover: '#f0f0f0'
-    }
-  }),
-  groceries: createTheme({
-    colors: {
-      primary: '#2c313b',
-      formsBorderRadius: '6px',
-      formsBorderWidth: '0px',
-      formsBackground: '#f2f2f2',
-      formsBackgroundHover: '#f0f0f0'
-    },
-    focusRing: {
-      color: 'rgba(0, 0, 0, .7)',
-      width: '2px'
-    }
-  }),
-  untzuntz: createTheme({
-    colors: {
-      primary: '#603e72',
-      formsBorderRadius: '6px',
-      formsBorderWidth: '2px',
-      formsBorder: '#e1e1e1'
-    },
-    focusRing: {
-      color: '#b076cf',
-      width: '3px'
-    }
-  }),
-  ...exampleColors.reduce<{ [key: string]: any }>((acc, color) => {
-    acc[`color-${color}`] = createTheme({
-      colors: { primary: color }
-    });
-    return acc;
-  }, {})
-};
-
 function ThemePicker() {
   const { setTheme } = useTheme();
-  const options = Object.keys(THEMES).map(
+  const options = Object.keys(themes).map(
     theme => [theme, theme] as SelectOption
   );
 
   const alignSelf = useResponsiveValue(['stretch', 'center', 'center']);
 
   const handleChange: React.ChangeEventHandler<HTMLSelectElement> = e => {
-    setTheme(THEMES[e.currentTarget.value as keyof typeof THEMES]);
+    setTheme(themes[e.currentTarget.value as keyof typeof themes]);
   };
 
   return (
@@ -297,19 +240,17 @@ export function App() {
   return (
     <ResponsiveSidebarAppLayout
       header={
-        <ResponsiveSidebarAppHeader
-          logo={<Logo />}
-          rightElement={<ThemePicker />}
-        />
+        <ResponsiveSidebarAppHeader logo={<Logo />}>
+          <ThemePicker />
+        </ResponsiveSidebarAppHeader>
       }
       sidebar={<Sidebar />}
-      mainContent={
-        <Routes>
-          <Route path="/components/:component" element={<StoryComponent />} />
-          <Route path="/" element={<InitialContent />} />
-        </Routes>
-      }
-    />
+    >
+      <Routes>
+        <Route path="/components/:component" element={<StoryComponent />} />
+        <Route path="/" element={<InitialContent />} />
+      </Routes>
+    </ResponsiveSidebarAppLayout>
   );
 }
 

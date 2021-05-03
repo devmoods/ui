@@ -17,11 +17,17 @@ export function useResponsiveSidebarAppLayoutGlobalSidebar() {
   return context;
 }
 
+export interface ResponsiveSidebarAppLayoutProps {
+  header: React.ReactNode;
+  sidebar: React.ReactNode;
+  children: React.ReactNode;
+}
+
 export function ResponsiveSidebarAppLayout({
   header,
   sidebar,
-  mainContent
-}: any) {
+  children
+}: ResponsiveSidebarAppLayoutProps) {
   const menu = useBoolean(true);
   const isMobile = useResponsiveValue([true, false, false]);
 
@@ -47,14 +53,22 @@ export function ResponsiveSidebarAppLayout({
           >
             {sidebar}
           </div>
-          <div className={styles.content}>{mainContent}</div>
+          <div className={styles.content}>{children}</div>
         </div>
       </div>
     </GlobalMenuContext.Provider>
   );
 }
 
-export function ResponsiveSidebarAppHeader({ logo, rightElement }: any) {
+export interface ResponsiveSidebarAppHeaderProps {
+  logo: React.ReactNode;
+  children: React.ReactNode;
+}
+
+export function ResponsiveSidebarAppHeader({
+  logo,
+  children
+}: ResponsiveSidebarAppHeaderProps) {
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
   const isMobile = useResponsiveValue([true, false, false]);
 
@@ -71,7 +85,7 @@ export function ResponsiveSidebarAppHeader({ logo, rightElement }: any) {
         )}
         {logo}
       </Stack>
-      {rightElement}
+      {children}
     </Stack>
   );
 }
