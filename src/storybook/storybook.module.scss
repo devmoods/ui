@@ -45,7 +45,7 @@
     position: absolute;
     background: white;
     top: 120px;
-    z-index: 200;
+    z-index: var(--z-index-7);
     right: 0;
     left: 0;
   }
