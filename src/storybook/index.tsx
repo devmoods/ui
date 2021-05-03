@@ -229,7 +229,19 @@ function StoryComponent() {
 
   return (
     <div className="dmk-padding-top-xl">
-      <h1 className="dmk-text-large-title">{component}</h1>
+      <h1
+        className="dmk-text-large-title"
+        style={{
+          position: 'sticky',
+          top: 0,
+          background: 'white',
+          paddingTop: 20,
+          paddingBottom: 30,
+          zIndex: 10
+        }}
+      >
+        {component}
+      </h1>
       <Stack className="dmk-margin-top-l" spacing="xxl">
         {stories.map(([name, Story]) => {
           return (

@@ -1,18 +1,30 @@
 import * as React from 'react';
+import { IoIosEye, IoIosEyeOff } from 'react-icons/io';
 
 import { Button } from './Button';
-import { Counter } from './Counter';
+import { Checkbox } from './Checkbox';
+import { CheckboxGroup, useCheckboxGroupState } from './CheckboxGroup';
+import { Counter, useCounterState } from './Counter';
+import { Legend } from './Form';
 import { Input } from './Input';
 import { Stack } from './Layout';
+import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
+import { Rating, useRatingState } from './Rating';
 import { Select } from './Select';
 import { Switch } from './Switch';
 import { useBoolean } from './useBoolean';
 
+const handleSubmit: React.FormEventHandler<HTMLFormElement> = e => {
+  e.preventDefault();
+};
+
 export const Basic = () => {
   const error = useBoolean(false);
   const disabled = useBoolean(false);
+  const counterState = useCounterState();
+
   return (
-    <Stack horizontal alignItems="center">
+    <Stack as="form" horizontal alignItems="center" onSubmit={handleSubmit}>
       <Input
         error={error.value ? 'error' : undefined}
         disabled={disabled.value}
@@ -23,10 +35,12 @@ export const Basic = () => {
         disabled={disabled.value}
         options={[
           ['a', 'Option A'],
-          ['b', 'Option B']
+          ['b', 'Option B'],
+          ['c', 'Option C'],
+          ['d', 'Option D']
         ]}
       />
-      <Counter id="" name="" value={0} onChange={() => {}} />
+      <Counter id="counter-0" name="counter-0" {...counterState} />
       <Button
         style={{ minWidth: 120, alignSelf: 'start' }}
         disabled={disabled.value}
@@ -38,16 +52,82 @@ export const Basic = () => {
 };
 
 export function Login() {
-  const handleSubmit: React.FormEventHandler<HTMLFormElement> = e => {
-    e.preventDefault();
-  };
+  const showPassword = useBoolean();
 
   return (
     <Stack as="form" onSubmit={handleSubmit} spacing="xl">
-      <Input name="username" label="Username" />
-      <Input name="password" label="Password" />
-      <Switch name="consent">Accept the terms</Switch>
-      <Button type="submit">Login</Button>
+      <Input
+        id="username"
+        name="username"
+        label="Username"
+        autoComplete="off"
+      />
+      <Input
+        id="password"
+        name="password"
+        label="Password"
+        hint="Choose a strong password!"
+        type={showPassword.value ? 'text' : 'password'}
+        endAdornment={
+          <Button
+            tabIndex={-1}
+            variant="text"
+            style={{ fontSize: 32, lineHeight: 1, padding: 0 }}
+            onClick={showPassword.toggle}
+          >
+            {showPassword.value ? <IoIosEye /> : <IoIosEyeOff />}
+          </Button>
+        }
+      />
+      <Switch id="consent" name="consent">
+        Accept the terms
+      </Switch>
+      <Button type="submit" style={{ alignSelf: 'start' }}>
+        Login
+      </Button>
+    </Stack>
+  );
+}
+
+export function Survey() {
+  const roleState = useRadioGroupState();
+  const techState = useCheckboxGroupState();
+  const ratingState = useRatingState();
+
+  return (
+    <Stack as="form" onSubmit={handleSubmit} spacing="xl">
+      <div role="fieldset">
+        <Legend>What do you prefer?</Legend>
+        <RadioGroup name="role" {...roleState}>
+          <Radio value="backend">Backend</Radio>
+          <Radio value="frontend">Frontend</Radio>
+          <Radio value="fullstack">Full-stack</Radio>
+        </RadioGroup>
+      </div>
+
+      <div role="fieldset">
+        <Legend>Do you know any of these?</Legend>
+        <CheckboxGroup name="tech" {...techState}>
+          <Checkbox value="backend">Python</Checkbox>
+          <Checkbox value="frontend">Rust</Checkbox>
+          <Checkbox value="fullstack">TypeScript</Checkbox>
+        </CheckboxGroup>
+      </div>
+
+      <Input
+        id="other"
+        name="other"
+        label="Write something about yourself"
+        multiline
+        rows={6}
+      />
+
+      <div role="fieldset">
+        <Legend>Rate this experience</Legend>
+        <Rating name="rating" {...ratingState} />
+      </div>
+
+      <Button type="submit">Submit</Button>
     </Stack>
   );
 }

@@ -25,10 +25,10 @@
 
 .dot {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--Switch-height);
-  height: var(--Switch-height);
+  left: 2px;
+  top: 2px;
+  width: calc(var(--Switch-height) - 4px);
+  height: calc(var(--Switch-height) - 4px);
   border-radius: 9999em;
   background-color: var(--colors-forms-border);
   transition: all 0.2s ease-in-out;
@@ -45,6 +45,10 @@
     0
   );
   background-color: var(--colors-primary);
+}
+
+.root > input:checked ~ .input {
+  border-color: var(--colors-primary);
 }
 
 .root > input:focus ~ .input {
