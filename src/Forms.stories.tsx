@@ -8,6 +8,7 @@ import { Counter, useCounterState } from './Counter';
 import { Legend } from './Form';
 import { Input } from './Input';
 import { Stack } from './Layout';
+import { Modal, useModalState } from './Modal';
 import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
 import { Rating, useRatingState } from './Rating';
 import { Select } from './Select';
@@ -129,5 +130,17 @@ export function Survey() {
 
       <Button type="submit">Submit</Button>
     </Stack>
+  );
+}
+
+export function SurveyModal() {
+  const [toggle, modalProps] = useModalState();
+  return (
+    <>
+      <Modal {...modalProps} title="Survey">
+        <Survey />
+      </Modal>
+      <Button onClick={toggle}>Open Survey</Button>
+    </>
   );
 }

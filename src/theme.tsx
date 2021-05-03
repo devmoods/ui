@@ -111,7 +111,8 @@ export function createTheme(
         width: '2px',
         color: 'rgba(64, 122, 230, 0.6)',
         ...tokens.focusRing
-      }
+      },
+      zIndex: Array.from({ length: 10 }).map((_, i) => i * 100)
     },
     breakpoints
   };

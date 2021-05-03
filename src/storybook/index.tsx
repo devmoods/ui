@@ -230,14 +230,13 @@ function StoryComponent() {
   return (
     <div className="dmk-padding-top-xl">
       <h1
-        className="dmk-text-large-title"
+        className="dmk-text-large-title z-2"
         style={{
           position: 'sticky',
           top: 0,
           background: 'white',
           paddingTop: 20,
-          paddingBottom: 30,
-          zIndex: 10
+          paddingBottom: 30
         }}
       >
         {component}

@@ -130,6 +130,10 @@ select {
   position: absolute;
 }
 
+//
+// Spacing utils
+//
+
 $spacing: auto none xxs xs s m l xl xxl;
 
 @each $value in $spacing {
@@ -198,6 +202,10 @@ $spacing: auto none xxs xs s m l xl xxl;
   }
 }
 
+//
+// Settings
+//
+
 @media (prefers-reduced-motion: reduce) {
   html:focus-within {
     scroll-behavior: auto;
@@ -209,5 +217,53 @@ $spacing: auto none xxs xs s m l xl xxl;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+//
+// Z-index scale
+//
+
+.z-1 {
+  z-index: var(--z-index-1);
+}
+
+.z-2 {
+  z-index: var(--z-index-2);
+}
+
+.z-3 {
+  z-index: var(--z-index-3);
+}
+
+.z-4 {
+  z-index: var(--z-index-4);
+}
+
+.z-5 {
+  z-index: var(--z-index-5);
+}
+
+.z-6 {
+  z-index: var(--z-index-6);
+}
+
+.z-7 {
+  z-index: var(--z-index-7);
+}
+
+.z-8 {
+  z-index: var(--z-index-8);
+}
+
+.z-8 {
+  z-index: var(--z-index-8);
+}
+
+$zIndex: 0 1 2 3 4 5 6 7 8 9;
+
+@each $value in $zIndex {
+  .z-#{$value} {
+    z-index: var(--z-index-#{$value}) !important;
   }
 }
