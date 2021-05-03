@@ -10,6 +10,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.root[data-disabled] {
+  cursor: not-allowed;
+}
+
 .input {
   position: relative;
   display: block;
@@ -38,16 +42,22 @@
   margin-left: 8px;
 }
 
+.root > input:disabled ~ .input {
+  background-color: var(--colors-forms-background-disabled);
+  border-color: var(--colors-forms-border-disabled);
+}
+
 .root > input:checked ~ .input > .dot {
   transform: translate3d(
     calc(var(--Switch-width) - var(--Switch-height)),
     0,
     0
   );
+
   background-color: var(--colors-primary);
 }
 
-.root > input:checked ~ .input {
+.root > input:checked:not(:disabled) ~ .input {
   border-color: var(--colors-primary);
 }
 
