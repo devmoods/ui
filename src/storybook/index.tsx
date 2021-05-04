@@ -8,6 +8,7 @@ import {
   Route,
   BrowserRouter as Router,
   Routes,
+  useLocation,
   useParams
 } from 'react-router-dom';
 
@@ -35,6 +36,7 @@ import {
 } from '../ResponsiveSidebarApp';
 import { Select, SelectOption } from '../Select';
 import * as SelectStories from '../Select.stories';
+import { ShareButton } from '../ShareButton';
 import * as SwitchStories from '../Switch.stories';
 import * as TableStories from '../Table/Table.stories';
 import * as TextStories from '../Text.stories';
@@ -123,18 +125,11 @@ function ThemePicker() {
   const options = Object.keys(themes).map(
     theme => [theme, theme] as SelectOption
   );
-
-  const alignSelf = useResponsiveValue(['stretch', 'center', 'center']);
-
   const handleChange: React.ChangeEventHandler<HTMLSelectElement> = e => {
     setTheme(themes[e.currentTarget.value as keyof typeof themes]);
   };
 
-  return (
-    <div style={{ alignSelf, minWidth: 200 }}>
-      <Select options={options} onChange={handleChange} />
-    </div>
-  );
+  return <Select options={options} onChange={handleChange} />;
 }
 
 function BreakpointTester() {
@@ -237,11 +232,18 @@ function Logo({ size = 40 }: any) {
 }
 
 export function App() {
+  const location = useLocation();
   return (
     <ResponsiveSidebarAppLayout
       header={
         <ResponsiveSidebarAppHeader logo={<Logo />}>
-          <ThemePicker />
+          <Stack horizontal>
+            <ThemePicker />
+            <ShareButton
+              title="@devmoods/ui"
+              url={`${window.location.origin}${location.pathname}`}
+            />
+          </Stack>
         </ResponsiveSidebarAppHeader>
       }
       sidebar={<Sidebar />}

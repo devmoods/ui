@@ -20,6 +20,7 @@ export * from './RadioGroup';
 export * from './Rating';
 export * from './ResponsiveSidebarApp';
 export * from './Select';
+export * from './ShareButton';
 export * from './Switch';
 export * from './Table';
 export * from './theme';
