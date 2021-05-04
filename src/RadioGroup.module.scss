@@ -4,8 +4,7 @@
 
 .root {
   display: flex;
-  align-items: flex-start;
-  margin-bottom: 0;
+  align-items: center;
   cursor: pointer;
 }
 
@@ -22,7 +21,7 @@
   border-radius: 12px;
   position: relative;
   margin: 0;
-  margin-right: 12px;
+  margin-right: 8px;
   outline: none;
   display: inline-block;
   vertical-align: middle;
