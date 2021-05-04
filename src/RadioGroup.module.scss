@@ -28,6 +28,7 @@
   vertical-align: middle;
   transition-property: background, border-color;
   transition-duration: 200ms;
+  flex-shrink: 0;
 }
 
 .root:hover > .radio {

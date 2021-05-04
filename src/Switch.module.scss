@@ -25,6 +25,7 @@
   border-radius: 9999em;
   transition: all 0.2s linear;
   border: var(--colors-forms-border-width) solid var(--colors-forms-border);
+  flex-shrink: 0;
 }
 
 .dot {
