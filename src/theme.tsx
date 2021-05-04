@@ -74,6 +74,8 @@ export function createTheme(
         danger,
         dangerLight: adjustColor(danger, 20),
         dangerDark: adjustColor(danger, -20),
+        warning: '#fbbf24',
+        success: '#047857',
         white: '#fff',
         // Form specific colors
         formsBorder: '#ccc',

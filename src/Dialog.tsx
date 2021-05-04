@@ -3,7 +3,6 @@ import * as React from 'react';
 import { Button } from './Button';
 import { Stack } from './Layout';
 import { Modal } from './Modal';
-import { useTokens } from './theme';
 
 export type DialogIntent = 'none' | 'danger';
 
@@ -23,7 +22,6 @@ export function Dialog({
   children
 }: DialogProps) {
   const cancelRef = React.useRef();
-  const tokens = useTokens();
 
   return (
     <Modal initialFocusRef={cancelRef} title={title}>

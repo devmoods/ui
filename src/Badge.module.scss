@@ -17,6 +17,16 @@
   color: white;
 }
 
+.badge-warning {
+  background: var(--colors-warning);
+  color: black;
+}
+
+.badge-success {
+  background: var(--colors-success);
+  color: white;
+}
+
 .badge-pill {
   border-radius: 99em;
 }

@@ -6,7 +6,12 @@ import { Stack } from './Layout';
 import { useCycle } from './useCycle';
 
 export function Basic() {
-  const intent = useCycle<BadgeIntent>(['danger', 'none']);
+  const intent = useCycle<BadgeIntent>([
+    'danger',
+    'warning',
+    'success',
+    'none'
+  ]);
   return (
     <Stack alignItems="flex-start">
       <Badge intent={intent.value}>{intent.value}</Badge>

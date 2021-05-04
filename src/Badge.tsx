@@ -3,7 +3,7 @@ import * as React from 'react';
 import styles from './Badge.module.scss';
 import { cx, forwardRefWithAs } from './utils';
 
-export type BadgeIntent = 'danger' | 'none';
+export type BadgeIntent = 'danger' | 'warning' | 'success' | 'none';
 
 export interface BadgeProps {
   intent?: BadgeIntent;
