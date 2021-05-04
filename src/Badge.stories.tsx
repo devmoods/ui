@@ -3,6 +3,7 @@ import * as React from 'react';
 import { Badge, BadgeIntent } from './Badge';
 import { Button } from './Button';
 import { Stack } from './Layout';
+import { Switch, useSwitchState } from './Switch';
 import { useCycle } from './useCycle';
 
 export function Basic() {
@@ -12,10 +13,14 @@ export function Basic() {
     'success',
     'none'
   ]);
+  const pill = useSwitchState();
   return (
     <Stack alignItems="flex-start">
-      <Badge intent={intent.value}>{intent.value}</Badge>
-      <Button onClick={intent.next}>Change</Button>
+      <Badge intent={intent.value} pill={pill.checked}>
+        {intent.value}
+      </Badge>
+      <Button onClick={intent.next}>Change Intent</Button>
+      <Switch {...pill}>Pill</Switch>
     </Stack>
   );
 }

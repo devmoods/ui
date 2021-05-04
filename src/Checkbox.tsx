@@ -57,9 +57,9 @@ export function useCheckboxGroupContext(
 
 export function useCheckboxState(
   defaultChecked: boolean = false
-): [boolean | undefined, CheckboxProps['onChange']] {
+): Pick<CheckboxProps, 'checked' | 'onChange'> {
   const [checked, setChecked] = React.useState(defaultChecked);
   const onChange = React.useCallback(e => setChecked(e.target.checked), []);
 
-  return [checked, onChange];
+  return { checked, onChange };
 }

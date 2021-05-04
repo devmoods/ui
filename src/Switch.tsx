@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { useCheckboxGroupContext } from './Checkbox';
+import { useCheckboxGroupContext, useCheckboxState } from './Checkbox';
 import styles from './Switch.module.scss';
 import { cx } from './utils';
 import { VisuallyHidden } from './VisuallyHidden';
@@ -42,3 +42,4 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
 );
 
 export const useSwitchContext = useCheckboxGroupContext;
+export const useSwitchState = useCheckboxState;
