@@ -45,6 +45,8 @@ test('theme', () => {
           "secondary": "#a2c14e",
           "secondaryDark": "#8ead3a",
           "secondaryLight": "#b6d562",
+          "success": "#047857",
+          "warning": "#fbbf24",
           "white": "#fff",
         },
         "focusRing": Object {
