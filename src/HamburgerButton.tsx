@@ -11,11 +11,15 @@ export interface HamburgerButtonProps
   open: boolean;
 }
 
-function HamburgerButton({ open = false, ...props }: HamburgerButtonProps) {
+function HamburgerButton({
+  open = false,
+  className,
+  ...props
+}: HamburgerButtonProps) {
   return (
     <button
-      className={cx(styles.hamburgerButton, !!open && styles.open)}
       {...props}
+      className={cx(styles.hamburgerButton, !!open && styles.open, className)}
     >
       <div />
       <div />

@@ -21,12 +21,18 @@ export interface ResponsiveSidebarAppLayoutProps {
   header: React.ReactNode;
   sidebar: React.ReactNode;
   children: React.ReactNode;
+  className?: string;
+  maxWidth?: React.CSSProperties['maxWidth'];
+  style?: React.CSSProperties;
 }
 
 export function ResponsiveSidebarAppLayout({
   header,
   sidebar,
-  children
+  children,
+  className,
+  maxWidth,
+  style
 }: ResponsiveSidebarAppLayoutProps) {
   const menu = useBoolean(true);
   const isMobile = useResponsiveValue([true, false, false]);
@@ -41,7 +47,10 @@ export function ResponsiveSidebarAppLayout({
 
   return (
     <GlobalMenuContext.Provider value={menu}>
-      <div className={cx(styles.root, isMobile && styles.mobile)}>
+      <div
+        className={cx(styles.root, className, isMobile && styles.mobile)}
+        style={{ ['--max-width' as any]: maxWidth, ...style }}
+      >
         {header}
         <div className={cx(styles.contentContainer, isMobile && styles.mobile)}>
           <div
@@ -63,11 +72,15 @@ export function ResponsiveSidebarAppLayout({
 export interface ResponsiveSidebarAppHeaderProps {
   logo: React.ReactNode;
   children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
 }
 
 export function ResponsiveSidebarAppHeader({
   logo,
-  children
+  children,
+  className,
+  style
 }: ResponsiveSidebarAppHeaderProps) {
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
   const isMobile = useResponsiveValue([true, false, false]);
@@ -77,7 +90,8 @@ export function ResponsiveSidebarAppHeader({
       horizontal={[false, true, true]}
       justifyContent="space-between"
       alignItems="center"
-      className={cx(styles.header, isMobile && styles.mobile)}
+      className={cx(styles.header, isMobile && styles.mobile, className)}
+      style={style}
     >
       <Stack horizontal alignItems="center" justifyContent="space-between">
         {isMobile && (

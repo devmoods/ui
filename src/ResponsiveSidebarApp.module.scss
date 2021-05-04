@@ -22,10 +22,6 @@
   &.open {
     transform: translateX(0);
   }
-
-  li a {
-    padding-left: 8px;
-  }
 }
 
 .sidebar.mobile {
@@ -58,7 +54,7 @@
 .content {
   padding: var(--spacing-m);
   width: 100%;
-  max-width: 1000px;
+  max-width: var(--max-width, 100%);
   margin-left: auto;
   margin-right: auto;
   padding-bottom: 100px;

@@ -245,6 +245,7 @@ export function App() {
         </ResponsiveSidebarAppHeader>
       }
       sidebar={<Sidebar />}
+      maxWidth="1000px"
     >
       <Routes>
         <Route path="/components/:component" element={<StoryComponent />} />
