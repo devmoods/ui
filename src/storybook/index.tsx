@@ -12,6 +12,7 @@ import {
   useParams
 } from 'react-router-dom';
 
+import * as AccordionStories from '../Accordion.stories';
 import * as AlertStories from '../Alert.stories';
 import * as BadgeStories from '../Badge.stories';
 import * as ButtonStories from '../Button.stories';
@@ -55,6 +56,7 @@ const DateInputStories = ComingSoon;
 const PopoverStories = ComingSoon;
 
 const STORIES = {
+  AccordionStories,
   AlertStories,
   AvatarStories,
   BadgeStories,

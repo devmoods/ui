@@ -4,11 +4,6 @@ import { Accordion, AccordionRow } from './Accordion';
 import { Badge } from './Badge';
 import { Stack } from './Layout';
 
-export default {
-  title: 'Accordion',
-  component: Accordion
-};
-
 export function Basic() {
   return (
     <>
