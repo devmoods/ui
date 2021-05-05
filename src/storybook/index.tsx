@@ -104,7 +104,7 @@ function Sidebar() {
         </ul>
       </nav>
 
-      <nav aria-labelled-by="sidebar-header-components">
+      <nav aria-labelledby="sidebar-header-components">
         <h3
           className="dmk-text-headline dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s"
           id="sidebar-header-components"

@@ -79,12 +79,14 @@ export function ShareButton({ title, url }: ShareButtonProps) {
           title={`Share ${title}`}
           {...modalProps}
           initialFocusRef={inputRef}
+          ariaLabel="Share Item"
         >
           <Stack as="form" onSubmit={handleCopy} className="dmk-margin-top-s">
             <Input
               ref={inputRef}
               value={url}
               onFocus={() => inputRef.current?.select()}
+              readOnly
             />
             <Button variant="outlined" type="submit">
               {copied ? 'Copied!' : 'Copy URL'}

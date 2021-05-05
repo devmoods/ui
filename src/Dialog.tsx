@@ -24,7 +24,7 @@ export function Dialog({
   const cancelRef = React.useRef();
 
   return (
-    <Modal initialFocusRef={cancelRef} title={title}>
+    <Modal initialFocusRef={cancelRef} title={title} ariaLabel="Confirm Action">
       {children}
 
       <Stack horizontal spacing="s" marginTop="l">

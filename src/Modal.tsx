@@ -10,6 +10,7 @@ export interface ModalProps {
   title?: React.ReactNode;
   isOpen?: boolean;
   onDismiss?: () => void;
+  ariaLabel?: string;
   initialFocusRef?: React.ComponentProps<
     typeof DialogOverlay
   >['initialFocusRef'];
@@ -20,6 +21,7 @@ export function Modal({
   isOpen,
   onDismiss,
   initialFocusRef,
+  ariaLabel,
   children
 }: ModalProps) {
   return (
@@ -29,7 +31,10 @@ export function Modal({
       className={styles.overlay}
       initialFocusRef={initialFocusRef}
     >
-      <DialogContent className={cx(styles.dialog, styles.withTitle)}>
+      <DialogContent
+        className={cx(styles.dialog, styles.withTitle)}
+        aria-label={ariaLabel}
+      >
         <div className={cx(styles.header, styles.withTitle)}>
           {title && <h1 className={styles.title}>{title}</h1>}
           {onDismiss && (
