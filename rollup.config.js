@@ -1,45 +1,44 @@
-import commonjs from 'rollup-plugin-commonjs';
-import resolve from 'rollup-plugin-node-resolve';
-import babel from 'rollup-plugin-babel';
-import postcss from 'rollup-plugin-postcss';
-import replace from 'rollup-plugin-replace';
-import { terser } from 'rollup-plugin-terser';
-import size from 'rollup-plugin-size';
 import postcssPresetEnv from 'postcss-preset-env';
+import dts from 'rollup-plugin-dts';
+import esbuild from 'rollup-plugin-esbuild';
+import postcss from 'rollup-plugin-postcss';
+
 import pkg from './package.json';
 
-const extensions = ['.js', '.jsx', '.ts', '.tsx'];
+const external = [...Object.keys(pkg.peerDependencies || {})];
 
-const isProduction = process.env.NODE_ENV === 'production';
+const bundle = config => ({
+  input: './src/index.ts',
+  external,
+  ...config
+});
 
 export default [
-  {
-    input: './src/index.ts',
-    external: Object.keys(pkg.peerDependencies || {}).concat(['prop-types']),
+  bundle({
     plugins: [
-      resolve({ extensions }),
+      esbuild({
+        minify: true,
+        target: 'es2015',
+        define: {
+          'process.env.NODE_ENV': JSON.stringify('production')
+        }
+      }),
       postcss({
         extract: 'styles.css',
         modules: {
           generateScopedName: '[hash:base64:5]',
           hashPrefix: 'prefix'
         },
-        config: true,
+        plugins: [
+          postcssPresetEnv({
+            stage: 2
+          })
+        ],
         minimize: true,
+        config: true,
         use: ['sass']
-      }),
-      commonjs(),
-      babel({
-        extensions,
-        include: ['src/**/*']
-      }),
-      replace({
-        'process.env.NODE_ENV': isProduction ? "'production'" : "'development'"
-      }),
-      isProduction && terser(),
-      size()
+      })
     ],
-
     output: [
       {
         file: pkg.main,
@@ -50,7 +49,14 @@ export default [
         format: 'es'
       }
     ]
-  },
+  }),
+  bundle({
+    plugins: [dts()],
+    output: {
+      file: pkg.types,
+      format: 'es'
+    }
+  }),
   {
     input: './src/global.scss',
     plugins: [
