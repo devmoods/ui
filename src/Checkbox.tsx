@@ -28,8 +28,9 @@ export function Checkbox({
       <input
         type="checkbox"
         {...props}
-        aria-invalid={error ? 'true' : 'false'}
         className={cx('dmk-visually-hidden', styles.hiddenCheckbox)}
+        aria-checked={inputProps.checked}
+        aria-invalid={error ? 'true' : 'false'}
         {...inputProps}
       />
       <span className={styles.checkbox} />

@@ -2,8 +2,7 @@ import * as React from 'react';
 
 import { Stack } from './Layout';
 import styles from './RadioGroup.module.scss';
-import { cx } from './utils';
-import { createNamedContext, forwardRefWithAs } from './utils';
+import { createNamedContext, cx, forwardRefWithAs } from './utils';
 
 type RadioValue = React.HTMLProps<HTMLInputElement>['value'];
 

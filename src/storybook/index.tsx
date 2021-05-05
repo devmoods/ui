@@ -90,34 +90,42 @@ function Sidebar() {
   return (
     <>
       <BreakpointTester />
-      <ul>
-        <li>
-          <Link to="/">Home</Link>
-        </li>
-      </ul>
+      <nav aria-labelledby="sidebar-header-guide">
+        <h3 id="sidebar-header-guide">Guide</h3>
+        <ul>
+          <li>
+            <Link to="/">Home</Link>
+          </li>
+        </ul>
+      </nav>
 
-      <h3 className="dmk-text-headline dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s">
-        Components
-      </h3>
-      <ul>
-        {Object.keys(STORIES).map(story => {
-          const component = story.replace('Stories', '');
-          return (
-            <li key={component}>
-              <Link
-                to={`/components/${component}`}
-                onClick={() => {
-                  if (isMobile) {
-                    menu.disable();
-                  }
-                }}
-              >
-                {component}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <nav aria-labelled-by="sidebar-header-components">
+        <h3
+          className="dmk-text-headline dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s"
+          id="sidebar-header-components"
+        >
+          Components
+        </h3>
+        <ul>
+          {Object.keys(STORIES).map(story => {
+            const component = story.replace('Stories', '');
+            return (
+              <li key={component}>
+                <Link
+                  to={`/components/${component}`}
+                  onClick={() => {
+                    if (isMobile) {
+                      menu.disable();
+                    }
+                  }}
+                >
+                  {component}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </>
   );
 }
