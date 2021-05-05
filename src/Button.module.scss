@@ -28,8 +28,9 @@
   overflow: hidden;
   appearance: none;
   vertical-align: middle;
-  user-select: none;
   position: relative;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media (hover: hover) {
@@ -44,8 +45,11 @@
 }
 
 .root:not(:disabled):active {
-  background: var(--color-active);
   transform: translateY(0.5px);
+}
+
+.contained:not(:disabled):active {
+  background: var(--color-active);
 }
 
 .root:focus {
