@@ -91,7 +91,12 @@ function Sidebar() {
     <>
       <BreakpointTester />
       <nav aria-labelledby="sidebar-header-guide">
-        <h3 id="sidebar-header-guide">Guide</h3>
+        <h3
+          className="dmk-text-headline dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s"
+          id="sidebar-header-guide"
+        >
+          Guide
+        </h3>
         <ul>
           <li>
             <Link to="/">Home</Link>

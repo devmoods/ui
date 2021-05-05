@@ -45,6 +45,7 @@
   appearance: none;
   transition-property: box-shadow, border, background, outline;
   transition-duration: 0.16s;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .selection option {

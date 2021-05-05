@@ -15,6 +15,7 @@
   outline: none;
   transform: rotate(0deg);
   transition: 0.5s ease-in-out;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .hamburgerButton div {
