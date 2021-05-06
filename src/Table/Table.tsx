@@ -1,6 +1,5 @@
 import * as React from 'react';
-import { IoIosArrowUp, IoIosArrowDown } from 'react-icons/io';
-
+import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 import { cx } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 import styles from './Table.module.scss';
@@ -189,36 +188,44 @@ export function createTableSorting<T extends { [key: string]: any }>() {
       return createSorter<T>(sortColumns);
     }, [sortColumns]);
 
-    function renderSortColumnLabel(column: keyof T) {
+    function renderSortingColumnArrow(column: keyof T) {
       const showPrio = sortColumns.length > 1;
       let index;
       if ((index = sortColumns.indexOf(column as any)) > -1) {
         return (
-          <span>
-            {column} <IoIosArrowUp />{' '}
+          <>
+            <IoIosArrowUp />{' '}
             {showPrio && (
               <sup className={styles.sortPrioIndicator}>{index + 1}</sup>
             )}
-          </span>
+          </>
         );
       } else if ((index = sortColumns.indexOf(`-${column}` as any)) > -1) {
         return (
-          <span>
-            {column} <IoIosArrowDown />{' '}
+          <>
+            <IoIosArrowDown />{' '}
             {showPrio && (
               <sup className={styles.sortPrioIndicator}>{index + 1}</sup>
             )}
-          </span>
+          </>
         );
       }
-      return <span>{column}</span>;
+      return null;
     }
 
-    function getSortingColumnHeaderProps(column: keyof T) {
+    function renderSortColumnLabel(column: keyof T, label?: string) {
+      return (
+        <span>
+          {label == null ? column : label} {renderSortingColumnArrow(column)}
+        </span>
+      );
+    }
+
+    function getSortingColumnHeaderProps(column: keyof T, label?: string) {
       return {
         ['data-sortable']: true,
         onClick: () => onSortColumnClick(column),
-        children: renderSortColumnLabel(column)
+        children: renderSortColumnLabel(column, label)
       };
     }
 
@@ -227,6 +234,7 @@ export function createTableSorting<T extends { [key: string]: any }>() {
       onSortColumnClick,
       sorted,
       renderSortColumnLabel,
+      renderSortingColumnArrow,
       getSortingColumnHeaderProps
     };
   };
