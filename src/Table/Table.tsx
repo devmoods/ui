@@ -156,7 +156,13 @@ export function createSorter<T extends { [key: string]: any }>(
   };
 }
 
-export function createTableSorting<T extends { [key: string]: any }>() {
+interface TableSortingOptions {
+  multi?: boolean;
+}
+
+export function createTableSorting<T extends { [key: string]: any }>({
+  multi = true
+}: TableSortingOptions = {}) {
   function sortReducer(state: SortKey<T>[], column: keyof T | null) {
     if (column == null) {
       return [];
@@ -173,6 +179,10 @@ export function createTableSorting<T extends { [key: string]: any }>() {
         }
         return x;
       });
+    }
+
+    if (!multi) {
+      return [column as SortKey<T>];
     }
 
     return state.concat([column as SortKey<T>]);
@@ -213,7 +223,7 @@ export function createTableSorting<T extends { [key: string]: any }>() {
       return null;
     }
 
-    function renderSortColumnLabel(column: keyof T, label?: string) {
+    function renderSortColumnLabel(column: keyof T, label?: React.ReactNode) {
       return (
         <span>
           {label == null ? column : label} {renderSortingColumnArrow(column)}
@@ -221,7 +231,10 @@ export function createTableSorting<T extends { [key: string]: any }>() {
       );
     }
 
-    function getSortingColumnHeaderProps(column: keyof T, label?: string) {
+    function getSortingColumnHeaderProps(
+      column: keyof T,
+      label?: React.ReactNode
+    ) {
       return {
         ['data-sortable']: true,
         onClick: () => onSortColumnClick(column),

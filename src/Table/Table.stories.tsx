@@ -1,7 +1,6 @@
 import * as React from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 
-import { Badge } from '../Badge';
 import { Box } from '../Layout';
 import { PaginationControls } from './PaginationControls';
 import {
@@ -20,7 +19,7 @@ interface Product {
 }
 
 const products: Product[] = [];
-for (let i = 0; i < 1000; i++) {
+for (let i = 0; i < 100; i++) {
   products.push({
     id: i,
     name: `Product With Long Desc ${i + 1}`,
@@ -105,9 +104,42 @@ export function ProductTable() {
   );
 }
 
-const useSorting = createTableSorting<Product>();
+const useMultiSorting = createTableSorting<Product>();
 
 export function MultiSort() {
+  const { sorted, getSortingColumnHeaderProps } = useMultiSorting([
+    'name',
+    '-price'
+  ]);
+  const items = React.useMemo(() => sorted(products), [sorted]);
+
+  return (
+    <TableContainer>
+      <Table
+        caption="List of products"
+        items={items}
+        renderHeaderRow={() => (
+          <tr>
+            <th {...getSortingColumnHeaderProps('name', 'Name')} />
+            <th {...getSortingColumnHeaderProps('quantity', 'Quantity')} />
+            <th {...getSortingColumnHeaderProps('price', 'Price')} />
+          </tr>
+        )}
+        renderRow={row => (
+          <tr key={row.id}>
+            <td>{row.name}</td>
+            <td>{row.quantity}</td>
+            <td>{row.price}</td>
+          </tr>
+        )}
+      />
+    </TableContainer>
+  );
+}
+
+const useSorting = createTableSorting<Product>({ multi: false });
+
+export function SingleSort() {
   const { sorted, getSortingColumnHeaderProps } = useSorting(['-price']);
   const items = React.useMemo(() => sorted(products), [sorted]);
 
@@ -118,9 +150,9 @@ export function MultiSort() {
         items={items}
         renderHeaderRow={() => (
           <tr>
-            <th {...getSortingColumnHeaderProps('name')} />
-            <th {...getSortingColumnHeaderProps('quantity')} />
-            <th {...getSortingColumnHeaderProps('price')} />
+            <th {...getSortingColumnHeaderProps('name', 'Name')} />
+            <th {...getSortingColumnHeaderProps('quantity', 'Quantity')} />
+            <th {...getSortingColumnHeaderProps('price', 'Price')} />
           </tr>
         )}
         renderRow={row => (
