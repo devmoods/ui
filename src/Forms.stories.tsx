@@ -9,7 +9,12 @@ import { Legend } from './Form';
 import { Input } from './Input';
 import { Stack } from './Layout';
 import { Modal, useModalState } from './Modal';
-import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
+import {
+  InlineRadioGroupLayout,
+  Radio,
+  RadioGroup,
+  useRadioGroupState
+} from './RadioGroup';
 import { Rating, useRatingState } from './Rating';
 import { Select } from './Select';
 import { Switch } from './Switch';
@@ -23,6 +28,7 @@ export const Basic = () => {
   const error = useBoolean(false);
   const disabled = useBoolean(false);
   const counterState = useCounterState();
+  const radioState = useRadioGroupState();
 
   return (
     <Stack as="form" horizontal alignItems="center" onSubmit={handleSubmit}>
@@ -42,6 +48,12 @@ export const Basic = () => {
         ]}
       />
       <Counter id="counter-0" name="counter-0" {...counterState} />
+      <Switch>Enable</Switch>
+      <Checkbox>Foo</Checkbox>
+      <RadioGroup as={InlineRadioGroupLayout} {...radioState}>
+        <Radio value="a">A</Radio>
+        <Radio value="b">B</Radio>
+      </RadioGroup>
       <Button
         style={{ minWidth: 120, alignSelf: 'start' }}
         disabled={disabled.value}
