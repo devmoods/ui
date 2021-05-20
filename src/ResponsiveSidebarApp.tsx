@@ -49,7 +49,10 @@ export function ResponsiveSidebarAppLayout({
     <GlobalMenuContext.Provider value={menu}>
       <div
         className={cx(styles.root, className, isMobile && styles.mobile)}
-        style={{ ['--max-width' as any]: maxWidth, ...style }}
+        style={{
+          ['--max-width' as any]: maxWidth,
+          ...style
+        }}
       >
         {header}
         <div className={cx(styles.contentContainer, isMobile && styles.mobile)}>

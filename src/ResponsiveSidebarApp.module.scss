@@ -1,5 +1,9 @@
 .root {
   --header-height: 120px;
+  --header-background: white;
+  --header-color: #282828;
+  --sidebar-background: white;
+  --hamburger-color: var(--header-color);
 
   &.mobile {
     --header-height: auto;
@@ -18,6 +22,7 @@
   padding: var(--spacing-m);
   transform: translateX(-100%);
   transition: transform 200ms;
+  background: var(--sidebar-background);
 
   &.open {
     transform: translateX(0);
@@ -26,7 +31,6 @@
 
 .sidebar.mobile {
   position: absolute;
-  background: white;
   top: var(--header-height);
   z-index: var(--z-index-7);
   right: 0;
@@ -39,6 +43,7 @@
   box-shadow: rgb(225, 229, 234) 2px 0px 1px -1px,
     rgb(225, 229, 234) 0px -1px 0px 0px inset;
   height: var(--header-height);
+  background: var(--header-background);
 }
 
 .contentContainer {
