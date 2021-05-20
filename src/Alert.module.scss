@@ -1,5 +1,5 @@
 .alert {
-  border: 0px solid #333;
+  border: 0px solid transparent;
   border-radius: 4px;
   padding: 16px;
   position: relative;
@@ -8,16 +8,16 @@
 }
 
 .title {
-  font-weight: 600;
+  font-weight: 500;
   display: flex;
   align-items: center;
+  font-size: 1.25rem;
 }
 
 .title > svg {
-  font-size: 32px;
+  font-size: 30px;
   color: var(--close-button-color);
-  margin-right: 6px;
-  opacity: 0.9;
+  margin-right: 8px;
 }
 
 .closeButton {

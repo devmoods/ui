@@ -3,29 +3,37 @@ import {
   IoIosAlert,
   IoIosCheckmarkCircle,
   IoIosClose,
-  IoIosInformationCircle
+  IoIosInformationCircle,
+  IoIosWarning
 } from 'react-icons/io';
 import { IconType } from 'react-icons/lib';
 
 import styles from './Alert.module.scss';
 import { cx } from './utils';
 
-type Props = {
+export interface AlertProps
+  extends Omit<React.HTMLProps<HTMLDivElement>, 'title'> {
   intent: 'success' | 'error' | 'warning' | 'info' | 'none';
   title?: React.ReactNode;
   children?: React.ReactNode;
   onClose?: () => void;
-} & React.HTMLProps<HTMLDivElement>;
+}
 
-const ICONS: { [key in Props['intent']]: IconType } = {
+const ICONS: { [key in AlertProps['intent']]: IconType } = {
   success: IoIosCheckmarkCircle,
   error: IoIosAlert,
-  warning: IoIosAlert,
+  warning: IoIosWarning,
   info: IoIosInformationCircle,
   none: IoIosInformationCircle
 };
 
-export function Alert({ intent, title, onClose, children, ...props }: Props) {
+export function Alert({
+  intent,
+  title,
+  onClose,
+  children,
+  ...props
+}: AlertProps) {
   const Icon = ICONS[intent];
   return (
     <div
