@@ -35,6 +35,18 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     },
     ref
   ) => {
+    const optionElements = React.useMemo(() => {
+      return (
+        <>
+          {options.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </>
+      );
+    }, [options]);
+
     return (
       <div
         className={cx(styles.root, className)}
@@ -55,16 +67,13 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             disabled={disabled}
             value={value === null ? '' : value}
             className={cx(styles.select, !!error && styles.error)}
+            aria-invalid={!!error}
             aria-describedby={cx(
               props['aria-describedby'],
               hint && `${props.id}_hint`
             )}
           >
-            {options.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
+            {optionElements}
           </select>
 
           <div className={styles.arrow}>
