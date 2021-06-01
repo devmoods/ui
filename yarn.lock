@@ -577,6 +577,13 @@
   resolved "https://registry.yarnpkg.com/@csstools/convert-colors/-/convert-colors-1.4.0.tgz#ad495dc41b12e75d588c6db8b9834f08fa131eb7"
   integrity sha512-5a6wqoJV/xEdbRNKVo6I4hO3VjyDq//8q2f9I6PBAvMesJHFauXDorcNCsr9RzvsZnaWi5NYCcfyqP1QeFHFbw==
 
+"@devmoods/fetch@^3.0.0":
+  version "3.0.0"
+  resolved "https://registry.yarnpkg.com/@devmoods/fetch/-/fetch-3.0.0.tgz#32af166f5ada9562674a34714c748b386fab23ca"
+  integrity sha512-30IisePINLDk/PijXhTILib2zDp0yPq6cU2XN+5/l+7E1UfmrPf1Q6f8GaasK1tdETEOQgoFZzJId+ZmYwyW1Q==
+  dependencies:
+    nanoid "^3.1.23"
+
 "@istanbuljs/load-nyc-config@^1.0.0":
   version "1.1.0"
   resolved "https://registry.yarnpkg.com/@istanbuljs/load-nyc-config/-/load-nyc-config-1.1.0.tgz#fd3db1d59ecf7cf121e80650bb86712f9b55eced"
@@ -4329,6 +4336,11 @@ nanoid@^3.1.22:
   resolved "https://registry.yarnpkg.com/nanoid/-/nanoid-3.1.22.tgz#b35f8fb7d151990a8aebd5aa5015c03cf726f844"
   integrity sha512-/2ZUaJX2ANuLtTvqTlgqBQNJoQO398KyJgZloL0PZkC0dpysjncRUPsFe3DUPzz/y3h+u7C46np8RMuvF3jsSQ==
 
+nanoid@^3.1.23:
+  version "3.1.23"
+  resolved "https://registry.yarnpkg.com/nanoid/-/nanoid-3.1.23.tgz#f744086ce7c2bc47ee0a8472574d5c78e4183a81"
+  integrity sha512-FiB0kzdP0FFVGDKlRLEQ1BgDzU87dy5NnzjeW9YZNt+/c3+q82EQDUwniSAUxp/F0gFNI1ZhKU1FqYsMuqZVnw==
+
 nanomatch@^1.2.9:
   version "1.2.13"
   resolved "https://registry.yarnpkg.com/nanomatch/-/nanomatch-1.2.13.tgz#b87a8aa4fc0de8fe6be88895b38983ff265bd119"
@@ -6612,6 +6624,11 @@ urix@^0.1.0:
   version "0.1.0"
   resolved "https://registry.yarnpkg.com/urix/-/urix-0.1.0.tgz#da937f7a62e21fec1fd18d49b35c2935067a6c72"
   integrity sha1-2pN/emLiH+wf0Y1Js1wpNQZ6bHI=
+
+use-abortable-promise@^3.0.0:
+  version "3.0.0"
+  resolved "https://registry.yarnpkg.com/use-abortable-promise/-/use-abortable-promise-3.0.0.tgz#78abd491fc98e3226a77a6aa583943bd61dca330"
+  integrity sha512-7b+0jRSiql/wcMt9zfyOJcRuQRqZoBjuMu7ob4Eo5Fm8gVvX985z1Isdn9pB/KXEvuSvlq/1dfhHXNPBYNU/CQ==
 
 use-callback-ref@^1.2.1, use-callback-ref@^1.2.3:
   version "1.2.4"

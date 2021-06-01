@@ -15,6 +15,7 @@ import {
 import * as AccordionStories from '../Accordion.stories';
 import * as AlertStories from '../Alert.stories';
 import * as BadgeStories from '../Badge.stories';
+import { Button } from '../Button';
 import * as ButtonStories from '../Button.stories';
 import * as CheckboxStories from '../Checkbox.stories';
 import * as CheckboxGroupStories from '../CheckboxGroup.stories';
@@ -90,6 +91,12 @@ function Sidebar() {
   return (
     <>
       <BreakpointTester />
+      <div>
+        {sidebarQuery.loading ? 'Loading' : sidebarQuery.data}
+        <Button onClick={() => counterMutation.execute(Math.random())}>
+          Next
+        </Button>
+      </div>
       <nav aria-labelledby="sidebar-header-guide">
         <h3
           className="dmk-text-headline dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s"
