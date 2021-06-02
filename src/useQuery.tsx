@@ -23,22 +23,30 @@ export function useQuery<T>(
   return result;
 }
 
-export function useMutation<T>(fn: (value: T) => Promise<T>) {
-  const [result, setResult] = React.useState<T | null>(null);
+export function useMutation<Input, ReturnValue>(
+  fn: (value: Input) => Promise<ReturnValue>
+) {
+  const [data, setData] = React.useState<ReturnValue | null>(null);
   const [error, setError] = React.useState<Error | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const [resolvedCount, setResolvedCount] = React.useState(0);
 
-  const execute = async (value: T) => {
+  const execute = async (value: Input) => {
     try {
-      setResult(null);
+      setData(null);
       setError(null);
+      setLoading(true);
       const returnValue = await fn(value);
-      setResult(returnValue);
+      setData(returnValue);
+      setResolvedCount(c => c + 1);
       return returnValue;
     } catch (error) {
       setError(error);
-      setResult(null);
+      setData(null);
+    } finally {
+      setLoading(false);
     }
   };
 
-  return { error, result, execute };
+  return [{ data, loading, error, resolvedCount }, execute] as const;
 }

@@ -13,6 +13,7 @@ import {
 } from 'react-router-dom';
 
 import * as AccordionStories from '../Accordion.stories';
+import { Alert } from '../Alert';
 import * as AlertStories from '../Alert.stories';
 import * as BadgeStories from '../Badge.stories';
 import { Button } from '../Button';
@@ -24,6 +25,7 @@ import * as DialogStories from '../Dialog.stories';
 import * as DropdownMenuStories from '../DropdownMenu.stories';
 import { ErrorBoundary } from '../ErrorBoundary';
 import * as FormsStories from '../Forms.stories';
+import { Input } from '../Input';
 import * as InputStories from '../Input.stories';
 import { Stack } from '../Layout';
 import * as LayoutStories from '../Layout.stories';
@@ -44,8 +46,10 @@ import * as TableStories from '../Table/Table.stories';
 import * as TextStories from '../Text.stories';
 import { ThemeProvider, useBreakpoints, useTheme } from '../theme';
 import * as ThemeStories from '../theme.stories';
+import { useMutation } from '../useQuery';
 import { useResponsiveValue } from '../useResponsiveValue';
 import { cx } from '../utils';
+import { AuthProvider, useAuth, useEmailPasswordLoginMutation } from './auth';
 import styles from './storybook.module.scss';
 import { themes } from './themes';
 
@@ -84,6 +88,44 @@ const STORIES = {
   ThemeStories
 };
 
+function LoginForm() {
+  const auth = useAuth();
+
+  const emailRef = React.useRef<HTMLInputElement>();
+  const passwordRef = React.useRef<HTMLInputElement>();
+  const [mutation, login] = useEmailPasswordLoginMutation();
+
+  const handleSubmit: React.FormEventHandler = async e => {
+    e.preventDefault();
+    login({
+      email: emailRef.current?.value || '',
+      password: passwordRef.current?.value || ''
+    });
+  };
+
+  if (auth.currentUser) {
+    return (
+      <>
+        Logged in as {auth.currentUser?.name}
+        <Button onClick={auth.logout}>Logout</Button>
+      </>
+    );
+  }
+
+  return (
+    <Stack as="form" onSubmit={handleSubmit}>
+      {mutation.error && (
+        <Alert intent="error" title="Failed to login">
+          Make sure the email and password is correct
+        </Alert>
+      )}
+      <Input ref={emailRef} placeholder="Email" />
+      <Input ref={passwordRef} placeholder="Password" type="password" />
+      <Button type="submit">Login</Button>
+    </Stack>
+  );
+}
+
 function Sidebar() {
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
   const isMobile = useResponsiveValue([true, false, false]);
@@ -91,12 +133,7 @@ function Sidebar() {
   return (
     <>
       <BreakpointTester />
-      <div>
-        {sidebarQuery.loading ? 'Loading' : sidebarQuery.data}
-        <Button onClick={() => counterMutation.execute(Math.random())}>
-          Next
-        </Button>
-      </div>
+      <LoginForm />
       <nav aria-labelledby="sidebar-header-guide">
         <h3
           className="dmk-text-headline dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s"
@@ -284,9 +321,11 @@ function Root() {
     <React.StrictMode>
       <ErrorBoundary>
         <ThemeProvider>
-          <Router>
-            <App />
-          </Router>
+          <AuthProvider>
+            <Router>
+              <App />
+            </Router>
+          </AuthProvider>
         </ThemeProvider>
       </ErrorBoundary>
     </React.StrictMode>
