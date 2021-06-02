@@ -6454,10 +6454,10 @@ urix@^0.1.0:
   resolved "https://registry.yarnpkg.com/urix/-/urix-0.1.0.tgz#da937f7a62e21fec1fd18d49b35c2935067a6c72"
   integrity sha1-2pN/emLiH+wf0Y1Js1wpNQZ6bHI=
 
-use-abortable-promise@^3.0.0:
-  version "3.0.0"
-  resolved "https://registry.yarnpkg.com/use-abortable-promise/-/use-abortable-promise-3.0.0.tgz#78abd491fc98e3226a77a6aa583943bd61dca330"
-  integrity sha512-7b+0jRSiql/wcMt9zfyOJcRuQRqZoBjuMu7ob4Eo5Fm8gVvX985z1Isdn9pB/KXEvuSvlq/1dfhHXNPBYNU/CQ==
+use-abortable-promise@^3.1.0:
+  version "3.1.0"
+  resolved "https://registry.yarnpkg.com/use-abortable-promise/-/use-abortable-promise-3.1.0.tgz#9cf29afa4b6d7aef88c49340000cc42462402a81"
+  integrity sha512-bInTtqbOXjSi6iXGIDkRvdhpngqasGmmkrIoPientjLlEipSIA0hb/eo6snK1RiMt0qRlPdwz4pVulQPVXPkYQ==
 
 use-callback-ref@^1.2.1, use-callback-ref@^1.2.3:
   version "1.2.4"

@@ -24,23 +24,21 @@ export function createAuth<
   User extends { [key: string]: any },
   LoginMethods extends Record<string, (...args: any[]) => Promise<User>>
 >(options: AuthOptions<User, LoginMethods>) {
-  const AuthContext = React.createContext<AuthContextValue<
-    User,
-    LoginMethods
-  > | null>(null);
+  const AuthContext =
+    React.createContext<AuthContextValue<User, LoginMethods> | null>(null);
 
   function AuthProvider(props: { children: React.ReactNode }) {
     const [user, setUser] = React.useState<User | null>(null);
     const [tokenRehydrated, setTokenRehydrated] = React.useState(false);
 
-    useQuery('auth', async (_, signal) => {
+    useQuery(async signal => {
       try {
         const user = await options.refreshUser(signal);
         setUser(user);
       } finally {
         setTokenRehydrated(true);
       }
-    });
+    }, []);
 
     const loginMethods: LoginMethods = Object.keys(
       options.loginMethods
