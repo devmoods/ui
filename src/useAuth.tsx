@@ -29,14 +29,14 @@ export function createAuth<
 
   function AuthProvider(props: { children: React.ReactNode }) {
     const [user, setUser] = React.useState<User | null>(null);
-    const [tokenRehydrated, setTokenRehydrated] = React.useState(false);
+    const [tokenRefreshed, setTokenRefreshed] = React.useState(false);
 
     useQuery(async signal => {
       try {
         const user = await options.refreshUser(signal);
         setUser(user);
       } finally {
-        setTokenRehydrated(true);
+        setTokenRefreshed(true);
       }
     }, []);
 
@@ -56,7 +56,7 @@ export function createAuth<
       setUser(null);
     };
 
-    if (!tokenRehydrated) {
+    if (!tokenRefreshed) {
       return null;
     }
 
@@ -80,7 +80,7 @@ export function createAuth<
   return { AuthProvider, useAuth };
 }
 
-export function parseJwt(token: string | null) {
+export function parseJwt<T extends unknown>(token: string | null): T | null {
   if (!token) {
     return null;
   }
