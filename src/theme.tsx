@@ -62,6 +62,10 @@ export function createTheme(
         xxl: '64px',
         ...tokens.spacing
       },
+      fonts: {
+        base: '-apple-system',
+        ...tokens.fonts
+      },
       colors: {
         linkText: '#000000',
         primaryText: '#282828',

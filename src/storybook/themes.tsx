@@ -5,6 +5,9 @@ const exampleColors = ['#0074d9', '#9c27b0', '#546e7a', '#c2185b', '#444444'];
 export const themes = {
   default: createTheme({}),
   snittfart: createTheme({
+    fonts: {
+      base: 'Arial'
+    },
     colors: {
       primary: '#d75648',
       formsBorderRadius: '6px',
@@ -39,6 +42,9 @@ export const themes = {
     }
   }),
   untzuntz: createTheme({
+    fonts: {
+      base: 'Noto Sans TC'
+    },
     colors: {
       primary: '#603e72',
       formsBorderRadius: '6px',
