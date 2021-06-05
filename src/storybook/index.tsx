@@ -284,6 +284,7 @@ function Logo({ size = 40 }: any) {
         transform: 'rotate(1deg)',
         userSelect: 'none'
       }}
+      className="tx-fade-in"
     >
       @devmoods/ui
     </div>
