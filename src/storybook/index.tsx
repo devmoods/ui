@@ -46,8 +46,8 @@ import * as TableStories from '../Table/Table.stories';
 import * as TextStories from '../Text.stories';
 import { ThemeProvider, useBreakpoints, useTheme } from '../theme';
 import * as ThemeStories from '../theme.stories';
-import { useMutation } from '../useQuery';
 import { useResponsiveValue } from '../useResponsiveValue';
+import { ScrollToTop } from '../useScrollToTop';
 import { cx } from '../utils';
 import { AuthProvider, useAuth, useEmailPasswordLoginMutation } from './auth';
 import styles from './storybook.module.scss';
@@ -219,6 +219,7 @@ function StoryComponent() {
 
   return (
     <div className="dmk-padding-top-xl">
+      <ScrollToTop key={storyName} />
       <h1
         className="dmk-text-large-title z-2"
         style={{

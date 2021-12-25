@@ -57,11 +57,8 @@ export function ResponsiveSidebarAppLayout({
         {header}
         <div className={cx(styles.contentContainer, isMobile && styles.mobile)}>
           <div
-            className={cx(
-              styles.sidebar,
-              isMobile && styles.mobile,
-              menu.value && styles.open
-            )}
+            data-open={menu.value}
+            className={cx(styles.sidebar, isMobile && styles.mobile)}
           >
             {sidebar}
           </div>
