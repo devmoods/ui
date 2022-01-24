@@ -23,6 +23,7 @@
     "build:storybook": "tsc && vite build",
     "prepublishOnly": "yarn build",
     "format": "prettier 'src/**/*.{js,ts,tsx,css,md}' --write",
+    "lint": "eslint --ext .ts,.tsx,.js src",
     "import-sort": "import-sort --write 'src/**/*.{js,jsx,ts,tsx}'",
     "test": "NODE_ENV=test jest --maxWorkers=2"
   },
@@ -37,7 +38,14 @@
     "@types/react": "^17.0.38",
     "@types/react-datepicker": "4.3.4",
     "@types/react-dom": "^17.0.11",
+    "@typescript-eslint/eslint-plugin": "^5.10.1",
+    "@typescript-eslint/parser": "^5.10.1",
     "@vitejs/plugin-react-refresh": "^1.3.6",
+    "eslint": "^8.7.0",
+    "eslint-config-prettier": "^8.3.0",
+    "eslint-plugin-prettier": "^4.0.0",
+    "eslint-plugin-react": "^7.28.0",
+    "eslint-plugin-react-hooks": "^4.3.0",
     "history": "^5.2.0",
     "import-sort-cli": "^6.0.0",
     "import-sort-style-module": "^6.0.0",
@@ -84,6 +92,47 @@
     "moduleNameMapper": {
       "^.+\\.(jpg|jpeg|png|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm)$": "<rootDir>/src/__mocks__/file-stub.js",
       "^.+\\.s?css$": "<rootDir>/src/__mocks__/css-stub.js"
+    }
+  },
+  "eslintConfig": {
+    "parser": "@typescript-eslint/parser",
+    "extends": [
+      "plugin:@typescript-eslint/recommended",
+      "prettier"
+    ],
+    "plugins": [
+      "@typescript-eslint",
+      "react",
+      "react-hooks",
+      "prettier"
+    ],
+    "rules": {
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          "ignoreRestSiblings": true
+        }
+      ],
+      "@typescript-eslint/ban-ts-ignore": "off",
+      "@typescript-eslint/ban-ts-comment": "off",
+      "@typescript-eslint/explicit-module-boundary-types": "off",
+      "@typescript-eslint/no-empty-interface": "off",
+      "@typescript-eslint/no-empty-function": "off",
+      "@typescript-eslint/no-explicit-any": "off",
+      "prettier/prettier": "error",
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          "selector": "TSEnumDeclaration",
+          "message": "Do not use TypeScript enums. Prefer string unions."
+        },
+        {
+          "selector": "ExportDefaultDeclaration",
+          "message": "Avoid default exports outside stories"
+        }
+      ]
     }
   },
   "dependencies": {
