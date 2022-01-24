@@ -38,7 +38,7 @@ import {
   ResponsiveSidebarAppLayout,
   useResponsiveSidebarAppLayoutGlobalSidebar
 } from '../ResponsiveSidebarApp';
-import { Select, SelectOption } from '../Select';
+import { Select } from '../Select';
 import * as SelectStories from '../Select.stories';
 import { ShareButton } from '../ShareButton';
 import * as SwitchStories from '../Switch.stories';
@@ -181,14 +181,20 @@ function Sidebar() {
 
 function ThemePicker() {
   const { setTheme } = useTheme();
-  const options = Object.keys(themes).map(
-    theme => [theme, theme] as SelectOption
-  );
+  const options = Object.keys(themes).map(theme => [theme, theme] as const);
   const handleChange: React.ChangeEventHandler<HTMLSelectElement> = e => {
     setTheme(themes[e.currentTarget.value as keyof typeof themes]);
   };
 
-  return <Select options={options} onChange={handleChange} />;
+  return (
+    <Select onChange={handleChange}>
+      {options.map(([value, label]) => (
+        <option key={value} value={value}>
+          {label}
+        </option>
+      ))}
+    </Select>
+  );
 }
 
 function BreakpointTester() {

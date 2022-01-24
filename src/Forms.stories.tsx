@@ -40,13 +40,11 @@ export const Basic = () => {
       <Select
         error={error.value ? 'error' : undefined}
         disabled={disabled.value}
-        options={[
-          ['a', 'Option A'],
-          ['b', 'Option B'],
-          ['c', 'Option C'],
-          ['d', 'Option D']
-        ]}
-      />
+      >
+        <option value="a">Option A</option>
+        <option value="b">Option B</option>
+        <option value="c">Option C</option>
+      </Select>
       <Counter id="counter-0" name="counter-0" {...counterState} />
       <Switch>Enable</Switch>
       <Checkbox>Foo</Checkbox>

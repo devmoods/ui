@@ -1,23 +1,30 @@
 import * as React from 'react';
 
-import { Select, SelectOption } from './Select';
+import { Select } from './Select';
+
+const options: [string, string][] = ['A', 'B', 'C', 'D', 'E'].map(c => [
+  c,
+  `Option ${c}`
+]);
+
+options.push(['K', 'A Very Long Label That must be dealt with']);
 
 export function Basic() {
   const [value, setValue] = React.useState<string>();
-  const options: SelectOption[] = ['A', 'B', 'C', 'D', 'E'].map(c => [
-    c,
-    `Option ${c}`
-  ]);
-
-  options.push(['K', 'A Very Long Label That must be dealt with']);
 
   return (
     <div style={{ maxWidth: 300 }}>
       <Select
-        options={options}
         value={value}
         onChange={e => setValue(e.currentTarget.value)}
-      />
+        placeholder="Select something"
+      >
+        {options.map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </Select>
     </div>
   );
 }

@@ -5,19 +5,17 @@ import { Label, TextErrorMessage } from './Form';
 import styles from './Select.module.scss';
 import { cx } from './utils';
 
-export type SelectOption = [string, string];
-
 export interface SelectProps
   extends Omit<
     React.HTMLProps<HTMLSelectElement>,
     'label' | 'size' | 'value' | 'onChange'
   > {
-  options: SelectOption[];
   label?: React.ReactNode;
   error?: string;
   hint?: string;
   value?: string | null;
   onChange?: React.ChangeEventHandler<HTMLSelectElement>;
+  placeholder?: string;
 }
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
@@ -25,28 +23,17 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     {
       style,
       className,
-      options,
       error,
       hint,
       label,
       value,
       disabled,
+      children,
+      placeholder,
       ...props
     },
     ref
   ) => {
-    const optionElements = React.useMemo(() => {
-      return (
-        <>
-          {options.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </>
-      );
-    }, [options]);
-
     return (
       <div
         className={cx(styles.root, className)}
@@ -73,10 +60,11 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               hint && `${props.id}_hint`
             )}
           >
-            {optionElements}
+            {placeholder && <option value="">{placeholder}</option>}
+            {children}
           </select>
 
-          <div className={styles.arrow}>
+          <div className={styles.arrow} aria-hidden role="presentation">
             <IoIosArrowDown />
           </div>
         </div>
