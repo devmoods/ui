@@ -1,16 +1,5 @@
-import { createFetch } from '@devmoods/fetch';
-
 import { createAuth } from '../useAuth';
 import { useMutation } from '../useQuery';
-
-const fetch = createFetch({
-  headers: {
-    Accept: 'application/json',
-    'Content-Type': 'application/json'
-  },
-  getRootUrl: (url: string) => '',
-  retryOn: () => () => false
-});
 
 const USERS = [
   {
@@ -21,7 +10,7 @@ const USERS = [
 ];
 
 const { useAuth, AuthProvider } = createAuth({
-  async refreshUser(signal) {
+  async refreshUser() {
     // Typically make a server request to get a cookie set
     return USERS[0];
   },

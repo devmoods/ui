@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import * as React from 'react';
 
-import { adjustColor, createTheme, useTokens } from './theme';
+import { createTheme, useTokens } from './theme';
 
 test('theme', () => {
   const theme = createTheme({});

@@ -144,20 +144,22 @@ export function useRadioGroupContext(
   return {
     value: props.value,
     name: context.name,
-    checked: context.isChecked((props.value as unknown) as string),
+    checked: context.isChecked(props.value as unknown as string),
     disabled: context.disabled,
     onChange: context.onChange
   };
 }
 
-export const InlineRadioGroupLayout = forwardRefWithAs<{}, 'div'>(
-  function InlineRadioGroupLayout({ as: Component = 'div', ...props }, ref) {
-    return <Stack ref={ref} horizontal {...props} />;
-  }
-);
+export const InlineRadioGroupLayout = forwardRefWithAs<
+  Record<string, unknown>,
+  'div'
+>(function InlineRadioGroupLayout(props, ref) {
+  return <Stack ref={ref} horizontal {...props} />;
+});
 
-export const StandardRadioGroupLayout = forwardRefWithAs<{}, 'div'>(
-  function StandardRadioGroupLayout({ as: Component = 'div', ...props }, ref) {
-    return <Stack ref={ref} spacing="s" {...props} />;
-  }
-);
+export const StandardRadioGroupLayout = forwardRefWithAs<
+  Record<string, unknown>,
+  'div'
+>(function StandardRadioGroupLayout(props, ref) {
+  return <Stack ref={ref} spacing="s" {...props} />;
+});

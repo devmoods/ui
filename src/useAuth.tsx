@@ -24,8 +24,10 @@ export function createAuth<
   User extends { [key: string]: any },
   LoginMethods extends Record<string, (...args: any[]) => Promise<User>>
 >(options: AuthOptions<User, LoginMethods>) {
-  const AuthContext =
-    React.createContext<AuthContextValue<User, LoginMethods> | null>(null);
+  const AuthContext = React.createContext<AuthContextValue<
+    User,
+    LoginMethods
+  > | null>(null);
 
   function AuthProvider(props: { children: React.ReactNode }) {
     const [user, setUser] = React.useState<User | null>(null);
@@ -80,7 +82,7 @@ export function createAuth<
   return { AuthProvider, useAuth };
 }
 
-export function parseJwt<T extends unknown>(token: string | null): T | null {
+export function parseJwt<T>(token: string | null): T | null {
   if (!token) {
     return null;
   }

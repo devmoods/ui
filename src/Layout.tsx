@@ -95,11 +95,8 @@ function useLayoutStyles(props: LayoutProps) {
     ...rest
   } = props;
 
-  const [
-    justifyContentValue,
-    alignItemsValue,
-    alignSelfValue
-  ] = useResponsiveValues([justifyContent, alignItems, alignSelf]);
+  const [justifyContentValue, alignItemsValue, alignSelfValue] =
+    useResponsiveValues([justifyContent, alignItems, alignSelf]);
 
   const [
     paddingLeftValue,

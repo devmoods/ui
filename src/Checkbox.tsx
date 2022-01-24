@@ -50,7 +50,7 @@ export function useCheckboxGroupContext(
   return {
     value: props.value,
     name: context.name,
-    checked: context.isChecked((props.value as unknown) as string),
+    checked: context.isChecked(props.value as unknown as string),
     disabled: context.disabled,
     onChange: context.onChange
   };

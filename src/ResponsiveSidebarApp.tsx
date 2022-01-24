@@ -1,9 +1,10 @@
 import * as React from 'react';
 
-import HamburgerButton from './HamburgerButton';
+import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
 import styles from './ResponsiveSidebarApp.module.scss';
 import { UseBoolean, useBoolean } from './useBoolean';
+import { usePrevious } from './usePrevious';
 import { useResponsiveValue } from './useResponsiveValue';
 import { cx } from './utils';
 
@@ -34,16 +35,17 @@ export function ResponsiveSidebarAppLayout({
   maxWidth,
   style
 }: ResponsiveSidebarAppLayoutProps) {
-  const menu = useBoolean(true);
   const isMobile = useResponsiveValue([true, false, false]);
+  const menu = useBoolean(!isMobile);
+  const prevMenu = usePrevious(menu.value);
 
   React.useLayoutEffect(() => {
-    if (!isMobile) {
+    if (!isMobile && !prevMenu) {
       menu.enable();
-    } else if (isMobile) {
+    } else if (isMobile && prevMenu) {
       menu.disable();
     }
-  }, [isMobile]);
+  }, [isMobile, menu, prevMenu]);
 
   return (
     <GlobalMenuContext.Provider value={menu}>

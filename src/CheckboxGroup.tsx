@@ -56,7 +56,7 @@ export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
           return values.includes(checkboxValue);
         }
       }),
-      [values, onChange]
+      [values, onChange, disabled, name]
     );
 
     return (
@@ -82,17 +82,16 @@ export function useCheckboxGroupState(initialValues: string[] = []) {
   };
 }
 
-export const InlineCheckboxGroupLayout = forwardRefWithAs<{}, 'div'>(
-  function InlineCheckboxGroupLayout({ as: Component = 'div', ...props }, ref) {
-    return <Stack ref={ref} horizontal {...props} />;
-  }
-);
+export const InlineCheckboxGroupLayout = forwardRefWithAs<
+  Record<string, unknown>,
+  'div'
+>(function InlineCheckboxGroupLayout(props, ref) {
+  return <Stack ref={ref} horizontal {...props} />;
+});
 
-export const StandardCheckboxGroupLayout = forwardRefWithAs<{}, 'div'>(
-  function StandardCheckboxGroupLayout(
-    { as: Component = 'div', ...props },
-    ref
-  ) {
-    return <Stack ref={ref} spacing="s" {...props} />;
-  }
-);
+export const StandardCheckboxGroupLayout = forwardRefWithAs<
+  Record<string, unknown>,
+  'div'
+>(function StandardCheckboxGroupLayout(props, ref) {
+  return <Stack ref={ref} spacing="s" {...props} />;
+});

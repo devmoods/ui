@@ -3,14 +3,13 @@ import * as React from 'react';
 import { Button } from '../Button';
 import { Input } from '../Input';
 import { Stack } from '../Layout';
-import { useTheme } from '../theme';
 
+// eslint-disable-next-line no-restricted-syntax
 export default {
   title: 'Mobile App'
 };
 
 export function MobileApp() {
-  const { tokens } = useTheme();
   return (
     <div style={{ background: '#ddd' }}>
       <div

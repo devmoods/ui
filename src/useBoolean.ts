@@ -8,10 +8,8 @@ export function useBoolean(initialValue: boolean | (() => boolean) = false) {
   const enable = React.useCallback(() => setValue(true), []);
   const disable = React.useCallback(() => setValue(false), []);
 
-  return React.useMemo(() => ({ value, toggle, enable, disable }), [
-    value,
-    toggle,
-    enable,
-    disable
-  ]);
+  return React.useMemo(
+    () => ({ value, toggle, enable, disable }),
+    [value, toggle, enable, disable]
+  );
 }

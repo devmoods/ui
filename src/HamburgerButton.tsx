@@ -11,7 +11,7 @@ export interface HamburgerButtonProps
   open: boolean;
 }
 
-function HamburgerButton({
+export function HamburgerButton({
   open = false,
   className,
   ...props
@@ -28,5 +28,3 @@ function HamburgerButton({
     </button>
   );
 }
-
-export default HamburgerButton;

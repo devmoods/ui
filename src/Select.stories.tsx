@@ -13,7 +13,11 @@ export function Basic() {
 
   return (
     <div style={{ maxWidth: 300 }}>
-      <Select options={options} />
+      <Select
+        options={options}
+        value={value}
+        onChange={e => setValue(e.currentTarget.value)}
+      />
     </div>
   );
 }

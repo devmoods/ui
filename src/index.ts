@@ -33,6 +33,7 @@ export * from './useInterval';
 export * from './useMedia';
 export * from './useMounted';
 export * from './useQuery';
+export * from './usePrevious';
 export * from './useResponsiveValue';
 export * from './useThrottle';
 export * from './useToggle';
