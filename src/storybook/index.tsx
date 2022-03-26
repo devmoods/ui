@@ -1,7 +1,7 @@
 import '../global.scss';
 
 import * as React from 'react';
-import { render } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { IoIosArrowBack } from 'react-icons/io';
 import {
   Link,
@@ -340,4 +340,4 @@ function Root() {
   );
 }
 
-render(<Root />, document.getElementById('root'));
+createRoot(document.getElementById('root')!).render(<Root />);

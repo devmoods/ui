@@ -65,7 +65,12 @@ export function PaginationControlsRowLimitSelect({
     <Select
       value={typeof value === 'number' ? value.toString() : value}
       onChange={e => onChange(+e.target.value)}
-      options={options.map(rows => [`${rows}`, `${rows} rows`])}
-    />
+    >
+      {options.map(rows => (
+        <option key={rows} value={`${rows}`}>
+          {rows} rows
+        </option>
+      ))}
+    </Select>
   );
 }

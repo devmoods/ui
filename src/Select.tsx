@@ -14,6 +14,7 @@ export interface SelectProps
   error?: string;
   hint?: string;
   value?: string | null;
+  options?: [string, string];
   onChange?: React.ChangeEventHandler<HTMLSelectElement>;
   placeholder?: string;
 }
