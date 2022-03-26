@@ -130,8 +130,11 @@ export function useStaticTableData<T>(
 }
 
 type Invert = '' | '-';
-// @ts-expect-error
-type SortKey<T extends Record<string, unknown>> = `${Invert}${keyof T}`;
+
+type SortKey<T extends Record<string, unknown>> = `${Invert}${Extract<
+  keyof T,
+  string
+>}`;
 
 export function createSorter<T extends { [key: string]: any }>(
   keys: SortKey<T>[]
