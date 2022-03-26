@@ -11,7 +11,6 @@ export type ButtonIntent = 'danger' | 'none';
 export interface ButtonProps {
   variant?: ButtonVariant;
   intent?: ButtonIntent;
-  rounded?: boolean;
   color?: string;
 }
 
