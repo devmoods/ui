@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
+
 import { cx } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 import styles from './Table.module.scss';
@@ -228,6 +229,7 @@ export function createTableSorting<T extends { [key: string]: any }>({
 
     function renderSortColumnLabel(column: keyof T, label?: React.ReactNode) {
       return (
+        // @ts-ignore
         <span>
           {label == null ? column : label} {renderSortingColumnArrow(column)}
         </span>

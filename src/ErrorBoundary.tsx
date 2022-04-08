@@ -5,6 +5,7 @@ import { Alert } from './Alert';
 export interface ErrorBoundaryProps {
   fallback?: React.ReactNode;
   onError?: (error: Error, info: any) => void;
+  children?: React.ReactNode;
 }
 
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps> {

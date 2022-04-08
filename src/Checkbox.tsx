@@ -60,7 +60,10 @@ export function useCheckboxState(
   defaultChecked: boolean = false
 ): Pick<CheckboxProps, 'checked' | 'onChange'> {
   const [checked, setChecked] = React.useState(defaultChecked);
-  const onChange = React.useCallback(e => setChecked(e.target.checked), []);
+  const onChange = React.useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => setChecked(e.target.checked),
+    []
+  );
 
   return { checked, onChange };
 }
