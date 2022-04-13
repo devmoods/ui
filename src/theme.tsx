@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { useMediaBatch } from './useMedia';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import {
   CSSPropertyAccessorProxy,
   createNamedContext,
@@ -159,7 +160,7 @@ export function ThemeProvider({
 }: ThemeProviderProps) {
   const [currentTheme, setCurrentTheme] = React.useState(theme);
 
-  React.useLayoutEffect(() => {
+  useSafeLayoutEffect(() => {
     if (injectCssCustomProperties) {
       updateCssVariables(flatten(currentTheme.tokens as any));
     }

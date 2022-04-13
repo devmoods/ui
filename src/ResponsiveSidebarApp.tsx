@@ -6,6 +6,7 @@ import styles from './ResponsiveSidebarApp.module.scss';
 import { UseBoolean, useBoolean } from './useBoolean';
 import { usePrevious } from './usePrevious';
 import { useResponsiveValue } from './useResponsiveValue';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { cx } from './utils';
 
 const GlobalMenuContext = React.createContext<UseBoolean | null>(null);
@@ -39,7 +40,7 @@ export function ResponsiveSidebarAppLayout({
   const menu = useBoolean(!isMobile);
   const prevMenu = usePrevious(menu.value);
 
-  React.useLayoutEffect(() => {
+  useSafeLayoutEffect(() => {
     if (!isMobile && !prevMenu) {
       menu.enable();
     } else if (isMobile && prevMenu) {

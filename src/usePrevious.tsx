@@ -1,9 +1,11 @@
 import * as React from 'react';
 
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+
 export function usePrevious<T>(value: T) {
   const ref = React.useRef<T>();
 
-  React.useEffect(() => {
+  useSafeLayoutEffect(() => {
     ref.current = value;
   }, [value]);
 
