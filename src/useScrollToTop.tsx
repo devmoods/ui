@@ -2,7 +2,9 @@ import * as React from 'react';
 
 export function useScrollToTop() {
   React.useEffect(() => {
-    window.scrollTo(0, 0);
+    if (typeof window !== 'undefined') {
+      window.scrollTo(0, 0);
+    }
   }, []);
 }
 

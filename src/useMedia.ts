@@ -1,8 +1,10 @@
 import * as React from 'react';
 
+import { canUseDOM } from './dom';
+
 export function useMedia(query: string, initialMatches = true) {
   const [matches, setMatches] = React.useState(() => {
-    if (!window.matchMedia) {
+    if (!canUseDOM || !window.matchMedia) {
       return initialMatches;
     }
 
@@ -10,7 +12,7 @@ export function useMedia(query: string, initialMatches = true) {
   });
 
   React.useEffect(() => {
-    if (!window.matchMedia) {
+    if (!canUseDOM || !window.matchMedia) {
       return;
     }
 
@@ -45,7 +47,7 @@ export function useMediaBatch(mediaQueries: string[]) {
   const queries = React.useMemo(() => mediaQueries, [mediaQueries]);
 
   const [matches, setMatches] = React.useState<boolean[]>(() => {
-    if (!window.matchMedia) {
+    if (!canUseDOM || !window.matchMedia) {
       return [true];
     }
 
@@ -53,7 +55,7 @@ export function useMediaBatch(mediaQueries: string[]) {
   });
 
   React.useEffect(() => {
-    if (!window.matchMedia) {
+    if (!canUseDOM || !window.matchMedia) {
       return undefined;
     }
 
