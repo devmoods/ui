@@ -107,10 +107,14 @@ function LoginForm() {
 
   if (auth.currentUser) {
     return (
-      <>
-        Logged in as {auth.currentUser?.name}
-        <Button onClick={auth.logout}>Logout</Button>
-      </>
+      <Stack spacing="s">
+        <div>
+          Logged in as <strong>{auth.currentUser?.name}</strong>
+        </div>
+        <Button onClick={auth.logout} variant="outlined">
+          Logout
+        </Button>
+      </Stack>
     );
   }
 
@@ -136,7 +140,7 @@ function Sidebar() {
     <>
       <BreakpointTester />
       <LoginForm />
-      <nav aria-labelledby="sidebar-header-guide">
+      <nav aria-labelledby="sidebar-header-guide" className="dmk-margin-top-l">
         <h3
           className="dmk-text-subhead dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s"
           id="sidebar-header-guide"
