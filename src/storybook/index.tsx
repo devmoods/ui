@@ -4,7 +4,7 @@ import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import { IoIosArrowBack } from 'react-icons/io';
 import {
-  Link,
+  NavLink,
   Route,
   BrowserRouter as Router,
   Routes,
@@ -138,22 +138,31 @@ function Sidebar() {
       <LoginForm />
       <nav aria-labelledby="sidebar-header-guide">
         <h3
-          className="dmk-text-headline dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s"
+          className="dmk-text-subhead dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s"
           id="sidebar-header-guide"
+          style={{ textTransform: 'uppercase' }}
         >
           Guide
         </h3>
         <ul>
           <li>
-            <Link to="/">Home</Link>
+            <NavLink
+              to="/"
+              className={({ isActive }) =>
+                cx(styles.sidebarLink, isActive && styles.sidebarLinkActive)
+              }
+            >
+              Home
+            </NavLink>
           </li>
         </ul>
       </nav>
 
       <nav aria-labelledby="sidebar-header-components">
         <h3
-          className="dmk-text-headline dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s"
+          className="dmk-text-subhead dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s"
           id="sidebar-header-components"
+          style={{ textTransform: 'uppercase' }}
         >
           Components
         </h3>
@@ -162,8 +171,11 @@ function Sidebar() {
             const component = story.replace('Stories', '');
             return (
               <li key={component}>
-                <Link
+                <NavLink
                   to={`/components/${component}`}
+                  className={({ isActive }) =>
+                    cx(styles.sidebarLink, isActive && styles.sidebarLinkActive)
+                  }
                   onClick={() => {
                     if (isMobile) {
                       menu.disable();
@@ -171,7 +183,7 @@ function Sidebar() {
                   }}
                 >
                   {component}
-                </Link>
+                </NavLink>
               </li>
             );
           })}

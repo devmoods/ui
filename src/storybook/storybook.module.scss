@@ -8,3 +8,21 @@
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
   }
 }
+
+.sidebarLink {
+  display: block;
+  border-radius: var(--border-radius-s);
+  padding: var(--spacing-xs) var(--spacing-s);
+  text-decoration: none;
+
+  &:hover {
+    background: #efefef;
+    text-decoration: none;
+  }
+}
+
+.sidebarLinkActive {
+  background: #efefef;
+  text-decoration: none;
+  font-weight: 600;
+}
