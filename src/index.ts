@@ -37,6 +37,7 @@ export * from './useQuery';
 export * from './usePrevious';
 export * from './useResponsiveValue';
 export * from './useSafeLayoutEffect';
+export * from './useScrollToTop';
 export * from './useThrottle';
 export * from './useToggle';
 export * from './utils';
