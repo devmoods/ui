@@ -30,6 +30,7 @@ import * as InputStories from '../Input.stories';
 import { Stack } from '../Layout';
 import * as LayoutStories from '../Layout.stories';
 import * as LoaderStories from '../Loader.stories';
+import * as ModalStories from '../Modal.stories';
 import * as ProgressBarStories from '../ProgressBar.stories';
 import * as RadioGroupStories from '../RadioGroup.stories';
 import * as RatingStories from '../Rating.stories';
@@ -77,6 +78,7 @@ const STORIES = {
   InputStories,
   LayoutStories,
   LoaderStories,
+  ModalStories,
   PopoverStories,
   ProgressBarStories,
   RadioGroupStories,
