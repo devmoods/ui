@@ -318,7 +318,7 @@ export function App() {
     <ResponsiveSidebarAppLayout
       header={
         <ResponsiveSidebarAppHeader logo={<Logo />}>
-          <Stack horizontal>
+          <Stack horizontal style={{ maxWidth: 400 }}>
             <ThemePicker />
             <ShareButton
               title="@devmoods/ui"
