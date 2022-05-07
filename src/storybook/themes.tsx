@@ -3,7 +3,11 @@ import { createTheme } from '../theme';
 const exampleColors = ['#0074d9', '#9c27b0', '#546e7a', '#c2185b', '#444444'];
 
 export const themes = {
-  default: createTheme({}),
+  default: createTheme({
+    fonts: {
+      base: 'Inter'
+    }
+  }),
   snittfart: createTheme({
     fonts: {
       base: 'Arial'
@@ -56,10 +60,10 @@ export const themes = {
       width: '3px'
     }
   }),
-  ...exampleColors.reduce<{ [key: string]: any }>((acc, color) => {
-    acc[`color-${color}`] = createTheme({
-      colors: { primary: color }
-    });
-    return acc;
-  }, {})
+  ...Object.fromEntries(
+    exampleColors.map(color => [
+      `color-${color}`,
+      createTheme({ colors: { primary: color } })
+    ])
+  )
 };
