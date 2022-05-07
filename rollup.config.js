@@ -13,6 +13,7 @@ const bundle = config => ({
   ...config
 });
 
+// eslint-disable-next-line no-restricted-syntax
 export default [
   bundle({
     plugins: [
