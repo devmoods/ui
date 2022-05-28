@@ -172,14 +172,16 @@ export function createTableSorting<T extends { [key: string]: any }>({
       return [];
     }
 
-    if (state.includes(`-${column}` as SortKey<T>)) {
-      return state.filter(x => x !== `-${column}`);
+    const reverseColumn = `-${String(column)}` as SortKey<T>;
+
+    if (state.includes(reverseColumn)) {
+      return state.filter(x => x !== reverseColumn);
     }
 
     if (state.includes(column as SortKey<T>)) {
       return state.map(x => {
         if (x === column) {
-          return `-${column}` as SortKey<T>;
+          return reverseColumn;
         }
         return x;
       });
@@ -214,7 +216,9 @@ export function createTableSorting<T extends { [key: string]: any }>({
             )}
           </>
         );
-      } else if ((index = sortColumns.indexOf(`-${column}` as any)) > -1) {
+      } else if (
+        (index = sortColumns.indexOf(`-${String(column)}` as SortKey<T>)) > -1
+      ) {
         return (
           <>
             <IoIosArrowDown />{' '}
