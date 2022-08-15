@@ -42,8 +42,8 @@ export function Counter({
 }: CounterProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
 
-  const handleChange = (value: number) => {
-    const newValue = Math.max(min, Math.min(max, value || 0));
+  const handleChange = (_value: number) => {
+    const newValue = Math.max(min, Math.min(max, _value || 0));
     return onChange({
       target: {
         name,

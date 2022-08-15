@@ -227,7 +227,9 @@ function BreakpointTester() {
   );
 }
 
-function Viewport(props: React.HTMLProps<HTMLDivElement>) {
+function Viewport(
+  props: React.HTMLProps<HTMLDivElement> & { className?: string }
+) {
   return <div {...props} className={cx(styles.viewport, props.className)} />;
 }
 

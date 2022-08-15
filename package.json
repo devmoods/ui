@@ -32,44 +32,45 @@
   "types": "dist/index.d.ts",
   "license": "MIT",
   "devDependencies": {
+    "@devmoods/eslint-config": "1.0.0",
     "@testing-library/react": "^13.3.0",
     "@types/classnames": "^2.3.1",
-    "@types/jest": "^27.5.1",
-    "@types/react": "^18.0.9",
-    "@types/react-datepicker": "4.4.1",
-    "@types/react-dom": "^18.0.5",
-    "@typescript-eslint/eslint-plugin": "^5.26.0",
-    "@typescript-eslint/parser": "^5.26.0",
+    "@types/jest": "^28.1.6",
+    "@types/react": "^18.0.17",
+    "@types/react-datepicker": "4.4.2",
+    "@types/react-dom": "^18.0.6",
+    "@typescript-eslint/eslint-plugin": "^5.33.0",
+    "@typescript-eslint/parser": "^5.33.0",
     "@vitejs/plugin-react-refresh": "^1.3.6",
-    "eslint": "^8.16.0",
+    "eslint": "^8.22.0",
     "eslint-config-prettier": "^8.5.0",
-    "eslint-plugin-prettier": "^4.0.0",
-    "eslint-plugin-react": "^7.30.0",
-    "eslint-plugin-react-hooks": "^4.5.0",
+    "eslint-plugin-prettier": "^4.2.1",
+    "eslint-plugin-react": "^7.30.1",
+    "eslint-plugin-react-hooks": "^4.6.0",
     "history": "^5.3.0",
     "import-sort-cli": "^6.0.0",
     "import-sort-style-module": "^6.0.0",
-    "jest": "28.1.0",
-    "jest-environment-jsdom": "^28.1.0",
-    "postcss": "^8.4.14",
-    "postcss-preset-env": "^7.6.0",
-    "prettier": "2.6.2",
+    "jest": "28.1.3",
+    "jest-environment-jsdom": "^28.1.3",
+    "postcss": "^8.4.16",
+    "postcss-preset-env": "^7.7.2",
+    "prettier": "2.7.1",
     "react": "^18.1.0",
     "react-dom": "^18.1.0",
     "react-router": "^6.3.0",
     "react-router-dom": "^6.3.0",
-    "rollup": "^2.75.0",
+    "rollup": "^2.78.0",
     "rollup-plugin-dts": "^4.2.2",
-    "rollup-plugin-esbuild": "^4.9.1",
+    "rollup-plugin-esbuild": "^4.9.3",
     "rollup-plugin-postcss": "^4.0.2",
-    "sass": "^1.52.1",
-    "ts-jest": "^28.0.3",
-    "typescript": "^4.7.2",
-    "vite": "^2.9.9"
+    "sass": "^1.54.4",
+    "ts-jest": "^28.0.8",
+    "typescript": "^4.7.4",
+    "vite": "^3.0.7"
   },
   "peerDependencies": {
-    "react": ">=18.1",
-    "react-dom": ">=18.1"
+    "react": ">=18.2",
+    "react-dom": ">=18.2"
   },
   "prettier": {
     "singleQuote": true,
@@ -93,56 +94,18 @@
     }
   },
   "eslintConfig": {
-    "parser": "@typescript-eslint/parser",
     "extends": [
-      "plugin:@typescript-eslint/recommended",
-      "prettier"
-    ],
-    "plugins": [
-      "@typescript-eslint",
-      "react",
-      "react-hooks",
-      "prettier"
-    ],
-    "rules": {
-      "@typescript-eslint/no-unused-vars": [
-        "error",
-        {
-          "ignoreRestSiblings": true
-        }
-      ],
-      "@typescript-eslint/ban-ts-ignore": "off",
-      "@typescript-eslint/ban-ts-comment": "off",
-      "@typescript-eslint/explicit-module-boundary-types": "off",
-      "@typescript-eslint/no-empty-interface": "off",
-      "@typescript-eslint/no-empty-function": "off",
-      "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-non-null-assertion": "off",
-      "@typescript-eslint/no-inferrable-types": "off",
-      "prettier/prettier": "error",
-      "react-hooks/rules-of-hooks": "error",
-      "react-hooks/exhaustive-deps": "error",
-      "no-restricted-syntax": [
-        "error",
-        {
-          "selector": "TSEnumDeclaration",
-          "message": "Do not use TypeScript enums. Prefer string unions."
-        },
-        {
-          "selector": "ExportDefaultDeclaration",
-          "message": "Avoid default exports outside stories"
-        }
-      ]
-    }
+      "@devmoods/eslint-config"
+    ]
   },
   "dependencies": {
     "@devmoods/fetch": "^3.2.3",
     "@reach/dialog": "^0.17.0",
     "@reach/menu-button": "^0.17.0",
     "classnames": "^2.3.1",
-    "date-fns": "^2.28.0",
+    "date-fns": "^2.29.1",
     "prop-types": "^15.8.1",
-    "react-icons": "^4.3.1",
+    "react-icons": "^4.4.0",
     "use-abortable-promise": "^3.4.0"
   }
 }

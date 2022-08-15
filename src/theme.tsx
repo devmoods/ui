@@ -219,7 +219,7 @@ function BreakpointsProvider({
 }
 
 function updateCssVariables(variables: { [key: string]: any }) {
-  for (const value in variables) {
+  for (const value of Object.keys(variables)) {
     document.documentElement.style.setProperty(`--${value}`, variables[value]);
   }
 }
@@ -227,11 +227,10 @@ function updateCssVariables(variables: { [key: string]: any }) {
 export function adjustColor(color: string, amount: number) {
   const adjusted = color
     .replace(/^#/, '')
-    .replace(/../g, color =>
+    .replace(/../g, c =>
       (
-        '0' +
-        Math.min(255, Math.max(0, parseInt(color, 16) + amount)).toString(16)
-      ).substr(-2)
+        '0' + Math.min(255, Math.max(0, parseInt(c, 16) + amount)).toString(16)
+      ).slice(-2)
     );
 
   return `#${adjusted}`;

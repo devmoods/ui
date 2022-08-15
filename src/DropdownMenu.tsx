@@ -32,9 +32,9 @@ export function DropdownMenu({
         {arrow && <IoIosArrowDown />}
       </MenuButton>
       <MenuList className={styles.list}>
-        {items.map(({ action, label }, index) => (
+        {items.map(({ action, label: itemLabel }, index) => (
           <MenuItem key={index} onSelect={action} className={styles.listItem}>
-            {label}
+            {itemLabel}
           </MenuItem>
         ))}
       </MenuList>

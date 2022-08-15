@@ -11,6 +11,7 @@ export function TableContainer(props: React.HTMLProps<HTMLDivElement>) {
   return (
     <div
       {...props}
+      // eslint-disable-next-line
       className={cx(styles.scrollableContainer, props.className)}
     />
   );
@@ -71,7 +72,7 @@ export function useTable<T>({
   const onSort = React.useCallback(
     (column: keyof T) => {
       if (orderBy === column) {
-        setOrder(order => (order === 'asc' ? 'desc' : 'asc'));
+        setOrder(prevOrder => (prevOrder === 'asc' ? 'desc' : 'asc'));
       }
 
       setOrderBy(column);
@@ -80,8 +81,8 @@ export function useTable<T>({
     [orderBy]
   );
 
-  const onPageChange = React.useCallback((page: number) => {
-    setPage(page);
+  const onPageChange = React.useCallback((value: number) => {
+    setPage(value);
   }, []);
 
   return {

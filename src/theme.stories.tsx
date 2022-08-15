@@ -12,6 +12,7 @@ export const Intro = () => {
         const token = tokens.colors[color as keyof typeof tokens.colors];
         return (
           <div
+            key={color}
             style={{
               backgroundColor: token.valueOf(),
               width: '100%'
@@ -33,6 +34,7 @@ export const Intro = () => {
                 .map((_, i) => i * 12)
                 .map(n => (
                   <span
+                    key={n}
                     style={{
                       backgroundColor: adjustColor(token.raw(), n),
                       padding: 10,

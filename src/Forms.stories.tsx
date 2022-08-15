@@ -107,6 +107,7 @@ export function Survey() {
 
   return (
     <Stack as="form" onSubmit={handleSubmit} spacing="xl">
+      {/* eslint-disable-next-line jsx-a11y/aria-role */}
       <div role="fieldset">
         <Legend>What do you prefer?</Legend>
         <RadioGroup name="role" {...roleState}>
@@ -115,7 +116,7 @@ export function Survey() {
           <Radio value="fullstack">Full-stack</Radio>
         </RadioGroup>
       </div>
-
+      {/* eslint-disable-next-line jsx-a11y/aria-role */}
       <div role="fieldset">
         <Legend>Do you know any of these?</Legend>
         <CheckboxGroup name="tech" {...techState}>
@@ -133,6 +134,7 @@ export function Survey() {
         rows={6}
       />
 
+      {/* eslint-disable-next-line jsx-a11y/aria-role */}
       <div role="fieldset">
         <Legend>Rate this experience</Legend>
         <Rating name="rating" {...ratingState} />

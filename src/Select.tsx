@@ -20,7 +20,7 @@ export interface SelectProps
 }
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-  (
+  function Select(
     {
       style,
       className,
@@ -34,7 +34,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       ...props
     },
     ref
-  ) => {
+  ) {
     return (
       <div
         className={cx(styles.root, className)}

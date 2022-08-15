@@ -19,8 +19,8 @@ export function Basic() {
         onChange={e => setValue(e.currentTarget.value)}
         placeholder="Select something"
       >
-        {options.map(([value, label]) => (
-          <option key={value} value={value}>
+        {options.map(([optionValue, label]) => (
+          <option key={optionValue} value={optionValue}>
             {label}
           </option>
         ))}

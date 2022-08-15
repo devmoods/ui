@@ -7,12 +7,12 @@ export function useCounter(
   const [count, setCount] = React.useState(initialCount);
 
   const increase = React.useCallback(
-    () => setCount(count => count + step),
+    () => setCount(prevCount => prevCount + step),
     [step]
   );
 
   const decrease = React.useCallback(
-    () => setCount(count => count - step),
+    () => setCount(prevCount => prevCount - step),
     [step]
   );
 

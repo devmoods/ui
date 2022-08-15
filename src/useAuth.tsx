@@ -35,8 +35,8 @@ export function createAuth<
 
     useQuery(async signal => {
       try {
-        const user = await options.refreshUser(signal);
-        setUser(user);
+        const refreshedUser = await options.refreshUser(signal);
+        setUser(refreshedUser);
       } finally {
         setTokenRefreshed(true);
       }
@@ -46,9 +46,9 @@ export function createAuth<
       options.loginMethods
     ).reduce<any>((methods, method) => {
       methods[method as any] = async (...args: any[]) => {
-        const user = await options.loginMethods[method](...args);
-        setUser(user);
-        return user;
+        const result = await options.loginMethods[method](...args);
+        setUser(result);
+        return result;
       };
       return methods;
     }, {} as any);

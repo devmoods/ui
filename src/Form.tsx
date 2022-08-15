@@ -5,6 +5,7 @@ import { cx } from './utils';
 
 type Props<T> = {
   error?: boolean;
+  className?: string;
 } & React.HTMLProps<T>;
 
 export function FieldSet({
@@ -35,6 +36,7 @@ export function HelperText({
 
 export function Label({ error, className, ...props }: Props<HTMLLabelElement>) {
   return (
+    // eslint-disable-next-line
     <label
       {...props}
       className={cx(styles.label, error && styles.hasError, className)}
