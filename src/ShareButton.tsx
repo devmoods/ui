@@ -51,12 +51,7 @@ export function ShareButton({ title, url }: ShareButtonProps) {
 
   return (
     <div>
-      <Button
-        variant="text"
-        onClick={handleShare}
-        aria-label="Share"
-        style={{ fontSize: 24 }}
-      >
+      <Button variant="text" onClick={handleShare} aria-label="Share">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 512 512"

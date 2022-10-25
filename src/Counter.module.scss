@@ -15,7 +15,7 @@
   border-radius: var(--colors-forms-border-radius);
   transition: opacity 0.1s;
   opacity: 1;
-  cursor: pointer;
+  cursor: normal;
   transition-property: border, background-color, color, box-shadow;
   transition-duration: 0.2s;
   touch-action: manipulation;

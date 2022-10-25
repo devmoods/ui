@@ -1,4 +1,5 @@
 .root[type='range'] {
+  appearance: none;
   -webkit-appearance: none;
   width: 100%;
   background: transparent;
@@ -9,6 +10,7 @@
   }
 
   &::-webkit-slider-thumb {
+    appearance: none;
     -webkit-appearance: none;
     margin-top: -12px;
   }
@@ -19,7 +21,13 @@
     border-radius: 16px;
     background: var(--colors-primary);
     border: 0;
-    cursor: pointer;
+    cursor: normal;
+    transition-property: background;
+    transition-duration: 0.16s;
+
+    &:hover {
+      background: var(--colors-primary-dark);
+    }
   }
 
   &::-webkit-slider-thumb {
@@ -28,14 +36,20 @@
     border-radius: 16px;
     background: var(--colors-primary);
     border: 0;
-    cursor: pointer;
+    cursor: normal;
+    transition-property: background;
+    transition-duration: 0.16s;
+
+    &:hover {
+      background: var(--colors-primary-dark);
+    }
   }
 
   &::-webkit-slider-runnable-track {
     width: 100%;
     height: 12px;
     border-radius: 6px;
-    cursor: pointer;
+    cursor: normal;
     background: var(--colors-forms-background);
     border: var(--colors-forms-border-width) solid var(--colors-forms-border);
   }
@@ -44,7 +58,7 @@
     width: 100%;
     height: 12px;
     border-radius: 6px;
-    cursor: pointer;
+    cursor: normal;
     background: var(--colors-forms-background);
     border: var(--colors-forms-border-width) solid var(--colors-forms-border);
   }
