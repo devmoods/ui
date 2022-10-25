@@ -2,16 +2,19 @@ import * as React from 'react';
 
 import styles from './Button.module.scss';
 import { adjustColor } from './theme';
+import { ResponsiveValue } from './useResponsiveValue';
 import { cx } from './utils';
 import { forwardRefWithAs } from './utils';
 
 export type ButtonVariant = 'contained' | 'outlined' | 'text';
 export type ButtonIntent = 'danger' | 'none';
+export type ButtonSize = 's' | 'm' | 'l';
 
 export interface ButtonProps {
   variant?: ButtonVariant;
   intent?: ButtonIntent;
   color?: string;
+  size?: ResponsiveValue<ButtonSize>;
 }
 
 export const Button = forwardRefWithAs<ButtonProps, 'button'>(
@@ -55,6 +58,7 @@ export function useButtonStyles({
   intent = 'none',
   color,
   style,
+  size = 'm',
   className
 }: React.ComponentProps<typeof Button> = {}) {
   return {
@@ -69,6 +73,7 @@ export function useButtonStyles({
       styles.root,
       styles[variant],
       styles[`intent-${intent}`],
+      styles[`size-${size}`],
       className
     )
   };

@@ -3,19 +3,20 @@
   --Button-hoverColor: var(--colors-primary-dark);
   --Button-activeColor: var(--colors-primary-light);
   --Button-textColor: #fff;
+  --Button-padding: 8px;
 }
 
-// Height: 12+12+22+1+1=42
 .root {
   border: var(--colors-forms-border-width) solid transparent;
   border-radius: var(--colors-forms-border-radius);
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 500;
   font-family: inherit;
   text-transform: none;
   cursor: pointer;
-  padding: 12px;
-  line-height: 22px;
+  padding: calc(var(--Button-padding) - var(--colors-forms-border-width))
+    var(--Button-padding);
+  line-height: 16px;
   background: var(--color);
   color: var(--Button-textColor);
   transition-property: border, background-color, color, opacity, box-shadow;
@@ -116,4 +117,16 @@
     color: var(--color-active);
     border-color: var(--color-active);
   }
+}
+
+.size-s {
+  --Button-padding: 8px;
+}
+
+.size-m {
+  --Button-padding: 16px;
+}
+
+.size-l {
+  --Button-padding: 20px;
 }
