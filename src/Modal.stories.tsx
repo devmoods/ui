@@ -2,16 +2,18 @@ import * as React from 'react';
 
 import { Alert } from './Alert';
 import { Button } from './Button';
+import { Input } from './Input';
 import { Modal, useModalState } from './Modal';
 
 export function Basic() {
-  const [toggle, modalProps] = useModalState(true);
+  const [toggle, modalProps] = useModalState(false);
+  const inputRef = React.useRef<any>();
   return (
     <>
       <Button onClick={toggle}>Open Modal</Button>
-      <Modal title="Modal Title" {...modalProps}>
-        This is a modal window powered by <a href="#">@reach/dialog</a>. You can
-        have a bunch of content here.
+      <Modal title="Modal Title" {...modalProps} initialFocusRef={inputRef}>
+        You can add a lot of content in this modal.
+        <Input ref={inputRef} />
         <ul>
           <li>Item A</li>
           <li>Item B</li>

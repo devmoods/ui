@@ -29,6 +29,7 @@ export function Dialog({
       title={title}
       ariaLabel="Confirm Action"
       className="tx-fade-in-bottom"
+      isOpen
     >
       {children}
 
