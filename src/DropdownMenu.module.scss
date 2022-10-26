@@ -18,16 +18,20 @@
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
   border: 1px solid #ddd;
   border-radius: 4px;
-  margin-top: 4px;
   overflow: hidden;
 }
 
 .listItem {
   padding: 12px;
+  user-select: none;
+  line-height: 1;
+  position: relative;
   cursor: pointer;
-  background: white;
-  border-bottom: 1px solid #ddd;
   font-size: 90%;
+
+  &:focus-visible {
+    outline: none;
+  }
 }
 
 .listItem:last-child {
@@ -37,9 +41,10 @@
 .listItem:hover,
 .listItem[data-selected] {
   background: #fafafa;
+  font-weight: 600;
 }
 
 .listItem:focus {
-  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  //box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
   border-color: transparent;
 }

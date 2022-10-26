@@ -10,6 +10,10 @@ export function Basic({ action }: any) {
       action: action('Open')
     },
     {
+      label: 'Test',
+      action: action('Test')
+    },
+    {
       label: 'Delete',
       action: action('Delete')
     }

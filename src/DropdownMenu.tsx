@@ -1,4 +1,4 @@
-import { Menu, MenuButton, MenuItem, MenuList } from '@reach/menu-button';
+import * as RadixDropdownMenu from '@radix-ui/react-dropdown-menu';
 import * as React from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
@@ -26,18 +26,27 @@ export function DropdownMenu({
 }: DropdownMenuProps) {
   const { className: buttonClassName } = useButtonStyles(buttonProps);
   return (
-    <Menu>
-      <MenuButton className={cx(styles.menuButton, buttonClassName)}>
+    <RadixDropdownMenu.Root>
+      <RadixDropdownMenu.Trigger
+        className={cx(styles.menuButton, buttonClassName)}
+      >
         {label}
         {arrow && <IoIosArrowDown />}
-      </MenuButton>
-      <MenuList className={styles.list}>
-        {items.map(({ action, label: itemLabel }, index) => (
-          <MenuItem key={index} onSelect={action} className={styles.listItem}>
-            {itemLabel}
-          </MenuItem>
-        ))}
-      </MenuList>
-    </Menu>
+      </RadixDropdownMenu.Trigger>
+
+      <RadixDropdownMenu.Portal>
+        <RadixDropdownMenu.Content className={styles.list}>
+          {items.map(({ action, label: itemLabel }, index) => (
+            <RadixDropdownMenu.Item
+              key={index}
+              onSelect={action}
+              className={styles.listItem}
+            >
+              {itemLabel}
+            </RadixDropdownMenu.Item>
+          ))}
+        </RadixDropdownMenu.Content>
+      </RadixDropdownMenu.Portal>
+    </RadixDropdownMenu.Root>
   );
 }
