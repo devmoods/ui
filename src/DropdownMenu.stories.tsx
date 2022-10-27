@@ -6,7 +6,7 @@ import { DropdownMenu } from './DropdownMenu';
 export function Basic({ action }: any) {
   const items = [
     {
-      label: 'Open',
+      label: 'Opens',
       action: action('Open')
     },
     {
