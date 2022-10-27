@@ -33,11 +33,13 @@
   "license": "MIT",
   "devDependencies": {
     "@devmoods/eslint-config": "1.0.0",
+    "@radix-ui/react-dialog": "^1.0.2",
+    "@radix-ui/react-dropdown-menu": "^2.0.1",
     "@testing-library/react": "^13.4.0",
-    "@types/jest": "^29.1.2",
-    "@types/react": "^18.0.21",
+    "@types/jest": "^29.2.0",
+    "@types/react": "^18.0.23",
     "@types/react-datepicker": "4.4.2",
-    "@types/react-dom": "^18.0.6",
+    "@types/react-dom": "^18.0.7",
     "@typescript-eslint/eslint-plugin": "^5.41.0",
     "@typescript-eslint/parser": "^5.41.0",
     "@vitejs/plugin-react": "^2.2.0",
@@ -56,6 +58,7 @@
     "prettier": "2.7.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "react-icons": "^4.6.0",
     "react-router": "^6.4.2",
     "react-router-dom": "^6.4.2",
     "rollup": "^2.79.1",
@@ -68,8 +71,11 @@
     "vite": "^3.2.0"
   },
   "peerDependencies": {
+    "@radix-ui/react-dialog": ">=1.0.2",
+    "@radix-ui/react-dropdown-menu": ">=2.0.1",
     "react": ">=18.2",
-    "react-dom": ">=18.2"
+    "react-dom": ">=18.2",
+    "react-icons": ">=4.6.0"
   },
   "prettier": {
     "singleQuote": true,
@@ -99,12 +105,9 @@
   },
   "dependencies": {
     "@devmoods/fetch": "^3.3.0",
-    "@radix-ui/react-dialog": "^1.0.2",
-    "@radix-ui/react-dropdown-menu": "^2.0.1",
     "classnames": "^2.3.2",
     "date-fns": "^2.29.3",
     "prop-types": "^15.8.1",
-    "react-icons": "^4.6.0",
     "use-abortable-promise": "^3.4.0"
   }
 }

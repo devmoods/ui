@@ -5,7 +5,7 @@ import postcss from 'rollup-plugin-postcss';
 
 import pkg from './package.json';
 
-const external = [...Object.keys(pkg.peerDependencies || {})];
+const external = [...Object.keys(pkg.peerDependencies || {}), 'react-icons/io'];
 
 const bundle = config => ({
   input: './src/index.ts',
