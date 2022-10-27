@@ -61,7 +61,13 @@ const BreadcrumbsStories = ComingSoon;
 const DateInputStories = ComingSoon;
 const PopoverStories = ComingSoon;
 
-const STORIES = {
+interface StoryProps {
+  action?: (event: string) => () => void;
+}
+
+type Story = React.ComponentType<StoryProps>;
+
+const STORIES: Record<string, Record<string, Story>> = {
   AccordionStories,
   AlertStories,
   AvatarStories,
@@ -271,7 +277,7 @@ function StoryComponent() {
 
               <div className="dmk-margin-top-m">
                 <Viewport>
-                  <Story action={() => {}} />
+                  <Story action={event => () => console.log(event)} />
                 </Viewport>
               </div>
             </div>

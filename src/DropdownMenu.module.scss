@@ -19,6 +19,7 @@
   border: 1px solid #ddd;
   border-radius: 4px;
   overflow: hidden;
+  margin-top: 4px;
 }
 
 .listItem {
@@ -38,13 +39,10 @@
   border: 0;
 }
 
-.listItem:hover,
-.listItem[data-selected] {
+.listItem[data-selected],
+.listItem:focus,
+.listItem:focus-visible {
   background: #fafafa;
   font-weight: 600;
-}
-
-.listItem:focus {
-  //box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
   border-color: transparent;
 }
