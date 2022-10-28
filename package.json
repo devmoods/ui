@@ -43,8 +43,8 @@
       "import": "./dist/es/styles.css"
     },
     "./global.css": {
-      "require": "./dist/cjs/styles.css",
-      "import": "./dist/es/styles.css"
+      "require": "./dist/global.css",
+      "import": "./dist/global.css"
     }
   },
   "sideEffects": [
