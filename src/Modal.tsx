@@ -30,7 +30,7 @@ export function Modal({
     if (isOpen) {
       initialFocusRef?.current?.focus();
     }
-  }, [isOpen]);
+  }, [isOpen, initialFocusRef]);
 
   return (
     <Dialog.Root open={isOpen}>
@@ -73,7 +73,7 @@ function AutoFocus({ isOpen, focusRef }: AutoFocusProps) {
     if (isOpen) {
       focusRef?.current?.focus();
     }
-  }, [isOpen]);
+  }, [isOpen, focusRef]);
   return <></>;
 }
 
