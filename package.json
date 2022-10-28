@@ -16,11 +16,10 @@
   ],
   "scripts": {
     "start": "vite",
-    "clean": "rm -rf dist",
-    "tsc": "tsc --noEmit",
+    "clean": "rm -rf dist dist-storybook",
     "build:js": "NODE_ENV=production rollup -c",
     "build": "npm run clean && npm run build:js",
-    "build:storybook": "tsc && vite build",
+    "build:storybook": "tsc --noEmit -p . && vite build",
     "prepublishOnly": "npm run build",
     "format": "prettier 'src/**/*.{js,ts,tsx,css,md}' --write",
     "lint": "eslint --ext .ts,.tsx,.js src",
