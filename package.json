@@ -27,18 +27,21 @@
     "import-sort": "import-sort --write 'src/**/*.{js,jsx,ts,tsx}'",
     "test": "NODE_ENV=test jest --maxWorkers=2"
   },
-  "main": "dist/index.js",
-  "module": "dist/index.mjs",
+  "main": "dist/cjs/index.js",
+  "module": "dist/es/index.mjs",
   "types": "dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "require": "./dist/index.js",
-      "import": "./dist/index.mjs",
-      "default": "./dist/index.js"
+      "require": "./dist/cjs/index.js",
+      "import": "./dist/es/index.mjs",
+      "default": "./dist/cjs/index.js"
     },
     "./package.json": "./package.json"
   },
+  "sideEffects": [
+    "*.css"
+  ],
   "license": "MIT",
   "devDependencies": {
     "@devmoods/eslint-config": "1.0.0",
@@ -52,6 +55,7 @@
     "@vitejs/plugin-react": "^2.2.0",
     "eslint": "^8.26.0",
     "eslint-config-prettier": "^8.5.0",
+    "eslint-plugin-jsx-a11y": "^6.6.1",
     "eslint-plugin-prettier": "^4.2.1",
     "eslint-plugin-react": "^7.31.10",
     "eslint-plugin-react-hooks": "^4.6.0",

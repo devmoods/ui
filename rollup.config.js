@@ -5,7 +5,11 @@ import postcss from 'rollup-plugin-postcss';
 
 import pkg from './package.json';
 
-const external = [...Object.keys(pkg.peerDependencies || {}), 'react-icons/io'];
+const external = [
+  ...Object.keys(pkg.dependencies),
+  ...Object.keys(pkg.peerDependencies || {}),
+  'react-icons/io'
+];
 
 const bundle = config => ({
   input: './src/index.ts',
@@ -42,12 +46,17 @@ export default [
     ],
     output: [
       {
-        file: pkg.main,
-        format: 'cjs'
+        entryFileNames: '[name].js',
+        format: 'cjs',
+        exports: 'named',
+        dir: 'dist/cjs'
       },
       {
-        file: pkg.module,
-        format: 'es'
+        entryFileNames: '[name].mjs',
+        format: 'es',
+        exports: 'named',
+        preserveModules: true,
+        dir: 'dist/es'
       }
     ]
   }),
