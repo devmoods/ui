@@ -1,9 +1,9 @@
 {
   "compilerOptions": {
     "allowSyntheticDefaultImports": true,
-    "resolveJsonModule": true,
+    "resolveJsonModule": false,
     "isolatedModules": false,
-    "esModuleInterop": true,
+    "esModuleInterop": false,
     "noImplicitAny": true,
     "declaration": true,
     "outDir": "lib",
