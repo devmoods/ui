@@ -1,9 +1,9 @@
 import * as React from 'react';
 
 import styles from './Layout.module.scss';
-import { Spacing, useTokens } from './theme';
+import { type Spacing, useTokens } from './theme';
 import {
-  ResponsiveValue,
+  type ResponsiveValue,
   useResponsiveValue,
   useResponsiveValues
 } from './useResponsiveValue';

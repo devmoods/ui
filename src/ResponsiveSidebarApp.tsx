@@ -3,7 +3,7 @@ import * as React from 'react';
 import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
 import styles from './ResponsiveSidebarApp.module.scss';
-import { UseBoolean, useBoolean } from './useBoolean';
+import { type UseBoolean, useBoolean } from './useBoolean';
 import { usePrevious } from './usePrevious';
 import { useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';

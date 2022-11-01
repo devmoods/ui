@@ -120,7 +120,10 @@
   "eslintConfig": {
     "extends": [
       "@devmoods/eslint-config"
-    ]
+    ],
+    "rules": {
+      "@typescript-eslint/consistent-type-imports": "warn"
+    }
   },
   "dependencies": {
     "@devmoods/fetch": "^3.3.0",

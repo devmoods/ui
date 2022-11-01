@@ -2,7 +2,7 @@ import * as RadixDropdownMenu from '@radix-ui/react-dropdown-menu';
 import * as React from 'react';
 import { IoIosArrowDown } from 'react-icons/io/index.js';
 
-import { ButtonProps, useButtonStyles } from './Button';
+import { type ButtonProps, useButtonStyles } from './Button';
 import styles from './DropdownMenu.module.scss';
 import { cx } from './utils';
 

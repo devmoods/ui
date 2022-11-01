@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import styles from './Button.module.scss';
 import { adjustColor } from './theme';
-import { ResponsiveValue } from './useResponsiveValue';
+import type { ResponsiveValue } from './useResponsiveValue';
 import { cx } from './utils';
 import { forwardRefWithAs } from './utils';
 

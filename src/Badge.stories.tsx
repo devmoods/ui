@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { Badge, BadgeIntent } from './Badge';
+import { Badge, type BadgeIntent } from './Badge';
 import { Button } from './Button';
 import { Stack } from './Layout';
 import { Switch, useSwitchState } from './Switch';

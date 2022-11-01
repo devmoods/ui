@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { Counter } from '../Counter';
 import { Stack } from '../Layout';
-import { Select, SelectProps } from '../Select';
+import { Select, type SelectProps } from '../Select';
 
 export interface PaginationControlsProps {
   limit: number;

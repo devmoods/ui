@@ -1,15 +1,14 @@
 {
   "compilerOptions": {
     "allowSyntheticDefaultImports": true,
-    "moduleResolution": "node",
     "resolveJsonModule": true,
     "isolatedModules": false,
     "esModuleInterop": true,
     "noImplicitAny": true,
     "declaration": true,
     "outDir": "lib",
-    "target": "es2019",
-    "module": "CommonJS",
+    "target": "es2020",
+    "module": "NodeNext",
     "strict": true,
     "jsx": "react",
     "baseUrl": "src",

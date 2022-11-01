@@ -3,7 +3,7 @@ import * as React from 'react';
 import { useMediaBatch } from './useMedia';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import {
-  CSSPropertyAccessorProxy,
+  type CSSPropertyAccessorProxy,
   createNamedContext,
   cssProxy,
   flatten

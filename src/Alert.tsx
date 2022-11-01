@@ -1,4 +1,5 @@
 import * as React from 'react';
+import type { IconType } from 'react-icons';
 import {
   IoIosAlert,
   IoIosCheckmarkCircle,
@@ -6,7 +7,6 @@ import {
   IoIosInformationCircle,
   IoIosWarning
 } from 'react-icons/io/index.js';
-import { IconType } from 'react-icons/lib';
 
 import styles from './Alert.module.scss';
 import { cx } from './utils';
