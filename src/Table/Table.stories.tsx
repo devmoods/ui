@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
+import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io/index.js';
 
 import { Box } from '../Layout';
 import { PaginationControls } from './PaginationControls';

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { IoIosEye, IoIosEyeOff } from 'react-icons/io';
+import { IoIosEye, IoIosEyeOff } from 'react-icons/io/index.js';
 
 import { Button } from './Button';
 import { Checkbox } from './Checkbox';

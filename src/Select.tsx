@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { IoIosArrowDown } from 'react-icons/io';
+import { IoIosArrowDown } from 'react-icons/io/index.js';
 
 import { Label, TextErrorMessage } from './Form';
 import styles from './Select.module.scss';

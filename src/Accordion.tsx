@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { IoIosArrowDown } from 'react-icons/io';
+import { IoIosArrowDown } from 'react-icons/io/index.js';
 
 import styles from './Accordion.module.scss';
 import { forwardRefWithAs } from './utils';

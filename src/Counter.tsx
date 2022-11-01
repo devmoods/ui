@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { IoIosAdd, IoIosRemove } from 'react-icons/io';
+import { IoIosAdd, IoIosRemove } from 'react-icons/io/index.js';
 
 import styles from './Counter.module.scss';
 import { cx } from './utils';

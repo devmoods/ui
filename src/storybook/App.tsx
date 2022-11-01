@@ -1,7 +1,7 @@
 import '../global.scss';
 
 import * as React from 'react';
-import { IoIosArrowBack } from 'react-icons/io';
+import { IoIosArrowBack } from 'react-icons/io/index.js';
 import {
   NavLink,
   Route,

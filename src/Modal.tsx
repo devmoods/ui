@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import * as React from 'react';
-import { IoIosClose } from 'react-icons/io';
+import { IoIosClose } from 'react-icons/io/index.js';
 
 import styles from './Modal.module.scss';
 import { cx } from './utils';

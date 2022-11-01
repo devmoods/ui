@@ -8,7 +8,7 @@ import pkg from './package.json';
 const external = [
   ...Object.keys(pkg.dependencies),
   ...Object.keys(pkg.peerDependencies || {}),
-  'react-icons/io'
+  'react-icons/io/index.js'
 ];
 
 const bundle = config => ({

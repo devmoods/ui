@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { IoIosTrash } from 'react-icons/io';
+import { IoIosTrash } from 'react-icons/io/index.js';
 
 import { Button } from './Button';
 import { Stack } from './Layout';
