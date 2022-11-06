@@ -34,7 +34,6 @@ export function Modal({
 
   return (
     <Dialog.Root open={isOpen}>
-      <Dialog.Trigger />
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay}>
           <Dialog.Content
