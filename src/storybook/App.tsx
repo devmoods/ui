@@ -30,11 +30,11 @@ import { useAuth, useEmailPasswordLoginMutation } from './auth';
 import styles from './storybook.module.scss';
 import { themes } from './themes';
 
-interface StoryProps {
+export interface StoryProps {
   action?: (event: string) => () => void;
 }
 
-type Story = React.ComponentType<StoryProps>;
+export type Story = React.ComponentType<StoryProps>;
 
 async function getStories() {
   // @ts-expect-error
