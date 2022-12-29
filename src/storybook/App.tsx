@@ -10,40 +10,19 @@ import {
   useParams
 } from 'react-router-dom';
 
-import * as AccordionStories from '../Accordion.stories';
 import { Alert } from '../Alert';
-import * as AlertStories from '../Alert.stories';
-import * as BadgeStories from '../Badge.stories';
 import { Button } from '../Button';
-import * as ButtonStories from '../Button.stories';
-import * as CheckboxStories from '../Checkbox.stories';
-import * as CheckboxGroupStories from '../CheckboxGroup.stories';
-import * as CircularProgressStories from '../CircularProgress.stories';
-import * as DialogStories from '../Dialog.stories';
-import * as DropdownMenuStories from '../DropdownMenu.stories';
-import * as FormsStories from '../Forms.stories';
 import { Input } from '../Input';
-import * as InputStories from '../Input.stories';
 import { Stack } from '../Layout';
-import * as LayoutStories from '../Layout.stories';
-import * as LoaderStories from '../Loader.stories';
-import * as ModalStories from '../Modal.stories';
-import * as ProgressBarStories from '../ProgressBar.stories';
-import * as RadioGroupStories from '../RadioGroup.stories';
-import * as RatingStories from '../Rating.stories';
 import {
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
   useResponsiveSidebarAppLayoutGlobalSidebar
 } from '../ResponsiveSidebarApp';
 import { Select } from '../Select';
-import * as SelectStories from '../Select.stories';
 import { ShareButton } from '../ShareButton';
-import * as SwitchStories from '../Switch.stories';
-import * as TableStories from '../Table/Table.stories';
-import * as TextStories from '../Text.stories';
 import { useBreakpoints, useTheme } from '../theme';
-import * as ThemeStories from '../theme.stories';
+import { useQuery } from '../useQuery';
 import { useResponsiveValue } from '../useResponsiveValue';
 import { ScrollToTop } from '../useScrollToTop';
 import { cx } from '../utils';
@@ -51,47 +30,43 @@ import { useAuth, useEmailPasswordLoginMutation } from './auth';
 import styles from './storybook.module.scss';
 import { themes } from './themes';
 
-const ComingSoon = { Basic: () => <>Coming Soon</> };
-
-const AvatarStories = ComingSoon;
-const BreadcrumbsStories = ComingSoon;
-const DateInputStories = ComingSoon;
-const PopoverStories = ComingSoon;
-
 interface StoryProps {
   action?: (event: string) => () => void;
 }
 
 type Story = React.ComponentType<StoryProps>;
 
-const STORIES: Record<string, Record<string, Story>> = {
-  AccordionStories,
-  AlertStories,
-  AvatarStories,
-  BadgeStories,
-  BreadcrumbsStories,
-  ButtonStories,
-  CheckboxStories,
-  CheckboxGroupStories,
-  CircularProgressStories,
-  DateInputStories,
-  DialogStories,
-  DropdownMenuStories,
-  FormsStories,
-  InputStories,
-  LayoutStories,
-  LoaderStories,
-  ModalStories,
-  PopoverStories,
-  ProgressBarStories,
-  RadioGroupStories,
-  RatingStories,
-  SelectStories,
-  SwitchStories,
-  TableStories,
-  TextStories,
-  ThemeStories
-};
+async function getStories() {
+  // @ts-expect-error
+  const modules = import.meta.glob('../**/*.stories.tsx');
+
+  const getModule = async (
+    fn: () => Promise<Record<string, any>>,
+    key: string
+  ) => {
+    const mod = await fn();
+
+    const normalize = (value: string) => {
+      const segments = value
+        .replace('.stories.tsx', '')
+        .replace(/[.]/g, '')
+        .slice(1)
+        .split('/');
+
+      return segments[segments.length - 1];
+    };
+
+    return [`${normalize(key)}Stories`, mod as Record<string, Story>] as const;
+  };
+
+  return Object.fromEntries(
+    await Promise.all(
+      Object.keys(modules)
+        .sort()
+        .map(moduleKey => getModule(modules[moduleKey], moduleKey))
+    )
+  );
+}
 
 function LoginForm() {
   const auth = useAuth();
@@ -138,6 +113,7 @@ function LoginForm() {
 function Sidebar() {
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
   const isMobile = useResponsiveValue([true, false, false]);
+  const stories = useStories();
 
   return (
     <>
@@ -174,7 +150,7 @@ function Sidebar() {
           Components
         </h3>
         <ul>
-          {Object.keys(STORIES).map(story => {
+          {Object.keys(stories).map(story => {
             const component = story.replace('Stories', '');
             return (
               <li key={component}>
@@ -239,12 +215,13 @@ function Viewport(
 function StoryComponent() {
   const { component } = useParams();
   const storyName = `${component}Stories`;
+  const storiesByFile = useStories();
 
-  if (!(storyName in STORIES)) {
+  if (!(storyName in storiesByFile)) {
     throw new Error(`Unknown story ${storyName}`);
   }
 
-  const stories = Object.entries(STORIES[storyName as keyof typeof STORIES]);
+  const stories = Object.entries(storiesByFile[storyName]);
 
   return (
     <div className="dmk-padding-top-xl">
@@ -321,28 +298,44 @@ function Logo({ size = 40 }: any) {
   );
 }
 
+const StoriesContext = React.createContext<
+  Record<string, Record<string, Story>>
+>({});
+
+function useStories() {
+  return React.useContext(StoriesContext);
+}
+
 export function App() {
   const location = useLocation();
+  const { data: stories } = useQuery(getStories, []);
+
+  if (stories == null) {
+    return null;
+  }
+
   return (
-    <ResponsiveSidebarAppLayout
-      header={
-        <ResponsiveSidebarAppHeader logo={<Logo />}>
-          <Stack horizontal style={{ maxWidth: 400 }}>
-            <ThemePicker />
-            <ShareButton
-              title="@devmoods/ui"
-              url={`${window.location.origin}${location.pathname}`}
-            />
-          </Stack>
-        </ResponsiveSidebarAppHeader>
-      }
-      sidebar={<Sidebar />}
-      maxWidth="1000px"
-    >
-      <Routes>
-        <Route path="/components/:component" element={<StoryComponent />} />
-        <Route path="/" element={<InitialContent />} />
-      </Routes>
-    </ResponsiveSidebarAppLayout>
+    <StoriesContext.Provider value={stories}>
+      <ResponsiveSidebarAppLayout
+        header={
+          <ResponsiveSidebarAppHeader logo={<Logo />}>
+            <Stack horizontal style={{ maxWidth: 400 }}>
+              <ThemePicker />
+              <ShareButton
+                title="@devmoods/ui"
+                url={`${window.location.origin}${location.pathname}`}
+              />
+            </Stack>
+          </ResponsiveSidebarAppHeader>
+        }
+        sidebar={<Sidebar />}
+        maxWidth="1000px"
+      >
+        <Routes>
+          <Route path="/components/:component" element={<StoryComponent />} />
+          <Route path="/" element={<InitialContent />} />
+        </Routes>
+      </ResponsiveSidebarAppLayout>
+    </StoriesContext.Provider>
   );
 }
