@@ -13,44 +13,40 @@ test('<RadioGroup />', () => {
 
   expect(container.firstChild).toMatchInlineSnapshot(`
     <div
-      class="vstack radioGroup stack--spacing-s"
+      class=""
       data-radio-group="best-food"
       role="radiogroup"
       style="justify-content: flex-start; align-items: stretch;"
     >
       <label
-        class="root"
+        class=""
       >
         <input
           aria-checked="true"
           aria-invalid="false"
           checked=""
-          class="dmk-visually-hidden input"
+          class="dmk-visually-hidden"
           name="best-food"
           type="radio"
           value="PIZZA"
         />
-        <span
-          class="radio"
-        />
+        <span />
         <span>
           Pizza
         </span>
       </label>
       <label
-        class="root"
+        class=""
       >
         <input
           aria-checked="false"
           aria-invalid="false"
-          class="dmk-visually-hidden input"
+          class="dmk-visually-hidden"
           name="best-food"
           type="radio"
           value="SPAGHETTI"
         />
-        <span
-          class="radio"
-        />
+        <span />
         <span>
           Spaghetti
         </span>
