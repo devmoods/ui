@@ -56,7 +56,7 @@ async function getStories() {
       return segments[segments.length - 1];
     };
 
-    const { default: _default, ...stories } = mod;
+    const { default: _default, controls, ...stories } = mod;
 
     return [
       `${normalize(key)}Stories`,
