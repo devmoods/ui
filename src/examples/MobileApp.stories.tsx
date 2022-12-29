@@ -5,9 +5,9 @@ import { Input } from '../Input';
 import { Stack } from '../Layout';
 
 // eslint-disable-next-line no-restricted-syntax
-// export default {
-//   title: 'Mobile App'
-// };
+export default {
+  title: 'Mobile App'
+};
 
 export function MobileApp() {
   return (

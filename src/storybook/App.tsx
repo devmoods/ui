@@ -56,7 +56,12 @@ async function getStories() {
       return segments[segments.length - 1];
     };
 
-    return [`${normalize(key)}Stories`, mod as Record<string, Story>] as const;
+    const { default: _default, ...stories } = mod;
+
+    return [
+      `${normalize(key)}Stories`,
+      stories as Record<string, Story>
+    ] as const;
   };
 
   return Object.fromEntries(
@@ -309,6 +314,7 @@ function useStories() {
 export function App() {
   const location = useLocation();
   const { data: stories } = useQuery(getStories, []);
+  console.log(stories);
 
   if (stories == null) {
     return null;
