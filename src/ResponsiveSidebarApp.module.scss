@@ -3,6 +3,7 @@
   --header-background: white;
   --header-color: #282828;
   --sidebar-background: white;
+  --sidebar-width: 300px;
   --hamburger-color: var(--header-color);
 
   &.mobile {
@@ -50,7 +51,7 @@
 
 .contentContainer {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: calc(100vh - var(--header-height));
 }
 
