@@ -1,9 +1,10 @@
-import postcssPresetEnv from 'postcss-preset-env';
 import dts from 'rollup-plugin-dts';
 import esbuild from 'rollup-plugin-esbuild';
+import fs from 'node:fs';
 import postcss from 'rollup-plugin-postcss';
+import postcssPresetEnv from 'postcss-preset-env';
 
-import pkg from './package.json' assert { type: 'json' };
+const pkg = JSON.parse(fs.readFileSync('./package.json', 'utf-8'));
 
 const external = [
   ...Object.keys(pkg.dependencies),
