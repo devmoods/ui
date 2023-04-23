@@ -165,7 +165,7 @@ interface TableSortingOptions {
   multi?: boolean;
 }
 
-export function createTableSorting<T extends { [key: string]: any }>({
+export function createTableSorting<T extends Record<string, any>>({
   multi = true
 }: TableSortingOptions = {}) {
   function sortReducer(state: SortKey<T>[], column: keyof T | null) {
@@ -232,9 +232,11 @@ export function createTableSorting<T extends { [key: string]: any }>({
       return null;
     }
 
-    function renderSortColumnLabel(column: keyof T, label?: React.ReactNode) {
+    function renderSortColumnLabel(
+      column: Exclude<keyof T, symbol>,
+      label?: React.ReactNode
+    ) {
       return (
-        // @ts-ignore
         <span>
           {label == null ? column : label} {renderSortingColumnArrow(column)}
         </span>
@@ -242,7 +244,7 @@ export function createTableSorting<T extends { [key: string]: any }>({
     }
 
     function getSortingColumnHeaderProps(
-      column: keyof T,
+      column: Exclude<keyof T, symbol>,
       label?: React.ReactNode
     ) {
       return {
