@@ -314,7 +314,6 @@ function useStories() {
 export function App() {
   const location = useLocation();
   const { data: stories } = useQuery(getStories, []);
-  console.log(stories);
 
   if (stories == null) {
     return null;
