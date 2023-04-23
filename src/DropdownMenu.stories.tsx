@@ -2,6 +2,7 @@ import * as React from 'react';
 import { IoIosSettings } from 'react-icons/io/index.js';
 
 import { DropdownMenu } from './DropdownMenu';
+import { Stack } from '.';
 
 export function Basic({ action }: any) {
   const items = [
@@ -19,7 +20,7 @@ export function Basic({ action }: any) {
     }
   ];
   return (
-    <>
+    <Stack alignItems="start">
       <DropdownMenu items={items} />
       <DropdownMenu
         items={items}
@@ -42,6 +43,6 @@ export function Basic({ action }: any) {
         items={items}
         arrow={false}
       />
-    </>
+    </Stack>
   );
 }

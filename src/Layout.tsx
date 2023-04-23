@@ -17,7 +17,13 @@ type FlexJustify =
   | 'space-evenly'
   | 'center';
 
-type FlexAlign = 'flex-start' | 'flex-end' | 'center' | 'stretch';
+type FlexAlign =
+  | 'flex-start'
+  | 'flex-end'
+  | 'center'
+  | 'stretch'
+  | 'start'
+  | 'end';
 
 type Display =
   | 'flex'
