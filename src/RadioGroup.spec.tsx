@@ -15,11 +15,13 @@ test('<RadioGroup />', () => {
     <div
       class=""
       data-radio-group="best-food"
+      data-variant="normal"
       role="radiogroup"
       style="justify-content: flex-start; align-items: stretch;"
     >
       <label
         class=""
+        data-checked="true"
       >
         <input
           aria-checked="true"
@@ -30,13 +32,16 @@ test('<RadioGroup />', () => {
           type="radio"
           value="PIZZA"
         />
-        <span />
+        <span
+          aria-hidden="true"
+        />
         <span>
           Pizza
         </span>
       </label>
       <label
         class=""
+        data-checked="false"
       >
         <input
           aria-checked="false"
@@ -46,7 +51,9 @@ test('<RadioGroup />', () => {
           type="radio"
           value="SPAGHETTI"
         />
-        <span />
+        <span
+          aria-hidden="true"
+        />
         <span>
           Spaghetti
         </span>
