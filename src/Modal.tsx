@@ -10,7 +10,6 @@ export interface ModalProps {
   title?: React.ReactNode;
   isOpen?: boolean;
   onDismiss?: () => void;
-  ariaLabel?: string;
   className?: string;
   style?: React.CSSProperties;
   initialFocusRef?: React.RefObject<any>;
@@ -21,7 +20,6 @@ export function Modal({
   isOpen,
   onDismiss,
   initialFocusRef,
-  ariaLabel,
   className,
   style,
   children
@@ -36,7 +34,6 @@ export function Modal({
       <Dialog.Panel
         className={cx(styles.dialog, styles.withTitle, className)}
         style={{ ['--transition-opacity' as any]: 1, ...style }}
-        aria-label={ariaLabel}
       >
         <div className={cx(styles.header, styles.withTitle)}>
           {title && (

@@ -28,7 +28,6 @@ export function Dialog({
     <Modal
       initialFocusRef={cancelRef}
       title={title}
-      ariaLabel="Confirm Action"
       className="tx-fade-in"
       isOpen={isOpen}
     >
