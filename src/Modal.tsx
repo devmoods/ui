@@ -1,4 +1,4 @@
-import * as Dialog from '@radix-ui/react-dialog';
+import { Dialog } from '@headlessui/react';
 import * as React from 'react';
 import { IoIosClose } from 'react-icons/io/index.js';
 
@@ -26,54 +26,34 @@ export function Modal({
   style,
   children
 }: ModalProps) {
-  React.useEffect(() => {
-    if (isOpen) {
-      initialFocusRef?.current?.focus();
-    }
-  }, [isOpen, initialFocusRef]);
-
   return (
-    <Dialog.Root open={isOpen}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={styles.overlay}>
-          <Dialog.Content
-            className={cx(styles.dialog, styles.withTitle, className)}
-            onInteractOutside={onDismiss}
-            onEscapeKeyDown={onDismiss}
-            style={{ ['--transition-opacity' as any]: 1, ...style }}
-            aria-label={ariaLabel}
-          >
-            <div className={cx(styles.header, styles.withTitle)}>
-              {title && <h1 className={styles.title}>{title}</h1>}
-              {onDismiss && (
-                <button className={styles.closeButton} onClick={onDismiss}>
-                  <IoIosClose />
-                </button>
-              )}
-            </div>
-            <div className={cx(styles.content, styles.withTitle)}>
-              {children}
-            </div>
-            <AutoFocus isOpen={isOpen} focusRef={initialFocusRef} />
-          </Dialog.Content>
-        </Dialog.Overlay>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Dialog
+      initialFocus={initialFocusRef}
+      open={isOpen}
+      onClose={() => onDismiss?.()}
+      className={styles.overlay}
+    >
+      <Dialog.Panel
+        className={cx(styles.dialog, styles.withTitle, className)}
+        style={{ ['--transition-opacity' as any]: 1, ...style }}
+        aria-label={ariaLabel}
+      >
+        <div className={cx(styles.header, styles.withTitle)}>
+          {title && (
+            <Dialog.Title as="h1" className={styles.title}>
+              {title}
+            </Dialog.Title>
+          )}
+          {onDismiss && (
+            <button className={styles.closeButton} onClick={onDismiss}>
+              <IoIosClose />
+            </button>
+          )}
+        </div>
+        <div className={cx(styles.content, styles.withTitle)}>{children}</div>
+      </Dialog.Panel>
+    </Dialog>
   );
-}
-
-interface AutoFocusProps {
-  isOpen: boolean | undefined;
-  focusRef: React.RefObject<any> | undefined;
-}
-
-function AutoFocus({ isOpen, focusRef }: AutoFocusProps) {
-  React.useEffect(() => {
-    if (isOpen) {
-      focusRef?.current?.focus();
-    }
-  }, [isOpen, focusRef]);
-  return <></>;
 }
 
 export function useModalState(initialOpen = false) {

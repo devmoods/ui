@@ -8,16 +8,15 @@ export function Basic() {
   return (
     <>
       <Button onClick={() => setOpen(true)}>Open Dialog</Button>
-      {isOpen && (
-        <Dialog
-          title="Are you sure?"
-          onConfirm={() => setOpen(false)}
-          onCancel={() => setOpen(false)}
-          intent="danger"
-        >
-          This can not be undone.
-        </Dialog>
-      )}
+      <Dialog
+        isOpen={isOpen}
+        title="Are you sure?"
+        onConfirm={() => setOpen(false)}
+        onCancel={() => setOpen(false)}
+        intent="danger"
+      >
+        This can not be undone.
+      </Dialog>
     </>
   );
 }

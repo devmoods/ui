@@ -12,24 +12,25 @@ export interface DialogProps {
   children: React.ReactNode;
   onCancel?: () => void;
   onConfirm?: () => void;
+  isOpen: boolean;
 }
 
 export function Dialog({
   intent = 'none',
   title,
+  isOpen,
   onCancel,
   onConfirm,
   children
 }: DialogProps) {
   const cancelRef = React.useRef();
-
   return (
     <Modal
       initialFocusRef={cancelRef}
       title={title}
       ariaLabel="Confirm Action"
-      className="tx-fade-in-bottom"
-      isOpen
+      className="tx-fade-in"
+      isOpen={isOpen}
     >
       {children}
 
