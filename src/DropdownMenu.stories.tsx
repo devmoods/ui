@@ -7,7 +7,7 @@ import { Stack } from '.';
 export function Basic({ action }: any) {
   const items = [
     {
-      label: 'Opens',
+      label: 'Open',
       action: action('Open')
     },
     {

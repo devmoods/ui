@@ -1,8 +1,3 @@
-/* Used to detect in JavaScript if apps have loaded styles or not. */
-:root {
-  --reach-menu-button: 1;
-}
-
 .menuButton {
   display: inline-flex;
   align-items: center;
@@ -10,6 +5,10 @@
   svg:not(:only-child) {
     margin-left: 4px;
   }
+}
+
+.menu {
+  position: relative;
 }
 
 .list {
@@ -20,6 +19,8 @@
   border-radius: 4px;
   overflow: hidden;
   margin-top: 4px;
+  position: absolute;
+  z-index: var(--z-index-8);
 }
 
 .listItem {
@@ -30,6 +31,9 @@
   cursor: pointer;
   font-size: 90%;
   background: white;
+  border: 0;
+  display: flex;
+  width: 100%;
 
   &:focus-visible {
     outline: none;
@@ -42,7 +46,8 @@
 
 .listItem[data-selected],
 .listItem:focus,
-.listItem:focus-visible {
+.listItem:focus-visible,
+.listItem:hover {
   background: #fafafa;
   font-weight: 600;
   border-color: transparent;
