@@ -81,3 +81,33 @@
 .input:disabled ~ .radio::after {
   background: #757575;
 }
+
+.radioGroup[data-variant='toggleGroup'] {
+  background: var(--colors-forms-border);
+  border-radius: var(--border-radius-s);
+  border: 1px solid var(--colors-forms-border);
+  overflow: hidden;
+  gap: 0 !important;
+
+  .root {
+    border-right: none;
+    padding: var(--spacing-xs) var(--spacing-s);
+    flex: 1;
+    justify-content: center;
+    margin-left: 1px;
+    background: white;
+
+    &[data-checked='true'] {
+      background: var(--colors-forms-background);
+      font-weight: 600;
+    }
+
+    &:first-child {
+      margin-left: 0;
+    }
+
+    .radio {
+      display: none;
+    }
+  }
+}

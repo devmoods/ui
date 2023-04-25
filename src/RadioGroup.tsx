@@ -12,6 +12,7 @@ export interface RadioGroupProps {
   error?: boolean;
   value?: RadioValue;
   disabled?: boolean;
+  variant?: 'normal' | 'toggleGroup';
 }
 
 export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
@@ -24,6 +25,7 @@ export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
       disabled,
       children,
       error,
+      variant = 'normal',
       ...props
     },
     ref
@@ -44,6 +46,7 @@ export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
           ref={ref}
           role="radiogroup"
           data-radio-group={name}
+          data-variant={variant}
           {...props}
           className={cx(
             styles.radioGroup,
@@ -112,6 +115,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
           error && styles.error,
           className
         )}
+        data-checked={inputProps.checked}
         style={style}
       >
         {/* eslint-disable-next-line */}
@@ -124,7 +128,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
           type="radio"
           {...inputProps}
         />
-        <span className={styles.radio} />
+        <span className={styles.radio} aria-hidden="true" />
         <span>
           {typeof children === 'function'
             ? (children as any)(inputProps.checked)

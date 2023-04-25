@@ -1,12 +1,13 @@
 import * as React from 'react';
 
-import { InlineRadioGroupLayout, Radio, RadioGroup } from './RadioGroup';
+import { Radio, RadioGroup } from './RadioGroup';
 
 export const API = () => {
+  const name = React.useId();
   const [value, setValue] = React.useState<string>('first');
   return (
     <RadioGroup
-      name="input-1"
+      name={name}
       value={value}
       onChange={e => setValue(e.target.value)}
     >
@@ -18,10 +19,11 @@ export const API = () => {
 };
 
 export function Basic() {
+  const name = React.useId();
   const [value, setValue] = React.useState<string>();
   return (
     <RadioGroup
-      name="input-2"
+      name={name}
       value={value}
       onChange={e => setValue(e.target.value)}
       disabled={false}
@@ -34,18 +36,39 @@ export function Basic() {
 }
 
 export function Inline() {
+  const name = React.useId();
   const [value, setValue] = React.useState<string>();
   return (
     <RadioGroup
-      as={InlineRadioGroupLayout}
-      name="input-3"
+      name={name}
       value={value}
       onChange={e => setValue(e.target.value)}
       disabled={false}
+      horizontal
     >
       <Radio value="first">First</Radio>
       <Radio value="second">Second</Radio>
       <Radio value="third">Third</Radio>
     </RadioGroup>
+  );
+}
+
+export function ToggleGroup() {
+  const name = React.useId();
+  const [value, setValue] = React.useState<string>();
+  return (
+    <div style={{ width: 140 }}>
+      <RadioGroup
+        name={name}
+        value={value}
+        onChange={e => setValue(e.target.value)}
+        disabled={false}
+        horizontal
+        variant="toggleGroup"
+      >
+        <Radio value="kmh">km/h</Radio>
+        <Radio value="mph">mph</Radio>
+      </RadioGroup>
+    </div>
   );
 }
