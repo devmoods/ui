@@ -122,7 +122,13 @@
       "@devmoods/eslint-config"
     ],
     "rules": {
-      "@typescript-eslint/consistent-type-imports": "warn"
+      "@typescript-eslint/consistent-type-imports": "warn",
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          "varsIgnorePattern": "Assertions"
+        }
+      ]
     }
   },
   "dependencies": {

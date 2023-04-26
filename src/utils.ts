@@ -11,7 +11,7 @@ type Value = number | string | null;
 
 const toKebabCase = (value: string) => decamelize(value, '-');
 
-type LeafValue = string | number | boolean | number;
+type LeafValue = string | number | boolean;
 
 export function flatten<T extends Record<string, any>>(
   obj: Record<string, T | LeafValue>,
