@@ -6,9 +6,35 @@ export interface ImageProps
     HTMLImageElement
   > {
   src: string;
+  fallback?: string;
   alt?: string;
 }
 
-export function Image(props: ImageProps) {
-  return <img {...props} alt={props.alt} />;
+export function Image({
+  alt,
+  fallback,
+  onError,
+  onLoad,
+  ...props
+}: ImageProps) {
+  const [isFallbackInUse, setFallbackInUse] = React.useState(false);
+
+  const handleOnLoad: React.UIEventHandler<HTMLImageElement> = event => {
+    if (onLoad) onLoad(event);
+    setFallbackInUse(false);
+  };
+
+  const handleError: React.UIEventHandler<HTMLImageElement> = event => {
+    onError?.(event);
+
+    if (!isFallbackInUse && !!fallback) {
+      // eslint-disable-next-line no-param-reassign
+      event.currentTarget.src = fallback;
+      setFallbackInUse(true);
+    }
+  };
+
+  return (
+    <img alt={alt} onLoad={handleOnLoad} onError={handleError} {...props} />
+  );
 }

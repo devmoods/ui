@@ -7,3 +7,7 @@ import image from './storybook/test.png';
 export function Basic() {
   return <Image src={image} />;
 }
+
+export function Fallback() {
+  return <Image src="" fallback={image} />;
+}
