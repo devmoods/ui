@@ -1,0 +1,15 @@
+.dropArea {
+  border: 1px dashed var(--colors-forms-border);
+  border-radius: var(--border-radius-s);
+  background: var(--colors-forms-background);
+  padding: var(--spacing-m);
+  text-align: center;
+  color: var(--colors-forms-text-placeholder);
+  display: block;
+  width: 100%;
+}
+
+.dropArea[data-dragging='true'] {
+  border: 1px solid var(--colors-forms-border-hover);
+  background: var(--colors-forms-background-hover);
+}

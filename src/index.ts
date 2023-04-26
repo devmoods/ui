@@ -10,6 +10,7 @@ export * from './Dialog';
 export * from './dom';
 export * from './DropdownMenu';
 export * from './ErrorBoundary';
+export * from './FileInput';
 export * from './Form';
 export * from './HamburgerButton';
 export * from './Image';
