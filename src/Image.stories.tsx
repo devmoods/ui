@@ -11,3 +11,7 @@ export function Basic() {
 export function Fallback() {
   return <Image src="" fallback={image} />;
 }
+
+export function NoFallback() {
+  return <Image src="" />;
+}

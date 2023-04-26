@@ -1,0 +1,9 @@
+.image {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.image[data-state='loaded'],
+.image[data-state='error'] {
+  opacity: 1;
+}
