@@ -187,3 +187,18 @@ function decamelize(str: string, separator: string) {
     .replace(/([A-Z]+)([A-Z][a-z\d]+)/g, '$1' + separator + '$2')
     .toLowerCase();
 }
+
+export function groupBy<T, K extends string | number | symbol>(
+  collection: Iterable<T>,
+  groupKey: (item: T) => K
+): Record<K, T[]> {
+  const result = {} as Record<K, T[]>;
+  for (const item of collection) {
+    const key = groupKey(item);
+    if (!Object.prototype.hasOwnProperty.call(result, key)) {
+      result[key] = [];
+    }
+    result[key].push(item);
+  }
+  return result;
+}

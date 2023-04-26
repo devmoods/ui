@@ -1,4 +1,4 @@
-import { cx, flatten, requiredProp } from './utils';
+import { cx, flatten, groupBy, requiredProp } from './utils';
 
 type Expect<T extends true> = T;
 
@@ -52,5 +52,35 @@ test('flatten', () => {
 
   type Assertions = [
     Expect<Equal<typeof flattened, Record<string, string | number | boolean>>>
+  ];
+});
+
+test('groupBy simple array', () => {
+  const values = [
+    { name: 'A', group: 1 },
+    { name: 'B', group: 2 },
+    { name: 'C', group: 1 }
+  ];
+
+  const grouped = groupBy(values, n => n.group);
+
+  expect(grouped).toEqual({
+    1: [values[0], values[2]],
+    2: [values[1]]
+  });
+});
+
+test('groupBy simple array', () => {
+  const values = [1, 2, 3, 4, 5, 6];
+
+  const grouped = groupBy(values, n => (n % 2 === 0 ? 'even' : 'odd'));
+
+  expect(grouped).toEqual({
+    even: [2, 4, 6],
+    odd: [1, 3, 5]
+  });
+
+  type Assertions = [
+    Expect<Equal<typeof grouped, Record<'even' | 'odd', number[]>>>
   ];
 });
