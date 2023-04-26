@@ -188,6 +188,12 @@ function decamelize(str: string, separator: string) {
     .toLowerCase();
 }
 
+/**
+ * Group a collection by a given key.
+ *
+ * Returns a new object with the keys being the set
+ * of distinct results from the `groupKey` function.
+ */
 export function groupBy<T, K extends string | number | symbol>(
   collection: Iterable<T>,
   groupKey: (item: T) => K
@@ -201,4 +207,27 @@ export function groupBy<T, K extends string | number | symbol>(
     result[key].push(item);
   }
   return result;
+}
+
+/**
+ * Make sure the value is enclosed in an array.
+ *
+ * If the value already is an array, it will do nothing.
+ */
+export function toArray<T>(value: T | T[] | null): T[] {
+  if (value == null) {
+    return [];
+  }
+  if (Array.isArray(value)) {
+    return value;
+  }
+  return [value];
+}
+
+export function indexByKey<T extends Record<string, any>>(
+  collection: Iterable<T>,
+  key: keyof T
+): Record<T[keyof T], T> {
+  const entries = Array.from(collection, x => [x[key], x] as const);
+  return Object.fromEntries(entries);
 }

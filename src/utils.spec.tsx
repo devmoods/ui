@@ -1,4 +1,11 @@
-import { cx, flatten, groupBy, requiredProp } from './utils';
+import {
+  cx,
+  flatten,
+  groupBy,
+  indexByKey,
+  requiredProp,
+  toArray
+} from './utils';
 
 type Expect<T extends true> = T;
 
@@ -83,4 +90,34 @@ test('groupBy simple array', () => {
   type Assertions = [
     Expect<Equal<typeof grouped, Record<'even' | 'odd', number[]>>>
   ];
+});
+
+test('toArray', () => {
+  const value = 'hello';
+  expect(toArray(value)).toEqual([value]);
+  expect(toArray([value])).toEqual([value]);
+});
+
+test('indexByKey', () => {
+  const value = indexByKey([{ id: 1 }, { id: 2 }, { id: 3 }], 'id');
+
+  expect(value).toEqual({
+    1: { id: 1 },
+    2: { id: 2 },
+    3: { id: 3 }
+  });
+
+  type Assertions = [Expect<Equal<keyof typeof value, number>>];
+});
+
+test('indexByKey const', () => {
+  const value = indexByKey([{ id: 1 }, { id: 2 }, { id: 3 }] as const, 'id');
+
+  expect(value).toEqual({
+    1: { id: 1 },
+    2: { id: 2 },
+    3: { id: 3 }
+  });
+
+  type Assertions = [Expect<Equal<keyof typeof value, 1 | 2 | 3>>];
 });
