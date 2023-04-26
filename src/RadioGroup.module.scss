@@ -100,6 +100,7 @@
     &[data-checked='true'] {
       background: var(--colors-forms-background);
       font-weight: 600;
+      color: var(--Radio-color);
     }
 
     &:first-child {
