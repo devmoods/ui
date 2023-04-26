@@ -1,5 +1,5 @@
 :root {
-  --modal-header-height: 60px;
+  --modal-header-height: 72px;
 }
 
 .overlay {
@@ -41,8 +41,9 @@
   width: 100%;
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   padding-left: 24px;
+  padding-bottom: 12px;
 }
 
 .header.withTitle {
@@ -92,13 +93,12 @@
   border: none;
   color: #333;
   font-size: 48px;
-  line-height: 1;
-  padding: 0 4px;
+  height: var(--modal-header-height);
   overflow: hidden;
   user-select: none;
   cursor: pointer;
   position: absolute;
-  right: 0;
+  right: 8px;
   top: 0;
   z-index: 1;
 }
