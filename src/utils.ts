@@ -3,6 +3,10 @@ import * as React from 'react';
 
 export const cx = classnames;
 
+export function requiredProp(propName?: string): never {
+  throw new Error(`The prop "${propName}" is required`);
+}
+
 type Value = number | string | null;
 
 const toKebabCase = (value: string) => decamelize(value, '-');
