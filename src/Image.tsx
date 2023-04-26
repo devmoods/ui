@@ -11,6 +11,7 @@ export interface ImageProps
   src: string;
   fallback?: string;
   alt?: string;
+  fit?: React.CSSProperties['objectFit'];
 }
 
 export function Image({
@@ -19,6 +20,7 @@ export function Image({
   fallback,
   onError,
   onLoad,
+  fit = 'none',
   ...props
 }: ImageProps) {
   const ref = React.useRef<HTMLImageElement>(null);
@@ -54,6 +56,7 @@ export function Image({
       className={cx(styles.image, className)}
       onLoad={handleOnLoad}
       onError={handleError}
+      data-fit={fit}
       {...props}
     />
   );
