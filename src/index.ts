@@ -12,6 +12,7 @@ export * from './DropdownMenu';
 export * from './ErrorBoundary';
 export * from './Form';
 export * from './HamburgerButton';
+export * from './Image';
 export * from './Input';
 export * from './Layout';
 export * from './Loader';
