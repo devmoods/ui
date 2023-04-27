@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as React from 'react';
+import { vi } from 'vitest';
 
 import { Button, type ButtonProps } from './Button';
 
@@ -14,7 +15,7 @@ test('<Button />', async () => {
 
   expect(container.firstChild).toMatchInlineSnapshot(`
     <button
-      class=""
+      class="_root_51c5d9 _contained_51c5d9 _intent-none_51c5d9 _size-m_51c5d9"
       type="button"
     >
       Click me
@@ -34,7 +35,7 @@ test('<Button /> with as', async () => {
 
   expect(container.firstChild).toMatchInlineSnapshot(`
     <a
-      class=""
+      class="_root_51c5d9 _contained_51c5d9 _intent-none_51c5d9 _size-m_51c5d9"
       href="/"
     >
       Click me
@@ -43,7 +44,7 @@ test('<Button /> with as', async () => {
 });
 
 test('<Button /> onClick', async () => {
-  const onClick = jest.fn();
+  const onClick = vi.fn();
 
   render(
     <Button {...defaultProps} onClick={onClick}>
