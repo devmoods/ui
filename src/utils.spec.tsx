@@ -1,11 +1,15 @@
+import * as React from 'react';
+
 import {
   cx,
   flatten,
+  forwardRefWithAs,
   groupBy,
   indexByKey,
   requiredProp,
   toArray
 } from './utils';
+import { Button } from '.';
 
 type Expect<T extends true> = T;
 
@@ -120,4 +124,32 @@ test('indexByKey const', () => {
   });
 
   type Assertions = [Expect<Equal<keyof typeof value, 1 | 2 | 3>>];
+});
+
+test('forwardRefWithAs', () => {
+  interface LinkProps {
+    to: '/' | '/about';
+  }
+
+  const Link = forwardRefWithAs<LinkProps, 'a'>(function Link(
+    { as: Component = 'a', to, ...props },
+    ref
+  ) {
+    return <Component ref={ref} {...props} href={to} />;
+  });
+
+  const content = (
+    <>
+      {/* @ts-expect-error */}
+      <Button href="" />
+      <Button variant="contained" />
+      {/* @ts-expect-error */}
+      <Button as={Link} />
+      <Button as={Link} to="/about" />
+      {/* @ts-expect-error */}
+      <Button as={Link} to="/illegal" />
+    </>
+  );
+
+  expect(content).toBeDefined();
 });

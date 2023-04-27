@@ -23,7 +23,7 @@ export function Dialog({
   onConfirm,
   children
 }: DialogProps) {
-  const cancelRef = React.useRef();
+  const cancelRef = React.useRef<HTMLButtonElement>(null);
   return (
     <Modal
       initialFocusRef={cancelRef}

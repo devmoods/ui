@@ -13,7 +13,7 @@ export interface ShareButtonProps {
 export function ShareButton({ title, url }: ShareButtonProps) {
   const [nativeShareAvailable] = React.useState(() => !!navigator.share);
   const [toggle, modalProps] = useModalState();
-  const inputRef = React.useRef<HTMLInputElement>();
+  const inputRef = React.useRef<HTMLInputElement>(null);
   const [copied, setCopied] = React.useState(false);
 
   React.useEffect(() => {

@@ -81,55 +81,37 @@ export class CssCustomProperty<T = string> {
   }
 }
 
-export type As<BaseProps = any> = React.ElementType<BaseProps>;
+export type As<Props = any> = React.ElementType<Props>;
 
-export type PropsWithAs<
-  ComponentType extends As,
-  ComponentProps
-> = ComponentProps &
-  Omit<
-    React.ComponentPropsWithRef<ComponentType>,
-    'as' | keyof ComponentProps
-  > & {
-    as?: ComponentType;
+export type PropsWithAs<Props, Type extends As> = Props &
+  Omit<React.ComponentPropsWithRef<Type>, 'as' | keyof Props> & {
+    as?: Type;
   };
 
-export type PropsFromAs<
-  ComponentType extends As,
-  ComponentProps
-> = (PropsWithAs<ComponentType, ComponentProps> & { as: ComponentType }) &
-  PropsWithAs<ComponentType, ComponentProps>;
+export interface ComponentWithAs<Props, DefaultType extends As> {
+  <Type extends As>(
+    props: PropsWithAs<Props, Type> & { as: Type }
+  ): JSX.Element;
 
-export type ComponentWithForwardedRef<
-  ElementType extends React.ElementType,
-  ComponentProps
-> = React.ForwardRefExoticComponent<
-  ComponentProps &
-    React.HTMLProps<React.ElementType<ElementType>> &
-    React.ComponentPropsWithRef<ElementType>
->;
-
-export interface ComponentWithAs<ComponentType extends As, ComponentProps> {
-  <TT extends As>(
-    props: PropsWithAs<TT, ComponentProps>
-  ): React.ReactElement | null;
-  (
-    props: PropsWithAs<ComponentType, ComponentProps>
-  ): React.ReactElement | null;
+  (props: PropsWithAs<Props, DefaultType>): JSX.Element;
 
   displayName?: string;
-  defaultProps?: Partial<PropsWithAs<ComponentType, ComponentProps>>;
+  defaultProps?: Partial<PropsWithAs<Props, DefaultType>>;
 }
 
-export function forwardRefWithAs<Props, ComponentType extends As = 'div'>(
-  comp: (
-    props: PropsFromAs<ComponentType, Props>,
-    ref: React.RefObject<any>
-  ) => React.ReactElement | null
+/**
+ * A custom `forwardRef` that adds support for an `as` prop
+ * with proper type checking.
+ */
+export function forwardRefWithAs<Props, ComponentType extends As>(
+  component: React.ForwardRefRenderFunction<
+    any,
+    PropsWithAs<Props, ComponentType>
+  >
 ) {
-  return React.forwardRef(comp as any) as unknown as ComponentWithAs<
-    ComponentType,
-    Props
+  return React.forwardRef(component) as unknown as ComponentWithAs<
+    Props,
+    ComponentType
   >;
 }
 
