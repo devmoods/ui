@@ -30,7 +30,6 @@ export function Table<T>({
   renderHeaderRow,
   renderRow,
   items,
-  loading,
   caption,
   ...props
 }: TableProps<T>) {

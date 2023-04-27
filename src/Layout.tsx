@@ -80,7 +80,6 @@ export function Spacer({ height = 'm' }: SpacerProps) {
 function useLayoutStyles(props: LayoutProps) {
   const tokens = useTokens();
   const {
-    display,
     alignItems,
     alignSelf,
     justifyContent,
@@ -256,27 +255,6 @@ export const Stack = forwardRefWithAs<StackProps, 'div'>(function Stack(
         typeof spacingValue !== 'number' &&
           styles[`stack--spacing-${spacingValue}`]
       )}
-      style={{
-        ...layoutStyles,
-        ...props.style
-      }}
-    />
-  );
-});
-
-/**
- * Stack
- */
-export const Box = forwardRefWithAs<LayoutProps, 'div'>(function Box(
-  { as: Component = 'div', justifyContent, alignItems, alignSelf, ...props },
-  ref
-) {
-  const [layoutStyles, rest] = useLayoutStyles(props);
-
-  return (
-    <Component
-      ref={ref}
-      {...rest}
       style={{
         ...layoutStyles,
         ...props.style

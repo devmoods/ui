@@ -56,6 +56,7 @@ async function getStories() {
       return segments[segments.length - 1];
     };
 
+    // eslint-disable-next-line
     const { default: _default, controls, ...stories } = mod;
 
     return [
@@ -76,8 +77,8 @@ async function getStories() {
 function LoginForm() {
   const auth = useAuth();
 
-  const emailRef = React.useRef<HTMLInputElement>();
-  const passwordRef = React.useRef<HTMLInputElement>();
+  const emailRef = React.useRef<HTMLInputElement>(null);
+  const passwordRef = React.useRef<HTMLInputElement>(null);
   const [mutation, login] = useEmailPasswordLoginMutation();
 
   const handleSubmit: React.FormEventHandler = async e => {

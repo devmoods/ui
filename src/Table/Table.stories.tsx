@@ -1,7 +1,6 @@
 import * as React from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io/index.js';
 
-import { Box } from '../Layout';
 import { PaginationControls } from './PaginationControls';
 import {
   Table,
@@ -90,7 +89,7 @@ export function ProductTable() {
         )}
       />
 
-      <Box padding="m">
+      <div className="dmk-margin-top-m">
         <PaginationControls
           limit={limit}
           onLimitChange={onLimitChange}
@@ -99,7 +98,7 @@ export function ProductTable() {
           offset={offset}
           total={data ? data.count : latestTotal.current}
         />
-      </Box>
+      </div>
     </TableContainer>
   );
 }
