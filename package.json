@@ -52,7 +52,9 @@
   "license": "MIT",
   "devDependencies": {
     "@devmoods/eslint-config": "1.1.0",
+    "@testing-library/jest-dom": "^5.16.5",
     "@testing-library/react": "^14.0.0",
+    "@testing-library/user-event": "^14.4.3",
     "@types/jest": "^29.5.1",
     "@types/react": "^18.0.38",
     "@types/react-datepicker": "4.10.0",
@@ -115,7 +117,10 @@
     "moduleNameMapper": {
       "^.+\\.(jpg|jpeg|png|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm)$": "<rootDir>/src/__mocks__/file-stub.js",
       "^.+\\.s?css$": "<rootDir>/src/__mocks__/css-stub.js"
-    }
+    },
+    "setupFilesAfterEnv": [
+      "./jest.setup.ts"
+    ]
   },
   "eslintConfig": {
     "extends": [
