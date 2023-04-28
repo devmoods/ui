@@ -1,0 +1,104 @@
+import * as React from 'react';
+
+import { Alert } from './Alert';
+import { Stack } from './Layout';
+import { useTimeout } from './useTimeout';
+import { createNamedContext } from './utils';
+
+interface ToastOptions {
+  title: React.ReactNode;
+  description: React.ReactNode;
+  duration?: number;
+}
+
+type ToastContextValue = (toast: ToastOptions) => void;
+
+const ToastContext = createNamedContext<ToastContextValue | null>(
+  'ToastContext',
+  null
+);
+
+type ToastActions =
+  | { type: 'ADD'; payload: ToastOptions }
+  | { type: 'REMOVE'; payload: number };
+
+function reducer(
+  state: (ToastOptions & { _id: number })[],
+  action: ToastActions
+) {
+  switch (action.type) {
+    case 'ADD': {
+      return [...state, { _id: Date.now(), ...action.payload }];
+    }
+    case 'REMOVE': {
+      return state.filter(toast => toast._id !== action.payload);
+    }
+    default:
+      return state;
+  }
+}
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [state, dispatch] = React.useReducer(reducer, []);
+
+  const addToast = React.useCallback((toast: ToastOptions) => {
+    dispatch({ type: 'ADD', payload: toast });
+  }, []);
+
+  const removeToast = (toastId: number) => {
+    dispatch({ type: 'REMOVE', payload: toastId });
+  };
+
+  return (
+    <ToastContext.Provider value={addToast}>
+      {children}
+
+      <Stack
+        spacing="s"
+        style={{
+          position: 'fixed',
+          top: 0,
+          zIndex: 'var(--z-index-9)',
+          right: 0,
+          left: 0,
+          maxWidth: 500,
+          margin: '40px auto'
+        }}
+      >
+        {state.map((toast, index) => (
+          <Toast
+            key={toast._id}
+            position={index}
+            onClose={() => removeToast(toast._id)}
+            {...toast}
+          />
+        ))}
+      </Stack>
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast() {
+  const context = React.useContext(ToastContext);
+  if (context == null) {
+    throw new Error();
+  }
+  return context;
+}
+
+export interface ToastProps extends ToastOptions {
+  position: number;
+  onClose: () => void;
+}
+
+export function Toast({ title, description, duration, onClose }: ToastProps) {
+  useTimeout(() => {
+    onClose();
+  }, duration ?? 10000);
+
+  return (
+    <Alert title={title} intent="success" onClose={onClose}>
+      {description}
+    </Alert>
+  );
+}
