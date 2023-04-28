@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import styles from './Image.module.scss';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { cx } from './utils';
 
 export interface ImageProps
@@ -31,6 +32,12 @@ export function Image({
     ref.current?.setAttribute('data-state', 'loaded');
     setFallbackInUse(false);
   };
+
+  useSafeLayoutEffect(() => {
+    if (ref.current?.complete) {
+      setLoaded();
+    }
+  }, []);
 
   const handleOnLoad: React.UIEventHandler<HTMLImageElement> = event => {
     onLoad?.(event);
