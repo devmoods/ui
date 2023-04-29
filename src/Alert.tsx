@@ -11,15 +11,17 @@ import {
 import styles from './Alert.module.scss';
 import { cx } from './utils';
 
+export type AlertIntent = 'success' | 'error' | 'warning' | 'info' | 'none';
+
 export interface AlertProps
   extends Omit<React.HTMLProps<HTMLDivElement>, 'title'> {
-  intent: 'success' | 'error' | 'warning' | 'info' | 'none';
+  intent?: AlertIntent;
   title?: React.ReactNode;
   children?: React.ReactNode;
   onClose?: () => void;
 }
 
-const ICONS: { [key in AlertProps['intent']]: IconType } = {
+const ICONS: { [key in AlertIntent]: IconType } = {
   success: IoIosCheckmarkCircle,
   error: IoIosAlert,
   warning: IoIosWarning,
@@ -28,7 +30,7 @@ const ICONS: { [key in AlertProps['intent']]: IconType } = {
 };
 
 export function Alert({
-  intent,
+  intent = 'none',
   title,
   onClose,
   children,

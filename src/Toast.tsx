@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { Alert } from './Alert';
+import { Alert, type AlertProps } from './Alert';
 import { Stack } from './Layout';
 import { useTimeout } from './useTimeout';
 import { createNamedContext } from './utils';
@@ -9,6 +9,7 @@ interface ToastOptions {
   title: React.ReactNode;
   description: React.ReactNode;
   duration?: number;
+  intent?: AlertProps['intent'];
 }
 
 type ToastContextValue = (toast: ToastOptions) => void;
@@ -89,7 +90,13 @@ export interface ToastProps extends ToastOptions {
   onClose: () => void;
 }
 
-export function Toast({ title, description, duration, onClose }: ToastProps) {
+export function Toast({
+  title,
+  description,
+  intent,
+  duration,
+  onClose
+}: ToastProps) {
   const initialDelay = duration ?? 10000;
 
   const [delay, setDelay] = React.useState<number | null>(initialDelay);
@@ -107,7 +114,7 @@ export function Toast({ title, description, duration, onClose }: ToastProps) {
   return (
     <Alert
       title={title}
-      intent="success"
+      intent={intent || 'success'}
       onClose={onClose}
       onMouseOver={onMouseOver}
       onMouseLeave={onMouseLeave}
