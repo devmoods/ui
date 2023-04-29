@@ -243,19 +243,8 @@ function StoryComponent() {
   return (
     <div className="dmk-padding-top-xl">
       <ScrollToTop key={storyName} />
-      <h1
-        className="dmk-text-large-title z-2"
-        style={{
-          position: 'sticky',
-          top: 0,
-          background: 'white',
-          paddingTop: 20,
-          paddingBottom: 30
-        }}
-      >
-        {component}
-      </h1>
-      <Stack className="dmk-margin-top-l" spacing="xxl">
+      <h1 className="dmk-text-large-title">{component}</h1>
+      <Stack className="dmk-margin-top-xxl" spacing="xxl">
         {stories.map(([name, Story]) => {
           return (
             <div key={name}>

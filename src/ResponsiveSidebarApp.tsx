@@ -58,15 +58,28 @@ export function ResponsiveSidebarAppLayout({
         }}
       >
         {header}
-        <div className={cx(styles.contentContainer, isMobile && styles.mobile)}>
-          <div
-            data-open={menu.value}
-            className={cx(styles.sidebar, isMobile && styles.mobile)}
-          >
-            {sidebar}
-          </div>
+        <aside
+          className={cx(styles.sidebar, isMobile && styles.mobile)}
+          data-open={menu.value}
+        >
+          {isMobile && (
+            <Stack
+              horizontal
+              justifyContent="flex-end"
+              className="dmk-margin-bottom-l"
+            >
+              <MenuButton />
+            </Stack>
+          )}
+
+          {sidebar}
+        </aside>
+
+        <main
+          className={cx(styles.contentContainer, isMobile && styles.mobile)}
+        >
           <div className={styles.content}>{children}</div>
-        </div>
+        </main>
       </div>
     </GlobalMenuContext.Provider>
   );
@@ -79,15 +92,18 @@ export interface ResponsiveSidebarAppHeaderProps {
   style?: React.CSSProperties;
 }
 
+function MenuButton() {
+  const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
+  return <HamburgerButton open={menu.value} onClick={menu.toggle} />;
+}
+
 export function ResponsiveSidebarAppHeader({
   logo,
   children,
   className,
   style
 }: ResponsiveSidebarAppHeaderProps) {
-  const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
   const isMobile = useResponsiveValue([true, false, false]);
-
   return (
     <Stack
       horizontal={[false, true, true]}
@@ -97,9 +113,7 @@ export function ResponsiveSidebarAppHeader({
       style={style}
     >
       <Stack horizontal alignItems="center" justifyContent="space-between">
-        {isMobile && (
-          <HamburgerButton open={menu.value} onClick={menu.toggle} />
-        )}
+        {isMobile && <MenuButton />}
         {logo}
       </Stack>
       {children}
