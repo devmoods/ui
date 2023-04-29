@@ -251,3 +251,15 @@ $line-clamps: 1 2 3 4 5;
     -webkit-line-clamp: $line-clamp;
   }
 }
+
+button {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  // Explicitly set color for iOS 15
+  color: #666;
+
+  &:not(:disabled) {
+    cursor: pointer;
+  }
+}

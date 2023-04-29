@@ -12,13 +12,14 @@ import {
 
 import { Alert } from '../Alert';
 import { Button } from '../Button';
-import { Input } from '../Input';
+import { Input, useInputState } from '../Input';
 import { Stack } from '../Layout';
 import {
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
   useResponsiveSidebarAppLayoutGlobalSidebar
 } from '../ResponsiveSidebarApp';
+import { SearchInput } from '../SearchInput';
 import { Select } from '../Select';
 import { ShareButton } from '../ShareButton';
 import { useBreakpoints, useTheme } from '../theme';
@@ -120,6 +121,11 @@ function Sidebar() {
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
   const isMobile = useResponsiveValue([true, false, false]);
   const stories = useStories();
+  const search = useInputState('');
+
+  const storyKeys = Object.keys(stories).filter(story =>
+    story.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())
+  );
 
   return (
     <>
@@ -155,8 +161,9 @@ function Sidebar() {
         >
           Components
         </h3>
-        <ul>
-          {Object.keys(stories).map(story => {
+        <SearchInput {...search} placeholder="Filter" />
+        <ul className="dmk-margin-top-s">
+          {storyKeys.map(story => {
             const component = story.replace('Stories', '');
             return (
               <li key={component}>

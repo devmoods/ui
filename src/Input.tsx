@@ -84,3 +84,15 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
     );
   }
 );
+
+export function useInputState(initialValue: string) {
+  const [value, setValue] = React.useState(initialValue);
+  const onChange = React.useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => setValue(e.currentTarget.value),
+    []
+  );
+  return {
+    value,
+    onChange
+  };
+}
