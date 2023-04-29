@@ -29,7 +29,7 @@ function reducer(
 ) {
   switch (action.type) {
     case 'ADD': {
-      return [...state, { _id: Date.now(), ...action.payload }];
+      return [...state, { _id: Date.now(), ...action.payload }].slice(-5);
     }
     case 'REMOVE': {
       return state.filter(toast => toast._id !== action.payload);
