@@ -46,11 +46,16 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
         value={value}
         startAdornment={<IoIosSearch size={24} style={{ marginTop: 6 }} />}
         endAdornment={
-          (value || '').length > 0 ? (
-            <button type="button" onClick={onClear} style={{ marginTop: 6 }}>
-              <IoIosClose size={32} />
-            </button>
-          ) : undefined
+          <button
+            type="button"
+            onClick={onClear}
+            style={{
+              marginTop: 6,
+              opacity: (value || '').length === 0 ? 0 : 1
+            }}
+          >
+            <IoIosClose size={32} />
+          </button>
         }
       />
     );
