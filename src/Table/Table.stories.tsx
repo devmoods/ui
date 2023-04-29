@@ -106,10 +106,7 @@ export function ProductTable() {
 const useMultiSorting = createTableSorting<Product>();
 
 export function MultiSort() {
-  const { sorted, getSortingColumnHeaderProps } = useMultiSorting([
-    'name',
-    '-price'
-  ]);
+  const { sorted, getSortingColumnHeaderProps } = useMultiSorting();
   const items = React.useMemo(() => sorted(products), [sorted]);
 
   return (

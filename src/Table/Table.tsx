@@ -167,31 +167,35 @@ interface TableSortingOptions {
 export function createTableSorting<T extends Record<string, any>>({
   multi = true
 }: TableSortingOptions = {}) {
-  function sortReducer(state: SortKey<T>[], column: keyof T | null) {
-    if (column == null) {
+  type Action = {
+    column: keyof T | null;
+    shiftKey: boolean;
+  };
+  function sortReducer(state: SortKey<T>[], action: Action) {
+    if (action.column == null) {
       return [];
     }
 
-    const reverseColumn = `-${String(column)}` as SortKey<T>;
+    const reverseColumn = `-${String(action.column)}` as SortKey<T>;
 
     if (state.includes(reverseColumn)) {
       return state.filter(x => x !== reverseColumn);
     }
 
-    if (state.includes(column as SortKey<T>)) {
+    if (state.includes(action.column as SortKey<T>)) {
       return state.map(x => {
-        if (x === column) {
+        if (x === action.column) {
           return reverseColumn;
         }
         return x;
       });
     }
 
-    if (!multi) {
-      return [column as SortKey<T>];
+    if (!multi || !action.shiftKey) {
+      return [action.column as SortKey<T>];
     }
 
-    return state.concat([column as SortKey<T>]);
+    return state.concat([action.column as SortKey<T>]);
   }
 
   return function useSorting(initialSortingColumns: SortKey<T>[] = []) {
@@ -248,7 +252,9 @@ export function createTableSorting<T extends Record<string, any>>({
     ) {
       return {
         ['data-sortable']: true,
-        onClick: () => onSortColumnClick(column),
+        onClick: (e: React.MouseEvent<HTMLTableCellElement>) => {
+          onSortColumnClick({ column, shiftKey: e.shiftKey });
+        },
         children: renderSortColumnLabel(column, label)
       };
     }
