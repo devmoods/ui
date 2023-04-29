@@ -1,0 +1,22 @@
+:root {
+  --avatar-size: 100px;
+}
+
+.avatar {
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  background: #f0f0f0;
+  border-radius: calc(var(--avatar-size) / 2);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.fallback {
+  font-weight: 600;
+  font-size: calc(var(--avatar-size) * 0.4);
+  color: rgba(0, 0, 0, 0.4);
+  user-select: none;
+}
