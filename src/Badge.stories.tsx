@@ -1,7 +1,9 @@
 import * as React from 'react';
+import { IoIosMail } from 'react-icons/io';
 
-import { Badge, type BadgeIntent } from './Badge';
+import { Badge, type BadgeIntent, NotificationBadge } from './Badge';
 import { Button } from './Button';
+import { Counter, useCounterState } from './Counter';
 import { Stack } from './Layout';
 import { Switch, useSwitchState } from './Switch';
 import { useCycle } from './useCycle';
@@ -24,3 +26,21 @@ export function Basic() {
     </Stack>
   );
 }
+
+export const Notifications = () => {
+  const counter = useCounterState(4);
+  const dot = useSwitchState(false);
+  return (
+    <Stack>
+      <Stack horizontal>
+        <Counter {...counter} />
+        <Switch {...dot}>Dot</Switch>
+      </Stack>
+      <div>
+        <NotificationBadge count={counter.value} max={10} dot={dot.checked}>
+          <IoIosMail size={32} />
+        </NotificationBadge>
+      </div>
+    </Stack>
+  );
+};

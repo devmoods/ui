@@ -1,3 +1,7 @@
+:root {
+  --notification-badge-size: 24px;
+}
+
 .badge {
   display: inline-block;
   background: #ddd;
@@ -33,4 +37,34 @@
 .badge-pill {
   border-radius: 99em;
   padding: 4px 12px;
+}
+
+.notificationBadge {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.notificationBadge > .badge {
+  position: absolute;
+  top: 0px;
+  right: 0px;
+  transition: transform 225ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+  transform: scale(1) translate(50%, -50%);
+  transform-origin: 100% 0% 0px;
+  padding: 0px 4px;
+  height: var(--notification-badge-size);
+  min-width: var(--notification-badge-size);
+  line-height: 1;
+  border-radius: calc(var(--notification-badge-size) / 2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+
+  &[data-dot='true'] {
+    --notification-badge-size: 8px;
+    padding: 0;
+    color: transparent;
+  }
 }
