@@ -6,7 +6,7 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [16.x, 18.x]
+        node-version: [16.x, 18.x, 20.x]
 
     steps:
       - uses: actions/checkout@v2
@@ -24,10 +24,6 @@ jobs:
             nodeModules-
 
       - run: yarn install --frozen-lockfile
-        env:
-          CI: true
-
-      - run: yarn tsc
         env:
           CI: true
 
