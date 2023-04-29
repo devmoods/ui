@@ -23,9 +23,10 @@
   );
   background-color: var(--colors-forms-background);
   border-radius: 9999em;
-  transition: all 0.2s linear;
   border: var(--colors-forms-border-width) solid var(--colors-forms-border);
   flex-shrink: 0;
+  transition-property: border, background-color, color, box-shadow;
+  transition-duration: 0.2s;
 }
 
 .dot {
@@ -64,4 +65,8 @@
 
 .root > input:focus ~ .input {
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+}
+
+.root > input:hover ~ .input {
+  border-color: var(--colors-forms-border-hover);
 }

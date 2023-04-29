@@ -47,8 +47,8 @@
   font-size: inherit;
   font-family: inherit;
   appearance: none;
-  transition-property: box-shadow, border, background, outline;
-  transition-duration: 0.16s;
+  transition-property: border, background-color, color, box-shadow;
+  transition-duration: 0.2s;
   -webkit-tap-highlight-color: transparent;
   -moz-appearance: none;
 }
