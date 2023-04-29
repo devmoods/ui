@@ -47,18 +47,25 @@ export interface NotificationBadgeProps {
 export const NotificationBadge = forwardRefWithAs<
   NotificationBadgeProps,
   'div'
->(function NotificationBadge({
-  as: Component = 'div',
-  count,
-  max,
-  children,
-  className,
-  dot = false,
-  pulse = false,
-  ...props
-}) {
+>(function NotificationBadge(
+  {
+    as: Component = 'div',
+    count,
+    max,
+    children,
+    className,
+    dot = false,
+    pulse = false,
+    ...props
+  },
+  ref
+) {
   return (
-    <Component className={cx(styles.notificationBadge, className)} {...props}>
+    <Component
+      ref={ref}
+      className={cx(styles.notificationBadge, className)}
+      {...props}
+    >
       {children}
       {count > 0 && (
         <Badge
