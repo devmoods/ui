@@ -24,6 +24,9 @@ export const themes = {
     }
   }),
   stonks: createTheme({
+    fonts: {
+      base: 'Inter'
+    },
     colors: {
       primary: '#454545',
       formsBorderRadius: '6px',
