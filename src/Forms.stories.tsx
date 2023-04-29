@@ -127,10 +127,10 @@ export function Survey() {
       </div>
 
       <Input
+        as="textarea"
         id="other"
         name="other"
         label="Write something about yourself"
-        multiline
         rows={6}
       />
 
