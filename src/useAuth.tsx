@@ -1,8 +1,8 @@
 import * as React from 'react';
 
+import { CircularProgress } from './CircularProgress';
 import { Stack } from './Layout';
 import { useQuery } from './useQuery';
-import { CircularProgress } from '.';
 
 export interface AuthContextValue<
   User extends { [key: string]: any },
