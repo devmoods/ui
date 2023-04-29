@@ -1,6 +1,6 @@
 # @devmoods/ui
 
-> All of the lights.
+> All of the lights. React components, hooks and other utils for building great web applications.
 
 ```
 npm install @devmoods/ui
@@ -8,7 +8,9 @@ npm install @devmoods/ui
 
 ## Inspiration
 
-- [Ariakit](https://ariakit.org/) /
+In alphabetic order.
+
+- [Ariakit](https://ariakit.org/)
 - [Blueprint](https://blueprintjs.com/)
 - [Chakra UI](https://chakra-ui.com/)
 - [Evergreen](https://evergreen.segment.com/)
