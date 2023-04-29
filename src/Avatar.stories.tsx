@@ -2,27 +2,24 @@ import * as React from 'react';
 
 import { Avatar } from './Avatar';
 import { Stack } from './Layout';
-import { Slider } from './Slider';
+import { Slider, useSliderState } from './Slider';
 // @ts-ignore
 import avatarImage from './storybook/test.png';
 
 export function Basic() {
-  const [value, setValue] = React.useState(20);
-  const onChange: React.ChangeEventHandler<HTMLInputElement> = e =>
-    setValue(+e.currentTarget.value);
-
+  const slider = useSliderState(40);
   return (
     <Stack>
       <div>
-        <code>size = {value}px</code>
+        <code>size = {slider.value}px</code>
       </div>
-      <Slider value={value} onChange={onChange} min={0} max={200} />
+      <Slider {...slider} min={0} max={200} />
 
-      <Avatar src={avatarImage} name="John Doe" size={value} />
-      <Avatar name="John Doe" size={value} />
-      <Avatar name="Man with many names" size={value} />
-      <Avatar name="John" size={value} />
-      <Avatar name="" size={value} />
+      <Avatar src={avatarImage} name="John Doe" size={slider.value} />
+      <Avatar name="John Doe" size={slider.value} />
+      <Avatar name="Man with many names" size={slider.value} />
+      <Avatar name="John" size={slider.value} />
+      <Avatar name="" size={slider.value} />
     </Stack>
   );
 }
