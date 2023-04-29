@@ -1,6 +1,8 @@
 import * as React from 'react';
 
+import { Stack } from './Layout';
 import { useQuery } from './useQuery';
+import { CircularProgress } from '.';
 
 export interface AuthContextValue<
   User extends { [key: string]: any },
@@ -59,7 +61,15 @@ export function createAuth<
     };
 
     if (!tokenRefreshed) {
-      return null;
+      return (
+        <Stack
+          alignItems="center"
+          justifyContent="center"
+          style={{ height: '100vh' }}
+        >
+          <CircularProgress />
+        </Stack>
+      );
     }
 
     const value: AuthContextValue<User, LoginMethods> = {

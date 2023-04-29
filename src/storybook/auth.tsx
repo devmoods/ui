@@ -12,7 +12,7 @@ const USERS = [
 const { useAuth, AuthProvider } = createAuth({
   async refreshUser() {
     // Typically make a server request to get a cookie set
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise(resolve => setTimeout(resolve, 400));
     return USERS[0];
   },
   async logout() {
