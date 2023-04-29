@@ -1,8 +1,12 @@
 .root {
   --header-height: 120px;
   --header-background: white;
+  --header-shadow: rgb(225, 229, 234) 2px 0px 1px -1px,
+    rgb(225, 229, 234) 0px -1px 0px 0px inset;
   --header-color: #282828;
-  --sidebar-background: white;
+  --sidebar-background: #fafafa;
+  --sidebar-shadow: rgb(225, 229, 234) 2px 0px 1px -1px,
+    rgb(225, 229, 234) 0px -1px 0px 0px inset;
   --sidebar-width: 300px;
   --hamburger-color: var(--header-color);
 }
@@ -45,8 +49,7 @@
 .header {
   padding: var(--spacing-m);
   overflow: hidden;
-  box-shadow: rgb(225, 229, 234) 2px 0px 1px -1px,
-    rgb(225, 229, 234) 0px -1px 0px 0px inset;
+  box-shadow: var(--header-shadow);
   height: var(--header-height);
   background: var(--header-background);
   position: fixed;
