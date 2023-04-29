@@ -26,6 +26,7 @@ export const Button = forwardRefWithAs<ButtonProps, 'button'>(
       className,
       color,
       style,
+      size,
       ...props
     },
     ref
@@ -35,7 +36,8 @@ export const Button = forwardRefWithAs<ButtonProps, 'button'>(
       intent,
       color,
       className,
-      style
+      style,
+      size
     });
 
     // :active on iOS
