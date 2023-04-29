@@ -5,7 +5,7 @@ import { cx } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 import styles from './Table.module.scss';
 
-type Order = 'desc' | 'asc';
+export type TableOrder = 'desc' | 'asc';
 
 export function TableContainer(props: React.HTMLProps<HTMLDivElement>) {
   return (
@@ -48,7 +48,7 @@ export interface UseTableOptions<T> {
   initialOrderBy: keyof T;
   initialLimit?: number;
   initialPage?: number;
-  initialOrder?: Order;
+  initialOrder?: TableOrder;
 }
 
 export function useTable<T>({
@@ -60,7 +60,7 @@ export function useTable<T>({
   const [limit, setLimit] = React.useState(initialLimit);
   const [page, setPage] = React.useState(initialPage);
   const [orderBy, setOrderBy] = React.useState<keyof T>(initialOrderBy);
-  const [order, setOrder] = React.useState<Order>(initialOrder);
+  const [order, setOrder] = React.useState<TableOrder>(initialOrder);
   const offset = (page - 1) * limit;
 
   const onLimitChange = React.useCallback((newLimit: number) => {
@@ -107,7 +107,7 @@ export function useStaticTableData<T>(
     limit: number;
     offset: number;
     orderBy: keyof T;
-    order: Order;
+    order: TableOrder;
   }
 ): { count: number; results: T[] } {
   return React.useMemo(() => {
