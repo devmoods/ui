@@ -1,0 +1,58 @@
+import * as React from 'react';
+import { IoIosClose, IoIosSearch } from 'react-icons/io/index.js';
+
+import { Input } from './Input';
+import { useForkedRef } from './utils';
+
+export interface SearchInputProps extends React.ComponentProps<typeof Input> {
+  value: string;
+}
+
+/**
+ * `<Search />` is an enhanced `<Input />` that adds a Search icon and
+ * a clearing mechanism to quickly remove the query like native
+ * search inputs do.
+ */
+export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
+  function SearchInput({ value, ...props }, forwardedRef) {
+    const internalRef = React.useRef<HTMLInputElement>();
+    const ref = useForkedRef(forwardedRef, internalRef);
+
+    const onClear = () => {
+      const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        'value'
+      )?.set;
+
+      nativeInputValueSetter?.call(internalRef.current, '');
+
+      const inputEvent = new Event('input', { bubbles: true });
+      internalRef.current?.dispatchEvent(inputEvent);
+    };
+
+    const onKeyDown: React.KeyboardEventHandler<HTMLInputElement> = e => {
+      if (e.key === 'Escape') {
+        onClear();
+      }
+      props.onKeyDown?.(e);
+    };
+
+    return (
+      <Input
+        ref={ref}
+        {...props}
+        type="search"
+        onKeyDown={onKeyDown}
+        value={value}
+        startAdornment={<IoIosSearch size={24} style={{ marginTop: 6 }} />}
+        endAdornment={
+          (value || '').length > 0 ? (
+            <button type="button" onClick={onClear} style={{ marginTop: 6 }}>
+              <IoIosClose size={32} />
+            </button>
+          ) : undefined
+        }
+      />
+    );
+  }
+);

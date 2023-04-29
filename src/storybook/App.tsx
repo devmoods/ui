@@ -11,6 +11,7 @@ import {
 } from 'react-router-dom';
 
 import { Alert } from '../Alert';
+import { Avatar } from '../Avatar';
 import { Button } from '../Button';
 import { Input, useInputState } from '../Input';
 import { Stack } from '../Layout';
@@ -92,10 +93,13 @@ function LoginForm() {
 
   if (auth.currentUser) {
     return (
-      <Stack spacing="s">
-        <div>
-          Logged in as <strong>{auth.currentUser?.name}</strong>
-        </div>
+      <Stack spacing="m">
+        <Stack horizontal alignItems="center">
+          <Avatar name="Admin" />
+          <div>
+            Hello, <strong>{auth.currentUser?.name}!</strong>
+          </div>
+        </Stack>
         <Button onClick={auth.logout} variant="outlined">
           Logout
         </Button>
