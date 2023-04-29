@@ -11,7 +11,7 @@ function App() {
         toast({
           title: 'Toast',
           description: `Hello ${new Date()}`,
-          duration: 9000
+          duration: 2000
         })
       }
     >

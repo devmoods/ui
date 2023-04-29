@@ -65,10 +65,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           margin: '40px auto'
         }}
       >
-        {state.map((toast, index) => (
+        {state.map(toast => (
           <Toast
             key={toast._id}
-            position={index}
             onClose={() => removeToast(toast._id)}
             {...toast}
           />
@@ -87,17 +86,32 @@ export function useToast() {
 }
 
 export interface ToastProps extends ToastOptions {
-  position: number;
   onClose: () => void;
 }
 
 export function Toast({ title, description, duration, onClose }: ToastProps) {
-  useTimeout(() => {
-    onClose();
-  }, duration ?? 10000);
+  const initialDelay = duration ?? 10000;
+
+  const [delay, setDelay] = React.useState<number | null>(initialDelay);
+
+  useTimeout(onClose, delay);
+
+  const onMouseOver = () => {
+    setDelay(null);
+  };
+
+  const onMouseLeave = () => {
+    setDelay(initialDelay);
+  };
 
   return (
-    <Alert title={title} intent="success" onClose={onClose}>
+    <Alert
+      title={title}
+      intent="success"
+      onClose={onClose}
+      onMouseOver={onMouseOver}
+      onMouseLeave={onMouseLeave}
+    >
       {description}
     </Alert>
   );
