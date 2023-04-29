@@ -49,6 +49,35 @@ export function createTheme(
     ...restColors
   } = tokens.colors || {};
 
+  const white = '#fff';
+  const gray = {
+    '05': '#f9fafb',
+    10: '#f3f4f6',
+    20: '#e5e7eb',
+    30: '#d1d5db',
+    40: '#9ca3af',
+    50: '#6b7280',
+    60: '#4b5563',
+    70: '#374151',
+    80: '#1f2937',
+    90: '#111827',
+    95: '#030712'
+  };
+
+  const red = {
+    '05': '#fef2f2',
+    10: '#fee2e2',
+    20: '#fecaca',
+    30: '#fca5a5',
+    40: '#f87171',
+    50: '#ef4444',
+    60: '#dc2626',
+    70: '#b91c1c',
+    80: '#991b1b',
+    90: '#7f1d1d',
+    95: '#450a0a'
+  };
+
   return {
     tokens: {
       ...tokens,
@@ -68,19 +97,8 @@ export function createTheme(
         ...tokens.fonts
       },
       colors: {
-        gray: {
-          '05': '#f9fafb',
-          10: '#f3f4f6',
-          20: '#e5e7eb',
-          30: '#d1d5db',
-          40: '#9ca3af',
-          50: '#6b7280',
-          60: '#4b5563',
-          70: '#374151',
-          80: '#1f2937',
-          90: '#111827',
-          95: '#030712'
-        },
+        gray,
+        red,
         linkText: '#000000',
         primaryText: '#1f2937',
         primary,
@@ -94,25 +112,25 @@ export function createTheme(
         dangerDark: adjustColor(danger, -20),
         warning: '#fbbf24',
         success: '#047857',
-        white: '#fff',
+        white,
         // Form specific colors
-        formsBorder: '#ccc',
-        formsBorderHover: '#bbb',
+        formsBorder: gray[30],
+        formsBorderHover: gray[40],
         formsBorderFocus: 'transparent',
         formsBorderDisabled: '#ccc',
-        formsBorderError: '#ce8a84',
+        formsBorderError: red[60],
         formsBorderWidth: '1px',
         formsBorderRadius: '4px',
-        formsBackground: '#f9f9f9',
-        formsBackgroundHover: '#fff',
-        formsBackgroundFocus: '#fff',
-        formsBackgroundDisabled: '#f0f0f0',
-        formsBackgroundError: '#fff1f1',
-        formsText: '#333',
-        formsTextDisabled: '#aaa',
-        formsTextError: '#333',
-        formsTextPlaceholder: '#888',
-        formsError: '#bd180a',
+        formsBackground: gray['05'],
+        formsBackgroundHover: white,
+        formsBackgroundFocus: white,
+        formsBackgroundDisabled: gray[10],
+        formsBackgroundError: red['05'],
+        formsText: gray[60],
+        formsTextDisabled: gray[50],
+        formsTextError: gray[60],
+        formsTextPlaceholder: gray[40],
+        formsError: red[60],
         ...restColors
       },
       shadows: {

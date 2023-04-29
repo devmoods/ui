@@ -54,7 +54,7 @@ function propertyAccessorProxy<T extends object, U = unknown>(
 
 export type CSSPropertyAccessorProxy<T extends object> = PropertyAccessorProxy<
   T,
-  CssCustomProperty<string>
+  string
 >;
 
 export function cssProxy<T extends object>(
@@ -62,7 +62,7 @@ export function cssProxy<T extends object>(
 ): CSSPropertyAccessorProxy<T> {
   return propertyAccessorProxy(
     object,
-    (path, value) => new CssCustomProperty(path, value)
+    path => `var(--${path.map(toKebabCase).join('-')})`
   );
 }
 

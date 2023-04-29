@@ -40,8 +40,8 @@
  */
 
 .error {
-  background: #f8d7da;
-  --close-button-color: #721c24;
+  background: var(--colors-red-20);
+  --close-button-color: var(--colors-red-80);
 }
 
 .success {

@@ -1,54 +1,48 @@
 import * as React from 'react';
 
 import { Stack } from './Layout';
-import { adjustColor, useTokens } from './theme';
+import { useTokens } from './theme';
+import { flatten } from './utils';
 
 export const Intro = () => {
   const tokens = useTokens();
+  const colors = flatten(tokens.colors);
+  const colorKeys = Object.keys(colors).sort();
 
   return (
     <div>
-      {Object.keys(tokens.colors).map(color => {
-        const token = tokens.colors[color as keyof typeof tokens.colors];
-        return (
-          <div
-            key={color}
-            style={{
-              backgroundColor: token.valueOf(),
-              width: '100%'
-            }}
-          >
-            <Stack horizontal spacing="none" alignItems="center">
-              <span
+      <Stack spacing="none">
+        {colorKeys.map(color => {
+          return (
+            <Stack
+              key={color}
+              horizontal
+              justifyContent="space-between"
+              alignItems="center"
+              style={{ backgroundColor: `var(--colors-${color})` }}
+            >
+              <div
                 style={{
-                  width: 200,
-                  padding: '0 12px',
+                  padding: '8px',
                   color: 'rgba(0, 0, 0, 0.5)'
                 }}
                 className="dmk-text-500"
               >
-                {' '}
                 {color}
-              </span>
-              {Array.from({ length: 10 })
-                .map((_, i) => i * 12)
-                .map(n => (
-                  <span
-                    key={n}
-                    style={{
-                      backgroundColor: adjustColor(token.raw(), n),
-                      padding: 10,
-                      color: 'transparent',
-                      userSelect: 'none'
-                    }}
-                  >
-                    {'X'}
-                  </span>
-                ))}
+              </div>
+              <div
+                style={{
+                  backgroundColor: 'var(--colors-white)',
+                  borderRadius: 4,
+                  padding: '2px 4px'
+                }}
+              >
+                <code>{colors[color]}</code>
+              </div>
             </Stack>
-          </div>
-        );
-      })}
+          );
+        })}
+      </Stack>
     </div>
   );
 };

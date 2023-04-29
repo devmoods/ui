@@ -20,23 +20,23 @@ test('theme', () => {
           "danger": "#d2322d",
           "dangerDark": "#be1e19",
           "dangerLight": "#e64641",
-          "formsBackground": "#f9f9f9",
-          "formsBackgroundDisabled": "#f0f0f0",
-          "formsBackgroundError": "#fff1f1",
+          "formsBackground": "#f9fafb",
+          "formsBackgroundDisabled": "#f3f4f6",
+          "formsBackgroundError": "#fef2f2",
           "formsBackgroundFocus": "#fff",
           "formsBackgroundHover": "#fff",
-          "formsBorder": "#ccc",
+          "formsBorder": "#d1d5db",
           "formsBorderDisabled": "#ccc",
-          "formsBorderError": "#ce8a84",
+          "formsBorderError": "#dc2626",
           "formsBorderFocus": "transparent",
-          "formsBorderHover": "#bbb",
+          "formsBorderHover": "#9ca3af",
           "formsBorderRadius": "4px",
           "formsBorderWidth": "1px",
-          "formsError": "#bd180a",
-          "formsText": "#333",
-          "formsTextDisabled": "#aaa",
-          "formsTextError": "#333",
-          "formsTextPlaceholder": "#888",
+          "formsError": "#dc2626",
+          "formsText": "#4b5563",
+          "formsTextDisabled": "#6b7280",
+          "formsTextError": "#4b5563",
+          "formsTextPlaceholder": "#9ca3af",
           "gray": {
             "05": "#f9fafb",
             "10": "#f3f4f6",
@@ -55,6 +55,19 @@ test('theme', () => {
           "primaryDark": "#0060c5",
           "primaryLight": "#1488ed",
           "primaryText": "#1f2937",
+          "red": {
+            "05": "#fef2f2",
+            "10": "#fee2e2",
+            "20": "#fecaca",
+            "30": "#fca5a5",
+            "40": "#f87171",
+            "50": "#ef4444",
+            "60": "#dc2626",
+            "70": "#b91c1c",
+            "80": "#991b1b",
+            "90": "#7f1d1d",
+            "95": "#450a0a",
+          },
           "secondary": "#a2c14e",
           "secondaryDark": "#8ead3a",
           "secondaryLight": "#b6d562",
@@ -111,9 +124,7 @@ test('useTokens', () => {
 
   render(<App />);
 
-  expect(renderedTokens?.colors.dangerDark.raw()).toEqual('#be1e19');
-  expect(renderedTokens?.colors.dangerDark.value).toEqual('#be1e19');
-  expect(renderedTokens?.colors.dangerDark.valueOf()).toEqual(
+  expect(renderedTokens?.colors.dangerDark).toEqual(
     'var(--colors-danger-dark)'
   );
 });
