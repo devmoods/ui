@@ -68,7 +68,7 @@
  */
 .dialog.withTitle::before {
   height: 12px;
-  background: linear-gradient(180deg, #ccc, transparent 60%);
+  background: linear-gradient(180deg, var(--colors-gray-20), transparent 60%);
   position: absolute;
   right: 0;
   left: 0;
@@ -79,7 +79,7 @@
 
 .content.withTitle::before {
   height: 12px;
-  background: #fff;
+  background: var(--colors-white);
   position: absolute;
   right: 0;
   left: 0;

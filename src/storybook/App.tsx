@@ -215,7 +215,11 @@ function BreakpointTester() {
   const breakpoints = useBreakpoints();
   return (
     <div
-      style={{ fontSize: 14, background: '#eee', borderRadius: 4 }}
+      style={{
+        fontSize: 14,
+        background: 'var(--colors-gray-20)',
+        borderRadius: 4
+      }}
       className="dmk-text-500 dmk-margin-bottom-m dmk-padding-s"
     >
       Breakpoints <code>{JSON.stringify(breakpoints)}</code>
@@ -288,7 +292,7 @@ function Logo({ size = 40 }: any) {
     <div
       style={{
         display: 'inline-block',
-        background: '#282828',
+        background: 'var(--colors-gray-80)',
         color: 'white',
         fontSize: size,
         padding: size / 4,

@@ -47,8 +47,9 @@
 }
 
 .hiddenCheckbox:checked:disabled ~ .checkbox {
-  background: #757575;
-  border-color: #757575;
+  background: var(--Checkbox-color);
+  border-color: var(--Checkbox-color);
+  opacity: 0.3;
 }
 
 .hiddenCheckbox:disabled ~ .checkbox {

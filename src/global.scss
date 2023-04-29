@@ -22,6 +22,7 @@ body {
     'Open Sans', 'Helvetica Neue', sans-serif;
   min-height: 100vh;
   line-height: 1.5;
+  color: var(--colors-primary-text);
 }
 
 /* Set core root defaults */
@@ -258,7 +259,7 @@ button {
   border: none;
   font-family: inherit;
   // Explicitly set color for iOS 15
-  color: #666;
+  color: var(--colors-primary-text);
 
   &:not(:disabled) {
     cursor: pointer;

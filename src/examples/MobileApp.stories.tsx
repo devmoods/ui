@@ -11,14 +11,14 @@ export default {
 
 export function MobileApp() {
   return (
-    <div style={{ background: '#ddd' }}>
+    <div style={{ background: 'var(--colors-gray-10)' }}>
       <div
         style={{
           width: 375,
           height: 677,
           overflow: 'scroll',
-          background: '#fff',
-          border: '5px solid #444',
+          background: 'var(--colors-white)',
+          border: '5px solid var(--colors-gray-60)',
           borderRadius: 10
         }}
       >

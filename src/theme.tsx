@@ -68,8 +68,21 @@ export function createTheme(
         ...tokens.fonts
       },
       colors: {
+        gray: {
+          '05': '#f9fafb',
+          10: '#f3f4f6',
+          20: '#e5e7eb',
+          30: '#d1d5db',
+          40: '#9ca3af',
+          50: '#6b7280',
+          60: '#4b5563',
+          70: '#374151',
+          80: '#1f2937',
+          90: '#111827',
+          95: '#030712'
+        },
         linkText: '#000000',
-        primaryText: '#282828',
+        primaryText: '#1f2937',
         primary,
         secondary,
         primaryLight: adjustColor(primary, 20),

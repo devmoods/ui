@@ -68,7 +68,7 @@ export function SocialLogin() {
       style={{
         borderRadius: '99em',
         letterSpacing: 1,
-        background: 'black',
+        background: 'var(--colors-gray-90)',
         color: 'white',
         textTransform: 'uppercase',
         fontWeight: 500

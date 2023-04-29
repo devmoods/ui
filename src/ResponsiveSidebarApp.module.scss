@@ -3,8 +3,8 @@
   --header-background: white;
   --header-shadow: rgb(225, 229, 234) 2px 0px 1px -1px,
     rgb(225, 229, 234) 0px -1px 0px 0px inset;
-  --header-color: #282828;
-  --sidebar-background: #fafafa;
+  --header-color: var(--colors-gray-70);
+  --sidebar-background: var(--colors-gray-05);
   --sidebar-shadow: rgb(225, 229, 234) 2px 0px 1px -1px,
     rgb(225, 229, 234) 0px -1px 0px 0px inset;
   --sidebar-width: 300px;

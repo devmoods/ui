@@ -31,7 +31,7 @@ export function Skeleton() {
         style={{
           width: 150,
           height: 16,
-          background: '#eee',
+          background: 'var(--colors-gray-10)',
           borderRadius: 'var(--border-radius-s)'
         }}
       />
@@ -40,7 +40,7 @@ export function Skeleton() {
         style={{
           width: 250,
           height: 16,
-          background: '#eee',
+          background: 'var(--colors-gray-10)',
           borderRadius: 'var(--border-radius-s)'
         }}
       />
@@ -49,7 +49,7 @@ export function Skeleton() {
         style={{
           width: 200,
           height: 16,
-          background: '#eee',
+          background: 'var(--colors-gray-10)',
           borderRadius: 'var(--border-radius-s)'
         }}
       />

@@ -49,7 +49,8 @@
 }
 
 .input:checked:disabled ~ .radio {
-  border-color: var(--colors-forms-text-disabled);
+  border-color: var(--Radio-color);
+  opacity: 0.3;
 }
 
 .input:disabled ~ .radio {
@@ -76,10 +77,6 @@
 .input:checked ~ .radio::after {
   opacity: 1;
   transform: scale(1);
-}
-
-.input:disabled ~ .radio::after {
-  background: #757575;
 }
 
 .radioGroup[data-variant='toggleGroup'] {

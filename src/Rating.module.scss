@@ -25,7 +25,7 @@
 }
 
 .rating input:checked ~ label {
-  color: #ddd;
+  color: var(--colors-gray-30);
 }
 
 .rating:hover input ~ label {
@@ -37,7 +37,7 @@
 }
 
 .rating label:hover ~ label {
-  color: #ddd;
+  color: var(--colors-gray-30);
 }
 
 .rating label:hover {

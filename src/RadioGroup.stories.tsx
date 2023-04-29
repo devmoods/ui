@@ -36,6 +36,23 @@ export function Basic() {
   );
 }
 
+export function Disabled() {
+  const name = React.useId();
+  const [value, setValue] = React.useState<string>('first');
+  return (
+    <RadioGroup
+      name={name}
+      value={value}
+      onChange={e => setValue(e.target.value)}
+      disabled
+    >
+      <Radio value="first">First</Radio>
+      <Radio value="second">Second</Radio>
+      <Radio value="third">Third</Radio>
+    </RadioGroup>
+  );
+}
+
 export function Inline() {
   const name = React.useId();
   const [value, setValue] = React.useState<string>();

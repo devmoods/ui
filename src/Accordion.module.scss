@@ -3,7 +3,7 @@
 }
 
 .accordionRow:hover {
-  background: #fafafa;
+  background: var(--colors-gray-05);
 }
 
 .accordionRow:last-child {
@@ -37,7 +37,7 @@
 
 .accordionHeader:focus {
   outline: none !important;
-  background: #fafafa;
+  background: var(--colors-gray-05);
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
   border-color: transparent;
 }

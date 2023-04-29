@@ -5,7 +5,7 @@
 .avatar {
   width: var(--avatar-size);
   height: var(--avatar-size);
-  background: #f0f0f0;
+  background: var(--colors-gray-30);
   border-radius: calc(var(--avatar-size) / 2);
   overflow: hidden;
   display: flex;
