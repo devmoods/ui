@@ -24,7 +24,7 @@ export function Fit() {
   const fit = useRadioGroupState('none');
   return (
     <Stack>
-      <RadioGroup {...fit} variant="toggleGroup" horizontal>
+      <RadioGroup as={Stack} {...fit} variant="toggleGroup" horizontal>
         <Radio value="cover">Cover</Radio>
         <Radio value="contain">Contain</Radio>
         <Radio value="fill">Fill</Radio>

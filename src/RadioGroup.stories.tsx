@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { Radio, RadioGroup } from './RadioGroup';
+import { Stack } from '.';
 
 export const API = () => {
   const name = React.useId();
@@ -40,6 +41,7 @@ export function Inline() {
   const [value, setValue] = React.useState<string>();
   return (
     <RadioGroup
+      as={Stack}
       name={name}
       value={value}
       onChange={e => setValue(e.target.value)}
@@ -59,6 +61,7 @@ export function ToggleGroup() {
   return (
     <div style={{ width: 140 }}>
       <RadioGroup
+        as={Stack}
         name={name}
         value={value}
         onChange={e => setValue(e.target.value)}
