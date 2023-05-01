@@ -5,6 +5,7 @@
 .root {
   line-height: 1;
   color: var(--CircularProgress-color);
+  flex-shrink: 0;
 }
 
 .static {
