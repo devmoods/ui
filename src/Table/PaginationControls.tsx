@@ -28,8 +28,12 @@ export function PaginationControls({
   const maxPage = Math.ceil(total / Math.max(1, limit));
   return (
     <Stack horizontal alignItems="center">
-      <span>
-        {offset + 1}-{Math.min(offset + limit, total)} of {total}
+      <span style={{ whiteSpace: 'nowrap' }}>
+        <span className="dmk-text-semibold">{offset + 1}</span> to{' '}
+        <span className="dmk-text-semibold">
+          {Math.min(offset + limit, total)}
+        </span>{' '}
+        of <span className="dmk-text-semibold">{total}</span>
       </span>
 
       <Counter
@@ -40,11 +44,13 @@ export function PaginationControls({
         min={1}
         max={maxPage}
       />
-      <PaginationControlsRowLimitSelect
-        onChange={onLimitChange}
-        value={limit}
-        options={limits}
-      />
+      <div className="dmk-margin-left-auto">
+        <PaginationControlsRowLimitSelect
+          onChange={onLimitChange}
+          value={limit}
+          options={limits}
+        />
+      </div>
     </Stack>
   );
 }
