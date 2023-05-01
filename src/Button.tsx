@@ -15,6 +15,7 @@ export interface ButtonProps {
   intent?: ButtonIntent;
   color?: string;
   size?: ResponsiveValue<ButtonSize>;
+  style?: React.CSSProperties;
 }
 
 export const Button = forwardRefWithAs<ButtonProps, 'button'>(
