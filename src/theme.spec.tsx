@@ -4,7 +4,9 @@ import * as React from 'react';
 import { createTheme, useTokens } from './theme';
 
 test('theme', () => {
-  const theme = createTheme({});
+  const theme = createTheme({
+    id: 'default'
+  });
   expect(theme).toMatchInlineSnapshot(`
     {
       "breakpoints": [
@@ -12,6 +14,7 @@ test('theme', () => {
         "screen and (min-width: 600px)",
         "screen and (min-width: 1200px)",
       ],
+      "id": "default",
       "tokens": {
         "borderRadius": {
           "s": "4px",

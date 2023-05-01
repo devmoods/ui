@@ -161,6 +161,7 @@ export function createTheme(theme: BaseThemeDefinition) {
 }
 
 const defaultTheme = createTheme({
+  id: 'dmk-default',
   colors: {
     primary: '#0074d9',
     secondary: '#a2c14e'
