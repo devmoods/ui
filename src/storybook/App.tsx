@@ -4,6 +4,8 @@ import * as React from 'react';
 import {
   IoIosArrowBack,
   IoIosDesktop,
+  IoIosEye,
+  IoIosEyeOff,
   IoIosPhoneLandscape,
   IoIosTabletLandscape
 } from 'react-icons/io/index.js';
@@ -20,6 +22,7 @@ import {
 import { Alert } from '../Alert';
 import { Avatar } from '../Avatar';
 import { Button } from '../Button';
+import { DropdownMenu } from '../DropdownMenu';
 import { Input, useInputState } from '../Input';
 import { Stack } from '../Layout';
 import {
@@ -31,6 +34,7 @@ import { SearchInput } from '../SearchInput';
 import { Select } from '../Select';
 import { ShareButton } from '../ShareButton';
 import { useBreakpoints, useTheme } from '../theme';
+import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
 import { useResponsiveValue } from '../useResponsiveValue';
 import { ScrollToTop } from '../useScrollToTop';
@@ -38,7 +42,6 @@ import { cx } from '../utils';
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
 import styles from './storybook.module.scss';
 import { themes } from './themes';
-import { DropdownMenu } from '..';
 
 export interface StoryProps {
   action?: (event: string) => () => void;
@@ -85,6 +88,7 @@ async function getStories() {
 }
 
 function LoginForm() {
+  const showPassword = useBoolean();
   const auth = useAuth();
 
   const emailRef = React.useRef<HTMLInputElement>(null);
@@ -129,8 +133,25 @@ function LoginForm() {
           Make sure the email and password is correct
         </Alert>
       )}
-      <Input ref={emailRef} placeholder="Email" />
-      <Input ref={passwordRef} placeholder="Password" type="password" />
+      <Input ref={emailRef} id="email" name="email" label="Email" />
+
+      <Input
+        ref={passwordRef}
+        id="password"
+        name="password"
+        label="Password"
+        type={showPassword.value ? 'text' : 'password'}
+        endAdornment={
+          <Button
+            tabIndex={-1}
+            variant="text"
+            style={{ fontSize: 32, lineHeight: 1, padding: 0 }}
+            onClick={showPassword.toggle}
+          >
+            {showPassword.value ? <IoIosEye /> : <IoIosEyeOff />}
+          </Button>
+        }
+      />
       <Button type="submit">Login</Button>
     </Stack>
   );
