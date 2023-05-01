@@ -20,8 +20,8 @@
   overflow: hidden;
   margin-top: 8px;
   margin-left: -8px;
-  position: absolute;
-  z-index: var(--z-index-8);
+  position: fixed;
+  z-index: var(--z-index-9);
 }
 
 .listItem {

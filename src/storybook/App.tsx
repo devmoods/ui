@@ -3,6 +3,7 @@ import '../global.scss';
 import * as React from 'react';
 import { IoIosArrowBack } from 'react-icons/io/index.js';
 import {
+  Link,
   NavLink,
   Route,
   Routes,
@@ -31,6 +32,7 @@ import { cx } from '../utils';
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
 import styles from './storybook.module.scss';
 import { themes } from './themes';
+import { DropdownMenu } from '..';
 
 export interface StoryProps {
   action?: (event: string) => () => void;
@@ -134,8 +136,7 @@ function Sidebar() {
   return (
     <>
       <BreakpointTester />
-      <LoginForm />
-      <nav aria-labelledby="sidebar-header-guide" className="dmk-margin-top-l">
+      <nav aria-labelledby="sidebar-header-guide">
         <h3
           className="dmk-text-subhead dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s"
           id="sidebar-header-guide"
@@ -336,6 +337,8 @@ export function App() {
                 url={`${window.location.origin}${location.pathname}`}
               />
             </Stack>
+            <HeaderAuthBar />
+            <div style={{ width: 6 }} />
           </ResponsiveSidebarAppHeader>
         }
         sidebar={<Sidebar />}
@@ -343,9 +346,37 @@ export function App() {
       >
         <Routes>
           <Route path="/components/:component" element={<StoryComponent />} />
+          <Route path="/login" element={<LoginForm />} />
           <Route path="/" element={<InitialContent />} />
         </Routes>
       </ResponsiveSidebarAppLayout>
     </StoriesContext.Provider>
+  );
+}
+
+function HeaderAuthBar() {
+  const auth = useAuth();
+
+  if (!auth.currentUser) {
+    return (
+      <Button variant="text" as={Link} to="/login">
+        Sign in
+      </Button>
+    );
+  }
+
+  return (
+    <DropdownMenu
+      label={<Avatar name={auth.currentUser.name} />}
+      arrow={false}
+      buttonProps={{
+        variant: 'text',
+        style: { ['--Button-padding' as any]: 0 }
+      }}
+      items={[
+        { label: 'View profile', action: () => {} },
+        { label: 'Log out', action: auth.logout }
+      ]}
+    ></DropdownMenu>
   );
 }

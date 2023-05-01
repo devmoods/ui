@@ -2,7 +2,7 @@ import { Menu } from '@headlessui/react';
 import * as React from 'react';
 import { IoIosArrowDown } from 'react-icons/io/index.js';
 
-import { type ButtonProps, useButtonStyles } from './Button';
+import { type Button, useButtonStyles } from './Button';
 import styles from './DropdownMenu.module.scss';
 import { cx } from './utils';
 
@@ -14,7 +14,7 @@ export interface DropdownMenuItem {
 export interface DropdownMenuProps {
   items: DropdownMenuItem[];
   label?: React.ReactNode;
-  buttonProps?: ButtonProps;
+  buttonProps?: React.ComponentProps<typeof Button>;
   arrow?: boolean;
 }
 
@@ -24,11 +24,14 @@ export function DropdownMenu({
   buttonProps = {},
   arrow = true
 }: DropdownMenuProps) {
-  const { className: buttonClassName } = useButtonStyles(buttonProps);
+  const { className: buttonClassName, style } = useButtonStyles(buttonProps);
   return (
     <Menu>
       <div className={styles.menu}>
-        <Menu.Button className={cx(styles.menuButton, buttonClassName)}>
+        <Menu.Button
+          className={cx(styles.menuButton, buttonClassName)}
+          style={style}
+        >
           {label}
           {arrow && <IoIosArrowDown />}
         </Menu.Button>
