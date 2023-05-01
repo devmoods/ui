@@ -367,9 +367,10 @@ export function App() {
                 title="@devmoods/ui"
                 url={`${window.location.origin}${location.pathname}`}
               />
+              <div className="dmk-margin-right-s">
+                <HeaderAuthBar />
+              </div>
             </Stack>
-            <HeaderAuthBar />
-            <div style={{ width: 6 }} />
           </ResponsiveSidebarAppHeader>
         }
         sidebar={<Sidebar />}
