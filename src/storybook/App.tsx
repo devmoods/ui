@@ -13,6 +13,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
   useParams
 } from 'react-router-dom';
 
@@ -99,10 +100,11 @@ function LoginForm() {
   };
 
   if (auth.currentUser) {
+    const name = auth.currentUser.name;
     return (
       <Stack spacing="m">
         <Stack horizontal alignItems="center">
-          <Avatar name="Admin" />
+          <Avatar name={name} />
           <div>
             Hello, <strong>{auth.currentUser?.name}!</strong>
           </div>
@@ -378,6 +380,7 @@ export function App() {
       >
         <Routes>
           <Route path="/components/:component" element={<StoryComponent />} />
+          <Route path="/account" element={<LoginForm />} />
           <Route path="/login" element={<LoginForm />} />
           <Route path="/" element={<InitialContent />} />
         </Routes>
@@ -388,6 +391,7 @@ export function App() {
 
 function HeaderAuthBar() {
   const auth = useAuth();
+  const navigate = useNavigate();
 
   if (!auth.currentUser) {
     return (
@@ -406,7 +410,7 @@ function HeaderAuthBar() {
         style: { ['--Button-padding' as any]: 0, textDecoration: 'none' }
       }}
       items={[
-        { label: 'View profile', action: () => {} },
+        { label: 'View profile', action: () => navigate('/account') },
         { label: 'Log out', action: auth.logout }
       ]}
     ></DropdownMenu>
