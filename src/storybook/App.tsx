@@ -1,7 +1,12 @@
 import '../global.scss';
 
 import * as React from 'react';
-import { IoIosArrowBack } from 'react-icons/io/index.js';
+import {
+  IoIosArrowBack,
+  IoIosDesktop,
+  IoIosPhoneLandscape,
+  IoIosTabletLandscape
+} from 'react-icons/io/index.js';
 import {
   Link,
   NavLink,
@@ -220,17 +225,31 @@ function ThemePicker() {
 
 function BreakpointTester() {
   const breakpoints = useBreakpoints();
+
+  const components = [
+    IoIosPhoneLandscape,
+    IoIosTabletLandscape,
+    IoIosDesktop
+  ] as const;
+
   return (
-    <div
-      style={{
-        fontSize: 14,
-        background: 'var(--colors-gray-20)',
-        borderRadius: 4
-      }}
-      className="dmk-text-500 dmk-margin-bottom-m dmk-padding-s"
-    >
-      Breakpoints <code>{JSON.stringify(breakpoints)}</code>
-    </div>
+    <Stack horizontal spacing="xs" className="dmk-padding-xs">
+      {breakpoints.map((active, i) => {
+        const Component = components[i];
+        return (
+          <Component
+            key={i}
+            style={{ opacity: active ? 1 : 0.2 }}
+            size={32}
+            title={
+              active
+                ? 'Viewport above this breakpoint'
+                : 'Viewport smaller than this breakpoint'
+            }
+          />
+        );
+      })}
+    </Stack>
   );
 }
 
