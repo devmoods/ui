@@ -171,15 +171,9 @@ function Sidebar() {
   return (
     <>
       <BreakpointTester />
-      <nav aria-labelledby="sidebar-header-guide">
-        <h3
-          className="dmk-text-subhead dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s"
-          id="sidebar-header-guide"
-          style={{ textTransform: 'uppercase' }}
-        >
-          Guide
-        </h3>
-        <ul>
+      <nav className="dmk-margin-top-m">
+        <h3 className={styles.sidebarSectionHeading}>Guide</h3>
+        <ul className="dmk-margin-top-xxs">
           <li>
             <NavLink
               to="/"
@@ -193,15 +187,11 @@ function Sidebar() {
         </ul>
       </nav>
 
-      <nav aria-labelledby="sidebar-header-components">
-        <h3
-          className="dmk-text-subhead dmk-text-semibold dmk-margin-top-m dmk-margin-bottom-s"
-          id="sidebar-header-components"
-          style={{ textTransform: 'uppercase' }}
-        >
-          Components
-        </h3>
-        <SearchInput {...search} placeholder="Filter" />
+      <nav className="dmk-margin-top-m">
+        <h3 className={styles.sidebarSectionHeading}>Components</h3>
+        <div className="dmk-margin-top-s">
+          <SearchInput {...search} placeholder="Filter" />
+        </div>
         <ul className="dmk-margin-top-s">
           {storyKeys.map(story => {
             const component = story.replace('Stories', '');

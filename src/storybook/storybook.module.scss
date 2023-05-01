@@ -9,6 +9,14 @@
   }
 }
 
+.sidebarSectionHeading {
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  font-size: 14px;
+  color: var(--colors-gray-50);
+}
+
 .sidebarLink {
   display: block;
   border-radius: var(--border-radius-s);
