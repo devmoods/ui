@@ -38,7 +38,6 @@ export function PaginationControls({
       </span>
 
       <Counter
-        id="page"
         name="page"
         value={page}
         onChange={e => onPageChange(e.target.value)}
@@ -46,11 +45,15 @@ export function PaginationControls({
         max={maxPage}
       />
       <div className="dmk-margin-left-auto">
-        <PaginationControlsRowLimitSelect
-          onChange={onLimitChange}
-          value={limit}
-          options={limits}
-        />
+        <DropdownMenu
+          label={`${limit} per page`}
+          items={limits.map(value => ({
+            label: `${value} per page`,
+            action: () => onLimitChange(value),
+            selected: value === limit
+          }))}
+          buttonProps={{ variant: 'text', size: 's' }}
+        ></DropdownMenu>
       </div>
     </Stack>
   );
