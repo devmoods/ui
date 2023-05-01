@@ -9,6 +9,7 @@ import {
   IoIosPhoneLandscape,
   IoIosTabletLandscape
 } from 'react-icons/io/index.js';
+import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
 import {
   Link,
   NavLink,
@@ -291,7 +292,35 @@ function BreakpointTester() {
 function Viewport(
   props: React.HTMLProps<HTMLDivElement> & { className?: string }
 ) {
-  return <div {...props} className={cx(styles.viewport, props.className)} />;
+  return (
+    <PanelGroup direction="horizontal">
+      <Panel defaultSize={90} style={{ padding: 16, overflowX: 'scroll' }}>
+        <div {...props} className={cx(styles.viewport, props.className)} />
+      </Panel>
+      <PanelResizeHandle>
+        <div
+          style={{
+            padding: '0 20px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            height: '100%',
+            marginLeft: 10
+          }}
+        >
+          <div
+            style={{
+              width: 4,
+              height: 40,
+              borderRadius: 4,
+              background: 'var(--colors-gray-30)'
+            }}
+          />
+        </div>
+      </PanelResizeHandle>
+      <Panel defaultSize={10}></Panel>
+    </PanelGroup>
+  );
 }
 
 function StoryComponent() {
