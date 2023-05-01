@@ -403,7 +403,7 @@ function HeaderAuthBar() {
       arrow={false}
       buttonProps={{
         variant: 'text',
-        style: { ['--Button-padding' as any]: 0 }
+        style: { ['--Button-padding' as any]: 0, textDecoration: 'none' }
       }}
       items={[
         { label: 'View profile', action: () => {} },
