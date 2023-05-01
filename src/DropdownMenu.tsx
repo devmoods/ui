@@ -1,6 +1,6 @@
 import { Menu } from '@headlessui/react';
 import * as React from 'react';
-import { IoIosArrowDown } from 'react-icons/io/index.js';
+import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io/index.js';
 
 import { type ButtonProps, useButtonStyles } from './Button';
 import styles from './DropdownMenu.module.scss';
@@ -9,6 +9,7 @@ import { cx } from './utils';
 export interface DropdownMenuItem {
   label: React.ReactNode;
   action: () => void;
+  selected?: boolean;
 }
 
 export interface DropdownMenuProps {
@@ -38,10 +39,10 @@ export function DropdownMenu({
       </div>
 
       <Menu.Items className={styles.list}>
-        {items.map(({ action, label: itemLabel }, index) => (
+        {items.map(({ action, label: itemLabel, selected }, index) => (
           <Menu.Item key={index}>
             <button onClick={action} className={styles.listItem}>
-              {itemLabel}
+              {itemLabel} {selected && <IoIosCheckmark />}
             </button>
           </Menu.Item>
         ))}

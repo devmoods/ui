@@ -57,6 +57,7 @@
 }
 
 .listItem[data-selected],
+.listItem[data-headlessui-state='active'],
 .listItem:focus,
 .listItem:focus-visible,
 .listItem:hover {
