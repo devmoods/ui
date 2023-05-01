@@ -86,6 +86,7 @@ export function createTheme(theme: BaseThemeDefinition) {
     tokens: {
       ...tokens,
       spacing: {
+        auto: 'auto',
         none: '0px',
         xxs: '2px',
         xs: '4px',
