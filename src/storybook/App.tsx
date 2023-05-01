@@ -102,15 +102,21 @@ function LoginForm() {
             Hello, <strong>{auth.currentUser?.name}!</strong>
           </div>
         </Stack>
-        <Button onClick={auth.logout} variant="outlined">
-          Logout
-        </Button>
+        <div>
+          <Button onClick={auth.logout} variant="outlined">
+            Logout
+          </Button>
+        </div>
       </Stack>
     );
   }
 
   return (
-    <Stack as="form" onSubmit={handleSubmit}>
+    <Stack
+      as="form"
+      onSubmit={handleSubmit}
+      style={{ maxWidth: 400, margin: '0 auto' }}
+    >
       {mutation.error && (
         <Alert intent="error" title="Failed to login">
           Make sure the email and password is correct
@@ -329,7 +335,13 @@ export function App() {
     <StoriesContext.Provider value={stories}>
       <ResponsiveSidebarAppLayout
         header={
-          <ResponsiveSidebarAppHeader logo={<Logo />}>
+          <ResponsiveSidebarAppHeader
+            logo={
+              <Link to="/">
+                <Logo />
+              </Link>
+            }
+          >
             <Stack horizontal style={{ maxWidth: 400 }}>
               <ThemePicker />
               <ShareButton
