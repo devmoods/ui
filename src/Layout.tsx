@@ -218,6 +218,7 @@ function useLayoutStyles(props: LayoutProps) {
 
 export interface StackProps extends LayoutProps {
   horizontal?: ResponsiveValue<boolean>;
+  wrap?: ResponsiveValue<boolean>;
 }
 
 /**
@@ -230,13 +231,15 @@ export const Stack = forwardRefWithAs<StackProps, 'div'>(function Stack(
     justifyContent = 'flex-start',
     alignItems = 'stretch',
     horizontal = false,
+    wrap = false,
     ...props
   },
   ref
 ) {
-  const [horizontalValue, spacingValue] = useResponsiveValues([
+  const [horizontalValue, spacingValue, wrapValue] = useResponsiveValues([
     horizontal,
-    spacing
+    spacing,
+    wrap
   ]);
 
   const [layoutStyles, rest] = useLayoutStyles({
@@ -251,6 +254,7 @@ export const Stack = forwardRefWithAs<StackProps, 'div'>(function Stack(
       {...rest}
       className={cx(
         horizontalValue ? styles.hstack : styles.vstack,
+        wrapValue && styles.wrap,
         props.className,
         typeof spacingValue !== 'number' &&
           styles[`stack--spacing-${spacingValue}`]
