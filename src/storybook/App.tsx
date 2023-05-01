@@ -208,14 +208,26 @@ function Sidebar() {
 }
 
 function ThemePicker() {
-  const { setTheme } = useTheme();
-  const options = Object.keys(themes).map(theme => [theme, theme] as const);
+  const { setTheme, theme } = useTheme();
+
+  type ThemeKey = keyof typeof themes;
+
+  const themeKeys = Object.keys(themes) as ThemeKey[];
+
+  const options = themeKeys.map(
+    themeKey => [themes[themeKey].id, themeKey] as const
+  );
+
   const handleChange: React.ChangeEventHandler<HTMLSelectElement> = e => {
-    setTheme(themes[e.currentTarget.value as keyof typeof themes]);
+    const selectedTheme = themeKeys.find(
+      themeKey => themes[themeKey].id === e.currentTarget.value
+    )!;
+
+    setTheme(themes[selectedTheme]);
   };
 
   return (
-    <Select onChange={handleChange}>
+    <Select onChange={handleChange} value={theme.id}>
       {options.map(([value, label]) => (
         <option key={value} value={value}>
           {label}

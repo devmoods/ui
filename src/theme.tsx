@@ -12,6 +12,7 @@ import {
 const createMediaQuery = (n: string) => `screen and (min-width: ${n})`;
 
 type BaseThemeDefinition = {
+  id?: string;
   colors?: {
     primary?: string;
     secondary?: string;
@@ -34,14 +35,16 @@ export function defineTheme(theme: FullThemeDefinition) {
   return createTheme(theme);
 }
 
-export function createTheme(
-  tokens: BaseThemeDefinition,
-  breakpoints = [
-    createMediaQuery('0px'),
-    createMediaQuery('600px'),
-    createMediaQuery('1200px')
-  ]
-) {
+const defaultBreakpoints = [
+  createMediaQuery('0px'),
+  createMediaQuery('600px'),
+  createMediaQuery('1200px')
+];
+
+export function createTheme(theme: BaseThemeDefinition) {
+  const { id = `theme-${new Date().getTime() * Math.random()}`, ...tokens } =
+    theme;
+
   const {
     primary = '#0074d9',
     secondary = '#a2c14e',
@@ -79,6 +82,7 @@ export function createTheme(
   };
 
   return {
+    id,
     tokens: {
       ...tokens,
       spacing: {
@@ -152,7 +156,7 @@ export function createTheme(
       },
       zIndex: Array.from({ length: 10 }).map((_, i) => i * 100)
     },
-    breakpoints
+    breakpoints: defaultBreakpoints
   };
 }
 
@@ -168,11 +172,13 @@ export type Theme = typeof defaultTheme;
 export type Spacing = keyof Theme['tokens']['spacing'];
 export type Colors = keyof Theme['tokens']['colors'];
 
-const ThemeContext = React.createContext<{
+export interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   tokens: CSSPropertyAccessorProxy<Theme['tokens']>;
-}>({
+}
+
+const ThemeContext = React.createContext<ThemeContextValue>({
   theme: defaultTheme,
   setTheme: () => {},
   tokens: cssProxy(defaultTheme.tokens)
