@@ -15,6 +15,7 @@
   padding: var(--spacing-xs) var(--spacing-s);
   text-decoration: none;
   padding-left: 16px;
+  transition: background 0.06s;
 
   &:hover {
     background: var(--colors-gray-20);
