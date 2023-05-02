@@ -334,7 +334,7 @@ function StoryComponent() {
             <div key={name}>
               <h2
                 className="dmk-text-title3 dmk-text-semibold dmk-padding-bottom-s"
-                style={{ borderBottom: '1px solid #eee' }}
+                style={{ borderBottom: '1px solid var(--colors-gray-20)' }}
               >
                 {name}
               </h2>

@@ -23,7 +23,7 @@
 
 .button:disabled {
   opacity: 0.3;
-  color: #fff;
+  color: var(--colors-white);
   cursor: not-allowed;
 }
 

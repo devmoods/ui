@@ -29,7 +29,7 @@ type BaseThemeDefinition = {
   [key: string]: any;
 };
 
-export interface FullThemeDefinition extends ReturnType<typeof createTheme> {}
+export interface FullThemeDefinition extends ReturnType<typeof _createTheme> {}
 
 export function defineTheme(theme: FullThemeDefinition) {
   return createTheme(theme);
@@ -41,7 +41,18 @@ const defaultBreakpoints = [
   createMediaQuery('1200px')
 ];
 
-export function createTheme(theme: BaseThemeDefinition) {
+export function createTheme(theme: BaseThemeDefinition): FullThemeDefinition {
+  return JSON.parse(JSON.stringify(_createTheme(theme)), (key, value) => {
+    if (typeof value === 'string' && value.startsWith('#')) {
+      const [h, s, l, a] = hexToHSLA(value);
+      return `hsla(${h}, ${s}%, ${l}%, ${a})`;
+    }
+
+    return value;
+  });
+}
+
+function _createTheme(theme: BaseThemeDefinition) {
   const { id = `theme-${new Date().getTime() * Math.random()}`, ...tokens } =
     theme;
 
