@@ -17,7 +17,6 @@
   top: var(--colors-forms-border-width);
   bottom: var(--colors-forms-border-width);
   font-size: 24px;
-  color: #444;
   line-height: 1;
   user-select: none;
   pointer-events: none;
@@ -30,7 +29,7 @@
   );
   border-top-right-radius: var(--colors-forms-border-radius);
   border-bottom-right-radius: var(--colors-forms-border-radius);
-  color: rgba(0, 0, 0, 0.7);
+  color: var(--colors-forms-text-placeholder);
 }
 
 // This is the actual native <select> element.
@@ -64,7 +63,7 @@
     rgba(255, 255, 255, 0),
     var(--colors-forms-background-hover) 50%
   );
-  color: rgba(0, 0, 0, 0.93);
+  opacity: 0.8;
 }
 
 .select.error {

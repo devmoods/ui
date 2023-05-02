@@ -39,13 +39,13 @@ const defaultBreakpoints = [
 
 export function createTheme(
   theme: BaseThemeDefinition,
-  dark: boolean = false
+  dark: boolean = true
 ): FullThemeDefinition {
   return JSON.parse(JSON.stringify(_createTheme(theme)), (key, value) => {
     if (typeof value === 'string' && value.startsWith('#')) {
       const [h, s, l, a] = hexToHSLA(value);
       const adjustedL = dark ? 100 - l : l;
-      return `hsla(${h}, ${s}%, ${adjustedL}%, ${a})`;
+      return `hsla(${h}, ${dark ? s * 0.9 : s}%, ${adjustedL}%, ${a})`;
     }
 
     return value;
