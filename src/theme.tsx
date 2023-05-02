@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { useMediaBatch } from './useMedia';
+import { useMedia, useMediaBatch } from './useMedia';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import {
   type CSSPropertyAccessorProxy,
@@ -11,7 +11,7 @@ import {
 
 const createMediaQuery = (n: string) => `screen and (min-width: ${n})`;
 
-type BaseThemeDefinition = {
+interface BaseThemeDefinition {
   id?: string;
   colors?: {
     primary?: string;
@@ -27,7 +27,7 @@ type BaseThemeDefinition = {
     width?: string;
   };
   [key: string]: any;
-};
+}
 
 export interface FullThemeDefinition extends ReturnType<typeof _createTheme> {}
 
@@ -37,19 +37,24 @@ const defaultBreakpoints = [
   createMediaQuery('1200px')
 ];
 
-export function createTheme(
-  theme: BaseThemeDefinition,
-  dark: boolean = true
+/**
+ * Takes a light theme and automatically darkens it.
+ */
+export function convertToDarkTheme(
+  theme: FullThemeDefinition
 ): FullThemeDefinition {
-  return JSON.parse(JSON.stringify(_createTheme(theme)), (key, value) => {
+  return JSON.parse(JSON.stringify(theme), (key, value) => {
     if (typeof value === 'string' && value.startsWith('#')) {
       const [h, s, l, a] = hexToHSLA(value);
-      const adjustedL = dark ? 100 - l : l;
-      return `hsla(${h}, ${dark ? s * 0.9 : s}%, ${adjustedL}%, ${a})`;
+      return `hsla(${h}, ${s * 0.9}%, ${100 - l}%, ${a})`;
     }
 
     return value;
   });
+}
+
+export function createTheme(theme: BaseThemeDefinition): FullThemeDefinition {
+  return _createTheme(theme);
 }
 
 function _createTheme(theme: BaseThemeDefinition) {
@@ -188,12 +193,16 @@ export type Colors = keyof Theme['tokens']['colors'];
 export interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  darkMode: boolean;
+  setDarkMode: React.Dispatch<React.SetStateAction<boolean>>;
   tokens: CSSPropertyAccessorProxy<Theme['tokens']>;
 }
 
 const ThemeContext = React.createContext<ThemeContextValue>({
   theme: defaultTheme,
   setTheme: () => {},
+  darkMode: false,
+  setDarkMode: () => false,
   tokens: cssProxy(defaultTheme.tokens)
 });
 
@@ -201,14 +210,27 @@ export interface ThemeProviderProps {
   theme?: Theme;
   children: React.ReactNode;
   injectCssCustomProperties?: boolean;
+  allowDarkMode?: boolean;
 }
 
 export function ThemeProvider({
   theme = defaultTheme,
   children,
-  injectCssCustomProperties = true
+  injectCssCustomProperties = true,
+  allowDarkMode = true
 }: ThemeProviderProps) {
-  const [currentTheme, setCurrentTheme] = React.useState(theme);
+  const [currentThemeDefinition, setCurrentThemeDefinition] =
+    React.useState(theme);
+
+  const darkThemeDefinition = React.useMemo(
+    () => convertToDarkTheme(currentThemeDefinition),
+    [currentThemeDefinition]
+  );
+
+  const defaultDark = useMedia('(prefers-color-scheme: dark)');
+  const [darkMode, setDarkMode] = React.useState(defaultDark);
+  const currentTheme =
+    darkMode && allowDarkMode ? darkThemeDefinition : currentThemeDefinition;
 
   useSafeLayoutEffect(() => {
     if (injectCssCustomProperties) {
@@ -220,9 +242,11 @@ export function ThemeProvider({
     () => ({
       theme: currentTheme,
       tokens: cssProxy(currentTheme.tokens),
-      setTheme: setCurrentTheme
+      setTheme: setCurrentThemeDefinition,
+      darkMode,
+      setDarkMode
     }),
-    [currentTheme]
+    [currentTheme, darkMode]
   );
 
   return (
@@ -245,6 +269,11 @@ export function useBreakpoints() {
 export function useTokens() {
   const { tokens } = useTheme();
   return tokens;
+}
+
+export function useDarkMode() {
+  const { darkMode, setDarkMode } = useTheme();
+  return [darkMode, setDarkMode] as const;
 }
 
 const BreakpointsContext = createNamedContext<boolean[]>('BreakpointsContext', [

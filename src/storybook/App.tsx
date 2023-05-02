@@ -23,6 +23,7 @@ import {
 import { Alert } from '../Alert';
 import { Avatar } from '../Avatar';
 import { Button } from '../Button';
+import { DarkModeSwitch } from '../DarkModeSwitch';
 import { DropdownMenu } from '../DropdownMenu';
 import { Input, useInputState } from '../Input';
 import { Stack } from '../Layout';
@@ -416,6 +417,7 @@ export function App() {
             }
           >
             <Stack horizontal style={{ maxWidth: 400 }}>
+              <DarkModeSwitch />
               <ThemePicker />
               <ShareButton
                 title="@devmoods/ui"
