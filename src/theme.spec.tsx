@@ -136,6 +136,7 @@ test('useTokens', () => {
 test.each([
   ['fff', 'ffffff', [255, 255, 255, 1], [0, 0, 100, 1]],
   ['#fff', '#ffffff', [255, 255, 255, 1], [0, 0, 100, 1]],
+  ['#fff0', '#ffffff00', [255, 255, 255, 0], [0, 0, 100, 0]],
   ['#000', '#000000', [0, 0, 0, 1], [0, 0, 0, 1]],
   ['#ccc', '#cccccc', [204, 204, 204, 1], [0, 0, 80, 1]]
 ] as const)('convert hex colors', (short, long, rgba, hsla) => {
@@ -143,6 +144,8 @@ test.each([
   expect(hexToRGBA(long)).toEqual(rgba);
   expect(hexToRGBA(short.toLocaleUpperCase())).toEqual(rgba);
   expect(hexToRGBA(long.toLocaleUpperCase())).toEqual(rgba);
+  expect(hexToRGBA(short.toLocaleLowerCase())).toEqual(rgba);
+  expect(hexToRGBA(long.toLocaleLowerCase())).toEqual(rgba);
   expect(hexToRGBA(short)).toEqual(hexToRGBA(long));
 
   expect(RGBAToHSLA(...hexToRGBA(short))).toEqual(hsla);

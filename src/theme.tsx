@@ -288,6 +288,14 @@ export function hexToRGBA(hex: string) {
     b = parseInt(`${hex[2]}${hex[2]}`, 16);
     a = 1;
   }
+  // #ffff
+  else if (hex.length === 4) {
+    r = parseInt(`${hex[0]}${hex[0]}`, 16);
+    g = parseInt(`${hex[1]}${hex[1]}`, 16);
+    b = parseInt(`${hex[2]}${hex[2]}`, 16);
+    a = parseInt(`${hex[3]}${hex[3]}`, 16);
+    a = +(a / 255).toFixed(3);
+  }
   // #ffffff
   else if (hex.length === 6) {
     r = parseInt(`${hex[0]}${hex[1]}`, 16);
