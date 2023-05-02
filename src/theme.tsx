@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import { useMedia, useMediaBatch } from './useMedia';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { useStorageState } from './useStorageState';
 import {
   type CSSPropertyAccessorProxy,
   createNamedContext,
@@ -228,7 +229,7 @@ export function ThemeProvider({
   );
 
   const defaultDark = useMedia('(prefers-color-scheme: dark)');
-  const [darkMode, setDarkMode] = React.useState(defaultDark);
+  const [darkMode, setDarkMode] = useStorageState('dmk-dark-mode', defaultDark);
   const currentTheme =
     darkMode && allowDarkMode ? darkThemeDefinition : currentThemeDefinition;
 
@@ -246,7 +247,7 @@ export function ThemeProvider({
       darkMode,
       setDarkMode
     }),
-    [currentTheme, darkMode]
+    [currentTheme, darkMode, setDarkMode]
   );
 
   return (

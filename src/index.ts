@@ -42,6 +42,7 @@ export * from './usePrevious';
 export * from './useResponsiveValue';
 export * from './useSafeLayoutEffect';
 export * from './useScrollToTop';
+export * from './useStorageState';
 export * from './useTimeout';
 export * from './useThrottle';
 export * from './useToggle';
