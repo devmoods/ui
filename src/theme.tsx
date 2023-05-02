@@ -357,3 +357,7 @@ export function RGBAToHSLA(r: number, g: number, b: number, a: number) {
 
   return [h, s, l, a] as const;
 }
+
+export function hexToHSLA(hex: string) {
+  return RGBAToHSLA(...hexToRGBA(hex));
+}
