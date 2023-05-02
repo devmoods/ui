@@ -30,6 +30,12 @@
   outline: none;
 }
 
+[data-mode='dark'] .dialog {
+  box-shadow: none;
+  border: 1px solid var(--colors-gray-20);
+  background: var(--colors-gray-05);
+}
+
 @media (max-width: 767px) {
   .dialog {
     margin: 8px;
@@ -77,6 +83,10 @@
   z-index: 1;
 }
 
+[data-mode='dark'] .dialog.withTitle::before {
+  background: linear-gradient(180deg, var(--colors-gray-10), transparent 60%);
+}
+
 .content.withTitle::before {
   height: 12px;
   background: var(--colors-white);
@@ -85,13 +95,17 @@
   left: 0;
   top: 0;
   content: ' ';
-  z-index: 1;
+  z-index: var(--z-index-1);
+}
+
+[data-mode='dark'] .content.withTitle::before {
+  background: linear-gradient(180deg, var(--colors-gray-05), transparent 60%);
 }
 
 .closeButton {
   background: transparent;
   border: none;
-  color: #333;
+  color: var(--colors-gray-60);
   font-size: 48px;
   height: var(--modal-header-height);
   overflow: hidden;
@@ -100,7 +114,7 @@
   position: absolute;
   right: 8px;
   top: 0;
-  z-index: 1;
+  z-index: var(--z-index-1);
 }
 
 .closeButton:focus {

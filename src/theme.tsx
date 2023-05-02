@@ -237,7 +237,8 @@ export function ThemeProvider({
     if (injectCssCustomProperties) {
       updateCssVariables(flatten(currentTheme.tokens as any));
     }
-  }, [currentTheme, injectCssCustomProperties]);
+    document.body.setAttribute('data-mode', darkMode ? 'dark' : 'light');
+  }, [currentTheme, injectCssCustomProperties, darkMode]);
 
   const value = React.useMemo(
     () => ({
