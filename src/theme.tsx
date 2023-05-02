@@ -31,21 +31,21 @@ type BaseThemeDefinition = {
 
 export interface FullThemeDefinition extends ReturnType<typeof _createTheme> {}
 
-export function defineTheme(theme: FullThemeDefinition) {
-  return createTheme(theme);
-}
-
 const defaultBreakpoints = [
   createMediaQuery('0px'),
   createMediaQuery('600px'),
   createMediaQuery('1200px')
 ];
 
-export function createTheme(theme: BaseThemeDefinition): FullThemeDefinition {
+export function createTheme(
+  theme: BaseThemeDefinition,
+  dark: boolean = false
+): FullThemeDefinition {
   return JSON.parse(JSON.stringify(_createTheme(theme)), (key, value) => {
     if (typeof value === 'string' && value.startsWith('#')) {
       const [h, s, l, a] = hexToHSLA(value);
-      return `hsla(${h}, ${s}%, ${l}%, ${a})`;
+      const adjustedL = dark ? 100 - l : l;
+      return `hsla(${h}, ${s}%, ${adjustedL}%, ${a})`;
     }
 
     return value;

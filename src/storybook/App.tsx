@@ -373,7 +373,7 @@ function Logo({ size = 40 }: any) {
       style={{
         display: 'inline-block',
         background: 'var(--colors-gray-80)',
-        color: 'white',
+        color: 'var(--colors-white)',
         fontSize: size,
         padding: size / 4,
         fontWeight: 600,

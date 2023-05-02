@@ -69,7 +69,7 @@ export function SocialLogin() {
         borderRadius: '99em',
         letterSpacing: 1,
         background: 'var(--colors-gray-90)',
-        color: 'white',
+        color: 'var(--colors-white)',
         textTransform: 'uppercase',
         fontWeight: 500
       }}
