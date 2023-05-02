@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import * as React from 'react';
 
-import { createTheme, hexToRGBA, useTokens } from './theme';
+import { RGBAToHSLA, createTheme, hexToRGBA, useTokens } from './theme';
 
 test('theme', () => {
   const theme = createTheme({
@@ -134,13 +134,16 @@ test('useTokens', () => {
 });
 
 test.each([
-  ['#fff', '#ffffff', [255, 255, 255, 1]],
-  ['#000', '#000000', [0, 0, 0, 1]],
-  ['#ccc', '#cccccc', [204, 204, 204, 1]]
-] as const)('hexToRGBA', (short, long, rgba) => {
+  ['fff', 'ffffff', [255, 255, 255, 1], [0, 0, 100, 1]],
+  ['#fff', '#ffffff', [255, 255, 255, 1], [0, 0, 100, 1]],
+  ['#000', '#000000', [0, 0, 0, 1], [0, 0, 0, 1]],
+  ['#ccc', '#cccccc', [204, 204, 204, 1], [0, 0, 80, 1]]
+] as const)('convert hex colors', (short, long, rgba, hsla) => {
   expect(hexToRGBA(short)).toEqual(rgba);
   expect(hexToRGBA(long)).toEqual(rgba);
   expect(hexToRGBA(short.toLocaleUpperCase())).toEqual(rgba);
   expect(hexToRGBA(long.toLocaleUpperCase())).toEqual(rgba);
   expect(hexToRGBA(short)).toEqual(hexToRGBA(long));
+
+  expect(RGBAToHSLA(...hexToRGBA(short))).toEqual(hsla);
 });
