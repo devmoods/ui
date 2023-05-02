@@ -41,12 +41,21 @@
   }
 }
 
+.root th[data-align='right'],
+.root td[data-align='right'] {
+  text-align: right;
+}
+
 .root td[data-sticky='true'],
 .root th[data-sticky='true'] {
   position: sticky;
+  z-index: var(--z-index-1);
   left: 0;
-  box-shadow: rgb(225, 229, 234) 2px 0px 1px -1px,
-    rgb(225, 229, 234) 0px -1px 0px 0px inset;
+  box-shadow:
+    // Right
+    var(--colors-gray-30) 2px 0px 1px -1px,
+    // Bottom
+    var(--colors-gray-20) 0px -1px 0px 0px inset;
   background: var(--colors-white) none repeat scroll 0% 0%;
 }
 

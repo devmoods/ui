@@ -23,6 +23,7 @@ interface TableProps<T> extends React.HTMLProps<HTMLTableElement> {
   renderHeaderRow: () => React.ReactNode;
   renderRow: (row: T, index: number) => React.ReactNode;
   items: T[] | null;
+  footer?: React.ReactNode;
   caption?: React.ReactNode;
 }
 

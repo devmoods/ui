@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io/index.js';
 
+import { Button } from '../Button';
+import { Checkbox } from '../Checkbox';
 import { PaginationControls } from './PaginationControls';
 import {
   Table,
@@ -13,6 +15,7 @@ import {
 interface Product {
   id: number;
   name: string;
+  description: string;
   quantity: number;
   price: number;
 }
@@ -22,12 +25,13 @@ for (let i = 0; i < 100; i++) {
   products.push({
     id: i,
     name: `Product With Long Desc ${i + 1}`,
+    description: 'A very long description',
     quantity: Math.floor(Math.random() * 20),
     price: Math.floor(Math.random() * 3000)
   });
 }
 
-export function ProductTable() {
+export function WithPaginationControls() {
   const {
     limit,
     onLimitChange,
@@ -38,7 +42,8 @@ export function ProductTable() {
     orderBy,
     onSort
   } = useTable<Product>({
-    initialOrderBy: 'name'
+    initialOrderBy: 'name',
+    initialLimit: 5
   });
 
   const latestTotal = React.useRef(0);
@@ -65,7 +70,7 @@ export function ProductTable() {
         renderHeaderRow={() => (
           <tr>
             <th
-              style={{ width: 400 }}
+              style={{ minWidth: 200 }}
               onClick={() => onSort('name')}
               data-sortable
               data-sticky
@@ -78,6 +83,7 @@ export function ProductTable() {
             <th onClick={() => onSort('price')} data-sortable>
               <span>Price {orderBy === 'price' && orderIcon}</span>
             </th>
+            <th data-align="right">Actions</th>
           </tr>
         )}
         renderRow={row => (
@@ -85,6 +91,11 @@ export function ProductTable() {
             <td data-sticky>{row.name}</td>
             <td>{row.quantity}</td>
             <td>{row.price}</td>
+            <td data-align="right">
+              <Button size="s" intent="danger">
+                Delete
+              </Button>
+            </td>
           </tr>
         )}
       />
@@ -113,7 +124,7 @@ export function MultiSort() {
     <TableContainer>
       <Table
         caption="List of products"
-        items={items}
+        items={items.slice(0, 5)}
         renderHeaderRow={() => (
           <tr>
             <th {...getSortingColumnHeaderProps('name', 'Name')} />
@@ -133,19 +144,67 @@ export function MultiSort() {
   );
 }
 
-const useSorting = createTableSorting<Product>({ multi: false });
+type RowSelectionAction =
+  | { type: 'toggle'; id: string }
+  | { type: 'toggleAll' };
 
-export function SingleSort() {
-  const { sorted, getSortingColumnHeaderProps } = useSorting(['-price']);
+function useRowSelection(availableIds: string[]) {
+  const [selected, dispatch] = React.useReducer(
+    (state: string[], action: RowSelectionAction) => {
+      if (action.type === 'toggleAll') {
+        if (state.length > 0) {
+          return [];
+        }
+        return availableIds;
+      } else if (action.type === 'toggle') {
+        const set = new Set(state);
+        if (set.has(action.id)) {
+          set.delete(action.id);
+        } else {
+          set.add(action.id);
+        }
+        return Array.from(set);
+      }
+      return state;
+    },
+    []
+  );
+
+  return {
+    has(id: string | number) {
+      return selected.includes(`${id}`);
+    },
+    toggleAll() {
+      dispatch({ type: 'toggleAll' });
+    },
+    toggle(id: string | number) {
+      dispatch({ type: 'toggle', id: `${id}` });
+    },
+    get length() {
+      return selected.length;
+    }
+  };
+}
+
+export function RowSelection() {
+  const { sorted, getSortingColumnHeaderProps } = useMultiSorting();
   const items = React.useMemo(() => sorted(products), [sorted]);
+  const visibleItems = items.slice(0, 5);
+  const selection = useRowSelection(visibleItems.map(x => `${x.id}`));
 
   return (
     <TableContainer>
       <Table
         caption="List of products"
-        items={items}
+        items={visibleItems}
         renderHeaderRow={() => (
           <tr>
+            <th>
+              <Checkbox
+                checked={selection.length > 0}
+                onChange={() => selection.toggleAll()}
+              />
+            </th>
             <th {...getSortingColumnHeaderProps('name', 'Name')} />
             <th {...getSortingColumnHeaderProps('quantity', 'Quantity')} />
             <th {...getSortingColumnHeaderProps('price', 'Price')} />
@@ -153,12 +212,22 @@ export function SingleSort() {
         )}
         renderRow={row => (
           <tr key={row.id}>
+            <td>
+              <Checkbox
+                value={row.id}
+                checked={selection.has(row.id)}
+                onChange={e => selection.toggle(e.currentTarget.value)}
+              />
+            </td>
             <td>{row.name}</td>
             <td>{row.quantity}</td>
             <td>{row.price}</td>
           </tr>
         )}
       />
+      <div className="dmk-margin-top-m">
+        <>{selection.length} rows selected</>
+      </div>
     </TableContainer>
   );
 }
