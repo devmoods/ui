@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import * as React from 'react';
 
-import { createTheme, useTokens } from './theme';
+import { createTheme, hexToRGBA, useTokens } from './theme';
 
 test('theme', () => {
   const theme = createTheme({
@@ -131,4 +131,16 @@ test('useTokens', () => {
   expect(renderedTokens?.colors.dangerDark).toEqual(
     'var(--colors-danger-dark)'
   );
+});
+
+test.each([
+  ['#fff', '#ffffff', [255, 255, 255, 1]],
+  ['#000', '#000000', [0, 0, 0, 1]],
+  ['#ccc', '#cccccc', [204, 204, 204, 1]]
+] as const)('hexToRGBA', (short, long, rgba) => {
+  expect(hexToRGBA(short)).toEqual(rgba);
+  expect(hexToRGBA(long)).toEqual(rgba);
+  expect(hexToRGBA(short.toLocaleUpperCase())).toEqual(rgba);
+  expect(hexToRGBA(long.toLocaleUpperCase())).toEqual(rgba);
+  expect(hexToRGBA(short)).toEqual(hexToRGBA(long));
 });

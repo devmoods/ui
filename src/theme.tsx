@@ -274,3 +274,39 @@ export function adjustColor(color: string, amount: number) {
 
   return `#${adjusted}`;
 }
+
+export function hexToRGBA(hex: string) {
+  if (hex.startsWith('#')) {
+    hex = hex.slice(1);
+  }
+
+  let [r, g, b, a] = [0, 0, 0, 1];
+  // #fff
+  if (hex.length === 3) {
+    r = parseInt(`${hex[0]}${hex[0]}`, 16);
+    g = parseInt(`${hex[1]}${hex[1]}`, 16);
+    b = parseInt(`${hex[2]}${hex[2]}`, 16);
+    a = 1;
+  }
+  // #ffffff
+  else if (hex.length === 6) {
+    r = parseInt(`${hex[0]}${hex[1]}`, 16);
+    g = parseInt(`${hex[2]}${hex[3]}`, 16);
+    b = parseInt(`${hex[4]}${hex[5]}`, 16);
+    a = 1;
+  }
+  // #ffffffff
+  else if (hex.length === 8) {
+    r = parseInt(`${hex[0]}${hex[1]}`, 16);
+    g = parseInt(`${hex[2]}${hex[3]}`, 16);
+    b = parseInt(`${hex[4]}${hex[5]}`, 16);
+    a = parseInt(`${hex[6]}${hex[7]}`, 16);
+    a = +(a / 255).toFixed(3);
+  }
+  // Invalid
+  else {
+    throw new Error(`Invalid hex: ${hex}`);
+  }
+
+  return [r, g, b, a] as const;
+}
