@@ -12,12 +12,16 @@
   display: flex;
   align-items: center;
   font-size: 1.25rem;
+  white-space: nowrap;
+  overflow-x: hidden;
 }
 
 .title > svg {
   font-size: 30px;
   color: var(--close-button-color);
   margin-right: 8px;
+  user-select: none;
+  flex-shrink: 0;
 }
 
 .closeButton {

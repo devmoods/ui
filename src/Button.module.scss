@@ -134,3 +134,7 @@
   --Button-padding: 20px;
   --Button-height: 56px;
 }
+
+.root > svg {
+  flex-shrink: 0;
+}
