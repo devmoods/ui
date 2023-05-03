@@ -45,25 +45,25 @@
 
 .error {
   background: var(--colors-red-20);
-  --close-button-color: var(--colors-red-80);
+  --close-button-color: var(--colors-danger);
 }
 
 .success {
-  background: #d4edda;
-  --close-button-color: #155724;
+  background: var(--colors-success-light);
+  --close-button-color: var(--colors-success);
 }
 
 .info {
-  background: #d1ecf1;
-  --close-button-color: #0c5460;
+  background: var(--colors-info-light);
+  --close-button-color: var(--colors-info);
 }
 
 .warning {
-  background: #fff3cd;
-  --close-button-color: #856404;
+  background: var(--colors-warning-light);
+  --close-button-color: var(--colors-warning);
 }
 
 .none {
-  background: #f0f0f0;
-  --close-button-color: #333;
+  background: var(--colors-gray-20);
+  --close-button-color: var(--colors-gray-70);
 }

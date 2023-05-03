@@ -133,7 +133,11 @@ function _createTheme(theme: BaseThemeDefinition) {
         dangerLight: adjustColor(danger, 20),
         dangerDark: adjustColor(danger, -20),
         warning: '#fbbf24',
+        warningLight: '#fff3cd',
         success: '#047857',
+        successLight: '#d4edda',
+        info: '#0c5460',
+        infoLight: '#d1ecf1',
         white,
         // Form specific colors
         formsBorder: gray[30],
