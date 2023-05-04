@@ -11,7 +11,7 @@
   position: relative;
   background: transparent;
   border: none;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   outline: none;
   transform: rotate(0deg);
   transition: 0.5s ease-in-out;

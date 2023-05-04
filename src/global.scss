@@ -31,12 +31,9 @@ html:focus-within {
   scroll-behavior: smooth;
 }
 
-label {
-  cursor: normal;
-}
-
 a {
   color: var(--colors-link-text);
+  cursor: var(--cursor-pointer);
   text-decoration: none;
 
   &:hover {
@@ -259,10 +256,11 @@ button {
   background: transparent;
   border: none;
   font-family: inherit;
+  cursor: var(--cursor-pointer);
   // Explicitly set color for iOS 15
   color: var(--colors-primary-text);
 
   &:not(:disabled) {
-    cursor: pointer;
+    cursor: var(--cursor-pointer);
   }
 }

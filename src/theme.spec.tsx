@@ -53,6 +53,8 @@ test('theme', () => {
             "90": "#111827",
             "95": "#030712",
           },
+          "info": "#0c5460",
+          "infoLight": "#d1ecf1",
           "linkText": "#000000",
           "primary": "#0074d9",
           "primaryDark": "#0060c5",
@@ -75,8 +77,13 @@ test('theme', () => {
           "secondaryDark": "#8ead3a",
           "secondaryLight": "#b6d562",
           "success": "#047857",
+          "successLight": "#d4edda",
           "warning": "#fbbf24",
+          "warningLight": "#fff3cd",
           "white": "#fff",
+        },
+        "cursor": {
+          "pointer": "pointer",
         },
         "focusRing": {
           "color": "rgba(64, 122, 230, 0.6)",

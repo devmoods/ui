@@ -203,6 +203,7 @@ function Sidebar() {
                   className={({ isActive }) =>
                     cx(styles.sidebarLink, isActive && styles.sidebarLinkActive)
                   }
+                  draggable={false}
                   onClick={() => {
                     if (isMobile) {
                       menu.disable();

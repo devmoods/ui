@@ -176,7 +176,10 @@ function _createTheme(theme: BaseThemeDefinition) {
         color: 'rgba(64, 122, 230, 0.6)',
         ...tokens.focusRing
       },
-      zIndex: Array.from({ length: 10 }).map((_, i) => i * 100)
+      zIndex: Array.from({ length: 10 }).map((_, i) => i * 100),
+      cursor: {
+        pointer: 'pointer'
+      }
     },
     breakpoints: defaultBreakpoints
   };

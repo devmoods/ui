@@ -7,7 +7,7 @@
 .root {
   display: flex;
   align-items: center;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 
 .root[data-disabled] {

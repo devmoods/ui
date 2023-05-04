@@ -5,7 +5,7 @@
 
 .root {
   display: flex;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   align-items: center;
   -webkit-tap-highlight-color: transparent;
 }

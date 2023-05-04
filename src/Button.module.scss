@@ -14,7 +14,7 @@
   font-weight: 600;
   font-family: inherit;
   text-transform: none;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   padding: calc(var(--Button-padding) - var(--colors-forms-border-width))
     var(--Button-padding);
   height: var(--Button-height);

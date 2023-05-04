@@ -40,7 +40,7 @@
   user-select: none;
   line-height: 1;
   position: relative;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   font-size: 90%;
   background: var(--colors-white);
   border: 0;

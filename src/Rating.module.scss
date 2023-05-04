@@ -19,7 +19,7 @@
 
 .rating label {
   color: orange;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   user-select: none;
   transition: transform 0.1s;
 }

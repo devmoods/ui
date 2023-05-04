@@ -110,7 +110,7 @@
   height: var(--modal-header-height);
   overflow: hidden;
   user-select: none;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   position: absolute;
   right: 8px;
   top: 0;

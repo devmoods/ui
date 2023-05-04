@@ -34,7 +34,7 @@
 }
 
 .root th[data-sortable='true'] {
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 
   &:hover span {
     text-decoration: underline;
