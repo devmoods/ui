@@ -94,6 +94,7 @@
     background: var(--colors-white);
     flex: 1;
     white-space: nowrap;
+    user-select: none;
 
     &[data-checked='true'] {
       background: var(--colors-forms-background);

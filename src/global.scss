@@ -264,3 +264,8 @@ button {
     cursor: var(--cursor-pointer);
   }
 }
+
+::selection {
+  background: var(--colors-selection-background);
+  color: var(--colors-selection-text);
+}
