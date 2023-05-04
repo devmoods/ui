@@ -30,7 +30,7 @@ import { Stack } from '../Layout';
 import {
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
-  useResponsiveSidebarAppLayoutGlobalSidebar
+  ResponsiveSidebarAppSidebarMenuItem
 } from '../ResponsiveSidebarApp';
 import { SearchInput } from '../SearchInput';
 import { Select } from '../Select';
@@ -38,7 +38,6 @@ import { ShareButton } from '../ShareButton';
 import { useBreakpoints, useTheme } from '../theme';
 import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
-import { useResponsiveValue } from '../useResponsiveValue';
 import { ScrollToTop } from '../useScrollToTop';
 import { cx } from '../utils';
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
@@ -160,8 +159,6 @@ function LoginForm() {
 }
 
 function Sidebar() {
-  const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
-  const isMobile = useResponsiveValue([true, false, false]);
   const stories = useStories();
   const search = useInputState('');
 
@@ -176,14 +173,9 @@ function Sidebar() {
         <h3 className={styles.sidebarSectionHeading}>Guide</h3>
         <ul className="dmk-margin-top-xxs">
           <li>
-            <NavLink
-              to="/"
-              className={({ isActive }) =>
-                cx(styles.sidebarLink, isActive && styles.sidebarLinkActive)
-              }
-            >
+            <ResponsiveSidebarAppSidebarMenuItem as={NavLink} to="/">
               Home
-            </NavLink>
+            </ResponsiveSidebarAppSidebarMenuItem>
           </li>
         </ul>
       </nav>
@@ -198,20 +190,12 @@ function Sidebar() {
             const component = story.replace('Stories', '');
             return (
               <li key={component}>
-                <NavLink
+                <ResponsiveSidebarAppSidebarMenuItem
+                  as={NavLink}
                   to={`/components/${component}`}
-                  className={({ isActive }) =>
-                    cx(styles.sidebarLink, isActive && styles.sidebarLinkActive)
-                  }
-                  draggable={false}
-                  onClick={() => {
-                    if (isMobile) {
-                      menu.disable();
-                    }
-                  }}
                 >
                   {component}
-                </NavLink>
+                </ResponsiveSidebarAppSidebarMenuItem>
               </li>
             );
           })}

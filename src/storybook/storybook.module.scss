@@ -16,24 +16,3 @@
   font-size: 14px;
   color: var(--colors-gray-50);
 }
-
-.sidebarLink {
-  display: block;
-  border-radius: var(--border-radius-s);
-  padding: var(--spacing-xs) var(--spacing-s);
-  text-decoration: none;
-  padding-left: 16px;
-  transition: background 0.06s;
-  user-select: none;
-
-  &:hover {
-    background: var(--colors-gray-20);
-    text-decoration: none;
-  }
-}
-
-.sidebarLinkActive {
-  background: var(--colors-gray-20);
-  text-decoration: none;
-  font-weight: 600;
-}

@@ -7,7 +7,7 @@ import { type UseBoolean, useBoolean } from './useBoolean';
 import { usePrevious } from './usePrevious';
 import { useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
-import { cx } from './utils';
+import { cx, forwardRefWithAs } from './utils';
 
 const GlobalMenuContext = React.createContext<UseBoolean | null>(null);
 
@@ -120,3 +120,35 @@ export function ResponsiveSidebarAppHeader({
     </Stack>
   );
 }
+
+interface ResponsiveSidebarAppSidebarMenuItemProps {}
+
+export const ResponsiveSidebarAppSidebarMenuItem = forwardRefWithAs<
+  ResponsiveSidebarAppSidebarMenuItemProps,
+  'a'
+>(function ResponsiveSidebarAppSidebarMenuItem(
+  { as: Component = 'a', onClick, className, ...props },
+  ref
+) {
+  const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
+  const isMobile = useResponsiveValue([true, false, false]);
+  return (
+    <Component
+      ref={ref}
+      {...props}
+      className={cx(styles.sidebarMenuItem, className)}
+      draggable={false}
+      onClick={e => {
+        onClick?.(e);
+
+        if (e.defaultPrevented) {
+          return;
+        }
+
+        if (isMobile) {
+          menu.disable();
+        }
+      }}
+    />
+  );
+});

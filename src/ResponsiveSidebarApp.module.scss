@@ -8,6 +8,7 @@
   --sidebar-shadow: var(--colors-gray-20) 2px 0px 1px -1px,
     var(--colors-gray-20) 0px -1px 0px 0px inset;
   --sidebar-width: 300px;
+  --sidebar-menu-active-background: var(--colors-gray-20);
   --hamburger-color: var(--header-color);
 }
 
@@ -89,4 +90,33 @@
   .content {
     margin: 0;
   }
+}
+
+.sidebarMenuItem {
+  display: block;
+  border-radius: var(--border-radius-s);
+  padding: var(--spacing-xs) var(--spacing-s);
+  text-decoration: none;
+  padding-left: 16px;
+  transition: background 0.06s;
+  user-select: none;
+
+  &:hover {
+    background: var(--sidebar-menu-active-background);
+    text-decoration: none;
+  }
+
+  &[aria-current='page'] {
+    background: var(--sidebar-menu-active-background);
+    text-decoration: none;
+    font-weight: 600;
+  }
+}
+
+.sidebarSectionHeading {
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  font-size: 14px;
+  color: var(--colors-gray-50);
 }
