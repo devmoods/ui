@@ -1,5 +1,5 @@
 .dropArea {
-  border: 1px dashed var(--colors-forms-border);
+  border: var(--colors-forms-border-width) dashed var(--colors-forms-border);
   border-radius: var(--border-radius-s);
   background: var(--colors-forms-background);
   padding: var(--spacing-m);

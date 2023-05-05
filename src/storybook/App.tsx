@@ -402,7 +402,7 @@ export function App() {
         header={
           <ResponsiveSidebarAppHeader
             logo={
-              <Link to="/">
+              <Link to="/" draggable={false}>
                 <Logo />
               </Link>
             }
