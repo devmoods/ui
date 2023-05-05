@@ -30,6 +30,7 @@ import { Stack } from '../Layout';
 import {
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
+  ResponsiveSidebarAppSidebarHeading,
   ResponsiveSidebarAppSidebarMenuItem
 } from '../ResponsiveSidebarApp';
 import { SearchInput } from '../SearchInput';
@@ -162,15 +163,19 @@ function Sidebar() {
   const stories = useStories();
   const search = useInputState('');
 
-  const storyKeys = Object.keys(stories).filter(story =>
-    story.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())
-  );
+  const storyKeys = Object.keys(stories)
+    .map(story => story.replace('Stories', ''))
+    .filter(story =>
+      story.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())
+    );
 
   return (
     <>
       <BreakpointTester />
       <nav className="dmk-margin-top-m">
-        <h3 className={styles.sidebarSectionHeading}>Guide</h3>
+        <ResponsiveSidebarAppSidebarHeading>
+          Guide
+        </ResponsiveSidebarAppSidebarHeading>
         <ul className="dmk-margin-top-xxs">
           <li>
             <ResponsiveSidebarAppSidebarMenuItem as={NavLink} to="/">
@@ -181,13 +186,14 @@ function Sidebar() {
       </nav>
 
       <nav className="dmk-margin-top-m">
-        <h3 className={styles.sidebarSectionHeading}>Components</h3>
+        <ResponsiveSidebarAppSidebarHeading>
+          Components
+        </ResponsiveSidebarAppSidebarHeading>
         <div className="dmk-margin-top-s">
           <SearchInput {...search} placeholder="Filter" />
         </div>
         <ul className="dmk-margin-top-s">
-          {storyKeys.map(story => {
-            const component = story.replace('Stories', '');
+          {storyKeys.map(component => {
             return (
               <li key={component}>
                 <ResponsiveSidebarAppSidebarMenuItem

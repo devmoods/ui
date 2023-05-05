@@ -152,3 +152,21 @@ export const ResponsiveSidebarAppSidebarMenuItem = forwardRefWithAs<
     />
   );
 });
+
+interface ResponsiveSidebarAppSidebarHeadingProps {}
+
+export const ResponsiveSidebarAppSidebarHeading = forwardRefWithAs<
+  ResponsiveSidebarAppSidebarHeadingProps,
+  'h3'
+>(function ResponsiveSidebarAppSidebarHeading(
+  { as: Component = 'h3', className, ...props },
+  ref
+) {
+  return (
+    <Component
+      ref={ref}
+      {...props}
+      className={cx(styles.sidebarSectionHeading, className)}
+    />
+  );
+});
