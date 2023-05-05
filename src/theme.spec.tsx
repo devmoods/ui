@@ -76,6 +76,10 @@ test('theme', () => {
           "secondary": "#a2c14e",
           "secondaryDark": "#8ead3a",
           "secondaryLight": "#b6d562",
+          "selection": {
+            "background": "#0a7ee3",
+            "text": "#fff",
+          },
           "success": "#047857",
           "successLight": "#d4edda",
           "warning": "#fbbf24",
