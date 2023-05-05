@@ -46,7 +46,7 @@ import styles from './storybook.module.scss';
 import { themes } from './themes';
 
 export interface StoryProps {
-  action?: (event: string) => () => void;
+  action?: (...args: any[]) => () => void;
 }
 
 export type Story = React.ComponentType<StoryProps>;
@@ -305,10 +305,21 @@ function Viewport(
   );
 }
 
+function useActions() {
+  const action =
+    (...args: any[]) =>
+    () => {
+      console.log(args);
+    };
+
+  return { action };
+}
+
 function StoryComponent() {
   const { component } = useParams();
   const storyName = `${component}Stories`;
   const storiesByFile = useStories();
+  const { action } = useActions();
 
   if (!(storyName in storiesByFile)) {
     throw new Error(`Unknown story ${storyName}`);
@@ -333,7 +344,7 @@ function StoryComponent() {
 
               <div className="dmk-margin-top-m">
                 <Viewport>
-                  <Story action={event => () => console.log(event)} />
+                  <Story action={action} />
                 </Viewport>
               </div>
             </div>
