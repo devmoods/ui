@@ -359,7 +359,11 @@ function InitialContent() {
   );
 }
 
-function Logo({ size = 40 }: any) {
+interface LogoProps {
+  size?: number;
+}
+
+function Logo({ size = 40 }: LogoProps) {
   return (
     <div
       style={{
