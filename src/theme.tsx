@@ -222,14 +222,23 @@ export interface ThemeProviderProps {
   theme?: Theme;
   children: React.ReactNode;
   injectCssCustomProperties?: boolean;
+  /**
+   * Whether or not to allow the automatic dark mode
+   */
   allowDarkMode?: boolean;
+
+  /**
+   * Dynamically set `<meta name="theme-color" content="$themeColor" />`
+   */
+  themeColor?: string;
 }
 
 export function ThemeProvider({
   theme = defaultTheme,
   children,
   injectCssCustomProperties = true,
-  allowDarkMode = true
+  allowDarkMode = true,
+  themeColor = 'var(--colors-white)'
 }: ThemeProviderProps) {
   const [currentThemeDefinition, setCurrentThemeDefinition] =
     React.useState(theme);
@@ -243,6 +252,22 @@ export function ThemeProvider({
   const [darkMode, setDarkMode] = useStorageState('dmk-dark-mode', defaultDark);
   const currentTheme =
     darkMode && allowDarkMode ? darkThemeDefinition : currentThemeDefinition;
+
+  React.useEffect(() => {
+    const div = document.createElement('div');
+    div.style.background = themeColor;
+    document.body.appendChild(div);
+    const color = window.getComputedStyle(div).backgroundColor;
+    document.body.removeChild(div);
+
+    let el = document.querySelector('meta[name="theme-color"]');
+    if (el == null) {
+      el = document.createElement('meta');
+      el.setAttribute('name', 'theme-color');
+      document.head.appendChild(el);
+    }
+    el.setAttribute('content', color);
+  }, [darkMode, themeColor]);
 
   useSafeLayoutEffect(() => {
     if (injectCssCustomProperties) {
