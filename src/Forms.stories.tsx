@@ -65,13 +65,22 @@ export const Basic = () => {
 export function Login() {
   const showPassword = useBoolean();
 
+  const submitted = useBoolean();
+  const error = submitted.value;
+
+  const onSubmit: React.FormEventHandler<HTMLFormElement> = e => {
+    e.preventDefault();
+    submitted.enable();
+  };
+
   return (
-    <Stack as="form" onSubmit={handleSubmit} spacing="xl">
+    <Stack as="form" onSubmit={onSubmit} spacing="xl">
       <Input
         id="username"
         name="username"
         label="Username"
         autoComplete="off"
+        error={error ? 'Invalid username' : undefined}
       />
       <Input
         id="password"
@@ -79,6 +88,7 @@ export function Login() {
         label="Password"
         hint="Choose a strong password!"
         type={showPassword.value ? 'text' : 'password'}
+        error={error ? 'Invalid password' : undefined}
         endAdornment={
           <Button
             tabIndex={-1}
@@ -95,6 +105,10 @@ export function Login() {
       </Switch>
       <Button type="submit" style={{ alignSelf: 'start' }}>
         Login
+      </Button>
+
+      <Button variant="text" onClick={() => submitted.disable()}>
+        Clear
       </Button>
     </Stack>
   );
