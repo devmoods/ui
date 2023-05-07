@@ -226,6 +226,7 @@ export interface ThemeProviderProps {
    * Whether or not to allow the automatic dark mode
    */
   allowDarkMode?: boolean;
+  respectDefaultDarkMode?: boolean;
 
   /**
    * Dynamically set `<meta name="theme-color" content="$themeColor" />`
@@ -238,6 +239,7 @@ export function ThemeProvider({
   children,
   injectCssCustomProperties = true,
   allowDarkMode = true,
+  respectDefaultDarkMode = true,
   themeColor = 'var(--colors-white)'
 }: ThemeProviderProps) {
   const [currentThemeDefinition, setCurrentThemeDefinition] =
@@ -248,8 +250,11 @@ export function ThemeProvider({
     [currentThemeDefinition]
   );
 
-  const defaultDark = useMedia('(prefers-color-scheme: dark)');
-  const [darkMode, setDarkMode] = useStorageState('dmk-dark-mode', defaultDark);
+  const defaultDarkMode = useMedia('(prefers-color-scheme: dark)');
+  const [darkMode, setDarkMode] = useStorageState(
+    'dmk-dark-mode',
+    respectDefaultDarkMode && defaultDarkMode
+  );
   const currentTheme =
     darkMode && allowDarkMode ? darkThemeDefinition : currentThemeDefinition;
 
