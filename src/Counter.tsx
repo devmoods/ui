@@ -4,23 +4,8 @@ import { IoIosAdd, IoIosRemove } from 'react-icons/io/index.js';
 import styles from './Counter.module.scss';
 import { cx } from './utils';
 
-export type CounterChangeEvent = (e: {
-  target: { name?: string; value: number };
-}) => void;
-
-export type CounterChangeEventHandler = (e: CounterChangeEvent) => void;
-
-export interface CounterProps {
-  id?: string;
-  name?: string;
-  value: number;
-  onChange: CounterChangeEvent;
-  min?: number;
-  max?: number;
-  disabled?: boolean;
+export interface CounterProps extends React.HTMLProps<HTMLInputElement> {
   error?: boolean;
-  className?: string;
-  style?: React.CSSProperties;
 }
 
 /**
@@ -31,25 +16,38 @@ export interface CounterProps {
 export function Counter({
   id,
   name,
-  value,
+  value: _value,
+  defaultValue: _defaultValue,
   onChange,
-  min = 0,
-  max = Infinity,
+  min: _min = 0,
+  max: _max = Infinity,
   disabled,
   error,
   className,
-  style
+  style,
+  ...props
 }: CounterProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const [, forceUpdate] = React.useReducer(x => !x, false);
+  const value = +(inputRef.current?.value ?? 0);
 
-  const handleChange = (_value: number) => {
-    const newValue = Math.max(min, Math.min(max, _value || 0));
-    return onChange({
-      target: {
-        name,
-        value: newValue
-      }
-    });
+  const defaultValue = _value == null ? _defaultValue ?? 0 : undefined;
+
+  const max = Number(_max ?? 0);
+  const min = Number(_min ?? 0);
+
+  const handleChange = (prevValue: number) => {
+    const newValue = Math.max(min, Math.min(max, prevValue || 0));
+
+    const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype,
+      'value'
+    )?.set;
+
+    nativeInputValueSetter?.call(inputRef.current, newValue);
+    const inputEvent = new Event('change', { bubbles: true });
+    inputRef.current?.dispatchEvent(inputEvent);
+    forceUpdate();
   };
 
   const handleKeyDown = (e: any) => {
@@ -99,12 +97,15 @@ export function Counter({
         inputMode="numeric"
         pattern="[0-9]*"
         className={cx(styles.value, styles.numberInput)}
+        name={name}
         min={min}
         max={max}
-        value={value}
+        value={_value}
+        defaultValue={defaultValue}
+        onChange={onChange}
         onKeyDown={handleKeyDown}
-        onChange={e => handleChange(parseInt(e.target.value, 10))}
         disabled={disabled}
+        {...props}
       />
       <button
         type="button"
@@ -127,7 +128,7 @@ export function useCounterState(
   initialValue = 0
 ): Pick<CounterProps, 'value' | 'onChange'> {
   const [value, setValue] = React.useState(initialValue);
-  const onChange = React.useCallback((e: any) => setValue(e.target.value), []);
+  const onChange = React.useCallback((e: any) => setValue(+e.target.value), []);
   return {
     value,
     onChange
