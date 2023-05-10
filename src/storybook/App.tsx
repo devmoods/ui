@@ -26,7 +26,7 @@ import { Button } from '../Button';
 import { DarkModeSwitch } from '../DarkModeSwitch';
 import { DropdownMenu } from '../DropdownMenu';
 import { Input, useInputState } from '../Input';
-import { Stack } from '../Layout';
+import { Spacer, Stack } from '../Layout';
 import {
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
@@ -207,6 +207,8 @@ function Sidebar() {
           })}
         </ul>
       </nav>
+
+      <Spacer height="xxl" />
     </>
   );
 }

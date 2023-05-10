@@ -4,7 +4,6 @@ import styles from './Layout.module.scss';
 import { type Spacing, useTokens } from './theme';
 import {
   type ResponsiveValue,
-  useResponsiveValue,
   useResponsiveValues
 } from './useResponsiveValue';
 import { cx, forwardRefWithAs } from './utils';
@@ -60,15 +59,24 @@ export interface LayoutProps {
 export interface SpacerProps
   extends Omit<React.HTMLProps<HTMLDivElement>, 'height'> {
   height?: ResponsiveValue<number | Spacing>;
+  horizontal?: ResponsiveValue<boolean>;
 }
 
-export function Spacer({ height = 'm' }: SpacerProps) {
-  const heightValue = useResponsiveValue(height);
+export function Spacer({ height = 'm', horizontal = false }: SpacerProps) {
+  const [heightValue, horizontalValue] = useResponsiveValues([
+    height,
+    horizontal
+  ]);
+
   const tokens = useTokens();
+  const property = horizontalValue ? 'width' : 'height';
+
   return (
     <div
       style={{
-        height:
+        flexGrow: 0,
+        flexShrink: 0,
+        [property]:
           typeof heightValue === 'number'
             ? heightValue
             : tokens.spacing[heightValue].valueOf()
