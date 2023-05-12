@@ -41,7 +41,7 @@ test('sort', () => {
   ]);
 
   expect(sorted([1, null, 3, 4, 5, null])).toEqual([null, null, 1, 3, 4, 5]);
-  expect(sorted([1, null, 3, 4, 5, null], [x => x == null, sortSelf])).toEqual([
+  expect(sorted([1, null, 3, 5, 4, null], [x => x == null, sortSelf])).toEqual([
     1,
     3,
     4,
@@ -52,11 +52,6 @@ test('sort', () => {
 
   expect(sorted([1, 2, 10])).toEqual([1, 2, 10]);
   expect(sorted(['1', '2', '10'])).toEqual(['1', '10', '2']);
-  expect(sorted(['a', 'aaa', 'aa'], [x => x.length])).toEqual([
-    'a',
-    'aa',
-    'aaa'
-  ]);
-
-  expect(sorted([1, 2, 3, 4], [x => x % 2 === 0])).toEqual([1, 3, 2, 4]);
+  expect(sorted(['a', 'aaa', 'aa'], x => x.length)).toEqual(['a', 'aa', 'aaa']);
+  expect(sorted([1, 2, 3, 4], x => x % 2 === 0)).toEqual([1, 3, 2, 4]);
 });

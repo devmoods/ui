@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io/index.js';
 
-import { cx } from '../utils';
+import { cx, toArray } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 import styles from './Table.module.scss';
 
@@ -141,9 +141,11 @@ type SortKey<T> = T extends object
 
 type SortFn<T> = (x: T) => boolean | string | number | undefined | null;
 
+type AnySortKey<T> = SortKey<T> | SortFn<T> | typeof sortSelf;
+
 export function sorted<T>(
   collection: T[],
-  keys: (SortKey<T> | SortFn<T> | typeof sortSelf)[] = []
+  keys: AnySortKey<T>[] | AnySortKey<T> = []
 ) {
   const sort = createSorter<T>(keys);
   return sort(collection);
@@ -156,9 +158,10 @@ const defaultCompare = (a: any, b: any) => {
 export const sortSelf = Symbol();
 
 export function createSorter<T>(
-  keys: (SortKey<T> | SortFn<T> | typeof sortSelf)[],
+  sortKeys: AnySortKey<T>[] | AnySortKey<T>,
   compare = defaultCompare
 ) {
+  const keys = toArray(sortKeys);
   return function sort(items: T[]) {
     return items.slice().sort((a, b) => {
       if (keys.length === 0) {
