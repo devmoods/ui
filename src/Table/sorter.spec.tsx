@@ -40,4 +40,13 @@ test('sort', () => {
     [1, 'b'],
     [0, 'a']
   ]);
+
+  expect(asSorted([1, null, 3, 4, 5, null])).toEqual([null, null, 1, 3, 4, 5]);
+
+  expect(
+    asSorted([1, null, 3, 4, 5, null], [x => x != null, sortSelf])
+  ).toEqual([1, 3, 4, 5, null, null]);
+
+  expect(asSorted([1, 2, 10])).toEqual([1, 2, 10]);
+  expect(asSorted(['1', '2', '10'])).toEqual(['1', '10', '2']);
 });
