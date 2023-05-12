@@ -133,26 +133,41 @@ export function useStaticTableData<T>(
 
 type Invert = '' | '-';
 
-type SortKey<T extends Record<string, unknown>> = `${Invert}${Extract<
-  keyof T,
-  string
->}`;
+type SortKey<T extends object> = `${Invert}${Extract<keyof T, string>}`;
+type SortFn<T> = (x: T) => boolean | string | number | undefined | null;
+
+export function asSorted<T extends object>(
+  collection: T[],
+  keys: (SortKey<T> | SortFn<T>)[]
+) {
+  const sort = createSorter<T>(keys);
+  return sort(collection);
+}
+
+const defaultCompare = (a: any, b: any) => {
+  return a > b;
+};
 
 export function createSorter<T extends { [key: string]: any }>(
-  keys: SortKey<T>[]
+  keys: (SortKey<T> | SortFn<T>)[],
+  compare = defaultCompare
 ) {
-  const compare = (key: keyof T, a: T, b: T) => {
-    return a[key] > b[key];
-  };
-
   return function sort(items: T[]) {
     return items.slice().sort((a, b) => {
       for (const key of keys) {
+        if (typeof key === 'function') {
+          if (compare(key(a), key(b))) {
+            return -1;
+          } else if (compare(key(b), key(a))) {
+            return 1;
+          }
+          continue;
+        }
         const ascending = key.charAt(0) === '-';
         const actualKey = ascending ? key.slice(1) : key;
-        if (compare(actualKey, a, b)) {
+        if (compare(a[actualKey], b[actualKey])) {
           return ascending ? -1 : 1;
-        } else if (compare(actualKey, b, a)) {
+        } else if (compare(b[actualKey], a[actualKey])) {
           return ascending ? 1 : -1;
         }
       }
