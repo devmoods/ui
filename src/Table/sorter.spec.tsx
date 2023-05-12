@@ -1,4 +1,4 @@
-import { asSorted, createSorter } from './Table';
+import { asSorted, createSorter, sortSelf } from './Table';
 
 interface User {
   id: number;
@@ -19,5 +19,25 @@ test('sort', () => {
 
   expect(asSorted(users, ['name', u => -u.age]).map(u => u.id)).toEqual([
     1, 2, 3
+  ]);
+
+  expect(asSorted(['a', 'c', 'b', 'aa'], [x => x.length, sortSelf])).toEqual([
+    'aa',
+    'a',
+    'b',
+    'c'
+  ]);
+
+  expect(
+    asSorted(
+      [
+        [0, 'a'],
+        [1, 'b']
+      ],
+      [k => k[0]]
+    )
+  ).toEqual([
+    [1, 'b'],
+    [0, 'a']
   ]);
 });

@@ -133,12 +133,17 @@ export function useStaticTableData<T>(
 
 type Invert = '' | '-';
 
-type SortKey<T extends object> = `${Invert}${Extract<keyof T, string>}`;
+type SortKey<T> = T extends object
+  ? `${Invert}${Extract<keyof T, string>}`
+  : T extends string | number | boolean
+  ? T
+  : never;
+
 type SortFn<T> = (x: T) => boolean | string | number | undefined | null;
 
-export function asSorted<T extends object>(
+export function asSorted<T>(
   collection: T[],
-  keys: (SortKey<T> | SortFn<T>)[]
+  keys: (SortKey<T> | SortFn<T> | typeof sortSelf)[] = []
 ) {
   const sort = createSorter<T>(keys);
   return sort(collection);
@@ -148,13 +153,26 @@ const defaultCompare = (a: any, b: any) => {
   return a > b;
 };
 
-export function createSorter<T extends { [key: string]: any }>(
-  keys: (SortKey<T> | SortFn<T>)[],
+export const sortSelf = Symbol();
+
+export function createSorter<T>(
+  keys: (SortKey<T> | SortFn<T> | typeof sortSelf)[],
   compare = defaultCompare
 ) {
   return function sort(items: T[]) {
     return items.slice().sort((a, b) => {
+      if (keys.length === 0) {
+        return compare(a, b) ? 1 : -1;
+      }
       for (const key of keys) {
+        if (key === sortSelf) {
+          if (compare(a, b)) {
+            return 1;
+          }
+          if (compare(b, a)) {
+            return -1;
+          }
+        }
         if (typeof key === 'function') {
           if (compare(key(a), key(b))) {
             return -1;
@@ -163,12 +181,22 @@ export function createSorter<T extends { [key: string]: any }>(
           }
           continue;
         }
-        const ascending = key.charAt(0) === '-';
-        const actualKey = ascending ? key.slice(1) : key;
-        if (compare(a[actualKey], b[actualKey])) {
-          return ascending ? -1 : 1;
-        } else if (compare(b[actualKey], a[actualKey])) {
-          return ascending ? 1 : -1;
+        if (typeof key === 'string') {
+          if (
+            a == null ||
+            b == null ||
+            typeof a !== 'object' ||
+            typeof b !== 'object'
+          ) {
+            continue;
+          }
+          const ascending = key.charAt(0) === '-';
+          const actualKey = (ascending ? key.slice(1) : key) as keyof T;
+          if (compare(a[actualKey], b[actualKey])) {
+            return ascending ? -1 : 1;
+          } else if (compare(b[actualKey], a[actualKey])) {
+            return ascending ? 1 : -1;
+          }
         }
       }
       return 0;
