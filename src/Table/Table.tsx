@@ -175,9 +175,9 @@ export function createSorter<T>(
         }
         if (typeof key === 'function') {
           if (compare(key(a), key(b))) {
-            return -1;
-          } else if (compare(key(b), key(a))) {
             return 1;
+          } else if (compare(key(b), key(a))) {
+            return -1;
           }
           continue;
         }
@@ -190,12 +190,12 @@ export function createSorter<T>(
           ) {
             continue;
           }
-          const ascending = key.charAt(0) === '-';
-          const actualKey = (ascending ? key.slice(1) : key) as keyof T;
+          const descending = key.charAt(0) === '-';
+          const actualKey = (descending ? key.slice(1) : key) as keyof T;
           if (compare(a[actualKey], b[actualKey])) {
-            return ascending ? -1 : 1;
+            return descending ? 1 : -1;
           } else if (compare(b[actualKey], a[actualKey])) {
-            return ascending ? 1 : -1;
+            return descending ? -1 : 1;
           }
         }
       }
