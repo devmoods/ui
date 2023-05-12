@@ -141,7 +141,7 @@ type SortKey<T> = T extends object
 
 type SortFn<T> = (x: T) => boolean | string | number | undefined | null;
 
-export function asSorted<T>(
+export function sorted<T>(
   collection: T[],
   keys: (SortKey<T> | SortFn<T> | typeof sortSelf)[] = []
 ) {
@@ -248,7 +248,7 @@ export function createTableSorting<T extends Record<string, any>>({
       initialSortingColumns
     );
 
-    const sorted = React.useMemo(() => {
+    const _sorted = React.useMemo(() => {
       return createSorter<T>(sortColumns);
     }, [sortColumns]);
 
@@ -306,7 +306,7 @@ export function createTableSorting<T extends Record<string, any>>({
     return {
       sortColumns,
       onSortColumnClick,
-      sorted,
+      sorted: _sorted,
       renderSortColumnLabel,
       renderSortingColumnArrow,
       getSortingColumnHeaderProps

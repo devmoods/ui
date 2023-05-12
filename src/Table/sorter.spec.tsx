@@ -1,4 +1,4 @@
-import { asSorted, createSorter, sortSelf } from './Table';
+import { createSorter, sortSelf, sorted } from './Table';
 
 interface User {
   id: number;
@@ -17,11 +17,11 @@ test('sort', () => {
 
   expect(sorter(users).map(u => u.id)).toEqual([2, 3, 1]);
 
-  expect(asSorted(users, ['name', u => -u.age]).map(u => u.id)).toEqual([
+  expect(sorted(users, ['name', u => -u.age]).map(u => u.id)).toEqual([
     1, 2, 3
   ]);
 
-  expect(asSorted(['a', 'c', 'b', 'aa'], [x => x.length, sortSelf])).toEqual([
+  expect(sorted(['a', 'c', 'b', 'aa'], [x => x.length, sortSelf])).toEqual([
     'aa',
     'a',
     'b',
@@ -29,7 +29,7 @@ test('sort', () => {
   ]);
 
   expect(
-    asSorted(
+    sorted(
       [
         [0, 'a'],
         [1, 'b']
@@ -41,12 +41,17 @@ test('sort', () => {
     [0, 'a']
   ]);
 
-  expect(asSorted([1, null, 3, 4, 5, null])).toEqual([null, null, 1, 3, 4, 5]);
+  expect(sorted([1, null, 3, 4, 5, null])).toEqual([null, null, 1, 3, 4, 5]);
 
-  expect(
-    asSorted([1, null, 3, 4, 5, null], [x => x != null, sortSelf])
-  ).toEqual([1, 3, 4, 5, null, null]);
+  expect(sorted([1, null, 3, 4, 5, null], [x => x != null, sortSelf])).toEqual([
+    1,
+    3,
+    4,
+    5,
+    null,
+    null
+  ]);
 
-  expect(asSorted([1, 2, 10])).toEqual([1, 2, 10]);
-  expect(asSorted(['1', '2', '10'])).toEqual(['1', '10', '2']);
+  expect(sorted([1, 2, 10])).toEqual([1, 2, 10]);
+  expect(sorted(['1', '2', '10'])).toEqual(['1', '10', '2']);
 });
