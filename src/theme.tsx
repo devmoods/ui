@@ -1,7 +1,6 @@
 import * as React from 'react';
 
 import { useMedia, useMediaBatch } from './useMedia';
-import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useStorageState } from './useStorageState';
 import {
   type CSSPropertyAccessorProxy,
@@ -274,7 +273,7 @@ export function ThemeProvider({
     el.setAttribute('content', color);
   }, [darkMode, themeColor]);
 
-  useSafeLayoutEffect(() => {
+  React.useInsertionEffect(() => {
     if (injectCssCustomProperties) {
       updateCssVariables(flatten(currentTheme.tokens as any));
     }
