@@ -152,7 +152,15 @@ export function sorted<T>(
 }
 
 const defaultCompare = (a: any, b: any) => {
-  return a > b;
+  if (a < b) {
+    return -1;
+  }
+
+  if (a > b) {
+    return 1;
+  }
+
+  return 0;
 };
 
 export const sortSelf = Symbol();
@@ -162,46 +170,45 @@ export function createSorter<T>(
   compare = defaultCompare
 ) {
   const keys = toArray(sortKeys);
+
+  const getValueForKey = (key: AnySortKey<T>, value: T) => {
+    if (typeof key === 'function') {
+      const ret = key(value);
+      if (typeof ret === 'boolean') {
+        return ret ? 1 : 0;
+      }
+      return ret;
+    }
+
+    if (key === sortSelf) {
+      return value;
+    }
+
+    if (typeof key === 'string' && typeof value === 'object' && value != null) {
+      const actualKey = (key.at(0) === '-' ? key.slice(1) : key) as keyof T;
+      return value[actualKey];
+    }
+
+    return value;
+  };
+
   return function sort(items: T[]) {
     return items.slice().sort((a, b) => {
       if (keys.length === 0) {
-        return compare(a, b) ? 1 : -1;
+        return compare(a, b);
       }
+
       for (const key of keys) {
-        if (key === sortSelf) {
-          if (compare(a, b)) {
-            return 1;
-          }
-          if (compare(b, a)) {
-            return -1;
-          }
-        }
-        if (typeof key === 'function') {
-          if (compare(key(a), key(b))) {
-            return 1;
-          } else if (compare(key(b), key(a))) {
-            return -1;
-          }
-          continue;
-        }
-        if (typeof key === 'string') {
-          if (
-            a == null ||
-            b == null ||
-            typeof a !== 'object' ||
-            typeof b !== 'object'
-          ) {
-            continue;
-          }
-          const descending = key.charAt(0) === '-';
-          const actualKey = (descending ? key.slice(1) : key) as keyof T;
-          if (compare(a[actualKey], b[actualKey])) {
-            return descending ? 1 : -1;
-          } else if (compare(b[actualKey], a[actualKey])) {
-            return descending ? -1 : 1;
-          }
+        const valueA = getValueForKey(key, a);
+        const valueB = getValueForKey(key, b);
+
+        const equality = compare(valueA, valueB);
+        if (equality !== 0) {
+          const descending = typeof key === 'string' && key.at(0) === '-';
+          return descending ? equality * -1 : equality;
         }
       }
+
       return 0;
     });
   };
