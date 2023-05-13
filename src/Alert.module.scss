@@ -5,6 +5,7 @@
   position: relative;
   color: var(--colors-primary-text);
   font-size: 90%;
+  background: var(--alert-background);
 }
 
 .title {
@@ -33,6 +34,10 @@
   background: transparent;
   color: var(--close-button-color);
   font-size: 40px;
+  background: var(--alert-background);
+  line-height: 1;
+  height: 40px;
+  border-radius: 100%;
 }
 
 .content {
@@ -44,26 +49,26 @@
  */
 
 .error {
-  background: var(--colors-red-20);
+  --alert-background: var(--colors-red-20);
   --close-button-color: var(--colors-danger);
 }
 
 .success {
-  background: var(--colors-success-light);
+  --alert-background: var(--colors-success-light);
   --close-button-color: var(--colors-success);
 }
 
 .info {
-  background: var(--colors-info-light);
+  --alert-background: var(--colors-info-light);
   --close-button-color: var(--colors-info);
 }
 
 .warning {
-  background: var(--colors-warning-light);
+  --alert-background: var(--colors-warning-light);
   --close-button-color: var(--colors-warning);
 }
 
 .none {
-  background: var(--colors-gray-20);
+  --alert-background: var(--colors-gray-20);
   --close-button-color: var(--colors-gray-70);
 }
