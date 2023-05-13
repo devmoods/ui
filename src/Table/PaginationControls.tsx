@@ -40,7 +40,7 @@ export function PaginationControls({
       <Counter
         name="page"
         value={page}
-        onChange={e => onPageChange(e.target.value)}
+        onChange={e => onPageChange(+e.currentTarget.value)}
         min={1}
         max={maxPage}
       />

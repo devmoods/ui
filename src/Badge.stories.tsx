@@ -37,7 +37,11 @@ export const Notifications = () => {
         <Switch {...dot}>Dot</Switch>
       </Stack>
       <div>
-        <NotificationBadge count={counter.value} max={10} dot={dot.checked}>
+        <NotificationBadge
+          count={+(counter.value ?? 0)}
+          max={10}
+          dot={dot.checked}
+        >
           <IoIosMail size={32} />
         </NotificationBadge>
       </div>
