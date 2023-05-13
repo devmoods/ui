@@ -19,7 +19,7 @@
 
 .title > svg {
   font-size: 30px;
-  color: var(--close-button-color);
+  color: var(--alert-close-button-color);
   margin-right: 8px;
   user-select: none;
   flex-shrink: 0;
@@ -31,8 +31,7 @@
   top: 0;
   cursor: var(--cursor-pointer);
   border: none;
-  background: transparent;
-  color: var(--close-button-color);
+  color: var(--alert-close-button-color);
   font-size: 40px;
   background: var(--alert-background);
   line-height: 1;
@@ -50,25 +49,25 @@
 
 .error {
   --alert-background: var(--colors-red-20);
-  --close-button-color: var(--colors-danger);
+  --alert-close-button-color: var(--colors-danger);
 }
 
 .success {
   --alert-background: var(--colors-success-light);
-  --close-button-color: var(--colors-success);
+  --alert-close-button-color: var(--colors-success);
 }
 
 .info {
   --alert-background: var(--colors-info-light);
-  --close-button-color: var(--colors-info);
+  --alert-close-button-color: var(--colors-info);
 }
 
 .warning {
   --alert-background: var(--colors-warning-light);
-  --close-button-color: var(--colors-warning);
+  --alert-close-button-color: var(--colors-warning);
 }
 
 .none {
   --alert-background: var(--colors-gray-20);
-  --close-button-color: var(--colors-gray-70);
+  --alert-close-button-color: var(--colors-gray-70);
 }
