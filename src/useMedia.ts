@@ -1,83 +1,70 @@
 import * as React from 'react';
 
 import { canUseDOM } from './dom';
+import { toArray } from './utils';
 
-export function useMedia(query: string, initialMatches = true) {
-  const [matches, setMatches] = React.useState(() => {
-    if (!canUseDOM || !window.matchMedia) {
-      return initialMatches;
+const createStore = (queries: string[]) => {
+  let results: boolean[] = queries.map(() => true);
+  return {
+    subscribe(onChange: () => void) {
+      if (!canUseDOM) {
+        return () => {};
+      }
+
+      const mediaQueryLists = queries.map(query => window.matchMedia(query));
+
+      const handleChange = () => {
+        results = queries.map(query => window.matchMedia(query).matches);
+        onChange();
+      };
+
+      for (const mediaQueryList of mediaQueryLists) {
+        mediaQueryList.addEventListener('change', handleChange);
+      }
+      return () => {
+        for (const mediaQueryList of mediaQueryLists) {
+          mediaQueryList.removeEventListener('change', handleChange);
+        }
+      };
+    },
+    getSnapshot() {
+      return results;
     }
-
-    return window.matchMedia(query).matches;
-  });
-
-  React.useEffect(() => {
-    if (!canUseDOM || !window.matchMedia) {
-      return;
-    }
-
-    const mediaQueryList = window.matchMedia(query);
-    setMatches(mediaQueryList.matches);
-
-    const handleChange = (e: MediaQueryListEvent) => {
-      setMatches(e.matches);
-    };
-
-    mediaQueryList.addEventListener('change', handleChange);
-    return () => {
-      mediaQueryList.removeEventListener('change', handleChange);
-    };
-  }, [query]);
-
-  return matches;
-}
+  };
+};
 
 /**
- * Attach multiple MediaQuery listeners
+ * Listen for changes to one or multiple media queries.
  *
  * ```tsx
- * const [s, m, l] = useMediaBatch([
+ * const [s, m, l] = useMedia([
  *  'screen and (min-width: 0px)',
  *  'screen and (min-width: 300px)',
  *  'screen and (min-width: 600px)'
  * ])
+ *
+ * const darkMode = useMedia('(prefers-color-scheme: dark)');
  * ```
  */
-export function useMediaBatch(mediaQueries: string[]) {
-  const queries = React.useMemo(() => mediaQueries, [mediaQueries]);
+export function useMedia(query: string): boolean;
+export function useMedia(query: string[]): boolean[];
+export function useMedia(query: string[] | string): boolean | boolean[] {
+  const queries = toArray(query);
 
-  const [matches, setMatches] = React.useState<boolean[]>(() => {
-    if (!canUseDOM || !window.matchMedia) {
-      return [true];
-    }
+  const store = React.useMemo(
+    () => createStore(queries),
+    [JSON.stringify(queries)] // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
-    return queries.map(query => window.matchMedia(query).matches);
-  });
+  const matches = React.useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    () => [true, true, true]
+  );
 
-  React.useEffect(() => {
-    if (!canUseDOM || !window.matchMedia) {
-      return undefined;
-    }
+  if (Array.isArray(query)) {
+    return matches;
+  }
 
-    const mediaQueryLists = queries.map(query => window.matchMedia(query));
-
-    setMatches(mediaQueryLists.map(mediaQueryList => mediaQueryList.matches));
-
-    // eslint-disable-next-line
-    const handleChange = (e: any) => {
-      setMatches(mediaQueryLists.map(mediaQueryList => mediaQueryList.matches));
-    };
-
-    for (const mediaQueryList of mediaQueryLists) {
-      mediaQueryList.addEventListener('change', handleChange);
-    }
-
-    return () => {
-      for (const mediaQueryList of mediaQueryLists) {
-        mediaQueryList.removeEventListener('change', handleChange);
-      }
-    };
-  }, [queries]);
-
-  return matches;
+  return matches[0];
 }
