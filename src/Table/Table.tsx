@@ -139,7 +139,13 @@ type SortKey<T> = T extends object
   ? T
   : never;
 
-type SortFn<T> = (x: T) => boolean | string | number | undefined | null;
+type ComparableValue = boolean | string | number | undefined | null | Date;
+
+type SortFnReturnValue<T> = T extends object
+  ? SortKey<T> | ComparableValue
+  : ComparableValue;
+
+type SortFn<T> = (x: T) => SortFnReturnValue<T> | SortFnReturnValue<T>[];
 
 type AnySortKey<T> = SortKey<T> | SortFn<T> | typeof sortSelf;
 
@@ -173,23 +179,20 @@ export function createSorter<T>(
 
   const getValueForKey = (key: AnySortKey<T>, value: T) => {
     if (typeof key === 'function') {
-      const ret = key(value);
-      if (typeof ret === 'boolean') {
-        return ret ? 1 : 0;
-      }
-      return ret;
+      const values = toArray(key(value));
+      return values;
     }
 
     if (key === sortSelf) {
-      return value;
+      return [value];
     }
 
     if (typeof key === 'string' && typeof value === 'object' && value != null) {
       const actualKey = (key.at(0) === '-' ? key.slice(1) : key) as keyof T;
-      return value[actualKey];
+      return [value[actualKey]];
     }
 
-    return value;
+    return [value];
   };
 
   return function sort(items: T[]) {
@@ -199,13 +202,18 @@ export function createSorter<T>(
       }
 
       for (const key of keys) {
-        const valueA = getValueForKey(key, a);
-        const valueB = getValueForKey(key, b);
+        const valuesA = getValueForKey(key, a);
+        const valuesB = getValueForKey(key, b);
 
-        const equality = compare(valueA, valueB);
-        if (equality !== 0) {
-          const descending = typeof key === 'string' && key.at(0) === '-';
-          return descending ? equality * -1 : equality;
+        for (let i = 0; i < valuesA.length; i++) {
+          const valueA = valuesA[i];
+          const valueB = valuesB[i];
+
+          const equality = compare(valueA, valueB);
+          if (equality !== 0) {
+            const descending = typeof key === 'string' && key.at(0) === '-';
+            return descending ? equality * -1 : equality;
+          }
         }
       }
 

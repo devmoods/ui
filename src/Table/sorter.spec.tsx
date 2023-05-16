@@ -84,3 +84,27 @@ test('sort with nulls', () => {
     undefined
   ]);
 });
+
+test('sort multi', () => {
+  expect(
+    sorted([
+      [1, 2, 1],
+      [1, 1, 1]
+    ])
+  ).toEqual([
+    [1, 1, 1],
+    [1, 2, 1]
+  ]);
+});
+
+test('sort fn tuple', () => {
+  const values = [
+    { name: 'a', n: 2, m: 1 },
+    { name: 'a', n: 1, m: 1 },
+    { name: 'b', n: 1, m: 1 }
+  ];
+
+  expect(sorted(values, ['name', '-n'])).toEqual(
+    sorted(values, x => [x.name, -x.n])
+  );
+});
