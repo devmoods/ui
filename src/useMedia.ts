@@ -13,6 +13,8 @@ const createStore = (queries: string[]) => {
 
       const mediaQueryLists = queries.map(query => window.matchMedia(query));
 
+      results = mediaQueryLists.map(mediaQueryList => mediaQueryList.matches);
+
       const handleChange = () => {
         results = queries.map(query => window.matchMedia(query).matches);
         onChange();
@@ -28,6 +30,9 @@ const createStore = (queries: string[]) => {
       };
     },
     getSnapshot() {
+      return results;
+    },
+    getServerSnapshot() {
       return results;
     }
   };
@@ -59,7 +64,7 @@ export function useMedia(query: string[] | string): boolean | boolean[] {
   const matches = React.useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
-    () => [true, true, true]
+    store.getServerSnapshot
   );
 
   if (Array.isArray(query)) {
