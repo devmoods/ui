@@ -1,15 +1,39 @@
 import * as React from 'react';
 
 import { Image } from './Image';
+import { ImageLightbox } from './ImageLightbox';
 import { Stack } from './Layout';
 import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
 // @ts-ignore
 import fallback from './storybook/fallback.png';
 // @ts-ignore
 import image from './storybook/test.png';
+import { Button, useBoolean } from '.';
 
 export function Basic() {
   return <Image src={image} />;
+}
+
+export function Lightbox() {
+  const state = useBoolean(true);
+  const [index, setIndex] = React.useState<number>(0);
+  const images = [image, fallback];
+  return (
+    <>
+      <ImageLightbox
+        mainSrc={images[index]}
+        nextSrc={images[(index + 1) % images.length]}
+        prevSrc={images[(index + images.length - 1) % images.length]}
+        open={state.value}
+        onClose={state.disable}
+        onPrev={() =>
+          setIndex(prevIndex => (prevIndex + images.length - 1) % images.length)
+        }
+        onNext={() => setIndex(prevIndex => (prevIndex + 1) % images.length)}
+      />
+      <Button onClick={state.enable}>Open</Button>
+    </>
+  );
 }
 
 export function Fallback() {
