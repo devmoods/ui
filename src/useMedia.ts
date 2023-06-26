@@ -4,7 +4,10 @@ import { canUseDOM } from './dom';
 import { toArray } from './utils';
 
 const createStore = (queries: string[]) => {
-  let results: boolean[] = queries.map(() => true);
+  let results: boolean[] = canUseDOM
+    ? queries.map(query => window.matchMedia(query).matches)
+    : queries.map(() => true);
+
   return {
     subscribe(onChange: () => void) {
       if (!canUseDOM) {

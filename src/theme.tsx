@@ -252,7 +252,7 @@ export function ThemeProvider({
   const defaultDarkMode = useMedia('(prefers-color-scheme: dark)');
   const [darkMode, setDarkMode] = useStorageState(
     'dmk-dark-mode',
-    respectDefaultDarkMode && defaultDarkMode
+    respectDefaultDarkMode ? defaultDarkMode : false
   );
   const currentTheme =
     darkMode && allowDarkMode ? darkThemeDefinition : currentThemeDefinition;

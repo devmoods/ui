@@ -3,7 +3,7 @@ import * as React from 'react';
 import { canUseDOM } from './dom';
 
 export function useStorageState<T>(key: string, defaultValue: T) {
-  const getInitialState = () => {
+  const getInitialState = (): T => {
     if (!canUseDOM) {
       return defaultValue;
     }
