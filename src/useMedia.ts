@@ -64,11 +64,13 @@ export function useMedia(query: string[] | string): boolean | boolean[] {
     [JSON.stringify(queries)] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  const matches = React.useSyncExternalStore(
-    store.subscribe,
-    store.getSnapshot,
-    store.getServerSnapshot
-  );
+  const [matches, setMatches] = React.useState(() => {
+    return store.getSnapshot();
+  });
+
+  React.useEffect(() => {
+    store.subscribe(() => setMatches(store.getSnapshot()));
+  }, [store, setMatches]);
 
   if (Array.isArray(query)) {
     return matches;
