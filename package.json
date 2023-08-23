@@ -26,6 +26,7 @@
     "import-sort": "import-sort --write 'src/**/*.{js,jsx,ts,tsx}'",
     "test": "NODE_ENV=test vitest"
   },
+  "type": "module",
   "main": "dist/cjs/index.js",
   "module": "dist/es/index.mjs",
   "types": "dist/index.d.ts",
@@ -51,6 +52,7 @@
   ],
   "license": "MIT",
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.7.1",
     "@devmoods/eslint-config": "1.2.0",
     "@testing-library/react": "^14.0.0",
     "@testing-library/user-event": "^14.4.3",
