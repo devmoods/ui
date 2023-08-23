@@ -2,19 +2,19 @@
   "compilerOptions": {
     "allowSyntheticDefaultImports": true,
     "resolveJsonModule": false,
-    "isolatedModules": false,
+    "isolatedModules": true,
     "esModuleInterop": false,
     "noImplicitAny": true,
-    "declaration": true,
-    "outDir": "lib",
+    "noEmit": true,
     "target": "es2020",
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
     "jsx": "react",
     "noLib": false,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
     "types": ["vitest/globals"]
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist"]
 }
