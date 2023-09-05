@@ -18,7 +18,7 @@
     "start": "vite",
     "clean": "rm -rf dist dist-storybook",
     "build:js": "NODE_ENV=production tsc && rollup -c",
-    "build": "npm run clean && npm run build:js",
+    "build": "npm run clean && npm run build:js && ./postbuild.sh",
     "build:storybook": "tsc && vite build",
     "prepublishOnly": "npm run build",
     "format": "prettier 'src/**/*.{js,ts,tsx,css,md}' --write",
@@ -61,6 +61,7 @@
     "@typescript-eslint/eslint-plugin": "^6.6.0",
     "@typescript-eslint/parser": "^6.6.0",
     "@vitejs/plugin-react": "^4.0.4",
+    "bundlesize": "^0.18.1",
     "csstype": "^3.1.2",
     "eslint": "^8.48.0",
     "eslint-config-prettier": "^9.0.0",
@@ -127,5 +128,11 @@
     "date-fns": "^2.30.0",
     "prop-types": "^15.8.1",
     "use-abortable-promise": "^3.4.0"
-  }
+  },
+  "bundlesize": [
+    {
+      "path": "./dist/es/index.mjs",
+      "maxSize": "5 kB"
+    }
+  ]
 }
