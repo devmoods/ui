@@ -176,7 +176,7 @@ function Sidebar() {
         <ResponsiveSidebarAppSidebarHeading>
           Guide
         </ResponsiveSidebarAppSidebarHeading>
-        <ul className="dmk-margin-top-xxs">
+        <ul className="dmk-margin-top-s">
           <li>
             <ResponsiveSidebarAppSidebarMenuItem as={NavLink} to="/">
               Home

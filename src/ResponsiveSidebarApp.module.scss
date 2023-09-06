@@ -107,6 +107,7 @@
 
   &[aria-current='page'] {
     background: var(--sidebar-menu-active-background);
+    color: var(--colors-primary);
     text-decoration: none;
     font-weight: 600;
   }
@@ -115,7 +116,7 @@
 .sidebarSectionHeading {
   text-transform: uppercase;
   font-weight: 600;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.8px;
   font-size: 14px;
   color: var(--colors-gray-50);
 }
