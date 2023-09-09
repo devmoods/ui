@@ -3,9 +3,9 @@
   --input-padding: 12px;
 }
 
-// Height: 22 + 12 + 12 + 1 + 1
+// Height: 22 + 12 + 12 + 1 + 1 = 50px
 .inputContainer {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   position: relative;
   border-radius: var(--colors-forms-border-radius);
