@@ -100,11 +100,6 @@
     "arrowParens": "avoid",
     "printWidth": 80
   },
-  "importSort": {
-    ".js, .jsx, .ts, .tsx": {
-      "style": "module"
-    }
-  },
   "eslintConfig": {
     "extends": [
       "@devmoods/eslint-config"
