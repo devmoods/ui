@@ -1,8 +1,6 @@
 import * as React from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io/index.js';
 
-import { Button } from '../Button';
-import { Checkbox } from '../Checkbox';
 import { PaginationControls } from './PaginationControls';
 import {
   Table,
@@ -11,6 +9,8 @@ import {
   useStaticTableData,
   useTable
 } from './Table';
+import { Button } from '../Button';
+import { Checkbox } from '../Checkbox';
 
 interface Product {
   id: number;

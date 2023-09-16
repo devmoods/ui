@@ -1,9 +1,9 @@
 import * as React from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io/index.js';
 
+import styles from './Table.module.scss';
 import { cx, toArray } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
-import styles from './Table.module.scss';
 
 export type TableOrder = 'desc' | 'asc';
 

@@ -20,6 +20,9 @@ import {
   useParams
 } from 'react-router-dom';
 
+import { useAuth, useEmailPasswordLoginMutation } from './auth';
+import styles from './storybook.module.scss';
+import { themes } from './themes';
 import { Alert } from '../Alert';
 import { Avatar } from '../Avatar';
 import { Button } from '../Button';
@@ -41,9 +44,6 @@ import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
 import { ScrollToTop } from '../useScrollToTop';
 import { cx } from '../utils';
-import { useAuth, useEmailPasswordLoginMutation } from './auth';
-import styles from './storybook.module.scss';
-import { themes } from './themes';
 
 export interface StoryProps {
   action?: (...args: any[]) => () => void;

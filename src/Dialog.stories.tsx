@@ -1,7 +1,7 @@
 import * as React from 'react';
 
+import { Button } from './Button';
 import { Dialog } from './Dialog';
-import { Button } from '.';
 
 export function Basic() {
   const [isOpen, setOpen] = React.useState(false);

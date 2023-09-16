@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { Button } from './Button';
 import { Image } from './Image';
 import { ImageLightbox } from './ImageLightbox';
 import { Stack } from './Layout';
@@ -8,7 +9,7 @@ import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
 import fallback from './storybook/fallback.png';
 // @ts-ignore
 import image from './storybook/test.png';
-import { Button, useBoolean } from '.';
+import { useBoolean } from './useBoolean';
 
 export function Basic() {
   return <Image src={image} />;

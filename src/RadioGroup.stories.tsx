@@ -1,7 +1,7 @@
 import * as React from 'react';
 
+import { Stack } from './Layout';
 import { Radio, RadioGroup } from './RadioGroup';
-import { Stack } from '.';
 
 export const API = () => {
   const name = React.useId();

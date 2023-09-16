@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { Button } from './Button';
 import {
   cx,
   flatten,
@@ -9,7 +10,6 @@ import {
   requiredProp,
   toArray
 } from './utils';
-import { Button } from '.';
 
 type Expect<T extends true> = T;
 
