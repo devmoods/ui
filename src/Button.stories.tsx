@@ -71,7 +71,7 @@ export function SocialLogin() {
         background: 'var(--colors-gray-90)',
         color: 'var(--colors-white)',
         textTransform: 'uppercase',
-        fontWeight: 500
+        fontWeight: 500,
       }}
       className="dmk-padding-x-l"
     >

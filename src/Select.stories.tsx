@@ -2,9 +2,9 @@ import * as React from 'react';
 
 import { Select } from './Select';
 
-const options: [string, string][] = ['A', 'B', 'C', 'D', 'E'].map(c => [
+const options: [string, string][] = ['A', 'B', 'C', 'D', 'E'].map((c) => [
   c,
-  `Option ${c}`
+  `Option ${c}`,
 ]);
 
 options.push(['K', 'A Very Long Label That must be dealt with']);
@@ -16,7 +16,7 @@ export function Basic() {
     <div style={{ maxWidth: 300 }}>
       <Select
         value={value}
-        onChange={e => setValue(e.currentTarget.value)}
+        onChange={(e) => setValue(e.currentTarget.value)}
         placeholder="Select something"
       >
         {options.map(([optionValue, label]) => (

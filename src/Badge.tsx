@@ -20,7 +20,7 @@ export const Badge = forwardRefWithAs<BadgeProps, 'span'>(
       className,
       ...props
     },
-    ref
+    ref,
   ) => {
     return (
       <Component
@@ -30,11 +30,11 @@ export const Badge = forwardRefWithAs<BadgeProps, 'span'>(
           styles.badge,
           styles[`badge-${intent}`],
           pill && styles['badge-pill'],
-          className
+          className,
         )}
       />
     );
-  }
+  },
 );
 
 export interface NotificationBadgeProps {
@@ -58,7 +58,7 @@ export const NotificationBadge = forwardRefWithAs<
     pulse = false,
     ...props
   },
-  ref
+  ref,
 ) {
   return (
     <Component

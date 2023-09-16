@@ -9,7 +9,7 @@ test('<RadioGroup />', () => {
     <RadioGroup name="best-food" value="PIZZA" onChange={() => {}}>
       <Radio value="PIZZA">Pizza</Radio>
       <Radio value="SPAGHETTI">Spaghetti</Radio>
-    </RadioGroup>
+    </RadioGroup>,
   );
 
   expect(container.firstChild).toMatchInlineSnapshot(`
@@ -72,7 +72,7 @@ test('<RadioGroup /> should call onChange when an item is clicked', () => {
     <RadioGroup name="best-food" value="PIZZA" onChange={onChange}>
       <Radio value="PIZZA">Pizza</Radio>
       <Radio value="SPAGHETTI">Spaghetti</Radio>
-    </RadioGroup>
+    </RadioGroup>,
   );
 
   fireEvent.click(getByText('Spaghetti'));

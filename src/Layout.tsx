@@ -4,7 +4,7 @@ import styles from './Layout.module.scss';
 import { type Spacing, useTokens } from './theme';
 import {
   type ResponsiveValue,
-  useResponsiveValues
+  useResponsiveValues,
 } from './useResponsiveValue';
 import { cx, forwardRefWithAs } from './utils';
 
@@ -65,7 +65,7 @@ export interface SpacerProps
 export function Spacer({ height = 'm', horizontal = false }: SpacerProps) {
   const [heightValue, horizontalValue] = useResponsiveValues([
     height,
-    horizontal
+    horizontal,
   ]);
 
   const tokens = useTokens();
@@ -79,7 +79,7 @@ export function Spacer({ height = 'm', horizontal = false }: SpacerProps) {
         [property]:
           typeof heightValue === 'number'
             ? heightValue
-            : tokens.spacing[heightValue].valueOf()
+            : tokens.spacing[heightValue].valueOf(),
       }}
     />
   );
@@ -118,7 +118,7 @@ function useLayoutStyles(props: LayoutProps) {
     paddingBottomValue,
     paddingXValue,
     paddingYValue,
-    paddingValue
+    paddingValue,
   ] = useResponsiveValues([
     paddingLeft,
     paddingRight,
@@ -126,8 +126,8 @@ function useLayoutStyles(props: LayoutProps) {
     paddingBottom,
     paddingX,
     paddingY,
-    padding
-  ]).map(x => (typeof x === 'number' || x == null ? x : tokens.spacing[x]));
+    padding,
+  ]).map((x) => (typeof x === 'number' || x == null ? x : tokens.spacing[x]));
 
   const [
     marginLeftValue,
@@ -136,7 +136,7 @@ function useLayoutStyles(props: LayoutProps) {
     marginBottomValue,
     marginXValue,
     marginYValue,
-    marginValue
+    marginValue,
   ] = useResponsiveValues([
     marginLeft,
     marginRight,
@@ -144,8 +144,8 @@ function useLayoutStyles(props: LayoutProps) {
     marginBottom,
     marginX,
     marginY,
-    margin
-  ]).map(x => (typeof x === 'number' || x == null ? x : tokens.spacing[x]));
+    margin,
+  ]).map((x) => (typeof x === 'number' || x == null ? x : tokens.spacing[x]));
 
   const style: React.CSSProperties = {};
 
@@ -242,18 +242,18 @@ export const Stack = forwardRefWithAs<StackProps, 'div'>(function Stack(
     wrap = false,
     ...props
   },
-  ref
+  ref,
 ) {
   const [horizontalValue, spacingValue, wrapValue] = useResponsiveValues([
     horizontal,
     spacing,
-    wrap
+    wrap,
   ]);
 
   const [layoutStyles, rest] = useLayoutStyles({
     alignItems,
     justifyContent,
-    ...props
+    ...props,
   });
 
   return (
@@ -265,11 +265,11 @@ export const Stack = forwardRefWithAs<StackProps, 'div'>(function Stack(
         wrapValue && styles.wrap,
         props.className,
         typeof spacingValue !== 'number' &&
-          styles[`stack--spacing-${spacingValue}`]
+          styles[`stack--spacing-${spacingValue}`],
       )}
       style={{
         ...layoutStyles,
-        ...props.style
+        ...props.style,
       }}
     />
   );

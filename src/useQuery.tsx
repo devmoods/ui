@@ -4,9 +4,9 @@ import { useAbortablePromise, useMutation } from 'use-abortable-promise';
 
 export function useQuery<T>(
   get: (signal: AbortSignal | undefined) => Promise<T>,
-  inputs: DependencyList
+  inputs: DependencyList,
 ) {
-  const [result, abort] = useAbortablePromise(async signal => {
+  const [result, abort] = useAbortablePromise(async (signal) => {
     try {
       return await get(signal);
     } catch (error) {

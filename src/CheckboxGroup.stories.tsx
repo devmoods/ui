@@ -26,7 +26,7 @@ export function Basic() {
       style={{
         boxShadow: tokens.shadows.elevation1.valueOf(),
         padding: tokens.spacing.m.valueOf(),
-        borderRadius: tokens.borderRadius.s.valueOf()
+        borderRadius: tokens.borderRadius.s.valueOf(),
       }}
     >
       <CheckboxGroup name="values" value={value} onChange={setValue}>

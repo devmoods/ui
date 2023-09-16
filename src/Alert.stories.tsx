@@ -19,7 +19,7 @@ export function WithCloseButton() {
   const props = {
     title: 'Alert Title',
     children: <>Failed to submit</>,
-    onClose: () => {}
+    onClose: () => {},
   };
   return (
     <Stack spacing="m">

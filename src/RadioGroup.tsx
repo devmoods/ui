@@ -28,16 +28,16 @@ export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
       variant = 'normal',
       ...props
     },
-    ref
+    ref,
   ) {
     const contextValue = React.useMemo(
       () => ({
         name,
         disabled,
         isChecked: (radioValue: RadioValue) => value === radioValue,
-        onChange
+        onChange,
       }),
-      [name, value, onChange, disabled]
+      [name, value, onChange, disabled],
     );
 
     return (
@@ -51,14 +51,14 @@ export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
           className={cx(
             styles.radioGroup,
             props.className,
-            error && styles.error
+            error && styles.error,
           )}
         >
           {children}
         </Component>
       </RadioGroupContext.Provider>
     );
-  }
+  },
 );
 
 export const RadioGroupContext = createNamedContext<{
@@ -69,18 +69,18 @@ export const RadioGroupContext = createNamedContext<{
 } | null>('RadioGroupContext', null);
 
 export function useRadioGroupState(
-  initialValue?: string
+  initialValue?: string,
 ): Pick<RadioGroupProps, 'value' | 'onChange'> {
   const [value, setValue] = React.useState(initialValue);
 
   const onChange = React.useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => setValue(e.target.value),
-    []
+    [],
   );
 
   return {
     value,
-    onChange
+    onChange,
   };
 }
 
@@ -104,7 +104,7 @@ export interface RadioProps
 export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
   function Radio(
     { children, className, style, error, ...props },
-    forwardedRef
+    forwardedRef,
   ) {
     const inputProps = useRadioGroupContext(props);
     return (
@@ -113,7 +113,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
           styles.root,
           inputProps.disabled && styles.disabled,
           error && styles.error,
-          className
+          className,
         )}
         data-checked={inputProps.checked}
         style={style}
@@ -136,11 +136,11 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
         </span>
       </label>
     );
-  }
+  },
 );
 
 export function useRadioGroupContext(
-  props: RadioProps
+  props: RadioProps,
 ): Pick<RadioProps, 'value' | 'name' | 'checked' | 'disabled' | 'onChange'> {
   const context = React.useContext(RadioGroupContext);
   if (context == null) {
@@ -152,7 +152,7 @@ export function useRadioGroupContext(
     name: context.name,
     checked: context.isChecked(props.value as unknown as string),
     disabled: context.disabled,
-    onChange: context.onChange
+    onChange: context.onChange,
   };
 }
 

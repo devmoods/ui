@@ -10,7 +10,7 @@ export interface LoaderProps {
 
 export const Loader = forwardRefWithAs<LoaderProps, 'div'>(function Loader(
   { as: Component = 'div', delay = 0, inline = false, ...props },
-  ref
+  ref,
 ) {
   return (
     <Component

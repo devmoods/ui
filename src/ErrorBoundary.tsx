@@ -10,7 +10,7 @@ export interface ErrorBoundaryProps {
 
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps> {
   state = {
-    error: false
+    error: false,
   };
 
   static defaultProps = {
@@ -21,12 +21,12 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps> {
         </Alert>
       </div>
     ),
-    onError: (error: Error, info: any) => console.error(error, info)
+    onError: (error: Error, info: any) => console.error(error, info),
   };
 
   static getDerivedStateFromError() {
     return {
-      error: true
+      error: true,
     };
   }
 

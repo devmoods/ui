@@ -21,7 +21,7 @@ export function Dialog({
   isOpen,
   onCancel,
   onConfirm,
-  children
+  children,
 }: DialogProps) {
   const cancelRef = React.useRef<HTMLButtonElement>(null);
   return (

@@ -21,7 +21,7 @@ export function ImageLightbox({
   onClose,
   mainSrc,
   onPrev,
-  onNext
+  onNext,
 }: ImageLightboxProps) {
   const handleKeyDown = (e: any) => {
     e.stopPropagation();

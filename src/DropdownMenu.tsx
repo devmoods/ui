@@ -23,7 +23,7 @@ export function DropdownMenu({
   items,
   label = 'Menu',
   buttonProps = {},
-  arrow = true
+  arrow = true,
 }: DropdownMenuProps) {
   const { className: buttonClassName, style } = useButtonStyles(buttonProps);
   return (

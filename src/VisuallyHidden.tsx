@@ -14,5 +14,5 @@ export const VisuallyHidden = forwardRefWithAs<VisuallyHiddenProps, 'div'>(
         className={cx(styles.visuallyHidden, className)}
       />
     );
-  }
+  },
 );

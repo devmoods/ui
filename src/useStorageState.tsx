@@ -10,7 +10,7 @@ export function useStorageState<T>(key: string, defaultValue: T) {
 
     try {
       const initialValue = JSON.parse(
-        window.localStorage.getItem(key) || 'null'
+        window.localStorage.getItem(key) || 'null',
       );
       return initialValue ?? defaultValue;
     } catch (error) {

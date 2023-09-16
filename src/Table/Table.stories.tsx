@@ -7,7 +7,7 @@ import {
   TableContainer,
   createTableSorting,
   useStaticTableData,
-  useTable
+  useTable,
 } from './Table';
 import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
@@ -27,7 +27,7 @@ for (let i = 0; i < 100; i++) {
     name: `Product With Long Desc ${i + 1}`,
     description: 'A very long description',
     quantity: Math.floor(Math.random() * 20),
-    price: Math.floor(Math.random() * 3000)
+    price: Math.floor(Math.random() * 3000),
   });
 }
 
@@ -40,10 +40,10 @@ export function WithPaginationControls() {
     offset,
     order,
     orderBy,
-    onSort
+    onSort,
   } = useTable<Product>({
     initialOrderBy: 'name',
-    initialLimit: 5
+    initialLimit: 5,
   });
 
   const latestTotal = React.useRef(0);
@@ -51,7 +51,7 @@ export function WithPaginationControls() {
     limit,
     offset,
     order,
-    orderBy
+    orderBy,
   });
 
   React.useEffect(() => {
@@ -86,7 +86,7 @@ export function WithPaginationControls() {
             <th data-align="right">Actions</th>
           </tr>
         )}
-        renderRow={row => (
+        renderRow={(row) => (
           <tr key={row.id}>
             <td data-sticky>{row.name}</td>
             <td>{row.quantity}</td>
@@ -132,7 +132,7 @@ export function MultiSort() {
             <th {...getSortingColumnHeaderProps('price', 'Price')} />
           </tr>
         )}
-        renderRow={row => (
+        renderRow={(row) => (
           <tr key={row.id}>
             <td>{row.name}</td>
             <td>{row.quantity}</td>
@@ -167,7 +167,7 @@ function useRowSelection(availableIds: string[]) {
       }
       return state;
     },
-    []
+    [],
   );
 
   return {
@@ -182,7 +182,7 @@ function useRowSelection(availableIds: string[]) {
     },
     get length() {
       return selected.length;
-    }
+    },
   };
 }
 
@@ -190,7 +190,7 @@ export function RowSelection() {
   const { sorted, getSortingColumnHeaderProps } = useMultiSorting();
   const items = React.useMemo(() => sorted(products), [sorted]);
   const visibleItems = items.slice(0, 5);
-  const selection = useRowSelection(visibleItems.map(x => `${x.id}`));
+  const selection = useRowSelection(visibleItems.map((x) => `${x.id}`));
 
   return (
     <TableContainer>
@@ -210,13 +210,13 @@ export function RowSelection() {
             <th {...getSortingColumnHeaderProps('price', 'Price')} />
           </tr>
         )}
-        renderRow={row => (
+        renderRow={(row) => (
           <tr key={row.id}>
             <td>
               <Checkbox
                 value={row.id}
                 checked={selection.has(row.id)}
-                onChange={e => selection.toggle(e.currentTarget.value)}
+                onChange={(e) => selection.toggle(e.currentTarget.value)}
               />
             </td>
             <td>{row.name}</td>

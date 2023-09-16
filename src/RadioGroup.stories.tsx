@@ -10,7 +10,7 @@ export const API = () => {
     <RadioGroup
       name={name}
       value={value}
-      onChange={e => setValue(e.target.value)}
+      onChange={(e) => setValue(e.target.value)}
     >
       <Radio value="first">First</Radio>
       <Radio value="second">Second</Radio>
@@ -26,7 +26,7 @@ export function Basic() {
     <RadioGroup
       name={name}
       value={value}
-      onChange={e => setValue(e.target.value)}
+      onChange={(e) => setValue(e.target.value)}
       disabled={false}
     >
       <Radio value="first">First</Radio>
@@ -43,7 +43,7 @@ export function Disabled() {
     <RadioGroup
       name={name}
       value={value}
-      onChange={e => setValue(e.target.value)}
+      onChange={(e) => setValue(e.target.value)}
       disabled
     >
       <Radio value="first">First</Radio>
@@ -61,7 +61,7 @@ export function Inline() {
       as={Stack}
       name={name}
       value={value}
-      onChange={e => setValue(e.target.value)}
+      onChange={(e) => setValue(e.target.value)}
       disabled={false}
       horizontal
     >
@@ -81,7 +81,7 @@ export function ToggleGroup() {
         as={Stack}
         name={name}
         value={value}
-        onChange={e => setValue(e.target.value)}
+        onChange={(e) => setValue(e.target.value)}
         disabled={false}
         horizontal
         variant="toggleGroup"

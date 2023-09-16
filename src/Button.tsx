@@ -30,7 +30,7 @@ export const Button = forwardRefWithAs<ButtonProps, 'button'>(
       size,
       ...props
     },
-    ref
+    ref,
   ) => {
     const styleProps = useButtonStyles({
       variant,
@@ -38,7 +38,7 @@ export const Button = forwardRefWithAs<ButtonProps, 'button'>(
       color,
       className,
       style,
-      size
+      size,
     });
 
     // :active on iOS
@@ -53,7 +53,7 @@ export const Button = forwardRefWithAs<ButtonProps, 'button'>(
         {...styleProps}
       />
     );
-  }
+  },
 );
 
 export function useButtonStyles({
@@ -62,22 +62,22 @@ export function useButtonStyles({
   color,
   style,
   size = 'm',
-  className
+  className,
 }: React.ComponentProps<typeof Button> = {}) {
   return {
     style: {
       ...(color && {
         ['--Button-color' as any]: color,
-        ['--Button-hoverColor' as any]: adjustColor(color, 20)
+        ['--Button-hoverColor' as any]: adjustColor(color, 20),
       }),
-      ...style
+      ...style,
     },
     className: cx(
       styles.root,
       styles[variant],
       styles[`intent-${intent}`],
       styles[`size-${size}`],
-      className
-    )
+      className,
+    ),
   };
 }

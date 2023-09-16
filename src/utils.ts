@@ -16,7 +16,7 @@ type LeafValue = string | number | boolean;
 export function flatten<T extends Record<string, any>>(
   obj: Record<string, T | LeafValue>,
   parentPath: string[] = [],
-  result: Record<string, LeafValue> = {}
+  result: Record<string, LeafValue> = {},
 ) {
   for (const key of Object.keys(obj)) {
     const val = obj[key];
@@ -39,7 +39,7 @@ export type PropertyAccessorProxy<T, U = unknown> = {
 function propertyAccessorProxy<T extends object, U = unknown>(
   object: T,
   fn: (path: string[], value: any) => U,
-  path: string[] = []
+  path: string[] = [],
 ): PropertyAccessorProxy<T, U> {
   return new Proxy(object, {
     get(target, property, receiver) {
@@ -48,7 +48,7 @@ function propertyAccessorProxy<T extends object, U = unknown>(
       return value && typeof value === 'object' && !Array.isArray(value)
         ? propertyAccessorProxy(value, fn, newPath)
         : fn(newPath, value);
-    }
+    },
   }) as PropertyAccessorProxy<T, U>;
 }
 
@@ -58,11 +58,11 @@ export type CSSPropertyAccessorProxy<T extends object> = PropertyAccessorProxy<
 >;
 
 export function cssProxy<T extends object>(
-  object: T
+  object: T,
 ): CSSPropertyAccessorProxy<T> {
   return propertyAccessorProxy(
     object,
-    path => `var(--${path.map(toKebabCase).join('-')})`
+    (path) => `var(--${path.map(toKebabCase).join('-')})`,
   );
 }
 
@@ -90,7 +90,7 @@ export type PropsWithAs<Props, Type extends As> = Props &
 
 export interface ComponentWithAs<Props, DefaultType extends As> {
   <Type extends As>(
-    props: PropsWithAs<Props, Type> & { as: Type }
+    props: PropsWithAs<Props, Type> & { as: Type },
   ): JSX.Element;
 
   (props: PropsWithAs<Props, DefaultType>): JSX.Element;
@@ -107,7 +107,7 @@ export function forwardRefWithAs<Props, ComponentType extends As>(
   component: React.ForwardRefRenderFunction<
     any,
     PropsWithAs<Props, ComponentType>
-  >
+  >,
 ) {
   return React.forwardRef(component) as unknown as ComponentWithAs<
     Props,
@@ -123,7 +123,7 @@ export type AssignableRef<ValueType> =
 
 export function assignRef<RefValueType = any>(
   ref: AssignableRef<RefValueType> | null | undefined,
-  value: any
+  value: any,
 ) {
   if (ref == null) return;
   if (typeof ref === 'function') {
@@ -142,11 +142,11 @@ export function useForkedRef<RefValueType = any>(
   ...refs: (AssignableRef<RefValueType> | null | undefined)[]
 ) {
   return React.useMemo(() => {
-    if (refs.every(ref => ref == null)) {
+    if (refs.every((ref) => ref == null)) {
       return null;
     }
     return (node: any) => {
-      refs.forEach(ref => {
+      refs.forEach((ref) => {
         assignRef(ref, node);
       });
     };
@@ -156,7 +156,7 @@ export function useForkedRef<RefValueType = any>(
 
 export function createNamedContext<ContextValueType>(
   name: string,
-  defaultValue: ContextValueType
+  defaultValue: ContextValueType,
 ): React.Context<ContextValueType> {
   const Ctx = React.createContext<ContextValueType>(defaultValue);
   Ctx.displayName = name;
@@ -178,7 +178,7 @@ function decamelize(str: string, separator: string) {
  */
 export function groupBy<T, K extends string | number | symbol>(
   collection: Iterable<T>,
-  groupKey: (item: T) => K
+  groupKey: (item: T) => K,
 ): Record<K, T[]> {
   const result = {} as Record<K, T[]>;
   for (const item of collection) {
@@ -208,8 +208,8 @@ export function toArray<T>(value: T | T[] | null): T[] {
 
 export function indexByKey<T extends Record<string, any>>(
   collection: Iterable<T>,
-  key: keyof T
+  key: keyof T,
 ): Record<T[keyof T], T> {
-  const entries = Array.from(collection, x => [x[key], x] as const);
+  const entries = Array.from(collection, (x) => [x[key], x] as const);
   return Object.fromEntries(entries);
 }

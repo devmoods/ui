@@ -6,7 +6,7 @@ import {
   type CSSPropertyAccessorProxy,
   createNamedContext,
   cssProxy,
-  flatten
+  flatten,
 } from './utils';
 
 const createMediaQuery = (n: string) => `screen and (min-width: ${n})`;
@@ -34,14 +34,14 @@ export interface FullThemeDefinition extends ReturnType<typeof _createTheme> {}
 const defaultBreakpoints = [
   createMediaQuery('0px'),
   createMediaQuery('600px'),
-  createMediaQuery('1200px')
+  createMediaQuery('1200px'),
 ];
 
 /**
  * Takes a light theme and automatically darkens it.
  */
 export function convertToDarkTheme(
-  theme: FullThemeDefinition
+  theme: FullThemeDefinition,
 ): FullThemeDefinition {
   return JSON.parse(JSON.stringify(theme), (key, value) => {
     if (typeof value === 'string' && value.startsWith('#')) {
@@ -80,7 +80,7 @@ function _createTheme(theme: BaseThemeDefinition) {
     70: '#374151',
     80: '#1f2937',
     90: '#111827',
-    95: '#030712'
+    95: '#030712',
   };
 
   const red = {
@@ -94,7 +94,7 @@ function _createTheme(theme: BaseThemeDefinition) {
     70: '#b91c1c',
     80: '#991b1b',
     90: '#7f1d1d',
-    95: '#450a0a'
+    95: '#450a0a',
   };
 
   return {
@@ -111,11 +111,11 @@ function _createTheme(theme: BaseThemeDefinition) {
         l: '24px',
         xl: '32px',
         xxl: '64px',
-        ...tokens.spacing
+        ...tokens.spacing,
       },
       fonts: {
         base: '-apple-system',
-        ...tokens.fonts
+        ...tokens.fonts,
       },
       colors: {
         gray,
@@ -158,9 +158,9 @@ function _createTheme(theme: BaseThemeDefinition) {
         formsError: red[60],
         selection: {
           background: adjustColor(primary, 10),
-          text: '#fff'
+          text: '#fff',
         },
-        ...restColors
+        ...restColors,
       },
       shadows: {
         elevation0: 'none',
@@ -168,23 +168,23 @@ function _createTheme(theme: BaseThemeDefinition) {
           '0 1px 2px rgba(0, 0, 0, 0.1), 0 1px 4px rgba(0, 0, 0, 0.1)',
         elevation2:
           '0px 3px 1px -2px rgba(0,0,0,0.2),0px 2px 2px 0px rgba(0,0,0,0.14),0px 1px 5px 0px rgba(0,0,0,0.12)',
-        ...tokens.shadows
+        ...tokens.shadows,
       },
       borderRadius: {
         s: '4px',
-        ...tokens.borderRadius
+        ...tokens.borderRadius,
       },
       focusRing: {
         width: '2px',
         color: 'rgba(64, 122, 230, 0.6)',
-        ...tokens.focusRing
+        ...tokens.focusRing,
       },
       zIndex: Array.from({ length: 10 }).map((_, i) => i * 100),
       cursor: {
-        pointer: 'pointer'
-      }
+        pointer: 'pointer',
+      },
     },
-    breakpoints: defaultBreakpoints
+    breakpoints: defaultBreakpoints,
   };
 }
 
@@ -192,8 +192,8 @@ const defaultTheme = createTheme({
   id: 'dmk-default',
   colors: {
     primary: '#0074d9',
-    secondary: '#a2c14e'
-  }
+    secondary: '#a2c14e',
+  },
 });
 
 export type Theme = typeof defaultTheme;
@@ -214,7 +214,7 @@ const ThemeContext = React.createContext<ThemeContextValue>({
   setTheme: () => {},
   darkMode: false,
   setDarkMode: () => false,
-  tokens: cssProxy(defaultTheme.tokens)
+  tokens: cssProxy(defaultTheme.tokens),
 });
 
 export interface ThemeProviderProps {
@@ -239,20 +239,20 @@ export function ThemeProvider({
   injectCssCustomProperties = true,
   allowDarkMode = true,
   respectDefaultDarkMode = true,
-  themeColor = 'var(--colors-white)'
+  themeColor = 'var(--colors-white)',
 }: ThemeProviderProps) {
   const [currentThemeDefinition, setCurrentThemeDefinition] =
     React.useState(theme);
 
   const darkThemeDefinition = React.useMemo(
     () => convertToDarkTheme(currentThemeDefinition),
-    [currentThemeDefinition]
+    [currentThemeDefinition],
   );
 
   const defaultDarkMode = useMedia('(prefers-color-scheme: dark)');
   const [darkMode, setDarkMode] = useStorageState(
     'dmk-dark-mode',
-    respectDefaultDarkMode ? defaultDarkMode : false
+    respectDefaultDarkMode ? defaultDarkMode : false,
   );
   const currentTheme =
     darkMode && allowDarkMode ? darkThemeDefinition : currentThemeDefinition;
@@ -286,9 +286,9 @@ export function ThemeProvider({
       tokens: cssProxy(currentTheme.tokens),
       setTheme: setCurrentThemeDefinition,
       darkMode,
-      setDarkMode
+      setDarkMode,
     }),
-    [currentTheme, darkMode, setDarkMode]
+    [currentTheme, darkMode, setDarkMode],
   );
 
   return (
@@ -321,12 +321,12 @@ export function useDarkMode() {
 const BreakpointsContext = createNamedContext<boolean[]>('BreakpointsContext', [
   false,
   false,
-  true
+  true,
 ]);
 
 function BreakpointsProvider({
   breakpoints,
-  children
+  children,
 }: {
   breakpoints: string[];
   children: React.ReactNode;
@@ -348,10 +348,10 @@ function updateCssVariables(variables: { [key: string]: any }) {
 export function adjustColor(color: string, amount: number) {
   const adjusted = color
     .replace(/^#/, '')
-    .replace(/../g, c =>
+    .replace(/../g, (c) =>
       (
         '0' + Math.min(255, Math.max(0, parseInt(c, 16) + amount)).toString(16)
-      ).slice(-2)
+      ).slice(-2),
     );
 
   return `#${adjusted}`;

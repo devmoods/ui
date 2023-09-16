@@ -38,13 +38,13 @@ export function CircularProgress({
     <div
       className={cx(styles.root, {
         [styles.indeterminate]: value == null,
-        [styles.static]: typeof value === 'number'
+        [styles.static]: typeof value === 'number',
       })}
       style={{
         color,
         width: size,
         height: size,
-        ...rootStyle
+        ...rootStyle,
       }}
       role="progressbar"
       {...rootProps}
@@ -54,7 +54,7 @@ export function CircularProgress({
         <circle
           className={cx(styles.circle, {
             [styles.circleIndeterminate]: value == null,
-            [styles.circleStatic]: typeof value === 'number'
+            [styles.circleStatic]: typeof value === 'number',
           })}
           style={circleStyle}
           cx={size}

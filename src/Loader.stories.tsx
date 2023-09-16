@@ -32,7 +32,7 @@ export function Skeleton() {
           width: 150,
           height: 16,
           background: 'var(--colors-gray-10)',
-          borderRadius: 'var(--border-radius-s)'
+          borderRadius: 'var(--border-radius-s)',
         }}
       />
       <div
@@ -41,7 +41,7 @@ export function Skeleton() {
           width: 250,
           height: 16,
           background: 'var(--colors-gray-10)',
-          borderRadius: 'var(--border-radius-s)'
+          borderRadius: 'var(--border-radius-s)',
         }}
       />
       <div
@@ -50,7 +50,7 @@ export function Skeleton() {
           width: 200,
           height: 16,
           background: 'var(--colors-gray-10)',
-          borderRadius: 'var(--border-radius-s)'
+          borderRadius: 'var(--border-radius-s)',
         }}
       />
     </div>

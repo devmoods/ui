@@ -56,7 +56,7 @@ export function useTable<T>({
   initialOrderBy,
   initialLimit = 10,
   initialPage = 1,
-  initialOrder = 'desc'
+  initialOrder = 'desc',
 }: UseTableOptions<T>) {
   const [limit, setLimit] = React.useState(initialLimit);
   const [page, setPage] = React.useState(initialPage);
@@ -72,13 +72,13 @@ export function useTable<T>({
   const onSort = React.useCallback(
     (column: keyof T) => {
       if (orderBy === column) {
-        setOrder(prevOrder => (prevOrder === 'asc' ? 'desc' : 'asc'));
+        setOrder((prevOrder) => (prevOrder === 'asc' ? 'desc' : 'asc'));
       }
 
       setOrderBy(column);
       setPage(1);
     },
-    [orderBy]
+    [orderBy],
   );
 
   const onPageChange = React.useCallback((value: number) => {
@@ -93,7 +93,7 @@ export function useTable<T>({
     orderBy,
     order,
     onSort,
-    offset
+    offset,
   };
 }
 
@@ -103,13 +103,13 @@ export function useStaticTableData<T>(
     limit,
     offset,
     orderBy,
-    order
+    order,
   }: {
     limit: number;
     offset: number;
     orderBy: keyof T;
     order: TableOrder;
-  }
+  },
 ): { count: number; results: T[] } {
   return React.useMemo(() => {
     const results = items.sort((a, b) => {
@@ -126,7 +126,7 @@ export function useStaticTableData<T>(
 
     return {
       count: results.length,
-      results: results.slice(offset, offset + limit)
+      results: results.slice(offset, offset + limit),
     };
   }, [items, limit, offset, orderBy, order]);
 }
@@ -151,7 +151,7 @@ type AnySortKey<T> = SortKey<T> | SortFn<T> | typeof sortSelf;
 
 export function sorted<T>(
   collection: T[],
-  keys: AnySortKey<T>[] | AnySortKey<T> = []
+  keys: AnySortKey<T>[] | AnySortKey<T> = [],
 ) {
   const sort = createSorter<T>(keys);
   return sort(collection);
@@ -173,7 +173,7 @@ export const sortSelf = Symbol();
 
 export function createSorter<T>(
   sortKeys: AnySortKey<T>[] | AnySortKey<T>,
-  compare = defaultCompare
+  compare = defaultCompare,
 ) {
   const keys = toArray(sortKeys);
 
@@ -227,7 +227,7 @@ interface TableSortingOptions {
 }
 
 export function createTableSorting<T extends Record<string, any>>({
-  multi = true
+  multi = true,
 }: TableSortingOptions = {}) {
   type Action = {
     column: keyof T | null;
@@ -241,11 +241,11 @@ export function createTableSorting<T extends Record<string, any>>({
     const reverseColumn = `-${String(action.column)}` as SortKey<T>;
 
     if (state.includes(reverseColumn)) {
-      return state.filter(x => x !== reverseColumn);
+      return state.filter((x) => x !== reverseColumn);
     }
 
     if (state.includes(action.column as SortKey<T>)) {
-      return state.map(x => {
+      return state.map((x) => {
         if (x === action.column) {
           return reverseColumn;
         }
@@ -263,7 +263,7 @@ export function createTableSorting<T extends Record<string, any>>({
   return function useSorting(initialSortingColumns: SortKey<T>[] = []) {
     const [sortColumns, onSortColumnClick] = React.useReducer(
       sortReducer,
-      initialSortingColumns
+      initialSortingColumns,
     );
 
     const _sorted = React.useMemo(() => {
@@ -299,7 +299,7 @@ export function createTableSorting<T extends Record<string, any>>({
 
     function renderSortColumnLabel(
       column: Exclude<keyof T, symbol>,
-      label?: React.ReactNode
+      label?: React.ReactNode,
     ) {
       return (
         <span>
@@ -310,14 +310,14 @@ export function createTableSorting<T extends Record<string, any>>({
 
     function getSortingColumnHeaderProps(
       column: Exclude<keyof T, symbol>,
-      label?: React.ReactNode
+      label?: React.ReactNode,
     ) {
       return {
         ['data-sortable']: true,
         onClick: (e: React.MouseEvent<HTMLTableCellElement>) => {
           onSortColumnClick({ column, shiftKey: e.shiftKey });
         },
-        children: renderSortColumnLabel(column, label)
+        children: renderSortColumnLabel(column, label),
       };
     }
 
@@ -327,7 +327,7 @@ export function createTableSorting<T extends Record<string, any>>({
       sorted: _sorted,
       renderSortColumnLabel,
       renderSortingColumnArrow,
-      getSortingColumnHeaderProps
+      getSortingColumnHeaderProps,
     };
   };
 }

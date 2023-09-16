@@ -15,14 +15,14 @@ export const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
         className={cx(styles.root, props.className)}
       />
     );
-  }
+  },
 );
 
 export function useSliderState(
-  initialValue: number
+  initialValue: number,
 ): Pick<SliderProps, 'onChange'> & { value: number } {
   const [value, setValue] = React.useState(initialValue);
-  const onChange: React.ChangeEventHandler<HTMLInputElement> = e =>
+  const onChange: React.ChangeEventHandler<HTMLInputElement> = (e) =>
     setValue(+e.currentTarget.value);
 
   return { value: Number(value), onChange };

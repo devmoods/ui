@@ -88,11 +88,7 @@
     "react-icons": ">=4.6.0"
   },
   "prettier": {
-    "singleQuote": true,
-    "trailingComma": "none",
-    "bracketSpacing": true,
-    "arrowParens": "avoid",
-    "printWidth": 80
+    "singleQuote": true
   },
   "eslintConfig": {
     "extends": [

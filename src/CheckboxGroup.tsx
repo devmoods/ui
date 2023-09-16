@@ -20,7 +20,7 @@ interface ContextValue {
 
 export const CheckboxGroupContext = createNamedContext<ContextValue | null>(
   'CheckboxGroupContext',
-  null
+  null,
 );
 
 export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
@@ -34,13 +34,13 @@ export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
       disabled,
       ...props
     },
-    forwardedRef
+    forwardedRef,
   ) {
     const contextValue = React.useMemo<ContextValue>(
       () => ({
         name,
         disabled,
-        onChange: e => {
+        onChange: (e) => {
           const { checked, value } = e.target;
           const valueSet = new Set(values);
 
@@ -54,9 +54,9 @@ export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
         },
         isChecked(checkboxValue) {
           return values.includes(checkboxValue);
-        }
+        },
       }),
-      [values, onChange, disabled, name]
+      [values, onChange, disabled, name],
     );
 
     return (
@@ -71,14 +71,14 @@ export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
         </Component>
       </CheckboxGroupContext.Provider>
     );
-  }
+  },
 );
 
 export function useCheckboxGroupState(initialValues: string[] = []) {
   const [values, setValues] = React.useState(initialValues);
   return {
     value: values,
-    onChange: setValues
+    onChange: setValues,
   };
 }
 

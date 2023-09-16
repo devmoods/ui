@@ -7,6 +7,6 @@ module.exports = new Proxy(
         return false;
       }
       return key;
-    }
-  }
+    },
+  },
 );

@@ -27,7 +27,7 @@ test('<Button /> with as', async () => {
   const { container } = render(
     <Button as="a" {...defaultProps} href="/">
       Click me
-    </Button>
+    </Button>,
   );
 
   await screen.findByRole('link');
@@ -49,7 +49,7 @@ test('<Button /> onClick', async () => {
   render(
     <Button {...defaultProps} onClick={onClick}>
       Click me
-    </Button>
+    </Button>,
   );
 
   await userEvent.click(screen.getByRole('button'));
@@ -63,7 +63,7 @@ test('<Button /> ref', () => {
   render(
     <Button {...defaultProps} ref={ref}>
       Click me
-    </Button>
+    </Button>,
   );
 
   expect(ref.current?.nodeName).toEqual('BUTTON');

@@ -7,7 +7,7 @@ import { useDarkMode } from './theme';
 export function DarkModeSwitch() {
   const [darkMode, setDarkMode] = useDarkMode();
   return (
-    <Button onClick={() => setDarkMode(prev => !prev)} variant="text">
+    <Button onClick={() => setDarkMode((prev) => !prev)} variant="text">
       {darkMode ? <IoIosSunny /> : <IoIosMoon />}
     </Button>
   );

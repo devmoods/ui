@@ -17,14 +17,14 @@ export function Rating({
   labels = [],
   onChange,
   max = 5,
-  showLabel = false
+  showLabel = false,
 }: RatingProps) {
-  const handleChange: React.ChangeEventHandler<HTMLInputElement> = e => {
+  const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
     onChange?.({
       target: {
         name,
-        value: parseInt(e.target.value, 10)
-      }
+        value: parseInt(e.target.value, 10),
+      },
     });
   };
 
@@ -59,12 +59,12 @@ export function Rating({
 }
 
 export function useRatingState(
-  initialValue = 0
+  initialValue = 0,
 ): Pick<RatingProps, 'value' | 'onChange'> {
   const [value, setValue] = React.useState(initialValue);
   const onChange = React.useCallback((e: any) => setValue(e.target.value), []);
   return {
     value,
-    onChange
+    onChange,
   };
 }

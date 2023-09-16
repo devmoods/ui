@@ -8,7 +8,7 @@ import {
   groupBy,
   indexByKey,
   requiredProp,
-  toArray
+  toArray,
 } from './utils';
 
 type Expect<T extends true> = T;
@@ -47,22 +47,22 @@ test('flatten', () => {
     foo: {
       bar: {
         baz: 1,
-        qux: [1]
-      }
+        qux: [1],
+      },
     },
     bar: true,
-    baz: 'hello'
+    baz: 'hello',
   });
 
   expect(flattened).toEqual({
     bar: true,
     baz: 'hello',
     'foo-bar-baz': 1,
-    'foo-bar-qux-0': 1
+    'foo-bar-qux-0': 1,
   });
 
   type Assertions = [
-    Expect<Equal<typeof flattened, Record<string, string | number | boolean>>>
+    Expect<Equal<typeof flattened, Record<string, string | number | boolean>>>,
   ];
 });
 
@@ -70,29 +70,29 @@ test('groupBy simple array', () => {
   const values = [
     { name: 'A', group: 1 },
     { name: 'B', group: 2 },
-    { name: 'C', group: 1 }
+    { name: 'C', group: 1 },
   ];
 
-  const grouped = groupBy(values, n => n.group);
+  const grouped = groupBy(values, (n) => n.group);
 
   expect(grouped).toEqual({
     1: [values[0], values[2]],
-    2: [values[1]]
+    2: [values[1]],
   });
 });
 
 test('groupBy simple array', () => {
   const values = [1, 2, 3, 4, 5, 6];
 
-  const grouped = groupBy(values, n => (n % 2 === 0 ? 'even' : 'odd'));
+  const grouped = groupBy(values, (n) => (n % 2 === 0 ? 'even' : 'odd'));
 
   expect(grouped).toEqual({
     even: [2, 4, 6],
-    odd: [1, 3, 5]
+    odd: [1, 3, 5],
   });
 
   type Assertions = [
-    Expect<Equal<typeof grouped, Record<'even' | 'odd', number[]>>>
+    Expect<Equal<typeof grouped, Record<'even' | 'odd', number[]>>>,
   ];
 });
 
@@ -108,7 +108,7 @@ test('indexByKey', () => {
   expect(value).toEqual({
     1: { id: 1 },
     2: { id: 2 },
-    3: { id: 3 }
+    3: { id: 3 },
   });
 
   type Assertions = [Expect<Equal<keyof typeof value, number>>];
@@ -120,7 +120,7 @@ test('indexByKey const', () => {
   expect(value).toEqual({
     1: { id: 1 },
     2: { id: 2 },
-    3: { id: 3 }
+    3: { id: 3 },
   });
 
   type Assertions = [Expect<Equal<keyof typeof value, 1 | 2 | 3>>];
@@ -133,7 +133,7 @@ test('forwardRefWithAs', () => {
 
   const Link = forwardRefWithAs<LinkProps, 'a'>(function Link(
     { as: Component = 'a', to, ...props },
-    ref
+    ref,
   ) {
     return <Component ref={ref} {...props} href={to} />;
   });

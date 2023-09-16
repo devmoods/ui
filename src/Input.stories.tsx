@@ -21,7 +21,7 @@ export function Basic() {
             tabIndex={-1}
             variant="text"
             style={{ fontSize: 32, lineHeight: 1, padding: 0 }}
-            onClick={() => setShow(s => !s)}
+            onClick={() => setShow((s) => !s)}
           >
             {show ? <IoIosEye /> : <IoIosEyeOff />}
           </Button>

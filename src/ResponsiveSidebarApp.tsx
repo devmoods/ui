@@ -34,7 +34,7 @@ export function ResponsiveSidebarAppLayout({
   children,
   className,
   maxWidth,
-  style
+  style,
 }: ResponsiveSidebarAppLayoutProps) {
   const isMobile = useResponsiveValue([true, false, false]);
   const menu = useBoolean(!isMobile);
@@ -54,7 +54,7 @@ export function ResponsiveSidebarAppLayout({
         className={cx(styles.root, className, isMobile && styles.mobile)}
         style={{
           ['--max-width' as any]: maxWidth,
-          ...style
+          ...style,
         }}
       >
         {header}
@@ -101,7 +101,7 @@ export function ResponsiveSidebarAppHeader({
   logo,
   children,
   className,
-  style
+  style,
 }: ResponsiveSidebarAppHeaderProps) {
   const isMobile = useResponsiveValue([true, false, false]);
   return (
@@ -128,7 +128,7 @@ export const ResponsiveSidebarAppSidebarMenuItem = forwardRefWithAs<
   'a'
 >(function ResponsiveSidebarAppSidebarMenuItem(
   { as: Component = 'a', onClick, className, ...props },
-  ref
+  ref,
 ) {
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
   const isMobile = useResponsiveValue([true, false, false]);
@@ -138,7 +138,7 @@ export const ResponsiveSidebarAppSidebarMenuItem = forwardRefWithAs<
       {...props}
       className={cx(styles.sidebarMenuItem, className)}
       draggable={false}
-      onClick={e => {
+      onClick={(e) => {
         onClick?.(e);
 
         if (e.defaultPrevented) {
@@ -160,7 +160,7 @@ export const ResponsiveSidebarAppSidebarHeading = forwardRefWithAs<
   'h3'
 >(function ResponsiveSidebarAppSidebarHeading(
   { as: Component = 'h3', className, ...props },
-  ref
+  ref,
 ) {
   return (
     <Component

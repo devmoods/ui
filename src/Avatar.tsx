@@ -22,14 +22,14 @@ function getInitials(name: string) {
   }
 
   return [names.at(0)!, names.at(-1)!]
-    .map(p => p.charAt(0))
+    .map((p) => p.charAt(0))
     .join('')
     .toLocaleUpperCase();
 }
 
 export const Avatar = forwardRefWithAs<AvatarProps, 'div'>(function Avatar(
   { as: Component = 'div', src, name, size = 40, className, ...props },
-  ref
+  ref,
 ) {
   return (
     <Component

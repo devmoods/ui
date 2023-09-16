@@ -32,7 +32,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       placeholder,
       ...props
     },
-    ref
+    ref,
   ) {
     return (
       <div
@@ -57,7 +57,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             aria-invalid={!!error}
             aria-describedby={cx(
               props['aria-describedby'],
-              hint && `${props.id}_hint`
+              hint && `${props.id}_hint`,
             )}
           >
             {placeholder && <option value="">{placeholder}</option>}
@@ -72,5 +72,5 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {error && <TextErrorMessage role="alert">{error}</TextErrorMessage>}
       </div>
     );
-  }
+  },
 );

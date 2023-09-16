@@ -12,7 +12,7 @@ export interface SwitchProps extends React.HTMLProps<HTMLInputElement> {
 export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
   function Switch(
     { children, error, style, className, ...props },
-    forwardedRef
+    forwardedRef,
   ) {
     const inputProps = useSwitchContext(props);
     return (
@@ -38,7 +38,7 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
         <span className={styles.label}>{children}</span>
       </label>
     );
-  }
+  },
 );
 
 export const useSwitchContext = useCheckboxGroupContext;

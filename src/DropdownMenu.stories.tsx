@@ -8,16 +8,16 @@ export function Basic({ action }: any) {
   const items = [
     {
       label: 'Open',
-      action: action('Open')
+      action: action('Open'),
     },
     {
       label: 'Test',
-      action: action('Test')
+      action: action('Test'),
     },
     {
       label: 'Delete',
-      action: action('Delete')
-    }
+      action: action('Delete'),
+    },
   ];
   return (
     <Stack alignItems="start">
@@ -32,13 +32,13 @@ export function Basic({ action }: any) {
         items={items}
         arrow={false}
         buttonProps={{
-          variant: 'text'
+          variant: 'text',
         }}
       />
       <DropdownMenu
         label={<IoIosSettings />}
         buttonProps={{
-          variant: 'text'
+          variant: 'text',
         }}
         items={items}
         arrow={false}

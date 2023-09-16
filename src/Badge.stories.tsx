@@ -13,7 +13,7 @@ export function Basic() {
     'danger',
     'warning',
     'success',
-    'none'
+    'none',
   ]);
   const pill = useSwitchState();
   return (

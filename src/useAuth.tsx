@@ -6,7 +6,7 @@ import { useQuery } from './useQuery';
 
 export interface AuthContextValue<
   User extends { [key: string]: any },
-  LoginMethods extends Record<string, (...args: any[]) => Promise<User>>
+  LoginMethods extends Record<string, (...args: any[]) => Promise<User>>,
 > {
   currentUser: User | null;
   login: LoginMethods;
@@ -15,7 +15,7 @@ export interface AuthContextValue<
 
 export interface AuthOptions<
   User extends { [key: string]: any },
-  LoginMethods extends Record<string, (...args: any[]) => Promise<User>>
+  LoginMethods extends Record<string, (...args: any[]) => Promise<User>>,
 > {
   refreshUser: (signal?: AbortSignal | undefined) => Promise<User | null>;
   logout: () => Promise<void>;
@@ -24,7 +24,7 @@ export interface AuthOptions<
 
 export function createAuth<
   User extends { [key: string]: any },
-  LoginMethods extends Record<string, (...args: any[]) => Promise<User>>
+  LoginMethods extends Record<string, (...args: any[]) => Promise<User>>,
 >(options: AuthOptions<User, LoginMethods>) {
   const AuthContext = React.createContext<AuthContextValue<
     User,
@@ -35,7 +35,7 @@ export function createAuth<
     const [user, setUser] = React.useState<User | null>(null);
     const [tokenRefreshed, setTokenRefreshed] = React.useState(false);
 
-    useQuery(async signal => {
+    useQuery(async (signal) => {
       try {
         const refreshedUser = await options.refreshUser(signal);
         setUser(refreshedUser);
@@ -45,7 +45,7 @@ export function createAuth<
     }, []);
 
     const loginMethods: LoginMethods = Object.keys(
-      options.loginMethods
+      options.loginMethods,
     ).reduce<any>((methods, method) => {
       methods[method as any] = async (...args: any[]) => {
         const result = await options.loginMethods[method](...args);
@@ -75,7 +75,7 @@ export function createAuth<
     const value: AuthContextValue<User, LoginMethods> = {
       currentUser: user,
       login: loginMethods,
-      logout
+      logout,
     };
 
     return <AuthContext.Provider {...props} value={value} />;
@@ -102,8 +102,8 @@ export function parseJwt<T>(token: string | null): T | null {
   const payload = decodeURIComponent(
     atob(base64)
       .split('')
-      .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-      .join('')
+      .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+      .join(''),
   );
 
   return JSON.parse(payload);

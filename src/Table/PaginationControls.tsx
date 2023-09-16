@@ -24,7 +24,7 @@ export function PaginationControls({
   onPageChange,
   total,
   offset = 0,
-  limits = defaultLimits
+  limits = defaultLimits,
 }: PaginationControlsProps) {
   const maxPage = Math.ceil(total / Math.max(1, limit));
   return (
@@ -40,17 +40,17 @@ export function PaginationControls({
       <Counter
         name="page"
         value={page}
-        onChange={e => onPageChange(+e.currentTarget.value)}
+        onChange={(e) => onPageChange(+e.currentTarget.value)}
         min={1}
         max={maxPage}
       />
       <div className="dmk-margin-left-auto">
         <DropdownMenu
           label={`${limit} per page`}
-          items={limits.map(value => ({
+          items={limits.map((value) => ({
             label: `${value} per page`,
             action: () => onLimitChange(value),
-            selected: value === limit
+            selected: value === limit,
           }))}
           buttonProps={{ variant: 'text', size: 's' }}
         ></DropdownMenu>
@@ -69,14 +69,14 @@ export interface PaginationControlsRowLimitSelectProps
 export function PaginationControlsRowLimitSelect({
   value,
   onChange,
-  options
+  options,
 }: PaginationControlsRowLimitSelectProps) {
   return (
     <Select
       value={typeof value === 'number' ? value.toString() : value}
-      onChange={e => onChange(+e.target.value)}
+      onChange={(e) => onChange(+e.target.value)}
     >
-      {options.map(rows => (
+      {options.map((rows) => (
         <option key={rows} value={`${rows}`}>
           {rows} rows
         </option>

@@ -21,12 +21,12 @@ export function FileInput({
   const dragCounter = React.useRef(0);
   const [dragging, setDragging] = React.useState(false);
 
-  const handleDragOver: React.DragEventHandler<HTMLElement> = e => {
+  const handleDragOver: React.DragEventHandler<HTMLElement> = (e) => {
     e.preventDefault();
     e.stopPropagation();
   };
 
-  const handleDragEnter: React.DragEventHandler<HTMLElement> = e => {
+  const handleDragEnter: React.DragEventHandler<HTMLElement> = (e) => {
     e.preventDefault();
     e.stopPropagation();
     dragCounter.current++;
@@ -39,7 +39,7 @@ export function FileInput({
     }
   };
 
-  const handleDragLeave: React.DragEventHandler<HTMLElement> = e => {
+  const handleDragLeave: React.DragEventHandler<HTMLElement> = (e) => {
     e.preventDefault();
     e.stopPropagation();
     dragCounter.current--;
@@ -51,7 +51,7 @@ export function FileInput({
     setDragging(false);
   };
 
-  const handleDrop: React.DragEventHandler<HTMLElement> = e => {
+  const handleDrop: React.DragEventHandler<HTMLElement> = (e) => {
     e.preventDefault();
     e.stopPropagation();
     setDragging(false);
@@ -66,7 +66,7 @@ export function FileInput({
     }
   };
 
-  const handleChange: React.ChangeEventHandler<HTMLInputElement> = e => {
+  const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
     const files = e.currentTarget.files;
     if (files && files.length > 0) {
       onChange?.(files);

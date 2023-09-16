@@ -35,14 +35,14 @@ export function ShareButton({ title, url }: ShareButtonProps) {
     try {
       await navigator.share({
         title,
-        url
+        url,
       });
     } catch (error) {
       return false;
     }
   };
 
-  const handleCopy: React.FormEventHandler<HTMLFormElement> = e => {
+  const handleCopy: React.FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     inputRef.current?.select();
     document.execCommand('copy');

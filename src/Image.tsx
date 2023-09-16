@@ -39,12 +39,12 @@ export function Image({
     }
   }, []);
 
-  const handleOnLoad: React.UIEventHandler<HTMLImageElement> = event => {
+  const handleOnLoad: React.UIEventHandler<HTMLImageElement> = (event) => {
     onLoad?.(event);
     setLoaded();
   };
 
-  const handleError: React.UIEventHandler<HTMLImageElement> = event => {
+  const handleError: React.UIEventHandler<HTMLImageElement> = (event) => {
     onError?.(event);
 
     if (!isFallbackInUse && !!fallback) {

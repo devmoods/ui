@@ -7,7 +7,7 @@ import { forwardRefWithAs } from './utils';
 type Toggle = React.Dispatch<React.SetStateAction<number | null>>;
 
 const AccordionContext = React.createContext<[number | null, Toggle] | null>(
-  null
+  null,
 );
 
 function useAccordion() {
@@ -53,21 +53,21 @@ export interface AccordionProps {
 export const Accordion = forwardRefWithAs<AccordionProps, 'div'>(
   function Accordion(
     { as: Component = 'div', children, initialIndex, ...componentProps },
-    ref
+    ref,
   ) {
     const value = React.useState<number | null>(initialIndex ?? null);
     return (
       <Component ref={ref} {...componentProps}>
         <AccordionContext.Provider value={value}>
           {React.Children.toArray(children)
-            .filter(child => (child as any).type === AccordionRow)
+            .filter((child) => (child as any).type === AccordionRow)
             .map((child, index) => {
               return React.cloneElement(child as any, {
-                index
+                index,
               });
             })}
         </AccordionContext.Provider>
       </Component>
     );
-  }
+  },
 );

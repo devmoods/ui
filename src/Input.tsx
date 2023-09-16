@@ -29,7 +29,7 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
       endAdornment,
       ...props
     },
-    ref
+    ref,
   ) => {
     const InputComponent: any =
       Component === 'input' ? (multiline ? 'textarea' : 'input') : Component;
@@ -48,7 +48,7 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
           className={cx(
             styles.inputContainer,
             !!error && styles.error,
-            !!disabled && styles.disabled
+            !!disabled && styles.disabled,
           )}
         >
           {startAdornment && (
@@ -61,13 +61,13 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
             aria-describedby={cx(
               props['aria-describedby'],
               hint && `${props.id}_hint`,
-              error && `${props.id}_error`
+              error && `${props.id}_error`,
             )}
             aria-invalid={!!error}
             className={cx(
               styles.input,
               !!error && styles.error,
-              props.className
+              props.className,
             )}
           />
           {endAdornment && (
@@ -82,17 +82,17 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
         )}
       </div>
     );
-  }
+  },
 );
 
 export function useInputState(initialValue: string) {
   const [value, setValue] = React.useState(initialValue);
   const onChange = React.useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => setValue(e.currentTarget.value),
-    []
+    [],
   );
   return {
     value,
-    onChange
+    onChange,
   };
 }

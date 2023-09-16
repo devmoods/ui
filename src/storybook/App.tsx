@@ -7,7 +7,7 @@ import {
   IoIosEye,
   IoIosEyeOff,
   IoIosPhoneLandscape,
-  IoIosTabletLandscape
+  IoIosTabletLandscape,
 } from 'react-icons/io/index.js';
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
 import {
@@ -17,7 +17,7 @@ import {
   Routes,
   useLocation,
   useNavigate,
-  useParams
+  useParams,
 } from 'react-router-dom';
 
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
@@ -34,7 +34,7 @@ import {
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
   ResponsiveSidebarAppSidebarHeading,
-  ResponsiveSidebarAppSidebarMenuItem
+  ResponsiveSidebarAppSidebarMenuItem,
 } from '../ResponsiveSidebarApp';
 import { SearchInput } from '../SearchInput';
 import { Select } from '../Select';
@@ -57,7 +57,7 @@ async function getStories() {
 
   const getModule = async (
     fn: () => Promise<Record<string, any>>,
-    key: string
+    key: string,
   ) => {
     const mod = await fn();
 
@@ -76,7 +76,7 @@ async function getStories() {
 
     return [
       `${normalize(key)}Stories`,
-      stories as Record<string, Story>
+      stories as Record<string, Story>,
     ] as const;
   };
 
@@ -84,8 +84,8 @@ async function getStories() {
     await Promise.all(
       Object.keys(modules)
         .sort()
-        .map(moduleKey => getModule(modules[moduleKey], moduleKey))
-    )
+        .map((moduleKey) => getModule(modules[moduleKey], moduleKey)),
+    ),
   );
 }
 
@@ -97,11 +97,11 @@ function LoginForm() {
   const passwordRef = React.useRef<HTMLInputElement>(null);
   const [mutation, login] = useEmailPasswordLoginMutation();
 
-  const handleSubmit: React.FormEventHandler = async e => {
+  const handleSubmit: React.FormEventHandler = async (e) => {
     e.preventDefault();
     login({
       email: emailRef.current?.value || '',
-      password: passwordRef.current?.value || ''
+      password: passwordRef.current?.value || '',
     });
   };
 
@@ -164,9 +164,9 @@ function Sidebar() {
   const search = useInputState('');
 
   const storyKeys = Object.keys(stories)
-    .map(story => story.replace('Stories', ''))
-    .filter(story =>
-      story.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())
+    .map((story) => story.replace('Stories', ''))
+    .filter((story) =>
+      story.toLocaleLowerCase().includes(search.value.toLocaleLowerCase()),
     );
 
   return (
@@ -193,7 +193,7 @@ function Sidebar() {
           <SearchInput {...search} placeholder="Filter" />
         </div>
         <ul className="dmk-margin-top-s">
-          {storyKeys.map(component => {
+          {storyKeys.map((component) => {
             return (
               <li key={component}>
                 <ResponsiveSidebarAppSidebarMenuItem
@@ -221,12 +221,12 @@ function ThemePicker() {
   const themeKeys = Object.keys(themes) as ThemeKey[];
 
   const options = themeKeys.map(
-    themeKey => [themes[themeKey].id, themeKey] as const
+    (themeKey) => [themes[themeKey].id, themeKey] as const,
   );
 
-  const handleChange: React.ChangeEventHandler<HTMLSelectElement> = e => {
+  const handleChange: React.ChangeEventHandler<HTMLSelectElement> = (e) => {
     const selectedTheme = themeKeys.find(
-      themeKey => themes[themeKey].id === e.currentTarget.value
+      (themeKey) => themes[themeKey].id === e.currentTarget.value,
     )!;
 
     setTheme(themes[selectedTheme]);
@@ -249,7 +249,7 @@ function BreakpointTester() {
   const components = [
     IoIosPhoneLandscape,
     IoIosTabletLandscape,
-    IoIosDesktop
+    IoIosDesktop,
   ] as const;
 
   return (
@@ -274,7 +274,7 @@ function BreakpointTester() {
 }
 
 function Viewport(
-  props: React.HTMLProps<HTMLDivElement> & { className?: string }
+  props: React.HTMLProps<HTMLDivElement> & { className?: string },
 ) {
   return (
     <PanelGroup direction="horizontal">
@@ -289,7 +289,7 @@ function Viewport(
             flexDirection: 'column',
             justifyContent: 'center',
             height: '100%',
-            marginLeft: 10
+            marginLeft: 10,
           }}
         >
           <div
@@ -297,7 +297,7 @@ function Viewport(
               width: 4,
               height: 40,
               borderRadius: 4,
-              background: 'var(--colors-gray-30)'
+              background: 'var(--colors-gray-30)',
             }}
           />
         </div>
@@ -388,7 +388,7 @@ function Logo({ size = 40 }: LogoProps) {
         fontWeight: 600,
         letterSpacing: -2,
         transform: 'rotate(1deg)',
-        userSelect: 'none'
+        userSelect: 'none',
       }}
       className="tx-fade-in"
     >
@@ -469,11 +469,11 @@ function HeaderAuthBar() {
       arrow={false}
       buttonProps={{
         variant: 'text',
-        style: { ['--Button-padding' as any]: 0, textDecoration: 'none' }
+        style: { ['--Button-padding' as any]: 0, textDecoration: 'none' },
       }}
       items={[
         { label: 'View profile', action: () => navigate('/account') },
-        { label: 'Log out', action: auth.logout }
+        { label: 'Log out', action: auth.logout },
       ]}
     ></DropdownMenu>
   );

@@ -8,7 +8,7 @@ function toggleReducer(state: boolean, value?: boolean) {
 }
 
 export function useToggle(
-  initialValue: boolean = false
+  initialValue: boolean = false,
 ): [boolean, (nextValue?: any) => void] {
   return React.useReducer(toggleReducer, initialValue);
 }

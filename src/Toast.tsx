@@ -16,7 +16,7 @@ type ToastContextValue = (toast: ToastOptions) => void;
 
 const ToastContext = createNamedContext<ToastContextValue | null>(
   'ToastContext',
-  null
+  null,
 );
 
 type ToastActions =
@@ -25,14 +25,14 @@ type ToastActions =
 
 function reducer(
   state: (ToastOptions & { _id: number })[],
-  action: ToastActions
+  action: ToastActions,
 ) {
   switch (action.type) {
     case 'ADD': {
       return [...state, { _id: Date.now(), ...action.payload }].slice(-5);
     }
     case 'REMOVE': {
-      return state.filter(toast => toast._id !== action.payload);
+      return state.filter((toast) => toast._id !== action.payload);
     }
     default:
       return state;
@@ -63,10 +63,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           right: 0,
           left: 0,
           maxWidth: 500,
-          margin: '40px auto'
+          margin: '40px auto',
         }}
       >
-        {state.map(toast => (
+        {state.map((toast) => (
           <Toast
             key={toast._id}
             onClose={() => removeToast(toast._id)}
@@ -95,7 +95,7 @@ export function Toast({
   description,
   intent,
   duration,
-  onClose
+  onClose,
 }: ToastProps) {
   const initialDelay = duration ?? 10000;
 

@@ -40,7 +40,7 @@ export function Checkbox({
 }
 
 export function useCheckboxGroupContext(
-  props: CheckboxProps
+  props: CheckboxProps,
 ): Pick<CheckboxProps, 'value' | 'name' | 'checked' | 'disabled' | 'onChange'> {
   const context = React.useContext(CheckboxGroupContext);
   if (context == null) {
@@ -52,17 +52,17 @@ export function useCheckboxGroupContext(
     name: context.name,
     checked: context.isChecked(props.value as unknown as string),
     disabled: context.disabled,
-    onChange: context.onChange
+    onChange: context.onChange,
   };
 }
 
 export function useCheckboxState(
-  defaultChecked: boolean = false
+  defaultChecked: boolean = false,
 ): Pick<CheckboxProps, 'checked' | 'onChange'> {
   const [checked, setChecked] = React.useState(defaultChecked);
   const onChange = React.useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => setChecked(e.target.checked),
-    []
+    [],
   );
 
   return { checked, onChange };

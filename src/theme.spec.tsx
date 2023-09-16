@@ -5,7 +5,7 @@ import { RGBAToHSLA, createTheme, hexToRGBA, useTokens } from './theme';
 
 test('theme', () => {
   const theme = createTheme({
-    id: 'default'
+    id: 'default',
   });
   expect(theme).toMatchInlineSnapshot(`
     {
@@ -140,7 +140,7 @@ test('useTokens', () => {
   render(<App />);
 
   expect(renderedTokens?.colors.dangerDark).toEqual(
-    'var(--colors-danger-dark)'
+    'var(--colors-danger-dark)',
   );
 });
 
@@ -149,7 +149,7 @@ test.each([
   ['#fff', '#ffffff', [255, 255, 255, 1], [0, 0, 100, 1]],
   ['#fff0', '#ffffff00', [255, 255, 255, 0], [0, 0, 100, 0]],
   ['#000', '#000000', [0, 0, 0, 1], [0, 0, 0, 1]],
-  ['#ccc', '#cccccc', [204, 204, 204, 1], [0, 0, 80, 1]]
+  ['#ccc', '#cccccc', [204, 204, 204, 1], [0, 0, 80, 1]],
 ] as const)('convert hex colors', (short, long, rgba, hsla) => {
   expect(hexToRGBA(short)).toEqual(rgba);
   expect(hexToRGBA(long)).toEqual(rgba);

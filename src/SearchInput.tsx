@@ -21,7 +21,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
     const onClear = () => {
       const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
         window.HTMLInputElement.prototype,
-        'value'
+        'value',
       )?.set;
 
       nativeInputValueSetter?.call(internalRef.current, '');
@@ -30,7 +30,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
       internalRef.current?.dispatchEvent(inputEvent);
     };
 
-    const onKeyDown: React.KeyboardEventHandler<HTMLInputElement> = e => {
+    const onKeyDown: React.KeyboardEventHandler<HTMLInputElement> = (e) => {
       if (e.key === 'Escape') {
         onClear();
       }
@@ -51,7 +51,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
             onClick={onClear}
             style={{
               marginTop: 6,
-              opacity: (value || '').length === 0 ? 0 : 1
+              opacity: (value || '').length === 0 ? 0 : 1,
             }}
           >
             <IoIosClose size={32} />
@@ -59,5 +59,5 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
         }
       />
     );
-  }
+  },
 );

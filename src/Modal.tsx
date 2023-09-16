@@ -22,7 +22,7 @@ export function Modal({
   initialFocusRef,
   className,
   style,
-  children
+  children,
 }: ModalProps) {
   return (
     <Dialog
@@ -56,10 +56,10 @@ export function Modal({
 export function useModalState(initialOpen = false) {
   const [open, setOpen] = React.useState(initialOpen);
   return [
-    () => setOpen(prevOpen => !prevOpen),
+    () => setOpen((prevOpen) => !prevOpen),
     {
       isOpen: open,
-      onDismiss: () => setOpen(false)
-    }
+      onDismiss: () => setOpen(false),
+    },
   ] as const;
 }

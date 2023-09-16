@@ -28,7 +28,7 @@ export function Counter({
   ...props
 }: CounterProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const [, forceUpdate] = React.useReducer(x => !x, false);
+  const [, forceUpdate] = React.useReducer((x) => !x, false);
   const value = +(inputRef.current?.value ?? 0);
 
   const defaultValue = _value == null ? _defaultValue ?? 0 : undefined;
@@ -41,7 +41,7 @@ export function Counter({
 
     const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
       window.HTMLInputElement.prototype,
-      'value'
+      'value',
     )?.set;
 
     nativeInputValueSetter?.call(inputRef.current, newValue);
@@ -125,12 +125,12 @@ export function Counter({
 }
 
 export function useCounterState(
-  initialValue = 0
+  initialValue = 0,
 ): Pick<CounterProps, 'value' | 'onChange'> {
   const [value, setValue] = React.useState(initialValue);
   const onChange = React.useCallback((e: any) => setValue(+e.target.value), []);
   return {
     value,
-    onChange
+    onChange,
   };
 }

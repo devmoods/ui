@@ -4,14 +4,14 @@ import * as React from 'react';
 import { Alert, type AlertProps } from './Alert';
 
 const defaultProps: AlertProps = {
-  intent: 'none'
+  intent: 'none',
 };
 
 test('<Alert />', async () => {
   const { container } = render(
     <Alert {...defaultProps} title="Alert">
       Hello World
-    </Alert>
+    </Alert>,
   );
 
   expect(container.firstChild).toMatchInlineSnapshot(`

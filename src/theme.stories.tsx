@@ -12,7 +12,7 @@ export const Intro = () => {
   return (
     <div>
       <Stack spacing="none">
-        {colorKeys.map(color => {
+        {colorKeys.map((color) => {
           return (
             <Stack
               key={color}
@@ -24,7 +24,7 @@ export const Intro = () => {
               <div
                 style={{
                   padding: '8px',
-                  color: 'rgba(0, 0, 0, 0.5)'
+                  color: 'rgba(0, 0, 0, 0.5)',
                 }}
                 className="dmk-text-500"
               >
@@ -34,7 +34,7 @@ export const Intro = () => {
                 style={{
                   backgroundColor: 'var(--colors-white)',
                   borderRadius: 4,
-                  padding: '2px 4px'
+                  padding: '2px 4px',
                 }}
               >
                 <code>{colors[color]}</code>

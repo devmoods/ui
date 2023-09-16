@@ -10,7 +10,7 @@ export function Basic() {
   return (
     <form>
       <FileInput
-        onChange={files => {
+        onChange={(files) => {
           setValue(files);
         }}
       >

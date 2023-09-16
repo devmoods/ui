@@ -28,9 +28,11 @@ export function Lightbox() {
         open={state.value}
         onClose={state.disable}
         onPrev={() =>
-          setIndex(prevIndex => (prevIndex + images.length - 1) % images.length)
+          setIndex(
+            (prevIndex) => (prevIndex + images.length - 1) % images.length,
+          )
         }
-        onNext={() => setIndex(prevIndex => (prevIndex + 1) % images.length)}
+        onNext={() => setIndex((prevIndex) => (prevIndex + 1) % images.length)}
       />
       <Button onClick={state.enable}>Open</Button>
     </>
@@ -61,7 +63,7 @@ export function Fit() {
           width: 200,
           height: 300,
           backgroundColor: '#f0f0f0',
-          display: 'flex'
+          display: 'flex',
         }}
       >
         <Image src={image} fit={fit.value as any} />

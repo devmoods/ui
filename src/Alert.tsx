@@ -5,7 +5,7 @@ import {
   IoIosCheckmarkCircle,
   IoIosClose,
   IoIosInformationCircle,
-  IoIosWarning
+  IoIosWarning,
 } from 'react-icons/io/index.js';
 
 import styles from './Alert.module.scss';
@@ -26,7 +26,7 @@ const ICONS: { [key in AlertIntent]: IconType } = {
   error: IoIosAlert,
   warning: IoIosWarning,
   info: IoIosInformationCircle,
-  none: IoIosInformationCircle
+  none: IoIosInformationCircle,
 };
 
 export function Alert({

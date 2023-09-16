@@ -5,7 +5,7 @@ import { toArray } from './utils';
 
 const createStore = (queries: string[]) => {
   let results: boolean[] = canUseDOM
-    ? queries.map(query => window.matchMedia(query).matches)
+    ? queries.map((query) => window.matchMedia(query).matches)
     : queries.map(() => true);
 
   return {
@@ -14,12 +14,12 @@ const createStore = (queries: string[]) => {
         return () => {};
       }
 
-      const mediaQueryLists = queries.map(query => window.matchMedia(query));
+      const mediaQueryLists = queries.map((query) => window.matchMedia(query));
 
-      results = mediaQueryLists.map(mediaQueryList => mediaQueryList.matches);
+      results = mediaQueryLists.map((mediaQueryList) => mediaQueryList.matches);
 
       const handleChange = () => {
-        results = queries.map(query => window.matchMedia(query).matches);
+        results = queries.map((query) => window.matchMedia(query).matches);
         onChange();
       };
 
@@ -37,7 +37,7 @@ const createStore = (queries: string[]) => {
     },
     getServerSnapshot() {
       return results;
-    }
+    },
   };
 };
 
@@ -61,7 +61,7 @@ export function useMedia(query: string[] | string): boolean | boolean[] {
 
   const store = React.useMemo(
     () => createStore(queries),
-    [JSON.stringify(queries)] // eslint-disable-line react-hooks/exhaustive-deps
+    [JSON.stringify(queries)], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const [matches, setMatches] = React.useState(() => {

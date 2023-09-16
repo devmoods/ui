@@ -6,7 +6,7 @@ import { Stack } from '../Layout';
 
 // eslint-disable-next-line no-restricted-syntax
 export default {
-  title: 'Mobile App'
+  title: 'Mobile App',
 };
 
 export function MobileApp() {
@@ -20,7 +20,7 @@ export function MobileApp() {
           left: 0,
           right: 0,
           width: '100%',
-          minWidth: minViewSize
+          minWidth: minViewSize,
         }}
       >
         <div
@@ -30,7 +30,7 @@ export function MobileApp() {
             borderBottomLeftRadius: 12,
             borderBottomRightRadius: 12,
             background: 'var(--colors-gray-60)',
-            margin: '0 auto'
+            margin: '0 auto',
           }}
         ></div>
       </div>
@@ -41,7 +41,7 @@ export function MobileApp() {
           border: '5px solid var(--colors-gray-60)',
           borderRadius: 10,
           minWidth: minViewSize,
-          height: 667
+          height: 667,
         }}
       >
         <Stack spacing="l" padding="m">

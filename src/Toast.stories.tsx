@@ -15,7 +15,7 @@ function App() {
           title: 'Toast',
           description: `Hello ${new Date()}`,
           duration: 2000,
-          intent: intents[(Math.random() * intents.length) | 0]
+          intent: intents[(Math.random() * intents.length) | 0],
         })
       }
     >

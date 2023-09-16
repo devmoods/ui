@@ -3,7 +3,7 @@ import { useBreakpoints } from './theme';
 export type ResponsiveValue<Value> = Value | [Value, Value, Value];
 
 export function useResponsiveValue<Value>(
-  value: ResponsiveValue<Value>
+  value: ResponsiveValue<Value>,
 ): Value {
   const breakpoints = useBreakpoints();
 
@@ -29,7 +29,7 @@ export function useResponsiveValues<A, B, C, D, E, F, G, H, I, J>(value: [R<A>, 
 export function useResponsiveValues<T>(values: ResponsiveValue<T>[]): T[] {
   const breakpoints = useBreakpoints();
 
-  return values.map(value => {
+  return values.map((value) => {
     if (Array.isArray(value)) {
       return getBreakpointValue(breakpoints, value);
     }
@@ -46,6 +46,6 @@ function getBreakpointValue<T>(breakpoints: boolean[], value: T[]) {
   }
 
   throw new Error(
-    'Invalid breakpoint config. At least one of them should have min-width: 0px'
+    'Invalid breakpoint config. At least one of them should have min-width: 0px',
   );
 }

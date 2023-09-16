@@ -13,14 +13,14 @@ import {
   InlineRadioGroupLayout,
   Radio,
   RadioGroup,
-  useRadioGroupState
+  useRadioGroupState,
 } from './RadioGroup';
 import { Rating, useRatingState } from './Rating';
 import { Select } from './Select';
 import { Switch } from './Switch';
 import { useBoolean } from './useBoolean';
 
-const handleSubmit: React.FormEventHandler<HTMLFormElement> = e => {
+const handleSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
   e.preventDefault();
 };
 
@@ -68,7 +68,7 @@ export function Login() {
   const submitted = useBoolean();
   const error = submitted.value;
 
-  const onSubmit: React.FormEventHandler<HTMLFormElement> = e => {
+  const onSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     submitted.enable();
   };

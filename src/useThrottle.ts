@@ -12,7 +12,7 @@ export function useThrottle<T>(value: T, limit: number) {
           lastRan.current = Date.now();
         }
       },
-      limit - (Date.now() - lastRan.current)
+      limit - (Date.now() - lastRan.current),
     );
 
     return () => {
