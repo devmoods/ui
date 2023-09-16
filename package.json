@@ -25,16 +25,10 @@
     "lint": "eslint --ext .ts,.tsx,.js src",
     "test": "NODE_ENV=test vitest"
   },
-  "type": "module",
-  "main": "dist/cjs/index.js",
-  "module": "dist/es/index.mjs",
-  "types": "dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
       "require": "./dist/cjs/index.js",
-      "import": "./dist/es/index.mjs",
-      "default": "./dist/cjs/index.js"
+      "import": "./dist/es/index.mjs"
     },
     "./package.json": "./package.json",
     "./styles.css": {

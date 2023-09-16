@@ -1,8 +1,9 @@
+import fs from 'node:fs';
+
+import postcssPresetEnv from 'postcss-preset-env';
 import dts from 'rollup-plugin-dts';
 import esbuild from 'rollup-plugin-esbuild';
-import fs from 'node:fs';
 import postcss from 'rollup-plugin-postcss';
-import postcssPresetEnv from 'postcss-preset-env';
 
 const pkg = JSON.parse(fs.readFileSync('./package.json', 'utf-8'));
 
@@ -63,10 +64,18 @@ export default [
   }),
   bundle({
     plugins: [dts()],
-    output: {
-      file: pkg.types,
-      format: 'es'
-    }
+    output: [
+      {
+        entryFileNames: '[name].d.ts',
+        format: 'cjs',
+        dir: 'dist/cjs'
+      },
+      {
+        entryFileNames: '[name].d.mts',
+        format: 'es',
+        dir: 'dist/es'
+      }
+    ]
   }),
   {
     input: './src/global.scss',
@@ -84,8 +93,7 @@ export default [
     ],
     output: [
       {
-        file: 'dist/global.css',
-        format: 'es'
+        file: 'dist/global.css'
       }
     ]
   }
