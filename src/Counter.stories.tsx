@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { Counter, useCounterState } from './Counter';
 
 export function Controlled() {

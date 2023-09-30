@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { IoIosMoon, IoIosSunny } from 'react-icons/io/index.js';
 
 import { Button } from './Button';

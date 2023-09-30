@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { IoIosMail } from 'react-icons/io';
 
 import { Badge, type BadgeIntent, NotificationBadge } from './Badge';

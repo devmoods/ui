@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { HamburgerButton } from './HamburgerButton';
 import { useBoolean } from './useBoolean';
 

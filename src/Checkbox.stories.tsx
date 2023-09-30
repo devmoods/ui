@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { Checkbox, useCheckboxState } from './Checkbox';
 
 export function Basic() {

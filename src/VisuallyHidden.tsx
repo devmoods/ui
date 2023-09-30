@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { cx, forwardRefWithAs } from './utils';
 import styles from './VisuallyHidden.module.scss';
 

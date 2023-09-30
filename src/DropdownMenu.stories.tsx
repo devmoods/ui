@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { IoIosSettings } from 'react-icons/io/index.js';
 
 import { DropdownMenu } from './DropdownMenu';

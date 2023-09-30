@@ -1,5 +1,5 @@
 import { Menu } from '@headlessui/react';
-import * as React from 'react';
+import type * as React from 'react';
 import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io/index.js';
 
 import { type ButtonProps, useButtonStyles } from './Button';

@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import styles from './Avatar.module.scss';
 import { Image } from './Image';
 import { cx, forwardRefWithAs } from './utils';

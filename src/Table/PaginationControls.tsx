@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { Counter } from '../Counter';
 import { DropdownMenu } from '../DropdownMenu';
 import { Stack } from '../Layout';

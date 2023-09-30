@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { type AlertIntent } from './Alert';
 import { Button } from './Button';
 import { ToastProvider, useToast } from './Toast';

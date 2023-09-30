@@ -103,7 +103,8 @@
         {
           "varsIgnorePattern": "Assertions"
         }
-      ]
+      ],
+      "no-restricted-imports": "off"
     }
   },
   "dependencies": {

@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { Button } from './Button';
 import { Spacer, Stack } from './Layout';
 import { ProgressBar } from './ProgressBar';

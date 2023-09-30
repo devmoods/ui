@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { IoIosTrash } from 'react-icons/io/index.js';
 
 import { Button, type ButtonSize } from './Button';

@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { Stack } from './Layout';
 import { useTokens } from './theme';
 import { flatten } from './utils';

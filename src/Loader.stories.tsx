@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { CircularProgress } from './CircularProgress';
 import { Loader } from './Loader';
 

@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { IoIosEye, IoIosEyeOff } from 'react-icons/io/index.js';
 
 import { Button } from './Button';

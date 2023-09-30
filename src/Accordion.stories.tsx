@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import { Accordion, AccordionRow } from './Accordion';
 import { Badge } from './Badge';
 import { Stack } from './Layout';
