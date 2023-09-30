@@ -10,7 +10,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
-    "jsx": "react",
+    "jsx": "react-jsx",
     "noLib": false,
     "skipLibCheck": true,
     "verbatimModuleSyntax": true,
