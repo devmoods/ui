@@ -17,6 +17,7 @@ export interface DropdownMenuProps {
   label?: React.ReactNode;
   buttonProps?: ButtonProps;
   arrow?: boolean;
+  position?: 'left' | 'right';
 }
 
 export function DropdownMenu({
@@ -24,6 +25,7 @@ export function DropdownMenu({
   label = 'Menu',
   buttonProps = {},
   arrow = true,
+  position = 'right',
 }: DropdownMenuProps) {
   const { className: buttonClassName, style } = useButtonStyles(buttonProps);
   return (
@@ -38,7 +40,7 @@ export function DropdownMenu({
         </Menu.Button>
       </div>
 
-      <Menu.Items className={styles.list}>
+      <Menu.Items className={styles.list} data-position={position}>
         {items.map(({ action, label: itemLabel, selected }, index) => (
           <Menu.Item key={index}>
             <button onClick={action} className={styles.listItem}>
