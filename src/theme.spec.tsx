@@ -35,6 +35,7 @@ test('theme', () => {
           "formsBorderRadius": "4px",
           "formsBorderWidth": "1px",
           "formsError": "#dc2626",
+          "formsPadding": "8px",
           "formsText": "#4b5563",
           "formsTextDisabled": "#6b7280",
           "formsTextError": "#4b5563",
