@@ -17,7 +17,7 @@
   padding: 0;
   width: 100%;
   transition-property: border, background-color, color, box-shadow;
-  transition-duration: 0.2s;
+  transition-duration: 0.1s;
 
   &:hover {
     border-color: var(--colors-forms-border-hover);
@@ -97,6 +97,12 @@ textarea.input {
   font-weight: 500;
   color: #999;
   user-select: none;
+
+  // Unset fixed heights of button used
+  // inside the adornments
+  button {
+    height: auto;
+  }
 }
 
 

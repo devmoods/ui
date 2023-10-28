@@ -1,3 +1,7 @@
+:root {
+  --Select-padding: var(--colors-forms-padding, 12px);
+}
+
 .root {
   width: 100%;
   min-width: 100px;
@@ -38,16 +42,15 @@
   background: var(--colors-forms-background);
   border-radius: var(--colors-forms-border-radius);
   color: var(--colors-primary-text);
-  padding: 12px;
+  padding: var(--Select-padding);
   line-height: 22px;
   width: 100%;
-  height: 48px;
   cursor: var(--cursor-pointer);
   font-size: inherit;
   font-family: inherit;
   appearance: none;
   transition-property: border, background-color, color, box-shadow;
-  transition-duration: 0.2s;
+  transition-duration: 0.1s;
   -webkit-tap-highlight-color: transparent;
   -moz-appearance: none;
 }
