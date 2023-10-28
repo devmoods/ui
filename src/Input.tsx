@@ -27,12 +27,16 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
       multiline,
       startAdornment,
       endAdornment,
+      id,
       ...props
     },
     ref,
   ) => {
     const InputComponent: any =
       Component === 'input' ? (multiline ? 'textarea' : 'input') : Component;
+
+    const reactId = React.useId();
+    const inputId = id || reactId;
 
     return (
       <div
@@ -41,8 +45,8 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
         data-error={!!error}
         data-disabled={!!disabled}
       >
-        {label && <Label htmlFor={props.id}>{label}</Label>}
-        {hint && <HelperText id={`${props.id}_hint`}>{hint}</HelperText>}
+        {label && <Label htmlFor={inputId}>{label}</Label>}
+        {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
 
         <div
           className={cx(
@@ -57,11 +61,12 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
           <InputComponent
             ref={ref}
             disabled={disabled}
+            id={inputId}
             {...props}
             aria-describedby={cx(
               props['aria-describedby'],
-              hint && `${props.id}_hint`,
-              error && `${props.id}_error`,
+              hint && `${inputId}_hint`,
+              error && `${inputId}_error`,
             )}
             aria-invalid={!!error}
             className={cx(
@@ -76,7 +81,7 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
         </div>
 
         {error && (
-          <TextErrorMessage id={`${props.id}_error`} role="alert">
+          <TextErrorMessage id={`${inputId}_error`} role="alert">
             {error}
           </TextErrorMessage>
         )}

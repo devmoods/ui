@@ -146,6 +146,7 @@ function _createTheme(theme: BaseThemeDefinition) {
         formsBorderError: red[60],
         formsBorderWidth: '1px',
         formsBorderRadius: '4px',
+        formsPadding: '4px',
         formsBackground: gray['05'],
         formsBackgroundHover: white,
         formsBackgroundFocus: white,

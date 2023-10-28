@@ -10,9 +10,10 @@ export function Basic() {
   return (
     <Stack>
       <Input id="username" label="Username" hint="A short memorable name" />
-      <Input id="name" label="Your name" placeholder="John Wilkes Booth" />
+      <Input label="Your name" placeholder="John Wilkes Booth" />
+      <Input label="Birthday" type="date" placeholder="" />
       <Input label="Amount" size={200} endAdornment="NOK" />
-      <Input id="hex-color" startAdornment="#" error="hello" />
+      <Input startAdornment="#" error="Invalid color" />
       <Input
         id="password"
         type={show ? 'text' : 'password'}

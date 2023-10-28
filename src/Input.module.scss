@@ -1,6 +1,9 @@
+:root {
+  --input-padding: var(--colors-forms-padding, 12px);
+}
+
 .root {
   width: 100%;
-  --input-padding: 12px;
 }
 
 // Height: 22 + 12 + 12 + 1 + 1 = 50px
