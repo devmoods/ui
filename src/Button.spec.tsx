@@ -68,3 +68,15 @@ test('<Button /> ref', () => {
 
   expect(ref.current?.nodeName).toEqual('BUTTON');
 });
+
+test('<Button /> color', () => {
+  render(<Button color="#ff0000" />);
+
+  const element = screen.getByRole('button');
+  expect(element.style.getPropertyValue('--Button-color' as any)).toEqual(
+    '#ff0000',
+  );
+  expect(element.style.getPropertyValue('--Button-hoverColor')).toEqual(
+    '#ff1414',
+  );
+});

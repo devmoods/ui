@@ -42,6 +42,7 @@ export const Button = forwardRefWithAs<ButtonProps, 'button'>(
     });
 
     // :active on iOS
+    /* c8 ignore next 1 */
     const onTouchStart = () => {};
 
     return (

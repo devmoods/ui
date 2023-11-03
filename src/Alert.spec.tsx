@@ -1,4 +1,5 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { Alert, type AlertProps } from './Alert';
 
@@ -42,4 +43,13 @@ test('<Alert />', async () => {
       </div>
     </div>
   `);
+});
+
+test('<Alert onClose />', async () => {
+  const onClose = vi.fn();
+  render(<Alert {...defaultProps} onClose={onClose} />);
+
+  await userEvent.click(screen.getByLabelText('Close'));
+
+  expect(onClose).toHaveBeenCalledTimes(1);
 });

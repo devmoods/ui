@@ -43,7 +43,12 @@ export function Alert({
       className={cx(styles.alert, props.className, styles[intent])}
     >
       {onClose && (
-        <button type="button" onClick={onClose} className={styles.closeButton}>
+        <button
+          type="button"
+          onClick={onClose}
+          className={styles.closeButton}
+          aria-label="Close"
+        >
           <IoIosClose />
         </button>
       )}
