@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as React from 'react';
-import { vi } from 'vitest';
 
 import { Input, useInputState, type InputProps } from './Input';
 
@@ -32,8 +31,10 @@ describe('<Input />', () => {
     await userEvent.type(element, 'hello');
 
     if (disabled) {
+      expect(element).toHaveAttribute('disabled');
       expect(onChange).not.toHaveBeenCalled();
     } else {
+      expect(element).not.toHaveAttribute('disabled');
       expect(onChange).toHaveBeenCalledTimes(5);
     }
   });
@@ -87,6 +88,7 @@ describe('<Input />', () => {
     const error = screen.getByRole('alert');
 
     expect(element.getAttribute('aria-describedby')).toContain(error.id);
+    expect(element).toHaveAttribute('aria-invalid', 'true');
   });
 
   test('startAdornment={}', () => {

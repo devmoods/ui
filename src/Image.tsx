@@ -4,6 +4,8 @@ import styles from './Image.module.scss';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { cx } from './utils';
 
+export type ImageFit = React.CSSProperties['objectFit'];
+
 export interface ImageProps
   extends React.DetailedHTMLProps<
     React.HTMLAttributes<HTMLImageElement>,
@@ -12,7 +14,7 @@ export interface ImageProps
   src: string;
   fallback?: string;
   alt?: string;
-  fit?: React.CSSProperties['objectFit'];
+  fit?: ImageFit;
 }
 
 export function Image({
