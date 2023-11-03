@@ -17,7 +17,7 @@ export interface ModalProps {
 
 export function Modal({
   title,
-  isOpen,
+  isOpen = true,
   onDismiss,
   initialFocusRef,
   className,
@@ -42,7 +42,11 @@ export function Modal({
             </Dialog.Title>
           )}
           {onDismiss && (
-            <button className={styles.closeButton} onClick={onDismiss}>
+            <button
+              className={styles.closeButton}
+              onClick={onDismiss}
+              aria-label="Close"
+            >
               <IoIosClose />
             </button>
           )}
