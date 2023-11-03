@@ -1,0 +1,117 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import * as React from 'react';
+import { vi } from 'vitest';
+
+import { Input, useInputState, type InputProps } from './Input';
+
+const defaultProps: InputProps = {};
+
+describe('<Input />', () => {
+  test('default', async () => {
+    render(<Input {...defaultProps} />);
+
+    const element = await screen.findByRole('textbox');
+
+    expect(element).toMatchInlineSnapshot(`
+      <input
+        aria-describedby=""
+        aria-invalid="false"
+        class="_input_12b1f4"
+        id=":r0:"
+      />
+    `);
+  });
+
+  test.each([true, false])('onChange (disabled=%s)', async (disabled) => {
+    const onChange = vi.fn();
+
+    render(<Input {...defaultProps} onChange={onChange} disabled={disabled} />);
+
+    const element = await screen.findByRole('textbox');
+    await userEvent.type(element, 'hello');
+
+    if (disabled) {
+      expect(onChange).not.toHaveBeenCalled();
+    } else {
+      expect(onChange).toHaveBeenCalledTimes(5);
+    }
+  });
+
+  test('forwardRef()', () => {
+    const ref = React.createRef<HTMLInputElement>();
+
+    render(<Input {...defaultProps} ref={ref} />);
+
+    expect(ref.current?.nodeName).toEqual('INPUT');
+  });
+
+  test('as={}', async () => {
+    render(<Input {...defaultProps} as="textarea" />);
+
+    const element = screen.getByRole('textbox');
+    expect(element.tagName).toEqual('TEXTAREA');
+  });
+
+  test.each([true, false])('multiline=%s', async (multiline) => {
+    render(<Input {...defaultProps} multiline={multiline} />);
+
+    const element = await screen.findByRole('textbox');
+    expect(element.tagName).toEqual(multiline ? 'TEXTAREA' : 'INPUT');
+  });
+
+  test('label={}', () => {
+    render(<Input {...defaultProps} label="Username" />);
+
+    const element = screen.getByRole('textbox');
+    const label = screen.getByText('Username');
+
+    expect(label?.tagName).toEqual('LABEL');
+
+    expect(label.getAttribute('for')).toEqual(element.id);
+  });
+
+  test('hint={}', () => {
+    render(<Input {...defaultProps} hint="A long one" />);
+
+    const element = screen.getByRole('textbox');
+    const hint = screen.getByText('A long one');
+
+    expect(element.getAttribute('aria-describedby')).toContain(hint.id);
+  });
+
+  test('error={}', () => {
+    render(<Input {...defaultProps} error="Too long" />);
+
+    const element = screen.getByRole('textbox');
+    const error = screen.getByRole('alert');
+
+    expect(element.getAttribute('aria-describedby')).toContain(error.id);
+  });
+
+  test('startAdornment={}', () => {
+    render(<Input {...defaultProps} startAdornment={<span>Start</span>} />);
+
+    expect(screen.queryByText('Start')).toBeInTheDocument();
+  });
+
+  test('endAdornment={}', () => {
+    render(<Input {...defaultProps} endAdornment={<span>End</span>} />);
+
+    expect(screen.queryByText('End')).toBeInTheDocument();
+  });
+
+  test('with useInputState()', async () => {
+    const App = () => {
+      const state = useInputState('hello');
+      return <Input {...state} />;
+    };
+
+    render(<App />);
+
+    const element = await screen.findByRole('textbox');
+    await userEvent.type(element, ' world');
+
+    expect(element).toHaveValue('hello world');
+  });
+});
