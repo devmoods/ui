@@ -1,7 +1,13 @@
-import { fireEvent, render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
-import { Radio, RadioGroup } from './RadioGroup';
+import {
+  InlineRadioGroupLayout,
+  Radio,
+  RadioGroup,
+  useRadioGroupState,
+} from './RadioGroup';
 
 test('<RadioGroup />', () => {
   const { container } = render(
@@ -64,17 +70,65 @@ test('<RadioGroup />', () => {
   `);
 });
 
-test('<RadioGroup /> should call onChange when an item is clicked', () => {
+test('<RadioGroup /> onChange', async () => {
   const onChange = vi.fn();
 
-  const { getByText } = render(
+  render(
     <RadioGroup name="best-food" value="PIZZA" onChange={onChange}>
       <Radio value="PIZZA">Pizza</Radio>
       <Radio value="SPAGHETTI">Spaghetti</Radio>
     </RadioGroup>,
   );
 
-  fireEvent.click(getByText('Spaghetti'));
+  await userEvent.click(screen.getByText('Spaghetti'));
 
-  expect(onChange).toHaveBeenCalled();
+  expect(onChange).toHaveBeenCalledTimes(1);
+});
+
+test('<RadioGroup /> with useRadioGroupState', async () => {
+  const App = () => {
+    const state = useRadioGroupState('1');
+    return (
+      <form name="foo">
+        <RadioGroup {...state} name="kv">
+          <Radio value="1">1</Radio>
+          <Radio value="2">2</Radio>
+          <Radio value="3">{(checked) => (checked ? '3x' : '3')}</Radio>
+        </RadioGroup>
+      </form>
+    );
+  };
+
+  render(<App />);
+
+  await userEvent.click(screen.getByText('2'));
+
+  expect(screen.getByRole('form')).toHaveFormValues({ kv: '2' });
+});
+
+test.each([true, false])('<Radio disabled={%s} />', (disabled) => {
+  render(<Radio disabled={disabled} />);
+
+  if (disabled) {
+    expect(screen.getByRole('radio')).toHaveAttribute('disabled');
+  } else {
+    expect(screen.getByRole('radio')).not.toHaveAttribute('disabled');
+  }
+});
+
+test.each([true, false])('<Radio error={%s} />', (error) => {
+  render(<Radio error={error} />);
+
+  expect(screen.getByRole('radio')).toHaveAttribute(
+    'aria-invalid',
+    error ? 'true' : 'false',
+  );
+});
+
+test('<RadioGroup /> layout', () => {
+  render(
+    <RadioGroup error as={InlineRadioGroupLayout} onChange={() => {}}>
+      <Radio />
+    </RadioGroup>,
+  );
 });

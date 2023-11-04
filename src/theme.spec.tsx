@@ -1,6 +1,14 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
-import { RGBAToHSLA, createTheme, hexToRGBA, useTokens } from './theme';
+import { DarkModeSwitch } from '.';
+import {
+  RGBAToHSLA,
+  ThemeProvider,
+  createTheme,
+  hexToRGBA,
+  useTokens,
+} from './theme';
 
 test('theme', () => {
   const theme = createTheme({
@@ -158,6 +166,42 @@ test.each([
   expect(hexToRGBA(short.toLocaleLowerCase())).toEqual(rgba);
   expect(hexToRGBA(long.toLocaleLowerCase())).toEqual(rgba);
   expect(hexToRGBA(short)).toEqual(hexToRGBA(long));
-
   expect(RGBAToHSLA(...hexToRGBA(short))).toEqual(hsla);
+});
+
+test('hexToRGBA illegal', () => {
+  expect(() => hexToRGBA('')).toThrow();
+});
+
+describe('<ThemeProvider />', () => {
+  test('default', () => {
+    const theme = createTheme({});
+
+    render(
+      <ThemeProvider theme={theme} themeColor="#ff0000">
+        <h1>Hello World</h1>
+      </ThemeProvider>,
+    );
+
+    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      'rgb(255, 0, 0)',
+    );
+  });
+
+  test('darkMode', async () => {
+    const theme = createTheme({});
+
+    render(
+      <ThemeProvider theme={theme}>
+        <DarkModeSwitch />
+      </ThemeProvider>,
+    );
+
+    expect(document.body).toHaveAttribute('data-mode', 'light');
+    await userEvent.click(screen.getByRole('button'));
+    expect(document.body).toHaveAttribute('data-mode', 'dark');
+    await userEvent.click(screen.getByRole('button'));
+    expect(document.body).toHaveAttribute('data-mode', 'light');
+  });
 });

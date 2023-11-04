@@ -22,6 +22,8 @@ import { useBoolean } from './useBoolean';
 
 const handleSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
   e.preventDefault();
+
+  console.log(new FormData(e.currentTarget));
 };
 
 export const Basic = () => {
@@ -118,6 +120,7 @@ export function Survey() {
   const roleState = useRadioGroupState();
   const techState = useCheckboxGroupState();
   const ratingState = useRatingState();
+  const counterState = useCounterState();
 
   return (
     <Stack as="form" onSubmit={handleSubmit} spacing="xl">
@@ -139,6 +142,8 @@ export function Survey() {
           <Checkbox value="fullstack">TypeScript</Checkbox>
         </CheckboxGroup>
       </div>
+
+      <Counter {...counterState} />
 
       <Input
         as="textarea"
