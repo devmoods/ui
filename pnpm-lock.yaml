@@ -29,8 +29,8 @@ devDependencies:
     specifier: ^0.13.1
     version: 0.13.1
   '@devmoods/eslint-config':
-    specifier: 1.5.0
-    version: 1.5.0(@typescript-eslint/eslint-plugin@6.10.0)(eslint-plugin-import@2.29.0)(eslint-plugin-jsx-a11y@6.8.0)(eslint-plugin-prettier@5.0.1)(eslint-plugin-react-hooks@4.6.0)(eslint-plugin-react@7.33.2)(eslint@8.53.0)(typescript@5.2.2)
+    specifier: 1.6.0
+    version: 1.6.0(@typescript-eslint/eslint-plugin@6.10.0)(eslint-plugin-import@2.29.0)(eslint-plugin-jsx-a11y@6.8.0)(eslint-plugin-prettier@5.0.1)(eslint-plugin-react-hooks@4.6.0)(eslint-plugin-react@7.33.2)(eslint@8.53.0)(typescript@5.2.2)
   '@testing-library/jest-dom':
     specifier: ^6.1.4
     version: 6.1.4(vitest@0.34.6)
@@ -805,8 +805,8 @@ packages:
       postcss-selector-parser: 6.0.13
     dev: true
 
-  /@devmoods/eslint-config@1.5.0(@typescript-eslint/eslint-plugin@6.10.0)(eslint-plugin-import@2.29.0)(eslint-plugin-jsx-a11y@6.8.0)(eslint-plugin-prettier@5.0.1)(eslint-plugin-react-hooks@4.6.0)(eslint-plugin-react@7.33.2)(eslint@8.53.0)(typescript@5.2.2):
-    resolution: {integrity: sha512-Yrnon1GJQt6s/zq2xi8VJJbBczDMU7q3DrQ54+c4QqldLOKk+fulKeZn1LnI0d73V8TKVUiFnQ1Fy+kQE5/T/w==}
+  /@devmoods/eslint-config@1.6.0(@typescript-eslint/eslint-plugin@6.10.0)(eslint-plugin-import@2.29.0)(eslint-plugin-jsx-a11y@6.8.0)(eslint-plugin-prettier@5.0.1)(eslint-plugin-react-hooks@4.6.0)(eslint-plugin-react@7.33.2)(eslint@8.53.0)(typescript@5.2.2):
+    resolution: {integrity: sha512-5bX/lLiaDFKp4tOESody49aGKzsa8fFaBik4HzHSQJ72pXP0sfNGQ3j7P4TojmH/MkNBk94gFYmKvihY52wsVg==}
     peerDependencies:
       '@typescript-eslint/eslint-plugin': ^6.0.0
       eslint: '>=8'
