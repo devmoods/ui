@@ -2,8 +2,7 @@ import * as React from 'react';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
 import styles from './Input.module.scss';
-import { cx } from './utils';
-import { forwardRefWithAs } from './utils';
+import { cx, forwardRefWithAs } from './utils';
 
 export interface InputProps {
   error?: string;

@@ -2,9 +2,8 @@ import type * as React from 'react';
 
 import styles from './Button.module.scss';
 import { adjustColor } from './theme';
-import type { ResponsiveValue } from './useResponsiveValue';
-import { cx } from './utils';
-import { forwardRefWithAs } from './utils';
+import { type ResponsiveValue } from './useResponsiveValue';
+import { cx, forwardRefWithAs } from './utils';
 
 export type ButtonVariant = 'contained' | 'outlined' | 'text';
 export type ButtonIntent = 'danger' | 'none';
