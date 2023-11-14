@@ -1,0 +1,16 @@
+.tooltip {
+  z-index: var(--z-index-5);
+  cursor: default;
+  border-radius: 0.375rem;
+  border-width: 1px;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  border-color: hsl(204 3% 26%);
+  background-color: hsl(204 3% 18%);
+  color: hsl(204 20% 100%);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.15);
+}
