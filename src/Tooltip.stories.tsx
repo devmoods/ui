@@ -5,7 +5,9 @@ import { Tooltip } from './Tooltip';
 export function Basic() {
   return (
     <div>
-      <Tooltip trigger={<Link to="/">Link</Link>}>This is a tooltip</Tooltip>
+      <Tooltip title="This is a tooltip">
+        <Link to="/">Link</Link>
+      </Tooltip>
     </div>
   );
 }

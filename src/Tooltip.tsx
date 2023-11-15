@@ -1,22 +1,22 @@
 import * as Ariakit from '@ariakit/react';
-import { type ReactElement } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 
 import styles from './Tooltip.module.scss';
 
 export interface TooltipProps {
-  trigger?: ReactElement;
-  children?: React.ReactNode;
+  title?: ReactNode;
+  children?: ReactNode;
 }
 
-export function Tooltip({ trigger, children }: TooltipProps) {
+export function Tooltip({ title, children }: TooltipProps) {
   return (
     <Ariakit.TooltipProvider>
       <Ariakit.TooltipAnchor
         className={styles.link}
-        render={trigger ?? <></>}
+        render={isValidElement(children) ? children : <span>{children}</span>}
       ></Ariakit.TooltipAnchor>
 
-      <Ariakit.Tooltip className={styles.tooltip}>{children}</Ariakit.Tooltip>
+      <Ariakit.Tooltip className={styles.tooltip}>{title}</Ariakit.Tooltip>
     </Ariakit.TooltipProvider>
   );
 }

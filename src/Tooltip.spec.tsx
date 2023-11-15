@@ -1,11 +1,14 @@
-import { render } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 
 import { Tooltip } from './Tooltip';
 
 describe('<Tooltip />', () => {
   test('default', async () => {
     const { container } = render(
-      <Tooltip trigger={<a href="/">Hello</a>}>Tooltip content</Tooltip>,
+      <Tooltip title="Tooltip content">
+        <a href="/">Hello</a>
+      </Tooltip>,
     );
 
     expect(container.firstChild).toMatchInlineSnapshot(`
@@ -17,5 +20,11 @@ describe('<Tooltip />', () => {
         Hello
       </a>
     `);
+
+    const element = await screen.findByText('Tooltip content');
+    expect(element).not.toBeVisible();
+
+    await userEvent.hover(screen.getByRole('link'));
+    await waitFor(() => expect(element).toBeVisible());
   });
 });
