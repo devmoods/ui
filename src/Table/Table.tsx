@@ -136,8 +136,8 @@ type Invert = '' | '-';
 type SortKey<T> = T extends object
   ? `${Invert}${Extract<keyof T, string>}`
   : T extends string | number | boolean
-  ? T
-  : never;
+    ? T
+    : never;
 
 type ComparableValue = boolean | string | number | undefined | null | Date;
 
