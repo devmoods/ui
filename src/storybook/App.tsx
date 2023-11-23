@@ -278,7 +278,10 @@ function Viewport(
 ) {
   return (
     <PanelGroup direction="horizontal">
-      <Panel defaultSize={90} style={{ padding: 16, overflowX: 'scroll' }}>
+      <Panel
+        defaultSizePercentage={90}
+        style={{ padding: 16, overflowX: 'scroll' }}
+      >
         <div {...props} className={cx(styles.viewport, props.className)} />
       </Panel>
       <PanelResizeHandle>
@@ -302,7 +305,7 @@ function Viewport(
           />
         </div>
       </PanelResizeHandle>
-      <Panel defaultSize={10}></Panel>
+      <Panel defaultSizePercentage={10}></Panel>
     </PanelGroup>
   );
 }
