@@ -21,6 +21,7 @@ test('cx', () => {
   expect(cx()).toEqual('');
   expect(cx('foo', 'bar', 'baz')).toEqual('foo bar baz');
   expect(cx(['foo', 'bar', 'baz'])).toEqual('foo bar baz');
+  // eslint-disable-next-line no-constant-binary-expression
   expect(cx(false && 'foo', 'bar')).toEqual('bar');
   expect(cx({ foo: true })).toEqual('foo');
   expect(cx({ foo: false })).toEqual('');

@@ -24,7 +24,6 @@ export function flatten<T extends Record<string, any>>(
     if (typeof val === 'object' && val != null) {
       flatten(val, path, result);
     } else {
-      // eslint-disable-next-line
       result[path.join('-')] = val;
     }
   }
@@ -130,7 +129,6 @@ export function assignRef<RefValueType = any>(
     ref(value);
   } else {
     try {
-      // eslint-disable-next-line no-param-reassign
       ref.current = value;
     } catch (error) {
       throw new Error(`Cannot assign value "${value}" to ref "${ref}"`);

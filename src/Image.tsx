@@ -50,7 +50,6 @@ export function Image({
     onError?.(event);
 
     if (!isFallbackInUse && !!fallback) {
-      // eslint-disable-next-line no-param-reassign
       event.currentTarget.src = fallback;
       setFallbackInUse(true);
     }
