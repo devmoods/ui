@@ -50,6 +50,7 @@
   background: var(--Checkbox-color);
   border-color: var(--Checkbox-color);
   opacity: 0.3;
+  filter: grayscale(100%);
 }
 
 .hiddenCheckbox:disabled ~ .checkbox {

@@ -63,6 +63,10 @@
   background-color: var(--colors-primary);
 }
 
+.root > input:disabled ~ .input > .dot {
+  background-color: var(--colors-forms-border-disabled);
+}
+
 .root > input:checked:not(:disabled) ~ .input {
   border-color: var(--colors-primary);
 }

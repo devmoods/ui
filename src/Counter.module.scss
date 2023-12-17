@@ -25,15 +25,16 @@
   opacity: 0.3;
   color: var(--colors-white);
   cursor: not-allowed;
+  filter: grayscale(100%);
 }
 
 @media (hover: hover) {
-  .button:hover {
+  .button:hover:not(:disabled) {
     background: var(--Button-hoverColor);
   }
 }
 
-.button:active {
+.button:active:not(:disabled) {
   background: var(--Button-activeColor);
 }
 

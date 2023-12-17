@@ -51,6 +51,7 @@
 .input:checked:disabled ~ .radio {
   border-color: var(--Radio-color);
   opacity: 0.3;
+  filter: grayscale(100%);
 }
 
 .input:disabled ~ .radio {
