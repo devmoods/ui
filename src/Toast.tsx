@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { useTokens } from '.';
 import { Alert, type AlertProps } from './Alert';
 import { Stack } from './Layout';
 import { useTimeout } from './useTimeout';
@@ -97,6 +98,7 @@ export function Toast({
   duration,
   onClose,
 }: ToastProps) {
+  const tokens = useTokens();
   const initialDelay = duration ?? 10000;
 
   const [delay, setDelay] = React.useState<number | null>(initialDelay);
@@ -112,14 +114,21 @@ export function Toast({
   };
 
   return (
-    <Alert
-      title={title}
-      intent={intent || 'success'}
-      onClose={onClose}
-      onMouseOver={onMouseOver}
-      onMouseLeave={onMouseLeave}
+    <div
+      style={{
+        boxShadow: tokens.shadows.elevation1.valueOf(),
+        borderRadius: tokens.borderRadius.s,
+      }}
     >
-      {description}
-    </Alert>
+      <Alert
+        title={title}
+        intent={intent || 'success'}
+        onClose={onClose}
+        onMouseOver={onMouseOver}
+        onMouseLeave={onMouseLeave}
+      >
+        {description}
+      </Alert>
+    </div>
   );
 }
