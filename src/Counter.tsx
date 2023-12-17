@@ -69,7 +69,7 @@ export function Counter({
 
   return (
     <div
-      className={cx(styles.root, error && styles.error, className)}
+      className={cx(styles.root, className)}
       aria-valuenow={value}
       aria-valuemin={min}
       aria-valuemax={max === Infinity ? undefined : max}

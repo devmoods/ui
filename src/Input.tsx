@@ -47,13 +47,7 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
         {label && <Label htmlFor={inputId}>{label}</Label>}
         {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
 
-        <div
-          className={cx(
-            styles.inputContainer,
-            !!error && styles.error,
-            !!disabled && styles.disabled,
-          )}
-        >
+        <div className={cx(styles.inputContainer)}>
           {startAdornment && (
             <div className={styles.startAdornment}>{startAdornment}</div>
           )}
@@ -68,11 +62,7 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
               error && `${inputId}_error`,
             )}
             aria-invalid={!!error}
-            className={cx(
-              styles.input,
-              !!error && styles.error,
-              props.className,
-            )}
+            className={cx(styles.input, props.className)}
           />
           {endAdornment && (
             <div className={styles.endAdornment}>{endAdornment}</div>

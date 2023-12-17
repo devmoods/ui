@@ -68,12 +68,12 @@
   );
 }
 
-.select.error {
+.select[aria-invalid='true'] {
   border-color: var(--colors-forms-border-error);
 }
 
 .select:focus,
-.select.error:focus {
+.select[aria-invalid='true']:focus {
   z-index: unset;
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
   border-color: transparent;

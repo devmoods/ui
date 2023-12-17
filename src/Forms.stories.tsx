@@ -189,6 +189,12 @@ export function Survey() {
         disabled={disabled}
       />
 
+      <Select
+        label="Pick your poison"
+        disabled={disabled}
+        error={errorMessage}
+      />
+
       {/* eslint-disable-next-line jsx-a11y/aria-role */}
       <div role="fieldset">
         <Legend>Rate this experience</Legend>

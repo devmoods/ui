@@ -57,7 +57,7 @@
   transition-duration: 0.16s;
 }
 
-.root.error .value {
+.root[aria-invalid='true'] .value {
   border-color: var(--colors-forms-border-error);
   background: var(--colors-forms-background-error);
   color: var(--colors-forms-text-error);

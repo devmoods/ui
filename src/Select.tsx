@@ -47,13 +47,13 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             {hint}
           </div>
         )}
-        <div className={cx(styles.selectContainer, !!error && styles.error)}>
+        <div className={cx(styles.selectContainer)}>
           <select
             ref={ref}
             {...props}
             disabled={disabled}
             value={value === null ? '' : value}
-            className={cx(styles.select, !!error && styles.error)}
+            className={cx(styles.select)}
             aria-invalid={!!error}
             aria-describedby={cx(
               props['aria-describedby'],
