@@ -48,11 +48,9 @@ export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
           data-radio-group={name}
           data-variant={variant}
           {...props}
-          className={cx(
-            styles.radioGroup,
-            props.className,
-            error && styles.error,
-          )}
+          data-error={!!error}
+          aria-disabled={!!disabled}
+          className={cx(styles.radioGroup, props.className)}
         >
           {children}
         </Component>
@@ -109,13 +107,10 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
     const inputProps = useRadioGroupContext(props);
     return (
       <label
-        className={cx(
-          styles.root,
-          inputProps.disabled && styles.disabled,
-          error && styles.error,
-          className,
-        )}
+        className={cx(styles.root, className)}
         data-checked={inputProps.checked}
+        data-error={error}
+        aria-disabled={inputProps.disabled}
         style={style}
       >
         {/* eslint-disable-next-line */}

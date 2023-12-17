@@ -8,7 +8,7 @@
   cursor: var(--cursor-pointer);
 }
 
-.root.disabled {
+.root[aria-disabled='true'] {
   cursor: not-allowed;
 }
 

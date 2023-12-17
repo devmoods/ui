@@ -19,7 +19,9 @@ test('<RadioGroup />', () => {
 
   expect(container.firstChild).toMatchInlineSnapshot(`
     <div
+      aria-disabled="false"
       class="_vstack_0151c2 _radioGroup_f39259 _stack--spacing-s_0151c2"
+      data-error="false"
       data-radio-group="best-food"
       data-variant="normal"
       role="radiogroup"

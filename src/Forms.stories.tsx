@@ -149,7 +149,12 @@ export function Survey() {
       {/* eslint-disable-next-line jsx-a11y/aria-role */}
       <div role="fieldset">
         <Legend>What do you prefer?</Legend>
-        <RadioGroup name="role" {...roleState} disabled={disabled}>
+        <RadioGroup
+          name="role"
+          {...roleState}
+          disabled={disabled}
+          error={!!errorMessage}
+        >
           <Radio value="backend">Backend</Radio>
           <Radio value="frontend">Frontend</Radio>
           <Radio value="fullstack">Full-stack</Radio>
@@ -159,7 +164,12 @@ export function Survey() {
       {/* eslint-disable-next-line jsx-a11y/aria-role */}
       <div role="fieldset">
         <Legend>Do you know any of these?</Legend>
-        <CheckboxGroup name="tech" {...techState} disabled={disabled}>
+        <CheckboxGroup
+          name="tech"
+          {...techState}
+          disabled={disabled}
+          error={!!errorMessage}
+        >
           <Checkbox value="backend">Python</Checkbox>
           <Checkbox value="frontend">Rust</Checkbox>
           <Checkbox value="fullstack">TypeScript</Checkbox>

@@ -8,6 +8,7 @@ export interface CheckboxGroupProps {
   value: string[];
   onChange: (value: string[]) => void;
   children: React.ReactNode;
+  error?: boolean;
   disabled?: boolean;
 }
 
@@ -31,6 +32,7 @@ export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
       value: values,
       children,
       onChange,
+      error,
       disabled,
       ...props
     },
@@ -65,6 +67,8 @@ export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
           ref={forwardedRef}
           role="group"
           data-checkbox-group={name}
+          data-error={!!error}
+          aria-disabled={!!disabled}
           {...props}
         >
           {children}
