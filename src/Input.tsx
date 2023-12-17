@@ -42,7 +42,7 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
         className={cx(styles.root)}
         style={{ maxWidth: size }}
         data-error={!!error}
-        data-disabled={!!disabled}
+        aria-disabled={!!disabled}
       >
         {label && <Label htmlFor={inputId}>{label}</Label>}
         {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}

@@ -19,7 +19,7 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
       <label
         className={cx(styles.root, className)}
         style={style}
-        data-disabled={inputProps.disabled}
+        aria-disabled={inputProps.disabled}
         data-checked={inputProps.checked}
         data-error={!!error}
       >

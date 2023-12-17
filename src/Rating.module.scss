@@ -10,7 +10,7 @@
   transform: translateX(-30px);
 }
 
-.rating[data-disabled='true'] {
+.rating[aria-disabled='true'] {
   filter: grayscale(100%);
 }
 
@@ -32,7 +32,7 @@
   transition: transform 0.1s;
 }
 
-.rating[data-disabled='true'] label {
+.rating[aria-disabled='true'] label {
   cursor: not-allowed;
 }
 

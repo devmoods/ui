@@ -20,7 +20,7 @@ export function Checkbox({
 
   return (
     <label
-      data-disabled={inputProps.disabled}
+      aria-disabled={inputProps.disabled}
       data-error={error}
       className={cx(styles.root, className)}
       style={style}

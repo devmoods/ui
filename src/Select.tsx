@@ -38,7 +38,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       <div
         className={cx(styles.root, className)}
         data-error={!!error}
-        data-disabled={!!disabled}
+        aria-disabled={!!disabled}
         style={style}
       >
         {label && <Label htmlFor={props.id}>{label}</Label>}

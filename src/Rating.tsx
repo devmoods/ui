@@ -34,7 +34,7 @@ export function Rating({
 
   return (
     <div className={styles.container}>
-      <div className={styles.rating} role="group" data-disabled={disabled}>
+      <div className={styles.rating} role="group" aria-disabled={disabled}>
         {Array.from({ length: max + 1 }).map((_, i) => (
           <React.Fragment key={i}>
             <label htmlFor={`${name}-${i}`} data-none={i === 0}>

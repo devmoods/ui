@@ -10,7 +10,7 @@
   cursor: var(--cursor-pointer);
 }
 
-.root[data-disabled='true'] {
+.root[aria-disabled='true'] {
   cursor: not-allowed;
 }
 

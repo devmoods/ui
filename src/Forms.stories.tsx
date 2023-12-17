@@ -154,27 +154,28 @@ export function Survey() {
           <Radio value="frontend">Frontend</Radio>
           <Radio value="fullstack">Full-stack</Radio>
         </RadioGroup>
+        {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
       </div>
       {/* eslint-disable-next-line jsx-a11y/aria-role */}
       <div role="fieldset">
         <Legend>Do you know any of these?</Legend>
-        {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
         <CheckboxGroup name="tech" {...techState} disabled={disabled}>
           <Checkbox value="backend">Python</Checkbox>
           <Checkbox value="frontend">Rust</Checkbox>
           <Checkbox value="fullstack">TypeScript</Checkbox>
         </CheckboxGroup>
+        {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
       </div>
 
       <div>
         <Label htmlFor={counterId}>Years of experience</Label>
-        {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
         <Counter
           id={counterId}
           {...counterState}
           disabled={disabled}
           error={!!errorMessage}
         />
+        {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
       </div>
 
       <Input

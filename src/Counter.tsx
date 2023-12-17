@@ -75,6 +75,8 @@ export function Counter({
       aria-valuemax={max === Infinity ? undefined : max}
       tabIndex={-1}
       style={style}
+      aria-invalid={!!error}
+      aria-disabled={!!disabled}
     >
       <button
         type="button"
