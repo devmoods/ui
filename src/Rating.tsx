@@ -9,6 +9,7 @@ export interface RatingProps {
   max?: number;
   labels?: string[];
   showLabel?: boolean;
+  disabled?: boolean;
 }
 
 export function Rating({
@@ -18,6 +19,7 @@ export function Rating({
   onChange,
   max = 5,
   showLabel = false,
+  disabled,
 }: RatingProps) {
   const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
     onChange?.({
@@ -32,7 +34,7 @@ export function Rating({
 
   return (
     <div className={styles.container}>
-      <div className={styles.rating} role="group">
+      <div className={styles.rating} role="group" data-disabled={disabled}>
         {Array.from({ length: max + 1 }).map((_, i) => (
           <React.Fragment key={i}>
             <label htmlFor={`${name}-${i}`} data-none={i === 0}>
@@ -45,6 +47,7 @@ export function Rating({
               name={name}
               value={i}
               onChange={handleChange}
+              disabled={disabled}
             />
           </React.Fragment>
         ))}

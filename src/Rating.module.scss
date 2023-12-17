@@ -1,9 +1,17 @@
 // https://codepen.io/andreacrawford/pen/NvqJXW
 
+:root {
+  --Rating-color: orange;
+}
+
 .rating {
   display: inline-flex;
   font-size: 28px;
   transform: translateX(-30px);
+}
+
+.rating[data-disabled='true'] {
+  filter: grayscale(100%);
 }
 
 .textLabel {
@@ -18,10 +26,14 @@
 }
 
 .rating label {
-  color: orange;
+  color: var(--Rating-color);
   cursor: var(--cursor-pointer);
   user-select: none;
   transition: transform 0.1s;
+}
+
+.rating[data-disabled='true'] label {
+  cursor: not-allowed;
 }
 
 .rating input:checked ~ label {
@@ -29,7 +41,7 @@
 }
 
 .rating:hover input ~ label {
-  color: orange;
+  color: var(--Rating-color);
 }
 
 .rating label[data-none='true'] {

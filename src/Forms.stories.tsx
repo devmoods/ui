@@ -191,7 +191,7 @@ export function Survey() {
       {/* eslint-disable-next-line jsx-a11y/aria-role */}
       <div role="fieldset">
         <Legend>Rate this experience</Legend>
-        <Rating name="rating" {...ratingState} />
+        <Rating name="rating" {...ratingState} disabled={disabled} />
       </div>
 
       <Switch {...subscribeState} disabled={disabled} error={!!errorMessage}>
