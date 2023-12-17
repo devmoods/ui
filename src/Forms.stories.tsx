@@ -1,12 +1,12 @@
-import type * as React from 'react';
+import * as React from 'react';
 import { IoIosEye, IoIosEyeOff } from 'react-icons/io/index.js';
 
 import { Button } from './Button';
 import { Checkbox } from './Checkbox';
 import { CheckboxGroup, useCheckboxGroupState } from './CheckboxGroup';
 import { Counter, useCounterState } from './Counter';
-import { Legend } from './Form';
-import { Input } from './Input';
+import { Label, Legend, TextErrorMessage } from './Form';
+import { Input, useInputState } from './Input';
 import { Stack } from './Layout';
 import { Modal, useModalState } from './Modal';
 import {
@@ -17,20 +17,19 @@ import {
 } from './RadioGroup';
 import { Rating, useRatingState } from './Rating';
 import { Select } from './Select';
-import { Switch } from './Switch';
+import { Switch, useSwitchState } from './Switch';
 import { useBoolean } from './useBoolean';
-
-const handleSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
-  e.preventDefault();
-
-  console.log(new FormData(e.currentTarget));
-};
 
 export const Basic = () => {
   const error = useBoolean(false);
   const disabled = useBoolean(false);
   const counterState = useCounterState();
   const radioState = useRadioGroupState();
+
+  const handleSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
+    e.preventDefault();
+    console.log(new FormData(e.currentTarget));
+  };
 
   return (
     <Stack as="form" horizontal alignItems="center" onSubmit={handleSubmit}>
@@ -117,17 +116,40 @@ export function Login() {
 }
 
 export function Survey() {
+  const nameState = useInputState('');
   const roleState = useRadioGroupState();
   const techState = useCheckboxGroupState();
   const ratingState = useRatingState();
   const counterState = useCounterState();
+  const subscribeState = useSwitchState();
+  const counterId = React.useId();
+
+  const disabledState = useSwitchState(false);
+  const errorState = useSwitchState(false);
+  const errorMessage = errorState.checked ? 'Unknown error occured' : undefined;
+  const disabled = disabledState.checked;
+
+  const handleSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
+    e.preventDefault();
+    console.log(new FormData(e.currentTarget));
+  };
 
   return (
     <Stack as="form" onSubmit={handleSubmit} spacing="xl">
+      <Stack horizontal>
+        <Switch {...disabledState}>Disabled</Switch>
+        <Switch {...errorState}>With errors</Switch>
+      </Stack>
+      <Input
+        {...nameState}
+        label="What is your name?"
+        disabled={disabled}
+        error={errorMessage}
+      />
       {/* eslint-disable-next-line jsx-a11y/aria-role */}
       <div role="fieldset">
         <Legend>What do you prefer?</Legend>
-        <RadioGroup name="role" {...roleState}>
+        <RadioGroup name="role" {...roleState} disabled={disabled}>
           <Radio value="backend">Backend</Radio>
           <Radio value="frontend">Frontend</Radio>
           <Radio value="fullstack">Full-stack</Radio>
@@ -136,14 +158,24 @@ export function Survey() {
       {/* eslint-disable-next-line jsx-a11y/aria-role */}
       <div role="fieldset">
         <Legend>Do you know any of these?</Legend>
-        <CheckboxGroup name="tech" {...techState}>
+        {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
+        <CheckboxGroup name="tech" {...techState} disabled={disabled}>
           <Checkbox value="backend">Python</Checkbox>
           <Checkbox value="frontend">Rust</Checkbox>
           <Checkbox value="fullstack">TypeScript</Checkbox>
         </CheckboxGroup>
       </div>
 
-      <Counter {...counterState} />
+      <div>
+        <Label htmlFor={counterId}>Years of experience</Label>
+        {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
+        <Counter
+          id={counterId}
+          {...counterState}
+          disabled={disabled}
+          error={!!errorMessage}
+        />
+      </div>
 
       <Input
         as="textarea"
@@ -152,6 +184,8 @@ export function Survey() {
         label="Write something about yourself"
         hint="It does not have to be personal"
         rows={6}
+        error={errorMessage}
+        disabled={disabled}
       />
 
       {/* eslint-disable-next-line jsx-a11y/aria-role */}
@@ -159,6 +193,10 @@ export function Survey() {
         <Legend>Rate this experience</Legend>
         <Rating name="rating" {...ratingState} />
       </div>
+
+      <Switch {...subscribeState} disabled={disabled} error={!!errorMessage}>
+        Subscribe to the newsletter
+      </Switch>
 
       <Button type="submit">Submit</Button>
     </Stack>

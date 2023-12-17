@@ -10,7 +10,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.root[data-disabled] {
+.root[data-disabled='true'] {
   cursor: not-allowed;
 }
 
