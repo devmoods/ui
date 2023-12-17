@@ -3,7 +3,7 @@ import { Checkbox, useCheckboxState } from './Checkbox';
 export function Basic() {
   const checkboxState = useCheckboxState();
   return (
-    <div style={{ width: 300 }}>
+    <div>
       <Checkbox {...checkboxState}>
         I accept the terms bladi bladi, maybe this is too long or what
       </Checkbox>
@@ -14,7 +14,7 @@ export function Basic() {
 export function Disabled() {
   const checkboxState = useCheckboxState(true);
   return (
-    <div style={{ width: 300 }}>
+    <div>
       <Checkbox {...checkboxState} disabled>
         I accept the terms bladi bladi, maybe this is too long or what
       </Checkbox>
