@@ -150,6 +150,7 @@ export function Survey() {
         id="other"
         name="other"
         label="Write something about yourself"
+        hint="It does not have to be personal"
         rows={6}
       />
 
