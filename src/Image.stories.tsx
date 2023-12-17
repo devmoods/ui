@@ -16,7 +16,7 @@ export function Basic() {
 }
 
 export function Lightbox() {
-  const state = useBoolean(true);
+  const state = useBoolean(false);
   const [index, setIndex] = React.useState<number>(0);
   const images = [image, fallback];
   return (
