@@ -10,7 +10,7 @@
   cursor: var(--cursor-pointer);
 }
 
-.root[data-disabled] {
+.root[data-disabled='true'] {
   cursor: not-allowed;
 }
 

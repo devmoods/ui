@@ -44,6 +44,10 @@
   margin-left: 8px;
 }
 
+.root > input:hover ~ .input {
+  border-color: var(--colors-forms-border-hover);
+}
+
 .root > input:disabled ~ .input {
   background-color: var(--colors-forms-background-disabled);
   border-color: var(--colors-forms-border-disabled);
@@ -65,8 +69,4 @@
 
 .root > input:focus ~ .input {
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
-}
-
-.root > input:hover ~ .input {
-  border-color: var(--colors-forms-border-hover);
 }
