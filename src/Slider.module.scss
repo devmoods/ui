@@ -52,8 +52,10 @@
     cursor: normal;
     background: var(--colors-forms-background);
     border: var(--colors-forms-border-width) solid var(--colors-forms-border);
+    box-shadow: var(--colors-forms-shadow);
   }
 
+  &::-webkit-slider-runnable-track,
   &::-moz-range-track {
     width: 100%;
     height: 12px;
@@ -61,5 +63,6 @@
     cursor: normal;
     background: var(--colors-forms-background);
     border: var(--colors-forms-border-width) solid var(--colors-forms-border);
+    box-shadow: var(--colors-forms-shadow);
   }
 }
