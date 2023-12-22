@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import styles from './Image.module.scss';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
-import { cx } from './utils';
+import { cx, forwardRefWithAs } from './utils';
 
 export type ImageFit = React.CSSProperties['objectFit'];
 
@@ -69,3 +69,13 @@ export function Image({
     />
   );
 }
+
+export interface ImageContainerProps {}
+
+export const ImageContainer = forwardRefWithAs<ImageContainerProps, 'div'>(
+  ({ as: Component = 'div', ...props }, ref) => {
+    return (
+      <Component ref={ref} {...props} className={cx(styles.imageContainer)} />
+    );
+  },
+);

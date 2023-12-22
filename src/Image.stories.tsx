@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import { Button } from './Button';
-import { Image } from './Image';
+import { Image, ImageContainer } from './Image';
 import { ImageLightbox } from './ImageLightbox';
 import { Stack } from './Layout';
 import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
@@ -13,6 +13,14 @@ import { useBoolean } from './useBoolean';
 
 export function Basic() {
   return <Image src={image} />;
+}
+
+export function InContainer() {
+  return (
+    <ImageContainer>
+      <Image src={image} />
+    </ImageContainer>
+  );
 }
 
 export function Lightbox() {
