@@ -33,12 +33,18 @@ export function Dialog({
     >
       {children}
 
-      <Stack horizontal spacing="s" marginTop="l">
-        <Button onClick={onConfirm} intent={intent}>
-          Confirm
-        </Button>
+      <Stack
+        horizontal
+        spacing="s"
+        marginTop="l"
+        style={{ flexDirection: 'row-reverse' }}
+        justifyContent="flex-end"
+      >
         <Button ref={cancelRef} variant="text" onClick={onCancel}>
           Cancel
+        </Button>
+        <Button onClick={onConfirm} intent={intent}>
+          Confirm
         </Button>
       </Stack>
     </Modal>

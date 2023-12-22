@@ -1,4 +1,3 @@
-import { delay } from '@devmoods/fetch';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
