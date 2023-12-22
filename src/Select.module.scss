@@ -5,13 +5,13 @@
 .root {
   width: 100%;
   min-width: 100px;
+  height: fit-content;
 }
 
 .selectContainer {
   min-width: 0;
   width: 100%;
   position: relative;
-  height: fit-content;
 }
 
 .arrow {

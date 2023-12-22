@@ -425,7 +425,7 @@ export function App() {
               </Link>
             }
           >
-            <Stack horizontal style={{ maxWidth: 400 }}>
+            <Stack horizontal style={{ maxWidth: 400 }} alignItems="center">
               <DarkModeSwitch />
               <ThemePicker />
               <ShareButton
