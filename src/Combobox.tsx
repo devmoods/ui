@@ -1,5 +1,5 @@
 import * as Ariakit from '@ariakit/react';
-import { startTransition, useMemo } from 'react';
+import { startTransition, useMemo, type ReactElement } from 'react';
 
 import styles from './Combobox.module.scss';
 import { SearchInput } from './SearchInput';
@@ -10,6 +10,7 @@ export interface ComboboxProps {
   placeholder?: string;
   suggestions: string[];
   filter?: (values: string[], searchValue: string) => string[];
+  children?: ReactElement;
 }
 
 const defaultFilter = (values: string[], searchValue: string) => {
@@ -24,6 +25,7 @@ export function Combobox({
   suggestions,
   placeholder,
   filter = defaultFilter,
+  children = <SearchInput />,
 }: ComboboxProps) {
   const matches = useMemo(
     () => filter(suggestions, value),
@@ -35,7 +37,7 @@ export function Combobox({
       value={value}
       setValue={(nextValue) => startTransition(() => onChange(nextValue))}
     >
-      <Ariakit.Combobox placeholder={placeholder} render={<SearchInput />} />
+      <Ariakit.Combobox placeholder={placeholder} render={children} />
       <Ariakit.ComboboxPopover sameWidth className={styles.combobox}>
         {matches.length > 0 ? (
           matches.map((item) => (
