@@ -5,7 +5,7 @@ import { Input } from './Input';
 import { useForkedRef } from './utils';
 
 export interface SearchInputProps extends React.ComponentProps<typeof Input> {
-  value: string;
+  value?: string;
 }
 
 /**
@@ -37,6 +37,8 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
       props.onKeyDown?.(e);
     };
 
+    const isClearButtonVisible = (value ?? '').length > 0;
+
     return (
       <Input
         ref={ref}
@@ -49,12 +51,14 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           <button
             type="button"
             onClick={onClear}
+            tabIndex={-1}
             style={{
               marginTop: 6,
-              opacity: (value || '').length === 0 ? 0 : 1,
+              opacity: isClearButtonVisible ? 1 : 0,
+              pointerEvents: isClearButtonVisible ? undefined : 'none',
             }}
           >
-            <IoIosClose size={32} />
+            <IoIosClose size={32} style={{ opacity: 0.75 }} />
           </button>
         }
       />
