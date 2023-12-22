@@ -31,6 +31,7 @@ import { DarkModeSwitch } from '../DarkModeSwitch';
 import { DropdownMenu } from '../DropdownMenu';
 import { Input, useInputState } from '../Input';
 import { Spacer, Stack } from '../Layout';
+import { Panel as Paper } from '../Panel';
 import {
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
@@ -371,6 +372,7 @@ function StoryComponent() {
 }
 
 function InitialContent() {
+  const stories = useStories();
   return (
     <div>
       <h2 className="dmk-text-title2 dmk-text-semibold">
@@ -382,6 +384,19 @@ function InitialContent() {
           Start browsing the component library
         </span>
       </p>
+
+      <Stack horizontal className="dmk-margin-top-xl">
+        <Paper>
+          <span className="dmk-text-title2 dmk-text-600">
+            {Object.keys(stories).length}
+          </span>
+          <p className="dmk-text-caption1 dmk-text-muted">stories</p>
+        </Paper>
+        <Paper>
+          <span className="dmk-text-title2 dmk-text-600">9047</span>
+          <p className="dmk-text-caption1 dmk-text-muted">lines of code</p>
+        </Paper>
+      </Stack>
     </div>
   );
 }
