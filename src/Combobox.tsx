@@ -3,11 +3,11 @@ import { startTransition, useMemo } from 'react';
 
 import styles from './Combobox.module.scss';
 import { SearchInput } from './SearchInput';
-import { cx } from './utils';
 
 export interface ComboboxProps {
   value: string;
   onChange: (value: string) => void;
+  placeholder?: string;
   suggestions: string[];
   filter?: (values: string[], searchValue: string) => string[];
 }
@@ -22,6 +22,7 @@ export function Combobox({
   value,
   onChange,
   suggestions,
+  placeholder,
   filter = defaultFilter,
 }: ComboboxProps) {
   const matches = useMemo(
@@ -34,7 +35,7 @@ export function Combobox({
       value={value}
       setValue={(nextValue) => startTransition(() => onChange(nextValue))}
     >
-      <Ariakit.Combobox render={<SearchInput />} />
+      <Ariakit.Combobox placeholder={placeholder} render={<SearchInput />} />
       <Ariakit.ComboboxPopover sameWidth className={styles.combobox}>
         {matches.length > 0 ? (
           matches.map((item) => (
@@ -47,7 +48,9 @@ export function Combobox({
             </Ariakit.ComboboxItem>
           ))
         ) : (
-          <div className={cx(styles.item, 'dmk-text-semibold')}>No results</div>
+          <Ariakit.ComboboxItem className={styles.item} value={value}>
+            Use <span className="dmk-text-semibold">{value}</span>
+          </Ariakit.ComboboxItem>
         )}
       </Ariakit.ComboboxPopover>
     </Ariakit.ComboboxProvider>

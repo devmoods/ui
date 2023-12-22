@@ -33,6 +33,7 @@ export function Basic() {
         suggestions={users}
         onChange={setSelectedValue}
         value={selectedValue}
+        placeholder="e.g a marathon or 1500 m"
       />
       <pre className="dmk-margin-top-m">
         {JSON.stringify({ selectedValue })}
