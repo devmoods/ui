@@ -3,11 +3,7 @@ import { createTheme } from '../theme';
 const exampleColors = ['#0074d9', '#9c27b0', '#546e7a', '#c2185b', '#444444'];
 
 export const themes = {
-  default: createTheme({
-    fonts: {
-      base: 'Inter',
-    },
-  }),
+  default: createTheme({}),
   snittfart: createTheme({
     fonts: {
       base: 'Arial',

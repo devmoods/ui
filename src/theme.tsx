@@ -114,7 +114,7 @@ function _createTheme(theme: BaseThemeDefinition) {
         ...tokens.spacing,
       },
       fonts: {
-        base: '-apple-system',
+        base: 'Inter',
         ...tokens.fonts,
       },
       colors: {
