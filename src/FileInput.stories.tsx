@@ -13,6 +13,7 @@ export function Basic() {
         onChange={(files) => {
           setValue(files);
         }}
+        multiple
       >
         <Stack spacing="xs" alignItems="center">
           <IoIosImages size={48} />
