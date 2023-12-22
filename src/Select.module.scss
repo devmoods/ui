@@ -33,7 +33,11 @@
   );
   border-top-right-radius: var(--colors-forms-border-radius);
   border-bottom-right-radius: var(--colors-forms-border-radius);
-  color: var(--colors-forms-text-placeholder);
+  color: var(--colors-forms-text);
+
+  svg {
+    opacity: 0.75;
+  }
 }
 
 // This is the actual native <select> element.
