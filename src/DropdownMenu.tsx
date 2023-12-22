@@ -1,4 +1,4 @@
-import { Menu } from '@headlessui/react';
+import * as Ariakit from '@ariakit/react';
 import type * as React from 'react';
 import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io/index.js';
 
@@ -17,7 +17,6 @@ export interface DropdownMenuProps {
   label?: React.ReactNode;
   buttonProps?: ButtonProps;
   arrow?: boolean;
-  position?: 'left' | 'right';
 }
 
 export function DropdownMenu({
@@ -25,30 +24,33 @@ export function DropdownMenu({
   label = 'Menu',
   buttonProps = {},
   arrow = true,
-  position = 'right',
 }: DropdownMenuProps) {
-  const { className: buttonClassName, style } = useButtonStyles(buttonProps);
-  return (
-    <Menu as="div" className={styles.menu}>
-      <div>
-        <Menu.Button
-          className={cx(styles.menuButton, buttonClassName)}
-          style={style}
-        >
-          {label}
-          {arrow && <IoIosArrowDown />}
-        </Menu.Button>
-      </div>
+  const { className: buttonClassName, style: buttonStyle } =
+    useButtonStyles(buttonProps);
 
-      <Menu.Items className={styles.list} data-position={position}>
+  return (
+    <Ariakit.MenuProvider>
+      <Ariakit.MenuButton
+        className={cx(styles.menuButton, buttonClassName)}
+        style={buttonStyle}
+      >
+        <span className="dmk-text-with-icon">
+          {label}
+          {arrow && <IoIosArrowDown className="dmk-margin-left-xxs" />}
+        </span>
+      </Ariakit.MenuButton>
+
+      <Ariakit.Menu className={styles.list}>
         {items.map(({ action, label: itemLabel, selected }, index) => (
-          <Menu.Item key={index}>
-            <button onClick={action} className={styles.listItem}>
-              {itemLabel} {selected && <IoIosCheckmark />}
-            </button>
-          </Menu.Item>
+          <Ariakit.MenuItem
+            key={index}
+            onClick={action}
+            className={styles.listItem}
+          >
+            {itemLabel} {selected && <IoIosCheckmark />}
+          </Ariakit.MenuItem>
         ))}
-      </Menu.Items>
-    </Menu>
+      </Ariakit.Menu>
+    </Ariakit.MenuProvider>
   );
 }

@@ -84,3 +84,10 @@
     font-weight: 900;
   }
 }
+
+.dmk-text-with-icon {
+  display: inline-block;
+  svg {
+    vertical-align: sub;
+  }
+}

@@ -7,19 +7,6 @@
   }
 }
 
-.menuContainer {
-  position: fixed;
-  top: 16px;
-  text-align: right;
-  width: 200px;
-}
-
-.menu {
-  position: relative;
-  display: inline-block;
-  text-align: left;
-}
-
 .list {
   outline: none;
   width: auto;
@@ -32,14 +19,6 @@
   margin-left: -8px;
   position: absolute;
   z-index: var(--z-index-8);
-}
-
-.list[data-position="left"] {
-  right: 0;
-}
-
-.list[data-position="right"] {
-  left: 0;
 }
 
 .listItem {
@@ -64,7 +43,6 @@
 }
 
 .listItem[data-selected],
-.listItem[data-headlessui-state='active'],
 .listItem:focus,
 .listItem:focus-visible,
 .listItem:hover {
