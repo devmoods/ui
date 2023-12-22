@@ -11,6 +11,7 @@ export interface ComboboxProps {
   suggestions: string[];
   filter?: (values: string[], searchValue: string) => string[];
   children?: ReactElement;
+  adjustPopoverWidthPixels?: number;
 }
 
 const defaultFilter = (values: string[], searchValue: string) => {
@@ -26,6 +27,7 @@ export function Combobox({
   placeholder,
   filter = defaultFilter,
   children = <SearchInput />,
+  adjustPopoverWidthPixels = 32,
 }: ComboboxProps) {
   const matches = useMemo(
     () => filter(suggestions, value),
@@ -38,7 +40,15 @@ export function Combobox({
       setValue={(nextValue) => startTransition(() => onChange(nextValue))}
     >
       <Ariakit.Combobox placeholder={placeholder} render={children} />
-      <Ariakit.ComboboxPopover sameWidth className={styles.combobox}>
+      <Ariakit.ComboboxPopover
+        sameWidth
+        className={styles.combobox}
+        style={{
+          ['--combobox-popover-width-adjust' as any]: `${adjustPopoverWidthPixels}px`,
+          ['--input-padding' as any]:
+            adjustPopoverWidthPixels === 0 ? '0px' : undefined,
+        }}
+      >
         {matches.length > 0 ? (
           matches.map((item) => (
             <Ariakit.ComboboxItem

@@ -52,6 +52,7 @@ export function RegularInput() {
         onChange={setSelectedValue}
         value={selectedValue}
         placeholder="e.g a marathon or 1500 m"
+        adjustPopoverWidthPixels={0}
       >
         <Input autoCapitalize="none" type="text" />
       </Combobox>

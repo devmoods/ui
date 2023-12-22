@@ -1,11 +1,18 @@
+:root {
+  --combobox-popover-width-adjust: 0px;
+}
+
 .combobox {
   outline: none;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
   background: var(--colors-white);
   border: 1px solid var(--colors-gray-20);
   border-radius: 4px;
-  width: calc(var(--popover-anchor-width) + 72px);
-  left: -32px;
+  width: calc(
+    var(--popover-anchor-width) + var(--input-padding) + 2 *
+      var(--combobox-popover-width-adjust)
+  );
+  left: calc(var(--combobox-popover-width-adjust) * -1);
   overflow: auto;
   overscroll-behavior: contain;
   max-height: min(var(--popover-available-height, 300px), 300px);
