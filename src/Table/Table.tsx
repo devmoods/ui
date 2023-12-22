@@ -302,9 +302,9 @@ export function createTableSorting<T extends Record<string, any>>({
       label?: React.ReactNode,
     ) {
       return (
-        <span>
+        <>
           {label == null ? column : label} {renderSortingColumnArrow(column)}
-        </span>
+        </>
       );
     }
 

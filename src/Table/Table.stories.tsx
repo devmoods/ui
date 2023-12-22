@@ -75,13 +75,13 @@ export function WithPaginationControls() {
               data-sortable
               data-sticky
             >
-              <span>Name {orderBy === 'name' && orderIcon}</span>
+              Name {orderBy === 'name' && orderIcon}
             </th>
             <th onClick={() => onSort('quantity')} data-sortable>
-              <span>Quantity {orderBy === 'quantity' && orderIcon}</span>
+              Quantity {orderBy === 'quantity' && orderIcon}
             </th>
             <th onClick={() => onSort('price')} data-sortable>
-              <span>Price {orderBy === 'price' && orderIcon}</span>
+              Price {orderBy === 'price' && orderIcon}
             </th>
             <th data-align="right">Actions</th>
           </tr>
