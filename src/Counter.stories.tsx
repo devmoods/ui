@@ -5,7 +5,8 @@ export function Controlled() {
   return (
     <>
       <Counter {...state} />
-      Value: {state.value}
+
+      <pre className="dmk-margin-top-m">value = {state.value}</pre>
     </>
   );
 }

@@ -1,3 +1,16 @@
 .panel {
   width: 100%;
+  box-shadow: var(--panel-elevation);
+  padding: var(--panel-padding);
+  border: 1px solid var(--colors-gray-20);
+  background: var(--colors-gray-05);
+  border-radius: var(--border-radius-s);
+  position: relative;
+}
+
+.title {
+  position: absolute;
+  left: 20px;
+  top: calc(calc(var(--panel-padding) - 2px) * -1);
+  padding: 0 8px;
 }

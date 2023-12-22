@@ -11,6 +11,7 @@
   font-size: 14px;
   line-height: 1.25;
   flex-shrink: 0;
+  flex-grow: 0;
   align-self: center;
   text-transform: uppercase;
   white-space: nowrap;
@@ -47,8 +48,8 @@
 
 .notificationBadge > .badge {
   position: absolute;
-  top: 0px;
-  right: 0px;
+  top: 2px;
+  right: 2px;
   transition: transform 225ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
   transform: scale(1) translate(50%, -50%);
   transform-origin: 100% 0% 0px;
@@ -66,5 +67,7 @@
     --notification-badge-size: 8px;
     padding: 0;
     color: transparent;
+    top: 4px;
+    right: 2px;
   }
 }

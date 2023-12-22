@@ -6,11 +6,11 @@ import { Stack } from './Layout';
 export function Basic({ action }: any) {
   const items = [
     {
-      label: 'Open',
+      label: 'View',
       action: action('Open'),
     },
     {
-      label: 'Test',
+      label: 'Edit',
       action: action('Test'),
     },
     {
