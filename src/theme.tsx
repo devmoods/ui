@@ -157,6 +157,8 @@ function _createTheme(theme: BaseThemeDefinition) {
         formsTextError: gray[60],
         formsTextPlaceholder: gray[40],
         formsError: red[60],
+        formsShadow:
+          '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.06)',
         selection: {
           background: adjustColor(primary, 10),
           text: '#fff',
