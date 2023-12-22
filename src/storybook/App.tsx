@@ -364,9 +364,10 @@ function InitialContent() {
         Welcome to <Logo size={20} />
       </h2>
       <p className="dmk-margin-top-m">
-        {' '}
-        <IoIosArrowBack className="dmk-animate-bounce-x" />
-        Start browsing the component library
+        <span className="dmk-text-with-icon">
+          <IoIosArrowBack className="dmk-animate-bounce-x" />
+          Start browsing the component library
+        </span>
       </p>
     </div>
   );
