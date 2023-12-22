@@ -1,5 +1,6 @@
 import { CircularProgress } from './CircularProgress';
 import { Stack } from './Layout';
+import { Panel } from './Panel';
 import { Slider, useSliderState } from './Slider';
 
 export function Basic() {
@@ -8,7 +9,12 @@ export function Basic() {
 
   return (
     <Stack>
-      <Slider {...slider} min={1} max={10} />
+      <Panel>
+        <Slider {...slider} min={1} max={16} />
+        <div>
+          <code>thickness = {thickness}px</code>
+        </div>
+      </Panel>
       <Stack horizontal>
         <CircularProgress size={24} thickness={thickness} />
         <CircularProgress size={32} thickness={thickness} />

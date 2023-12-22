@@ -1,9 +1,11 @@
 import * as React from 'react';
-import { IoIosImages } from 'react-icons/io/index.js';
+import { IoIosImages, IoIosRemove } from 'react-icons/io/index.js';
 
+import { Button } from './Button';
 import { FileInput } from './FileInput';
 import { Image } from './Image';
 import { Stack } from './Layout';
+import { ListGroup, ListGroupItem } from './ListGroup';
 
 export function Basic() {
   const [value, setValue] = React.useState<FileList | null>(null);
@@ -25,18 +27,27 @@ export function Basic() {
           </span>
         </Stack>
       </FileInput>
-      <div className="dmk-margin-top-m">{value?.length ?? 0} files</div>
+      <div className="dmk-margin-top-m dmk-text-callout dmk-text-600">
+        {value?.length ?? 0} file(s) selected
+      </div>
 
-      <Stack>
-        {Array.from(value || []).map((x, i) => (
-          <Stack key={i} horizontal alignItems="center">
-            <span>{x.name}</span>
-            <div style={{ width: 100, marginLeft: 'auto' }}>
-              <Image src={URL.createObjectURL(x)} />
-            </div>
-          </Stack>
-        ))}
-      </Stack>
+      {value?.length && (
+        <ListGroup className="dmk-margin-top-s">
+          {Array.from(value || []).map((x, i) => (
+            <ListGroupItem key={i}>
+              <Stack horizontal alignItems="center">
+                <span>{x.name}</span>
+                <div style={{ width: 50, marginLeft: 'auto' }}>
+                  <Image src={URL.createObjectURL(x)} />
+                </div>
+                <Button size="s" intent="danger" variant="outlined">
+                  <IoIosRemove />
+                </Button>
+              </Stack>
+            </ListGroupItem>
+          ))}
+        </ListGroup>
+      )}
     </form>
   );
 }
