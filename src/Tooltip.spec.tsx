@@ -14,7 +14,6 @@ describe('<Tooltip />', () => {
     expect(container.firstChild).toMatchInlineSnapshot(`
       <a
         aria-describedby=":r0:"
-        class="_link_a72ce4"
         href="/"
       >
         Hello
