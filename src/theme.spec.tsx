@@ -44,6 +44,7 @@ test('theme', () => {
           "formsBorderWidth": "1px",
           "formsError": "#dc2626",
           "formsPadding": "8px",
+          "formsShadow": "0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.06)",
           "formsText": "#4b5563",
           "formsTextDisabled": "#6b7280",
           "formsTextError": "#4b5563",
@@ -102,7 +103,7 @@ test('theme', () => {
           "width": "2px",
         },
         "fonts": {
-          "base": "-apple-system",
+          "base": "Inter",
         },
         "shadows": {
           "elevation0": "none",
