@@ -12,7 +12,11 @@ describe('<Modal />', () => {
   });
 
   test('with content', () => {
-    render(<Modal {...defaultProps}></Modal>);
+    render(
+      <Modal {...defaultProps}>
+        <button>Test</button>
+      </Modal>,
+    );
 
     expect(screen.queryByRole('button')).toBeInTheDocument();
   });
