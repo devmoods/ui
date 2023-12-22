@@ -2,31 +2,30 @@
   --modal-header-height: 72px;
 }
 
-.overlay {
+.backdrop {
   background: rgba(0, 0, 0, 0.4);
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
   z-index: var(--z-index-8);
+  position: fixed;
 }
 
 .dialog {
-  max-width: 640px;
-  width: 100%;
+  position: fixed;
+  top: 16px;
+  bottom: 16px;
+  left: 16px;
+  right: 16px;
+  z-index: var(--z-index-8);
+  height: fit-content;
+  margin: auto;
   display: flex;
   flex-direction: column;
   border: 0;
   background: var(--colors-white);
-  box-shadow: 0 3px 3px 0 rgba(0, 0, 0, 0.14), 0 3px 4px 0 rgba(0, 0, 0, 0.12),
+  box-shadow:
+    0 3px 3px 0 rgba(0, 0, 0, 0.14),
+    0 3px 4px 0 rgba(0, 0, 0, 0.12),
     0 1px 8px 0 rgba(0, 0, 0, 0.2);
   border-radius: 4px;
-  position: relative;
   outline: none;
 }
 
@@ -36,9 +35,9 @@
   background: var(--colors-gray-05);
 }
 
-@media (max-width: 767px) {
+@media (min-width: 600px) {
   .dialog {
-    margin: 8px;
+    max-width: 640px;
   }
 }
 

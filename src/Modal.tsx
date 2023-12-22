@@ -1,4 +1,4 @@
-import { Dialog } from '@headlessui/react';
+import * as Ariakit from '@ariakit/react';
 import * as React from 'react';
 import { IoIosClose } from 'react-icons/io/index.js';
 
@@ -25,35 +25,32 @@ export function Modal({
   children,
 }: ModalProps) {
   return (
-    <Dialog
+    <Ariakit.Dialog
       initialFocus={initialFocusRef}
       open={isOpen}
       onClose={() => onDismiss?.()}
-      className={styles.overlay}
+      backdrop={<div className={styles.backdrop}></div>}
+      modal
+      hideOnInteractOutside
+      className={cx(styles.dialog, styles.withTitle, className)}
+      style={{ ['--transition-opacity' as any]: 1, ...style }}
     >
-      <Dialog.Panel
-        className={cx(styles.dialog, styles.withTitle, className)}
-        style={{ ['--transition-opacity' as any]: 1, ...style }}
-      >
-        <div className={cx(styles.header, styles.withTitle)}>
-          {title && (
-            <Dialog.Title as="h1" className={styles.title}>
-              {title}
-            </Dialog.Title>
-          )}
-          {onDismiss && (
-            <button
-              className={styles.closeButton}
-              onClick={onDismiss}
-              aria-label="Close"
-            >
-              <IoIosClose />
-            </button>
-          )}
-        </div>
-        <div className={cx(styles.content, styles.withTitle)}>{children}</div>
-      </Dialog.Panel>
-    </Dialog>
+      <header className={cx(styles.header, styles.withTitle)}>
+        {title && (
+          <Ariakit.DialogHeading className={styles.title}>
+            {title}
+          </Ariakit.DialogHeading>
+        )}
+        {onDismiss && (
+          <Ariakit.DialogDismiss className={styles.closeButton}>
+            <IoIosClose />
+          </Ariakit.DialogDismiss>
+        )}
+      </header>
+      <section className={cx(styles.content, styles.withTitle)}>
+        {children}
+      </section>
+    </Ariakit.Dialog>
   );
 }
 
