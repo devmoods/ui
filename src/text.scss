@@ -83,6 +83,10 @@
   &-900 {
     font-weight: 900;
   }
+
+  &-muted {
+    color: var(--colors-gray-50);
+  }
 }
 
 .dmk-text-with-icon {

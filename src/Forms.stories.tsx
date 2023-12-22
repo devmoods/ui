@@ -7,7 +7,7 @@ import { CheckboxGroup, useCheckboxGroupState } from './CheckboxGroup';
 import { Counter, useCounterState } from './Counter';
 import { Label, Legend, TextErrorMessage } from './Form';
 import { Input, useInputState } from './Input';
-import { Stack } from './Layout';
+import { Spacer, Stack } from './Layout';
 import { Modal, useModalState } from './Modal';
 import {
   InlineRadioGroupLayout,
@@ -155,9 +155,24 @@ export function Survey() {
           disabled={disabled}
           error={!!errorMessage}
         >
-          <Radio value="backend">Backend</Radio>
-          <Radio value="frontend">Frontend</Radio>
-          <Radio value="fullstack">Full-stack</Radio>
+          <Radio value="backend">
+            Backend
+            <div className="dmk-text-muted dmk-text-subhead">
+              We use Node.js and Python/Django
+            </div>
+          </Radio>
+          <Radio value="frontend">
+            Frontend
+            <div className="dmk-text-muted dmk-text-subhead">
+              All our apps are written in React
+            </div>
+          </Radio>
+          <Radio value="fullstack">
+            Full-stack{' '}
+            <div className="dmk-text-muted dmk-text-subhead">
+              Most of our work requires that you know a little bit of everything
+            </div>
+          </Radio>
         </RadioGroup>
         {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
       </div>
@@ -225,6 +240,7 @@ export function SurveyModal() {
   return (
     <>
       <Modal {...modalProps} title="Survey">
+        <Spacer height="m" />
         <Survey />
       </Modal>
       <Button onClick={toggle}>Open Survey</Button>
