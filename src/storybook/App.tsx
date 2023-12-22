@@ -473,7 +473,11 @@ function HeaderAuthBar() {
         style: { ['--Button-padding' as any]: 0, textDecoration: 'none' },
       }}
       items={[
+        { label: <span className="dmk-text-semibold">admin@admin.com</span> },
+        { label: null, separator: true },
         { label: 'View profile', action: () => navigate('/account') },
+        { label: 'Settings', action: () => navigate('/account') },
+        { label: null, separator: true },
         { label: 'Log out', action: auth.logout },
       ]}
     ></DropdownMenu>

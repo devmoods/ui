@@ -8,7 +8,8 @@ import { cx } from './utils';
 
 export interface DropdownMenuItem {
   label: React.ReactNode;
-  action: () => void;
+  action?: () => void;
+  separator?: boolean;
   selected?: boolean;
 }
 
@@ -41,15 +42,21 @@ export function DropdownMenu({
       </Ariakit.MenuButton>
 
       <Ariakit.Menu className={styles.list}>
-        {items.map(({ action, label: itemLabel, selected }, index) => (
-          <Ariakit.MenuItem
-            key={index}
-            onClick={action}
-            className={styles.listItem}
-          >
-            {itemLabel} {selected && <IoIosCheckmark />}
-          </Ariakit.MenuItem>
-        ))}
+        {items.map(
+          ({ action, label: itemLabel, selected, separator }, index) =>
+            separator ? (
+              <Ariakit.MenuSeparator key={index} className={styles.separator} />
+            ) : (
+              <Ariakit.MenuItem
+                key={index}
+                onClick={action}
+                className={styles.listItem}
+                disabled={!action}
+              >
+                {itemLabel} {selected && <IoIosCheckmark />}
+              </Ariakit.MenuItem>
+            ),
+        )}
       </Ariakit.Menu>
     </Ariakit.MenuProvider>
   );

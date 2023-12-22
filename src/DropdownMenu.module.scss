@@ -50,3 +50,11 @@
   font-weight: 600;
   border-color: transparent;
 }
+
+.separator {
+  border: none;
+  border-top: 1px solid var(--colors-gray-10);
+  height: 0px;
+  width: 100%;
+  margin: 4px 0;
+}
