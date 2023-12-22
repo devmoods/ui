@@ -12,9 +12,8 @@ export function Tooltip({ title, children }: TooltipProps) {
   return (
     <Ariakit.TooltipProvider>
       <Ariakit.TooltipAnchor
-        className={styles.link}
         render={isValidElement(children) ? children : <span>{children}</span>}
-      ></Ariakit.TooltipAnchor>
+      />
 
       <Ariakit.Tooltip className={styles.tooltip}>{title}</Ariakit.Tooltip>
     </Ariakit.TooltipProvider>
