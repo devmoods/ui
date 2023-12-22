@@ -1,19 +1,17 @@
 import { createAuth } from '../useAuth';
 import { useMutation } from '../useQuery';
 
-const USERS = [
-  {
-    id: 1,
-    name: 'admin',
-    email: 'test@example.com',
-  } as const,
-];
+interface User {
+  id: string;
+  email: string;
+  name: string;
+}
 
 const { useAuth, AuthProvider } = createAuth({
   async refreshUser() {
     // Typically make a server request to get a cookie set
     await new Promise((resolve) => setTimeout(resolve, 400));
-    return USERS[0];
+    return null as User | null;
   },
   async logout() {
     await Promise.resolve();
@@ -22,13 +20,15 @@ const { useAuth, AuthProvider } = createAuth({
     async emailAndPassword(email: string, password: string) {
       await new Promise((resolve) => setTimeout(resolve, 400));
 
-      for (const user of USERS) {
-        if (user.email === email && password === 'admin') {
-          return user;
-        }
+      if (password.length < 4 || !email.includes('@')) {
+        throw new Error('Invalid Login');
       }
 
-      throw new Error('Invalid Login');
+      return {
+        id: '1',
+        name: email.split('@')[0],
+        email,
+      } as User;
     },
   },
 });

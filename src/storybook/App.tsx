@@ -26,6 +26,7 @@ import { themes } from './themes';
 import { Alert } from '../Alert';
 import { Avatar } from '../Avatar';
 import { Button } from '../Button';
+import { CircularProgress } from '../CircularProgress';
 import { DarkModeSwitch } from '../DarkModeSwitch';
 import { DropdownMenu } from '../DropdownMenu';
 import { Input, useInputState } from '../Input';
@@ -39,6 +40,7 @@ import {
 import { SearchInput } from '../SearchInput';
 import { Select } from '../Select';
 import { ShareButton } from '../ShareButton';
+import { Switch } from '../Switch';
 import { useBreakpoints, useTheme } from '../theme';
 import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
@@ -99,7 +101,7 @@ function LoginForm() {
 
   const handleSubmit: React.FormEventHandler = async (e) => {
     e.preventDefault();
-    login({
+    await login({
       email: emailRef.current?.value || '',
       password: passwordRef.current?.value || '',
     });
@@ -154,7 +156,18 @@ function LoginForm() {
           </Button>
         }
       />
-      <Button type="submit">Login</Button>
+
+      <div>
+        <Switch>Remember me</Switch>
+      </div>
+      <Button type="submit" disabled={mutation.loading}>
+        Login
+        {mutation.loading && (
+          <div className="dmk-margin-left-s">
+            <CircularProgress size={16} color="white" />
+          </div>
+        )}
+      </Button>
     </Stack>
   );
 }
@@ -473,7 +486,11 @@ function HeaderAuthBar() {
         style: { ['--Button-padding' as any]: 0, textDecoration: 'none' },
       }}
       items={[
-        { label: <span className="dmk-text-semibold">admin@admin.com</span> },
+        {
+          label: (
+            <span className="dmk-text-semibold">{auth.currentUser.email}</span>
+          ),
+        },
         { label: null, separator: true },
         { label: 'View profile', action: () => navigate('/account') },
         { label: 'Settings', action: () => navigate('/account') },
