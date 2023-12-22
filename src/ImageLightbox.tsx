@@ -1,5 +1,4 @@
-import { Dialog } from '@headlessui/react';
-import * as React from 'react';
+import * as Ariakit from '@ariakit/react';
 
 import { Image } from './Image';
 import styles from './ImageLightbox.module.scss';
@@ -34,20 +33,16 @@ export function ImageLightbox({
     }
   };
 
-  const ref = React.useRef<HTMLDivElement>(null);
-
   return (
-    <Dialog
+    <Ariakit.Dialog
       open={open}
       onClose={onClose}
-      className={styles.overlay}
-      initialFocus={ref}
+      backdrop={<div className={styles.backdrop} />}
+      modal
+      className={styles.container}
+      onKeyDown={handleKeyDown}
     >
-      {/* eslint-disable-next-line */}
-      <div onKeyDown={handleKeyDown} tabIndex={-1} ref={ref}>
-        {' '}
-        <Image src={mainSrc} fit="contain" draggable={false} />
-      </div>
-    </Dialog>
+      <Image src={mainSrc} fit="contain" draggable={false} />
+    </Ariakit.Dialog>
   );
 }

@@ -467,7 +467,6 @@ function HeaderAuthBar() {
     <DropdownMenu
       label={<Avatar name={auth.currentUser.name} />}
       arrow={false}
-      position="left"
       buttonProps={{
         variant: 'text',
         style: { ['--Button-padding' as any]: 0, textDecoration: 'none' },

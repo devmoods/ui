@@ -46,7 +46,6 @@
   "license": "MIT",
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.13.5",
-    "@ariakit/react": "^0.3.10",
     "@devmoods/eslint-config": "1.9.0",
     "@testing-library/jest-dom": "^6.1.5",
     "@testing-library/react": "^14.1.2",
@@ -111,11 +110,10 @@
     }
   },
   "dependencies": {
+    "@ariakit/react": "^0.3.10",
     "@devmoods/fetch": "^4.0.1",
-    "@headlessui/react": "^1.7.17",
     "classnames": "^2.3.2",
     "date-fns": "^3.0.6",
-    "prop-types": "^15.8.1",
     "use-abortable-promise": "^3.4.0"
   },
   "bundlesize": [
