@@ -31,7 +31,8 @@ export function Modal({
       onClose={() => onDismiss?.()}
       backdrop={<div className={styles.backdrop}></div>}
       modal
-      hideOnInteractOutside
+      hideOnInteractOutside={!!onDismiss}
+      hideOnEscape={!!onDismiss}
       className={cx(styles.dialog, styles.withTitle, className)}
       style={{ ['--transition-opacity' as any]: 1, ...style }}
     >
@@ -41,11 +42,13 @@ export function Modal({
             {title}
           </Ariakit.DialogHeading>
         )}
-        {onDismiss && (
-          <Ariakit.DialogDismiss className={styles.closeButton}>
-            <IoIosClose />
-          </Ariakit.DialogDismiss>
-        )}
+
+        <Ariakit.DialogDismiss
+          className={styles.closeButton}
+          style={{ display: !onDismiss ? 'none' : undefined }}
+        >
+          <IoIosClose />
+        </Ariakit.DialogDismiss>
       </header>
       <section className={cx(styles.content, styles.withTitle)}>
         {children}
