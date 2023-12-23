@@ -318,7 +318,7 @@ function Viewport(
           />
         </div>
       </PanelResizeHandle>
-      <Panel defaultSize={10}></Panel>
+      <Panel defaultSize={10} />
     </PanelGroup>
   );
 }
@@ -521,6 +521,6 @@ function HeaderAuthBar() {
         { label: null, separator: true },
         { label: 'Log out', action: auth.logout },
       ]}
-    ></DropdownMenu>
+    />
   );
 }

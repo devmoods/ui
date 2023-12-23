@@ -30,7 +30,7 @@ export function MobileApp() {
             background: 'var(--colors-gray-60)',
             margin: '0 auto',
           }}
-        ></div>
+        />
       </div>
       <div
         style={{

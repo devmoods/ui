@@ -51,7 +51,7 @@ export function PaginationControls({
             selected: value === limit,
           }))}
           buttonProps={{ variant: 'text', size: 's' }}
-        ></DropdownMenu>
+        />
       </div>
     </Stack>
   );

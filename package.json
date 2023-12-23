@@ -106,7 +106,8 @@
           "varsIgnorePattern": "Assertions"
         }
       ],
-      "no-restricted-imports": "off"
+      "no-restricted-imports": "off",
+      "react/self-closing-comp": "error"
     }
   },
   "dependencies": {

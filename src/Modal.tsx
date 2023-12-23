@@ -29,7 +29,7 @@ export function Modal({
       initialFocus={initialFocusRef}
       open={isOpen}
       onClose={() => onDismiss?.()}
-      backdrop={<div className={styles.backdrop}></div>}
+      backdrop={<div className={styles.backdrop} />}
       modal
       hideOnInteractOutside={!!onDismiss}
       hideOnEscape={!!onDismiss}

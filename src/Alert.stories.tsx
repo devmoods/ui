@@ -4,11 +4,11 @@ import { Stack } from './Layout';
 export function Intents() {
   return (
     <Stack spacing="m">
-      <Alert title="Convey a success message" intent="success"></Alert>
-      <Alert title="Convey an error message" intent="error"></Alert>
-      <Alert title="Convey a warning message" intent="warning"></Alert>
-      <Alert title="Convey an info message" intent="info"></Alert>
-      <Alert title="Convey a message with no intent" intent="none"></Alert>
+      <Alert title="Convey a success message" intent="success" />
+      <Alert title="Convey an error message" intent="error" />
+      <Alert title="Convey a warning message" intent="warning" />
+      <Alert title="Convey an info message" intent="info" />
+      <Alert title="Convey a message with no intent" intent="none" />
     </Stack>
   );
 }

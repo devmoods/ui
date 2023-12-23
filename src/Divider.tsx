@@ -13,7 +13,7 @@ export function Divider({ horizontal = false, title }: DividerProps) {
       <hr
         className={styles.divider}
         aria-orientation={horizontal ? 'horizontal' : 'vertical'}
-      ></hr>
+      />
       {title && <span className={styles.title}>{title}</span>}
     </div>
   );
