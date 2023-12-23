@@ -11,6 +11,7 @@ export * from './Counter';
 export * from './Dialog';
 export * from './dom';
 export * from './DarkModeSwitch';
+export * from './Divider';
 export * from './DropdownMenu';
 export * from './ErrorBoundary';
 export * from './FileInput';

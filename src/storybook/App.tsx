@@ -28,6 +28,7 @@ import { Avatar } from '../Avatar';
 import { Button } from '../Button';
 import { CircularProgress } from '../CircularProgress';
 import { DarkModeSwitch } from '../DarkModeSwitch';
+import { Divider } from '../Divider';
 import { DropdownMenu } from '../DropdownMenu';
 import { Input, useInputState } from '../Input';
 import { Spacer, Stack } from '../Layout';
@@ -467,6 +468,7 @@ export function App() {
                 title="@devmoods/ui"
                 url={`${window.location.origin}${location.pathname}`}
               />
+              <Divider />
               <div className="dmk-margin-right-s">
                 <HeaderAuthBar />
               </div>

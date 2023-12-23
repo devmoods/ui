@@ -1,0 +1,33 @@
+.root {
+  position: relative;
+  align-self: stretch;
+}
+
+.divider {
+  border: none;
+
+  &[aria-orientation='horizontal'] {
+    border-bottom: 1px solid var(--colors-gray-20);
+    width: 100%;
+    height: 0;
+  }
+
+  &[aria-orientation='vertical'] {
+    border-right: 1px solid var(--colors-gray-20);
+    height: 100%;
+  }
+}
+
+.title {
+  position: absolute;
+  left: 50%;
+  right: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--colors-white);
+  width: fit-content;
+  padding-inline-start: var(--spacing-m);
+  padding-inline-end: var(--spacing-m);
+  white-space: nowrap;
+  color: var(--colors-gray-40);
+  user-select: none;
+}
