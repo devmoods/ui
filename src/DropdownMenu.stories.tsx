@@ -14,8 +14,12 @@ export function Basic({ action }: any) {
       action: action('Test'),
     },
     {
-      label: 'Delete',
-      action: action('Delete'),
+      label: <span className="dmk-text-muted">Delete</span>,
+    },
+    { label: null, separator: true },
+    {
+      label: 'Report',
+      action: action('Report'),
     },
   ];
   return (
