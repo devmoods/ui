@@ -31,7 +31,7 @@ export function AccordionRow({ title, children, index }: AccordionRowProps) {
   return (
     <div aria-expanded={active} className={styles.accordionRow}>
       <button type="button" onClick={toggle} className={styles.accordionHeader}>
-        <div>{title}</div>
+        <div style={{ textAlign: 'left' }}>{title}</div>
         <div className={styles.accordionRowArrow}>
           <IoIosArrowDown aria-label={active ? 'Close' : 'Open'} />
         </div>

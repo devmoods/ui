@@ -9,16 +9,28 @@ export function Basic() {
         <AccordionRow
           title={
             <Stack horizontal>
-              <span>First</span>
-              <Badge>1st</Badge>
+              <span>What can I build with this?</span>
+              <Badge>#1</Badge>
             </Stack>
           }
         >
           First
         </AccordionRow>
-        <AccordionRow title="Second">Second</AccordionRow>
-        <AccordionRow title="Third">Third</AccordionRow>
-        <AccordionRow title="Fourth">Fourth</AccordionRow>
+        <AccordionRow title="Can I have dark mode?">
+          <article>
+            <p>
+              Of course. You can even design your own themes and get dark mode
+              for free.
+            </p>
+            <p>
+              Check out the available themes in the theme picker in the top
+              right corner.
+            </p>
+          </article>
+        </AccordionRow>
+        <AccordionRow title="Do I need to use React?">
+          Yes, you do.
+        </AccordionRow>
       </Accordion>
     </>
   );
