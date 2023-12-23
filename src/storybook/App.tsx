@@ -43,6 +43,7 @@ import { Select } from '../Select';
 import { ShareButton } from '../ShareButton';
 import { Switch } from '../Switch';
 import { useBreakpoints, useTheme } from '../theme';
+import { useToast } from '../Toast';
 import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
 import { ScrollToTop } from '../useScrollToTop';
@@ -322,10 +323,16 @@ function Viewport(
 }
 
 function useActions() {
+  const toast = useToast();
   const action =
     (...args: any[]) =>
     () => {
       console.log(args);
+      toast({
+        intent: 'none',
+        title: 'Action',
+        description: <pre>{JSON.stringify(args, null, 2)}</pre>,
+      });
     };
 
   return { action };

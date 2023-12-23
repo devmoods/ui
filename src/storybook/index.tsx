@@ -6,17 +6,20 @@ import { App } from './App';
 import { AuthProvider } from './auth';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { ThemeProvider } from '../theme';
+import { ToastProvider } from '../Toast';
 
 function Root() {
   return (
     <React.StrictMode>
       <ErrorBoundary>
         <ThemeProvider>
-          <AuthProvider>
-            <Router>
-              <App />
-            </Router>
-          </AuthProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <Router>
+                <App />
+              </Router>
+            </AuthProvider>
+          </ToastProvider>
         </ThemeProvider>
       </ErrorBoundary>
     </React.StrictMode>
