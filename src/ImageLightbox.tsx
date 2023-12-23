@@ -1,5 +1,6 @@
 import * as Ariakit from '@ariakit/react';
 import { type KeyboardEventHandler } from 'react';
+import { IoIosClose } from 'react-icons/io';
 
 import { Image } from './Image';
 import styles from './ImageLightbox.module.scss';
@@ -41,6 +42,9 @@ export function ImageLightbox({
       className={styles.container}
       onKeyDown={handleKeyDown}
     >
+      <Ariakit.DialogDismiss className={styles.closeButton}>
+        <IoIosClose />
+      </Ariakit.DialogDismiss>
       <Image src={src} fit="contain" draggable={false} />
     </Ariakit.Dialog>
   );

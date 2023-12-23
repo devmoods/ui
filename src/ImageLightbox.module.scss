@@ -12,3 +12,17 @@
   left: 0;
   z-index: var(--z-index-8);
 }
+
+.closeButton {
+  position: absolute;
+  right: 0;
+  top: 0;
+  cursor: var(--cursor-pointer);
+  border: none;
+  color: var(--alert-close-button-color);
+  font-size: 40px;
+  background: var(--alert-background);
+  line-height: 1;
+  height: 40px;
+  border-radius: 100%;
+}
