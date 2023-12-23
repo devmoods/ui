@@ -30,17 +30,11 @@ export function Lightbox() {
   return (
     <>
       <ImageLightbox
-        mainSrc={images[index]}
-        nextSrc={images[(index + 1) % images.length]}
-        prevSrc={images[(index + images.length - 1) % images.length]}
+        images={images}
+        currentImage={index}
+        onImageChange={setIndex}
         open={state.value}
         onClose={state.disable}
-        onPrev={() =>
-          setIndex(
-            (prevIndex) => (prevIndex + images.length - 1) % images.length,
-          )
-        }
-        onNext={() => setIndex((prevIndex) => (prevIndex + 1) % images.length)}
       />
       <Button onClick={state.enable}>Open</Button>
     </>

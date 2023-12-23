@@ -1,4 +1,5 @@
 import * as Ariakit from '@ariakit/react';
+import { type KeyboardEventHandler } from 'react';
 
 import { Image } from './Image';
 import styles from './ImageLightbox.module.scss';
@@ -7,32 +8,30 @@ export interface ImageLightboxProps {
   open: boolean;
   onClose(): void;
 
-  mainSrc: string;
-  prevSrc?: string;
-  nextSrc?: string;
-
-  onPrev(): void;
-  onNext(): void;
+  images: string[];
+  currentImage: number;
+  onImageChange: (index: number) => void;
 }
 
 export function ImageLightbox({
   open,
   onClose,
-  mainSrc,
-  onPrev,
-  onNext,
+  images,
+  currentImage,
+  onImageChange,
 }: ImageLightboxProps) {
-  const handleKeyDown = (e: any) => {
+  const handleKeyDown: KeyboardEventHandler<HTMLDivElement> = (e) => {
     e.stopPropagation();
     if (e.key === 'ArrowLeft') {
-      onPrev();
+      onImageChange((currentImage + images.length - 1) % images.length);
     } else if (e.key === 'ArrowRight') {
-      onNext();
+      onImageChange((currentImage + 1) % images.length);
     } else if (e.key === 'Escape') {
       onClose();
     }
   };
 
+  const src = images[currentImage];
   return (
     <Ariakit.Dialog
       open={open}
@@ -42,7 +41,7 @@ export function ImageLightbox({
       className={styles.container}
       onKeyDown={handleKeyDown}
     >
-      <Image src={mainSrc} fit="contain" draggable={false} />
+      <Image src={src} fit="contain" draggable={false} />
     </Ariakit.Dialog>
   );
 }
