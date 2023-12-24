@@ -37,7 +37,9 @@ export function Combobox({
   return (
     <Ariakit.ComboboxProvider
       value={value}
-      setValue={(nextValue) => startTransition(() => onChange(nextValue))}
+      setValue={(nextValue: string) =>
+        startTransition(() => onChange(nextValue))
+      }
     >
       <Ariakit.Combobox placeholder={placeholder} render={children} />
       <Ariakit.ComboboxPopover
