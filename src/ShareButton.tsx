@@ -1,4 +1,4 @@
-import React from 'react';
+import { useState, useRef, useEffect, type FormEventHandler } from 'react';
 
 import { Button } from './Button';
 import { Input } from './Input';
@@ -12,12 +12,12 @@ export interface ShareButtonProps {
 }
 
 export function ShareButton({ title, url }: ShareButtonProps) {
-  const [nativeShareAvailable] = React.useState(() => !!navigator.share);
+  const [nativeShareAvailable] = useState(() => !!navigator.share);
   const [toggle, modalProps] = useModalState();
-  const inputRef = React.useRef<HTMLInputElement>(null);
-  const [copied, setCopied] = React.useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [copied, setCopied] = useState(false);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!copied) return;
     const timeout = setTimeout(() => {
       setCopied(false);
@@ -43,7 +43,7 @@ export function ShareButton({ title, url }: ShareButtonProps) {
     }
   };
 
-  const handleCopy: React.FormEventHandler<HTMLFormElement> = (e) => {
+  const handleCopy: FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     inputRef.current?.select();
     document.execCommand('copy');

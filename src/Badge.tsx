@@ -1,4 +1,4 @@
-import type * as React from 'react';
+import { type ReactNode } from 'react';
 
 import styles from './Badge.module.scss';
 import { cx, forwardRefWithAs } from './utils';
@@ -7,7 +7,7 @@ export type BadgeIntent = 'danger' | 'warning' | 'success' | 'none';
 
 export interface BadgeProps {
   intent?: BadgeIntent;
-  children: React.ReactNode;
+  children: ReactNode;
   pill?: boolean;
 }
 

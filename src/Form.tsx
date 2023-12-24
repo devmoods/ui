@@ -1,12 +1,12 @@
-import type * as React from 'react';
+import { type HTMLProps } from 'react';
 
 import styles from './Form.module.scss';
 import { cx } from './utils';
 
-type Props<T> = {
+interface Props<T> extends HTMLProps<T> {
   error?: boolean;
   className?: string;
-} & React.HTMLProps<T>;
+}
 
 export function FieldSet({
   error,

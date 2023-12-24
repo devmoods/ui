@@ -1,4 +1,4 @@
-import type * as React from 'react';
+import { type HTMLProps, type ReactNode } from 'react';
 import { type IconType } from 'react-icons';
 import {
   IoIosAlert,
@@ -13,11 +13,10 @@ import { cx } from './utils';
 
 export type AlertIntent = 'success' | 'error' | 'warning' | 'info' | 'none';
 
-export interface AlertProps
-  extends Omit<React.HTMLProps<HTMLDivElement>, 'title'> {
+export interface AlertProps extends Omit<HTMLProps<HTMLDivElement>, 'title'> {
   intent?: AlertIntent;
-  title?: React.ReactNode;
-  children?: React.ReactNode;
+  title?: ReactNode;
+  children?: ReactNode;
   onClose?: () => void;
 }
 

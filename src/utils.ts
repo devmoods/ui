@@ -1,5 +1,14 @@
 import classnames from 'classnames';
-import * as React from 'react';
+import {
+  createContext,
+  type Context,
+  forwardRef,
+  useMemo,
+  type MutableRefObject,
+  type ForwardRefRenderFunction,
+  type ComponentPropsWithRef,
+  type ElementType,
+} from 'react';
 
 export const cx = classnames;
 
@@ -80,10 +89,10 @@ export class CssCustomProperty<T = string> {
   }
 }
 
-export type As<Props = any> = React.ElementType<Props>;
+export type As<Props = any> = ElementType<Props>;
 
 export type PropsWithAs<Props, Type extends As> = Props &
-  Omit<React.ComponentPropsWithRef<Type>, 'as' | keyof Props> & {
+  Omit<ComponentPropsWithRef<Type>, 'as' | keyof Props> & {
     as?: Type;
   };
 
@@ -103,12 +112,9 @@ export interface ComponentWithAs<Props, DefaultType extends As> {
  * with proper type checking.
  */
 export function forwardRefWithAs<Props, ComponentType extends As>(
-  component: React.ForwardRefRenderFunction<
-    any,
-    PropsWithAs<Props, ComponentType>
-  >,
+  component: ForwardRefRenderFunction<any, PropsWithAs<Props, ComponentType>>,
 ) {
-  return React.forwardRef(component) as unknown as ComponentWithAs<
+  return forwardRef(component) as unknown as ComponentWithAs<
     Props,
     ComponentType
   >;
@@ -118,7 +124,7 @@ export type AssignableRef<ValueType> =
   | {
       bivarianceHack(instance: ValueType | null): void;
     }['bivarianceHack']
-  | React.MutableRefObject<ValueType | null>;
+  | MutableRefObject<ValueType | null>;
 
 export function assignRef<RefValueType = any>(
   ref: AssignableRef<RefValueType> | null | undefined,
@@ -139,7 +145,7 @@ export function assignRef<RefValueType = any>(
 export function useForkedRef<RefValueType = any>(
   ...refs: (AssignableRef<RefValueType> | null | undefined)[]
 ) {
-  return React.useMemo(() => {
+  return useMemo(() => {
     if (refs.every((ref) => ref == null)) {
       return null;
     }
@@ -155,8 +161,8 @@ export function useForkedRef<RefValueType = any>(
 export function createNamedContext<ContextValueType>(
   name: string,
   defaultValue: ContextValueType,
-): React.Context<ContextValueType> {
-  const Ctx = React.createContext<ContextValueType>(defaultValue);
+): Context<ContextValueType> {
+  const Ctx = createContext<ContextValueType>(defaultValue);
   Ctx.displayName = name;
   return Ctx;
 }

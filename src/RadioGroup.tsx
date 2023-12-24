@@ -1,14 +1,24 @@
-import * as React from 'react';
+import {
+  type HTMLProps,
+  type ChangeEventHandler,
+  useMemo,
+  useState,
+  useCallback,
+  type ChangeEvent,
+  type ReactNode,
+  forwardRef,
+  useContext,
+} from 'react';
 
 import { Stack } from './Layout';
 import styles from './RadioGroup.module.scss';
 import { createNamedContext, cx, forwardRefWithAs } from './utils';
 
-type RadioValue = React.HTMLProps<HTMLInputElement>['value'];
+type RadioValue = HTMLProps<HTMLInputElement>['value'];
 
 export interface RadioGroupProps {
   name?: string;
-  onChange: React.ChangeEventHandler<HTMLInputElement>;
+  onChange: ChangeEventHandler<HTMLInputElement>;
   error?: boolean;
   value?: RadioValue;
   disabled?: boolean;
@@ -30,7 +40,7 @@ export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
     },
     ref,
   ) {
-    const contextValue = React.useMemo(
+    const contextValue = useMemo(
       () => ({
         name,
         disabled,
@@ -60,7 +70,7 @@ export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
 );
 
 export const RadioGroupContext = createNamedContext<{
-  onChange: React.ChangeEventHandler<HTMLInputElement>;
+  onChange: ChangeEventHandler<HTMLInputElement>;
   isChecked: (value: RadioValue) => boolean;
   name?: string;
   disabled?: boolean;
@@ -69,10 +79,10 @@ export const RadioGroupContext = createNamedContext<{
 export function useRadioGroupState(
   initialValue?: string,
 ): Pick<RadioGroupProps, 'value' | 'onChange'> {
-  const [value, setValue] = React.useState(initialValue);
+  const [value, setValue] = useState(initialValue);
 
-  const onChange = React.useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => setValue(e.target.value),
+  const onChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => setValue(e.target.value),
     [],
   );
 
@@ -83,9 +93,9 @@ export function useRadioGroupState(
 }
 
 export interface RadioProps
-  extends Omit<React.HTMLProps<HTMLInputElement>, 'children'> {
+  extends Omit<HTMLProps<HTMLInputElement>, 'children'> {
   error?: boolean;
-  children?: ((checked: boolean) => React.ReactNode) | React.ReactNode;
+  children?: ((checked: boolean) => ReactNode) | ReactNode;
   className?: string;
 }
 
@@ -99,45 +109,43 @@ export interface RadioProps
  * When used inside `<RadioGroup />` the group controls
  * the `checked` prop
  */
-export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
-  function Radio(
-    { children, className, style, error, ...props },
-    forwardedRef,
-  ) {
-    const inputProps = useRadioGroupContext(props);
-    return (
-      <label
-        className={cx(styles.root, className)}
-        data-checked={inputProps.checked}
-        data-error={error}
-        aria-disabled={inputProps.disabled}
-        style={style}
-      >
-        {/* eslint-disable-next-line */}
-        <input
-          ref={forwardedRef}
-          {...props}
-          className={cx('dmk-visually-hidden', styles.input)}
-          aria-checked={inputProps.checked}
-          aria-invalid={error ? 'true' : 'false'}
-          type="radio"
-          {...inputProps}
-        />
-        <span className={styles.radio} aria-hidden="true" />
-        <span>
-          {typeof children === 'function'
-            ? (children as any)(inputProps.checked)
-            : children}
-        </span>
-      </label>
-    );
-  },
-);
+export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
+  { children, className, style, error, ...props },
+  forwardedRef,
+) {
+  const inputProps = useRadioGroupContext(props);
+  return (
+    <label
+      className={cx(styles.root, className)}
+      data-checked={inputProps.checked}
+      data-error={error}
+      aria-disabled={inputProps.disabled}
+      style={style}
+    >
+      {/* eslint-disable-next-line */}
+      <input
+        ref={forwardedRef}
+        {...props}
+        className={cx('dmk-visually-hidden', styles.input)}
+        aria-checked={inputProps.checked}
+        aria-invalid={error ? 'true' : 'false'}
+        type="radio"
+        {...inputProps}
+      />
+      <span className={styles.radio} aria-hidden="true" />
+      <span>
+        {typeof children === 'function'
+          ? (children as any)(inputProps.checked)
+          : children}
+      </span>
+    </label>
+  );
+});
 
 export function useRadioGroupContext(
   props: RadioProps,
 ): Pick<RadioProps, 'value' | 'name' | 'checked' | 'disabled' | 'onChange'> {
-  const context = React.useContext(RadioGroupContext);
+  const context = useContext(RadioGroupContext);
   if (context == null) {
     return props;
   }

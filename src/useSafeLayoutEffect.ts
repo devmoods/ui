@@ -1,7 +1,5 @@
-import * as React from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 
 import { canUseDOM } from './dom';
 
-export const useSafeLayoutEffect = canUseDOM
-  ? React.useLayoutEffect
-  : React.useEffect;
+export const useSafeLayoutEffect = canUseDOM ? useLayoutEffect : useEffect;

@@ -1,4 +1,9 @@
-import * as React from 'react';
+import {
+  type HTMLProps,
+  type ReactNode,
+  type ChangeEventHandler,
+  forwardRef,
+} from 'react';
 import { HiChevronUpDown } from 'react-icons/hi2/index.js';
 
 import { Label, TextErrorMessage } from './Form';
@@ -7,18 +12,18 @@ import { cx } from './utils';
 
 export interface SelectProps
   extends Omit<
-    React.HTMLProps<HTMLSelectElement>,
+    HTMLProps<HTMLSelectElement>,
     'label' | 'size' | 'value' | 'onChange'
   > {
-  label?: React.ReactNode;
+  label?: ReactNode;
   error?: string;
   hint?: string;
   value?: string | null;
-  onChange?: React.ChangeEventHandler<HTMLSelectElement>;
+  onChange?: ChangeEventHandler<HTMLSelectElement>;
   placeholder?: string;
 }
 
-export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
+export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   function Select(
     {
       style,

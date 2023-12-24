@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import * as React from 'react';
+import { createRef } from 'react';
 
 import { Input, useInputState, type InputProps } from './Input';
 
@@ -40,7 +40,7 @@ describe('<Input />', () => {
   });
 
   test('forwardRef()', () => {
-    const ref = React.createRef<HTMLInputElement>();
+    const ref = createRef<HTMLInputElement>();
 
     render(<Input {...defaultProps} ref={ref} />);
 

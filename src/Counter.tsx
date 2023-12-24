@@ -1,10 +1,16 @@
-import * as React from 'react';
+import {
+  useRef,
+  type HTMLProps,
+  useReducer,
+  useState,
+  useCallback,
+} from 'react';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io/index.js';
 
 import styles from './Counter.module.scss';
 import { cx } from './utils';
 
-export interface CounterProps extends React.HTMLProps<HTMLInputElement> {
+export interface CounterProps extends HTMLProps<HTMLInputElement> {
   error?: boolean;
 }
 
@@ -27,8 +33,8 @@ export function Counter({
   style,
   ...props
 }: CounterProps) {
-  const inputRef = React.useRef<HTMLInputElement>(null);
-  const [, forceUpdate] = React.useReducer((x) => !x, false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [, forceUpdate] = useReducer((x) => !x, false);
   const value = +(inputRef.current?.value ?? 0);
 
   const defaultValue = _value == null ? _defaultValue ?? 0 : undefined;
@@ -129,8 +135,8 @@ export function Counter({
 export function useCounterState(
   initialValue = 0,
 ): Pick<CounterProps, 'value' | 'onChange'> {
-  const [value, setValue] = React.useState(initialValue);
-  const onChange = React.useCallback((e: any) => setValue(+e.target.value), []);
+  const [value, setValue] = useState(initialValue);
+  const onChange = useCallback((e: any) => setValue(+e.target.value), []);
   return {
     value,
     onChange,

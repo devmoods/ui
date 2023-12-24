@@ -1,15 +1,15 @@
-import * as React from 'react';
+import { useEffect, useRef } from 'react';
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 export function useTimeout(callback: () => void, delay: number | null) {
-  const savedCallback = React.useRef(callback);
+  const savedCallback = useRef(callback);
 
   useSafeLayoutEffect(() => {
     savedCallback.current = callback;
   }, [callback]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!delay && delay !== 0) {
       return;
     }

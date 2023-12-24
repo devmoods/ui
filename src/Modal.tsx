@@ -1,18 +1,24 @@
+// eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import * as React from 'react';
+import {
+  type ReactNode,
+  type CSSProperties,
+  type RefObject,
+  useState,
+} from 'react';
 import { IoIosClose } from 'react-icons/io/index.js';
 
 import styles from './Modal.module.scss';
 import { cx } from './utils';
 
 export interface ModalProps {
-  children?: React.ReactNode;
-  title?: React.ReactNode;
+  children?: ReactNode;
+  title?: ReactNode;
   isOpen?: boolean;
   onDismiss?: () => void;
   className?: string;
-  style?: React.CSSProperties;
-  initialFocusRef?: React.RefObject<any>;
+  style?: CSSProperties;
+  initialFocusRef?: RefObject<any>;
 }
 
 export function Modal({
@@ -58,7 +64,7 @@ export function Modal({
 }
 
 export function useModalState(initialOpen = false) {
-  const [open, setOpen] = React.useState(initialOpen);
+  const [open, setOpen] = useState(initialOpen);
   return [
     () => setOpen((prevOpen) => !prevOpen),
     {

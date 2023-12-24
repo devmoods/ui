@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useEffect, useRef } from 'react';
 
 type Callback = () => void;
 
@@ -8,13 +8,13 @@ type Callback = () => void;
  * https://overreacted.io/making-setinterval-declarative-with-react-hooks/
  */
 export function useInterval(callback: Callback, delay: number) {
-  const savedCallback = React.useRef<Callback>();
+  const savedCallback = useRef<Callback>();
 
-  React.useEffect(() => {
+  useEffect(() => {
     savedCallback.current = callback;
   }, [callback]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     function tick() {
       savedCallback.current?.();
     }

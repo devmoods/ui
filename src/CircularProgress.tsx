@@ -1,9 +1,9 @@
-import type * as React from 'react';
+import { type CSSProperties, type HTMLProps } from 'react';
 
 import styles from './CircularProgress.module.scss';
 import { cx } from './utils';
 
-export interface CircularProgressProps extends React.HTMLProps<HTMLDivElement> {
+export interface CircularProgressProps extends HTMLProps<HTMLDivElement> {
   size?: number;
   thickness?: number;
   value?: number;
@@ -18,9 +18,9 @@ export function CircularProgress({
   color = 'var(--CircularProgress-color)',
   ...props
 }: CircularProgressProps) {
-  const circleStyle: React.CSSProperties = {};
-  const rootStyle: React.CSSProperties = {};
-  const rootProps: React.HTMLProps<HTMLDivElement> = {};
+  const circleStyle: CSSProperties = {};
+  const rootStyle: CSSProperties = {};
+  const rootProps: HTMLProps<HTMLDivElement> = {};
 
   if (typeof value === 'number') {
     const circumference = 2 * Math.PI * ((size - thickness) / 2);

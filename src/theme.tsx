@@ -1,4 +1,14 @@
-import * as React from 'react';
+import {
+  type Dispatch,
+  type SetStateAction,
+  createContext,
+  type ReactNode,
+  useState,
+  useMemo,
+  useEffect,
+  useInsertionEffect,
+  useContext,
+} from 'react';
 
 import { useMedia } from './useMedia';
 import { useStorageState } from './useStorageState';
@@ -208,11 +218,11 @@ export interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   darkMode: boolean;
-  setDarkMode: React.Dispatch<React.SetStateAction<boolean>>;
+  setDarkMode: Dispatch<SetStateAction<boolean>>;
   tokens: CSSPropertyAccessorProxy<Theme['tokens']>;
 }
 
-const ThemeContext = React.createContext<ThemeContextValue>({
+const ThemeContext = createContext<ThemeContextValue>({
   theme: defaultTheme,
   setTheme: () => {},
   darkMode: false,
@@ -222,7 +232,7 @@ const ThemeContext = React.createContext<ThemeContextValue>({
 
 export interface ThemeProviderProps {
   theme?: Theme;
-  children: React.ReactNode;
+  children: ReactNode;
   injectCssCustomProperties?: boolean;
   /**
    * Whether or not to allow the automatic dark mode
@@ -244,10 +254,9 @@ export function ThemeProvider({
   respectDefaultDarkMode = true,
   themeColor = 'var(--colors-white)',
 }: ThemeProviderProps) {
-  const [currentThemeDefinition, setCurrentThemeDefinition] =
-    React.useState(theme);
+  const [currentThemeDefinition, setCurrentThemeDefinition] = useState(theme);
 
-  const darkThemeDefinition = React.useMemo(
+  const darkThemeDefinition = useMemo(
     () => convertToDarkTheme(currentThemeDefinition),
     [currentThemeDefinition],
   );
@@ -260,7 +269,7 @@ export function ThemeProvider({
   const currentTheme =
     darkMode && allowDarkMode ? darkThemeDefinition : currentThemeDefinition;
 
-  React.useEffect(() => {
+  useEffect(() => {
     const div = document.createElement('div');
     div.style.background = themeColor;
     document.body.appendChild(div);
@@ -276,14 +285,14 @@ export function ThemeProvider({
     el.setAttribute('content', color);
   }, [darkMode, themeColor]);
 
-  React.useInsertionEffect(() => {
+  useInsertionEffect(() => {
     if (injectCssCustomProperties) {
       updateCssVariables(flatten(currentTheme.tokens as any));
     }
     document.body.setAttribute('data-mode', darkMode ? 'dark' : 'light');
   }, [currentTheme, injectCssCustomProperties, darkMode]);
 
-  const value = React.useMemo(
+  const value = useMemo(
     () => ({
       theme: currentTheme,
       tokens: cssProxy(currentTheme.tokens),
@@ -304,11 +313,11 @@ export function ThemeProvider({
 }
 
 export function useTheme() {
-  return React.useContext(ThemeContext);
+  return useContext(ThemeContext);
 }
 
 export function useBreakpoints() {
-  return React.useContext(BreakpointsContext);
+  return useContext(BreakpointsContext);
 }
 
 export function useTokens() {
@@ -332,7 +341,7 @@ function BreakpointsProvider({
   children,
 }: {
   breakpoints: string[];
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const value = useMedia(breakpoints);
   return (

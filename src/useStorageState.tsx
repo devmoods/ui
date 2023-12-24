@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useEffect, useState } from 'react';
 
 import { canUseDOM } from './dom';
 
@@ -18,9 +18,9 @@ export function useStorageState<T>(key: string, defaultValue: T) {
     }
   };
 
-  const [value, setValue] = React.useState<T>(getInitialState);
+  const [value, setValue] = useState<T>(getInitialState);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!canUseDOM) {
       return;
     }

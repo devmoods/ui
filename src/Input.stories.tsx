@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useState } from 'react';
 import { IoIosEye, IoIosEyeOff } from 'react-icons/io/index.js';
 
 import { Button } from './Button';
@@ -8,7 +8,7 @@ import { Stack } from './Layout';
 export const category = 'forms';
 
 export function Basic() {
-  const [show, setShow] = React.useState(false);
+  const [show, setShow] = useState(false);
   return (
     <Stack>
       <Input id="username" label="Username" hint="A short memorable name" />

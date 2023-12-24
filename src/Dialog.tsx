@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useRef, type ReactNode } from 'react';
 
 import { Button } from './Button';
 import { Stack } from './Layout';
@@ -8,8 +8,8 @@ export type DialogIntent = 'none' | 'danger';
 
 export interface DialogProps {
   intent?: DialogIntent;
-  title?: React.ReactNode;
-  children: React.ReactNode;
+  title?: ReactNode;
+  children: ReactNode;
   onCancel?: () => void;
   onConfirm?: () => void;
   isOpen: boolean;
@@ -23,7 +23,7 @@ export function Dialog({
   onConfirm,
   children,
 }: DialogProps) {
-  const cancelRef = React.useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   return (
     <Modal
       initialFocusRef={cancelRef}

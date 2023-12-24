@@ -1,4 +1,10 @@
-import * as React from 'react';
+import {
+  useId,
+  type ReactNode,
+  useState,
+  useCallback,
+  type ChangeEvent,
+} from 'react';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
 import styles from './Input.module.scss';
@@ -7,11 +13,11 @@ import { cx, forwardRefWithAs } from './utils';
 export interface InputProps {
   error?: string;
   hint?: string;
-  label?: React.ReactNode;
+  label?: ReactNode;
   size?: string | number;
   multiline?: boolean;
-  startAdornment?: React.ReactNode;
-  endAdornment?: React.ReactNode;
+  startAdornment?: ReactNode;
+  endAdornment?: ReactNode;
 }
 
 export const Input = forwardRefWithAs<InputProps, 'input'>(
@@ -34,7 +40,7 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
     const InputComponent: any =
       Component === 'input' ? (multiline ? 'textarea' : 'input') : Component;
 
-    const reactId = React.useId();
+    const reactId = useId();
     const inputId = id || reactId;
 
     return (
@@ -80,9 +86,9 @@ export const Input = forwardRefWithAs<InputProps, 'input'>(
 );
 
 export function useInputState(initialValue: string) {
-  const [value, setValue] = React.useState(initialValue);
-  const onChange = React.useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => setValue(e.currentTarget.value),
+  const [value, setValue] = useState(initialValue);
+  const onChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => setValue(e.currentTarget.value),
     [],
   );
   return {

@@ -1,9 +1,9 @@
-import * as React from 'react';
+import { useRef, useEffect } from 'react';
 
 export function useMounted() {
-  const mounted = React.useRef(true);
+  const mounted = useRef(true);
 
-  React.useEffect(() => {
+  useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;

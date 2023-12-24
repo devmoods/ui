@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useState } from 'react';
 
 import { Button } from './Button';
 import { Image, ImageContainer } from './Image';
@@ -25,7 +25,7 @@ export function InContainer() {
 
 export function Lightbox() {
   const state = useBoolean(false);
-  const [index, setIndex] = React.useState<number>(0);
+  const [index, setIndex] = useState<number>(0);
   const images = [image, fallback];
   return (
     <>

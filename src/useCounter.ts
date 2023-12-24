@@ -1,22 +1,22 @@
-import * as React from 'react';
+import { useState, useCallback } from 'react';
 
 export function useCounter(
   initialCount: number | (() => number) = 0,
   step: number = 1,
 ) {
-  const [count, setCount] = React.useState(initialCount);
+  const [count, setCount] = useState(initialCount);
 
-  const increase = React.useCallback(
+  const increase = useCallback(
     () => setCount((prevCount) => prevCount + step),
     [step],
   );
 
-  const decrease = React.useCallback(
+  const decrease = useCallback(
     () => setCount((prevCount) => prevCount - step),
     [step],
   );
 
-  const reset = React.useCallback(() => setCount(initialCount), [initialCount]);
+  const reset = useCallback(() => setCount(initialCount), [initialCount]);
 
   return {
     value: count,

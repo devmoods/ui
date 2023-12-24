@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useId, type FormEventHandler } from 'react';
 import { IoIosEye, IoIosEyeOff } from 'react-icons/io/index.js';
 
 import { Button } from './Button';
@@ -28,7 +28,7 @@ export const Basic = () => {
   const counterState = useCounterState();
   const radioState = useRadioGroupState();
 
-  const handleSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
+  const handleSubmit: FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     console.log(new FormData(e.currentTarget));
   };
@@ -71,7 +71,7 @@ export function Login() {
   const submitted = useBoolean();
   const error = submitted.value;
 
-  const onSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
+  const onSubmit: FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     submitted.enable();
   };
@@ -124,14 +124,14 @@ export function Survey() {
   const ratingState = useRatingState();
   const counterState = useCounterState();
   const subscribeState = useSwitchState();
-  const counterId = React.useId();
+  const counterId = useId();
 
   const disabledState = useSwitchState(false);
   const errorState = useSwitchState(false);
   const errorMessage = errorState.checked ? 'Unknown error occured' : undefined;
   const disabled = disabledState.checked;
 
-  const handleSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
+  const handleSubmit: FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     console.log(new FormData(e.currentTarget));
   };

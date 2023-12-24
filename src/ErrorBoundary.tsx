@@ -1,14 +1,14 @@
-import * as React from 'react';
+import { Component, useState, type ReactNode } from 'react';
 
 import { Alert } from './Alert';
 
 export interface ErrorBoundaryProps {
-  fallback?: React.ReactNode;
+  fallback?: ReactNode;
   onError?: (error: Error, info: any) => void;
-  children?: React.ReactNode;
+  children?: ReactNode;
 }
 
-export class ErrorBoundary extends React.Component<ErrorBoundaryProps> {
+export class ErrorBoundary extends Component<ErrorBoundaryProps> {
   state = {
     error: false,
   };
@@ -46,7 +46,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps> {
 }
 
 export function useErrorHandler(givenError?: Error) {
-  const [error, setError] = React.useState<Error | null>(null);
+  const [error, setError] = useState<Error | null>(null);
   if (givenError) {
     throw givenError;
   }

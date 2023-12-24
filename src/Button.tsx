@@ -1,4 +1,4 @@
-import type * as React from 'react';
+import { type CSSProperties, type ComponentProps } from 'react';
 
 import styles from './Button.module.scss';
 import { adjustColor } from './theme';
@@ -14,7 +14,7 @@ export interface ButtonProps {
   intent?: ButtonIntent;
   color?: string;
   size?: ResponsiveValue<ButtonSize>;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
 }
 
 export const Button = forwardRefWithAs<ButtonProps, 'button'>(
@@ -63,7 +63,7 @@ export function useButtonStyles({
   style,
   size = 'm',
   className,
-}: React.ComponentProps<typeof Button> = {}) {
+}: ComponentProps<typeof Button> = {}) {
   return {
     style: {
       ...(color && {

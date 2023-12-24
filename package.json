@@ -94,10 +94,7 @@
   },
   "eslintConfig": {
     "extends": [
-      "@devmoods/eslint-config",
-      "plugin:import/recommended",
-      "plugin:import/typescript",
-      "plugin:react-hooks/recommended"
+      "@devmoods/eslint-config"
     ],
     "rules": {
       "@typescript-eslint/no-unused-vars": [
@@ -105,9 +102,7 @@
         {
           "varsIgnorePattern": "Assertions"
         }
-      ],
-      "no-restricted-imports": "off",
-      "react/self-closing-comp": "error"
+      ]
     }
   },
   "dependencies": {

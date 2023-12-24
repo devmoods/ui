@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useState } from 'react';
 
 import { Checkbox } from './Checkbox';
 import { CheckboxGroup } from './CheckboxGroup';
@@ -8,7 +8,7 @@ import { useTokens } from './theme';
 export const category = 'forms';
 
 export const API = () => {
-  const [value, setValue] = React.useState<string[]>([]);
+  const [value, setValue] = useState<string[]>([]);
   return (
     <div>
       <CheckboxGroup name="values" value={value} onChange={setValue}>
@@ -21,7 +21,7 @@ export const API = () => {
 };
 
 export function Basic() {
-  const [value, setValue] = React.useState<string[]>([]);
+  const [value, setValue] = useState<string[]>([]);
   const tokens = useTokens();
   return (
     <div

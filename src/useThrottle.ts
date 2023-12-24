@@ -1,10 +1,10 @@
-import * as React from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export function useThrottle<T>(value: T, limit: number) {
-  const [throttledValue, setThrottledValue] = React.useState(value);
-  const lastRan = React.useRef(Date.now());
+  const [throttledValue, setThrottledValue] = useState(value);
+  const lastRan = useRef(Date.now());
 
-  React.useEffect(() => {
+  useEffect(() => {
     const timeoutId = setTimeout(
       () => {
         if (Date.now() - lastRan.current >= limit) {

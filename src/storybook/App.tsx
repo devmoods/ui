@@ -1,6 +1,14 @@
 import '../global.scss';
 
-import * as React from 'react';
+import {
+  useRef,
+  type ComponentType,
+  createContext,
+  useContext,
+  type FormEventHandler,
+  type ChangeEventHandler,
+  type HTMLProps,
+} from 'react';
 import {
   IoIosArrowBack,
   IoIosDesktop,
@@ -55,7 +63,7 @@ export interface StoryProps {
   action?: (...args: any[]) => () => void;
 }
 
-export type Story = React.ComponentType<StoryProps>;
+export type Story = ComponentType<StoryProps>;
 
 async function getStories() {
   // @ts-expect-error
@@ -96,11 +104,11 @@ function LoginForm() {
   const showPassword = useBoolean();
   const auth = useAuth();
 
-  const emailRef = React.useRef<HTMLInputElement>(null);
-  const passwordRef = React.useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const [mutation, login] = useEmailPasswordLoginMutation();
 
-  const handleSubmit: React.FormEventHandler = async (e) => {
+  const handleSubmit: FormEventHandler = async (e) => {
     e.preventDefault();
     await login({
       email: emailRef.current?.value || '',
@@ -254,7 +262,7 @@ function ThemePicker() {
     (themeKey) => [themes[themeKey].id, themeKey] as const,
   );
 
-  const handleChange: React.ChangeEventHandler<HTMLSelectElement> = (e) => {
+  const handleChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
     const selectedTheme = themeKeys.find(
       (themeKey) => themes[themeKey].id === e.currentTarget.value,
     )!;
@@ -303,9 +311,7 @@ function BreakpointTester() {
   );
 }
 
-function Viewport(
-  props: React.HTMLProps<HTMLDivElement> & { className?: string },
-) {
+function Viewport(props: HTMLProps<HTMLDivElement> & { className?: string }) {
   return (
     <PanelGroup direction="horizontal">
       <Panel defaultSize={90} style={{ padding: 16, overflowX: 'scroll' }}>
@@ -448,12 +454,12 @@ function Logo({ size = 40 }: LogoProps) {
   );
 }
 
-const StoriesContext = React.createContext<
-  Awaited<ReturnType<typeof getStories>>
->({});
+const StoriesContext = createContext<Awaited<ReturnType<typeof getStories>>>(
+  {},
+);
 
 function useStories() {
-  return React.useContext(StoriesContext);
+  return useContext(StoriesContext);
 }
 
 export function App() {

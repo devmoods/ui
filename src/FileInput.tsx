@@ -1,11 +1,18 @@
-import * as React from 'react';
+import {
+  useRef,
+  type HTMLProps,
+  type ReactNode,
+  useState,
+  type DragEventHandler,
+  type ChangeEventHandler,
+} from 'react';
 
 import styles from './FileInput.module.scss';
 import { cx } from './utils';
 
 export interface FileInputProps
-  extends Omit<React.HTMLProps<HTMLInputElement>, 'onChange'> {
-  children?: React.ReactNode;
+  extends Omit<HTMLProps<HTMLInputElement>, 'onChange'> {
+  children?: ReactNode;
   onChange?(files: FileList): void;
 }
 
@@ -18,15 +25,15 @@ export function FileInput({
   style,
   ...props
 }: FileInputProps) {
-  const dragCounter = React.useRef(0);
-  const [dragging, setDragging] = React.useState(false);
+  const dragCounter = useRef(0);
+  const [dragging, setDragging] = useState(false);
 
-  const handleDragOver: React.DragEventHandler<HTMLElement> = (e) => {
+  const handleDragOver: DragEventHandler<HTMLElement> = (e) => {
     e.preventDefault();
     e.stopPropagation();
   };
 
-  const handleDragEnter: React.DragEventHandler<HTMLElement> = (e) => {
+  const handleDragEnter: DragEventHandler<HTMLElement> = (e) => {
     e.preventDefault();
     e.stopPropagation();
     dragCounter.current++;
@@ -39,7 +46,7 @@ export function FileInput({
     }
   };
 
-  const handleDragLeave: React.DragEventHandler<HTMLElement> = (e) => {
+  const handleDragLeave: DragEventHandler<HTMLElement> = (e) => {
     e.preventDefault();
     e.stopPropagation();
     dragCounter.current--;
@@ -51,7 +58,7 @@ export function FileInput({
     setDragging(false);
   };
 
-  const handleDrop: React.DragEventHandler<HTMLElement> = (e) => {
+  const handleDrop: DragEventHandler<HTMLElement> = (e) => {
     e.preventDefault();
     e.stopPropagation();
     setDragging(false);
@@ -66,7 +73,7 @@ export function FileInput({
     }
   };
 
-  const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
+  const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
     const files = e.currentTarget.files;
     if (files && files.length > 0) {
       onChange?.(files);

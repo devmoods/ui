@@ -1,4 +1,9 @@
-import * as React from 'react';
+import {
+  createContext,
+  useContext,
+  type ReactNode,
+  type CSSProperties,
+} from 'react';
 
 import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
@@ -9,10 +14,10 @@ import { useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { cx, forwardRefWithAs } from './utils';
 
-const GlobalMenuContext = React.createContext<UseBoolean | null>(null);
+const GlobalMenuContext = createContext<UseBoolean | null>(null);
 
 export function useResponsiveSidebarAppLayoutGlobalSidebar() {
-  const context = React.useContext(GlobalMenuContext);
+  const context = useContext(GlobalMenuContext);
   if (context == null) {
     throw new Error('MenuOpenContext not available');
   }
@@ -20,12 +25,12 @@ export function useResponsiveSidebarAppLayoutGlobalSidebar() {
 }
 
 export interface ResponsiveSidebarAppLayoutProps {
-  header: React.ReactNode;
-  sidebar: React.ReactNode;
-  children: React.ReactNode;
+  header: ReactNode;
+  sidebar: ReactNode;
+  children: ReactNode;
   className?: string;
-  maxWidth?: React.CSSProperties['maxWidth'];
-  style?: React.CSSProperties;
+  maxWidth?: CSSProperties['maxWidth'];
+  style?: CSSProperties;
 }
 
 export function ResponsiveSidebarAppLayout({
@@ -86,10 +91,10 @@ export function ResponsiveSidebarAppLayout({
 }
 
 export interface ResponsiveSidebarAppHeaderProps {
-  logo: React.ReactNode;
-  children: React.ReactNode;
+  logo: ReactNode;
+  children: ReactNode;
   className?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
 }
 
 function MenuButton() {

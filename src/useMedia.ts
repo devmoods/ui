@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useMemo, useState, useEffect } from 'react';
 
 import { canUseDOM } from './dom';
 import { toArray } from './utils';
@@ -59,16 +59,16 @@ export function useMedia(query: string[]): boolean[];
 export function useMedia(query: string[] | string): boolean | boolean[] {
   const queries = toArray(query);
 
-  const store = React.useMemo(
+  const store = useMemo(
     () => createStore(queries),
     [JSON.stringify(queries)], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  const [matches, setMatches] = React.useState(() => {
+  const [matches, setMatches] = useState(() => {
     return store.getSnapshot();
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     store.subscribe(() => setMatches(store.getSnapshot()));
   }, [store, setMatches]);
 

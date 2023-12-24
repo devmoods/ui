@@ -1,4 +1,10 @@
-import * as React from 'react';
+import {
+  type ReactNode,
+  useReducer,
+  useCallback,
+  useContext,
+  useState,
+} from 'react';
 
 import { Alert, type AlertProps } from './Alert';
 import { Stack } from './Layout';
@@ -7,8 +13,8 @@ import { useTimeout } from './useTimeout';
 import { createNamedContext } from './utils';
 
 interface ToastOptions {
-  title: React.ReactNode;
-  description: React.ReactNode;
+  title: ReactNode;
+  description: ReactNode;
   duration?: number;
   intent?: AlertProps['intent'];
 }
@@ -40,10 +46,10 @@ function reducer(
   }
 }
 
-export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = React.useReducer(reducer, []);
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(reducer, []);
 
-  const addToast = React.useCallback((toast: ToastOptions) => {
+  const addToast = useCallback((toast: ToastOptions) => {
     dispatch({ type: 'ADD', payload: toast });
   }, []);
 
@@ -80,7 +86,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useToast() {
-  const context = React.useContext(ToastContext);
+  const context = useContext(ToastContext);
   if (context == null) {
     throw new Error();
   }
@@ -101,7 +107,7 @@ export function Toast({
   const tokens = useTokens();
   const initialDelay = duration ?? 10000;
 
-  const [delay, setDelay] = React.useState<number | null>(initialDelay);
+  const [delay, setDelay] = useState<number | null>(initialDelay);
 
   useTimeout(onClose, delay);
 

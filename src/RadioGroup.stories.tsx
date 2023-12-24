@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useId, useState } from 'react';
 
 import { Stack } from './Layout';
 import { Radio, RadioGroup } from './RadioGroup';
@@ -6,8 +6,8 @@ import { Radio, RadioGroup } from './RadioGroup';
 export const category = 'forms';
 
 export const API = () => {
-  const name = React.useId();
-  const [value, setValue] = React.useState<string>('first');
+  const name = useId();
+  const [value, setValue] = useState<string>('first');
   return (
     <RadioGroup
       name={name}
@@ -22,8 +22,8 @@ export const API = () => {
 };
 
 export function Basic() {
-  const name = React.useId();
-  const [value, setValue] = React.useState<string>();
+  const name = useId();
+  const [value, setValue] = useState<string>();
   return (
     <RadioGroup
       name={name}
@@ -39,8 +39,8 @@ export function Basic() {
 }
 
 export function Disabled() {
-  const name = React.useId();
-  const [value, setValue] = React.useState<string>('first');
+  const name = useId();
+  const [value, setValue] = useState<string>('first');
   return (
     <RadioGroup
       name={name}
@@ -56,8 +56,8 @@ export function Disabled() {
 }
 
 export function Inline() {
-  const name = React.useId();
-  const [value, setValue] = React.useState<string>();
+  const name = useId();
+  const [value, setValue] = useState<string>();
   return (
     <RadioGroup
       as={Stack}
@@ -75,8 +75,8 @@ export function Inline() {
 }
 
 export function ToggleGroup() {
-  const name = React.useId();
-  const [value, setValue] = React.useState<string>();
+  const name = useId();
+  const [value, setValue] = useState<string>();
   return (
     <div style={{ width: 140 }}>
       <RadioGroup

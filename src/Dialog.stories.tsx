@@ -1,10 +1,10 @@
-import * as React from 'react';
+import { useState } from 'react';
 
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 
 export function Basic() {
-  const [isOpen, setOpen] = React.useState(false);
+  const [isOpen, setOpen] = useState(false);
   return (
     <>
       <Button onClick={() => setOpen(true)}>Open Dialog</Button>

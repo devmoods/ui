@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import { type KeyboardEventHandler } from 'react';
 import { IoIosClose } from 'react-icons/io/index.js';

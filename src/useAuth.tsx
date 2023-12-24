@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { createContext, type ReactNode, useState, useContext } from 'react';
 
 import { CircularProgress } from './CircularProgress';
 import { Stack } from './Layout';
@@ -26,14 +26,14 @@ export function createAuth<
   User extends { [key: string]: any },
   LoginMethods extends Record<string, (...args: any[]) => Promise<User>>,
 >(options: AuthOptions<User, LoginMethods>) {
-  const AuthContext = React.createContext<AuthContextValue<
+  const AuthContext = createContext<AuthContextValue<
     User,
     LoginMethods
   > | null>(null);
 
-  function AuthProvider(props: { children: React.ReactNode }) {
-    const [user, setUser] = React.useState<User | null>(null);
-    const [tokenRefreshed, setTokenRefreshed] = React.useState(false);
+  function AuthProvider(props: { children: ReactNode }) {
+    const [user, setUser] = useState<User | null>(null);
+    const [tokenRefreshed, setTokenRefreshed] = useState(false);
 
     useQuery(async (signal) => {
       try {
@@ -82,7 +82,7 @@ export function createAuth<
   }
 
   function useAuth() {
-    const context = React.useContext(AuthContext);
+    const context = useContext(AuthContext);
     if (context == null) {
       throw new Error('AuthProvider missing');
     }

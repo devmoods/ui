@@ -1,10 +1,15 @@
-import * as React from 'react';
+import {
+  type ComponentProps,
+  forwardRef,
+  useRef,
+  type KeyboardEventHandler,
+} from 'react';
 import { IoIosClose, IoIosSearch } from 'react-icons/io/index.js';
 
 import { Input } from './Input';
 import { useForkedRef } from './utils';
 
-export interface SearchInputProps extends React.ComponentProps<typeof Input> {
+export interface SearchInputProps extends ComponentProps<typeof Input> {
   value?: string;
 }
 
@@ -13,9 +18,9 @@ export interface SearchInputProps extends React.ComponentProps<typeof Input> {
  * a clearing mechanism to quickly remove the query like native
  * search inputs do.
  */
-export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
+export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
   function SearchInput({ value, ...props }, forwardedRef) {
-    const internalRef = React.useRef<HTMLInputElement>();
+    const internalRef = useRef<HTMLInputElement>();
     const ref = useForkedRef(forwardedRef, internalRef);
 
     const onClear = () => {
@@ -30,7 +35,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
       internalRef.current?.dispatchEvent(inputEvent);
     };
 
-    const onKeyDown: React.KeyboardEventHandler<HTMLInputElement> = (e) => {
+    const onKeyDown: KeyboardEventHandler<HTMLInputElement> = (e) => {
       if (e.key === 'Escape') {
         onClear();
       }

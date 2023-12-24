@@ -1,4 +1,9 @@
-import * as React from 'react';
+import {
+  type ChangeEventHandler,
+  Fragment,
+  useState,
+  useCallback,
+} from 'react';
 
 import styles from './Rating.module.scss';
 
@@ -21,7 +26,7 @@ export function Rating({
   showLabel = false,
   disabled,
 }: RatingProps) {
-  const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
+  const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
     onChange?.({
       target: {
         name,
@@ -36,7 +41,7 @@ export function Rating({
     <div className={styles.container}>
       <div className={styles.rating} role="group" aria-disabled={disabled}>
         {Array.from({ length: max + 1 }).map((_, i) => (
-          <React.Fragment key={i}>
+          <Fragment key={i}>
             <label htmlFor={`${name}-${i}`} data-none={i === 0}>
               ★
             </label>
@@ -49,7 +54,7 @@ export function Rating({
               onChange={handleChange}
               disabled={disabled}
             />
-          </React.Fragment>
+          </Fragment>
         ))}
       </div>
       {label && showLabel && (
@@ -64,8 +69,8 @@ export function Rating({
 export function useRatingState(
   initialValue = 0,
 ): Pick<RatingProps, 'value' | 'onChange'> {
-  const [value, setValue] = React.useState(initialValue);
-  const onChange = React.useCallback((e: any) => setValue(e.target.value), []);
+  const [value, setValue] = useState(initialValue);
+  const onChange = useCallback((e: any) => setValue(e.target.value), []);
   return {
     value,
     onChange,

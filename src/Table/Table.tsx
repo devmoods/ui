@@ -1,4 +1,12 @@
-import * as React from 'react';
+import {
+  useState,
+  type HTMLProps,
+  type MouseEvent,
+  useCallback,
+  useMemo,
+  useReducer,
+  type ReactNode,
+} from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io/index.js';
 
 import styles from './Table.module.scss';
@@ -7,24 +15,23 @@ import { VisuallyHidden } from '../VisuallyHidden';
 
 export type TableOrder = 'desc' | 'asc';
 
-export function TableContainer(props: React.HTMLProps<HTMLDivElement>) {
+export function TableContainer(props: HTMLProps<HTMLDivElement>) {
   return (
     <div
       {...props}
-      // eslint-disable-next-line
       className={cx(styles.scrollableContainer, props.className)}
     />
   );
 }
 
-interface TableProps<T> extends React.HTMLProps<HTMLTableElement> {
-  children?: React.ReactNode;
+interface TableProps<T> extends HTMLProps<HTMLTableElement> {
+  children?: ReactNode;
   loading?: boolean;
-  renderHeaderRow: () => React.ReactNode;
-  renderRow: (row: T, index: number) => React.ReactNode;
+  renderHeaderRow: () => ReactNode;
+  renderRow: (row: T, index: number) => ReactNode;
   items: T[] | null;
-  footer?: React.ReactNode;
-  caption?: React.ReactNode;
+  footer?: ReactNode;
+  caption?: ReactNode;
 }
 
 export function Table<T>({
@@ -58,18 +65,18 @@ export function useTable<T>({
   initialPage = 1,
   initialOrder = 'desc',
 }: UseTableOptions<T>) {
-  const [limit, setLimit] = React.useState(initialLimit);
-  const [page, setPage] = React.useState(initialPage);
-  const [orderBy, setOrderBy] = React.useState<keyof T>(initialOrderBy);
-  const [order, setOrder] = React.useState<TableOrder>(initialOrder);
+  const [limit, setLimit] = useState(initialLimit);
+  const [page, setPage] = useState(initialPage);
+  const [orderBy, setOrderBy] = useState<keyof T>(initialOrderBy);
+  const [order, setOrder] = useState<TableOrder>(initialOrder);
   const offset = (page - 1) * limit;
 
-  const onLimitChange = React.useCallback((newLimit: number) => {
+  const onLimitChange = useCallback((newLimit: number) => {
     setLimit(newLimit);
     setPage(1);
   }, []);
 
-  const onSort = React.useCallback(
+  const onSort = useCallback(
     (column: keyof T) => {
       if (orderBy === column) {
         setOrder((prevOrder) => (prevOrder === 'asc' ? 'desc' : 'asc'));
@@ -81,7 +88,7 @@ export function useTable<T>({
     [orderBy],
   );
 
-  const onPageChange = React.useCallback((value: number) => {
+  const onPageChange = useCallback((value: number) => {
     setPage(value);
   }, []);
 
@@ -111,7 +118,7 @@ export function useStaticTableData<T>(
     order: TableOrder;
   },
 ): { count: number; results: T[] } {
-  return React.useMemo(() => {
+  return useMemo(() => {
     const results = items.sort((a, b) => {
       if (a[orderBy] < b[orderBy]) {
         return order === 'asc' ? -1 : 1;
@@ -261,12 +268,12 @@ export function createTableSorting<T extends Record<string, any>>({
   }
 
   return function useSorting(initialSortingColumns: SortKey<T>[] = []) {
-    const [sortColumns, onSortColumnClick] = React.useReducer(
+    const [sortColumns, onSortColumnClick] = useReducer(
       sortReducer,
       initialSortingColumns,
     );
 
-    const _sorted = React.useMemo(() => {
+    const _sorted = useMemo(() => {
       return createSorter<T>(sortColumns);
     }, [sortColumns]);
 
@@ -299,7 +306,7 @@ export function createTableSorting<T extends Record<string, any>>({
 
     function renderSortColumnLabel(
       column: Exclude<keyof T, symbol>,
-      label?: React.ReactNode,
+      label?: ReactNode,
     ) {
       return (
         <>
@@ -310,11 +317,11 @@ export function createTableSorting<T extends Record<string, any>>({
 
     function getSortingColumnHeaderProps(
       column: Exclude<keyof T, symbol>,
-      label?: React.ReactNode,
+      label?: ReactNode,
     ) {
       return {
         ['data-sortable']: true,
-        onClick: (e: React.MouseEvent<HTMLTableCellElement>) => {
+        onClick: (e: MouseEvent<HTMLTableCellElement>) => {
           onSortColumnClick({ column, shiftKey: e.shiftKey });
         },
         children: renderSortColumnLabel(column, label),

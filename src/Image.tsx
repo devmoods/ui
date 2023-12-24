@@ -1,14 +1,21 @@
-import * as React from 'react';
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type UIEventHandler,
+  type DetailedHTMLProps,
+  type HTMLAttributes,
+} from 'react';
 
 import styles from './Image.module.scss';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { cx, forwardRefWithAs } from './utils';
 
-export type ImageFit = React.CSSProperties['objectFit'];
+export type ImageFit = CSSProperties['objectFit'];
 
 export interface ImageProps
-  extends React.DetailedHTMLProps<
-    React.HTMLAttributes<HTMLImageElement>,
+  extends DetailedHTMLProps<
+    HTMLAttributes<HTMLImageElement>,
     HTMLImageElement
   > {
   src: string;
@@ -26,9 +33,9 @@ export function Image({
   fit = 'none',
   ...props
 }: ImageProps) {
-  const ref = React.useRef<HTMLImageElement>(null);
+  const ref = useRef<HTMLImageElement>(null);
 
-  const [isFallbackInUse, setFallbackInUse] = React.useState(false);
+  const [isFallbackInUse, setFallbackInUse] = useState(false);
 
   const setLoaded = () => {
     ref.current?.setAttribute('data-state', 'loaded');
@@ -41,12 +48,12 @@ export function Image({
     }
   }, []);
 
-  const handleOnLoad: React.UIEventHandler<HTMLImageElement> = (event) => {
+  const handleOnLoad: UIEventHandler<HTMLImageElement> = (event) => {
     onLoad?.(event);
     setLoaded();
   };
 
-  const handleError: React.UIEventHandler<HTMLImageElement> = (event) => {
+  const handleError: UIEventHandler<HTMLImageElement> = (event) => {
     onError?.(event);
 
     if (!isFallbackInUse && !!fallback) {

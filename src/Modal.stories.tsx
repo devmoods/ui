@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useRef } from 'react';
 
 import { Alert } from './Alert';
 import { Button } from './Button';
@@ -7,7 +7,7 @@ import { Modal, useModalState } from './Modal';
 
 export function Basic() {
   const [toggle, modalProps] = useModalState(false);
-  const inputRef = React.useRef<any>();
+  const inputRef = useRef<any>();
   return (
     <>
       <Button onClick={toggle}>Open Modal</Button>

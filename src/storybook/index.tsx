@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter as Router } from 'react-router-dom';
 
@@ -10,7 +10,7 @@ import { ToastProvider } from '../Toast';
 
 function Root() {
   return (
-    <React.StrictMode>
+    <StrictMode>
       <ErrorBoundary>
         <ThemeProvider>
           <ToastProvider>
@@ -22,7 +22,7 @@ function Root() {
           </ToastProvider>
         </ThemeProvider>
       </ErrorBoundary>
-    </React.StrictMode>
+    </StrictMode>
   );
 }
 

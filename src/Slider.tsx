@@ -1,11 +1,16 @@
-import * as React from 'react';
+import {
+  type HTMLProps,
+  forwardRef,
+  useState,
+  type ChangeEventHandler,
+} from 'react';
 
 import styles from './Slider.module.scss';
 import { cx } from './utils';
 
-export interface SliderProps extends React.HTMLProps<HTMLInputElement> {}
+export interface SliderProps extends HTMLProps<HTMLInputElement> {}
 
-export const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
+export const Slider = forwardRef<HTMLInputElement, SliderProps>(
   function Slider(props, ref) {
     return (
       <input
@@ -21,8 +26,8 @@ export const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
 export function useSliderState(
   initialValue: number,
 ): Pick<SliderProps, 'onChange'> & { value: number } {
-  const [value, setValue] = React.useState(initialValue);
-  const onChange: React.ChangeEventHandler<HTMLInputElement> = (e) =>
+  const [value, setValue] = useState(initialValue);
+  const onChange: ChangeEventHandler<HTMLInputElement> = (e) =>
     setValue(+e.currentTarget.value);
 
   return { value: Number(value), onChange };

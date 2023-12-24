@@ -1,5 +1,6 @@
+// eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import type * as React from 'react';
+import { type ReactNode } from 'react';
 import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io/index.js';
 
 import { type ButtonProps, useButtonStyles } from './Button';
@@ -7,7 +8,7 @@ import styles from './DropdownMenu.module.scss';
 import { cx } from './utils';
 
 export interface DropdownMenuItem {
-  label: React.ReactNode;
+  label: ReactNode;
   action?: () => void;
   separator?: boolean;
   selected?: boolean;
@@ -15,7 +16,7 @@ export interface DropdownMenuItem {
 
 export interface DropdownMenuProps {
   items: DropdownMenuItem[];
-  label?: React.ReactNode;
+  label?: ReactNode;
   buttonProps?: ButtonProps;
   arrow?: boolean;
 }

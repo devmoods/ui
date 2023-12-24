@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useState } from 'react';
 import { IoIosImages, IoIosRemove } from 'react-icons/io/index.js';
 
 import { Button } from './Button';
@@ -10,7 +10,7 @@ import { ListGroup, ListGroupItem } from './ListGroup';
 export const category = 'forms';
 
 export function Basic() {
-  const [value, setValue] = React.useState<FileList | null>(null);
+  const [value, setValue] = useState<FileList | null>(null);
   return (
     <form>
       <FileInput

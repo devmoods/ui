@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import { startTransition, useMemo, type ReactElement } from 'react';
 

@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io/index.js';
 
 import { PaginationControls } from './PaginationControls';
@@ -46,7 +46,7 @@ export function WithPaginationControls() {
     initialLimit: 5,
   });
 
-  const latestTotal = React.useRef(0);
+  const latestTotal = useRef(0);
   const data = useStaticTableData<Product>(products, {
     limit,
     offset,
@@ -54,7 +54,7 @@ export function WithPaginationControls() {
     orderBy,
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (data) {
       latestTotal.current = data.count;
     }
@@ -118,7 +118,7 @@ const useMultiSorting = createTableSorting<Product>();
 
 export function MultiSort() {
   const { sorted, getSortingColumnHeaderProps } = useMultiSorting();
-  const items = React.useMemo(() => sorted(products), [sorted]);
+  const items = useMemo(() => sorted(products), [sorted]);
 
   return (
     <TableContainer>
@@ -149,7 +149,7 @@ type RowSelectionAction =
   | { type: 'toggleAll' };
 
 function useRowSelection(availableIds: string[]) {
-  const [selected, dispatch] = React.useReducer(
+  const [selected, dispatch] = useReducer(
     (state: string[], action: RowSelectionAction) => {
       if (action.type === 'toggleAll') {
         if (state.length > 0) {
@@ -188,7 +188,7 @@ function useRowSelection(availableIds: string[]) {
 
 export function RowSelection() {
   const { sorted, getSortingColumnHeaderProps } = useMultiSorting();
-  const items = React.useMemo(() => sorted(products), [sorted]);
+  const items = useMemo(() => sorted(products), [sorted]);
   const visibleItems = items.slice(0, 5);
   const selection = useRowSelection(visibleItems.map((x) => `${x.id}`));
 

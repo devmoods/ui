@@ -1,4 +1,4 @@
-import type * as React from 'react';
+import { type CSSProperties, type HTMLProps } from 'react';
 
 import styles from './Layout.module.scss';
 import { type Spacing, useTokens } from './theme';
@@ -56,8 +56,7 @@ export interface LayoutProps {
   marginRight?: ResponsiveSpacingValue;
 }
 
-export interface SpacerProps
-  extends Omit<React.HTMLProps<HTMLDivElement>, 'height'> {
+export interface SpacerProps extends Omit<HTMLProps<HTMLDivElement>, 'height'> {
   height?: ResponsiveValue<number | Spacing>;
   horizontal?: ResponsiveValue<boolean>;
 }
@@ -147,7 +146,7 @@ function useLayoutStyles(props: LayoutProps) {
     margin,
   ]).map((x) => (typeof x === 'number' || x == null ? x : tokens.spacing[x]));
 
-  const style: React.CSSProperties = {};
+  const style: CSSProperties = {};
 
   if (paddingXValue != null) {
     style.paddingLeft = paddingXValue.valueOf();
