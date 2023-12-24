@@ -42,13 +42,14 @@ import {
 import { SearchInput } from '../SearchInput';
 import { Select } from '../Select';
 import { ShareButton } from '../ShareButton';
-import { Switch } from '../Switch';
+import { Switch, useSwitchState } from '../Switch';
 import { useBreakpoints, useTheme } from '../theme';
 import { useToast } from '../Toast';
+import { Tooltip } from '../Tooltip';
 import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
 import { ScrollToTop } from '../useScrollToTop';
-import { cx } from '../utils';
+import { cx, groupBy } from '../utils';
 
 export interface StoryProps {
   action?: (...args: any[]) => () => void;
@@ -176,11 +177,17 @@ function Sidebar() {
   const stories = useStories();
   const search = useInputState('');
 
-  const storyKeys = Object.keys(stories)
-    .map((story) => story.replace('Stories', ''))
-    .filter((story) =>
-      story.toLocaleLowerCase().includes(search.value.toLocaleLowerCase()),
-    );
+  const groupByCategory = useSwitchState(true);
+
+  const storyKeys = Object.keys(stories).filter((story) =>
+    story.toLocaleLowerCase().includes(search.value.toLocaleLowerCase()),
+  );
+
+  const storiesByCategory = groupByCategory.checked
+    ? groupBy(storyKeys, (storyKey) => {
+        return stories[storyKey].category;
+      })
+    : { default: storyKeys };
 
   return (
     <>
@@ -199,26 +206,36 @@ function Sidebar() {
       </nav>
 
       <nav className="dmk-margin-top-m">
-        <ResponsiveSidebarAppSidebarHeading>
+        <ResponsiveSidebarAppSidebarHeading
+          style={{ display: 'flex', justifyContent: 'space-between' }}
+        >
           Components
+          <Tooltip title="Group by category">
+            <div>
+              <Switch {...groupByCategory} />
+            </div>
+          </Tooltip>
         </ResponsiveSidebarAppSidebarHeading>
         <div className="dmk-margin-top-s">
           <SearchInput {...search} placeholder="Filter" />
         </div>
-        <ul className="dmk-margin-top-s">
-          {storyKeys.map((component) => {
-            return (
-              <li key={component}>
-                <ResponsiveSidebarAppSidebarMenuItem
-                  as={NavLink}
-                  to={`/components/${component}`}
-                >
-                  {component}
-                </ResponsiveSidebarAppSidebarMenuItem>
-              </li>
-            );
-          })}
-        </ul>
+        {Object.entries(storiesByCategory).map(([category, components]) => (
+          <ul key={category} className="dmk-margin-top-s">
+            {components.map((component) => {
+              const name = component.replace('Stories', '');
+              return (
+                <li key={component}>
+                  <ResponsiveSidebarAppSidebarMenuItem
+                    as={NavLink}
+                    to={`/components/${name}`}
+                  >
+                    {name}
+                  </ResponsiveSidebarAppSidebarMenuItem>
+                </li>
+              );
+            })}
+          </ul>
+        ))}
       </nav>
 
       <Spacer height="xxl" />

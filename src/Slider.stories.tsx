@@ -5,6 +5,8 @@ import { Stack } from './Layout';
 import { Panel } from './Panel';
 import { Slider, useSliderState } from './Slider';
 
+export const category = 'forms';
+
 export function Basic() {
   const state = useSliderState(0);
   const step = useCounterState(1);

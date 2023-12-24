@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Combobox } from './Combobox';
 import { Input } from './Input';
 
+export const category = 'forms';
+
 const users = Array.from(
   new Set([
     'John',

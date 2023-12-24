@@ -1,6 +1,8 @@
 import { Divider } from './Divider';
 import { Stack } from './Layout';
 
+export const category = 'layout';
+
 export function Horizontal() {
   return (
     <Stack>

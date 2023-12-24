@@ -5,6 +5,8 @@ import { CheckboxGroup } from './CheckboxGroup';
 import { Stack } from './Layout';
 import { useTokens } from './theme';
 
+export const category = 'forms';
+
 export const API = () => {
   const [value, setValue] = React.useState<string[]>([]);
   return (

@@ -1,5 +1,7 @@
 import { Stack } from './Layout';
 
+export const category = 'layout';
+
 export function Basic() {
   return (
     <Stack spacing="m" style={{ background: 'purple' }} paddingX="l">

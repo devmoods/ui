@@ -1,6 +1,8 @@
 import { Stack } from './Layout';
 import { Panel } from './Panel';
 
+export const category = 'layout';
+
 export function Basic() {
   return (
     <Stack>

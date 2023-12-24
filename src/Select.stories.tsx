@@ -2,6 +2,8 @@ import * as React from 'react';
 
 import { Select } from './Select';
 
+export const category = 'forms';
+
 const options: [string, string][] = ['A', 'B', 'C', 'D', 'E'].map((c) => [
   c,
   `Option ${c}`,

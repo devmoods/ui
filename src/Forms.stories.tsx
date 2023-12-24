@@ -20,6 +20,8 @@ import { Select } from './Select';
 import { Switch, useSwitchState } from './Switch';
 import { useBoolean } from './useBoolean';
 
+export const category = 'forms';
+
 export const Basic = () => {
   const error = useBoolean(false);
   const disabled = useBoolean(false);

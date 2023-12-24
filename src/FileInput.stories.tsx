@@ -7,6 +7,8 @@ import { Image } from './Image';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
 
+export const category = 'forms';
+
 export function Basic() {
   const [value, setValue] = React.useState<FileList | null>(null);
   return (

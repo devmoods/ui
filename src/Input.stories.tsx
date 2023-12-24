@@ -5,6 +5,8 @@ import { Button } from './Button';
 import { Input } from './Input';
 import { Stack } from './Layout';
 
+export const category = 'forms';
+
 export function Basic() {
   const [show, setShow] = React.useState(false);
   return (

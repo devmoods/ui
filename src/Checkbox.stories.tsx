@@ -1,5 +1,7 @@
 import { Checkbox, useCheckboxState } from './Checkbox';
 
+export const category = 'forms';
+
 export function Basic() {
   const checkboxState = useCheckboxState();
   return (

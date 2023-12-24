@@ -1,6 +1,8 @@
 import { Stack } from './Layout';
 import { Switch } from './Switch';
 
+export const category = 'forms';
+
 export function Basic() {
   return (
     <div>

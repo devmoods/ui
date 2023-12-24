@@ -1,5 +1,7 @@
 import { Counter, useCounterState } from './Counter';
 
+export const category = 'forms';
+
 export function Controlled() {
   const state = useCounterState();
   return (

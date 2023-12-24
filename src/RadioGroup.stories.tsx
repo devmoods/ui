@@ -3,6 +3,8 @@ import * as React from 'react';
 import { Stack } from './Layout';
 import { Radio, RadioGroup } from './RadioGroup';
 
+export const category = 'forms';
+
 export const API = () => {
   const name = React.useId();
   const [value, setValue] = React.useState<string>('first');
