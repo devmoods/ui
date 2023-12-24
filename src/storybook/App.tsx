@@ -77,12 +77,9 @@ async function getStories() {
     };
 
     // eslint-disable-next-line
-    const { default: _default, controls, ...stories } = mod;
+    const { default: _default, category, controls, ...stories } = mod;
 
-    return [
-      `${normalize(key)}Stories`,
-      stories as Record<string, Story>,
-    ] as const;
+    return [`${normalize(key)}Stories`, { category, stories }] as const;
   };
 
   return Object.fromEntries(
@@ -349,7 +346,7 @@ function StoryComponent() {
     throw new Error(`Unknown story ${storyName}`);
   }
 
-  const stories = Object.entries(storiesByFile[storyName]);
+  const stories = Object.entries(storiesByFile[storyName].stories);
 
   return (
     <div className="dmk-padding-top-xl">
@@ -435,7 +432,7 @@ function Logo({ size = 40 }: LogoProps) {
 }
 
 const StoriesContext = React.createContext<
-  Record<string, Record<string, Story>>
+  Awaited<ReturnType<typeof getStories>>
 >({});
 
 function useStories() {
