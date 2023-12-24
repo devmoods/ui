@@ -75,7 +75,11 @@ export interface ImageContainerProps {}
 export const ImageContainer = forwardRefWithAs<ImageContainerProps, 'div'>(
   ({ as: Component = 'div', ...props }, ref) => {
     return (
-      <Component ref={ref} {...props} className={cx(styles.imageContainer)} />
+      <Component
+        ref={ref}
+        {...props}
+        className={cx(styles.imageContainer, props.className)}
+      />
     );
   },
 );

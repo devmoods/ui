@@ -1,6 +1,15 @@
 .imageContainer {
   overflow: hidden;
   border-radius: var(--border-radius-s);
+  background: var(--colors-gray-10);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  .image {
+    max-width: 100%;
+  }
 
   .image:hover {
     transform: scale(1.05);
