@@ -1,8 +1,9 @@
 import { type ReactNode } from 'react';
 
-import { useResponsiveValue, type Theme } from '.';
 import { type StackProps } from './Layout';
 import styles from './Panel.module.scss';
+import { type Theme } from './theme';
+import { useResponsiveValue } from './useResponsiveValue';
 import { forwardRefWithAs, cx } from './utils';
 
 export interface PanelProps {

@@ -1,8 +1,8 @@
 import * as React from 'react';
 
-import { useTokens } from '.';
 import { Alert, type AlertProps } from './Alert';
 import { Stack } from './Layout';
+import { useTokens } from './theme';
 import { useTimeout } from './useTimeout';
 import { createNamedContext } from './utils';
 

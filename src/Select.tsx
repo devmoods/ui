@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { HiChevronUpDown } from 'react-icons/hi2';
+import { HiChevronUpDown } from 'react-icons/hi2/index.js';
 
 import { Label, TextErrorMessage } from './Form';
 import styles from './Select.module.scss';
