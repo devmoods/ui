@@ -193,7 +193,7 @@ function Sidebar() {
 
   const storiesByCategory = groupByCategory.checked
     ? groupBy(storyKeys, (storyKey) => {
-        return stories[storyKey].category;
+        return stories[storyKey].category ?? 'uncategorized';
       })
     : { default: storyKeys };
 
@@ -229,6 +229,13 @@ function Sidebar() {
         </div>
         {Object.entries(storiesByCategory).map(([category, components]) => (
           <ul key={category} className="dmk-margin-top-s">
+            {groupByCategory.checked && (
+              <li className="dmk-padding-left-m dmk-margin-bottom-xs">
+                <span className="dmk-text-caption1 dmk-text-muted dmk-text-uppercase dmk-text-500">
+                  {category}
+                </span>
+              </li>
+            )}
             {components.map((component) => {
               const name = component.replace('Stories', '');
               return (

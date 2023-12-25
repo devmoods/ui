@@ -85,7 +85,11 @@
   }
 
   &-muted {
-    color: var(--colors-gray-50);
+    color: var(--colors-gray-40);
+  }
+
+  &-uppercase {
+    text-transform: uppercase;
   }
 }
 
