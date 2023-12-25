@@ -25,7 +25,7 @@ export default [
     plugins: [
       esbuild({
         minify: true,
-        target: 'es2015',
+        target: 'es2020',
         define: {
           'process.env.NODE_ENV': JSON.stringify('production'),
         },
