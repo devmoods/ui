@@ -133,10 +133,12 @@ export function MultiSort() {
             />
             <th
               style={{ width: '20%' }}
+              data-align="right"
               {...getSortingColumnHeaderProps('quantity', 'Quantity')}
             />
             <th
               style={{ width: '20%' }}
+              data-align="right"
               {...getSortingColumnHeaderProps('price', 'Price')}
             />
           </tr>

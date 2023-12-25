@@ -7,7 +7,11 @@ import {
   useReducer,
   type ReactNode,
 } from 'react';
-import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io/index.js';
+import {
+  HiChevronUpDown,
+  HiArrowDown,
+  HiArrowUp,
+} from 'react-icons/hi2/index.js';
 
 import styles from './Table.module.scss';
 import { cx, toArray } from '../utils';
@@ -283,7 +287,7 @@ export function createTableSorting<T extends Record<string, any>>({
       if ((index = sortColumns.indexOf(column as any)) > -1) {
         return (
           <>
-            <IoIosArrowUp />{' '}
+            <HiArrowUp />{' '}
             {showPrio && (
               <sup className={styles.sortPrioIndicator}>{index + 1}</sup>
             )}
@@ -294,14 +298,18 @@ export function createTableSorting<T extends Record<string, any>>({
       ) {
         return (
           <>
-            <IoIosArrowDown />{' '}
+            <HiArrowDown />{' '}
             {showPrio && (
               <sup className={styles.sortPrioIndicator}>{index + 1}</sup>
             )}
           </>
         );
       }
-      return null;
+      return (
+        <>
+          <HiChevronUpDown className="dmk-text-muted" />
+        </>
+      );
     }
 
     function renderSortColumnLabel(

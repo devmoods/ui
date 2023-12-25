@@ -1,3 +1,8 @@
+:root {
+  --table-thead-row-height: 42px;
+  --table-tbody-row-height: 42px;
+}
+
 .root {
   border-collapse: collapse;
   width: 100%;
@@ -6,6 +11,14 @@
 .scrollableContainer {
   width: 100%;
   overflow-x: scroll;
+}
+
+.root thead tr {
+  height: var(--table-thead-row-height);
+}
+
+.root tbody tr {
+  height: var(--table-tbody-row-height);
 }
 
 .root th {
@@ -33,10 +46,12 @@
   box-shadow: var(--colors-gray-20) 0 -1px 0 0 inset;
   font-feature-settings: 'tnum', 1;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .root th[data-sortable='true'] {
   cursor: var(--cursor-pointer);
+  user-select: none;
 
   &:hover span {
     text-decoration: underline;
