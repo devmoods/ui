@@ -539,7 +539,10 @@ function HeaderAuthBar() {
         { label: 'View profile', action: () => navigate('/account') },
         { label: 'Settings', action: () => navigate('/account') },
         { label: null, separator: true },
-        { label: 'Log out', action: auth.logout },
+        {
+          label: <span style={{ color: 'var(--colors-red-60)' }}>Log out</span>,
+          action: auth.logout,
+        },
       ]}
     />
   );

@@ -11,9 +11,11 @@ const { useAuth, AuthProvider } = createAuth({
   async refreshUser() {
     // Typically make a server request to get a cookie set
     await new Promise((resolve) => setTimeout(resolve, 400));
-    return null as User | null;
+    const user = JSON.parse(window.localStorage.getItem('user') ?? 'null');
+    return user as User | null;
   },
   async logout() {
+    window.localStorage.removeItem('user');
     await Promise.resolve();
   },
   loginMethods: {
@@ -24,11 +26,15 @@ const { useAuth, AuthProvider } = createAuth({
         throw new Error('Invalid Login');
       }
 
-      return {
+      const user: User = {
         id: '1',
         name: email.split('@')[0],
         email,
-      } as User;
+      };
+
+      window.localStorage.setItem('user', JSON.stringify(user));
+
+      return user;
     },
   },
 });
