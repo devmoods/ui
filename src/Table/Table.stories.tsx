@@ -127,16 +127,25 @@ export function MultiSort() {
         items={items.slice(0, 5)}
         renderHeaderRow={() => (
           <tr>
-            <th {...getSortingColumnHeaderProps('name', 'Name')} />
-            <th {...getSortingColumnHeaderProps('quantity', 'Quantity')} />
-            <th {...getSortingColumnHeaderProps('price', 'Price')} />
+            <th
+              style={{ width: '60%' }}
+              {...getSortingColumnHeaderProps('name', 'Name')}
+            />
+            <th
+              style={{ width: '20%' }}
+              {...getSortingColumnHeaderProps('quantity', 'Quantity')}
+            />
+            <th
+              style={{ width: '20%' }}
+              {...getSortingColumnHeaderProps('price', 'Price')}
+            />
           </tr>
         )}
         renderRow={(row) => (
           <tr key={row.id}>
             <td>{row.name}</td>
-            <td>{row.quantity}</td>
-            <td>{row.price}</td>
+            <td data-align="right">{row.quantity}</td>
+            <td data-align="right">{row.price}</td>
           </tr>
         )}
       />

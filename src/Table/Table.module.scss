@@ -31,6 +31,8 @@
   text-align: left;
   vertical-align: middle;
   box-shadow: var(--colors-gray-20) 0 -1px 0 0 inset;
+  font-feature-settings: 'tnum', 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .root th[data-sortable='true'] {
