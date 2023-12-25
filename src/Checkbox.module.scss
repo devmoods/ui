@@ -60,6 +60,11 @@
   border-color: var(--colors-forms-border-disabled);
 }
 
+.hiddenCheckbox[data-indeterminate='true'] ~ .checkbox {
+  background: var(--colors-forms-background);
+  --Checkbox-checkColor: var(--Checkbox-color);
+}
+
 .root:focus-within .checkbox {
   outline: solid var(--focus-ring-width) var(--focus-ring-color);
   outline-offset: 2px;

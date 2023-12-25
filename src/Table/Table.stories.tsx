@@ -211,7 +211,11 @@ export function RowSelection() {
             <th>
               <Checkbox
                 checked={selection.length > 0}
-                onChange={() => selection.toggleAll()}
+                onChange={selection.toggleAll}
+                indeterminate={
+                  selection.length > 0 &&
+                  selection.length !== visibleItems.length
+                }
               />
             </th>
             <th {...getSortingColumnHeaderProps('name', 'Name')} />

@@ -14,6 +14,7 @@ import { cx } from './utils';
 export type CheckboxProps = {
   error?: boolean;
   onChange?: ChangeEventHandler<HTMLInputElement>;
+  indeterminate?: boolean;
 } & Omit<HTMLProps<HTMLInputElement>, 'onChange' | 'label'>;
 
 export function Checkbox({
@@ -21,6 +22,7 @@ export function Checkbox({
   error,
   style,
   className,
+  indeterminate,
   ...props
 }: CheckboxProps) {
   const inputProps = useCheckboxGroupContext(props);
@@ -38,6 +40,7 @@ export function Checkbox({
         className={cx('dmk-visually-hidden', styles.hiddenCheckbox)}
         aria-checked={inputProps.checked}
         aria-invalid={error ? 'true' : 'false'}
+        data-indeterminate={indeterminate}
         {...inputProps}
       />
       <span className={styles.checkbox} />
