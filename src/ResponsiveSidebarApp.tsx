@@ -30,6 +30,7 @@ export interface ResponsiveSidebarAppLayoutProps {
   children: ReactNode;
   className?: string;
   maxWidth?: CSSProperties['maxWidth'];
+  headerHeight?: CSSProperties['height'];
   style?: CSSProperties;
 }
 
@@ -39,6 +40,7 @@ export function ResponsiveSidebarAppLayout({
   children,
   className,
   maxWidth,
+  headerHeight,
   style,
 }: ResponsiveSidebarAppLayoutProps) {
   const isMobile = useResponsiveValue([true, false, false]);
@@ -59,6 +61,7 @@ export function ResponsiveSidebarAppLayout({
         className={cx(styles.root, className, isMobile && styles.mobile)}
         style={{
           ['--max-width' as any]: maxWidth,
+          ['--header-height' as any]: headerHeight,
           ...style,
         }}
       >
