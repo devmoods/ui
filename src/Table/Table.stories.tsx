@@ -1,3 +1,4 @@
+import { intlFormat } from 'date-fns';
 import { useEffect, useMemo, useRef } from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io/index.js';
 
@@ -19,16 +20,22 @@ interface Product {
   description: string;
   quantity: number;
   price: number;
+  publishedAt: Date;
 }
 
 const products: Product[] = [];
 for (let i = 0; i < 100; i++) {
   products.push({
     id: i,
-    name: `Product With Long Desc ${i + 1}`,
+    name: `${i % 2 === 0 ? 'p' : 'P'}roduct With Long Desc ${i + 1}`,
     description: 'A very long description',
     quantity: Math.floor(Math.random() * 20),
     price: Math.floor(Math.random() * 3000),
+    publishedAt: new Date(
+      2023,
+      (Math.random() * 12) | 0,
+      (Math.random() * 28) | 0,
+    ),
   });
 }
 
@@ -129,7 +136,7 @@ export function MultiSort() {
         renderHeaderRow={() => (
           <tr>
             <th
-              style={{ width: '60%' }}
+              style={{ width: '40%' }}
               {...getSortingColumnHeaderProps('name', 'Name')}
             />
             <th
@@ -142,6 +149,11 @@ export function MultiSort() {
               data-align="right"
               {...getSortingColumnHeaderProps('price', 'Price')}
             />
+            <th
+              style={{ width: '20%' }}
+              data-align="right"
+              {...getSortingColumnHeaderProps('publishedAt', 'Published')}
+            />
           </tr>
         )}
         renderRow={(row) => (
@@ -149,6 +161,7 @@ export function MultiSort() {
             <td>{row.name}</td>
             <td data-align="right">{row.quantity}</td>
             <td data-align="right">{row.price}</td>
+            <td data-align="right">{intlFormat(row.publishedAt)}</td>
           </tr>
         )}
       />

@@ -1,3 +1,4 @@
+import { compareAsc, isDate } from 'date-fns';
 import {
   useState,
   type HTMLProps,
@@ -169,6 +170,14 @@ export function sorted<T>(
 }
 
 const defaultCompare = (a: any, b: any) => {
+  if (typeof a === 'string') {
+    return a.localeCompare(b);
+  }
+
+  if (isDate(a)) {
+    return compareAsc(a, b);
+  }
+
   if (a < b) {
     return -1;
   }
