@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useReducer, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io/index.js';
 
+import { useTableRowSelection } from './hooks';
 import { PaginationControls } from './PaginationControls';
 import {
   Table,
@@ -155,53 +156,11 @@ export function MultiSort() {
   );
 }
 
-type RowSelectionAction =
-  | { type: 'toggle'; id: string }
-  | { type: 'toggleAll' };
-
-function useRowSelection(availableIds: string[]) {
-  const [selected, dispatch] = useReducer(
-    (state: string[], action: RowSelectionAction) => {
-      if (action.type === 'toggleAll') {
-        if (state.length > 0) {
-          return [];
-        }
-        return availableIds;
-      } else if (action.type === 'toggle') {
-        const set = new Set(state);
-        if (set.has(action.id)) {
-          set.delete(action.id);
-        } else {
-          set.add(action.id);
-        }
-        return Array.from(set);
-      }
-      return state;
-    },
-    [],
-  );
-
-  return {
-    has(id: string | number) {
-      return selected.includes(`${id}`);
-    },
-    toggleAll() {
-      dispatch({ type: 'toggleAll' });
-    },
-    toggle(id: string | number) {
-      dispatch({ type: 'toggle', id: `${id}` });
-    },
-    get length() {
-      return selected.length;
-    },
-  };
-}
-
 export function RowSelection() {
   const { sorted, getSortingColumnHeaderProps } = useMultiSorting();
   const items = useMemo(() => sorted(products), [sorted]);
   const visibleItems = items.slice(0, 5);
-  const selection = useRowSelection(visibleItems.map((x) => `${x.id}`));
+  const selection = useTableRowSelection(visibleItems.map((x) => `${x.id}`));
 
   return (
     <TableContainer>
