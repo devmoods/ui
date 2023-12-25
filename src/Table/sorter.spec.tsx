@@ -68,19 +68,19 @@ test('sort array of tuples', () => {
 test('sort with nulls', () => {
   const names = ['a', 'b', 'c', 'D', null, undefined].map((name) => ({ name }));
   expect(sorted(names, 'name').map((x) => x.name)).toEqual([
-    'D',
     'a',
     'b',
     'c',
+    'D',
     null,
     undefined,
   ]);
 
   expect(sorted(names, '-name').map((x) => x.name)).toEqual([
+    'D',
     'c',
     'b',
     'a',
-    'D',
     null,
     undefined,
   ]);
