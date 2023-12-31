@@ -246,14 +246,15 @@ interface TableSortingOptions {
   multi?: boolean;
 }
 
+interface SortAction<T> {
+  column: keyof T | null;
+  shiftKey: boolean;
+}
+
 export function createTableSorting<T extends Record<string, any>>({
   multi = true,
 }: TableSortingOptions = {}) {
-  type Action = {
-    column: keyof T | null;
-    shiftKey: boolean;
-  };
-  function sortReducer(state: SortKey<T>[], action: Action) {
+  function sortReducer(state: SortKey<T>[], action: SortAction<T>) {
     if (action.column == null) {
       return [];
     }
