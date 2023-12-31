@@ -10,7 +10,7 @@ import {
   type ElementType,
 } from 'react';
 
-export const cx = classnames;
+export { classnames as cx };
 
 export function requiredProp(propName?: string): never {
   throw new Error(`The prop "${propName}" is required`);
