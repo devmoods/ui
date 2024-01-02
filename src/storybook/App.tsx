@@ -211,6 +211,37 @@ function Account() {
   );
 }
 
+function SettingsPage() {
+  const handleSubmit: FormEventHandler<HTMLFormElement> = (e) => {
+    e.preventDefault();
+  };
+
+  return (
+    <div>
+      <h1 className="dmk-text-large-title dmk-margin-top-xxl">Settings</h1>
+
+      <Stack
+        as="form"
+        spacing="l"
+        className="dmk-margin-top-xxl"
+        onSubmit={handleSubmit}
+      >
+        <Switch name="groupByCategory">
+          Group components by category in the menu
+        </Switch>
+        <Switch name="cursorPointer">
+          Use <code>pointer</code> cursor
+        </Switch>
+        <Select label="Preferred language" placeholder="Select language" />
+
+        <div className="dmk-margin-top-l">
+          <Button type="submit">Save changes</Button>
+        </div>
+      </Stack>
+    </div>
+  );
+}
+
 function Sidebar() {
   const stories = useStories();
   const search = useInputState('');
@@ -537,6 +568,7 @@ export function App() {
       >
         <Routes>
           <Route path="/components/:component" element={<StoryComponent />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="/account" element={<Account />} />
           <Route path="/login" element={<LoginForm />} />
           <Route path="/" element={<InitialContent />} />
@@ -574,7 +606,7 @@ function HeaderAuthBar() {
         },
         { label: null, separator: true },
         { label: 'View profile', action: () => navigate('/account') },
-        { label: 'Settings', action: () => navigate('/account') },
+        { label: 'Settings', action: () => navigate('/settings') },
         { label: null, separator: true },
         {
           label: <span style={{ color: 'var(--colors-red-60)' }}>Log out</span>,
