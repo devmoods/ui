@@ -1,3 +1,7 @@
+:root {
+  --Slider-height: 12px;
+}
+
 .root[type='range'] {
   appearance: none;
   -webkit-appearance: none;
@@ -9,60 +13,88 @@
     outline: none;
   }
 
+  &:focus::-moz-range-thumb {
+    outline: solid var(--focus-ring-width) var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  &::-moz-range-thumb {
+    height: 32px;
+    width: 32px;
+    border-radius: 18px;
+    background: var(--colors-white);
+    border: 0;
+    cursor: grab;
+    transition-property: background;
+    transition-duration: 0.16s;
+    border: calc(2 * max(0.5px, var(--colors-forms-border-width))) solid
+      var(--colors-primary);
+    box-sizing: border-box;
+    box-shadow: 0 0 1px 1px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--shadows-elevation1);
+
+    &:hover {
+      background: var(--colors-forms-background-hover);
+    }
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
   &::-webkit-slider-thumb {
     appearance: none;
     -webkit-appearance: none;
     margin-top: -12px;
   }
 
-  &::-moz-range-thumb {
-    height: 32px;
-    width: 32px;
-    border-radius: 16px;
-    background: var(--colors-primary);
-    border: 0;
-    cursor: normal;
-    transition-property: background;
-    transition-duration: 0.16s;
-
-    &:hover {
-      background: var(--colors-primary-dark);
-    }
-  }
-
   &::-webkit-slider-thumb {
     height: 32px;
     width: 32px;
-    border-radius: 16px;
-    background: var(--colors-primary);
+    border-radius: 18px;
+    background: var(--colors-white);
     border: 0;
-    cursor: normal;
+    cursor: var(--cursor-pointer);
     transition-property: background;
     transition-duration: 0.16s;
+    border: calc(2 * max(0.5px, var(--colors-forms-border-width))) solid
+      var(--colors-primary);
+    box-sizing: border-box;
 
     &:hover {
-      background: var(--colors-primary-dark);
+      background: var(--colors-forms-background-hover);
+    }
+
+    &:active {
+      cursor: grabbing;
     }
   }
 
   &::-webkit-slider-runnable-track {
     width: 100%;
-    height: 12px;
-    border-radius: 6px;
+    height: var(--Slider-height);
+    border-radius: 8px;
     cursor: normal;
     background: var(--colors-forms-background);
     border: var(--colors-forms-border-width) solid var(--colors-forms-border);
     box-shadow: var(--colors-forms-shadow);
   }
 
-  &::-webkit-slider-runnable-track,
   &::-moz-range-track {
     width: 100%;
-    height: 12px;
-    border-radius: 6px;
+    height: var(--Slider-height);
+    border-radius: 8px;
     cursor: normal;
     background: var(--colors-forms-background);
     border: var(--colors-forms-border-width) solid var(--colors-forms-border);
     box-shadow: var(--colors-forms-shadow);
+  }
+
+  // The progress part
+
+  &::-moz-range-progress {
+    height: var(--Slider-height);
+    background: var(--colors-primary);
+    border-radius: 6px;
   }
 }
