@@ -181,6 +181,36 @@ function LoginForm() {
   );
 }
 
+function Account() {
+  const auth = useAuth();
+  return (
+    <div>
+      <h1 className="dmk-text-large-title dmk-margin-top-xxl">Account</h1>
+
+      <Stack>
+        <Stack as="form" spacing="l" className="dmk-margin-top-xxl">
+          <Input
+            label="Username"
+            hint="This cannot be changed"
+            disabled
+            value={auth.currentUser?.name}
+          />
+          <Input
+            hint="Your date of birth is used to calculate your age."
+            label="Date of birth"
+            type="date"
+          />
+          <Select label="Preferred language" placeholder="Select language" />
+
+          <div className="dmk-margin-top-l">
+            <Button>Save changes</Button>
+          </div>
+        </Stack>
+      </Stack>
+    </div>
+  );
+}
+
 function Sidebar() {
   const stories = useStories();
   const search = useInputState('');
@@ -507,7 +537,7 @@ export function App() {
       >
         <Routes>
           <Route path="/components/:component" element={<StoryComponent />} />
-          <Route path="/account" element={<LoginForm />} />
+          <Route path="/account" element={<Account />} />
           <Route path="/login" element={<LoginForm />} />
           <Route path="/" element={<InitialContent />} />
         </Routes>
