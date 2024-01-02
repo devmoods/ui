@@ -139,13 +139,13 @@ test('forwardRefWithAs', () => {
 
   const content = (
     <>
-      {/* @ts-expect-error */}
+      {/* @ts-expect-error: test error */}
       <Button href="" />
       <Button variant="contained" />
-      {/* @ts-expect-error */}
+      {/* @ts-expect-error: test error */}
       <Button as={Link} />
       <Button as={Link} to="/about" />
-      {/* @ts-expect-error */}
+      {/* @ts-expect-error: test error */}
       <Button as={Link} to="/illegal" />
     </>
   );

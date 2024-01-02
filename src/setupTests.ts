@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 
-// @ts-expect-error
+// @ts-expect-error: mock
 global.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
