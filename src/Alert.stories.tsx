@@ -1,6 +1,4 @@
-import { useState } from 'react';
-
-import { Input, Select, useInputState } from '.';
+import { Input, Select, useInputState, useSelectState } from '.';
 import { ALERT_INTENTS, Alert, type AlertIntent } from './Alert';
 import { Stack } from './Layout';
 import { Panel } from './Panel';
@@ -9,16 +7,14 @@ import { ViewSource } from './storybook/ViewSource';
 export function API() {
   const title = useInputState('Alert title');
   const description = useInputState('A longer description');
-  const [intent, setIntent] = useState<AlertIntent>(ALERT_INTENTS[0]);
+  const intent = useSelectState(ALERT_INTENTS[0]);
+
   return (
     <Stack>
       <Panel as={Stack}>
         <Input {...title} />
         <Input {...description} />
-        <Select
-          value={intent}
-          onChange={(e) => setIntent(e.currentTarget.value as any)}
-        >
+        <Select {...intent}>
           {ALERT_INTENTS.map((value) => (
             <option key={value} value={value}>
               {value}
@@ -27,7 +23,7 @@ export function API() {
         </Select>
       </Panel>
       <ViewSource>
-        <Alert title={title.value} intent={intent}>
+        <Alert title={title.value} intent={intent.value as AlertIntent}>
           {description.value}
         </Alert>
       </ViewSource>

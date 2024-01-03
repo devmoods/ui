@@ -3,6 +3,9 @@ import {
   type ReactNode,
   type ChangeEventHandler,
   forwardRef,
+  useCallback,
+  useState,
+  type ChangeEvent,
 } from 'react';
 import { HiChevronUpDown } from 'react-icons/hi2/index.js';
 
@@ -79,3 +82,15 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     );
   },
 );
+
+export function useSelectState(initialValue: string) {
+  const [value, setValue] = useState(initialValue);
+  const onChange = useCallback(
+    (e: ChangeEvent<HTMLSelectElement>) => setValue(e.currentTarget.value),
+    [],
+  );
+  return {
+    value,
+    onChange,
+  };
+}
