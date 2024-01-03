@@ -1,15 +1,27 @@
+import { Panel, Stack, Switch, useSwitchState } from '.';
 import { Checkbox, useCheckboxState } from './Checkbox';
 
 export const category = 'forms';
 
 export function Basic() {
   const checkboxState = useCheckboxState();
+  const indeterminate = useSwitchState(false);
+
   return (
-    <div>
-      <Checkbox {...checkboxState}>
+    <Stack>
+      <Panel>
+        <Switch {...indeterminate}>
+          <code>indeterminate</code>
+        </Switch>
+      </Panel>
+
+      <Checkbox
+        {...checkboxState}
+        indeterminate={checkboxState.checked && indeterminate.checked}
+      >
         I accept the terms bladi bladi, maybe this is too long or what
       </Checkbox>
-    </div>
+    </Stack>
   );
 }
 
