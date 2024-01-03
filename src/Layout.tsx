@@ -8,21 +8,27 @@ import {
 } from './useResponsiveValue';
 import { cx, forwardRefWithAs } from './utils';
 
-type FlexJustify =
-  | 'flex-start'
-  | 'flex-end'
-  | 'space-around'
-  | 'space-between'
-  | 'space-evenly'
-  | 'center';
+export const FLEX_ALIGN = [
+  'flex-start',
+  'flex-end',
+  'center',
+  'stretch',
+  'start',
+  'end',
+] as const;
 
-type FlexAlign =
-  | 'flex-start'
-  | 'flex-end'
-  | 'center'
-  | 'stretch'
-  | 'start'
-  | 'end';
+type FlexAlign = (typeof FLEX_ALIGN)[number];
+
+export const FLEX_JUSTIFY = [
+  'flex-start',
+  'flex-end',
+  'space-around',
+  'space-between',
+  'space-evenly',
+  'center',
+] as const;
+
+type FlexJustify = (typeof FLEX_JUSTIFY)[number];
 
 type Display =
   | 'flex'

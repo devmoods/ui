@@ -282,3 +282,8 @@ button {
 article > p + p {
   margin-top: var(--spacing-xs);
 }
+
+pre {
+  width: 100%;
+  overflow-x: scroll;
+}
