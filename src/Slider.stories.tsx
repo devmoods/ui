@@ -4,6 +4,7 @@ import { Counter, useCounterState } from './Counter';
 import { Stack } from './Layout';
 import { Panel } from './Panel';
 import { Slider, useSliderState } from './Slider';
+import { ViewSource } from './storybook/ViewSource';
 
 export const category = 'forms';
 
@@ -23,12 +24,15 @@ export function Basic() {
           <Counter id={maxId} {...max} />
         </Stack>
       </Panel>
-      <Slider
-        {...state}
-        step={+(step.value ?? 0)}
-        min={+(min.value ?? 0)}
-        max={+(max.value ?? 0)}
-      />
+
+      <ViewSource>
+        <Slider
+          {...state}
+          step={+(step.value ?? 0)}
+          min={+(min.value ?? 0)}
+          max={+(max.value ?? 0)}
+        />
+      </ViewSource>
 
       <div>
         <code>value = {state.value}</code>

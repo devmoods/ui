@@ -7,7 +7,7 @@ import {
   useSwitchState,
 } from '.';
 import { FLEX_ALIGN, FLEX_JUSTIFY, Stack } from './Layout';
-
+import { ViewSource } from './storybook/ViewSource';
 export const category = 'layout';
 
 const Box = ({ width = 100 }: { width?: number }) => {
@@ -53,34 +53,27 @@ export const API = () => {
             </Radio>
           ))}
         </RadioGroup>
-
-        <pre>{`
-<Stack
-  horizontal={${horizontal.checked}}
-  alignItems="${alignItems.value}"
-  justifyContent="${justifyContent.value}"
-  wrap={${wrap.checked}}
-/>
-        `}</pre>
       </Panel>
-      <Panel style={{ width: 500, height: '100%' }} elevation="0">
-        <Stack
-          horizontal={horizontal.checked}
-          alignItems={alignItems.value as any}
-          justifyContent={justifyContent.value as any}
-          wrap={wrap.checked}
-        >
-          <Box width={50} />
-          <Box width={120} />
-          <Box width={75} />
-          <Box />
-          <Box />
-          <Box />
-          <Box />
-          <Box />
-          <Box />
-        </Stack>
-      </Panel>
+      <ViewSource>
+        <Panel style={{ width: 500, height: '100%' }} elevation="0">
+          <Stack
+            horizontal={horizontal.checked}
+            alignItems={alignItems.value as any}
+            justifyContent={justifyContent.value as any}
+            wrap={wrap.checked}
+          >
+            <Box width={50} />
+            <Box width={120} />
+            <Box width={75} />
+            <Box />
+            <Box />
+            <Box />
+            <Box />
+            <Box />
+            <Box />
+          </Stack>
+        </Panel>
+      </ViewSource>
     </Stack>
   );
 };
