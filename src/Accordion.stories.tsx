@@ -1,10 +1,11 @@
 import { Accordion, AccordionRow } from './Accordion';
 import { Badge } from './Badge';
 import { Stack } from './Layout';
+import { ViewSource } from './storybook/ViewSource';
 
 export function Basic() {
   return (
-    <>
+    <ViewSource>
       <Accordion initialIndex={0}>
         <AccordionRow
           title={
@@ -32,6 +33,6 @@ export function Basic() {
           Yes, you do.
         </AccordionRow>
       </Accordion>
-    </>
+    </ViewSource>
   );
 }

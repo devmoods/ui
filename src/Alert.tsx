@@ -11,7 +11,15 @@ import {
 import styles from './Alert.module.scss';
 import { cx } from './utils';
 
-export type AlertIntent = 'success' | 'error' | 'warning' | 'info' | 'none';
+export const ALERT_INTENTS = [
+  'success',
+  'error',
+  'warning',
+  'info',
+  'none',
+] as const;
+
+export type AlertIntent = (typeof ALERT_INTENTS)[number];
 
 export interface AlertProps extends Omit<HTMLProps<HTMLDivElement>, 'title'> {
   intent?: AlertIntent;
