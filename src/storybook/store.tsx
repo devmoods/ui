@@ -43,3 +43,4 @@ export function createStore<T>(key: string, initialValue: T) {
 }
 
 export const GroupByCategoryStore = createStore('groupByCategory', false);
+export const DefaultThemeStore = createStore('theme', 'default');

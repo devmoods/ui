@@ -256,6 +256,10 @@ export function ThemeProvider({
 }: ThemeProviderProps) {
   const [currentThemeDefinition, setCurrentThemeDefinition] = useState(theme);
 
+  useEffect(() => {
+    setCurrentThemeDefinition(theme);
+  }, [theme]);
+
   const darkThemeDefinition = useMemo(
     () => convertToDarkTheme(currentThemeDefinition),
     [currentThemeDefinition],

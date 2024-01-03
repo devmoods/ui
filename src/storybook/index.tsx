@@ -4,26 +4,37 @@ import { BrowserRouter as Router } from 'react-router-dom';
 
 import { App } from './App';
 import { AuthProvider } from './auth';
-import { GroupByCategoryStore } from './store';
+import { DefaultThemeStore, GroupByCategoryStore } from './store';
+import { themes } from './themes';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { ThemeProvider } from '../theme';
 import { ToastProvider } from '../Toast';
+
+function Inner() {
+  const themeKey = DefaultThemeStore.useValue();
+
+  return (
+    <ThemeProvider theme={themes[themeKey as keyof typeof themes]}>
+      <ToastProvider>
+        <AuthProvider>
+          <Router>
+            <App />
+          </Router>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
+  );
+}
 
 function Root() {
   return (
     <StrictMode>
       <ErrorBoundary>
-        <ThemeProvider>
-          <ToastProvider>
-            <AuthProvider>
-              <Router>
-                <GroupByCategoryStore.Provider>
-                  <App />
-                </GroupByCategoryStore.Provider>
-              </Router>
-            </AuthProvider>
-          </ToastProvider>
-        </ThemeProvider>
+        <DefaultThemeStore.Provider>
+          <GroupByCategoryStore.Provider>
+            <Inner />
+          </GroupByCategoryStore.Provider>
+        </DefaultThemeStore.Provider>
       </ErrorBoundary>
     </StrictMode>
   );

@@ -32,7 +32,7 @@ import {
 } from 'react-router-dom';
 
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
-import { GroupByCategoryStore } from './store';
+import { DefaultThemeStore, GroupByCategoryStore } from './store';
 import styles from './storybook.module.scss';
 import { themes } from './themes';
 import { Alert } from '../Alert';
@@ -56,7 +56,7 @@ import { Select } from '../Select';
 import { ShareButton } from '../ShareButton';
 import { Switch } from '../Switch';
 import { Tabs, Tab, TabList, TabPanel } from '../Tabs';
-import { useBreakpoints, useTheme } from '../theme';
+import { useBreakpoints } from '../theme';
 import { useToast } from '../Toast';
 import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
@@ -339,26 +339,21 @@ function Sidebar() {
 }
 
 function ThemePicker() {
-  const { setTheme, theme } = useTheme();
+  const setTheme = DefaultThemeStore.useDispatch();
+  const theme = DefaultThemeStore.useValue();
 
-  type ThemeKey = keyof typeof themes;
+  const themeKeys = Object.keys(themes);
 
-  const themeKeys = Object.keys(themes) as ThemeKey[];
+  const selectedTheme = themeKeys.includes(theme) ? theme : themeKeys[0];
 
-  const options = themeKeys.map(
-    (themeKey) => [themes[themeKey].id, themeKey] as const,
-  );
+  const options = themeKeys.map((themeKey) => [themeKey, themeKey] as const);
 
   const handleChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    const selectedTheme = themeKeys.find(
-      (themeKey) => themes[themeKey].id === e.currentTarget.value,
-    )!;
-
-    setTheme(themes[selectedTheme]);
+    setTheme(e.currentTarget.value);
   };
 
   return (
-    <Select onChange={handleChange} value={theme.id}>
+    <Select onChange={handleChange} value={selectedTheme}>
       {options.map(([value, label]) => (
         <option key={value} value={value}>
           {label}
