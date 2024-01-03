@@ -1,0 +1,44 @@
+import {
+  createContext,
+  useState,
+  type SetStateAction,
+  type ReactNode,
+  type Dispatch,
+  useContext,
+} from 'react';
+
+export function createStore<T>(initialValue: T) {
+  const ValueContext = createContext<T | null>(null);
+  const DispatchContext = createContext<Dispatch<SetStateAction<T>> | null>(
+    null,
+  );
+
+  function Provider({ children }: { children: ReactNode }) {
+    const [state, setState] = useState<T>(initialValue);
+    return (
+      <DispatchContext.Provider value={setState}>
+        <ValueContext.Provider value={state}>{children}</ValueContext.Provider>
+      </DispatchContext.Provider>
+    );
+  }
+
+  function useValue() {
+    const value = useContext(ValueContext);
+    if (value == null) {
+      throw new Error();
+    }
+    return value;
+  }
+
+  function useDispatch() {
+    const dispatch = useContext(DispatchContext);
+    if (dispatch == null) {
+      throw new Error();
+    }
+    return dispatch;
+  }
+
+  return { Provider, useValue, useDispatch };
+}
+
+export const GroupByCategoryStore = createStore(false);

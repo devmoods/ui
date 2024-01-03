@@ -30,6 +30,7 @@ import {
 } from 'react-router-dom';
 
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
+import { GroupByCategoryStore } from './store';
 import styles from './storybook.module.scss';
 import { themes } from './themes';
 import { Alert } from '../Alert';
@@ -51,11 +52,10 @@ import {
 import { SearchInput } from '../SearchInput';
 import { Select } from '../Select';
 import { ShareButton } from '../ShareButton';
-import { Switch, useSwitchState } from '../Switch';
+import { Switch } from '../Switch';
 import { Tabs, Tab, TabList, TabPanel } from '../Tabs';
 import { useBreakpoints, useTheme } from '../theme';
 import { useToast } from '../Toast';
-import { Tooltip } from '../Tooltip';
 import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
 import { ScrollToTop } from '../useScrollToTop';
@@ -214,9 +214,15 @@ export function AppearanceSettings() {
     e.preventDefault();
   };
 
+  const groupByCategory = GroupByCategoryStore.useValue();
+  const setGroupByCategory = GroupByCategoryStore.useDispatch();
+
   return (
     <Stack as="form" spacing="l" onSubmit={handleSubmit}>
-      <Switch name="groupByCategory">
+      <Switch
+        checked={groupByCategory}
+        onChange={(e) => setGroupByCategory(e.currentTarget.checked)}
+      >
         Group components by category in the menu
       </Switch>
       <Switch name="cursorPointer">
@@ -262,13 +268,13 @@ function Sidebar() {
   const stories = useStories();
   const search = useInputState('');
 
-  const groupByCategory = useSwitchState(true);
+  const groupByCategory = GroupByCategoryStore.useValue();
 
   const storyKeys = Object.keys(stories).filter((story) =>
     story.toLocaleLowerCase().includes(search.value.toLocaleLowerCase()),
   );
 
-  const storiesByCategory = groupByCategory.checked
+  const storiesByCategory = groupByCategory
     ? groupBy(storyKeys, (storyKey) => {
         return stories[storyKey].category ?? 'uncategorized';
       })
@@ -295,18 +301,13 @@ function Sidebar() {
           style={{ display: 'flex', justifyContent: 'space-between' }}
         >
           Components
-          <Tooltip title="Group by category">
-            <div>
-              <Switch {...groupByCategory} />
-            </div>
-          </Tooltip>
         </ResponsiveSidebarAppSidebarHeading>
         <div className="dmk-margin-top-s">
           <SearchInput {...search} placeholder="Filter" />
         </div>
         {Object.entries(storiesByCategory).map(([category, components]) => (
           <ul key={category} className="dmk-margin-top-s">
-            {groupByCategory.checked && (
+            {groupByCategory && (
               <li className="dmk-padding-left-m dmk-margin-bottom-xs">
                 <span className="dmk-text-caption1 dmk-text-muted dmk-text-uppercase dmk-text-500">
                   {category}

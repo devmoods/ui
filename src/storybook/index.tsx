@@ -4,6 +4,7 @@ import { BrowserRouter as Router } from 'react-router-dom';
 
 import { App } from './App';
 import { AuthProvider } from './auth';
+import { GroupByCategoryStore } from './store';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { ThemeProvider } from '../theme';
 import { ToastProvider } from '../Toast';
@@ -16,7 +17,9 @@ function Root() {
           <ToastProvider>
             <AuthProvider>
               <Router>
-                <App />
+                <GroupByCategoryStore.Provider>
+                  <App />
+                </GroupByCategoryStore.Provider>
               </Router>
             </AuthProvider>
           </ToastProvider>
