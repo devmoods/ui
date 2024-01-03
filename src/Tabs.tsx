@@ -3,6 +3,7 @@ import * as Ariakit from '@ariakit/react';
 import {
   type TabProviderProps,
   type TabPanelProps as AriakitTabPanelProps,
+  type TabListProps,
 } from '@ariakit/react';
 import { forwardRef, type ReactNode } from 'react';
 
@@ -19,7 +20,7 @@ export function Tabs({ active, ...props }: TabsProps) {
   );
 }
 
-export const TabList = forwardRef<HTMLDivElement, Ariakit.TabListProps>(
+export const TabList = forwardRef<HTMLDivElement, TabListProps>(
   function TabList(props, ref) {
     return (
       <Ariakit.TabList
@@ -53,6 +54,7 @@ export const Tab = forwardRefWithAs<TabProps, 'button'>(function Tab(
 
 export interface TabPanelProps extends AriakitTabPanelProps {
   id?: string;
+  className?: string;
 }
 
 export const TabPanel = forwardRef<HTMLDivElement, TabPanelProps>(
