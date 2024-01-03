@@ -9,6 +9,7 @@ import {
   type ChangeEventHandler,
   type HTMLProps,
   type ReactNode,
+  useReducer,
 } from 'react';
 import {
   IoIosArrowBack,
@@ -17,6 +18,7 @@ import {
   IoIosEyeOff,
   IoIosPhoneLandscape,
   IoIosTabletLandscape,
+  IoIosRefresh,
 } from 'react-icons/io/index.js';
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
 import {
@@ -398,10 +400,10 @@ function BreakpointTester() {
 function Viewport(props: HTMLProps<HTMLDivElement> & { className?: string }) {
   return (
     <PanelGroup direction="horizontal">
-      <Panel defaultSize={90} style={{ padding: 16, overflowX: 'scroll' }}>
+      <Panel defaultSize={100} style={{ padding: 16, overflowX: 'scroll' }}>
         <div {...props} className={cx(styles.viewport, props.className)} />
       </Panel>
-      <PanelResizeHandle>
+      <PanelResizeHandle tabIndex={-1}>
         <div
           style={{
             padding: '0 20px',
@@ -422,7 +424,7 @@ function Viewport(props: HTMLProps<HTMLDivElement> & { className?: string }) {
           />
         </div>
       </PanelResizeHandle>
-      <Panel defaultSize={10} />
+      <Panel defaultSize={0} />
     </PanelGroup>
   );
 }
@@ -443,7 +445,7 @@ function useActions() {
   return { action };
 }
 
-function StoryComponent() {
+function ComponentStories() {
   const { component } = useParams();
   const storyName = `${component}Stories`;
   const storiesByFile = useStories();
@@ -462,23 +464,42 @@ function StoryComponent() {
       <Stack className="dmk-margin-top-xxl" spacing="xxl">
         {stories.map(([name, Story]) => {
           return (
-            <div key={name}>
-              <h2
-                className="dmk-text-title3 dmk-text-semibold dmk-padding-bottom-s"
-                style={{ borderBottom: '1px solid var(--colors-gray-20)' }}
-              >
-                {name}
-              </h2>
-
-              <div className="dmk-margin-top-m">
-                <Viewport>
-                  <Story action={action} />
-                </Viewport>
-              </div>
-            </div>
+            <StoryComponent key={name} name={name}>
+              <Story action={action} />
+            </StoryComponent>
           );
         })}
       </Stack>
+    </div>
+  );
+}
+
+function StoryComponent({
+  name,
+  children,
+}: {
+  name: string;
+  children: ReactNode;
+}) {
+  const [version, setVersion] = useReducer((s) => s + 1, 0);
+  return (
+    <div key={version}>
+      <Stack
+        as="h2"
+        horizontal
+        justifyContent="space-between"
+        className="dmk-text-title3 dmk-text-semibold dmk-padding-bottom-s"
+        style={{ borderBottom: '1px solid var(--colors-gray-20)' }}
+      >
+        {name}
+        <Button onClick={setVersion} size="s" variant="text" tabIndex={-1}>
+          <IoIosRefresh />
+        </Button>
+      </Stack>
+
+      <div className="dmk-margin-top-m">
+        <Viewport>{children}</Viewport>
+      </div>
     </div>
   );
 }
@@ -611,7 +632,7 @@ export function App() {
         maxWidth="1000px"
       >
         <Routes>
-          <Route path="/components/:component" element={<StoryComponent />} />
+          <Route path="/components/:component" element={<ComponentStories />} />
           <Route
             path="/settings"
             element={
