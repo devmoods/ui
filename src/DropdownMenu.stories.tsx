@@ -2,8 +2,9 @@ import { IoIosSettings } from 'react-icons/io/index.js';
 
 import { DropdownMenu } from './DropdownMenu';
 import { Stack } from './Layout';
+import { type StoryProps } from './storybook/App';
 
-export function Basic({ action }: any) {
+export function Basic({ action }: StoryProps) {
   const items = [
     {
       label: 'View',

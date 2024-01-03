@@ -64,7 +64,7 @@ import { ScrollToTop } from '../useScrollToTop';
 import { cx, groupBy } from '../utils';
 
 export interface StoryProps {
-  action?: (...args: any[]) => () => void;
+  action: (...args: any[]) => () => void;
 }
 
 export type Story = ComponentType<StoryProps>;
@@ -90,7 +90,9 @@ async function getStories() {
     };
 
     // eslint-disable-next-line
-    const { default: _default, category, controls, ...stories } = mod;
+    const { default: _default, category, controls, ...modules } = mod;
+
+    const stories: Record<string, ComponentType<StoryProps>> = modules;
 
     return [`${normalize(key)}Stories`, { category, stories }] as const;
   };
@@ -507,6 +509,24 @@ function InitialContent() {
           <p className="dmk-text-caption1 dmk-text-muted">lines of code</p>
         </Paper>
       </Stack>
+
+      <Alert
+        title={
+          <>
+            <code>@devmoods/ui</code>{' '}
+            <span className="dmk-margin-left-xs">demo website</span>
+          </>
+        }
+        intent="info"
+        className="dmk-margin-top-l"
+      >
+        This website <strong>solely</strong> uses components available in the
+        component library. It serves as a full display of its capabilities.
+        Everything you see here is available in the npm package.
+        <br />
+        <br /> Use <strong>any</strong> email and password combo to login to see
+        the authenticated pages.
+      </Alert>
     </div>
   );
 }
