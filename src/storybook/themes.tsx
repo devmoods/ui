@@ -30,6 +30,9 @@ export const themes = {
       formsBackground: '#f2f2f2',
       formsBackgroundHover: '#f0f0f0',
     },
+    cursor: {
+      pointer: 'normal',
+    },
   }),
   groceries: createTheme({
     colors: {

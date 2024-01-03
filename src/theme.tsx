@@ -36,6 +36,9 @@ interface BaseThemeDefinition {
     color?: string;
     width?: string;
   };
+  cursor?: {
+    pointer?: string;
+  };
   [key: string]: any;
 }
 
@@ -195,6 +198,7 @@ function _createTheme(theme: BaseThemeDefinition) {
       zIndex: Array.from({ length: 10 }).map((_, i) => i * 100),
       cursor: {
         pointer: 'pointer',
+        ...tokens.cursor,
       },
     },
     breakpoints: defaultBreakpoints,

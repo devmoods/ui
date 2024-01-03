@@ -7,6 +7,8 @@
 .tab {
   display: flex;
   padding: 4px 12px;
+  cursor: var(--cursor-pointer);
+  user-select: none;
 }
 
 .tab:hover {
