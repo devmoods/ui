@@ -21,6 +21,7 @@ import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
 import {
   Link,
   NavLink,
+  Outlet,
   Route,
   Routes,
   useLocation,
@@ -51,6 +52,7 @@ import { SearchInput } from '../SearchInput';
 import { Select } from '../Select';
 import { ShareButton } from '../ShareButton';
 import { Switch, useSwitchState } from '../Switch';
+import { Tabs, Tab, TabList, TabPanel } from '../Tabs';
 import { useBreakpoints, useTheme } from '../theme';
 import { useToast } from '../Toast';
 import { Tooltip } from '../Tooltip';
@@ -181,63 +183,77 @@ function LoginForm() {
   );
 }
 
-function Account() {
+function AccountSettings() {
   const auth = useAuth();
   return (
-    <div>
-      <h1 className="dmk-text-large-title dmk-margin-top-xxl">Account</h1>
+    <Stack>
+      <Stack as="form" spacing="l">
+        <Input
+          label="Username"
+          hint="This cannot be changed"
+          disabled
+          value={auth.currentUser?.name}
+        />
+        <Input
+          hint="Your date of birth is used to calculate your age."
+          label="Date of birth"
+          type="date"
+        />
+        <Select label="Preferred language" placeholder="Select language" />
 
-      <Stack>
-        <Stack as="form" spacing="l" className="dmk-margin-top-xxl">
-          <Input
-            label="Username"
-            hint="This cannot be changed"
-            disabled
-            value={auth.currentUser?.name}
-          />
-          <Input
-            hint="Your date of birth is used to calculate your age."
-            label="Date of birth"
-            type="date"
-          />
-          <Select label="Preferred language" placeholder="Select language" />
-
-          <div className="dmk-margin-top-l">
-            <Button>Save changes</Button>
-          </div>
-        </Stack>
+        <div className="dmk-margin-top-l">
+          <Button>Save changes</Button>
+        </div>
       </Stack>
-    </div>
+    </Stack>
   );
 }
 
-function SettingsPage() {
+export function AppearanceSettings() {
   const handleSubmit: FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
   };
 
   return (
+    <Stack as="form" spacing="l" onSubmit={handleSubmit}>
+      <Switch name="groupByCategory">
+        Group components by category in the menu
+      </Switch>
+      <Switch name="cursorPointer">
+        Use <code>pointer</code> cursor
+      </Switch>
+      <Select label="Preferred language" placeholder="Select language" />
+
+      <div className="dmk-margin-top-l">
+        <Button type="submit">Save changes</Button>
+      </div>
+    </Stack>
+  );
+}
+
+function SettingsPage() {
+  const { pathname } = useLocation();
+
+  return (
     <div>
       <h1 className="dmk-text-large-title dmk-margin-top-xxl">Settings</h1>
 
-      <Stack
-        as="form"
-        spacing="l"
-        className="dmk-margin-top-xxl"
-        onSubmit={handleSubmit}
-      >
-        <Switch name="groupByCategory">
-          Group components by category in the menu
-        </Switch>
-        <Switch name="cursorPointer">
-          Use <code>pointer</code> cursor
-        </Switch>
-        <Select label="Preferred language" placeholder="Select language" />
+      <Tabs active={pathname}>
+        <TabList aria-label="Navigation" className="dmk-margin-top-xl">
+          <Tab as={Link} to="/settings/profile">
+            Profile
+          </Tab>
+          <Tab as={Link} to="/settings/appearance">
+            Appearance
+          </Tab>
+        </TabList>
 
-        <div className="dmk-margin-top-l">
-          <Button type="submit">Save changes</Button>
+        <div className="dmk-margin-top-xl">
+          <TabPanel>
+            <Outlet />
+          </TabPanel>
         </div>
-      </Stack>
+      </Tabs>
     </div>
   );
 }
@@ -568,8 +584,10 @@ export function App() {
       >
         <Routes>
           <Route path="/components/:component" element={<StoryComponent />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/account" element={<Account />} />
+          <Route path="/settings" element={<SettingsPage />}>
+            <Route path="profile" element={<AccountSettings />} />
+            <Route path="appearance" element={<AppearanceSettings />} />
+          </Route>
           <Route path="/login" element={<LoginForm />} />
           <Route path="/" element={<InitialContent />} />
         </Routes>
@@ -605,8 +623,8 @@ function HeaderAuthBar() {
           ),
         },
         { label: null, separator: true },
-        { label: 'View profile', action: () => navigate('/account') },
-        { label: 'Settings', action: () => navigate('/settings') },
+        { label: 'View profile', action: () => navigate('/settings/profile') },
+        { label: 'Settings', action: () => navigate('/settings/appearance') },
         { label: null, separator: true },
         {
           label: <span style={{ color: 'var(--colors-red-60)' }}>Log out</span>,

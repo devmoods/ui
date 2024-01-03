@@ -33,6 +33,7 @@ export * from './ShareButton';
 export * from './Slider';
 export * from './Switch';
 export * from './Table';
+export * from './Tabs';
 export * from './Toast';
 export * from './Tooltip';
 export * from './theme';

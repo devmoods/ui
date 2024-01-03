@@ -1,0 +1,25 @@
+.list {
+  width: 100%;
+  display: flex;
+  gap: var(--spacing-s);
+}
+
+.tab {
+  display: flex;
+  padding: 4px 12px;
+}
+
+.tab:hover {
+  text-decoration: none;
+}
+
+.tab[aria-selected='true'] {
+  font-weight: 500;
+  border-bottom: 2px solid var(--colors-primary);
+}
+
+.tab:focus-visible,
+.tab[data-focus-visible] {
+  outline: solid var(--focus-ring-width) var(--focus-ring-color);
+  outline-offset: 2px;
+}
