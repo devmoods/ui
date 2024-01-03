@@ -8,6 +8,7 @@ import {
   type FormEventHandler,
   type ChangeEventHandler,
   type HTMLProps,
+  type ReactNode,
 } from 'react';
 import {
   IoIosArrowBack,
@@ -21,6 +22,7 @@ import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
 import {
   Link,
   NavLink,
+  Navigate,
   Outlet,
   Route,
   Routes,
@@ -547,6 +549,16 @@ function useStories() {
   return useContext(StoriesContext);
 }
 
+const ProtectedRoute = ({ children }: { children: ReactNode }) => {
+  const auth = useAuth();
+
+  if (!auth.currentUser) {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
+};
+
 export function App() {
   const location = useLocation();
   const { data: stories } = useQuery(getStories, []);
@@ -585,7 +597,14 @@ export function App() {
       >
         <Routes>
           <Route path="/components/:component" element={<StoryComponent />} />
-          <Route path="/settings" element={<SettingsPage />}>
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute>
+                <SettingsPage />
+              </ProtectedRoute>
+            }
+          >
             <Route path="profile" element={<AccountSettings />} />
             <Route path="appearance" element={<AppearanceSettings />} />
           </Route>
