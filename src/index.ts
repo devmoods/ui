@@ -6,6 +6,7 @@ export * from './Button';
 export * from './Checkbox';
 export * from './CheckboxGroup';
 export * from './CircularProgress';
+export * from './ClientOnly';
 export * from './Combobox';
 export * from './Counter';
 export * from './Dialog';
