@@ -1,4 +1,4 @@
-import { ErrorBoundary } from '.';
+import { ErrorBoundary, Panel } from '.';
 
 const Throw = () => {
   throw new Error('Whoops');
@@ -7,6 +7,14 @@ const Throw = () => {
 export function Basic() {
   return (
     <ErrorBoundary>
+      <Throw />
+    </ErrorBoundary>
+  );
+}
+
+export function CustomFallback() {
+  return (
+    <ErrorBoundary fallback={({ error }) => <Panel>{error.message}</Panel>}>
       <Throw />
     </ErrorBoundary>
   );

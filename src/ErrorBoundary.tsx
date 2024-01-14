@@ -1,15 +1,23 @@
-import { Component, useState, type ReactNode } from 'react';
+import { Component, useState, type ReactNode, isValidElement } from 'react';
 
 import { Alert } from './Alert';
 
 export interface ErrorBoundaryProps {
-  fallback?: ReactNode;
+  fallback?: ReactNode | ((props: ErrorBoundaryFallbackProps) => ReactNode);
   onError?: (error: Error, info: any) => void;
   children?: ReactNode;
 }
 
-export class ErrorBoundary extends Component<ErrorBoundaryProps> {
-  state = {
+export interface ErrorBoundaryFallbackProps {
+  error: Error;
+}
+
+interface State {
+  error: Error | null;
+}
+
+export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
+  state: State = {
     error: null,
   };
 
@@ -38,7 +46,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps> {
 
   render() {
     if (this.state.error) {
-      return this.props.fallback;
+      if (isValidElement(this.props.fallback)) {
+        return this.props.fallback;
+      }
+
+      if (typeof this.props.fallback === 'function') {
+        return this.props.fallback({ error: this.state.error });
+      }
+
+      return null;
     }
 
     return this.props.children;
