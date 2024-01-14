@@ -1,4 +1,4 @@
-import { IoIosSettings } from 'react-icons/io/index.js';
+import { IoIosSettings } from 'react-icons/io';
 
 import { DropdownMenu } from './DropdownMenu';
 import { Stack } from './Layout';

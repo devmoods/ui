@@ -1,4 +1,4 @@
-import { IoIosMail } from 'react-icons/io/index.js';
+import { IoIosMail } from 'react-icons/io';
 
 import { Badge, type BadgeIntent, NotificationBadge } from './Badge';
 import { Button } from './Button';

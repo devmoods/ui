@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IoIosImages, IoIosRemove } from 'react-icons/io/index.js';
+import { IoIosImages, IoIosRemove } from 'react-icons/io';
 
 import { Button } from './Button';
 import { FileInput } from './FileInput';

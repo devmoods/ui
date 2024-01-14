@@ -7,7 +7,7 @@ import {
   useState,
   type ChangeEvent,
 } from 'react';
-import { HiChevronUpDown } from 'react-icons/hi2/index.js';
+import { HiChevronUpDown } from 'react-icons/hi2';
 
 import { Label, TextErrorMessage } from './Form';
 import styles from './Select.module.scss';

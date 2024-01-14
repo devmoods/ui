@@ -1,7 +1,7 @@
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import { type KeyboardEventHandler } from 'react';
-import { IoIosClose } from 'react-icons/io/index.js';
+import { IoIosClose } from 'react-icons/io';
 
 import { Image } from './Image';
 import styles from './ImageLightbox.module.scss';

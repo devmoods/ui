@@ -1,6 +1,6 @@
 import { intlFormat } from 'date-fns';
 import { useEffect, useMemo, useRef } from 'react';
-import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io/index.js';
+import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 
 import { useTableRowSelection } from './hooks';
 import { PaginationControls } from './PaginationControls';

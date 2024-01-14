@@ -8,11 +8,7 @@ import {
   useReducer,
   type ReactNode,
 } from 'react';
-import {
-  HiChevronUpDown,
-  HiArrowDown,
-  HiArrowUp,
-} from 'react-icons/hi2/index.js';
+import { HiChevronUpDown, HiArrowDown, HiArrowUp } from 'react-icons/hi2';
 
 import styles from './Table.module.scss';
 import { cx, toArray } from '../utils';

@@ -1,4 +1,4 @@
-import { IoIosMoon, IoIosSunny } from 'react-icons/io/index.js';
+import { IoIosMoon, IoIosSunny } from 'react-icons/io';
 
 import { Button } from './Button';
 import { useDarkMode } from './theme';

@@ -1,7 +1,7 @@
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import { type ReactNode } from 'react';
-import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io/index.js';
+import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io';
 
 import { type ButtonProps, useButtonStyles } from './Button';
 import styles from './DropdownMenu.module.scss';

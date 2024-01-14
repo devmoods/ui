@@ -9,7 +9,7 @@ import {
   Children,
   cloneElement,
 } from 'react';
-import { IoIosArrowDown } from 'react-icons/io/index.js';
+import { IoIosArrowDown } from 'react-icons/io';
 
 import styles from './Accordion.module.scss';
 import { forwardRefWithAs } from './utils';

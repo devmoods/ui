@@ -10,7 +10,7 @@ const pkg = JSON.parse(fs.readFileSync('./package.json', 'utf-8'));
 const external = [
   ...Object.keys(pkg.dependencies),
   ...Object.keys(pkg.peerDependencies || {}),
-  'react-icons/io/index.js',
+  'react-icons/io',
 ];
 
 const bundle = (config) => ({

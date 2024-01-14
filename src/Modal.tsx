@@ -6,7 +6,7 @@ import {
   type RefObject,
   useState,
 } from 'react';
-import { IoIosClose } from 'react-icons/io/index.js';
+import { IoIosClose } from 'react-icons/io';
 
 import styles from './Modal.module.scss';
 import { cx } from './utils';

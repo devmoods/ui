@@ -19,7 +19,7 @@ import {
   IoIosPhoneLandscape,
   IoIosTabletLandscape,
   IoIosRefresh,
-} from 'react-icons/io/index.js';
+} from 'react-icons/io';
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
 import {
   Link,

@@ -5,7 +5,7 @@ import {
   useState,
   useCallback,
 } from 'react';
-import { IoIosAdd, IoIosRemove } from 'react-icons/io/index.js';
+import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
 import styles from './Counter.module.scss';
 import { cx } from './utils';

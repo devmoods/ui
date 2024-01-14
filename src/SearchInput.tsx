@@ -4,7 +4,7 @@ import {
   useRef,
   type KeyboardEventHandler,
 } from 'react';
-import { IoIosClose, IoIosSearch } from 'react-icons/io/index.js';
+import { IoIosClose, IoIosSearch } from 'react-icons/io';
 
 import { Input } from './Input';
 import { useForkedRef } from './utils';

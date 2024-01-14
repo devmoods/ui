@@ -6,7 +6,7 @@ import {
   IoIosClose,
   IoIosInformationCircle,
   IoIosWarning,
-} from 'react-icons/io/index.js';
+} from 'react-icons/io';
 
 import styles from './Alert.module.scss';
 import { cx } from './utils';

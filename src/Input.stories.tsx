@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IoIosEye, IoIosEyeOff } from 'react-icons/io/index.js';
+import { IoIosEye, IoIosEyeOff } from 'react-icons/io';
 
 import { Button } from './Button';
 import { Input } from './Input';

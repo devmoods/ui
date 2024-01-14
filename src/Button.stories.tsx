@@ -1,4 +1,4 @@
-import { IoIosTrash } from 'react-icons/io/index.js';
+import { IoIosTrash } from 'react-icons/io';
 
 import { Button, type ButtonSize } from './Button';
 import { Stack } from './Layout';
