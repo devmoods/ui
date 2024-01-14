@@ -29,6 +29,7 @@ export * from './ProgressBar';
 export * from './RadioGroup';
 export * from './Rating';
 export * from './ResponsiveSidebarApp';
+export * from './SearchInput';
 export * from './Select';
 export * from './ShareButton';
 export * from './Slider';
