@@ -12,6 +12,7 @@ describe('<Dialog />', () => {
       <div
         class="_dialog_01f0ae _withTitle_01f0ae tx-fade-in"
         data-dialog=""
+        data-open="true"
         id=":r0:"
         role="dialog"
         style="--transition-opacity: 1;"

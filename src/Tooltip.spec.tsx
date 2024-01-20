@@ -13,7 +13,6 @@ describe('<Tooltip />', () => {
 
     expect(container.firstChild).toMatchInlineSnapshot(`
       <a
-        aria-describedby=":r0:"
         href="/"
       >
         Hello
