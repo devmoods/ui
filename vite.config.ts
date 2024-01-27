@@ -15,6 +15,12 @@ export default defineConfig({
     setupFiles: ['./src/setupTests.ts'],
     coverage: {
       thresholds: { 100: true },
+      exclude: [
+        'src/**/*.stories.tsx',
+        'src/storybook',
+        'src/__mocks__',
+        '*.config.*',
+      ],
     },
   },
 });
