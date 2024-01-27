@@ -66,6 +66,7 @@ export function ResponsiveSidebarAppLayout({
         }}
       >
         {header}
+        {isMobile && menu.value && <div className={styles.overlay} />}
         <aside
           className={cx(styles.sidebar, isMobile && styles.mobile)}
           data-open={menu.value}

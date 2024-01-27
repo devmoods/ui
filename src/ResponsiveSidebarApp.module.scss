@@ -22,7 +22,7 @@
   box-shadow: var(--sidebar-shadow);
   padding: var(--spacing-m);
   transform: translateX(-100%);
-  transition: opacity 200ms;
+  transition: transform 250ms ease-out;
   background: var(--sidebar-background);
   opacity: 0;
   overflow-y: scroll;
@@ -37,13 +37,20 @@
 }
 
 .sidebar.mobile {
-  --sidebar-width: calc(100vw - 32px);
+  --sidebar-width: 300px;
   position: fixed;
   top: 0;
   z-index: var(--z-index-7);
   right: 0;
   left: 0;
   height: 100vh;
+}
+
+.overlay {
+  background: rgba(0, 0, 0, 0.8);
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-index-7);
 }
 
 .header {
