@@ -2,8 +2,10 @@
   border-bottom: 1px solid var(--colors-gray-20);
 }
 
-.accordionRow:hover {
-  background: var(--colors-gray-05);
+@media (hover: hover) {
+  .accordionRow:hover {
+    background: var(--colors-gray-05);
+  }
 }
 
 .accordionRow:last-child {

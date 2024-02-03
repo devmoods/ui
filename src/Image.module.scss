@@ -11,8 +11,10 @@
     max-width: 100%;
   }
 
-  .image:hover {
-    transform: scale(1.05);
+  @media (hover: hover) {
+    .image:hover {
+      transform: scale(1.05);
+    }
   }
 }
 

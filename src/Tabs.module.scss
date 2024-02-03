@@ -11,8 +11,10 @@
   user-select: none;
 }
 
-.tab:hover {
-  text-decoration: none;
+@media (hover: hover) {
+  .tab:hover {
+    text-decoration: none;
+  }
 }
 
 .tab[aria-selected='true'] {

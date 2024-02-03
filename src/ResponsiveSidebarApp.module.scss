@@ -108,10 +108,12 @@
   transition: background 0.06s;
   user-select: none;
 
-  &:hover {
-    background: var(--sidebar-menu-active-background);
-    text-decoration: none;
-    font-weight: 600;
+  @media (hover: hover) {
+    &:hover {
+      background: var(--sidebar-menu-active-background);
+      text-decoration: none;
+      font-weight: 600;
+    }
   }
 
   &[aria-current='page'] {
