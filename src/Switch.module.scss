@@ -7,7 +7,9 @@
   display: flex;
   cursor: var(--cursor-pointer);
   align-items: center;
+  touch-action: none;
   -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
 .root[aria-disabled='true'] {
