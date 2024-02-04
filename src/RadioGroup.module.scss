@@ -6,6 +6,9 @@
   display: flex;
   align-items: center;
   cursor: var(--cursor-pointer);
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
 .root[aria-disabled='true'] {
