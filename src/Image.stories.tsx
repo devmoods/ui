@@ -5,9 +5,9 @@ import { Image, ImageContainer } from './Image';
 import { ImageLightbox } from './ImageLightbox';
 import { Stack } from './Layout';
 import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
-// @ts-expect-error: importing files
+// @ts-expect-error: import
 import fallback from './storybook/fallback.png';
-// @ts-expect-error: importing files
+// @ts-expect-error: import
 import image from './storybook/test.png';
 import { useBoolean } from './useBoolean';
 
