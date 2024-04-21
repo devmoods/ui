@@ -72,7 +72,7 @@ export interface StoryProps {
 export type Story = ComponentType<StoryProps>;
 
 async function getStories() {
-  // @ts-expect-error: n/a
+  // @ts-expect-error: global vite import
   const modules = import.meta.glob('../**/*.stories.tsx');
 
   const getModule = async (

@@ -2,7 +2,7 @@ import { Avatar } from './Avatar';
 import { Stack } from './Layout';
 import { Panel } from './Panel';
 import { Slider, useSliderState } from './Slider';
-// @ts-expect-error: import
+// @ts-expect-error: importing files
 import avatarImage from './storybook/test.png';
 
 export function Basic() {
