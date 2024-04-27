@@ -20,7 +20,7 @@ export interface SearchInputProps extends ComponentProps<typeof Input> {
  */
 export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
   function SearchInput({ value, ...props }, forwardedRef) {
-    const internalRef = useRef<HTMLInputElement>();
+    const internalRef = useRef<HTMLInputElement | undefined>(undefined);
     const ref = useForkedRef(forwardedRef, internalRef);
 
     const onClear = () => {

@@ -11,7 +11,7 @@ import { Tooltip } from './Tooltip';
 
 export function Basic() {
   const [toggle, modalProps] = useModalState(false);
-  const inputRef = useRef<any>();
+  const inputRef = useRef<HTMLInputElement>(null);
   return (
     <>
       <Button onClick={toggle}>Open Modal</Button>
