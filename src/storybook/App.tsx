@@ -481,7 +481,7 @@ function StoryComponent({
   name: string;
   children: ReactNode;
 }) {
-  const [version, setVersion] = useReducer((s) => s + 1, 0);
+  const [version, setVersion] = useReducer((s: number) => s + 1, 0);
   return (
     <div key={version}>
       <Stack

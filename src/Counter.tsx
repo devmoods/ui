@@ -34,7 +34,7 @@ export function Counter({
   ...props
 }: CounterProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [, forceUpdate] = useReducer((x) => !x, false);
+  const [, forceUpdate] = useReducer((x: boolean) => !x, false);
   const value = +(inputRef.current?.value ?? 0);
 
   const defaultValue = _value == null ? _defaultValue ?? 0 : undefined;
