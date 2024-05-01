@@ -4,7 +4,7 @@ import {
   type Context,
   forwardRef,
   useMemo,
-  type MutableRefObject,
+  type RefObject,
   type ForwardRefRenderFunction,
   type ComponentPropsWithRef,
   type ElementType,
@@ -124,7 +124,7 @@ export type AssignableRef<ValueType> =
   | {
       bivarianceHack(instance: ValueType | null): void;
     }['bivarianceHack']
-  | MutableRefObject<ValueType | null>;
+  | RefObject<ValueType | null>;
 
 export function assignRef<RefValueType = any>(
   ref: AssignableRef<RefValueType> | null | undefined,
