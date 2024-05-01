@@ -9,7 +9,7 @@ import {
 
 import styles from './Image.module.scss';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
-import { cx, forwardRefWithAs } from './utils';
+import { cx, withAs } from './utils';
 
 export type ImageFit = CSSProperties['objectFit'];
 
@@ -79,11 +79,10 @@ export function Image({
 
 export interface ImageContainerProps {}
 
-export const ImageContainer = forwardRefWithAs<ImageContainerProps, 'div'>(
-  ({ as: Component = 'div', ...props }, ref) => {
+export const ImageContainer = withAs<ImageContainerProps, 'div'>(
+  function ImageContainer({ as: Component = 'div', ...props }) {
     return (
       <Component
-        ref={ref}
         {...props}
         className={cx(styles.imageContainer, props.className)}
       />

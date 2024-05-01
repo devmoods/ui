@@ -8,7 +8,7 @@ import {
 import { forwardRef, type ReactNode } from 'react';
 
 import styles from './Tabs.module.scss';
-import { cx, forwardRefWithAs } from './utils';
+import { cx, withAs } from './utils';
 
 export interface TabsProps extends TabProviderProps {
   active: string | null | undefined;
@@ -38,10 +38,11 @@ export interface TabProps {
   className?: string;
 }
 
-export const Tab = forwardRefWithAs<TabProps, 'button'>(function Tab(
-  { as: Component = 'button', ...props },
+export const Tab = withAs<TabProps, 'button'>(function Tab({
+  as: Component = 'button',
   ref,
-) {
+  ...props
+}) {
   return (
     <Ariakit.Tab
       id={props.to}

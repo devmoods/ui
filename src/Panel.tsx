@@ -4,7 +4,7 @@ import { type StackProps } from './Layout';
 import styles from './Panel.module.scss';
 import { type Theme } from './theme';
 import { useResponsiveValue } from './useResponsiveValue';
-import { forwardRefWithAs, cx } from './utils';
+import { withAs, cx } from './utils';
 
 export interface PanelProps {
   title?: ReactNode;
@@ -14,25 +14,21 @@ export interface PanelProps {
     : never;
 }
 
-export const Panel = forwardRefWithAs<PanelProps, 'div'>(function Panel(
-  {
-    as: Component = 'div',
-    className,
-    title,
-    style,
-    padding = 'm',
-    elevation = '0',
-    children,
-    ...props
-  },
-  ref,
-) {
+export const Panel = withAs<PanelProps, 'div'>(function Panel({
+  as: Component = 'div',
+  className,
+  title,
+  style,
+  padding = 'm',
+  elevation = '0',
+  children,
+  ...props
+}) {
   const paddingValue = useResponsiveValue(padding);
   const elevationValue = useResponsiveValue(elevation);
 
   return (
     <Component
-      ref={ref}
       {...props}
       className={cx(styles.panel, className)}
       style={{

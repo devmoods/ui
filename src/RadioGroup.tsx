@@ -6,13 +6,12 @@ import {
   useCallback,
   type ChangeEvent,
   type ReactNode,
-  forwardRef,
   useContext,
 } from 'react';
 
 import { Stack } from './Layout';
 import styles from './RadioGroup.module.scss';
-import { createNamedContext, cx, forwardRefWithAs } from './utils';
+import { createNamedContext, cx, withAs } from './utils';
 
 type RadioValue = HTMLProps<HTMLInputElement>['value'];
 
@@ -25,49 +24,43 @@ export interface RadioGroupProps {
   variant?: 'normal' | 'toggleGroup';
 }
 
-export const RadioGroup = forwardRefWithAs<RadioGroupProps, 'div'>(
-  function RadioGroup(
-    {
-      as: Component = StandardRadioGroupLayout,
+export const RadioGroup = withAs<RadioGroupProps, 'div'>(function RadioGroup({
+  as: Component = StandardRadioGroupLayout,
+  name,
+  value,
+  onChange,
+  disabled,
+  children,
+  error,
+  variant = 'normal',
+  ...props
+}) {
+  const contextValue = useMemo(
+    () => ({
       name,
-      value,
-      onChange,
       disabled,
-      children,
-      error,
-      variant = 'normal',
-      ...props
-    },
-    ref,
-  ) {
-    const contextValue = useMemo(
-      () => ({
-        name,
-        disabled,
-        isChecked: (radioValue: RadioValue) => value === radioValue,
-        onChange,
-      }),
-      [name, value, onChange, disabled],
-    );
+      isChecked: (radioValue: RadioValue) => value === radioValue,
+      onChange,
+    }),
+    [name, value, onChange, disabled],
+  );
 
-    return (
-      <RadioGroupContext.Provider value={contextValue}>
-        <Component
-          ref={ref}
-          role="radiogroup"
-          data-radio-group={name}
-          data-variant={variant}
-          {...props}
-          data-error={!!error}
-          aria-disabled={!!disabled}
-          className={cx(styles.radioGroup, props.className)}
-        >
-          {children}
-        </Component>
-      </RadioGroupContext.Provider>
-    );
-  },
-);
+  return (
+    <RadioGroupContext.Provider value={contextValue}>
+      <Component
+        role="radiogroup"
+        data-radio-group={name}
+        data-variant={variant}
+        {...props}
+        data-error={!!error}
+        aria-disabled={!!disabled}
+        className={cx(styles.radioGroup, props.className)}
+      >
+        {children}
+      </Component>
+    </RadioGroupContext.Provider>
+  );
+});
 
 export const RadioGroupContext = createNamedContext<{
   onChange: ChangeEventHandler<HTMLInputElement>;
@@ -109,10 +102,13 @@ export interface RadioProps
  * When used inside `<RadioGroup />` the group controls
  * the `checked` prop
  */
-export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
-  { children, className, style, error, ...props },
-  forwardedRef,
-) {
+export function Radio({
+  children,
+  className,
+  style,
+  error,
+  ...props
+}: RadioProps) {
   const inputProps = useRadioGroupContext(props);
   return (
     <label
@@ -124,7 +120,6 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
     >
       {/* eslint-disable-next-line */}
       <input
-        ref={forwardedRef}
         {...props}
         className={cx('dmk-visually-hidden', styles.input)}
         aria-checked={inputProps.checked}
@@ -140,7 +135,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
       </span>
     </label>
   );
-});
+}
 
 export function useRadioGroupContext(
   props: RadioProps,
@@ -159,16 +154,14 @@ export function useRadioGroupContext(
   };
 }
 
-export const InlineRadioGroupLayout = forwardRefWithAs<
-  Record<string, unknown>,
-  'div'
->(function InlineRadioGroupLayout(props, ref) {
-  return <Stack ref={ref} horizontal {...props} />;
-});
+export const InlineRadioGroupLayout = withAs<Record<string, unknown>, 'div'>(
+  function InlineRadioGroupLayout(props) {
+    return <Stack horizontal {...props} />;
+  },
+);
 
-export const StandardRadioGroupLayout = forwardRefWithAs<
-  Record<string, unknown>,
-  'div'
->(function StandardRadioGroupLayout(props, ref) {
-  return <Stack ref={ref} spacing="s" {...props} />;
-});
+export const StandardRadioGroupLayout = withAs<Record<string, unknown>, 'div'>(
+  function StandardRadioGroupLayout(props) {
+    return <Stack spacing="s" {...props} />;
+  },
+);

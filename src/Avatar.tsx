@@ -1,6 +1,6 @@
 import styles from './Avatar.module.scss';
 import { Image } from './Image';
-import { cx, forwardRefWithAs } from './utils';
+import { cx, withAs } from './utils';
 
 export interface AvatarProps {
   src?: string;
@@ -25,10 +25,15 @@ function getInitials(name: string) {
     .toLocaleUpperCase();
 }
 
-export const Avatar = forwardRefWithAs<AvatarProps, 'div'>(function Avatar(
-  { as: Component = 'div', src, name, size = 40, className, ...props },
+export const Avatar = withAs<AvatarProps, 'div'>(function Avatar({
+  as: Component = 'div',
+  src,
+  name,
+  size = 40,
+  className,
   ref,
-) {
+  ...props
+}) {
   return (
     <Component
       ref={ref}

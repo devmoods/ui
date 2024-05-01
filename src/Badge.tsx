@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 
 import styles from './Badge.module.scss';
-import { cx, forwardRefWithAs } from './utils';
+import { cx, withAs } from './utils';
 
 export type BadgeIntent = 'danger' | 'warning' | 'success' | 'none';
 
@@ -11,17 +11,15 @@ export interface BadgeProps {
   pill?: boolean;
 }
 
-export const Badge = forwardRefWithAs<BadgeProps, 'span'>(
-  (
-    {
-      as: Component = 'span',
-      intent = 'none',
-      pill = false,
-      className,
-      ...props
-    },
+export const Badge = withAs<BadgeProps, 'span'>(
+  ({
+    as: Component = 'span',
+    intent = 'none',
+    pill = false,
+    className,
     ref,
-  ) => {
+    ...props
+  }) => {
     return (
       <Component
         ref={ref}
@@ -44,12 +42,10 @@ export interface NotificationBadgeProps {
   pulse?: boolean;
 }
 
-export const NotificationBadge = forwardRefWithAs<
-  NotificationBadgeProps,
-  'div'
->(function NotificationBadge(
-  {
+export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
+  function NotificationBadge({
     as: Component = 'div',
+    ref,
     count,
     max,
     children,
@@ -57,26 +53,25 @@ export const NotificationBadge = forwardRefWithAs<
     dot = false,
     pulse = false,
     ...props
+  }) {
+    return (
+      <Component
+        ref={ref}
+        className={cx(styles.notificationBadge, className)}
+        {...props}
+      >
+        {children}
+        {count > 0 && (
+          <Badge
+            pill
+            intent="danger"
+            data-dot={dot}
+            className={cx(pulse && 'dmk-animate-pulse')}
+          >
+            {!dot && <>{max && count > max ? <>{max}+</> : <>{count}</>}</>}
+          </Badge>
+        )}
+      </Component>
+    );
   },
-  ref,
-) {
-  return (
-    <Component
-      ref={ref}
-      className={cx(styles.notificationBadge, className)}
-      {...props}
-    >
-      {children}
-      {count > 0 && (
-        <Badge
-          pill
-          intent="danger"
-          data-dot={dot}
-          className={cx(pulse && 'dmk-animate-pulse')}
-        >
-          {!dot && <>{max && count > max ? <>{max}+</> : <>{count}</>}</>}
-        </Badge>
-      )}
-    </Component>
-  );
-});
+);

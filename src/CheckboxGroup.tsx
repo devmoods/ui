@@ -6,7 +6,7 @@ import {
 } from 'react';
 
 import { Stack } from './Layout';
-import { createNamedContext, forwardRefWithAs } from './utils';
+import { createNamedContext, withAs } from './utils';
 
 export interface CheckboxGroupProps {
   name: string;
@@ -29,20 +29,17 @@ export const CheckboxGroupContext = createNamedContext<ContextValue | null>(
   null,
 );
 
-export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
-  function CheckboxGroup(
-    {
-      as: Component = StandardCheckboxGroupLayout,
-      name,
-      value: values,
-      children,
-      onChange,
-      error,
-      disabled,
-      ...props
-    },
-    forwardedRef,
-  ) {
+export const CheckboxGroup = withAs<CheckboxGroupProps, 'div'>(
+  function CheckboxGroup({
+    as: Component = StandardCheckboxGroupLayout,
+    name,
+    value: values,
+    children,
+    onChange,
+    error,
+    disabled,
+    ...props
+  }) {
     const contextValue = useMemo<ContextValue>(
       () => ({
         name,
@@ -69,7 +66,6 @@ export const CheckboxGroup = forwardRefWithAs<CheckboxGroupProps, 'div'>(
     return (
       <CheckboxGroupContext.Provider value={contextValue}>
         <Component
-          ref={forwardedRef}
           role="group"
           data-checkbox-group={name}
           data-error={!!error}
@@ -91,16 +87,15 @@ export function useCheckboxGroupState(initialValues: string[] = []) {
   };
 }
 
-export const InlineCheckboxGroupLayout = forwardRefWithAs<
-  Record<string, unknown>,
-  'div'
->(function InlineCheckboxGroupLayout(props, ref) {
-  return <Stack ref={ref} horizontal {...props} />;
-});
+export const InlineCheckboxGroupLayout = withAs<Record<string, unknown>, 'div'>(
+  function InlineCheckboxGroupLayout(props) {
+    return <Stack horizontal {...props} />;
+  },
+);
 
-export const StandardCheckboxGroupLayout = forwardRefWithAs<
+export const StandardCheckboxGroupLayout = withAs<
   Record<string, unknown>,
   'div'
->(function StandardCheckboxGroupLayout(props, ref) {
-  return <Stack ref={ref} spacing="s" {...props} />;
+>(function StandardCheckboxGroupLayout(props) {
+  return <Stack spacing="s" {...props} />;
 });

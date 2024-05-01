@@ -3,7 +3,7 @@ import { type CSSProperties, type ComponentProps } from 'react';
 import styles from './Button.module.scss';
 import { adjustColor } from './theme';
 import { type ResponsiveValue } from './useResponsiveValue';
-import { cx, forwardRefWithAs } from './utils';
+import { cx, withAs } from './utils';
 
 export type ButtonVariant = 'contained' | 'outlined' | 'text';
 export type ButtonIntent = 'danger' | 'none';
@@ -17,20 +17,17 @@ export interface ButtonProps {
   style?: CSSProperties;
 }
 
-export const Button = forwardRefWithAs<ButtonProps, 'button'>(
-  (
-    {
-      as: Component = 'button',
-      variant = 'contained',
-      intent = 'none',
-      className,
-      color,
-      style,
-      size,
-      ...props
-    },
-    ref,
-  ) => {
+export const Button = withAs<ButtonProps, 'button'>(
+  ({
+    as: Component = 'button',
+    variant = 'contained',
+    intent = 'none',
+    className,
+    color,
+    style,
+    size,
+    ...props
+  }) => {
     const styleProps = useButtonStyles({
       variant,
       intent,
@@ -46,7 +43,6 @@ export const Button = forwardRefWithAs<ButtonProps, 'button'>(
 
     return (
       <Component
-        ref={ref}
         type={Component === 'button' ? 'button' : undefined}
         onTouchStart={onTouchStart}
         {...props}

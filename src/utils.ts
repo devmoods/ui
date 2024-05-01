@@ -2,12 +2,11 @@ import classnames from 'classnames';
 import {
   createContext,
   type Context,
-  forwardRef,
   useMemo,
   type RefObject,
-  type ForwardRefRenderFunction,
   type ComponentPropsWithRef,
   type ElementType,
+  type ReactNode,
 } from 'react';
 
 export { classnames as cx };
@@ -104,20 +103,12 @@ export interface ComponentWithAs<Props, DefaultType extends As> {
   (props: PropsWithAs<Props, DefaultType>): JSX.Element;
 
   displayName?: string;
-  defaultProps?: Partial<PropsWithAs<Props, DefaultType>>;
 }
 
-/**
- * A custom `forwardRef` that adds support for an `as` prop
- * with proper type checking.
- */
-export function forwardRefWithAs<Props, ComponentType extends As>(
-  component: ForwardRefRenderFunction<any, PropsWithAs<Props, ComponentType>>,
+export function withAs<Props, ComponentType extends As>(
+  component: (props: PropsWithAs<Props, ComponentType>) => ReactNode,
 ) {
-  return forwardRef(component) as unknown as ComponentWithAs<
-    Props,
-    ComponentType
-  >;
+  return component as unknown as ComponentWithAs<Props, ComponentType>;
 }
 
 export type AssignableRef<ValueType> =

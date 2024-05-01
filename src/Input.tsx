@@ -8,7 +8,7 @@ import {
 
 import { HelperText, Label, TextErrorMessage } from './Form';
 import styles from './Input.module.scss';
-import { cx, forwardRefWithAs } from './utils';
+import { cx, withAs } from './utils';
 
 export interface InputProps {
   error?: string;
@@ -20,70 +20,64 @@ export interface InputProps {
   endAdornment?: ReactNode;
 }
 
-export const Input = forwardRefWithAs<InputProps, 'input'>(
-  (
-    {
-      as: Component = 'input',
-      label,
-      disabled,
-      error,
-      hint,
-      size,
-      multiline,
-      startAdornment,
-      endAdornment,
-      id,
-      ...props
-    },
-    ref,
-  ) => {
-    const InputComponent: any =
-      Component === 'input' ? (multiline ? 'textarea' : 'input') : Component;
+export const Input = withAs<InputProps, 'input'>(function Input({
+  as: Component = 'input',
+  label,
+  disabled,
+  error,
+  hint,
+  size,
+  multiline,
+  startAdornment,
+  endAdornment,
+  id,
+  ...props
+}) {
+  const InputComponent: any =
+    Component === 'input' ? (multiline ? 'textarea' : 'input') : Component;
 
-    const reactId = useId();
-    const inputId = id || reactId;
+  const reactId = useId();
+  const inputId = id || reactId;
 
-    return (
-      <div
-        className={cx(styles.root)}
-        style={{ maxWidth: size }}
-        data-error={!!error}
-        aria-disabled={!!disabled}
-      >
-        {label && <Label htmlFor={inputId}>{label}</Label>}
-        {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
+  return (
+    <div
+      className={cx(styles.root)}
+      style={{ maxWidth: size }}
+      data-error={!!error}
+      aria-disabled={!!disabled}
+    >
+      {label && <Label htmlFor={inputId}>{label}</Label>}
+      {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
 
-        <div className={cx(styles.inputContainer)}>
-          {startAdornment && (
-            <div className={styles.startAdornment}>{startAdornment}</div>
+      <div className={cx(styles.inputContainer)}>
+        {startAdornment && (
+          <div className={styles.startAdornment}>{startAdornment}</div>
+        )}
+        <InputComponent
+          disabled={disabled}
+          id={inputId}
+          {...props}
+          aria-describedby={cx(
+            props['aria-describedby'],
+            hint && `${inputId}_hint`,
+            error && `${inputId}_error`,
           )}
-          <InputComponent
-            ref={ref}
-            disabled={disabled}
-            id={inputId}
-            {...props}
-            aria-describedby={cx(
-              props['aria-describedby'],
-              hint && `${inputId}_hint`,
-              error && `${inputId}_error`,
-            )}
-            aria-invalid={!!error}
-            className={cx(styles.input, props.className)}
-          />
-          {endAdornment && (
-            <div className={styles.endAdornment}>{endAdornment}</div>
-          )}
-        </div>
-
-        {error && (
-          <TextErrorMessage id={`${inputId}_error`} role="alert">
-            {error}
-          </TextErrorMessage>
+          aria-invalid={!!error}
+          className={cx(styles.input, props.className)}
+        />
+        {endAdornment && (
+          <div className={styles.endAdornment}>{endAdornment}</div>
         )}
       </div>
-    );
-  },
-);
+
+      {error && (
+        <TextErrorMessage id={`${inputId}_error`} role="alert">
+          {error}
+        </TextErrorMessage>
+      )}
+    </div>
+  );
+});
 
 export function useInputState(initialValue: string) {
   const [value, setValue] = useState(initialValue);

@@ -1,10 +1,10 @@
-import { cx, forwardRefWithAs } from './utils';
+import { cx, withAs } from './utils';
 import styles from './VisuallyHidden.module.scss';
 
 export interface VisuallyHiddenProps {}
 
-export const VisuallyHidden = forwardRefWithAs<VisuallyHiddenProps, 'div'>(
-  function VisuallyHidden({ as: Component = 'div', className, ...props }, ref) {
+export const VisuallyHidden = withAs<VisuallyHiddenProps, 'div'>(
+  function VisuallyHidden({ as: Component = 'div', className, ref, ...props }) {
     return (
       <Component
         ref={ref}

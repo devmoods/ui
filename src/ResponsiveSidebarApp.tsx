@@ -12,7 +12,7 @@ import { type UseBoolean, useBoolean } from './useBoolean';
 import { usePrevious } from './usePrevious';
 import { useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
-import { cx, forwardRefWithAs } from './utils';
+import { cx, withAs } from './utils';
 
 const GlobalMenuContext = createContext<UseBoolean | null>(null);
 
@@ -135,18 +135,19 @@ export function ResponsiveSidebarAppHeader({
 
 interface ResponsiveSidebarAppSidebarMenuItemProps {}
 
-export const ResponsiveSidebarAppSidebarMenuItem = forwardRefWithAs<
+export const ResponsiveSidebarAppSidebarMenuItem = withAs<
   ResponsiveSidebarAppSidebarMenuItemProps,
   'a'
->(function ResponsiveSidebarAppSidebarMenuItem(
-  { as: Component = 'a', onClick, className, ...props },
-  ref,
-) {
+>(function ResponsiveSidebarAppSidebarMenuItem({
+  as: Component = 'a',
+  onClick,
+  className,
+  ...props
+}) {
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
   const isMobile = useResponsiveValue([true, false, false]);
   return (
     <Component
-      ref={ref}
       {...props}
       className={cx(styles.sidebarMenuItem, className)}
       draggable={false}
@@ -167,16 +168,16 @@ export const ResponsiveSidebarAppSidebarMenuItem = forwardRefWithAs<
 
 interface ResponsiveSidebarAppSidebarHeadingProps {}
 
-export const ResponsiveSidebarAppSidebarHeading = forwardRefWithAs<
+export const ResponsiveSidebarAppSidebarHeading = withAs<
   ResponsiveSidebarAppSidebarHeadingProps,
   'h3'
->(function ResponsiveSidebarAppSidebarHeading(
-  { as: Component = 'h3', className, ...props },
-  ref,
-) {
+>(function ResponsiveSidebarAppSidebarHeading({
+  as: Component = 'h3',
+  className,
+  ...props
+}) {
   return (
     <Component
-      ref={ref}
       {...props}
       className={cx(styles.sidebarSectionHeading, className)}
     />

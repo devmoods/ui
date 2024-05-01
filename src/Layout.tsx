@@ -6,7 +6,7 @@ import {
   type ResponsiveValue,
   useResponsiveValues,
 } from './useResponsiveValue';
-import { cx, forwardRefWithAs } from './utils';
+import { cx, withAs } from './utils';
 
 export const FLEX_ALIGN = [
   'flex-start',
@@ -237,18 +237,15 @@ export interface StackProps extends LayoutProps {
 /**
  * Stack
  */
-export const Stack = forwardRefWithAs<StackProps, 'div'>(function Stack(
-  {
-    as: Component = 'div',
-    spacing = 'm',
-    justifyContent = 'flex-start',
-    alignItems = 'stretch',
-    horizontal = false,
-    wrap = false,
-    ...props
-  },
-  ref,
-) {
+export const Stack = withAs<StackProps, 'div'>(function Stack({
+  as: Component = 'div',
+  spacing = 'm',
+  justifyContent = 'flex-start',
+  alignItems = 'stretch',
+  horizontal = false,
+  wrap = false,
+  ...props
+}) {
   const [horizontalValue, spacingValue, wrapValue] = useResponsiveValues([
     horizontal,
     spacing,
@@ -263,7 +260,6 @@ export const Stack = forwardRefWithAs<StackProps, 'div'>(function Stack(
 
   return (
     <Component
-      ref={ref}
       {...rest}
       className={cx(
         horizontalValue ? styles.hstack : styles.vstack,

@@ -12,7 +12,7 @@ import {
 import { IoIosArrowDown } from 'react-icons/io';
 
 import styles from './Accordion.module.scss';
-import { forwardRefWithAs } from './utils';
+import { withAs } from './utils';
 
 type Toggle = Dispatch<SetStateAction<number | null>>;
 
@@ -56,24 +56,25 @@ export interface AccordionProps {
   [key: string]: any;
 }
 
-export const Accordion = forwardRefWithAs<AccordionProps, 'div'>(
-  function Accordion(
-    { as: Component = 'div', children, initialIndex, ...componentProps },
-    ref,
-  ) {
-    const value = useState<number | null>(initialIndex ?? null);
-    return (
-      <Component ref={ref} {...componentProps}>
-        <AccordionContext.Provider value={value}>
-          {Children.toArray(children)
-            .filter((child) => (child as any).type === AccordionRow)
-            .map((child, index) => {
-              return cloneElement(child as any, {
-                index,
-              });
-            })}
-        </AccordionContext.Provider>
-      </Component>
-    );
-  },
-);
+export const Accordion = withAs<AccordionProps, 'div'>(function Accordion({
+  as: Component = 'div',
+  children,
+  initialIndex,
+  ref,
+  ...componentProps
+}) {
+  const value = useState<number | null>(initialIndex ?? null);
+  return (
+    <Component ref={ref} {...componentProps}>
+      <AccordionContext.Provider value={value}>
+        {Children.toArray(children)
+          .filter((child) => (child as any).type === AccordionRow)
+          .map((child, index) => {
+            return cloneElement(child as any, {
+              index,
+            });
+          })}
+      </AccordionContext.Provider>
+    </Component>
+  );
+});
