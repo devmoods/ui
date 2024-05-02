@@ -1,4 +1,4 @@
-import { type HTMLProps, forwardRef } from 'react';
+import { type HTMLProps } from 'react';
 
 import { useCheckboxGroupContext, useCheckboxState } from './Checkbox';
 import styles from './Switch.module.scss';
@@ -9,10 +9,13 @@ export interface SwitchProps extends HTMLProps<HTMLInputElement> {
   error?: boolean;
 }
 
-export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
-  { children, error, style, className, ...props },
-  forwardedRef,
-) {
+export function Switch({
+  children,
+  error,
+  style,
+  className,
+  ...props
+}: SwitchProps) {
   const inputProps = useSwitchContext(props);
   return (
     <label
@@ -24,7 +27,6 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     >
       <VisuallyHidden
         as={'input' as any}
-        ref={forwardedRef}
         type="checkbox"
         {...props}
         aria-invalid={error ? 'true' : 'false'}
@@ -37,7 +39,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
       <span className={styles.label}>{children}</span>
     </label>
   );
-});
+}
 
 export const useSwitchContext = useCheckboxGroupContext;
 export const useSwitchState = useCheckboxState;

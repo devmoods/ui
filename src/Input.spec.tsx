@@ -39,7 +39,7 @@ describe('<Input />', () => {
     }
   });
 
-  test('forwardRef()', () => {
+  test('ref prop', () => {
     const ref = createRef<HTMLInputElement>();
 
     render(<Input {...defaultProps} ref={ref} />);

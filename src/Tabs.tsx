@@ -20,17 +20,11 @@ export function Tabs({ active, ...props }: TabsProps) {
   );
 }
 
-export const TabList = forwardRef<HTMLDivElement, TabListProps>(
-  function TabList(props, ref) {
-    return (
-      <Ariakit.TabList
-        ref={ref}
-        {...props}
-        className={cx(styles.list, props.className)}
-      />
-    );
-  },
-);
+export function TabList(props: TabListProps) {
+  return (
+    <Ariakit.TabList {...props} className={cx(styles.list, props.className)} />
+  );
+}
 
 export interface TabProps {
   to: string;
@@ -58,21 +52,18 @@ export interface TabPanelProps extends AriakitTabPanelProps {
   className?: string;
 }
 
-export const TabPanel = forwardRef<HTMLDivElement, TabPanelProps>(
-  function TabPanel(props, ref) {
-    const tab = Ariakit.useTabContext();
-    if (!tab) throw new Error('TabPanel must be wrapped in a Tabs component');
+export function TabPanel(props: TabPanelProps) {
+  const tab = Ariakit.useTabContext();
+  if (!tab) throw new Error('TabPanel must be wrapped in a Tabs component');
 
-    const tabIdFromStore = tab.useState('selectedId');
-    const tabId = props.id ?? tabIdFromStore;
+  const tabIdFromStore = tab.useState('selectedId');
+  const tabId = props.id ?? tabIdFromStore;
 
-    return (
-      <Ariakit.TabPanel
-        ref={ref}
-        tabId={tabId}
-        {...props}
-        className={cx(styles.panel, props.className)}
-      />
-    );
-  },
-);
+  return (
+    <Ariakit.TabPanel
+      tabId={tabId}
+      {...props}
+      className={cx(styles.panel, props.className)}
+    />
+  );
+}
