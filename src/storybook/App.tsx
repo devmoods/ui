@@ -459,6 +459,7 @@ function ComponentStories() {
 
   return (
     <div className="dmk-padding-top-xl">
+      <title>{`${component} · @devmoods/ui`}</title>
       <ScrollToTop key={storyName} />
       <h1 className="dmk-text-large-title">{component}</h1>
       <Stack className="dmk-margin-top-xxl" spacing="xxl">
