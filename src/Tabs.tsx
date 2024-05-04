@@ -5,7 +5,7 @@ import {
   type TabPanelProps as AriakitTabPanelProps,
   type TabListProps,
 } from '@ariakit/react';
-import { forwardRef, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 
 import styles from './Tabs.module.scss';
 import { cx, withAs } from './utils';

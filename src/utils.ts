@@ -7,6 +7,7 @@ import {
   type ComponentPropsWithRef,
   type ElementType,
   type ReactNode,
+  type ReactElement,
 } from 'react';
 
 export { classnames as cx };
@@ -98,9 +99,9 @@ export type PropsWithAs<Props, Type extends As> = Props &
 export interface ComponentWithAs<Props, DefaultType extends As> {
   <Type extends As>(
     props: PropsWithAs<Props, Type> & { as: Type },
-  ): JSX.Element;
+  ): ReactElement;
 
-  (props: PropsWithAs<Props, DefaultType>): JSX.Element;
+  (props: PropsWithAs<Props, DefaultType>): ReactElement;
 
   displayName?: string;
 }

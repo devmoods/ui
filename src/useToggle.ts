@@ -1,4 +1,4 @@
-import { useReducer } from 'react';
+import { useReducer, type ActionDispatch } from 'react';
 
 function toggleReducer(state: boolean, value?: boolean) {
   if (typeof value === 'boolean') {
@@ -9,6 +9,6 @@ function toggleReducer(state: boolean, value?: boolean) {
 
 export function useToggle(
   initialValue: boolean = false,
-): [boolean, (nextValue?: any) => void] {
+): [boolean, ActionDispatch<[] | [boolean]>] {
   return useReducer(toggleReducer, initialValue);
 }
