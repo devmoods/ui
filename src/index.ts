@@ -22,6 +22,7 @@ export * from './Image';
 export * from './ImageLightbox';
 export * from './Input';
 export * from './Layout';
+export * from './ListGroup';
 export * from './Loader';
 export * from './Modal';
 export * from './Panel';
