@@ -52,21 +52,15 @@ export function Combobox({
             adjustPopoverWidthPixels === 0 ? '0px' : undefined,
         }}
       >
-        {matches.length > 0 ? (
-          matches.map((item) => (
-            <Ariakit.ComboboxItem
-              key={item}
-              value={item}
-              className={styles.item}
-            >
-              {item}
-            </Ariakit.ComboboxItem>
-          ))
-        ) : (
-          <Ariakit.ComboboxItem className={styles.item} value={value}>
-            Use <span className="dmk-text-semibold">{value}</span>
+        {matches.map((item) => (
+          <Ariakit.ComboboxItem key={item} value={item} className={styles.item}>
+            {item}
           </Ariakit.ComboboxItem>
-        )}
+        ))}
+
+        <Ariakit.ComboboxItem className={styles.item} value={value}>
+          Use <span className="dmk-text-semibold">{value}</span>
+        </Ariakit.ComboboxItem>
       </Ariakit.ComboboxPopover>
     </Ariakit.ComboboxProvider>
   );
