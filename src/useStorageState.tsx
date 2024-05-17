@@ -36,5 +36,24 @@ export function useStorageState<T>(key: string, defaultValue: T) {
     }
   }, [key, value]);
 
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key !== key || e.storageArea !== window.localStorage) {
+        return;
+      }
+
+      try {
+        if (e.newValue != null) {
+          setValue(JSON.parse(e.newValue) as T);
+        }
+      } catch (error) {}
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [key]);
+
   return [value, setValue] as const;
 }
