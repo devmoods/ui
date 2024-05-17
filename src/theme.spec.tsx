@@ -142,6 +142,7 @@ test('useTokens', () => {
   let renderedTokens: ReturnType<typeof useTokens> | undefined;
   function App() {
     const tokens = useTokens();
+    // eslint-disable-next-line react-compiler/react-compiler
     renderedTokens = tokens;
     return <></>;
   }
