@@ -26,7 +26,11 @@ export function useStorageState<T>(key: string, defaultValue: T) {
     }
 
     try {
-      window.localStorage.setItem(key, JSON.stringify(value));
+      if (value !== undefined) {
+        window.localStorage.setItem(key, JSON.stringify(value));
+      } else {
+        window.localStorage.removeItem(key);
+      }
     } catch (error) {
       // empty block
     }
