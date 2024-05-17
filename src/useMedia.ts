@@ -58,10 +58,11 @@ export function useMedia(query: string): boolean;
 export function useMedia(query: string[]): boolean[];
 export function useMedia(query: string[] | string): boolean | boolean[] {
   const queries = toArray(query);
+  const queriesKey = queries.join('/');
 
   const store = useMemo(
     () => createStore(queries),
-    [JSON.stringify(queries)], // eslint-disable-line react-hooks/exhaustive-deps
+    [queriesKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const [matches, setMatches] = useState(() => {

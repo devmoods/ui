@@ -146,6 +146,7 @@ export function useForkedRef<RefValueType = any>(
         assignRef(ref, node);
       });
     };
+    // eslint-disable-next-line react-compiler/react-compiler
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...refs]);
 }
