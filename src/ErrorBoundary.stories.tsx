@@ -1,4 +1,6 @@
-import { ErrorBoundary, Panel } from '.';
+import { useState } from 'react';
+
+import { Button, ErrorBoundary, Panel } from '.';
 
 const Throw = () => {
   throw new Error('Whoops');
@@ -13,9 +15,19 @@ export function Basic() {
 }
 
 export function CustomFallback() {
+  const [value, setValue] = useState(0.5);
   return (
-    <ErrorBoundary fallback={({ error }) => <Panel>{error.message}</Panel>}>
-      <Throw />
+    <ErrorBoundary
+      onReset={() => setValue(1)}
+      fallback={({ error, resetErrorBoundary }) => (
+        <Panel>
+          {error.message}
+
+          <Button onClick={resetErrorBoundary}>Reset</Button>
+        </Panel>
+      )}
+    >
+      {Math.random() > value ? <Throw /> : 'You got lucky!'}
     </ErrorBoundary>
   );
 }

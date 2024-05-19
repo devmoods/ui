@@ -6,10 +6,12 @@ export interface ErrorBoundaryProps {
   fallback?: ReactNode | ((props: ErrorBoundaryFallbackProps) => ReactNode);
   onError?: (error: Error, info: any) => void;
   children?: ReactNode;
+  onReset?: () => void;
 }
 
 export interface ErrorBoundaryFallbackProps {
   error: Error;
+  resetErrorBoundary: () => void;
 }
 
 interface State {
@@ -44,6 +46,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
     }
   }
 
+  resetErrorBoundary = () => {
+    this.props.onReset?.();
+    this.setState({ error: null });
+  };
+
   render() {
     if (this.state.error) {
       if (isValidElement(this.props.fallback)) {
@@ -51,7 +58,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
       }
 
       if (typeof this.props.fallback === 'function') {
-        return this.props.fallback({ error: this.state.error });
+        return this.props.fallback({
+          error: this.state.error,
+          resetErrorBoundary: this.resetErrorBoundary,
+        });
       }
 
       return null;
