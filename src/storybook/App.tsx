@@ -60,6 +60,7 @@ import { Switch } from '../Switch';
 import { Tabs, Tab, TabList, TabPanel } from '../Tabs';
 import { useBreakpoints } from '../theme';
 import { useToast } from '../Toast';
+import { Tooltip } from '../Tooltip';
 import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
 import { ScrollToTop } from '../useScrollToTop';
@@ -174,9 +175,7 @@ function LoginForm() {
         }
       />
 
-      <div>
-        <Switch>Remember me</Switch>
-      </div>
+      <Switch>Remember me</Switch>
       <Button type="submit" disabled={mutation.loading}>
         Login
         {mutation.loading && (
@@ -494,7 +493,9 @@ function StoryComponent({
       >
         {name}
         <Button onClick={setVersion} size="s" variant="text" tabIndex={-1}>
-          <IoIosRefresh />
+          <Tooltip title="Reset state">
+            <IoIosRefresh />
+          </Tooltip>
         </Button>
       </Stack>
 
