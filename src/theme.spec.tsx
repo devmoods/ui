@@ -64,6 +64,7 @@ test('theme', () => {
           },
           "info": "#0c5460",
           "infoLight": "#d1ecf1",
+          "infoTint": "#c7e2e7",
           "linkText": "#000000",
           "primary": "#0074d9",
           "primaryDark": "#0060c5",
@@ -91,8 +92,10 @@ test('theme', () => {
           },
           "success": "#047857",
           "successLight": "#d4edda",
+          "successTint": "#cae3d0",
           "warning": "#fbbf24",
           "warningLight": "#fff3cd",
+          "warningTint": "#f5e9c3",
           "white": "#fff",
         },
         "cursor": {

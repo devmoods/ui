@@ -1,11 +1,11 @@
 .alert {
-  border: 0px solid transparent;
   border-radius: 4px;
   padding: 16px;
   position: relative;
   color: var(--colors-primary-text);
   font-size: 90%;
   background: var(--alert-background);
+  border: 1px solid var(--alert-border);
 }
 
 .title {
@@ -49,25 +49,30 @@
 
 .error {
   --alert-background: var(--colors-red-20);
+  --alert-border: var(--colors-red-30);
   --alert-close-button-color: var(--colors-danger);
 }
 
 .success {
   --alert-background: var(--colors-success-light);
+  --alert-border: var(--colors-success-tint);
   --alert-close-button-color: var(--colors-success);
 }
 
 .info {
   --alert-background: var(--colors-info-light);
+  --alert-border: var(--colors-info-tint);
   --alert-close-button-color: var(--colors-info);
 }
 
 .warning {
   --alert-background: var(--colors-warning-light);
+  --alert-border: var(--colors-warning-tint);
   --alert-close-button-color: var(--colors-warning);
 }
 
 .none {
   --alert-background: var(--colors-gray-20);
+  --alert-border: var(--colors-gray-30);
   --alert-close-button-color: var(--colors-gray-70);
 }

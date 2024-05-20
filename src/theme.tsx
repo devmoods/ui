@@ -145,10 +145,13 @@ function _createTheme(theme: BaseThemeDefinition) {
         dangerLight: adjustColor(danger, 20),
         dangerDark: adjustColor(danger, -20),
         warning: '#fbbf24',
+        warningTint: adjustColor('#fff3cd', -10),
         warningLight: '#fff3cd',
         success: '#047857',
+        successTint: adjustColor('#d4edda', -10),
         successLight: '#d4edda',
         info: '#0c5460',
+        infoTint: adjustColor('#d1ecf1', -10),
         infoLight: '#d1ecf1',
         white,
         // Form specific colors
