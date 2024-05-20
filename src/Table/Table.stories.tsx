@@ -184,11 +184,11 @@ export function RowSelection() {
           <tr>
             <th>
               <Checkbox
-                checked={selection.length > 0}
+                checked={selection.length() > 0}
                 onChange={selection.toggleAll}
                 indeterminate={
-                  selection.length > 0 &&
-                  selection.length !== visibleItems.length
+                  selection.length() > 0 &&
+                  selection.length() !== visibleItems.length
                 }
               />
             </th>
@@ -213,7 +213,7 @@ export function RowSelection() {
         )}
       />
       <div className="dmk-margin-top-m">
-        <>{selection.length} rows selected</>
+        <>{selection.length()} rows selected</>
       </div>
     </TableContainer>
   );

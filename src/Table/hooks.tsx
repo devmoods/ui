@@ -36,7 +36,7 @@ export function useTableRowSelection(availableIds: string[]) {
     toggle(id: string | number) {
       dispatch({ type: 'toggle', id: `${id}` });
     },
-    get length() {
+    length() {
       return selected.length;
     },
   };
