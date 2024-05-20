@@ -40,6 +40,7 @@ export function Table<T>({
   renderRow,
   items,
   caption,
+  footer,
   ...props
 }: TableProps<T>) {
   return (
@@ -49,6 +50,7 @@ export function Table<T>({
       {items && items.length > 0 && (
         <tbody>{(items || []).map(renderRow)}</tbody>
       )}
+      {footer != null && <tfoot>{footer}</tfoot>}
     </table>
   );
 }
