@@ -351,6 +351,7 @@ export function createTableSorting<T extends Record<string, any>>({
       renderSortColumnLabel,
       renderSortingColumnArrow,
       getSortingColumnHeaderProps,
+      getThProps: getSortingColumnHeaderProps,
     };
   };
 }
