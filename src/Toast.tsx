@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <ToastContext.Provider value={addToast}>
+    <ToastContext value={addToast}>
       {children}
 
       <Stack
@@ -81,7 +81,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           />
         ))}
       </Stack>
-    </ToastContext.Provider>
+    </ToastContext>
   );
 }
 

@@ -78,7 +78,7 @@ export function createAuth<
       logout,
     };
 
-    return <AuthContext.Provider {...props} value={value} />;
+    return <AuthContext {...props} value={value} />;
   }
 
   function useAuth() {

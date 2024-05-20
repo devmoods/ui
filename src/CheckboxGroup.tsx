@@ -64,7 +64,7 @@ export const CheckboxGroup = withAs<CheckboxGroupProps, 'div'>(
     );
 
     return (
-      <CheckboxGroupContext.Provider value={contextValue}>
+      <CheckboxGroupContext value={contextValue}>
         <Component
           role="group"
           data-checkbox-group={name}
@@ -74,7 +74,7 @@ export const CheckboxGroup = withAs<CheckboxGroupProps, 'div'>(
         >
           {children}
         </Component>
-      </CheckboxGroupContext.Provider>
+      </CheckboxGroupContext>
     );
   },
 );

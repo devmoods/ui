@@ -46,7 +46,7 @@ export const RadioGroup = withAs<RadioGroupProps, 'div'>(function RadioGroup({
   );
 
   return (
-    <RadioGroupContext.Provider value={contextValue}>
+    <RadioGroupContext value={contextValue}>
       <Component
         role="radiogroup"
         data-radio-group={name}
@@ -58,7 +58,7 @@ export const RadioGroup = withAs<RadioGroupProps, 'div'>(function RadioGroup({
       >
         {children}
       </Component>
-    </RadioGroupContext.Provider>
+    </RadioGroupContext>
   );
 });
 

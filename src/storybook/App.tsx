@@ -606,7 +606,7 @@ export function App() {
   }
 
   return (
-    <StoriesContext.Provider value={stories}>
+    <StoriesContext value={stories}>
       <ResponsiveSidebarAppLayout
         header={
           <ResponsiveSidebarAppHeader
@@ -650,7 +650,7 @@ export function App() {
           <Route path="/" element={<InitialContent />} />
         </Routes>
       </ResponsiveSidebarAppLayout>
-    </StoriesContext.Provider>
+    </StoriesContext>
   );
 }
 

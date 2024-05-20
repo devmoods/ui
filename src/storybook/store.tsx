@@ -17,9 +17,9 @@ export function createStore<T>(key: string, initialValue: T) {
   function Provider({ children }: { children: ReactNode }) {
     const [state, setState] = useStorageState(key, initialValue);
     return (
-      <DispatchContext.Provider value={setState}>
-        <ValueContext.Provider value={state}>{children}</ValueContext.Provider>
-      </DispatchContext.Provider>
+      <DispatchContext value={setState}>
+        <ValueContext value={state}>{children}</ValueContext>
+      </DispatchContext>
     );
   }
 

@@ -312,11 +312,11 @@ export function ThemeProvider({
   );
 
   return (
-    <ThemeContext.Provider value={value}>
+    <ThemeContext value={value}>
       <BreakpointsProvider breakpoints={theme.breakpoints}>
         {children}
       </BreakpointsProvider>
-    </ThemeContext.Provider>
+    </ThemeContext>
   );
 }
 
@@ -352,11 +352,7 @@ function BreakpointsProvider({
   children: ReactNode;
 }) {
   const value = useMedia(breakpoints);
-  return (
-    <BreakpointsContext.Provider value={value}>
-      {children}
-    </BreakpointsContext.Provider>
-  );
+  return <BreakpointsContext value={value}>{children}</BreakpointsContext>;
 }
 
 function updateCssVariables(variables: { [key: string]: any }) {

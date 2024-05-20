@@ -56,7 +56,7 @@ export function ResponsiveSidebarAppLayout({
   }, [isMobile, menu, prevMenu]);
 
   return (
-    <GlobalMenuContext.Provider value={menu}>
+    <GlobalMenuContext value={menu}>
       <div
         className={cx(styles.root, className, isMobile && styles.mobile)}
         style={{
@@ -93,7 +93,7 @@ export function ResponsiveSidebarAppLayout({
           <div className={styles.content}>{children}</div>
         </main>
       </div>
-    </GlobalMenuContext.Provider>
+    </GlobalMenuContext>
   );
 }
 

@@ -2,12 +2,12 @@ import {
   type ReactNode,
   createContext,
   type ReactElement,
-  useContext,
   type Dispatch,
   type SetStateAction,
   useState,
   Children,
   cloneElement,
+  use,
 } from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
@@ -19,7 +19,7 @@ type Toggle = Dispatch<SetStateAction<number | null>>;
 const AccordionContext = createContext<[number | null, Toggle] | null>(null);
 
 function useAccordion() {
-  const context = useContext(AccordionContext);
+  const context = use(AccordionContext);
   if (context == null) {
     throw new Error('useAccordion must be used inside an Accordion');
   }
@@ -66,7 +66,7 @@ export const Accordion = withAs<AccordionProps, 'div'>(function Accordion({
   const value = useState<number | null>(initialIndex ?? null);
   return (
     <Component ref={ref} {...componentProps}>
-      <AccordionContext.Provider value={value}>
+      <AccordionContext value={value}>
         {Children.toArray(children)
           .filter((child) => (child as any).type === AccordionRow)
           .map((child, index) => {
@@ -74,7 +74,7 @@ export const Accordion = withAs<AccordionProps, 'div'>(function Accordion({
               index,
             });
           })}
-      </AccordionContext.Provider>
+      </AccordionContext>
     </Component>
   );
 });
