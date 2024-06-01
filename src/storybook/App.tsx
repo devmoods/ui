@@ -380,16 +380,16 @@ function BreakpointTester() {
       {breakpoints.map((active, i) => {
         const Component = components[i];
         return (
-          <Component
+          <Tooltip
             key={i}
-            style={{ opacity: active ? 1 : 0.2 }}
-            size={32}
             title={
               active
-                ? 'Viewport above this breakpoint'
-                : 'Viewport smaller than this breakpoint'
+                ? `Viewport larger than breakpoint ${i}`
+                : `Viewport smaller than breakpoint ${i}`
             }
-          />
+          >
+            <Component style={{ opacity: active ? 1 : 0.2 }} size={32} />
+          </Tooltip>
         );
       })}
     </Stack>

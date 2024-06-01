@@ -11,7 +11,7 @@ export interface TooltipProps {
 
 export function Tooltip({ title, children }: TooltipProps) {
   return (
-    <Ariakit.TooltipProvider>
+    <Ariakit.TooltipProvider timeout={400}>
       <Ariakit.TooltipAnchor
         render={isValidElement(children) ? children : <span>{children}</span>}
       />
