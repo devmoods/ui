@@ -46,7 +46,7 @@
   "license": "MIT",
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.15.3",
-    "@devmoods/eslint-config": "1.12.0",
+    "@devmoods/eslint-config": "1.13.1",
     "@testing-library/jest-dom": "^6.4.5",
     "@testing-library/react": "^16.0.0",
     "@testing-library/user-event": "^14.5.2",
@@ -100,10 +100,7 @@
   },
   "eslintConfig": {
     "extends": [
-      "@devmoods/eslint-config"
-    ],
-    "plugins": [
-      "eslint-plugin-react-compiler"
+      "@devmoods/eslint-config/react"
     ],
     "rules": {
       "@typescript-eslint/no-unused-vars": [
@@ -111,8 +108,7 @@
         {
           "varsIgnorePattern": "Assertions"
         }
-      ],
-      "react-compiler/react-compiler": "error"
+      ]
     }
   },
   "dependencies": {
