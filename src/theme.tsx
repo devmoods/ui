@@ -257,9 +257,9 @@ export function ThemeProvider({
   theme = defaultTheme,
   children,
   injectCssCustomProperties = true,
-  allowDarkMode = true,
-  respectDefaultDarkMode = true,
-  themeColor = 'var(--colors-white)',
+  allowDarkMode = false,
+  respectDefaultDarkMode = false,
+  themeColor = 'var(--theme-color)',
 }: ThemeProviderProps) {
   const [currentThemeDefinition, setCurrentThemeDefinition] = useState(theme);
 

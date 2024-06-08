@@ -14,7 +14,10 @@ function Inner() {
   const themeKey = DefaultThemeStore.useValue();
 
   return (
-    <ThemeProvider theme={themes[themeKey as keyof typeof themes]}>
+    <ThemeProvider
+      theme={themes[themeKey as keyof typeof themes]}
+      allowDarkMode
+    >
       <ToastProvider>
         <AuthProvider>
           <Router>
