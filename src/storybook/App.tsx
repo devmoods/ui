@@ -115,7 +115,7 @@ function LoginForm() {
 
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
-  const [mutation, login] = useEmailPasswordLoginMutation();
+  const [mutation, login, reset] = useEmailPasswordLoginMutation();
 
   const handleSubmit: FormEventHandler = async (e) => {
     e.preventDefault();
@@ -151,7 +151,7 @@ function LoginForm() {
       style={{ maxWidth: 400, margin: '0 auto' }}
     >
       {mutation.error && (
-        <Alert intent="error" title="Failed to login">
+        <Alert intent="error" title="Failed to login" onClose={reset}>
           Make sure the email and password is correct
         </Alert>
       )}
