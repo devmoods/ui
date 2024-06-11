@@ -25,6 +25,7 @@ export * from './Layout';
 export * from './ListGroup';
 export * from './Loader';
 export * from './Modal';
+export * from './NumberInput';
 export * from './Panel';
 export * from './ProgressBar';
 export * from './RadioGroup';
