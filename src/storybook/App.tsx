@@ -10,6 +10,7 @@ import {
   type HTMLProps,
   type ReactNode,
   useReducer,
+  useDeferredValue,
 } from 'react';
 import {
   IoIosArrowBack,
@@ -272,6 +273,7 @@ function SettingsPage() {
 function Sidebar() {
   const stories = useStories();
   const search = useInputState('');
+  const searchValue = useDeferredValue(search.value);
 
   const groupByCategory = GroupByCategoryStore.useValue();
 
@@ -308,7 +310,7 @@ function Sidebar() {
           Components
         </ResponsiveSidebarAppSidebarHeading>
         <div className="dmk-margin-top-s">
-          <SearchInput {...search} placeholder="Filter" />
+          <SearchInput {...search} value={searchValue} placeholder="Filter" />
         </div>
         {Object.entries(storiesByCategory).map(([category, components]) => (
           <ul key={category} className="dmk-margin-top-s">
