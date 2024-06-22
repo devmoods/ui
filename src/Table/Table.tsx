@@ -191,7 +191,8 @@ export const sortSelf = Symbol();
 
 export function createSorter<T>(
   sortKeys: AnySortKey<T>[] | AnySortKey<T>,
-  getters: { [key in keyof T]?: (v: T) => unknown } = {},
+  getters: { [key in keyof T]?: (v: T, context: any) => unknown } = {},
+  sortingContext: any = undefined,
   compare = defaultCompare,
 ) {
   const keys = toArray(sortKeys);
@@ -209,7 +210,7 @@ export function createSorter<T>(
     if (typeof key === 'string' && typeof value === 'object' && value != null) {
       const actualKey = (key.at(0) === '-' ? key.slice(1) : key) as keyof T;
       if (actualKey in getters) {
-        return [getters[actualKey]?.(value)];
+        return [getters[actualKey]?.(value, sortingContext)];
       }
       return [value[actualKey]];
     }
@@ -244,9 +245,9 @@ export function createSorter<T>(
   };
 }
 
-interface TableSortingOptions<T extends Record<string, any>> {
+interface TableSortingOptions<T extends Record<string, any>, C = any> {
   multi?: boolean;
-  keys?: { [key in keyof T]?: (value: T) => unknown };
+  keys?: { [key in keyof T]?: (value: T, context: C) => unknown };
 }
 
 interface SortAction<T> {
@@ -254,10 +255,10 @@ interface SortAction<T> {
   shiftKey: boolean;
 }
 
-export function createTableSorting<T extends Record<string, any>>({
-  multi = true,
-  keys,
-}: TableSortingOptions<T> = {}) {
+export function createTableSorting<
+  T extends Record<string, any>,
+  SortingContext = any,
+>({ multi = true, keys }: TableSortingOptions<T, SortingContext> = {}) {
   function sortReducer(state: SortKey<T>[], action: SortAction<T>) {
     if (action.column == null) {
       return [];
@@ -285,15 +286,18 @@ export function createTableSorting<T extends Record<string, any>>({
     return state.concat([action.column as SortKey<T>]);
   }
 
-  return function useSorting(initialSortingColumns: SortKey<T>[] = []) {
+  return function useSorting(
+    initialSortingColumns: SortKey<T>[] = [],
+    sortingContext: SortingContext | undefined = undefined,
+  ) {
     const [sortColumns, onSortColumnClick] = useReducer(
       sortReducer,
       initialSortingColumns,
     );
 
     const _sorted = useMemo(() => {
-      return createSorter<T>(sortColumns, keys);
-    }, [sortColumns]);
+      return createSorter<T>(sortColumns, keys, sortingContext);
+    }, [sortColumns, sortingContext]);
 
     function renderSortingColumnArrow(column: keyof T) {
       const showPrio = sortColumns.length > 1;

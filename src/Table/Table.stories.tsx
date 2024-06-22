@@ -122,22 +122,32 @@ export function WithPaginationControls() {
   );
 }
 
-const useMultiSorting = createTableSorting<Product>({
+const useMultiSorting = createTableSorting<
+  Product,
+  { nameLengths: Record<string, number> }
+>({
   keys: {
     name: (x) => x.name,
-    quantity: (x) => -x.quantity,
+    quantity: (x, ctx) => ctx.nameLengths[x.id],
   },
 });
 
 export function MultiSort() {
-  const { sorted, getSortingColumnHeaderProps } = useMultiSorting();
+  const nameLengths = Object.fromEntries(
+    products.map((p) => [p.id, p.name.length]),
+  );
+
+  const { sorted, getSortingColumnHeaderProps } = useMultiSorting([], {
+    nameLengths,
+  });
+
   const items = useMemo(() => sorted(products), [sorted]);
 
   return (
     <TableContainer>
       <Table
         caption="List of products"
-        items={items.slice(0, 5)}
+        items={items}
         renderHeaderRow={() => (
           <tr>
             <th
