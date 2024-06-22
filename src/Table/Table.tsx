@@ -259,7 +259,10 @@ export function createTableSorting<
   T extends Record<string, any>,
   SortingContext = any,
 >({ multi = true, keys }: TableSortingOptions<T, SortingContext> = {}) {
-  function sortReducer(state: SortKey<T>[], action: SortAction<T>) {
+  function sortReducer(
+    state: SortKey<T>[],
+    action: SortAction<T>,
+  ): SortKey<T>[] {
     if (action.column == null) {
       return [];
     }
@@ -302,32 +305,28 @@ export function createTableSorting<
     function renderSortingColumnArrow(column: keyof T) {
       const showPrio = sortColumns.length > 1;
       let index;
-      if ((index = sortColumns.indexOf(column as any)) > -1) {
+
+      if ((index = sortColumns.indexOf(column as SortKey<T>)) > -1) {
         return (
-          <>
-            <HiArrowUp />{' '}
-            {showPrio && (
-              <sup className={styles.sortPrioIndicator}>{index + 1}</sup>
-            )}
-          </>
+          <TableSortingArrow
+            direction="asc"
+            priority={showPrio ? index + 1 : null}
+          />
         );
-      } else if (
+      }
+
+      if (
         (index = sortColumns.indexOf(`-${String(column)}` as SortKey<T>)) > -1
       ) {
         return (
-          <>
-            <HiArrowDown />{' '}
-            {showPrio && (
-              <sup className={styles.sortPrioIndicator}>{index + 1}</sup>
-            )}
-          </>
+          <TableSortingArrow
+            direction="desc"
+            priority={showPrio ? index + 1 : null}
+          />
         );
       }
-      return (
-        <>
-          <HiChevronUpDown className="dmk-text-muted" />
-        </>
-      );
+
+      return <TableSortingArrow />;
     }
 
     function renderSortColumnLabel(
@@ -364,4 +363,24 @@ export function createTableSorting<
       getThProps: getSortingColumnHeaderProps,
     };
   };
+}
+
+interface TableSortingArrowProps {
+  direction?: TableOrder | null;
+  priority?: number | null;
+}
+
+function TableSortingArrow({ direction, priority }: TableSortingArrowProps) {
+  if (direction == null) {
+    return <HiChevronUpDown className="dmk-text-muted" />;
+  }
+
+  return (
+    <>
+      {direction === 'asc' ? <HiArrowUp /> : <HiArrowDown />}{' '}
+      {priority != null && (
+        <sup className={styles.sortPrioIndicator}>{priority}</sup>
+      )}
+    </>
+  );
 }
