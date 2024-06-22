@@ -1,5 +1,5 @@
 import { intlFormat } from 'date-fns';
-import { useEffect, useMemo, useRef } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 
 import { useTableRowSelection } from './hooks';
@@ -13,6 +13,8 @@ import {
 } from './Table';
 import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
+import { useInputState } from '../Input';
+import { SearchInput } from '../SearchInput';
 import { Tooltip } from '../Tooltip';
 
 interface Product {
@@ -133,6 +135,10 @@ const useMultiSorting = createTableSorting<
   },
 });
 
+const fuzzySearch = <T,>(items: T[], value: string) => {
+  return items.filter((item) => JSON.stringify(item).includes(value));
+};
+
 export function MultiSort() {
   const nameLengths = Object.fromEntries(
     products.map((p) => [p.id, p.name.length]),
@@ -142,46 +148,57 @@ export function MultiSort() {
     nameLengths,
   });
 
-  const items = useMemo(() => sorted(products), [sorted]);
+  const search = useInputState('');
+  const searchValue = useDeferredValue(search.value);
+
+  const items = useMemo(
+    () => fuzzySearch(sorted(products), searchValue),
+    [sorted, searchValue],
+  );
 
   return (
-    <TableContainer>
-      <Table
-        caption="List of products"
-        items={items.slice(0, 15)}
-        renderHeaderRow={() => (
-          <tr>
-            <th style={{ width: '40%' }} {...getThProps('name', 'Name')} />
-            <th
-              style={{ width: '20%' }}
-              data-align="right"
-              {...getThProps('quantity', 'Quantity')}
-            />
-            <th
-              style={{ width: '20%' }}
-              data-align="right"
-              {...getThProps('price', 'Price')}
-            />
-            <th
-              style={{ width: '20%' }}
-              data-align="right"
-              {...getThProps(
-                'publishedAt',
-                <Tooltip title="The date it was published">Published</Tooltip>,
-              )}
-            />
-          </tr>
-        )}
-        renderRow={(row) => (
-          <tr key={row.id}>
-            <td>{row.name}</td>
-            <td data-align="right">{row.quantity}</td>
-            <td data-align="right">{row.price}</td>
-            <td data-align="right">{intlFormat(row.publishedAt)}</td>
-          </tr>
-        )}
-      />
-    </TableContainer>
+    <>
+      <SearchInput {...search} />
+      <TableContainer>
+        <Table
+          caption="List of products"
+          items={items.slice(0, 15)}
+          renderHeaderRow={() => (
+            <tr>
+              <th style={{ width: '40%' }} {...getThProps('name', 'Name')} />
+              <th
+                style={{ width: '20%' }}
+                data-align="right"
+                {...getThProps('quantity', 'Quantity')}
+              />
+              <th
+                style={{ width: '20%' }}
+                data-align="right"
+                {...getThProps('price', 'Price')}
+              />
+              <th
+                style={{ width: '20%' }}
+                data-align="right"
+                {...getThProps(
+                  'publishedAt',
+                  <Tooltip title="The date it was published">
+                    Published
+                  </Tooltip>,
+                )}
+              />
+            </tr>
+          )}
+          renderRow={(row) => (
+            <tr key={row.id}>
+              <td>{row.name}</td>
+              <td data-align="right">{row.quantity}</td>
+              <td data-align="right">{row.price}</td>
+              <td data-align="right">{intlFormat(row.publishedAt)}</td>
+            </tr>
+          )}
+        />
+      </TableContainer>
+    </>
   );
 }
 
