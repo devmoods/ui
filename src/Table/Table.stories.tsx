@@ -13,6 +13,7 @@ import {
 } from './Table';
 import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
+import { Tooltip } from '../Tooltip';
 
 interface Product {
   id: number;
@@ -137,7 +138,7 @@ export function MultiSort() {
     products.map((p) => [p.id, p.name.length]),
   );
 
-  const { sorted, getSortingColumnHeaderProps } = useMultiSorting([], {
+  const { sorted, getThProps } = useMultiSorting([], {
     nameLengths,
   });
 
@@ -147,27 +148,27 @@ export function MultiSort() {
     <TableContainer>
       <Table
         caption="List of products"
-        items={items}
+        items={items.slice(0, 15)}
         renderHeaderRow={() => (
           <tr>
+            <th style={{ width: '40%' }} {...getThProps('name', 'Name')} />
             <th
-              style={{ width: '40%' }}
-              {...getSortingColumnHeaderProps('name', 'Name')}
+              style={{ width: '20%' }}
+              data-align="right"
+              {...getThProps('quantity', 'Quantity')}
             />
             <th
               style={{ width: '20%' }}
               data-align="right"
-              {...getSortingColumnHeaderProps('quantity', 'Quantity')}
+              {...getThProps('price', 'Price')}
             />
             <th
               style={{ width: '20%' }}
               data-align="right"
-              {...getSortingColumnHeaderProps('price', 'Price')}
-            />
-            <th
-              style={{ width: '20%' }}
-              data-align="right"
-              {...getSortingColumnHeaderProps('publishedAt', 'Published')}
+              {...getThProps(
+                'publishedAt',
+                <Tooltip title="The date it was published">Published</Tooltip>,
+              )}
             />
           </tr>
         )}

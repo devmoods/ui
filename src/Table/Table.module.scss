@@ -53,9 +53,9 @@
   cursor: var(--cursor-pointer);
   user-select: none;
 
-  &:hover span {
-    text-decoration: underline;
-  }
+  // &:hover span {
+  //   text-decoration: underline;
+  // }
 }
 
 .root th[data-align='right'],
