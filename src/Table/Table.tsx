@@ -191,6 +191,7 @@ export const sortSelf = Symbol();
 
 export function createSorter<T>(
   sortKeys: AnySortKey<T>[] | AnySortKey<T>,
+  getters: { [key in keyof T]?: (v: T) => unknown } = {},
   compare = defaultCompare,
 ) {
   const keys = toArray(sortKeys);
@@ -207,6 +208,9 @@ export function createSorter<T>(
 
     if (typeof key === 'string' && typeof value === 'object' && value != null) {
       const actualKey = (key.at(0) === '-' ? key.slice(1) : key) as keyof T;
+      if (actualKey in getters) {
+        return [getters[actualKey]?.(value)];
+      }
       return [value[actualKey]];
     }
 
@@ -240,8 +244,9 @@ export function createSorter<T>(
   };
 }
 
-interface TableSortingOptions {
+interface TableSortingOptions<T extends Record<string, any>> {
   multi?: boolean;
+  keys?: { [key in keyof T]?: (value: T) => unknown };
 }
 
 interface SortAction<T> {
@@ -251,7 +256,8 @@ interface SortAction<T> {
 
 export function createTableSorting<T extends Record<string, any>>({
   multi = true,
-}: TableSortingOptions = {}) {
+  keys,
+}: TableSortingOptions<T> = {}) {
   function sortReducer(state: SortKey<T>[], action: SortAction<T>) {
     if (action.column == null) {
       return [];
@@ -286,7 +292,7 @@ export function createTableSorting<T extends Record<string, any>>({
     );
 
     const _sorted = useMemo(() => {
-      return createSorter<T>(sortColumns);
+      return createSorter<T>(sortColumns, keys);
     }, [sortColumns]);
 
     function renderSortingColumnArrow(column: keyof T) {

@@ -122,7 +122,12 @@ export function WithPaginationControls() {
   );
 }
 
-const useMultiSorting = createTableSorting<Product>();
+const useMultiSorting = createTableSorting<Product>({
+  keys: {
+    name: (x) => x.name,
+    quantity: (x) => -x.quantity,
+  },
+});
 
 export function MultiSort() {
   const { sorted, getSortingColumnHeaderProps } = useMultiSorting();
