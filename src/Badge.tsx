@@ -37,6 +37,7 @@ export const Badge = withAs<BadgeProps, 'span'>(
 
 export interface NotificationBadgeProps {
   count: number;
+  intent?: BadgeIntent;
   max?: number;
   dot?: boolean;
   pulse?: boolean;
@@ -47,6 +48,7 @@ export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
     as: Component = 'div',
     ref,
     count,
+    intent = 'danger',
     max,
     children,
     className,
@@ -64,7 +66,7 @@ export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
         {count > 0 && (
           <Badge
             pill
-            intent="danger"
+            intent={intent}
             data-dot={dot}
             className={cx(pulse && 'dmk-animate-pulse')}
           >

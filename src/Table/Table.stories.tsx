@@ -11,11 +11,15 @@ import {
   useStaticTableData,
   useTable,
 } from './Table';
+import { TableFilterPanel } from './TableFilterPanel';
 import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
 import { useInputState } from '../Input';
+import { Stack } from '../Layout';
 import { SearchInput } from '../SearchInput';
+import { Switch } from '../Switch';
 import { Tooltip } from '../Tooltip';
+import { useToggle } from '../useToggle';
 
 interface Product {
   id: number;
@@ -151,14 +155,32 @@ export function MultiSort() {
   const search = useInputState('');
   const searchValue = useDeferredValue(search.value);
 
+  const [expensive, setExpensive] = useToggle(false);
+
   const items = useMemo(
-    () => fuzzySearch(sorted(products), searchValue),
-    [sorted, searchValue],
+    () =>
+      fuzzySearch(
+        sorted(products.filter((x) => (expensive ? x.price > 1000 : true))),
+        searchValue,
+      ),
+    [sorted, expensive, searchValue],
   );
+
+  const filterCount = [expensive].filter((x) => !!x).length;
 
   return (
     <>
-      <SearchInput {...search} />
+      <Stack horizontal>
+        <SearchInput {...search} />
+        <TableFilterPanel filterCount={filterCount}>
+          <Switch
+            checked={expensive}
+            onChange={(e) => setExpensive(e.currentTarget.checked)}
+          >
+            Expensive only
+          </Switch>
+        </TableFilterPanel>
+      </Stack>
       <TableContainer>
         <Table
           caption="List of products"

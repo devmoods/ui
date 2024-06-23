@@ -56,7 +56,8 @@
   background: var(--color-active);
 }
 
-.root:focus {
+.root:focus,
+body [data-dmk-focus='true']:focus {
   outline: none !important;
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
   border-color: transparent;
