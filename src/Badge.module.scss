@@ -1,5 +1,6 @@
 :root {
   --notification-badge-size: 24px;
+  --notification-badge-gap: 2px;
 }
 
 .badge {
@@ -44,12 +45,13 @@
   position: relative;
   display: inline-flex;
   flex-shrink: 0;
+  width: auto;
 }
 
 .notificationBadge > .badge {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: var(--notification-badge-gap);
+  right: var(--notification-badge-gap);
   transition: transform 225ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
   transform: scale(1) translate(50%, -50%);
   transform-origin: 100% 0% 0px;
@@ -62,6 +64,7 @@
   align-items: center;
   justify-content: center;
   font-weight: 600;
+  pointer-events: none;
 
   &[data-dot='true'] {
     --notification-badge-size: 8px;

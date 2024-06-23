@@ -18,12 +18,12 @@ export function TableFilterPanel({
 }: TableFilterPanelProps) {
   return (
     <Ariakit.PopoverProvider>
-      <Ariakit.PopoverDisclosure render={<Button variant="text" />}>
-        <HiMiniAdjustmentsHorizontal />
-        {filterCount > 0 && (
-          <NotificationBadge count={filterCount} intent="none" />
-        )}
-      </Ariakit.PopoverDisclosure>
+      <NotificationBadge count={filterCount} intent="none" gap="12px">
+        <Ariakit.PopoverDisclosure render={<Button variant="text" />}>
+          <HiMiniAdjustmentsHorizontal />
+        </Ariakit.PopoverDisclosure>
+      </NotificationBadge>
+
       <Ariakit.Popover>
         <Panel elevation="1">
           <Ariakit.PopoverHeading className="dmk-text-headline">

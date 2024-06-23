@@ -41,6 +41,7 @@ export interface NotificationBadgeProps {
   max?: number;
   dot?: boolean;
   pulse?: boolean;
+  gap?: string;
 }
 
 export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
@@ -54,6 +55,8 @@ export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
     className,
     dot = false,
     pulse = false,
+    gap = '2px',
+    style,
     ...props
   }) {
     return (
@@ -61,6 +64,7 @@ export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
         ref={ref}
         className={cx(styles.notificationBadge, className)}
         {...props}
+        style={{ ['--notification-badge-gap' as string]: gap, ...style }}
       >
         {children}
         {count > 0 && (
