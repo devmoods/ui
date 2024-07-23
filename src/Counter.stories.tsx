@@ -8,7 +8,9 @@ export function Controlled() {
     <>
       <Counter {...state} />
 
-      <pre className="dmk-margin-top-m">value = {state.value}</pre>
+      <pre className="dmk-margin-top-m">
+        value = {state.value} ({typeof state.value})
+      </pre>
     </>
   );
 }

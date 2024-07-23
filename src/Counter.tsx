@@ -4,6 +4,7 @@ import {
   useReducer,
   useState,
   useCallback,
+  type ChangeEventHandler,
 } from 'react';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
@@ -25,7 +26,7 @@ export function Counter({
   value: _value,
   defaultValue: _defaultValue,
   onChange,
-  min: _min = 0,
+  min: _min = -Infinity,
   max: _max = Infinity,
   disabled,
   error,
@@ -136,7 +137,10 @@ export function useCounterState(
   initialValue = 0,
 ): Pick<CounterProps, 'value' | 'onChange'> {
   const [value, setValue] = useState(initialValue);
-  const onChange = useCallback((e: any) => setValue(+e.target.value), []);
+  const onChange = useCallback<ChangeEventHandler<HTMLInputElement>>(
+    (e) => setValue(+e.target.value),
+    [],
+  );
   return {
     value,
     onChange,
