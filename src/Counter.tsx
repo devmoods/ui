@@ -37,7 +37,7 @@ export function Counter({
   const [, forceUpdate] = useReducer((x: boolean) => !x, false);
   const value = +(inputRef.current?.value ?? 0);
 
-  const defaultValue = _value == null ? _defaultValue ?? 0 : undefined;
+  const defaultValue = _value == null ? (_defaultValue ?? 0) : undefined;
 
   const max = Number(_max ?? 0);
   const min = Number(_min ?? 0);
