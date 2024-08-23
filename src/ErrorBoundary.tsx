@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { Component, useState, type ReactNode, isValidElement } from 'react';
 
 import { Alert } from './Alert';

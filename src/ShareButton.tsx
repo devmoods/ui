@@ -38,7 +38,7 @@ export function ShareButton({ title, url }: ShareButtonProps) {
         title,
         url,
       });
-    } catch (error) {
+    } catch {
       return false;
     }
   };

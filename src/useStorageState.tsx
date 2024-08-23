@@ -13,7 +13,7 @@ export function useStorageState<T>(key: string, defaultValue: T) {
         window.localStorage.getItem(key) || 'null',
       );
       return initialValue ?? defaultValue;
-    } catch (error) {
+    } catch {
       return defaultValue;
     }
   };
@@ -31,7 +31,7 @@ export function useStorageState<T>(key: string, defaultValue: T) {
       } else {
         window.localStorage.removeItem(key);
       }
-    } catch (error) {
+    } catch {
       // empty block
     }
   }, [key, value]);
@@ -46,7 +46,7 @@ export function useStorageState<T>(key: string, defaultValue: T) {
         if (e.newValue != null) {
           setValue(JSON.parse(e.newValue) as T);
         }
-      } catch (error) {}
+      } catch {}
     };
 
     window.addEventListener('storage', handleStorage);

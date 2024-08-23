@@ -28,11 +28,13 @@ test('requiredProp', () => {
   const object: Record<string, string | undefined> = {};
 
   expect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { value = requiredProp('value') } = object;
     type Assertions = [Expect<Equal<typeof value, string>>];
   }).toThrowError(new Error('The prop "value" is required'));
 
   expect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { value = requiredProp() } = object;
     type Assertions = [Expect<Equal<typeof value, string>>];
   }).toThrowError(new Error('The prop "undefined" is required'));
