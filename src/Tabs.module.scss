@@ -2,13 +2,16 @@
   width: 100%;
   display: flex;
   gap: var(--spacing-s);
+  overflow-x: scroll;
 }
 
 .tab {
   display: flex;
+  align-items: center;
   padding: 4px 12px;
   cursor: var(--cursor-pointer);
   user-select: none;
+  border-bottom: 2px solid transparent;
 }
 
 @media (hover: hover) {
