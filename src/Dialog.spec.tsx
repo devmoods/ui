@@ -15,7 +15,7 @@ describe('<Dialog />', () => {
         data-open="true"
         id=":r0:"
         role="dialog"
-        style="--transition-opacity: 1;"
+        style="--transition-opacity: 1; --dialog-viewport-height: 768px;"
         tabindex="-1"
       >
         <header
