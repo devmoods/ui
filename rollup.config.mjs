@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 
 import postcssPresetEnv from 'postcss-preset-env';
-import dts from 'rollup-plugin-dts';
+import { dts } from 'rollup-plugin-dts';
 import esbuild from 'rollup-plugin-esbuild';
 import postcss from 'rollup-plugin-postcss';
 
