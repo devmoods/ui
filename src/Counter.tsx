@@ -36,6 +36,7 @@ export function Counter({
 }: CounterProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [, forceUpdate] = useReducer((x: boolean) => !x, false);
+  // eslint-disable-next-line react-compiler/react-compiler
   const value = +(inputRef.current?.value ?? 0);
 
   const defaultValue = _value == null ? (_defaultValue ?? 0) : undefined;
