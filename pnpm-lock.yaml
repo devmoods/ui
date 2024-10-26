@@ -40,10 +40,10 @@ importers:
         specifier: ^14.5.2
         version: 14.5.2(@testing-library/dom@10.4.0)
       '@types/react':
-        specifier: npm:types-react@19.0.0-beta.2
+        specifier: npm:types-react@beta
         version: types-react@19.0.0-beta.2
       '@types/react-dom':
-        specifier: npm:types-react-dom@19.0.0-beta.2
+        specifier: npm:types-react-dom@beta
         version: types-react-dom@19.0.0-beta.2
       '@typescript-eslint/eslint-plugin':
         specifier: ^8.11.0
