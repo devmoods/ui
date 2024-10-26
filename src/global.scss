@@ -1,5 +1,5 @@
-@import './animate.scss';
-@import './text.scss';
+@use './animate.scss';
+@use './text.scss';
 
 * {
   margin: 0;
@@ -260,6 +260,7 @@ $line-clamps: 1 2 3 4 5;
     display: -webkit-box !important;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: $line-clamp;
+    line-clamp: $line-clamp;
   }
 }
 
