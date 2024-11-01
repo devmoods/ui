@@ -18,7 +18,9 @@ export function ShareButton({ title, url }: ShareButtonProps) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (!copied) return;
+    if (!copied) {
+      return;
+    }
     const timeout = setTimeout(() => {
       setCopied(false);
     }, 800);

@@ -46,7 +46,7 @@
   "license": "MIT",
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.16.4",
-    "@devmoods/eslint-config": "1.14.0",
+    "@devmoods/eslint-config": "1.15.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.0.1",
     "@testing-library/user-event": "^14.5.2",

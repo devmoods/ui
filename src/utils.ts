@@ -122,7 +122,9 @@ export function assignRef<RefValueType = any>(
   ref: AssignableRef<RefValueType> | null | undefined,
   value: any,
 ) {
-  if (ref == null) return;
+  if (ref == null) {
+    return;
+  }
   if (typeof ref === 'function') {
     ref(value);
   } else {
@@ -162,8 +164,8 @@ export function createNamedContext<ContextValueType>(
 
 function decamelize(str: string, separator: string) {
   return str
-    .replace(/([a-z\d])([A-Z])/g, '$1' + separator + '$2')
-    .replace(/([A-Z]+)([A-Z][a-z\d]+)/g, '$1' + separator + '$2')
+    .replace(/([a-z\d])([A-Z])/g, `$1${separator}$2`)
+    .replace(/([A-Z]+)([A-Z][a-z\d]+)/g, `$1${separator}$2`)
     .toLowerCase();
 }
 

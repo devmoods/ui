@@ -368,9 +368,9 @@ export function adjustColor(color: string, amount: number) {
   const adjusted = color
     .replace(/^#/, '')
     .replace(/../g, (c) =>
-      (
-        '0' + Math.min(255, Math.max(0, parseInt(c, 16) + amount)).toString(16)
-      ).slice(-2),
+      `0${Math.min(255, Math.max(0, parseInt(c, 16) + amount)).toString(16)}`.slice(
+        -2,
+      ),
     );
 
   return `#${adjusted}`;
@@ -433,18 +433,28 @@ export function RGBAToHSLA(r: number, g: number, b: number, a: number) {
 
   let [h, s, l] = [0, 0, 0];
 
-  if (delta === 0) h = 0;
+  if (delta === 0) {
+    h = 0;
+  }
   // Red is max
-  else if (cmax === r) h = ((g - b) / delta) % 6;
+  else if (cmax === r) {
+    h = ((g - b) / delta) % 6;
+  }
   // Green is max
-  else if (cmax === g) h = (b - r) / delta + 2;
+  else if (cmax === g) {
+    h = (b - r) / delta + 2;
+  }
   // Blue is max
-  else h = (r - g) / delta + 4;
+  else {
+    h = (r - g) / delta + 4;
+  }
 
   h = Math.round(h * 60);
 
   // Make negative hues positive behind 360°
-  if (h < 0) h += 360;
+  if (h < 0) {
+    h += 360;
+  }
 
   // Calculate lightness
   l = (cmax + cmin) / 2;
