@@ -24,7 +24,7 @@ export function TableFilterPanel({
         </Ariakit.PopoverDisclosure>
       </NotificationBadge>
 
-      <Ariakit.Popover>
+      <Ariakit.Popover style={{ zIndex: `var(--z-index-1)` }}>
         <Panel elevation="1">
           <Ariakit.PopoverHeading className="dmk-text-headline">
             Filters
