@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type RefObject,
   useState,
+  useCallback,
 } from 'react';
 import { IoIosClose } from 'react-icons/io';
 
@@ -72,4 +73,13 @@ export function useModalState(initialOpen = false) {
       onDismiss: () => setOpen(false),
     },
   ] as const;
+}
+
+export function useModal(initialValue: boolean = false) {
+  const [isOpen, setIsOpen] = useState(initialValue);
+
+  const open = useCallback(() => setIsOpen(true), []);
+  const dismiss = useCallback(() => setIsOpen(false), []);
+
+  return { isOpen, open, dismiss };
 }
