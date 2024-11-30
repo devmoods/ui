@@ -1,22 +1,30 @@
 import { useRef } from 'react';
 
-import { DropdownMenu } from '.';
 import { Alert } from './Alert';
 import { Button } from './Button';
+import { DropdownMenu } from './DropdownMenu';
 import { Input } from './Input';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { Modal, useModalState } from './Modal';
+import { Switch, useSwitchState } from './Switch';
 import { Tooltip } from './Tooltip';
 
 export function Basic() {
   const [toggle, modalProps] = useModalState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const title = useSwitchState(true);
   return (
-    <>
+    <Stack>
       <Button onClick={toggle}>Open Modal</Button>
-      <Modal title="A great modal" {...modalProps} initialFocusRef={inputRef}>
+      <Switch {...title}>Show title</Switch>
+      <Modal
+        title={title.checked ? 'A great modal' : undefined}
+        {...modalProps}
+        initialFocusRef={inputRef}
+      >
         <Stack>
+          <Alert>Hello World</Alert>
           You can add a lot of content in this modal.
           <div>
             <DropdownMenu
@@ -53,6 +61,6 @@ export function Basic() {
           <Button>Send</Button>
         </Stack>
       </Modal>
-    </>
+    </Stack>
   );
 }
