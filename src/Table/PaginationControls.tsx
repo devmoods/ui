@@ -9,7 +9,6 @@ export interface PaginationControlsProps {
   page: number;
   onPageChange: (page: number) => void;
   total: number;
-  offset?: number;
   limits?: number[];
 }
 
@@ -21,10 +20,11 @@ export function PaginationControls({
   page,
   onPageChange,
   total,
-  offset = 0,
   limits = defaultLimits,
 }: PaginationControlsProps) {
   const maxPage = Math.ceil(total / Math.max(1, limit));
+  const offset = limit * (Math.max(1, page) - 1);
+
   return (
     <Stack horizontal alignItems="center">
       <span style={{ whiteSpace: 'nowrap' }}>
@@ -38,7 +38,7 @@ export function PaginationControls({
       <Counter
         name="page"
         value={page}
-        onChange={(e) => onPageChange(+e.currentTarget.value)}
+        onChange={(e) => onPageChange(+e.currentTarget.value || 1)}
         min={1}
         max={maxPage}
       />

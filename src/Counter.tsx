@@ -1,7 +1,6 @@
 import {
   useRef,
   type HTMLProps,
-  useReducer,
   useState,
   useCallback,
   type ChangeEventHandler,
@@ -15,6 +14,20 @@ export interface CounterProps extends HTMLProps<HTMLInputElement> {
   error?: boolean;
 }
 
+type CounterValue = string | number;
+
+type CounterChangeEventTarget = Omit<
+  React.ChangeEvent<HTMLInputElement>['target'],
+  'value'
+> & {
+  value: CounterValue;
+};
+
+interface CounterChangeEvent
+  extends Omit<React.ChangeEvent<HTMLInputElement>, 'target'> {
+  target: CounterChangeEventTarget;
+}
+
 /**
  * <Counter />
  *
@@ -23,63 +36,85 @@ export interface CounterProps extends HTMLProps<HTMLInputElement> {
 export function Counter({
   id,
   name,
-  value: _value,
-  defaultValue: _defaultValue,
+  value,
+  defaultValue,
   onChange,
   min: _min = -Infinity,
   max: _max = Infinity,
+  step: _step = 1,
   disabled,
   error,
   className,
   style,
+  onFocus,
   ...props
 }: CounterProps) {
+  const isControlled = value !== undefined;
   const inputRef = useRef<HTMLInputElement>(null);
-  const [, forceUpdate] = useReducer((x: boolean) => !x, false);
-  // eslint-disable-next-line react-compiler/react-compiler
-  const value = +(inputRef.current?.value ?? 0);
 
-  const defaultValue = _value == null ? (_defaultValue ?? 0) : undefined;
+  const [inputValue, setInputValue] = useState(
+    (isControlled ? value : defaultValue) ?? '',
+  );
 
-  const max = Number(_max ?? 0);
-  const min = Number(_min ?? 0);
+  if (isControlled && value !== inputValue) {
+    setInputValue(value);
+  }
 
-  const handleChange = (prevValue: number) => {
-    const newValue = Math.max(min, Math.min(max, prevValue || 0));
+  const max = Number(_max);
+  const min = Number(_min);
+  const step = Number(_step);
 
-    const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
-      window.HTMLInputElement.prototype,
-      'value',
-    )?.set;
+  const updateValue = (newValue: string | number) => {
+    const clampedValue = clampValue(newValue, min, max);
 
-    nativeInputValueSetter?.call(inputRef.current, newValue);
-    const inputEvent = new Event('change', { bubbles: true });
-    inputRef.current?.dispatchEvent(inputEvent);
-    forceUpdate();
+    setInputValue(clampedValue);
+
+    const event = new Event('change');
+    const target = {
+      writable: false,
+      value: { name, value: clampedValue },
+    };
+    Object.defineProperty(event, 'target', target);
+    Object.defineProperty(event, 'currentTarget', target);
+
+    onChange?.(event as unknown as CounterChangeEvent);
   };
 
-  const handleKeyDown = (e: any) => {
-    const { key } = e;
-    if (key === 'Home') {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const currentValue = Number(inputValue) || 0;
+    if (e.key === 'Home') {
       e.preventDefault();
-      handleChange(min);
-    } else if (key === 'End' && max < Infinity) {
+      updateValue(`${min}`);
+    } else if (e.key === 'End' && max < Infinity) {
       e.preventDefault();
-      handleChange(max);
-    } else if (key === 'ArrowUp') {
+      updateValue(`${max}`);
+    } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      handleChange(value + 1);
-    } else if (key === 'ArrowDown') {
+      updateValue(`${currentValue + step}`);
+    } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      handleChange(value - 1);
+      updateValue(`${currentValue - step}`);
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    updateValue(e.target.value);
+  };
+
+  const handleButtonClick = (offset: number) => () => {
+    const currentValue = Number(inputValue) || 0;
+    updateValue(currentValue + offset);
+
+    if (!isTouchDevice()) {
+      inputRef.current?.focus();
     }
   };
 
   return (
     <div
       className={cx(styles.root, className)}
-      aria-valuenow={value}
-      aria-valuemin={min}
+      aria-valuenow={Number(value || 0)}
+      aria-valuemin={min === -Infinity ? undefined : min}
       aria-valuemax={max === Infinity ? undefined : max}
       tabIndex={-1}
       style={style}
@@ -88,12 +123,9 @@ export function Counter({
     >
       <button
         type="button"
-        onClick={() => {
-          handleChange(value - 1);
-          inputRef.current?.focus();
-        }}
+        onClick={handleButtonClick(-step)}
         className={cx(styles.button)}
-        disabled={disabled || value <= min}
+        disabled={disabled || Number(inputValue || 0) <= min}
         aria-label="Decrease"
         tabIndex={-1}
       >
@@ -110,21 +142,21 @@ export function Counter({
         name={name}
         min={min}
         max={max}
-        value={_value}
-        defaultValue={defaultValue}
-        onChange={onChange}
+        value={inputValue}
+        onChange={handleChange}
         onKeyDown={handleKeyDown}
         disabled={disabled}
+        onFocus={(e) => {
+          inputRef.current?.select();
+          onFocus?.(e);
+        }}
         {...props}
       />
       <button
         type="button"
-        onClick={() => {
-          handleChange(value + 1);
-          inputRef.current?.focus();
-        }}
+        onClick={handleButtonClick(step)}
         className={styles.button}
-        disabled={disabled || value >= max}
+        disabled={disabled || Number(inputValue || 0) >= max}
         aria-label="Increase"
         tabIndex={-1}
       >
@@ -135,15 +167,39 @@ export function Counter({
 }
 
 export function useCounterState(
-  initialValue = 0,
+  initialValue: number | string = '',
 ): Pick<CounterProps, 'value' | 'onChange'> {
   const [value, setValue] = useState(initialValue);
   const onChange = useCallback<ChangeEventHandler<HTMLInputElement>>(
-    (e) => setValue(+e.target.value),
+    (e) => setValue(e.target.value),
     [],
   );
   return {
     value,
     onChange,
   };
+}
+
+function isTouchDevice() {
+  try {
+    document.createEvent('TouchEvent');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function clampValue(
+  value: string | number,
+  min: number,
+  max: number,
+): string | number {
+  const numberValue = typeof value === 'string' ? parseFloat(value) : value;
+  if (value === '-') {
+    return value;
+  }
+  if (isNaN(numberValue)) {
+    return '';
+  }
+  return Math.max(min, Math.min(max, numberValue));
 }
