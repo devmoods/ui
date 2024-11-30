@@ -18,9 +18,9 @@
     "start": "vite",
     "clean": "rm -rf dist dist-storybook",
     "build:js": "NODE_ENV=production tsc && rollup -c",
-    "build": "npm run clean && npm run build:js && ./postbuild.sh",
+    "build": "pnpm run clean && pnpm run build:js && ./postbuild.sh",
     "build:storybook": "tsc && vite build",
-    "prepublishOnly": "npm run build",
+    "prepublishOnly": "pnpm run build",
     "format": "prettier 'src/**/*.{js,ts,tsx,css,md}' --write",
     "lint": "eslint --ext .ts,.tsx,.js src",
     "test": "NODE_ENV=test vitest"
