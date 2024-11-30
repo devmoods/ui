@@ -7,11 +7,13 @@ import {
   useMemo,
   useReducer,
   type ReactNode,
+  useRef,
+  useLayoutEffect,
 } from 'react';
 import { HiChevronUpDown, HiArrowDown, HiArrowUp } from 'react-icons/hi2';
 
 import styles from './Table.module.scss';
-import { cx, toArray } from '../utils';
+import { cx, toArray, useForkedRef } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 
 export type TableOrder = 'desc' | 'asc';
@@ -33,18 +35,52 @@ interface TableProps<T> extends HTMLProps<HTMLTableElement> {
   items: T[] | null;
   footer?: ReactNode;
   caption?: ReactNode;
+  columnWidthFixedAfterFirstRender?: boolean;
 }
 
 export function Table<T>({
+  ref,
   renderHeaderRow,
   renderRow,
   items,
   caption,
   footer,
+  columnWidthFixedAfterFirstRender = true,
   ...props
 }: TableProps<T>) {
+  const tableRef = useRef<HTMLTableElement>(null);
+  const forkedRef = useForkedRef(ref, tableRef);
+  const initialHeadings = useRef<string[]>(null);
+  useLayoutEffect(() => {
+    if (!columnWidthFixedAfterFirstRender) {
+      return;
+    }
+
+    const headings = Array.from(tableRef.current?.querySelectorAll('th') ?? []);
+    const widths = headings.map((h) => window.getComputedStyle(h).width);
+
+    if (
+      initialHeadings.current == null ||
+      widths.length !== initialHeadings.current.length
+    ) {
+      initialHeadings.current = widths;
+    }
+
+    const hasChanged =
+      JSON.stringify(widths) !== JSON.stringify(initialHeadings.current);
+
+    if (initialHeadings.current && hasChanged) {
+      for (let i = 0; i < headings.length; i++) {
+        headings[i].style.width = initialHeadings.current[i];
+      }
+    }
+  });
   return (
-    <table {...props} className={cx(styles.root, props.className)}>
+    <table
+      ref={forkedRef}
+      {...props}
+      className={cx(styles.root, props.className)}
+    >
       {caption && <VisuallyHidden as="caption">{caption}</VisuallyHidden>}
       <thead>{renderHeaderRow()}</thead>
       {items && items.length > 0 && (

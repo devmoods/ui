@@ -82,6 +82,7 @@ export function WithPaginationControls() {
       <Table
         caption="List of products"
         items={data.results}
+        columnWidthFixedAfterFirstRender={false}
         renderHeaderRow={() => (
           <tr>
             <th
