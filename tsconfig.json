@@ -3,7 +3,7 @@
     "allowSyntheticDefaultImports": true,
     "resolveJsonModule": false,
     "isolatedModules": true,
-    "esModuleInterop": false,
+    "esModuleInterop": true,
     "noImplicitAny": true,
     "noEmit": true,
     "target": "es2020",
