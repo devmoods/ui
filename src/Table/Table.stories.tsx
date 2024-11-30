@@ -226,7 +226,9 @@ export function MultiSort() {
 }
 
 export function RowSelection() {
-  const { sorted, getSortingColumnHeaderProps } = useMultiSorting();
+  const { sorted, getSortingColumnHeaderProps } = useMultiSorting([], {
+    nameLengths: {},
+  });
   const items = useMemo(() => sorted(products), [sorted]);
   const visibleItems = items.slice(0, 5);
   const selection = useTableRowSelection(visibleItems.map((x) => `${x.id}`));
