@@ -63,6 +63,8 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     const onBlur: FocusEventHandler<HTMLInputElement> = (e) => {
       if (typeof parsedValueRef.current === 'number') {
         setInputValue(`${parsedValueRef.current}`);
+      } else {
+        setInputValue('');
       }
       props.onBlur?.(e);
     };

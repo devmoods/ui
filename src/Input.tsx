@@ -18,6 +18,7 @@ export interface InputProps {
   multiline?: boolean;
   startAdornment?: ReactNode;
   endAdornment?: ReactNode;
+  inputClassName?: string;
 }
 
 export const Input = withAs<InputProps, 'input'>(function Input({
@@ -31,6 +32,9 @@ export const Input = withAs<InputProps, 'input'>(function Input({
   startAdornment,
   endAdornment,
   id,
+  style,
+  className,
+  inputClassName,
   ...props
 }) {
   const InputComponent: any =
@@ -41,10 +45,11 @@ export const Input = withAs<InputProps, 'input'>(function Input({
 
   return (
     <div
-      className={cx(styles.root)}
-      style={{ maxWidth: size }}
+      className={cx(styles.root, className)}
+      style={{ maxWidth: size, ...style }}
       data-error={!!error}
       aria-disabled={!!disabled}
+      id={id ? `${id}-container` : undefined}
     >
       {label && <Label htmlFor={inputId}>{label}</Label>}
       {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
@@ -63,7 +68,7 @@ export const Input = withAs<InputProps, 'input'>(function Input({
             error && `${inputId}_error`,
           )}
           aria-invalid={!!error}
-          className={cx(styles.input, props.className)}
+          className={cx(styles.input, inputClassName)}
         />
         {endAdornment && (
           <div className={styles.endAdornment}>{endAdornment}</div>

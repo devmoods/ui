@@ -120,6 +120,7 @@ export function Counter({
       style={style}
       aria-invalid={!!error}
       aria-disabled={!!disabled}
+      id={id ? `${id}-container` : undefined}
     >
       <button
         type="button"

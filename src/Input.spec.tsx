@@ -8,7 +8,7 @@ const defaultProps: InputProps = {};
 
 describe('<Input />', () => {
   test('default', async () => {
-    render(<Input {...defaultProps} />);
+    render(<Input {...defaultProps} className="bar" inputClassName="foo" />);
 
     const element = await screen.findByRole('textbox');
 
@@ -16,7 +16,7 @@ describe('<Input />', () => {
       <input
         aria-describedby=""
         aria-invalid="false"
-        class="_input_12b1f4"
+        class="_input_12b1f4 foo"
         id=":r0:"
       />
     `);
