@@ -148,7 +148,6 @@ export function Survey() {
         disabled={disabled}
         error={errorMessage}
       />
-      {/* eslint-disable-next-line jsx-a11y/aria-role */}
       <div role="fieldset">
         <Legend>What do you prefer?</Legend>
         <RadioGroup
@@ -178,7 +177,6 @@ export function Survey() {
         </RadioGroup>
         {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
       </div>
-      {/* eslint-disable-next-line jsx-a11y/aria-role */}
       <div role="fieldset">
         <Legend>Do you know any of these?</Legend>
         <CheckboxGroup
@@ -222,7 +220,6 @@ export function Survey() {
         error={errorMessage}
       />
 
-      {/* eslint-disable-next-line jsx-a11y/aria-role */}
       <div role="fieldset">
         <Legend>Rate this experience</Legend>
         <Rating name="rating" {...ratingState} disabled={disabled} />

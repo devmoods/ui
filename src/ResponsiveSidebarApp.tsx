@@ -67,7 +67,6 @@ export function ResponsiveSidebarAppLayout({
       >
         {header}
         {isMobile && menu.value && (
-          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
           <div className={styles.overlay} onClick={menu.disable} />
         )}
         <aside

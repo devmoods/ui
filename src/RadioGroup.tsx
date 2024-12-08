@@ -118,7 +118,6 @@ export function Radio({
       aria-disabled={inputProps.disabled}
       style={style}
     >
-      {/* eslint-disable-next-line */}
       <input
         {...props}
         className={cx('dmk-visually-hidden', styles.input)}

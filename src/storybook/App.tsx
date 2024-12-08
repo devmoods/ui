@@ -93,7 +93,7 @@ async function getStories() {
       return segments[segments.length - 1];
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-shadow
+    // eslint-disable-next-line @typescript-eslint/no-shadow, @typescript-eslint/no-unused-vars
     const { default: _default, category, controls, ...modules } = mod;
 
     const stories: Record<string, ComponentType<StoryProps>> = modules;

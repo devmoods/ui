@@ -36,7 +36,6 @@ export function HelperText({
 
 export function Label({ error, className, ...props }: Props<HTMLLabelElement>) {
   return (
-    // eslint-disable-next-line
     <label
       {...props}
       className={cx(styles.label, error && styles.hasError, className)}
