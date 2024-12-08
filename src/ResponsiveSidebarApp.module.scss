@@ -105,14 +105,31 @@
   padding: var(--spacing-xs) var(--spacing-s);
   text-decoration: none;
   padding-left: 16px;
-  transition: background 0.06s;
+  transition: background 0.08s;
   user-select: none;
+  overflow: hidden;
+  position: relative;
+  white-space: nowrap;
 
   @media (hover: hover) {
     &:hover {
       background: var(--sidebar-menu-active-background);
       text-decoration: none;
       font-weight: 600;
+
+      &::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        width: 40px;
+        top: 0;
+        bottom: 0;
+        background: linear-gradient(
+          to right,
+          transparent,
+          var(--sidebar-menu-active-background) 60%
+        );
+      }
     }
   }
 
