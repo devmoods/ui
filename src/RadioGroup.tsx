@@ -6,7 +6,7 @@ import {
   useCallback,
   type ChangeEvent,
   type ReactNode,
-  useContext,
+  use,
 } from 'react';
 
 import { Stack } from './Layout';
@@ -139,7 +139,7 @@ export function Radio({
 export function useRadioGroupContext(
   props: RadioProps,
 ): Pick<RadioProps, 'value' | 'name' | 'checked' | 'disabled' | 'onChange'> {
-  const context = useContext(RadioGroupContext);
+  const context = use(RadioGroupContext);
   if (context == null) {
     return props;
   }

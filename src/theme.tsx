@@ -7,7 +7,7 @@ import {
   useMemo,
   useEffect,
   useInsertionEffect,
-  useContext,
+  use,
 } from 'react';
 
 import { useMedia } from './useMedia';
@@ -324,11 +324,11 @@ export function ThemeProvider({
 }
 
 export function useTheme() {
-  return useContext(ThemeContext);
+  return use(ThemeContext);
 }
 
 export function useBreakpoints() {
-  return useContext(BreakpointsContext);
+  return use(BreakpointsContext);
 }
 
 export function useTokens() {

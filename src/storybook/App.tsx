@@ -4,13 +4,13 @@ import {
   useRef,
   type ComponentType,
   createContext,
-  useContext,
   type FormEventHandler,
   type ChangeEventHandler,
   type HTMLProps,
   type ReactNode,
   useReducer,
   useDeferredValue,
+  use,
 } from 'react';
 import {
   IoIosArrowBack,
@@ -530,7 +530,7 @@ function InitialContent() {
           <p className="dmk-text-caption1 dmk-text-muted">stories</p>
         </Paper>
         <Paper>
-          <span className="dmk-text-title2 dmk-text-600">9047</span>
+          <span className="dmk-text-title2 dmk-text-600">10421</span>
           <p className="dmk-text-caption1 dmk-text-muted">lines of code</p>
         </Paper>
       </Stack>
@@ -586,7 +586,7 @@ const StoriesContext = createContext<Awaited<ReturnType<typeof getStories>>>(
 );
 
 function useStories() {
-  return useContext(StoriesContext);
+  return use(StoriesContext);
 }
 
 const ProtectedRoute = ({ children }: { children: ReactNode }) => {

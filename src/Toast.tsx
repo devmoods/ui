@@ -1,10 +1,4 @@
-import {
-  type ReactNode,
-  useReducer,
-  useCallback,
-  useContext,
-  useState,
-} from 'react';
+import { type ReactNode, useReducer, useCallback, useState, use } from 'react';
 
 import { Alert, type AlertProps } from './Alert';
 import { Stack } from './Layout';
@@ -86,7 +80,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 export function useToast() {
-  const context = useContext(ToastContext);
+  const context = use(ToastContext);
   if (context == null) {
     throw new Error();
   }

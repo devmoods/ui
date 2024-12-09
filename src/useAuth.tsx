@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useState, useContext } from 'react';
+import { createContext, type ReactNode, useState, use } from 'react';
 
 import { CircularProgress } from './CircularProgress';
 import { Stack } from './Layout';
@@ -82,7 +82,7 @@ export function createAuth<
   }
 
   function useAuth() {
-    const context = useContext(AuthContext);
+    const context = use(AuthContext);
     if (context == null) {
       throw new Error('AuthProvider missing');
     }

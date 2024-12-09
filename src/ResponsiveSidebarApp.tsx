@@ -1,9 +1,4 @@
-import {
-  createContext,
-  useContext,
-  type ReactNode,
-  type CSSProperties,
-} from 'react';
+import { createContext, type ReactNode, type CSSProperties, use } from 'react';
 
 import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
@@ -17,7 +12,7 @@ import { cx, withAs } from './utils';
 const GlobalMenuContext = createContext<UseBoolean | null>(null);
 
 export function useResponsiveSidebarAppLayoutGlobalSidebar() {
-  const context = useContext(GlobalMenuContext);
+  const context = use(GlobalMenuContext);
   if (context == null) {
     throw new Error('MenuOpenContext not available');
   }

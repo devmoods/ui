@@ -3,7 +3,7 @@ import {
   type SetStateAction,
   type ReactNode,
   type Dispatch,
-  useContext,
+  use,
 } from 'react';
 
 import { useStorageState } from '../useStorageState';
@@ -24,7 +24,7 @@ export function createStore<T>(key: string, initialValue: T) {
   }
 
   function useValue() {
-    const value = useContext(ValueContext);
+    const value = use(ValueContext);
     if (value == null) {
       throw new Error();
     }
@@ -32,7 +32,7 @@ export function createStore<T>(key: string, initialValue: T) {
   }
 
   function useDispatch() {
-    const dispatch = useContext(DispatchContext);
+    const dispatch = use(DispatchContext);
     if (dispatch == null) {
       throw new Error();
     }

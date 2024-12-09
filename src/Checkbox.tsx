@@ -1,10 +1,10 @@
 import {
-  useContext,
   type ChangeEventHandler,
   type HTMLProps,
   useState,
   useCallback,
   type ChangeEvent,
+  use,
 } from 'react';
 
 import styles from './Checkbox.module.scss';
@@ -52,7 +52,7 @@ export function Checkbox({
 export function useCheckboxGroupContext(
   props: CheckboxProps,
 ): Pick<CheckboxProps, 'value' | 'name' | 'checked' | 'disabled' | 'onChange'> {
-  const context = useContext(CheckboxGroupContext);
+  const context = use(CheckboxGroupContext);
   if (context == null) {
     return props;
   }
