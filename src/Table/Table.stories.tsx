@@ -2,16 +2,11 @@ import { intlFormat } from 'date-fns';
 import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 
-import { useTableRowSelection } from './hooks';
 import { PaginationControls } from './PaginationControls';
-import {
-  Table,
-  TableContainer,
-  createTableSorting,
-  useStaticTableData,
-  useTable,
-} from './Table';
+import { createTableSorting } from './sorting';
+import { Table, TableContainer, useStaticTableData, useTable } from './Table';
 import { TableFilterPanel } from './TableFilterPanel';
+import { useTableRowSelection } from './useTableRowSelection';
 import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
 import { useInputState } from '../Input';

@@ -1,0 +1,252 @@
+import { compareAsc, isDate } from 'date-fns';
+import { useMemo, useReducer, type ReactNode, type MouseEvent } from 'react';
+import { HiChevronUpDown, HiArrowDown, HiArrowUp } from 'react-icons/hi2';
+
+import styles from './Table.module.scss';
+import { toArray } from '../utils';
+
+export type TableOrder = 'desc' | 'asc';
+
+type Invert = '' | '-';
+
+type SortKey<T> = T extends object
+  ? `${Invert}${Extract<keyof T, string>}`
+  : T extends string | number | boolean
+    ? T
+    : never;
+
+type ComparableValue = boolean | string | number | undefined | null | Date;
+
+type SortFnReturnValue<T> = T extends object
+  ? SortKey<T> | ComparableValue
+  : ComparableValue;
+
+type SortFn<T> = (x: T) => SortFnReturnValue<T> | SortFnReturnValue<T>[];
+
+type AnySortKey<T> = SortKey<T> | SortFn<T> | typeof sortSelf;
+
+export function sorted<T>(
+  collection: T[],
+  keys: AnySortKey<T>[] | AnySortKey<T> = [],
+) {
+  const sort = createSorter<T>(keys);
+  return sort(collection);
+}
+
+const defaultCompare = (a: any, b: any) => {
+  if (typeof a === 'string') {
+    return a.localeCompare(b);
+  }
+
+  if (isDate(a)) {
+    return compareAsc(a, b);
+  }
+
+  if (a < b) {
+    return -1;
+  }
+
+  if (a > b) {
+    return 1;
+  }
+
+  return 0;
+};
+
+export const sortSelf = Symbol();
+
+export function createSorter<T>(
+  sortKeys: AnySortKey<T>[] | AnySortKey<T>,
+  getters: { [key in keyof T]?: (v: T, context: any) => unknown } = {},
+  sortingContext: any = undefined,
+  compare = defaultCompare,
+) {
+  const keys = toArray(sortKeys);
+
+  const getValueForKey = (key: AnySortKey<T>, value: T) => {
+    if (typeof key === 'function') {
+      const values = toArray(key(value));
+      return values;
+    }
+
+    if (key === sortSelf) {
+      return [value];
+    }
+
+    if (typeof key === 'string' && typeof value === 'object' && value != null) {
+      const actualKey = (key.at(0) === '-' ? key.slice(1) : key) as keyof T;
+      if (actualKey in getters) {
+        return [getters[actualKey]?.(value, sortingContext)];
+      }
+      return [value[actualKey]];
+    }
+
+    return [value];
+  };
+
+  return function sort(items: T[]) {
+    return items.slice().sort((a, b) => {
+      if (keys.length === 0) {
+        return compare(a, b);
+      }
+
+      for (const key of keys) {
+        const valuesA = getValueForKey(key, a);
+        const valuesB = getValueForKey(key, b);
+
+        for (let i = 0; i < valuesA.length; i++) {
+          const valueA = valuesA[i];
+          const valueB = valuesB[i];
+
+          const equality = compare(valueA, valueB);
+          if (equality !== 0) {
+            const descending = typeof key === 'string' && key.at(0) === '-';
+            return descending ? equality * -1 : equality;
+          }
+        }
+      }
+
+      return 0;
+    });
+  };
+}
+
+interface TableSortingOptions<T extends Record<string, any>, C = any> {
+  multi?: boolean;
+  keys?: { [key in keyof T]?: (value: T, context: C) => unknown };
+}
+
+interface SortAction<T> {
+  column: keyof T | null;
+  shiftKey: boolean;
+}
+
+export function createTableSorting<
+  T extends Record<string, any>,
+  SortingContext = any,
+>({ multi = true, keys }: TableSortingOptions<T, SortingContext> = {}) {
+  function sortReducer(
+    state: SortKey<T>[],
+    action: SortAction<T>,
+  ): SortKey<T>[] {
+    if (action.column == null) {
+      return [];
+    }
+
+    const reverseColumn = `-${String(action.column)}` as SortKey<T>;
+
+    if (state.includes(reverseColumn)) {
+      return state.filter((x) => x !== reverseColumn);
+    }
+
+    if (state.includes(action.column as SortKey<T>)) {
+      return state.map((x) => {
+        if (x === action.column) {
+          return reverseColumn;
+        }
+        return x;
+      });
+    }
+
+    if (!multi || !action.shiftKey) {
+      return [action.column as SortKey<T>];
+    }
+
+    return state.concat([action.column as SortKey<T>]);
+  }
+
+  return function useSorting(
+    initialSortingColumns: SortKey<T>[] = [],
+    sortingContext: SortingContext | undefined = undefined,
+  ) {
+    const [sortColumns, onSortColumnClick] = useReducer(
+      sortReducer,
+      initialSortingColumns,
+    );
+
+    const _sorted = useMemo(() => {
+      return createSorter<T>(sortColumns, keys, sortingContext);
+    }, [sortColumns, sortingContext]);
+
+    function renderSortingColumnArrow(column: keyof T) {
+      const showPrio = sortColumns.length > 1;
+      let index;
+
+      if ((index = sortColumns.indexOf(column as SortKey<T>)) > -1) {
+        return (
+          <TableSortingArrow
+            direction="asc"
+            priority={showPrio ? index + 1 : null}
+          />
+        );
+      }
+
+      if (
+        (index = sortColumns.indexOf(`-${String(column)}` as SortKey<T>)) > -1
+      ) {
+        return (
+          <TableSortingArrow
+            direction="desc"
+            priority={showPrio ? index + 1 : null}
+          />
+        );
+      }
+
+      return <TableSortingArrow />;
+    }
+
+    function renderSortColumnLabel(
+      column: Exclude<keyof T, symbol>,
+      label?: ReactNode,
+    ) {
+      return (
+        <>
+          {label == null ? column : label} {renderSortingColumnArrow(column)}
+        </>
+      );
+    }
+
+    function getSortingColumnHeaderProps(
+      column: Exclude<keyof T, symbol>,
+      label?: ReactNode,
+    ) {
+      return {
+        ['data-sortable']: true,
+        onClick: (e: MouseEvent<HTMLTableCellElement>) => {
+          onSortColumnClick({ column, shiftKey: e.shiftKey });
+        },
+        children: renderSortColumnLabel(column, label),
+      };
+    }
+
+    return {
+      sortColumns,
+      onSortColumnClick,
+      sorted: _sorted,
+      renderSortColumnLabel,
+      renderSortingColumnArrow,
+      getSortingColumnHeaderProps,
+      getThProps: getSortingColumnHeaderProps,
+    };
+  };
+}
+
+interface TableSortingArrowProps {
+  direction?: TableOrder | null;
+  priority?: number | null;
+}
+
+function TableSortingArrow({ direction, priority }: TableSortingArrowProps) {
+  if (direction == null) {
+    return <HiChevronUpDown className="dmk-text-muted" />;
+  }
+
+  return (
+    <>
+      {direction === 'asc' ? <HiArrowUp /> : <HiArrowDown />}{' '}
+      {priority != null && (
+        <sup className={styles.sortPrioIndicator}>{priority}</sup>
+      )}
+    </>
+  );
+}

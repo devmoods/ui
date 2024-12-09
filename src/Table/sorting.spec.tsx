@@ -1,4 +1,4 @@
-import { sortSelf, sorted } from './Table';
+import { sortSelf, sorted } from './sorting';
 
 interface User {
   id: number;
