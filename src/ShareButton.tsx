@@ -1,10 +1,11 @@
-import { useState, useRef, useEffect, type FormEventHandler } from 'react';
+import { useState, useRef, type FormEventHandler } from 'react';
 
 import { Button } from './Button';
 import { Input } from './Input';
 import { Stack } from './Layout';
-import { Modal, useModalState } from './Modal';
+import { Modal, useModal } from './Modal';
 import { Tooltip } from './Tooltip';
+import { useCopyableText } from './useCopyableText';
 
 export interface ShareButtonProps {
   title: string;
@@ -13,25 +14,13 @@ export interface ShareButtonProps {
 
 export function ShareButton({ title, url }: ShareButtonProps) {
   const [nativeShareAvailable] = useState(() => !!navigator.share);
-  const [toggle, modalProps] = useModalState();
+  const modal = useModal();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) {
-      return;
-    }
-    const timeout = setTimeout(() => {
-      setCopied(false);
-    }, 800);
-    return () => {
-      clearTimeout(timeout);
-    };
-  }, [copied]);
+  const { isCopied, onCopy } = useCopyableText(url);
 
   const handleShare = async () => {
     if (!nativeShareAvailable) {
-      toggle();
+      modal.open();
       return;
     }
 
@@ -48,8 +37,7 @@ export function ShareButton({ title, url }: ShareButtonProps) {
   const handleCopy: FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     inputRef.current?.select();
-    document.execCommand('copy');
-    setCopied(true);
+    onCopy();
   };
 
   return (
@@ -75,11 +63,11 @@ export function ShareButton({ title, url }: ShareButtonProps) {
         </Button>
       </Tooltip>
 
-      {!nativeShareAvailable && (
+      {!nativeShareAvailable && modal.isOpen && (
         <Modal
           title={`Share ${title}`}
-          {...modalProps}
           initialFocusRef={inputRef}
+          onDismiss={modal.dismiss}
         >
           <Stack as="form" onSubmit={handleCopy} className="dmk-margin-top-s">
             <Input
@@ -89,7 +77,7 @@ export function ShareButton({ title, url }: ShareButtonProps) {
               readOnly
             />
             <Button variant="outlined" type="submit">
-              {copied ? 'Copied!' : 'Copy URL'}
+              {isCopied ? 'Copied!' : 'Copy URL'}
             </Button>
           </Stack>
         </Modal>
