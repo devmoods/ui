@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 
 import { canUseDOM } from './dom';
 import { toArray } from './utils';
@@ -65,13 +65,11 @@ export function useMedia(query: string[] | string): boolean | boolean[] {
     [queriesKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  const [matches, setMatches] = useState(() => {
-    return store.getSnapshot();
-  });
-
-  useEffect(() => {
-    store.subscribe(() => setMatches(store.getSnapshot()));
-  }, [store, setMatches]);
+  const matches = useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getServerSnapshot,
+  );
 
   if (Array.isArray(query)) {
     return matches;
