@@ -4,6 +4,11 @@
   --hamburger-color: #282828;
 }
 
+.root {
+  padding: 16px;
+  margin: -16px;
+}
+
 .hamburgerButton {
   display: block;
   width: var(--hamburger-width);
@@ -19,7 +24,7 @@
   flex-shrink: 0;
 }
 
-.hamburgerButton div {
+.hamburgerButton span {
   position: absolute;
   height: var(--hamburger-bread-size);
   width: 100%;
@@ -31,29 +36,29 @@
   transition: 0.25s ease-in-out;
 }
 
-.hamburgerButton div:nth-child(1) {
+.hamburgerButton span:nth-child(1) {
   top: 0;
 }
 
-.hamburgerButton div:nth-child(2),
-.hamburgerButton div:nth-child(3) {
+.hamburgerButton span:nth-child(2),
+.hamburgerButton span:nth-child(3) {
   top: calc(var(--hamburger-bread-size) * 2);
 }
 
-.hamburgerButton div:nth-child(4) {
+.hamburgerButton span:nth-child(4) {
   top: calc(var(--hamburger-bread-size) * 4);
 }
 
-.hamburgerButton.open div:nth-child(2) {
+.root[data-open='true'] .hamburgerButton span:nth-child(2) {
   transform: rotate(45deg);
 }
 
-.hamburgerButton.open div:nth-child(3) {
+.root[data-open='true'] .hamburgerButton span:nth-child(3) {
   transform: rotate(-45deg);
 }
 
-.hamburgerButton.open div:nth-child(1),
-.hamburgerButton.open div:nth-child(4) {
+.root[data-open='true'] .hamburgerButton span:nth-child(1),
+.root[data-open='true'] .hamburgerButton span:nth-child(4) {
   top: calc(var(--hamburger-bread-size) * 2);
   left: 50%;
   width: 0;

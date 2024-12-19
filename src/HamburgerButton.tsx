@@ -19,13 +19,17 @@ export function HamburgerButton({
 }: HamburgerButtonProps) {
   return (
     <button
+      type="button"
       {...props}
-      className={cx(styles.hamburgerButton, !!open && styles.open, className)}
+      className={cx(styles.root, className)}
+      data-open={open}
     >
-      <div />
-      <div />
-      <div />
-      <div />
+      <div className={styles.hamburgerButton}>
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
     </button>
   );
 }
