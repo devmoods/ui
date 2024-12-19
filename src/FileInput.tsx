@@ -1,3 +1,5 @@
+import styles from './FileInput.module.scss';
+
 import {
   useRef,
   type HTMLProps,
@@ -7,7 +9,6 @@ import {
   type ChangeEventHandler,
 } from 'react';
 
-import styles from './FileInput.module.scss';
 import { cx } from './utils';
 
 export interface FileInputProps

@@ -1,3 +1,5 @@
+import styles from './Alert.module.scss';
+
 import { type HTMLProps, type ReactNode } from 'react';
 import { type IconType } from 'react-icons';
 import {
@@ -8,7 +10,6 @@ import {
   IoIosWarning,
 } from 'react-icons/io';
 
-import styles from './Alert.module.scss';
 import { cx } from './utils';
 
 export const ALERT_INTENTS = [

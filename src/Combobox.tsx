@@ -1,8 +1,9 @@
+import styles from './Combobox.module.scss';
+
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import { startTransition, useMemo, type ReactElement } from 'react';
 
-import styles from './Combobox.module.scss';
 import { SearchInput } from './SearchInput';
 
 export interface ComboboxProps {

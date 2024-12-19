@@ -1,5 +1,8 @@
 import '../global.scss';
 
+// eslint-disable-next-line import/order
+import styles from './storybook.module.scss';
+
 import {
   useRef,
   type ComponentType,
@@ -36,7 +39,6 @@ import {
 
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
 import { DefaultThemeStore, GroupByCategoryStore } from './store';
-import styles from './storybook.module.scss';
 import { themes } from './themes';
 import { Alert } from '../Alert';
 import { Avatar } from '../Avatar';

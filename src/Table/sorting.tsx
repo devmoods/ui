@@ -1,8 +1,9 @@
+import styles from './Table.module.scss';
+
 import { compareAsc, isDate } from 'date-fns';
 import { useMemo, useReducer, type ReactNode, type MouseEvent } from 'react';
 import { HiChevronUpDown, HiArrowDown, HiArrowUp } from 'react-icons/hi2';
 
-import styles from './Table.module.scss';
 import { toArray } from '../utils';
 
 export type TableOrder = 'desc' | 'asc';

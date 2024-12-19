@@ -1,5 +1,6 @@
-import { cx, withAs } from './utils';
 import styles from './VisuallyHidden.module.scss';
+
+import { cx, withAs } from './utils';
 
 export interface VisuallyHiddenProps {}
 

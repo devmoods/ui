@@ -1,3 +1,5 @@
+import styles from './Rating.module.scss';
+
 import {
   type ChangeEventHandler,
   Fragment,
@@ -5,7 +7,6 @@ import {
   useCallback,
 } from 'react';
 
-import styles from './Rating.module.scss';
 
 export interface RatingProps {
   value?: number;

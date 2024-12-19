@@ -1,3 +1,5 @@
+import styles from './Modal.module.scss';
+
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import {
@@ -9,7 +11,6 @@ import {
 } from 'react';
 import { IoIosClose } from 'react-icons/io';
 
-import styles from './Modal.module.scss';
 import { cx } from './utils';
 
 export interface ModalProps {

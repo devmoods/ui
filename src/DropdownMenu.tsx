@@ -1,10 +1,11 @@
+import styles from './DropdownMenu.module.scss';
+
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import { type ReactNode } from 'react';
 import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io';
 
 import { type ButtonProps, useButtonStyles } from './Button';
-import styles from './DropdownMenu.module.scss';
 import { cx } from './utils';
 
 export interface DropdownMenuItem {

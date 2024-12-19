@@ -1,10 +1,11 @@
+import styles from './ImageLightbox.module.scss';
+
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import { type KeyboardEventHandler } from 'react';
 import { IoIosClose } from 'react-icons/io';
 
 import { Image } from './Image';
-import styles from './ImageLightbox.module.scss';
 
 export interface ImageLightboxProps {
   open: boolean;

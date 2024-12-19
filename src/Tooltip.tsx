@@ -1,8 +1,8 @@
+import styles from './Tooltip.module.scss';
+
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import { isValidElement, type ReactNode } from 'react';
-
-import styles from './Tooltip.module.scss';
 
 export interface TooltipProps {
   title?: ReactNode;

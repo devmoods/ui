@@ -1,3 +1,5 @@
+import styles from './Checkbox.module.scss';
+
 import {
   type ChangeEventHandler,
   type HTMLProps,
@@ -7,7 +9,6 @@ import {
   use,
 } from 'react';
 
-import styles from './Checkbox.module.scss';
 import { CheckboxGroupContext } from './CheckboxGroup';
 import { cx } from './utils';
 

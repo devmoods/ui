@@ -148,7 +148,7 @@ export function Survey() {
         disabled={disabled}
         error={errorMessage}
       />
-      <div role="fieldset">
+      <div>
         <Legend>What do you prefer?</Legend>
         <RadioGroup
           name="role"
@@ -177,7 +177,7 @@ export function Survey() {
         </RadioGroup>
         {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
       </div>
-      <div role="fieldset">
+      <div>
         <Legend>Do you know any of these?</Legend>
         <CheckboxGroup
           name="tech"
@@ -220,7 +220,7 @@ export function Survey() {
         error={errorMessage}
       />
 
-      <div role="fieldset">
+      <div>
         <Legend>Rate this experience</Legend>
         <Rating name="rating" {...ratingState} disabled={disabled} />
       </div>

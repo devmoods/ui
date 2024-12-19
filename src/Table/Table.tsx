@@ -1,3 +1,5 @@
+import styles from './Table.module.scss';
+
 import {
   useState,
   type HTMLProps,
@@ -9,7 +11,6 @@ import {
 } from 'react';
 
 import { type TableOrder } from './sorting';
-import styles from './Table.module.scss';
 import { cx, useForkedRef } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 

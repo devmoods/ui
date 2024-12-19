@@ -1,8 +1,9 @@
+import styles from './ResponsiveSidebarApp.module.scss';
+
 import { createContext, type ReactNode, type CSSProperties, use } from 'react';
 
 import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
-import styles from './ResponsiveSidebarApp.module.scss';
 import { type UseBoolean, useBoolean } from './useBoolean';
 import { usePrevious } from './usePrevious';
 import { useResponsiveValue } from './useResponsiveValue';
@@ -62,6 +63,7 @@ export function ResponsiveSidebarAppLayout({
       >
         {header}
         {isMobile && menu.value && (
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
           <div className={styles.overlay} onClick={menu.disable} />
         )}
         <aside

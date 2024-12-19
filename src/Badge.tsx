@@ -1,6 +1,7 @@
+import styles from './Badge.module.scss';
+
 import { type ReactNode } from 'react';
 
-import styles from './Badge.module.scss';
 import { cx, withAs } from './utils';
 
 export type BadgeIntent = 'danger' | 'warning' | 'success' | 'none';

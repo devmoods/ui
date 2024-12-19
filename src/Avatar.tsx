@@ -1,4 +1,5 @@
 import styles from './Avatar.module.scss';
+
 import { Image } from './Image';
 import { cx, withAs } from './utils';
 

@@ -1,3 +1,5 @@
+import styles from './Tabs.module.scss';
+
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import {
@@ -7,7 +9,6 @@ import {
 } from '@ariakit/react';
 import { type ReactNode } from 'react';
 
-import styles from './Tabs.module.scss';
 import { cx, withAs } from './utils';
 
 export interface TabsProps extends TabProviderProps {

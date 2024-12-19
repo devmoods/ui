@@ -1,6 +1,7 @@
+import styles from './Layout.module.scss';
+
 import { type CSSProperties, type HTMLProps } from 'react';
 
-import styles from './Layout.module.scss';
 import { type Spacing, useTokens } from './theme';
 import {
   type ResponsiveValue,

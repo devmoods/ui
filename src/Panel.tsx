@@ -1,7 +1,8 @@
+import styles from './Panel.module.scss';
+
 import { type ReactNode } from 'react';
 
 import { type StackProps } from './Layout';
-import styles from './Panel.module.scss';
 import { type Theme } from './theme';
 import { useResponsiveValue } from './useResponsiveValue';
 import { withAs, cx } from './utils';

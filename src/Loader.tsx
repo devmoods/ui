@@ -1,4 +1,5 @@
 import styles from './Loader.module.scss';
+
 import { cx, withAs } from './utils';
 
 export interface LoaderProps {

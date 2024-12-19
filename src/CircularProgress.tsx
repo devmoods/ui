@@ -1,6 +1,7 @@
+import styles from './CircularProgress.module.scss';
+
 import { type CSSProperties, type HTMLProps } from 'react';
 
-import styles from './CircularProgress.module.scss';
 import { cx } from './utils';
 
 export interface CircularProgressProps extends HTMLProps<HTMLDivElement> {

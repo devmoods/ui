@@ -1,3 +1,5 @@
+import styles from './Input.module.scss';
+
 import {
   useId,
   type ReactNode,
@@ -7,7 +9,6 @@ import {
 } from 'react';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
-import styles from './Input.module.scss';
 import { cx, withAs } from './utils';
 
 export interface InputProps {

@@ -1,7 +1,8 @@
+import styles from './Switch.module.scss';
+
 import { type HTMLProps } from 'react';
 
 import { useCheckboxGroupContext, useCheckboxState } from './Checkbox';
-import styles from './Switch.module.scss';
 import { cx } from './utils';
 import { VisuallyHidden } from './VisuallyHidden';
 

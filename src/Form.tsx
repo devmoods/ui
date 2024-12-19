@@ -1,6 +1,7 @@
+import styles from './Form.module.scss';
+
 import { type HTMLProps } from 'react';
 
-import styles from './Form.module.scss';
 import { cx } from './utils';
 
 interface Props<T> extends HTMLProps<T> {
@@ -36,6 +37,7 @@ export function HelperText({
 
 export function Label({ error, className, ...props }: Props<HTMLLabelElement>) {
   return (
+    // eslint-disable-next-line jsx-a11y/label-has-associated-control
     <label
       {...props}
       className={cx(styles.label, error && styles.hasError, className)}

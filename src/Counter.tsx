@@ -1,3 +1,5 @@
+import styles from './Counter.module.scss';
+
 import {
   useRef,
   type HTMLProps,
@@ -7,7 +9,6 @@ import {
 } from 'react';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
-import styles from './Counter.module.scss';
 import { cx } from './utils';
 
 export interface CounterProps extends HTMLProps<HTMLInputElement> {

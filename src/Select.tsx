@@ -1,3 +1,5 @@
+import styles from './Select.module.scss';
+
 import {
   type HTMLProps,
   type ReactNode,
@@ -9,7 +11,6 @@ import {
 import { HiChevronUpDown } from 'react-icons/hi2';
 
 import { Label, TextErrorMessage } from './Form';
-import styles from './Select.module.scss';
 import { cx } from './utils';
 
 export interface SelectProps

@@ -1,3 +1,5 @@
+import styles from './Image.module.scss';
+
 import {
   useRef,
   useState,
@@ -7,7 +9,6 @@ import {
   type HTMLAttributes,
 } from 'react';
 
-import styles from './Image.module.scss';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { cx, withAs } from './utils';
 

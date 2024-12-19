@@ -1,6 +1,7 @@
+import styles from './Button.module.scss';
+
 import { type CSSProperties, type ComponentProps } from 'react';
 
-import styles from './Button.module.scss';
 import { adjustColor } from './theme';
 import { type ResponsiveValue } from './useResponsiveValue';
 import { cx, withAs } from './utils';

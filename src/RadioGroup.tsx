@@ -1,3 +1,5 @@
+import styles from './RadioGroup.module.scss';
+
 import {
   type HTMLProps,
   type ChangeEventHandler,
@@ -10,7 +12,6 @@ import {
 } from 'react';
 
 import { Stack } from './Layout';
-import styles from './RadioGroup.module.scss';
 import { createNamedContext, cx, withAs } from './utils';
 
 type RadioValue = HTMLProps<HTMLInputElement>['value'];
@@ -118,6 +119,7 @@ export function Radio({
       aria-disabled={inputProps.disabled}
       style={style}
     >
+      {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props */}
       <input
         {...props}
         className={cx('dmk-visually-hidden', styles.input)}

@@ -1,6 +1,7 @@
+import styles from './HamburgerButton.module.scss';
+
 import { type DetailedHTMLProps, type HTMLAttributes } from 'react';
 
-import styles from './HamburgerButton.module.scss';
 import { cx } from './utils';
 
 export interface HamburgerButtonProps

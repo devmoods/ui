@@ -2,7 +2,6 @@ import { Button } from '../Button';
 import { Input } from '../Input';
 import { Stack } from '../Layout';
 
-// eslint-disable-next-line import/no-default-export
 export default {
   title: 'Mobile App',
 };

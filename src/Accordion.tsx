@@ -1,3 +1,5 @@
+import styles from './Accordion.module.scss';
+
 import {
   type ReactNode,
   createContext,
@@ -11,7 +13,6 @@ import {
 } from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
-import styles from './Accordion.module.scss';
 import { withAs } from './utils';
 
 type Toggle = Dispatch<SetStateAction<number | null>>;

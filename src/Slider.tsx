@@ -1,6 +1,7 @@
+import styles from './Slider.module.scss';
+
 import { type HTMLProps, useState, type ChangeEventHandler } from 'react';
 
-import styles from './Slider.module.scss';
 import { cx } from './utils';
 
 export interface SliderProps extends HTMLProps<HTMLInputElement> {}
