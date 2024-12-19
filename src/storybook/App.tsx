@@ -14,6 +14,7 @@ import {
   useReducer,
   useDeferredValue,
   use,
+  startTransition,
 } from 'react';
 import {
   IoIosArrowBack,
@@ -356,7 +357,7 @@ function ThemePicker() {
   const options = themeKeys.map((themeKey) => [themeKey, themeKey] as const);
 
   const handleChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    setTheme(e.currentTarget.value);
+    startTransition(() => setTheme(e.currentTarget.value));
   };
 
   return (
