@@ -59,9 +59,8 @@ export function TabPanel(props: TabPanelProps) {
     throw new Error('TabPanel must be wrapped in a Tabs component');
   }
 
-  // eslint-disable-next-line react-compiler/react-compiler
-  const tabIdFromStore = tab.useState('selectedId');
-  const tabId = props.id ?? tabIdFromStore;
+  const tabStoreState = Ariakit.useStoreState(tab);
+  const tabId = props.id ?? tabStoreState.selectedId;
 
   return (
     <Ariakit.TabPanel
