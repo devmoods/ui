@@ -16,7 +16,9 @@ export function Tooltip({ title, children }: TooltipProps) {
         render={isValidElement(children) ? children : <span>{children}</span>}
       />
 
-      <Ariakit.Tooltip className={styles.tooltip}>{title}</Ariakit.Tooltip>
+      <Ariakit.Tooltip unmountOnHide className={styles.tooltip}>
+        {title}
+      </Ariakit.Tooltip>
     </Ariakit.TooltipProvider>
   );
 }
