@@ -214,11 +214,11 @@ export function Survey() {
         disabled={disabled}
       />
 
-      <Select
-        label="Pick your poison"
-        disabled={disabled}
-        error={errorMessage}
-      />
+      <Select label="Pick your poison" disabled={disabled} error={errorMessage}>
+        <option value="a">A</option>
+        <option value="b">B</option>
+        <option value="c">C</option>
+      </Select>
 
       <div>
         <Legend>Rate this experience</Legend>
