@@ -43,6 +43,7 @@ export * from './Tooltip';
 export * from './theme';
 export * from './useAuth';
 export * from './useBoolean';
+export * from './useCopyableText';
 export * from './useCounter';
 export * from './useCycle';
 export * from './useInterval';
