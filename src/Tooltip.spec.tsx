@@ -19,10 +19,12 @@ describe('<Tooltip />', () => {
       </a>
     `);
 
-    const element = await screen.findByText('Tooltip content');
-    expect(element).not.toBeVisible();
+    const element = screen.queryByText('Tooltip content');
+    expect(element).toBeNull();
 
     await userEvent.hover(screen.getByRole('link'));
-    await waitFor(() => expect(element).toBeVisible());
+    await waitFor(() =>
+      expect(screen.queryByText('Tooltip content')).toBeVisible(),
+    );
   });
 });
