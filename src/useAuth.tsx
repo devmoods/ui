@@ -44,16 +44,18 @@ export function createAuth<
       }
     }, []);
 
-    const loginMethods: LoginMethods = Object.keys(
-      options.loginMethods,
-    ).reduce<any>((methods, method) => {
-      methods[method as any] = async (...args: any[]) => {
-        const result = await options.loginMethods[method](...args);
-        setUser(result);
-        return result;
-      };
-      return methods;
-    }, {} as any);
+    const loginMethods = Object.fromEntries(
+      Object.entries(options.loginMethods).map(([method, fn]) => {
+        return [
+          method,
+          async (...args: any[]) => {
+            const result = await fn(...args);
+            setUser(result);
+            return result;
+          },
+        ];
+      }),
+    ) as LoginMethods;
 
     const logout = async () => {
       await options.logout();

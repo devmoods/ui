@@ -5,8 +5,15 @@ import {
   Switch,
   useRadioGroupState,
   useSwitchState,
+  type ResponsiveValue,
 } from '.';
-import { FLEX_ALIGN, FLEX_JUSTIFY, Stack } from './Layout';
+import {
+  FLEX_ALIGN,
+  FLEX_JUSTIFY,
+  Stack,
+  type FlexAlign,
+  type FlexJustify,
+} from './Layout';
 import { ViewSource } from './storybook/ViewSource';
 export const category = 'layout';
 
@@ -58,8 +65,10 @@ export const API = () => {
         <Panel style={{ width: 500, height: '100%' }} elevation="0">
           <Stack
             horizontal={horizontal.checked}
-            alignItems={alignItems.value as any}
-            justifyContent={justifyContent.value as any}
+            alignItems={alignItems.value as ResponsiveValue<FlexAlign>}
+            justifyContent={
+              justifyContent.value as ResponsiveValue<FlexJustify>
+            }
             wrap={wrap.checked}
           >
             <Box width={50} />

@@ -18,7 +18,7 @@ export const FLEX_ALIGN = [
   'end',
 ] as const;
 
-type FlexAlign = (typeof FLEX_ALIGN)[number];
+export type FlexAlign = (typeof FLEX_ALIGN)[number];
 
 export const FLEX_JUSTIFY = [
   'flex-start',
@@ -29,7 +29,7 @@ export const FLEX_JUSTIFY = [
   'center',
 ] as const;
 
-type FlexJustify = (typeof FLEX_JUSTIFY)[number];
+export type FlexJustify = (typeof FLEX_JUSTIFY)[number];
 
 type Display =
   | 'flex'
@@ -39,7 +39,7 @@ type Display =
   | 'inline-block'
   | 'none';
 
-type ResponsiveSpacingValue = ResponsiveValue<Spacing>;
+export type ResponsiveSpacingValue = ResponsiveValue<Spacing>;
 
 export interface LayoutProps {
   display?: ResponsiveValue<Display>;

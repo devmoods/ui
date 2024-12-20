@@ -43,13 +43,11 @@ export { useAuth, AuthProvider };
 
 export function useEmailPasswordLoginMutation() {
   const auth = useAuth();
-  return useMutation<{ email: string; password: string }, any>(
-    async (input) => {
-      const result = await auth.login.emailAndPassword(
-        input.email,
-        input.password,
-      );
-      return result;
-    },
-  );
+  return useMutation(async (input: { email: string; password: string }) => {
+    const result = await auth.login.emailAndPassword(
+      input.email,
+      input.password,
+    );
+    return result;
+  });
 }
