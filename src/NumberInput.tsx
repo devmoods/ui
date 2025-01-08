@@ -12,8 +12,8 @@ import { Input } from './Input';
 import { withAs } from './utils';
 
 export interface NumberInputProps {
-  error?: string;
-  hint?: string;
+  error?: ReactNode;
+  hint?: ReactNode;
   label?: ReactNode;
   size?: string | number;
   multiline?: boolean;

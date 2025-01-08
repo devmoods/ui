@@ -12,8 +12,8 @@ import { HelperText, Label, TextErrorMessage } from './Form';
 import { cx, withAs } from './utils';
 
 export interface InputProps {
-  error?: string;
-  hint?: string;
+  error?: ReactNode;
+  hint?: ReactNode;
   label?: ReactNode;
   size?: string | number;
   multiline?: boolean;
@@ -65,8 +65,8 @@ export const Input = withAs<InputProps, 'input'>(function Input({
           {...props}
           aria-describedby={cx(
             props['aria-describedby'],
-            hint && `${inputId}_hint`,
-            error && `${inputId}_error`,
+            !!hint && `${inputId}_hint`,
+            !!error && `${inputId}_error`,
           )}
           aria-invalid={!!error}
           className={cx(styles.input, inputClassName)}

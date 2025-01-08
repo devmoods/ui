@@ -7,6 +7,7 @@ import {
   useCallback,
   useState,
   type ChangeEvent,
+  useId,
 } from 'react';
 import { HiChevronUpDown } from 'react-icons/hi2';
 
@@ -19,8 +20,8 @@ export interface SelectProps
     'label' | 'size' | 'value' | 'onChange'
   > {
   label?: ReactNode;
-  error?: string;
-  hint?: string;
+  error?: ReactNode;
+  hint?: ReactNode;
   value?: string | null;
   onChange?: ChangeEventHandler<HTMLSelectElement>;
   placeholder?: string;
@@ -36,9 +37,13 @@ export function Select({
   disabled,
   children,
   placeholder,
+  id,
   ref,
   ...props
 }: SelectProps) {
+  const reactId = useId();
+  const inputId = id || reactId;
+
   return (
     <div
       className={cx(styles.root, className)}
@@ -46,14 +51,15 @@ export function Select({
       aria-disabled={!!disabled}
       style={style}
     >
-      {label && <Label htmlFor={props.id}>{label}</Label>}
+      {label && <Label htmlFor={inputId}>{label}</Label>}
       {hint && (
-        <div className={styles.hint} id={`${props.id}_hint`}>
+        <div className={styles.hint} id={`${inputId}_hint`}>
           {hint}
         </div>
       )}
       <div className={cx(styles.selectContainer)}>
         <select
+          id={inputId}
           ref={ref}
           {...props}
           disabled={disabled}
@@ -62,7 +68,8 @@ export function Select({
           aria-invalid={!!error}
           aria-describedby={cx(
             props['aria-describedby'],
-            hint && `${props.id}_hint`,
+            !!hint && `${inputId}_hint`,
+            !!error && `${inputId}_error`,
           )}
         >
           {placeholder && <option value="">{placeholder}</option>}
@@ -74,7 +81,11 @@ export function Select({
         </div>
       </div>
 
-      {error && <TextErrorMessage role="alert">{error}</TextErrorMessage>}
+      {error && (
+        <TextErrorMessage role="alert" id={`${inputId}_error`}>
+          {error}
+        </TextErrorMessage>
+      )}
     </div>
   );
 }
