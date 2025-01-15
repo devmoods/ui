@@ -2,7 +2,6 @@ import styles from './Divider.module.scss';
 
 import { type ReactNode } from 'react';
 
-
 export interface DividerProps {
   horizontal?: boolean;
   title?: ReactNode;

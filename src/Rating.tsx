@@ -7,7 +7,6 @@ import {
   useCallback,
 } from 'react';
 
-
 export interface RatingProps {
   value?: number;
   onChange?: (e: { target: { name?: string; value: number } }) => void;
