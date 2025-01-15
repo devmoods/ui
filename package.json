@@ -92,6 +92,7 @@
     "classnames": "^2.5.1",
     "date-fns": "^4.1.0",
     "eslint-plugin-react-refresh": "^0.4.16",
+    "react-fast-compare": "^3.2.2",
     "use-abortable-promise": "^3.5.0"
   }
 }

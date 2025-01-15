@@ -1,23 +1,53 @@
-import { TimeoutError } from '@devmoods/fetch';
-import { type DependencyList } from 'react';
+import { useReducer, useRef, type DependencyList } from 'react';
+import isEqual from 'react-fast-compare';
 import { useAbortablePromise, useMutation } from 'use-abortable-promise';
 
 export function useQuery<T>(
   get: (signal: AbortSignal | undefined) => Promise<T>,
   inputs: DependencyList,
 ) {
-  const [result, abort] = useAbortablePromise(async (signal) => {
-    try {
-      return await get(signal);
-    } catch (error) {
-      if (error instanceof TimeoutError) {
-        abort();
-      }
-      throw error;
-    }
-  }, inputs);
+  const previousData = useRef<Awaited<ReturnType<typeof get>> | undefined>(
+    undefined,
+  );
 
-  return result;
+  const [counter, refetch] = useReducer(() => performance.now(), 0);
+  const [result, abort] = useAbortablePromise(
+    async (signal) => {
+      const data = await get(signal!);
+      if (!isEqual(data, previousData.current)) {
+        previousData.current = data;
+      }
+      return data;
+    },
+    [hashKey([...inputs, counter])],
+  );
+
+  const { loading, resolvedCount } = result;
+  // eslint-disable-next-line react-compiler/react-compiler
+  const data = previousData.current ?? null;
+  return { data, loading, resolvedCount, abort, refetch };
 }
 
 export { useMutation };
+
+export function hashKey(obj: unknown): string {
+  return JSON.stringify(obj, (key, value) => {
+    if (value === null || value === undefined) {
+      return String(value);
+    }
+
+    if (typeof value === 'object') {
+      if (Array.isArray(value)) {
+        return value;
+      }
+      return Object.keys(value)
+        .sort()
+        .reduce<Record<string, unknown>>((result, item) => {
+          result[item] = value[item];
+          return result;
+        }, {});
+    }
+
+    return value;
+  });
+}
