@@ -111,6 +111,36 @@
   position: relative;
   white-space: nowrap;
 
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    width: 40px;
+    top: 0;
+    bottom: 0;
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--sidebar-background) 60%
+    );
+  }
+
+  &[aria-current='page'] {
+    &::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      width: 40px;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(
+        to right,
+        transparent,
+        var(--sidebar-menu-active-background) 60%
+      );
+    }
+  }
+
   @media (hover: hover) {
     &:hover {
       background: var(--sidebar-menu-active-background);

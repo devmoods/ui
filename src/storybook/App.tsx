@@ -300,7 +300,7 @@ function Sidebar() {
         <ul className="dmk-margin-top-s">
           <li>
             <ResponsiveSidebarAppSidebarMenuItem as={NavLink} to="/">
-              Home
+              Home is where the heart is, or something
             </ResponsiveSidebarAppSidebarMenuItem>
           </li>
         </ul>
