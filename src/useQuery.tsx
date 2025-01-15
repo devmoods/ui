@@ -1,6 +1,9 @@
 import { useReducer, useRef, type DependencyList } from 'react';
 import isEqual from 'react-fast-compare';
-import { useAbortablePromise, useMutation } from 'use-abortable-promise';
+import {
+  useAbortablePromise,
+  useMutation as _useMutation,
+} from 'use-abortable-promise';
 
 export function useQuery<T>(
   get: (signal: AbortSignal | undefined) => Promise<T>,
@@ -28,7 +31,17 @@ export function useQuery<T>(
   return { data, loading, resolvedCount, abort, refetch };
 }
 
-export { useMutation };
+export function useMutation<Input, ReturnValue>(
+  mutationFn: (value: Input) => Promise<ReturnValue>,
+) {
+  const [result, mutate, reset] = _useMutation(mutationFn);
+  return {
+    ...result,
+    isPending: result.loading,
+    mutate,
+    reset,
+  };
+}
 
 export function hashKey(obj: unknown): string {
   return JSON.stringify(obj, (key, value) => {

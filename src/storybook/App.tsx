@@ -119,11 +119,11 @@ function LoginForm() {
 
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
-  const [mutation, login, reset] = useEmailPasswordLoginMutation();
+  const mutation = useEmailPasswordLoginMutation();
 
   const handleSubmit: FormEventHandler = async (e) => {
     e.preventDefault();
-    await login({
+    await mutation.mutate({
       email: emailRef.current?.value || '',
       password: passwordRef.current?.value || '',
     });
@@ -155,7 +155,7 @@ function LoginForm() {
       style={{ maxWidth: 400, margin: '0 auto' }}
     >
       {mutation.error && (
-        <Alert intent="error" title="Failed to login" onClose={reset}>
+        <Alert intent="error" title="Failed to login" onClose={mutation.reset}>
           Make sure the email and password is correct
         </Alert>
       )}
