@@ -103,63 +103,22 @@
 .sidebarMenuItem {
   display: block;
   border-radius: var(--border-radius-s);
-  padding: var(--spacing-xs) var(--spacing-s);
   text-decoration: none;
-  padding-left: 16px;
+  padding: var(--spacing-xs) 0;
   user-select: none;
   overflow: hidden;
   position: relative;
   white-space: nowrap;
-
-  &::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    width: 40px;
-    top: 0;
-    bottom: 0;
-    background: linear-gradient(
-      to right,
-      transparent,
-      var(--sidebar-background) 60%
-    );
-  }
-
-  &[aria-current='page'] {
-    &::after {
-      content: '';
-      position: absolute;
-      right: 0;
-      width: 40px;
-      top: 0;
-      bottom: 0;
-      background: linear-gradient(
-        to right,
-        transparent,
-        var(--sidebar-menu-active-background) 60%
-      );
-    }
-  }
+  --shadow-color: var(--sidebar-background);
+  border-right: var(--spacing-m) solid var(--shadow-color);
+  border-left: var(--spacing-m) solid var(--shadow-color);
 
   @media (hover: hover) {
     &:hover {
       background: var(--sidebar-menu-active-background);
       text-decoration: none;
       font-weight: 600;
-
-      &::after {
-        content: '';
-        position: absolute;
-        right: 0;
-        width: 40px;
-        top: 0;
-        bottom: 0;
-        background: linear-gradient(
-          to right,
-          transparent,
-          var(--sidebar-menu-active-background) 60%
-        );
-      }
+      --shadow-color: var(--sidebar-menu-active-background);
     }
   }
 
@@ -168,6 +127,7 @@
     color: var(--colors-primary);
     text-decoration: none;
     font-weight: 600;
+    --shadow-color: var(--sidebar-menu-active-background);
   }
 }
 

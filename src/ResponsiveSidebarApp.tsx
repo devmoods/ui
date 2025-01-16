@@ -138,6 +138,7 @@ export const ResponsiveSidebarAppSidebarMenuItem = withAs<
   as: Component = 'a',
   onClick,
   className,
+  children,
   ...props
 }) {
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
@@ -158,7 +159,9 @@ export const ResponsiveSidebarAppSidebarMenuItem = withAs<
           menu.disable();
         }
       }}
-    />
+    >
+      <span>{children}</span>
+    </Component>
   );
 });
 
