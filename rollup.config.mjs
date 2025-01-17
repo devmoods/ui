@@ -10,7 +10,10 @@ const pkg = JSON.parse(fs.readFileSync('./package.json', 'utf-8'));
 const external = [
   ...Object.keys(pkg.dependencies),
   ...Object.keys(pkg.peerDependencies || {}),
+  'react-dom/client',
   'react-icons/io',
+  'react-icons/hi2',
+  'react/jsx-runtime',
 ];
 
 const bundle = (config) => ({
@@ -19,7 +22,6 @@ const bundle = (config) => ({
   ...config,
 });
 
- 
 export default [
   bundle({
     plugins: [
