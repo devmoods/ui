@@ -54,11 +54,16 @@ export function Basic() {
             <ListGroupItem>Item A</ListGroupItem>
             <ListGroupItem>Item A</ListGroupItem>
             <ListGroupItem>Item A</ListGroupItem>
+            <ListGroupItem>Item A</ListGroupItem>
+            <ListGroupItem>Item A</ListGroupItem>
+            <ListGroupItem>Item A</ListGroupItem>
           </ListGroup>
           <Alert intent="info" title="No need to worry">
             This is for your conveinence.
           </Alert>
-          <Button>Send</Button>
+          <Modal.Footer>
+            <Button>Send</Button>
+          </Modal.Footer>
         </Stack>
       </Modal>
     </Stack>

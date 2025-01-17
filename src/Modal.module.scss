@@ -123,3 +123,18 @@
 .closeButton::-moz-focus-inner {
   border: 0;
 }
+
+.footer {
+  position: sticky;
+  bottom: -24px;
+  right: 0;
+  width: calc(100% + 48px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: var(--colors-white);
+  margin-left: -24px;
+  margin-right: -24px;
+  margin-bottom: -24px;
+  padding: 24px;
+}

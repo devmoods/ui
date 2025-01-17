@@ -65,6 +65,12 @@ export function Modal({
   );
 }
 
+const ModalFooter = ({ children }: { children: ReactNode }) => {
+  return <footer className={styles.footer}>{children}</footer>;
+};
+
+Modal.Footer = ModalFooter;
+
 export function useModalState(initialOpen = false) {
   const [open, setOpen] = useState(initialOpen);
   return [
