@@ -1,5 +1,6 @@
 :root {
   --modal-header-height: 72px;
+  --modal-padding: 24px;
 }
 
 .backdrop {
@@ -47,7 +48,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  padding-left: 24px;
+  padding-left: var(--modal-padding);
   padding-bottom: 12px;
 }
 
@@ -63,7 +64,7 @@
 .content {
   max-height: 80vh;
   overflow: auto;
-  padding: 24px;
+  padding: var(--modal-padding);
   padding-top: calc(8px + 12px);
   position: relative;
 }
@@ -126,15 +127,15 @@
 
 .footer {
   position: sticky;
-  bottom: -24px;
+  bottom: calc(var(--modal-padding) * -1);
   right: 0;
-  width: calc(100% + 48px);
+  width: calc(100% + calc(var(--modal-padding) * 2));
   display: flex;
   flex-direction: column;
   align-items: stretch;
   background: var(--colors-white);
-  margin-left: -24px;
-  margin-right: -24px;
-  margin-bottom: -24px;
-  padding: 24px;
+  margin-left: calc(var(--modal-padding) * -1);
+  margin-right: calc(var(--modal-padding) * -1);
+  margin-bottom: calc(var(--modal-padding) * -1);
+  padding: var(--modal-padding);
 }
