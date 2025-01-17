@@ -30,6 +30,7 @@ export const Button = withAs<ButtonProps, 'button'>(
     style,
     size,
     isPending,
+    disabled,
     children,
     ...props
   }) => {
@@ -53,7 +54,7 @@ export const Button = withAs<ButtonProps, 'button'>(
         onTouchStart={onTouchStart}
         {...props}
         {...styleProps}
-        disabled={isPending}
+        disabled={disabled || isPending}
       >
         {children}
         {isPending && (
