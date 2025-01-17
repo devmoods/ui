@@ -25,10 +25,11 @@ export function useQuery<T>(
     [hashKey([...inputs, counter])],
   );
 
-  const { loading, resolvedCount } = result;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { data: _, ...rest } = result;
   // eslint-disable-next-line react-compiler/react-compiler
   const data = previousData.current ?? null;
-  return { data, loading, resolvedCount, abort, refetch };
+  return { data, ...rest, abort, refetch };
 }
 
 export function useMutation<Input, ReturnValue>(
