@@ -93,6 +93,7 @@ export function SocialLogin() {
         letterSpacing: 1,
         ['--Button-color' as string]: 'var(--colors-gray-90)',
         ['--Button-hoverColor' as string]: 'var(--colors-gray-70)',
+        ['--Button-activeColor' as string]: 'var(--colors-gray-60)',
         color: 'var(--colors-white)',
         textTransform: 'uppercase',
         fontWeight: 600,
