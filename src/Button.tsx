@@ -2,6 +2,7 @@ import styles from './Button.module.scss';
 
 import { type CSSProperties, type ComponentProps } from 'react';
 
+import { CircularProgress } from './CircularProgress';
 import { adjustColor } from './theme';
 import { type ResponsiveValue } from './useResponsiveValue';
 import { cx, withAs } from './utils';
@@ -16,6 +17,7 @@ export interface ButtonProps {
   color?: string;
   size?: ResponsiveValue<ButtonSize>;
   style?: CSSProperties;
+  isPending?: boolean;
 }
 
 export const Button = withAs<ButtonProps, 'button'>(
@@ -27,6 +29,8 @@ export const Button = withAs<ButtonProps, 'button'>(
     color,
     style,
     size,
+    isPending,
+    children,
     ...props
   }) => {
     const styleProps = useButtonStyles({
@@ -44,11 +48,20 @@ export const Button = withAs<ButtonProps, 'button'>(
 
     return (
       <Component
+        data-state={isPending ? 'pending' : 'initial'}
         type={Component === 'button' ? 'button' : undefined}
         onTouchStart={onTouchStart}
         {...props}
         {...styleProps}
-      />
+        disabled={isPending}
+      >
+        {children}
+        {isPending && (
+          <>
+            <CircularProgress size={20} thickness={2} />
+          </>
+        )}
+      </Component>
     );
   },
 );

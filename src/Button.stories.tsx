@@ -3,9 +3,11 @@ import { IoIosTrash } from 'react-icons/io';
 import { Button, type ButtonSize } from './Button';
 import { Stack } from './Layout';
 import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
+import { Switch, useSwitchState } from './Switch';
 
 export function Basic() {
   const size = useRadioGroupState();
+  const isPending = useSwitchState();
   return (
     <Stack>
       <div style={{ width: 120 }}>
@@ -15,11 +17,15 @@ export function Basic() {
           <Radio value="l">l</Radio>
         </RadioGroup>
       </div>
+      <Switch {...isPending}>
+        <code>isPending</code>
+      </Switch>
       <Stack horizontal>
         <Button
           variant="contained"
           intent="danger"
           size={size.value as ButtonSize}
+          isPending={isPending.checked}
         >
           Danger
           <IoIosTrash />
@@ -28,23 +34,41 @@ export function Basic() {
           variant="outlined"
           intent="danger"
           size={size.value as ButtonSize}
+          isPending={isPending.checked}
         >
           Danger
           <IoIosTrash />
         </Button>
-        <Button variant="text" intent="danger" size={size.value as ButtonSize}>
+        <Button
+          variant="text"
+          intent="danger"
+          size={size.value as ButtonSize}
+          isPending={isPending.checked}
+        >
           Danger
           <IoIosTrash />
         </Button>
       </Stack>
       <Stack horizontal>
-        <Button variant="contained" size={size.value as ButtonSize}>
+        <Button
+          variant="contained"
+          size={size.value as ButtonSize}
+          isPending={isPending.checked}
+        >
           None
         </Button>
-        <Button variant="outlined" size={size.value as ButtonSize}>
+        <Button
+          variant="outlined"
+          size={size.value as ButtonSize}
+          isPending={isPending.checked}
+        >
           None
         </Button>
-        <Button variant="text" size={size.value as ButtonSize}>
+        <Button
+          variant="text"
+          size={size.value as ButtonSize}
+          isPending={isPending.checked}
+        >
           None
         </Button>
       </Stack>
@@ -67,10 +91,11 @@ export function SocialLogin() {
       style={{
         borderRadius: '99em',
         letterSpacing: 1,
-        background: 'var(--colors-gray-90)',
+        ['--Button-color' as string]: 'var(--colors-gray-90)',
+        ['--Button-hoverColor' as string]: 'var(--colors-gray-70)',
         color: 'var(--colors-white)',
         textTransform: 'uppercase',
-        fontWeight: 500,
+        fontWeight: 600,
       }}
       className="dmk-padding-x-l"
     >

@@ -16,6 +16,7 @@ test('<Button />', async () => {
   expect(container.firstChild).toMatchInlineSnapshot(`
     <button
       class="_root_51c5d9 _contained_51c5d9 _intent-none_51c5d9 _size-m_51c5d9"
+      data-state="initial"
       type="button"
     >
       Click me
@@ -36,6 +37,7 @@ test('<Button /> with as', async () => {
   expect(container.firstChild).toMatchInlineSnapshot(`
     <a
       class="_root_51c5d9 _contained_51c5d9 _intent-none_51c5d9 _size-m_51c5d9"
+      data-state="initial"
       href="/"
     >
       Click me
