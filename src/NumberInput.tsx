@@ -33,7 +33,14 @@ const parseNumber = (value: string) => {
 };
 
 export const NumberInput = withAs<NumberInputProps, 'input'>(
-  ({ value, onChange, min: initialMinimum, max: initialMaximum, ...props }) => {
+  ({
+    value,
+    onChange,
+    min: initialMinimum,
+    max: initialMaximum,
+    onBlur: onBlurProp,
+    ...props
+  }) => {
     const minimum = +(initialMinimum ?? 0);
     const maximum = +(initialMaximum || Number.MAX_SAFE_INTEGER);
 
@@ -66,7 +73,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
       } else {
         setInputValue('');
       }
-      props.onBlur?.(e);
+      onBlurProp?.(e);
     };
 
     return (
