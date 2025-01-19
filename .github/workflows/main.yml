@@ -1,8 +1,11 @@
 name: CI
 on: [push]
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      CI: true
 
     strategy:
       matrix:
@@ -18,14 +21,7 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'pnpm'
-      - run: pnpm install
-
+      - run: pnpm install --frozen-lockfile
       - run: pnpm run lint
-
       - run: pnpm run test
-        env:
-          CI: true
-
       - run: pnpm run build
-        env:
-          CI: true
