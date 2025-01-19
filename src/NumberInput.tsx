@@ -36,9 +36,9 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
   ({
     value,
     onChange,
+    onBlur,
     min: initialMinimum,
     max: initialMaximum,
-    onBlur: onBlurProp,
     ...props
   }) => {
     const minimum = +(initialMinimum ?? 0);
@@ -67,13 +67,13 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
       onChange?.(event as unknown as ChangeEvent<HTMLInputElement>);
     };
 
-    const onBlur: FocusEventHandler<HTMLInputElement> = (e) => {
+    const handleBlur: FocusEventHandler<HTMLInputElement> = (e) => {
       if (typeof parsedValueRef.current === 'number') {
         setInputValue(`${parsedValueRef.current}`);
       } else {
         setInputValue('');
       }
-      onBlurProp?.(e);
+      onBlur?.(e);
     };
 
     return (
@@ -84,7 +84,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         autoComplete="off"
         value={inputValue}
         onChange={handleChange}
-        onBlur={onBlur}
+        onBlur={handleBlur}
         min={minimum}
         max={maximum}
         {...props}
