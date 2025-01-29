@@ -50,6 +50,7 @@ import { Divider } from '../Divider';
 import { DropdownMenu } from '../DropdownMenu';
 import { Input, useInputState } from '../Input';
 import { Spacer, Stack } from '../Layout';
+import { Logo } from '../Logo';
 import { Panel as Paper } from '../Panel';
 import {
   ResponsiveSidebarAppHeader,
@@ -555,31 +556,6 @@ function InitialContent() {
         <br /> Use <strong>any</strong> email and password combo to login to see
         the authenticated pages.
       </Alert>
-    </div>
-  );
-}
-
-interface LogoProps {
-  size?: number;
-}
-
-function Logo({ size = 40 }: LogoProps) {
-  return (
-    <div
-      style={{
-        display: 'inline-block',
-        background: 'var(--colors-gray-80)',
-        color: 'var(--colors-white)',
-        fontSize: size,
-        padding: size / 4,
-        fontWeight: 600,
-        letterSpacing: -2,
-        transform: 'rotate(1deg)',
-        userSelect: 'none',
-      }}
-      className="tx-fade-in"
-    >
-      @devmoods/ui
     </div>
   );
 }
