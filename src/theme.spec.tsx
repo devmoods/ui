@@ -190,7 +190,7 @@ describe('<ThemeProvider />', () => {
 
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
       'content',
-      'rgb(255, 0, 0)',
+      '#ff0000',
     );
   });
 
