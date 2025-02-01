@@ -293,7 +293,7 @@ export function ThemeProvider({
       el.setAttribute('name', 'theme-color');
       document.head.appendChild(el);
     }
-    el.setAttribute('content', color);
+    el.setAttribute('content', RGBAToHex(color));
   }, [darkMode, themeColor]);
 
   useInsertionEffect(() => {
@@ -418,6 +418,33 @@ export function hexToRGBA(hex: string) {
   }
 
   return [r, g, b, a] as const;
+}
+
+export function RGBAToHex(rgba: string): string {
+  // Extract RGBA values using regex
+  const match = rgba.match(
+    /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d*\.?\d+))?\)/,
+  );
+  if (!match) {
+    return '#ffffff';
+  }
+
+  const [, r, g, b, a] = match.map(Number);
+
+  // Convert RGB components to hex
+  const toHex = (n: number) => {
+    const hex = Math.round(n).toString(16);
+    return hex.length === 1 ? `0${hex}` : hex;
+  };
+
+  // If alpha is 1 or not specified, return RGB hex
+  if (a == null || isNaN(a) || a === 1) {
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
+  // Include alpha channel if it's not 1
+  const alpha = Math.round(a * 255);
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}${toHex(alpha)}`;
 }
 
 export function RGBAToHSLA(r: number, g: number, b: number, a: number) {
