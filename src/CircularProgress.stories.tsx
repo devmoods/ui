@@ -34,24 +34,22 @@ export function Basic() {
 }
 
 export function StaticValue() {
+  const slider = useSliderState(50);
+  const value = slider.value;
+
+  const icon = value > 50 ? '🔋' : '🪫';
+  const color = value > 50 ? 'var(--colors-secondary)' : 'var(--colors-danger)';
+
   return (
     <Stack>
-      <CircularProgress
-        size={100}
-        value={34}
-        color="var(--colors-danger)"
-        thickness={6}
-      >
-        🪫
-      </CircularProgress>
-      <CircularProgress size={100} value={75} color="#444" thickness={6} />
-      <CircularProgress
-        size={100}
-        value={80}
-        color="var(--colors-secondary-light)"
-        thickness={6}
-      >
-        <span style={{ fontSize: 36 }}>🔋</span>
+      <Panel>
+        <Slider {...slider} min={0} max={100} />
+        <div>
+          <code>value = {value}%</code>
+        </div>
+      </Panel>
+      <CircularProgress size={100} value={value} color={color} thickness={8}>
+        <span style={{ fontSize: 32 }}>{icon}</span>
       </CircularProgress>
     </Stack>
   );
