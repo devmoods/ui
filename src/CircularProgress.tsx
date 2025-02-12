@@ -1,6 +1,6 @@
 import styles from './CircularProgress.module.scss';
 
-import { type CSSProperties, type HTMLProps } from 'react';
+import { type CSSProperties, type HTMLProps, type ReactNode } from 'react';
 
 import { cx } from './utils';
 
@@ -9,6 +9,7 @@ export interface CircularProgressProps extends HTMLProps<HTMLDivElement> {
   thickness?: number;
   value?: number;
   color?: string;
+  children?: ReactNode;
 }
 
 // From Material-UI
@@ -17,6 +18,7 @@ export function CircularProgress({
   thickness = 2,
   value,
   color = 'var(--CircularProgress-color)',
+  children,
   ...props
 }: CircularProgressProps) {
   const circleStyle: CSSProperties = {};
@@ -53,6 +55,14 @@ export function CircularProgress({
     >
       <svg viewBox={`${size / 2} ${size / 2} ${size} ${size}`}>
         <circle
+          className={styles.circleTrack}
+          cx={size}
+          cy={size}
+          r={(size - thickness) / 2}
+          fill="none"
+          strokeWidth={thickness}
+        />
+        <circle
           className={cx(styles.circle, {
             [styles.circleIndeterminate]: value == null,
             [styles.circleStatic]: typeof value === 'number',
@@ -63,8 +73,22 @@ export function CircularProgress({
           r={(size - thickness) / 2}
           fill="none"
           strokeWidth={thickness}
+          strokeLinecap="round"
         />
       </svg>
+
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          transform: 'rotate(90deg)',
+        }}
+      >
+        {children}
+      </div>
     </div>
   );
 }

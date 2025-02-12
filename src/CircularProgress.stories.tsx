@@ -32,3 +32,27 @@ export function Basic() {
     </Stack>
   );
 }
+
+export function StaticValue() {
+  return (
+    <Stack>
+      <CircularProgress
+        size={100}
+        value={34}
+        color="var(--colors-danger)"
+        thickness={6}
+      >
+        🪫
+      </CircularProgress>
+      <CircularProgress size={100} value={75} color="#444" thickness={6} />
+      <CircularProgress
+        size={100}
+        value={80}
+        color="var(--colors-secondary-light)"
+        thickness={6}
+      >
+        <span style={{ fontSize: 36 }}>🔋</span>
+      </CircularProgress>
+    </Stack>
+  );
+}

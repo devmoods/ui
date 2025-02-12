@@ -1,5 +1,6 @@
 :root {
   --CircularProgress-color: var(--colors-secondary);
+  --CircularProgress-trackColor: var(--colors-gray-10);
 }
 
 .root {
@@ -14,6 +15,10 @@
 
 .circle {
   stroke: currentColor;
+}
+
+.circleTrack {
+  stroke: var(--CircularProgress-trackColor);
 }
 
 .indeterminate {
