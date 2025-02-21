@@ -11,7 +11,7 @@ export function Basic() {
           First
         </Tab>
         <Tab to="second" onClick={() => setActive('second')}>
-          Second
+          Second amendment
         </Tab>
         <Tab to="third" onClick={() => setActive('third')}>
           Third

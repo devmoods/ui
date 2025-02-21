@@ -36,6 +36,7 @@ export interface TabProps {
 export const Tab = withAs<TabProps, 'button'>(function Tab({
   as: Component = 'button',
   ref,
+  children,
   ...props
 }) {
   return (
@@ -44,7 +45,9 @@ export const Tab = withAs<TabProps, 'button'>(function Tab({
       ref={ref}
       className={cx(styles.tab, props.className)}
       render={<Component {...props} />}
-    />
+    >
+      <span>{children}</span>
+    </Ariakit.Tab>
   );
 });
 
