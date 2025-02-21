@@ -24,6 +24,11 @@
   color: color-mix(in srgb, var(--alert-color), black 50%);
 }
 
+.alert ::selection {
+  background: var(--alert-border-color);
+  color: color-mix(in srgb, var(--alert-color), black 50%);
+}
+
 .title {
   font-weight: 500;
   display: flex;
