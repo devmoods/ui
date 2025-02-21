@@ -362,13 +362,15 @@ function ThemePicker() {
   };
 
   return (
-    <Select onChange={handleChange} value={selectedTheme}>
-      {options.map(([value, label]) => (
-        <option key={value} value={value}>
-          {label}
-        </option>
-      ))}
-    </Select>
+    <Tooltip title="Change color theme">
+      <Select onChange={handleChange} value={selectedTheme}>
+        {options.map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </Select>
+    </Tooltip>
   );
 }
 
