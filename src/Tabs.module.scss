@@ -26,13 +26,13 @@
     text-decoration: none;
 
     > span {
-      background: var(--colors-gray-100);
+      background: var(--colors-gray-10);
     }
   }
 }
 
 .tab[aria-selected='true'] {
-  color: var(--colors-gray-90);
+  color: var(--colors-gray-95);
   border-bottom: 2px solid var(--colors-primary);
 
   > span {
