@@ -75,7 +75,11 @@
     height: var(--Slider-height);
     border-radius: 8px;
     cursor: normal;
-    background: var(--colors-forms-background);
+    background: linear-gradient(
+      to right,
+      var(--colors-primary) var(--value, 0%),
+      var(--colors-forms-background) 0
+    );
     border: var(--colors-forms-border-width) solid var(--colors-forms-border);
     box-shadow: var(--colors-forms-shadow);
   }
