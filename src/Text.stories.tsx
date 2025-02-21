@@ -1,10 +1,32 @@
+import { Stack } from './Layout';
+
+const variants = [
+  'large-title',
+  'title1',
+  'title2',
+  'title3',
+  'headline',
+  'body',
+  'callout',
+  'subhead',
+  'footnote',
+  'caption1',
+  'caption2',
+];
+
 export const Typography = () => {
   return (
-    <>
-      <h1 className="dmk-text-large-title dmk-text-semibold">Hello World</h1>
-      <h2 className="dmk-text-title1">Hello World</h2>
-      <h3 className="dmk-text-title2">Hello World</h3>
-      <h4 className="dmk-text-title3">Hello World</h4>
-    </>
+    <Stack>
+      {variants.map((variant) => (
+        <div key={variant}>
+          <div key={variant} className={`dmk-text-${variant} dmk-text-600`}>
+            Hello World <code>dmk-text-{variant} dmk-text-600</code>
+          </div>
+          <div key={variant} className={`dmk-text-${variant}`}>
+            Hello World <code>dmk-text-{variant}</code>
+          </div>
+        </div>
+      ))}
+    </Stack>
   );
 };
