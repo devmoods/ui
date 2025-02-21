@@ -21,6 +21,7 @@ export interface ModalProps {
   className?: string;
   style?: CSSProperties;
   initialFocusRef?: RefObject<any>;
+  hideOnInteractOutside?: boolean;
 }
 
 export function Modal({
@@ -31,7 +32,9 @@ export function Modal({
   className,
   style,
   children,
+  hideOnInteractOutside: hideOnInteractOutsideProp,
 }: ModalProps) {
+  const hideOnInteractOutside = hideOnInteractOutsideProp ?? !!onDismiss;
   return (
     <Ariakit.Dialog
       initialFocus={initialFocusRef}
@@ -39,7 +42,7 @@ export function Modal({
       onClose={() => onDismiss?.()}
       backdrop={<div className={styles.backdrop} />}
       modal
-      hideOnInteractOutside={!!onDismiss}
+      hideOnInteractOutside={hideOnInteractOutside}
       hideOnEscape={!!onDismiss}
       className={cx(styles.dialog, styles.withTitle, className)}
       style={{ ['--transition-opacity' as any]: 1, ...style }}
