@@ -21,7 +21,7 @@
     "build": "pnpm run clean && pnpm run build:js && ./postbuild.sh",
     "build:storybook": "tsc && vite build",
     "prepublishOnly": "pnpm run build",
-    "format": "prettier 'src/**/*.{js,ts,tsx,css,md}' --write",
+    "format": "prettier 'src/**/*.{js,ts,tsx,css,scss,md}' --write",
     "lint": "eslint",
     "test": "NODE_ENV=test vitest"
   },
