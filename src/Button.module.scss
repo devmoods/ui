@@ -51,7 +51,7 @@
 }
 
 .root:not(:disabled):active {
-  transform: translateY(0.5px);
+  transform: scale(0.98);
 }
 
 .contained:not(:disabled):active {
@@ -71,7 +71,7 @@ body [data-dmk-focus='true']:focus {
 
 .root:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.8;
 }
 
 .root.intent-danger {
