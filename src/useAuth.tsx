@@ -11,6 +11,7 @@ export interface AuthContextValue<
   currentUser: User | null;
   login: LoginMethods;
   logout: () => void;
+  isPending: boolean;
 }
 
 export interface AuthOptions<
@@ -20,6 +21,7 @@ export interface AuthOptions<
   refreshUser: (signal?: AbortSignal | undefined) => Promise<User | null>;
   logout: () => Promise<void>;
   loginMethods: LoginMethods;
+  waitForRefresh?: boolean;
 }
 
 export function createAuth<
@@ -62,7 +64,11 @@ export function createAuth<
       setUser(null);
     };
 
-    if (!tokenRefreshed) {
+    if (
+      options.waitForRefresh != null &&
+      options.waitForRefresh &&
+      !tokenRefreshed
+    ) {
       return (
         <Stack
           alignItems="center"
@@ -78,6 +84,7 @@ export function createAuth<
       currentUser: user,
       login: loginMethods,
       logout,
+      isPending: !tokenRefreshed,
     };
 
     return <AuthContext {...props} value={value} />;
