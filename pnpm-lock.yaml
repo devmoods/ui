@@ -37,8 +37,8 @@ importers:
         specifier: ^0.17.4
         version: 0.17.4
       '@devmoods/eslint-config':
-        specifier: 2.8.0
-        version: 2.8.0(prettier@3.5.3)(typescript@5.8.3)
+        specifier: 2.8.1
+        version: 2.8.1(prettier@3.5.3)(typescript@5.8.3)
       '@testing-library/jest-dom':
         specifier: ^6.6.3
         version: 6.6.3
@@ -546,8 +546,8 @@ packages:
     peerDependencies:
       postcss: ^8.4
 
-  '@devmoods/eslint-config@2.8.0':
-    resolution: {integrity: sha512-+3jFXviFxF79LLgWoFiHyLpTWDaQ2mfr84fQ/Hg0LmsStBmX3V5LT3J9Znp4pjLzLSW68Dy/iVw5yYlIsMuA9g==}
+  '@devmoods/eslint-config@2.8.1':
+    resolution: {integrity: sha512-MOJfBBYPGQ+Y538NQN00wt+Kv5xm4wd0fWnxRFscX1WQhvUymGVvSsyobnArLfIoPVRffYsiW3QZhu6O1KtYPA==}
 
   '@devmoods/fetch@4.1.0':
     resolution: {integrity: sha512-q57Mph6uvQQImxyDZ3+BDSuGqIhZjk2gNKqOI0fU+8XFDiG/RdA8XAPxe9y3SK8clwxzUfjbxX7TSm0rLajZVw==}
@@ -4106,7 +4106,7 @@ snapshots:
     dependencies:
       postcss: 8.5.3
 
-  '@devmoods/eslint-config@2.8.0(prettier@3.5.3)(typescript@5.8.3)':
+  '@devmoods/eslint-config@2.8.1(prettier@3.5.3)(typescript@5.8.3)':
     dependencies:
       '@eslint/js': 9.25.1
       eslint: 9.25.1
