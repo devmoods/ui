@@ -117,7 +117,6 @@ export function WithPaginationControls() {
           onLimitChange={onLimitChange}
           page={page}
           onPageChange={onPageChange}
-          // eslint-disable-next-line react-compiler/react-compiler
           total={data ? data.count : latestTotal.current}
         />
       </div>
