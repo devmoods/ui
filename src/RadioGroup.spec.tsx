@@ -20,7 +20,7 @@ test('<RadioGroup />', () => {
   expect(container.firstChild).toMatchInlineSnapshot(`
     <div
       aria-disabled="false"
-      class="_vstack_0151c2 _radioGroup_f39259 _stack--spacing-s_0151c2"
+      class="_vstack_8d39cb _radioGroup_2db942 _stack--spacing-s_8d39cb"
       data-error="false"
       data-radio-group="best-food"
       data-variant="normal"
@@ -28,41 +28,41 @@ test('<RadioGroup />', () => {
       style="justify-content: flex-start; align-items: stretch;"
     >
       <label
-        class="_root_f39259"
+        class="_root_2db942"
         data-checked="true"
       >
         <input
           aria-checked="true"
           aria-invalid="false"
           checked=""
-          class="dmk-visually-hidden _input_f39259"
+          class="dmk-visually-hidden _input_2db942"
           name="best-food"
           type="radio"
           value="PIZZA"
         />
         <span
           aria-hidden="true"
-          class="_radio_f39259"
+          class="_radio_2db942"
         />
         <span>
           Pizza
         </span>
       </label>
       <label
-        class="_root_f39259"
+        class="_root_2db942"
         data-checked="false"
       >
         <input
           aria-checked="false"
           aria-invalid="false"
-          class="dmk-visually-hidden _input_f39259"
+          class="dmk-visually-hidden _input_2db942"
           name="best-food"
           type="radio"
           value="SPAGHETTI"
         />
         <span
           aria-hidden="true"
-          class="_radio_f39259"
+          class="_radio_2db942"
         />
         <span>
           Spaghetti

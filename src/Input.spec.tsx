@@ -16,7 +16,7 @@ describe('<Input />', () => {
       <input
         aria-describedby=""
         aria-invalid="false"
-        class="_input_12b1f4 foo"
+        class="_input_650993 foo"
         id="«r0»"
       />
     `);

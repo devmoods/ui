@@ -16,10 +16,10 @@ test('<Alert />', async () => {
 
   expect(container.firstChild).toMatchInlineSnapshot(`
     <div
-      class="_alert_76a228 _none_76a228"
+      class="_alert_d237c6 _none_d237c6"
     >
       <div
-        class="_title_76a228"
+        class="_title_d237c6"
       >
         <svg
           fill="currentColor"
@@ -37,7 +37,7 @@ test('<Alert />', async () => {
         Alert
       </div>
       <div
-        class="_content_76a228"
+        class="_content_d237c6"
       >
         Hello World
       </div>

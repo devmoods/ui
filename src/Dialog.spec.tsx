@@ -10,7 +10,7 @@ describe('<Dialog />', () => {
     const element = screen.getByRole('dialog');
     expect(element).toMatchInlineSnapshot(`
       <div
-        class="_dialog_01f0ae _withTitle_01f0ae tx-fade-in"
+        class="_dialog_08ce9f _withTitle_08ce9f tx-fade-in"
         data-dialog=""
         data-open="true"
         id="«r0»"
@@ -19,10 +19,10 @@ describe('<Dialog />', () => {
         tabindex="-1"
       >
         <header
-          class="_header_01f0ae _withTitle_01f0ae"
+          class="_header_08ce9f _withTitle_08ce9f"
         >
           <button
-            class="_closeButton_01f0ae"
+            class="_closeButton_08ce9f"
             data-dialog-dismiss=""
             style="display: none;"
             type="button"
@@ -43,22 +43,22 @@ describe('<Dialog />', () => {
           </button>
         </header>
         <section
-          class="_content_01f0ae _withTitle_01f0ae"
+          class="_content_08ce9f _withTitle_08ce9f"
         >
           Are you sure?
           <div
-            class="_hstack_0151c2 _stack--spacing-s_0151c2"
+            class="_hstack_8d39cb _stack--spacing-s_8d39cb"
             style="justify-content: flex-end; align-items: stretch; flex-direction: row-reverse;"
           >
             <button
-              class="_root_51c5d9 _text_51c5d9 _intent-none_51c5d9 _size-m_51c5d9"
+              class="_root_6ac91b _text_6ac91b _intent-none_6ac91b _size-m_6ac91b"
               data-state="initial"
               type="button"
             >
               Cancel
             </button>
             <button
-              class="_root_51c5d9 _contained_51c5d9 _intent-none_51c5d9 _size-m_51c5d9"
+              class="_root_6ac91b _contained_6ac91b _intent-none_6ac91b _size-m_6ac91b"
               data-state="initial"
               type="button"
             >
