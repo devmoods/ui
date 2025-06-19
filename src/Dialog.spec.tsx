@@ -48,7 +48,7 @@ describe('<Dialog />', () => {
           Are you sure?
           <div
             class="_hstack_8d39cb _stack--spacing-s_8d39cb"
-            style="justify-content: flex-end; align-items: stretch; flex-direction: row-reverse;"
+            style="margin-top: var(--spacing-l); justify-content: flex-end; align-items: stretch; flex-direction: row-reverse;"
           >
             <button
               class="_root_6ac91b _text_6ac91b _intent-none_6ac91b _size-m_6ac91b"
