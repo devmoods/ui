@@ -590,6 +590,41 @@ export function App() {
 
   return (
     <StoriesContext value={stories}>
+      <WithLayout>
+        <Routes>
+          <Route path="/components/:component" element={<ComponentStories />} />
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute>
+                <SettingsPage />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="profile" element={<AccountSettings />} />
+            <Route path="appearance" element={<AppearanceSettings />} />
+          </Route>
+          <Route path="/login" element={<LoginForm />} />
+          <Route path="/" element={<InitialContent />} />
+        </Routes>
+      </WithLayout>
+    </StoriesContext>
+  );
+}
+
+function WithLayout({
+  children,
+  layout = 'ResponsiveSidebarAppLayout',
+}: {
+  children: ReactNode;
+  layout?: 'SimpleLayout' | 'ResponsiveSidebarAppLayout';
+}) {
+  if (layout === 'SimpleLayout') {
+    return children;
+  }
+
+  if (layout === 'ResponsiveSidebarAppLayout') {
+    return (
       <ResponsiveSidebarAppLayout
         header={
           <ResponsiveSidebarAppHeader
@@ -616,25 +651,12 @@ export function App() {
         sidebar={<Sidebar />}
         maxWidth="1000px"
       >
-        <Routes>
-          <Route path="/components/:component" element={<ComponentStories />} />
-          <Route
-            path="/settings"
-            element={
-              <ProtectedRoute>
-                <SettingsPage />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="profile" element={<AccountSettings />} />
-            <Route path="appearance" element={<AppearanceSettings />} />
-          </Route>
-          <Route path="/login" element={<LoginForm />} />
-          <Route path="/" element={<InitialContent />} />
-        </Routes>
+        {children}
       </ResponsiveSidebarAppLayout>
-    </StoriesContext>
-  );
+    );
+  }
+
+  return children;
 }
 
 function HeaderAuthBar() {
