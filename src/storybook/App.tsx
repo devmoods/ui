@@ -70,7 +70,10 @@ import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
 import { ScrollToTop } from '../useScrollToTop';
 import { cx, groupBy } from '../utils';
-import { ResponsiveMobileAppLayout } from '../ResponsiveMobileApp';
+import {
+  ResponsiveMobileAppHeader,
+  ResponsiveMobileAppLayout,
+} from '../ResponsiveMobileApp';
 
 export interface StoryProps {
   action: (...args: any[]) => () => void;
@@ -649,7 +652,9 @@ function WithLayout({
 
   if (layout === 'ResponsiveMobileAppLayout') {
     return (
-      <ResponsiveMobileAppLayout title={<>@devmoods/ui</>}>
+      <ResponsiveMobileAppLayout
+        header={<ResponsiveMobileAppHeader title={<Logo />} />}
+      >
         <LayoutPicker />
         {children}
       </ResponsiveMobileAppLayout>

@@ -4,11 +4,24 @@ import { cx, withAs } from './utils';
 
 export function ResponsiveMobileAppLayout({
   children,
-  title,
+  header,
 }: {
   children: ReactNode;
-  title: ReactNode;
+  header: ReactNode;
 }) {
+  return (
+    <div className={styles.root}>
+      {header}
+      <div className={styles.contentContainer}>
+        <ResponsiveMobileAppContentView>
+          <main>{children}</main>
+        </ResponsiveMobileAppContentView>
+      </div>
+    </div>
+  );
+}
+
+export function ResponsiveMobileAppHeader({ title }: { title: ReactNode }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const headerCollapsedHeight = 40;
 
@@ -30,38 +43,30 @@ export function ResponsiveMobileAppLayout({
   }, []);
 
   return (
-    <div className={styles.root}>
-      <header className={styles.header}>
-        <div className={styles.navBar}>
-          <ResponsiveMobileAppContentView className={styles.navBarContent}>
-            {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
-            <h1
-              ref={titleRef}
-              onClick={() =>
-                window.scrollTo({
-                  top: 0,
-                  behavior: 'smooth',
-                })
-              }
-            >
-              {title}
-            </h1>
-          </ResponsiveMobileAppContentView>
-        </div>
-
-        <ResponsiveMobileAppContentView>
-          <h1 className={styles.heading} aria-hidden>
-            <span>{title}</span>
+    <header className={styles.header}>
+      <div className={styles.navBar}>
+        <ResponsiveMobileAppContentView className={styles.navBarContent}>
+          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
+          <h1
+            ref={titleRef}
+            onClick={() =>
+              window.scrollTo({
+                top: 0,
+                behavior: 'smooth',
+              })
+            }
+          >
+            {title}
           </h1>
         </ResponsiveMobileAppContentView>
-      </header>
-
-      <div className={styles.contentContainer}>
-        <ResponsiveMobileAppContentView>
-          <main>{children}</main>
-        </ResponsiveMobileAppContentView>
       </div>
-    </div>
+
+      <ResponsiveMobileAppContentView>
+        <h1 className={styles.heading} aria-hidden>
+          <span>{title}</span>
+        </h1>
+      </ResponsiveMobileAppContentView>
+    </header>
   );
 }
 

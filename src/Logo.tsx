@@ -1,11 +1,11 @@
 import { type ReactNode } from 'react';
 
 export interface LogoProps {
-  size?: number;
+  size?: number | 'inherit';
   name?: ReactNode;
 }
 
-export function Logo({ size = 40, name = '@devmoods/ui' }: LogoProps) {
+export function Logo({ size = 'inherit', name = '@devmoods/ui' }: LogoProps) {
   return (
     <div
       style={{
@@ -13,7 +13,7 @@ export function Logo({ size = 40, name = '@devmoods/ui' }: LogoProps) {
         background: 'var(--colors-gray-80)',
         color: 'var(--colors-white)',
         fontSize: size,
-        padding: size / 4,
+        padding: '12px',
         fontWeight: 600,
         letterSpacing: -2,
         transform: 'rotate(1deg)',
