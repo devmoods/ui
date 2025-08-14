@@ -650,12 +650,31 @@ function WithLayout({
 }) {
   const location = useLocation();
 
+  const buttons = (
+    <>
+      <DarkModeSwitch />
+      <ThemePicker />
+      <LayoutPicker />
+      <ShareButton
+        title="@devmoods/ui"
+        url={`${window.location.origin}${location.pathname}`}
+      />
+      <Divider />
+      <div className="dmk-margin-right-s">
+        <HeaderAuthBar />
+      </div>
+    </>
+  );
+
   if (layout === 'ResponsiveMobileAppLayout') {
     return (
       <ResponsiveMobileAppLayout
-        header={<ResponsiveMobileAppHeader title={<Logo />} />}
+        header={
+          <ResponsiveMobileAppHeader title={<Logo />}>
+            {buttons}
+          </ResponsiveMobileAppHeader>
+        }
       >
-        <LayoutPicker />
         {children}
       </ResponsiveMobileAppLayout>
     );
@@ -673,17 +692,7 @@ function WithLayout({
             }
           >
             <Stack horizontal style={{ maxWidth: 400 }} alignItems="center">
-              <DarkModeSwitch />
-              <ThemePicker />
-              <LayoutPicker />
-              <ShareButton
-                title="@devmoods/ui"
-                url={`${window.location.origin}${location.pathname}`}
-              />
-              <Divider />
-              <div className="dmk-margin-right-s">
-                <HeaderAuthBar />
-              </div>
+              {buttons}
             </Stack>
           </ResponsiveSidebarAppHeader>
         }

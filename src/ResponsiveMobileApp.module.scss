@@ -48,14 +48,16 @@
   opacity: 0;
   font-weight: 600;
   color: var(--header-color);
+  width: 100%;
 }
 
 .contentContainer {
   display: flex;
   flex-direction: column;
+  padding-bottom: 120px;
 
   main {
-    padding-top: var(--spacing-l);
+    padding-top: var(--spacing-xl);
   }
 }
 

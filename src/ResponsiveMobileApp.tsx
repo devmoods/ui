@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import styles from './ResponsiveMobileApp.module.scss';
 import { cx, withAs } from './utils';
+import { Stack } from './Layout';
 
 export function ResponsiveMobileAppLayout({
   children,
@@ -21,7 +22,13 @@ export function ResponsiveMobileAppLayout({
   );
 }
 
-export function ResponsiveMobileAppHeader({ title }: { title: ReactNode }) {
+export function ResponsiveMobileAppHeader({
+  title,
+  children,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+}) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const headerCollapsedHeight = 40;
 
@@ -58,6 +65,14 @@ export function ResponsiveMobileAppHeader({ title }: { title: ReactNode }) {
           >
             {title}
           </h1>
+          <Stack
+            horizontal
+            spacing="xs"
+            justifyContent="flex-end"
+            alignItems="center"
+          >
+            {children}
+          </Stack>
         </ResponsiveMobileAppContentView>
       </div>
 
