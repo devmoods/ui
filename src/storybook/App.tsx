@@ -39,7 +39,7 @@ import {
 } from 'react-router-dom';
 
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
-import { DefaultThemeStore, GroupByCategoryStore } from './store';
+import { DefaultThemeStore, GroupByCategoryStore, LayoutStore } from './store';
 import { themes } from './themes';
 import { Alert } from '../Alert';
 import { Avatar } from '../Avatar';
@@ -70,6 +70,7 @@ import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
 import { ScrollToTop } from '../useScrollToTop';
 import { cx, groupBy } from '../utils';
+import { ResponsiveMobileAppLayout } from '../ResponsiveMobileApp';
 
 export interface StoryProps {
   action: (...args: any[]) => () => void;
@@ -374,6 +375,31 @@ function ThemePicker() {
   );
 }
 
+function LayoutPicker() {
+  const layout = LayoutStore.useValue();
+  const setLayout = LayoutStore.useDispatch();
+
+  const options = ['ResponsiveMobileAppLayout', 'ResponsiveSidebarAppLayout'];
+
+  const selectedLayout = options.includes(layout) ? layout : options[0];
+
+  const handleChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
+    startTransition(() => setLayout(e.currentTarget.value as any));
+  };
+
+  return (
+    <Tooltip title="Change layout">
+      <Select onChange={handleChange} value={selectedLayout}>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </Select>
+    </Tooltip>
+  );
+}
+
 function BreakpointTester() {
   const breakpoints = useBreakpoints();
 
@@ -581,8 +607,8 @@ const ProtectedRoute = ({ children }: { children: ReactNode }) => {
 };
 
 export function App() {
-  const location = useLocation();
   const { data: stories } = useQuery(getStories, []);
+  const layout = LayoutStore.useValue();
 
   if (stories == null) {
     return null;
@@ -590,7 +616,7 @@ export function App() {
 
   return (
     <StoriesContext value={stories}>
-      <WithLayout>
+      <WithLayout layout={layout}>
         <Routes>
           <Route path="/components/:component" element={<ComponentStories />} />
           <Route
@@ -617,10 +643,17 @@ function WithLayout({
   layout = 'ResponsiveSidebarAppLayout',
 }: {
   children: ReactNode;
-  layout?: 'SimpleLayout' | 'ResponsiveSidebarAppLayout';
+  layout?: 'ResponsiveMobileAppLayout' | 'ResponsiveSidebarAppLayout';
 }) {
-  if (layout === 'SimpleLayout') {
-    return children;
+  const location = useLocation();
+
+  if (layout === 'ResponsiveMobileAppLayout') {
+    return (
+      <ResponsiveMobileAppLayout title={<>@devmoods/ui</>}>
+        <LayoutPicker />
+        {children}
+      </ResponsiveMobileAppLayout>
+    );
   }
 
   if (layout === 'ResponsiveSidebarAppLayout') {
@@ -637,6 +670,7 @@ function WithLayout({
             <Stack horizontal style={{ maxWidth: 400 }} alignItems="center">
               <DarkModeSwitch />
               <ThemePicker />
+              <LayoutPicker />
               <ShareButton
                 title="@devmoods/ui"
                 url={`${window.location.origin}${location.pathname}`}

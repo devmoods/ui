@@ -1,0 +1,78 @@
+.root {
+  --header-height: 96px;
+  --header-background: var(--theme-color);
+  --header-shadow:
+    var(--colors-gray-20) 2px 0px 1px -1px,
+    var(--colors-gray-20) 0px -1px 0px 0px inset;
+  --header-color: var(--text-color);
+}
+
+.header {
+  color: var(--header-color);
+  background: var(--header-background);
+  padding-bottom: 20px;
+}
+
+.header::before {
+  inset: 0;
+  position: absolute;
+  content: '';
+  background: var(--header-background);
+  height: var(--header-height);
+}
+
+.navBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--header-height);
+  z-index: 100;
+  width: 100%;
+  background: var(--header-background);
+}
+
+.navBarContent {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.navBarContent h1 {
+  font-size: 20px;
+  transition: opacity 0.5s;
+  opacity: 0;
+  font-weight: 600;
+  color: var(--header-color);
+}
+
+.contentContainer {
+  display: flex;
+  flex-direction: column;
+
+  main {
+    padding-top: var(--spacing-l);
+  }
+}
+
+.contentView {
+  margin: 0 auto;
+  max-width: 960px;
+  width: 100%;
+  padding: env(safe-area-inset-top)
+    calc(env(safe-area-inset-right) + var(--spacing-m)) 0
+    calc(env(safe-area-inset-left) + var(--spacing-m));
+}
+
+.heading {
+  font-size: 40px;
+  height: 40px;
+  margin-top: var(--header-height);
+  line-height: 1;
+  padding: 0;
+  font-weight: 600;
+}

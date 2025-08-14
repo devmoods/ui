@@ -1,0 +1,79 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import styles from './ResponsiveMobileApp.module.scss';
+import { cx, withAs } from './utils';
+
+export function ResponsiveMobileAppLayout({
+  children,
+  title,
+}: {
+  children: ReactNode;
+  title: ReactNode;
+}) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const headerCollapsedHeight = 40;
+
+  useEffect(() => {
+    const onScroll = () => {
+      requestAnimationFrame(() => {
+        if (titleRef.current) {
+          const active =
+            (document.scrollingElement?.scrollTop || 0) >=
+            headerCollapsedHeight;
+          titleRef.current.style.opacity = active ? '1.0' : '0.0';
+        }
+      });
+    };
+    window.addEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  return (
+    <div className={styles.root}>
+      <header className={styles.header}>
+        <div className={styles.navBar}>
+          <ResponsiveMobileAppContentView className={styles.navBarContent}>
+            {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
+            <h1
+              ref={titleRef}
+              onClick={() =>
+                window.scrollTo({
+                  top: 0,
+                  behavior: 'smooth',
+                })
+              }
+            >
+              {title}
+            </h1>
+          </ResponsiveMobileAppContentView>
+        </div>
+
+        <ResponsiveMobileAppContentView>
+          <h1 className={styles.heading} aria-hidden>
+            <span>{title}</span>
+          </h1>
+        </ResponsiveMobileAppContentView>
+      </header>
+
+      <div className={styles.contentContainer}>
+        <ResponsiveMobileAppContentView>
+          <main>{children}</main>
+        </ResponsiveMobileAppContentView>
+      </div>
+    </div>
+  );
+}
+
+interface ResponsiveMobileAppContentViewProps {}
+
+export const ResponsiveMobileAppContentView = withAs<
+  ResponsiveMobileAppContentViewProps,
+  'div'
+>(function ResponsiveMobileAppContentView({
+  as: Component = 'div',
+  className,
+  ...props
+}) {
+  return <Component {...props} className={cx(styles.contentView, className)} />;
+});

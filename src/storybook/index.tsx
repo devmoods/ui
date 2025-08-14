@@ -6,7 +6,7 @@ import { BrowserRouter as Router } from 'react-router-dom';
 
 import { App } from './App';
 import { AuthProvider } from './auth';
-import { DefaultThemeStore, GroupByCategoryStore } from './store';
+import { DefaultThemeStore, GroupByCategoryStore, LayoutStore } from './store';
 import { themes } from './themes';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { ThemeProvider } from '../theme';
@@ -37,7 +37,9 @@ function Root() {
       <ErrorBoundary>
         <DefaultThemeStore.Provider>
           <GroupByCategoryStore.Provider>
-            <Inner />
+            <LayoutStore.Provider>
+              <Inner />
+            </LayoutStore.Provider>
           </GroupByCategoryStore.Provider>
         </DefaultThemeStore.Provider>
       </ErrorBoundary>
