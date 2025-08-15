@@ -1,6 +1,12 @@
 import styles from './ResponsiveMobileApp.module.scss';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type HTMLProps,
+  type ReactNode,
+} from 'react';
 
 import { Stack } from './Layout';
 import { cx, withAs } from './utils';
@@ -8,14 +14,26 @@ import { cx, withAs } from './utils';
 export function ResponsiveMobileAppLayout({
   children,
   header,
+  maxWidth,
+  style,
+  className,
 }: {
   children: ReactNode;
   header: ReactNode;
+  maxWidth?: CSSProperties['maxWidth'];
+  style?: CSSProperties;
+  className?: HTMLProps<HTMLDivElement>['className'];
 }) {
   return (
-    <div className={styles.root}>
+    <div
+      className={cx(styles.root, className)}
+      style={{
+        ['--max-width' as string]: maxWidth,
+        ...style,
+      }}
+    >
       {header}
-      <div className={styles.contentContainer}>
+      <div className={styles.contentContainer} data-content-container>
         <ResponsiveMobileAppContentView>
           <main>{children}</main>
         </ResponsiveMobileAppContentView>
