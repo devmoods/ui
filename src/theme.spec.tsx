@@ -28,6 +28,7 @@ test('theme', () => {
         },
         "colors": {
           "base": "#0074d9",
+          "baseText": "#64d8ff",
           "danger": "#d2322d",
           "dangerDark": "#be1e19",
           "dangerLight": "#e64641",
