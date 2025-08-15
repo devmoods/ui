@@ -1,7 +1,9 @@
-import { useEffect, useRef, type ReactNode } from 'react';
 import styles from './ResponsiveMobileApp.module.scss';
-import { cx, withAs } from './utils';
+
+import { useEffect, useRef, type ReactNode } from 'react';
+
 import { Stack } from './Layout';
+import { cx, withAs } from './utils';
 
 export function ResponsiveMobileAppLayout({
   children,

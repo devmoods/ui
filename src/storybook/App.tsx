@@ -53,6 +53,10 @@ import { Spacer, Stack } from '../Layout';
 import { Logo } from '../Logo';
 import { Panel as Paper } from '../Panel';
 import {
+  ResponsiveMobileAppHeader,
+  ResponsiveMobileAppLayout,
+} from '../ResponsiveMobileApp';
+import {
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
   ResponsiveSidebarAppSidebarHeading,
@@ -70,10 +74,6 @@ import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
 import { ScrollToTop } from '../useScrollToTop';
 import { cx, groupBy } from '../utils';
-import {
-  ResponsiveMobileAppHeader,
-  ResponsiveMobileAppLayout,
-} from '../ResponsiveMobileApp';
 
 export interface StoryProps {
   action: (...args: any[]) => () => void;
