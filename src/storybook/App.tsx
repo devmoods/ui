@@ -671,6 +671,13 @@ function WithLayout({
 }) {
   const location = useLocation();
 
+  const divider =
+    layout === 'ResponsiveMobileAppLayout' ? (
+      <Divider color="var(--colors-base-text)" />
+    ) : (
+      <Divider />
+    );
+
   const buttons = (
     <>
       <DarkModeSwitch />
@@ -680,7 +687,7 @@ function WithLayout({
         title="@devmoods/ui"
         url={`${window.location.origin}${location.pathname}`}
       />
-      <Divider color="var(--colors-base-text)" />
+      {divider}
       <div className="dmk-margin-right-s">
         <HeaderAuthBar />
       </div>
