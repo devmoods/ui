@@ -36,6 +36,7 @@ export const themes = {
   }),
   groceries: createTheme({
     colors: {
+      base: '#ffffff',
       primary: '#2c313b',
       formsBorderRadius: '6px',
       formsBorderWidth: '0px',

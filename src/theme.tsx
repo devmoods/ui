@@ -50,6 +50,11 @@ const defaultBreakpoints = [
   createMediaQuery('1200px'),
 ];
 
+function invertColor(hex: string) {
+  const [h, s, l, a] = hexToHSLA(hex);
+  return `hsla(${h}, ${s * 0.9}%, ${100 - l}%, ${a})`;
+}
+
 /**
  * Takes a light theme and automatically darkens it.
  */
@@ -58,8 +63,7 @@ export function convertToDarkTheme(
 ): FullThemeDefinition {
   return JSON.parse(JSON.stringify(theme), (key, value) => {
     if (typeof value === 'string' && value.startsWith('#')) {
-      const [h, s, l, a] = hexToHSLA(value);
-      return `hsla(${h}, ${s * 0.9}%, ${100 - l}%, ${a})`;
+      return invertColor(value);
     }
 
     return value;
@@ -74,12 +78,14 @@ function _createTheme(theme: BaseThemeDefinition) {
   const { id = `theme-${new Date().getTime() * Math.random()}`, ...tokens } =
     theme;
 
-  const {
+  let {
     primary = '#0074d9',
     secondary = '#a2c14e',
     danger = '#d2322d',
-    ...restColors
+    ...restColorsWithBase
   } = tokens.colors || {};
+
+  const { base = primary, ...restColors } = restColorsWithBase;
 
   const white = '#fff';
   const gray = {
@@ -131,11 +137,12 @@ function _createTheme(theme: BaseThemeDefinition) {
         ...tokens.fonts,
       },
       colors: {
-        base: primary,
+        base,
         gray,
         red,
         linkText: '#000000',
         primaryText: '#1f2937',
+        baseText: adjustColor(base, 100),
         primary,
         secondary,
         primaryLight: adjustColor(primary, 20),
