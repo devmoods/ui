@@ -27,9 +27,11 @@ export function ResponsiveMobileAppLayout({
 export function ResponsiveMobileAppHeader({
   title,
   children,
+  height = 96,
 }: {
   title: ReactNode;
   children: ReactNode;
+  height?: number;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const headerCollapsedHeight = 40;
@@ -114,7 +116,10 @@ export function ResponsiveMobileAppHeader({
   }, [scrollThreshold]);
 
   return (
-    <header className={styles.header}>
+    <header
+      className={styles.header}
+      style={{ ['--header-height' as string]: `${height}px` }}
+    >
       <div className={styles.navBar}>
         <ResponsiveMobileAppContentView className={styles.navBarContent}>
           {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
