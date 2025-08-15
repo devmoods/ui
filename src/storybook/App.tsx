@@ -372,7 +372,11 @@ function ThemePicker() {
 
   return (
     <Tooltip title="Change color theme">
-      <Select onChange={handleChange} value={selectedTheme}>
+      <Select
+        onChange={handleChange}
+        value={selectedTheme}
+        style={{ maxWidth: 200 }}
+      >
         {options.map(([value, label]) => (
           <option key={value} value={value}>
             {label}
@@ -407,7 +411,7 @@ function LayoutPicker() {
         horizontal
         value={selectedLayout}
         onChange={handleChange}
-        style={{ minWidth: 120 }}
+        style={{ flex: 0, minWidth: 120 }}
         wrap={false}
       >
         {options.map((option, i) => (
@@ -708,7 +712,12 @@ function WithLayout({
               </Link>
             }
           >
-            <Stack horizontal style={{ maxWidth: 400 }} alignItems="center">
+            <Stack
+              horizontal
+              alignItems="center"
+              justifyContent="flex-end"
+              wrap
+            >
               {buttons}
             </Stack>
           </ResponsiveSidebarAppHeader>
