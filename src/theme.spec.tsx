@@ -27,6 +27,7 @@ test('theme', () => {
           "s": "4px",
         },
         "colors": {
+          "base": "#0074d9",
           "danger": "#d2322d",
           "dangerDark": "#be1e19",
           "dangerLight": "#e64641",
@@ -180,10 +181,14 @@ test('hexToRGBA illegal', () => {
 
 describe('<ThemeProvider />', () => {
   test('default', () => {
-    const theme = createTheme({});
+    const theme = createTheme({
+      colors: {
+        base: '#ff0000',
+      },
+    });
 
     render(
-      <ThemeProvider theme={theme} themeColor="#ff0000">
+      <ThemeProvider theme={theme}>
         <h1>Hello World</h1>
       </ThemeProvider>,
     );

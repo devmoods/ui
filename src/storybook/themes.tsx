@@ -6,10 +6,10 @@ export const themes = {
   default: createTheme({}),
   snittfart: createTheme({
     fonts: {
-      base: 'Arial',
+      base: 'Noto Sans TC',
     },
     colors: {
-      primary: '#d75648',
+      primary: '#911d0a',
       formsBorderRadius: '6px',
       formsBorderWidth: '1px',
       formsBorder: '#e4e4e4',

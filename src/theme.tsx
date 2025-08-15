@@ -131,6 +131,7 @@ function _createTheme(theme: BaseThemeDefinition) {
         ...tokens.fonts,
       },
       colors: {
+        base: primary,
         gray,
         red,
         linkText: '#000000',
@@ -246,11 +247,6 @@ export interface ThemeProviderProps {
    */
   allowDarkMode?: boolean;
   respectDefaultDarkMode?: boolean;
-
-  /**
-   * Dynamically set `<meta name="theme-color" content="$themeColor" />`
-   */
-  themeColor?: string;
 }
 
 export function ThemeProvider({
@@ -259,7 +255,6 @@ export function ThemeProvider({
   injectCssCustomProperties = true,
   allowDarkMode = false,
   respectDefaultDarkMode = false,
-  themeColor = 'var(--theme-color)',
 }: ThemeProviderProps) {
   const [currentThemeDefinition, setCurrentThemeDefinition] = useState(theme);
 
@@ -280,12 +275,16 @@ export function ThemeProvider({
   const currentTheme =
     darkMode && allowDarkMode ? darkThemeDefinition : currentThemeDefinition;
 
+  const themeColor = currentTheme.tokens.colors.base;
+
   useEffect(() => {
     const div = document.createElement('div');
     div.style.background = themeColor;
     document.body.appendChild(div);
     const color = window.getComputedStyle(div).backgroundColor;
     document.body.removeChild(div);
+
+    document.documentElement.style.setProperty('--theme-color', themeColor);
 
     let el = document.querySelector('meta[name="theme-color"]');
     if (el == null) {
