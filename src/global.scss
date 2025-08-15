@@ -1,6 +1,10 @@
 @use './animate.scss';
 @use './text.scss';
 
+:root {
+  --theme-body-background: var(--colors-white);
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -38,7 +42,7 @@ body {
   min-height: 100dvh;
   line-height: 1.5;
   color: var(--colors-primary-text);
-  background: var(--colors-white);
+  background: var(--theme-body-background);
   scrollbar-gutter: stable;
 }
 
