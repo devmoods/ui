@@ -704,7 +704,7 @@ function WithLayout({
           <ResponsiveSidebarAppHeader
             logo={
               <Link to="/" draggable={false}>
-                <Logo />
+                <Logo size={40} />
               </Link>
             }
           >
