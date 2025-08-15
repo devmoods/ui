@@ -33,26 +33,85 @@ export function ResponsiveMobileAppHeader({
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const headerCollapsedHeight = 40;
+  const scrollThreshold = headerCollapsedHeight;
+
+  // Use refs to avoid recreating values on every render
+  const lastScrollTop = useRef(0);
+  const isVisible = useRef(false);
+  const rafId = useRef<number | undefined>(undefined);
 
   useEffect(() => {
+    const titleElement = titleRef.current;
+    if (!titleElement) {
+      return;
+    }
+
+    // Pre-compute scroll element reference
+    const scrollElement = document.scrollingElement || document.documentElement;
+
+    // Throttled scroll handler with RAF
     const onScroll = () => {
-      requestAnimationFrame(() => {
-        if (titleRef.current) {
-          const active =
-            (document.scrollingElement?.scrollTop || 0) >=
-            headerCollapsedHeight;
-          titleRef.current.setAttribute(
-            'data-visible',
-            active ? 'true' : 'false',
-          );
+      // Cancel any pending RAF to prevent multiple updates
+      if (rafId.current) {
+        cancelAnimationFrame(rafId.current);
+      }
+
+      rafId.current = requestAnimationFrame(() => {
+        const scrollTop = scrollElement.scrollTop;
+
+        // Only update if scroll position changed significantly (throttling)
+        if (Math.abs(scrollTop - lastScrollTop.current) < 1) {
+          return;
+        }
+
+        lastScrollTop.current = scrollTop;
+
+        // Determine visibility state
+        const shouldBeVisible = scrollTop >= scrollThreshold;
+
+        // Only update DOM if state actually changed
+        if (shouldBeVisible !== isVisible.current) {
+          isVisible.current = shouldBeVisible;
+
+          // Use classList for better CSS selector performance
+          if (shouldBeVisible) {
+            titleElement.classList.add(styles.visible);
+          } else {
+            titleElement.classList.remove(styles.visible);
+          }
         }
       });
     };
+
+    // Use passive listener for better scroll performance
     window.addEventListener('scroll', onScroll, { passive: true });
+
+    // Initial state check - trigger the scroll handler logic
+    rafId.current = requestAnimationFrame(() => {
+      const scrollTop = scrollElement.scrollTop;
+      const shouldBeVisible = scrollTop >= scrollThreshold;
+
+      if (shouldBeVisible !== isVisible.current) {
+        isVisible.current = shouldBeVisible;
+
+        if (shouldBeVisible) {
+          titleElement.classList.add(styles.visible);
+        } else {
+          titleElement.classList.remove(styles.visible);
+        }
+      }
+    });
+
     return () => {
+      // Clean up event listener
       window.removeEventListener('scroll', onScroll);
+
+      // Cancel any pending RAF
+      if (rafId.current) {
+        cancelAnimationFrame(rafId.current);
+      }
     };
-  }, []);
+  }, [scrollThreshold]);
 
   return (
     <header className={styles.header}>
