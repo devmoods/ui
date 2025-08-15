@@ -78,7 +78,7 @@ function _createTheme(theme: BaseThemeDefinition) {
   const { id = `theme-${new Date().getTime() * Math.random()}`, ...tokens } =
     theme;
 
-  let {
+  const {
     primary = '#0074d9',
     secondary = '#a2c14e',
     danger = '#d2322d',
@@ -142,7 +142,7 @@ function _createTheme(theme: BaseThemeDefinition) {
         red,
         linkText: '#000000',
         primaryText: '#1f2937',
-        baseText: adjustColor(base, 100),
+        baseText: base === '#ffffff' ? gray[70] : adjustColor(base, 100),
         primary,
         secondary,
         primaryLight: adjustColor(primary, 20),

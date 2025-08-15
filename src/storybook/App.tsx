@@ -17,6 +17,10 @@ import {
   startTransition,
 } from 'react';
 import {
+  HiOutlineComputerDesktop,
+  HiOutlineDevicePhoneMobile,
+} from 'react-icons/hi2';
+import {
   IoIosArrowBack,
   IoIosDesktop,
   IoIosEye,
@@ -52,6 +56,7 @@ import { Input, useInputState } from '../Input';
 import { Spacer, Stack } from '../Layout';
 import { Logo } from '../Logo';
 import { Panel as Paper } from '../Panel';
+import { Radio, RadioGroup } from '../RadioGroup';
 import {
   ResponsiveMobileAppHeader,
   ResponsiveMobileAppLayout,
@@ -383,22 +388,34 @@ function LayoutPicker() {
   const setLayout = LayoutStore.useDispatch();
 
   const options = ['ResponsiveMobileAppLayout', 'ResponsiveSidebarAppLayout'];
+  const icons = [
+    <HiOutlineDevicePhoneMobile />,
+    <HiOutlineComputerDesktop />,
+  ] as const;
 
   const selectedLayout = options.includes(layout) ? layout : options[0];
 
-  const handleChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
+  const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
     startTransition(() => setLayout(e.currentTarget.value as any));
   };
 
   return (
     <Tooltip title="Change layout">
-      <Select onChange={handleChange} value={selectedLayout}>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
+      <RadioGroup
+        as={Stack}
+        variant="toggleGroup"
+        horizontal
+        value={selectedLayout}
+        onChange={handleChange}
+        style={{ minWidth: 120 }}
+        wrap={false}
+      >
+        {options.map((option, i) => (
+          <Radio key={option} value={option}>
+            {icons[i]}
+          </Radio>
         ))}
-      </Select>
+      </RadioGroup>
     </Tooltip>
   );
 }
@@ -659,7 +676,7 @@ function WithLayout({
         title="@devmoods/ui"
         url={`${window.location.origin}${location.pathname}`}
       />
-      <Divider />
+      <Divider color="var(--colors-base-text)" />
       <div className="dmk-margin-right-s">
         <HeaderAuthBar />
       </div>
