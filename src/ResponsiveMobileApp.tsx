@@ -41,7 +41,10 @@ export function ResponsiveMobileAppHeader({
           const active =
             (document.scrollingElement?.scrollTop || 0) >=
             headerCollapsedHeight;
-          titleRef.current.style.opacity = active ? '1.0' : '0.0';
+          titleRef.current.setAttribute(
+            'data-visible',
+            active ? 'true' : 'false',
+          );
         }
       });
     };

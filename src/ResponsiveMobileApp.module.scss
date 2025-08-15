@@ -49,6 +49,10 @@
   font-weight: 600;
   color: var(--header-color);
   width: 100%;
+
+  &[data-visible='true'] {
+    opacity: 1;
+  }
 }
 
 .contentContainer {
