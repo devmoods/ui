@@ -2,10 +2,14 @@
   width: 100%;
   box-shadow: var(--panel-elevation);
   padding: var(--panel-padding);
-  border: 1px solid var(--colors-gray-20);
   background: var(--colors-white);
-  border-radius: var(--border-radius-s);
+  border-radius: var(--border-radius-m);
   position: relative;
+  overflow: hidden;
+}
+
+.panel[data-elevation='0'] {
+  border: 1px solid var(--colors-gray-20);
 }
 
 .panel[data-transparent='true'] {

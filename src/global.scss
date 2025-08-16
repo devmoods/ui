@@ -139,17 +139,16 @@ th {
   padding: 0;
 }
 
-[data-table-container] {
-  width: 100%;
-  overflow-x: scroll;
-}
-
 input,
 button,
 textarea,
 select {
   font: inherit;
 }
+
+//
+// Accessibility
+//
 
 .dmk-visually-hidden {
   border: 0;
@@ -160,6 +159,27 @@ select {
   padding: 0;
   overflow: hidden;
   position: absolute;
+}
+
+//
+// Tables
+//
+
+table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+th,
+td {
+  padding: var(--spacing-s) var(--spacing-m);
+}
+
+[data-table-container] {
+  width: 100%;
+  overflow-x: scroll;
 }
 
 //

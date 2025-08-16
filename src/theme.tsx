@@ -140,7 +140,7 @@ function _createTheme(theme: BaseThemeDefinition) {
         base,
         gray,
         red,
-        linkText: '#000000',
+        linkText: primary,
         primaryText: '#1f2937',
         baseText: base === '#ffffff' ? gray[70] : adjustColor(base, 100),
         primary,
@@ -199,6 +199,7 @@ function _createTheme(theme: BaseThemeDefinition) {
       },
       borderRadius: {
         s: '4px',
+        m: '6px',
         ...tokens.borderRadius,
       },
       focusRing: {

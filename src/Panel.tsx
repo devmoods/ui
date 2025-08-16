@@ -40,6 +40,7 @@ export const Panel = withAs<PanelProps, 'div'>(function Panel({
         ...style,
       }}
       data-title={title}
+      data-elevation={elevation}
       data-transparent={transparent}
     >
       <div className={styles.title}>{title}</div>

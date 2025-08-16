@@ -9,7 +9,10 @@ export function Basic() {
       <Panel elevation="0">Hello</Panel>
       <Panel elevation="1">Hello</Panel>
 
-      <div style={{ background: 'var(--colors-gray-10)' }}>
+      <div
+        style={{ background: 'var(--colors-gray-10)' }}
+        className="dmk-padding-l"
+      >
         <Panel elevation="2" transparent>
           Hello
         </Panel>
