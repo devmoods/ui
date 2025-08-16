@@ -15,7 +15,7 @@
 }
 
 .listGroupItem {
-  padding: var(--spacing-s);
+  padding: var(--list-group-padding);
   border-top: 1px solid var(--colors-gray-20);
 
   &:first-child {
