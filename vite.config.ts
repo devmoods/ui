@@ -7,7 +7,9 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   server: {
+    host: '0.0.0.0',
     port: Number(process.env.PORT ?? '5173'),
+    allowedHosts: ['localhost', '127.0.0.1', 'devmoods.test'],
   },
   plugins: [
     react({
