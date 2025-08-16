@@ -24,6 +24,7 @@ test('theme', () => {
       "id": "default",
       "tokens": {
         "borderRadius": {
+          "m": "6px",
           "s": "4px",
         },
         "colors": {
@@ -67,7 +68,7 @@ test('theme', () => {
           "info": "#0c5460",
           "infoLight": "#d1ecf1",
           "infoTint": "#c7e2e7",
-          "linkText": "#000000",
+          "linkText": "#0074d9",
           "primary": "#0074d9",
           "primaryDark": "#0060c5",
           "primaryLight": "#1488ed",
