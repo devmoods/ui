@@ -34,8 +34,8 @@ export function ResponsiveMobileAppLayout({
     >
       {header}
       <div className={styles.contentContainer} data-content-container>
-        <ResponsiveMobileAppContentView>
-          <main>{children}</main>
+        <ResponsiveMobileAppContentView as="main">
+          {children}
         </ResponsiveMobileAppContentView>
       </div>
     </div>
