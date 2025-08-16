@@ -6,6 +6,7 @@
     var(--colors-gray-20) 0px -1px 0px 0px inset;
   --header-color: var(--colors-base-text);
   --max-width: 960px;
+  height: 100%;
 }
 
 .header {
@@ -62,9 +63,11 @@
   flex-direction: column;
   padding-bottom: 120px;
   background: var(--theme-body-background);
+  height: 100%;
 
-  main {
+  > main {
     padding-top: var(--spacing-xl);
+    height: 100%;
   }
 }
 
