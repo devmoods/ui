@@ -6,3 +6,4 @@ dist-storybook
 coverage
 .npmrc
 lib
+.env
