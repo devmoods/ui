@@ -177,6 +177,21 @@ td {
   padding: var(--spacing-s) var(--spacing-m);
 }
 
+th[data-align='right'],
+td[data-align='right'] {
+  text-align: right;
+}
+
+th[data-align='center'],
+td[data-align='center'] {
+  text-align: center;
+}
+
+th[data-align='left'],
+td[data-align='left'] {
+  text-align: left;
+}
+
 [data-table-container] {
   width: 100%;
   overflow-x: scroll;
