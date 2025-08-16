@@ -3,9 +3,13 @@
   box-shadow: var(--panel-elevation);
   padding: var(--panel-padding);
   border: 1px solid var(--colors-gray-20);
-  background: var(--colors-gray-05);
+  background: var(--colors-white);
   border-radius: var(--border-radius-s);
   position: relative;
+}
+
+.panel[data-transparent='true'] {
+  background: transparent;
 }
 
 .title {

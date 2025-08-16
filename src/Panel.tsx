@@ -13,6 +13,7 @@ export interface PanelProps {
   elevation?: keyof Theme['tokens']['shadows'] extends `elevation${infer U}`
     ? U
     : never;
+  transparent?: boolean;
 }
 
 export const Panel = withAs<PanelProps, 'div'>(function Panel({
@@ -23,6 +24,7 @@ export const Panel = withAs<PanelProps, 'div'>(function Panel({
   padding = 'm',
   elevation = '0',
   children,
+  transparent = false,
   ...props
 }) {
   const paddingValue = useResponsiveValue(padding);
@@ -38,6 +40,7 @@ export const Panel = withAs<PanelProps, 'div'>(function Panel({
         ...style,
       }}
       data-title={title}
+      data-transparent={transparent}
     >
       <div className={styles.title}>{title}</div>
       {children}

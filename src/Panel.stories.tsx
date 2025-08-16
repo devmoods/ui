@@ -8,7 +8,12 @@ export function Basic() {
     <Stack>
       <Panel elevation="0">Hello</Panel>
       <Panel elevation="1">Hello</Panel>
-      <Panel elevation="2">Hello</Panel>
+
+      <div style={{ background: 'var(--colors-gray-10)' }}>
+        <Panel elevation="2" transparent>
+          Hello
+        </Panel>
+      </div>
 
       <Stack horizontal>
         <Panel>Hello</Panel>
