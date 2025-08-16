@@ -33,7 +33,7 @@
   left: 0;
   right: 0;
   height: var(--header-height);
-  z-index: 100;
+  z-index: var(--z-index-6);
   width: 100%;
   background: var(--header-background);
 }
