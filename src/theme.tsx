@@ -85,7 +85,7 @@ function _createTheme(theme: BaseThemeDefinition) {
     ...restColorsWithBase
   } = tokens.colors || {};
 
-  const { base = primary, ...restColors } = restColorsWithBase;
+  const { base = '#ffffff', ...restColors } = restColorsWithBase;
 
   const white = '#fff';
   const gray = {

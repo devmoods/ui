@@ -10,6 +10,7 @@ export const themes = {
     },
     colors: {
       primary: '#911d0a',
+      base: '#911d0a',
       formsBorderRadius: '6px',
       formsBorderWidth: '1px',
       formsBorder: '#e4e4e4',

@@ -28,8 +28,8 @@ test('theme', () => {
           "s": "4px",
         },
         "colors": {
-          "base": "#0074d9",
-          "baseText": "#64d8ff",
+          "base": "#ffffff",
+          "baseText": "#374151",
           "danger": "#d2322d",
           "dangerDark": "#be1e19",
           "dangerLight": "#e64641",
