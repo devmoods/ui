@@ -28,6 +28,7 @@ export function useQuery<T>(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { data: _, ...rest } = result;
 
+  // eslint-disable-next-line react-hooks/refs
   const data = previousData.current ?? null;
   return { data, ...rest, abort, refetch };
 }

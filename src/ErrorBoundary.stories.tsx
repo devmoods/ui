@@ -16,6 +16,8 @@ export function Basic() {
 
 export function CustomFallback() {
   const [value, setValue] = useState(0.5);
+  // eslint-disable-next-line react-hooks/purity
+  const random = Math.random();
   return (
     <ErrorBoundary
       onReset={() => setValue(1)}
@@ -27,7 +29,7 @@ export function CustomFallback() {
         </Panel>
       )}
     >
-      {Math.random() > value ? <Throw /> : 'You got lucky!'}
+      {random > value ? <Throw /> : 'You got lucky!'}
     </ErrorBoundary>
   );
 }

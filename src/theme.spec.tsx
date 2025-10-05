@@ -148,7 +148,7 @@ test('useTokens', () => {
   let renderedTokens: ReturnType<typeof useTokens> | undefined;
   function App() {
     const tokens = useTokens();
-    // eslint-disable-next-line react-hooks/react-compiler
+    // eslint-disable-next-line react-hooks/globals
     renderedTokens = tokens;
     return <></>;
   }

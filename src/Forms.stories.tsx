@@ -30,6 +30,7 @@ export const Basic = () => {
 
   const handleSubmit: FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
+    // eslint-disable-next-line no-console
     console.log(new FormData(e.currentTarget));
   };
 
@@ -133,6 +134,7 @@ export function Survey() {
 
   const handleSubmit: FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
+    // eslint-disable-next-line no-console
     console.log(new FormData(e.currentTarget));
   };
 

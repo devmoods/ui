@@ -491,6 +491,7 @@ function useActions() {
   const action =
     (...args: any[]) =>
     () => {
+      // eslint-disable-next-line no-console
       console.log(args);
       toast({
         intent: 'none',

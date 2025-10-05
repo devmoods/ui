@@ -117,6 +117,7 @@ export function WithPaginationControls() {
           onLimitChange={onLimitChange}
           page={page}
           onPageChange={onPageChange}
+          // eslint-disable-next-line react-hooks/refs
           total={data ? data.count : latestTotal.current}
         />
       </div>

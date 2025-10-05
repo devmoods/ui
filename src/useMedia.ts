@@ -61,7 +61,9 @@ export function useMedia(query: string[] | string): boolean | boolean[] {
   const queriesKey = queries.join('/');
 
   const store = useMemo(
+    // eslint-disable-next-line react-hooks/preserve-manual-memoization
     () => createStore(queries),
+    // eslint-disable-next-line react-hooks/preserve-manual-memoization
     [queriesKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
 

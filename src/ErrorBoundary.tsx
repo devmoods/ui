@@ -31,6 +31,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
         </Alert>
       </div>
     ),
+    // eslint-disable-next-line no-console
     onError: (error: Error, info: any) => console.error(error, info),
   };
 

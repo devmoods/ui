@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 export function useThrottle<T>(value: T, limit: number) {
   const [throttledValue, setThrottledValue] = useState(value);
+  // eslint-disable-next-line react-hooks/purity
   const lastRan = useRef(Date.now());
 
   useEffect(() => {
