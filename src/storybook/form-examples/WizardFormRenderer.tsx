@@ -1,4 +1,3 @@
-import { SubmissionErrors } from '@devmoods/forms/widgets';
 import {
   BaseWizard,
   Field,
@@ -9,6 +8,7 @@ import {
   WizardStep,
   useWizardProgress,
 } from '@devmoods/forms';
+import { SubmissionErrors } from '@devmoods/forms/widgets';
 import { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
 

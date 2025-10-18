@@ -1,6 +1,5 @@
 import './app.scss';
 
-import { widgets } from '@devmoods/forms/widgets';
 import {
   Form,
   FormConfigProvider,
@@ -9,6 +8,7 @@ import {
   type SubmitHandler,
   useFormStorage,
 } from '@devmoods/forms';
+import { widgets } from '@devmoods/forms/widgets';
 import * as changeCase from 'change-case';
 import { useMemo } from 'react';
 import { IoIosArrowBack } from 'react-icons/io';
