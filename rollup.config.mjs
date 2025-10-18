@@ -17,7 +17,10 @@ const external = [
 ];
 
 const bundle = (config) => ({
-  input: './src/index.ts',
+  input: {
+    index: './src/index.ts',
+    forms: './src/forms/index.ts',
+  },
   external,
   ...config,
 });
