@@ -79,6 +79,7 @@ import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
 import { ScrollToTop } from '../useScrollToTop';
 import { cx, groupBy } from '../utils';
+import { FormsApp, FormsSidebar } from './form-examples';
 
 export interface StoryProps {
   action: (...args: any[]) => () => void;
@@ -349,6 +350,10 @@ function Sidebar() {
             })}
           </ul>
         ))}
+      </nav>
+
+      <nav className="dmk-margin-top-m">
+        <FormsSidebar />
       </nav>
 
       <Spacer height="xxl" />
@@ -644,6 +649,7 @@ export function App() {
       <WithLayout layout={layout}>
         <Routes>
           <Route path="/components/:component" element={<ComponentStories />} />
+          <Route path="/forms/*" element={<FormsApp />} />
           <Route
             path="/settings"
             element={
@@ -731,7 +737,7 @@ function WithLayout({
           </ResponsiveSidebarAppHeader>
         }
         sidebar={<Sidebar />}
-        maxWidth="1000px"
+        maxWidth="1200px"
       >
         {children}
       </ResponsiveSidebarAppLayout>

@@ -1,0 +1,95 @@
+.example-form {
+  padding: 20px;
+  border-radius: 4px;
+  flex: 1;
+  box-shadow:
+    0px 2px 1px -1px rgba(0, 0, 0, 0.2),
+    0px 1px 1px 0px rgba(0, 0, 0, 0.14),
+    0px 1px 3px 0px rgba(0, 0, 0, 0.12);
+  background: #fff;
+}
+
+.bitiforms-debugger {
+  flex: 1;
+  overflow-x: scroll;
+  padding: 0 20px;
+
+  > pre {
+    font-family: monospace;
+    font-size: 15px;
+    margin-top: 8px;
+  }
+}
+
+[data-bitiforms-description] {
+  font-weight: 400;
+  margin: 0 0 16px;
+  font-size: 90%;
+  line-height: 1;
+  color: #333;
+}
+
+.toolbar {
+  display: flex;
+  width: 100%;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.app-form-container {
+  padding-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.logo {
+  font-weight: 600;
+  font-size: 44px;
+  user-select: none;
+  color: var(--colors-white);
+
+  > span {
+    font-weight: 300;
+  }
+
+  &:hover {
+    text-decoration: none;
+  }
+}
+
+[data-bitiforms-object-title] {
+  font-size: 26px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+[data-bitiforms-object-fields] {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+[data-bitiforms-array-field] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+[data-bitiforms-array-item] {
+  border: 1px solid var(--colors-gray-30);
+  padding: 16px;
+  border-radius: 4px;
+}
+
+[data-bitiforms-array-item] + [data-bitiforms-array-item] {
+  margin-top: 24px;
+}
+
+[data-bitiforms-array-field] > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
