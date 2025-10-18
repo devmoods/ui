@@ -1,0 +1,90 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { vi } from 'vitest';
+
+import {
+  RadioGroupWidget,
+  type RadioGroupWidgetProps,
+} from '../RadioGroupWidget';
+
+const defaultProps: RadioGroupWidgetProps = {
+  id: 'radio-group',
+  name: 'radio-group',
+  path: 'radio-group',
+  onChange: () => {},
+  errors: [],
+  schema: {
+    type: 'string',
+    enum: ['one', 'two', 'three'],
+    $enumNames: ['One', 'Two', 'Three'],
+    title: 'Test',
+    description: 'Choose a number',
+  },
+  value: 'one',
+};
+
+test('<RadioGroupWidget /> should update value', async () => {
+  const onChange = vi.fn();
+
+  render(
+    <RadioGroupWidget {...defaultProps} onChange={onChange} value="One" />,
+  );
+
+  await userEvent.click(screen.getByLabelText('Two'));
+
+  expect(onChange).toHaveBeenCalledWith({
+    target: {
+      name: 'radio-group',
+      value: 'two',
+    },
+  });
+});
+
+test('<RadioGroupWidget /> should update value', async () => {
+  const onChange = vi.fn();
+
+  render(
+    <RadioGroupWidget {...defaultProps} onChange={onChange} value={null} />,
+  );
+
+  await userEvent.click(screen.getByLabelText('Two'));
+
+  expect(onChange).toHaveBeenCalledWith({
+    target: {
+      name: 'radio-group',
+      value: 'two',
+    },
+  });
+});
+
+test('<RadioGroupWidget /> should show error', async () => {
+  const onChange = vi.fn();
+
+  render(
+    <RadioGroupWidget
+      {...defaultProps}
+      onChange={onChange}
+      errors={['requiredfoobarbaz']}
+      texts={{ 'errors.radiogroup.required': 'Select an element' }}
+    />,
+  );
+
+  fireEvent.blur(screen.getByText('Two'));
+
+  await screen.findByText('Select an element');
+});
+
+test('<RadioGroupWidget /> should show error', async () => {
+  const onChange = vi.fn();
+
+  render(
+    <RadioGroupWidget
+      {...defaultProps}
+      onChange={onChange}
+      errors={['requiredfoobarbaz']}
+      texts={undefined}
+    />,
+  );
+
+  fireEvent.blur(screen.getByText('Two'));
+});

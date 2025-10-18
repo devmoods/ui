@@ -20,6 +20,7 @@ const bundle = (config) => ({
   input: {
     index: './src/index.ts',
     forms: './src/forms/index.ts',
+    'forms/widgets': './src/forms/widgets-ui/index.ts',
   },
   external,
   ...config,
