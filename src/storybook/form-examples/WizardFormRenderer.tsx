@@ -9,9 +9,6 @@ import {
   useWizardProgress,
 } from '@devmoods/forms';
 import { SubmissionErrors } from '@devmoods/forms/widgets';
-import { useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router';
-
 import {
   Button,
   CircularProgress,
@@ -19,6 +16,9 @@ import {
   Spacer,
   Stack,
 } from '@devmoods/ui';
+import { useMemo } from 'react';
+import { useNavigate, useParams } from 'react-router';
+
 
 const Heading = () => {
   const { total, current } = useWizardProgress();

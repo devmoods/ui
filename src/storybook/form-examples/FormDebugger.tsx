@@ -1,6 +1,6 @@
+import { Accordion, AccordionRow } from '@devmoods/ui';
 import { type ReactNode } from 'react';
 
-import { Accordion, AccordionRow } from '@devmoods/ui';
 
 export interface FormDebuggerProps {
   data: { [key: string]: any };

@@ -5,9 +5,9 @@ import {
   type ObjectSchema,
   type StringSchema,
 } from '@devmoods/forms';
+import { Button, useCounter } from '@devmoods/ui';
 import { useEffect, useReducer, useRef } from 'react';
 
-import { Button, useCounter } from '@devmoods/ui';
 
 const schema: ObjectSchema<{ code: StringSchema }> = {
   type: 'object',
