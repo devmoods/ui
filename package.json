@@ -41,11 +41,11 @@
     },
     "./forms": {
       "require": "./dist/cjs/forms.js",
-      "import": "./dist/es/forms.js"
+      "import": "./dist/es/forms.mjs"
     },
     "./forms/widgets": {
       "require": "./dist/cjs/forms-ui.js",
-      "import": "./dist/es/forms-ui.js"
+      "import": "./dist/es/forms-ui.mjs"
     }
   },
   "sideEffects": [
