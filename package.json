@@ -44,8 +44,8 @@
       "import": "./dist/es/forms.mjs"
     },
     "./forms/widgets": {
-      "require": "./dist/cjs/forms-ui.js",
-      "import": "./dist/es/forms-ui.mjs"
+      "require": "./dist/cjs/forms-widgets.js",
+      "import": "./dist/es/forms-widgets.mjs"
     }
   },
   "sideEffects": [
