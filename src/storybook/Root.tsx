@@ -1,5 +1,3 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
 import { BrowserRouter as Router } from 'react-router-dom';
 
 import { App } from './App';
@@ -29,20 +27,16 @@ function Inner() {
   );
 }
 
-function Root() {
+export function Root() {
   return (
-    <StrictMode>
-      <ErrorBoundary>
-        <DefaultThemeStore.Provider>
-          <GroupByCategoryStore.Provider>
-            <LayoutStore.Provider>
-              <Inner />
-            </LayoutStore.Provider>
-          </GroupByCategoryStore.Provider>
-        </DefaultThemeStore.Provider>
-      </ErrorBoundary>
-    </StrictMode>
+    <ErrorBoundary>
+      <DefaultThemeStore.Provider>
+        <GroupByCategoryStore.Provider>
+          <LayoutStore.Provider>
+            <Inner />
+          </LayoutStore.Provider>
+        </GroupByCategoryStore.Provider>
+      </DefaultThemeStore.Provider>
+    </ErrorBoundary>
   );
 }
-
-createRoot(document.getElementById('root')!).render(<Root />);
