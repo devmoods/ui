@@ -76,7 +76,7 @@ test('useFormValues', () => {
   let rendered: any;
   function Widget() {
     const values = useFormValues();
-    // eslint-disable-next-line react-hooks/react-compiler
+    // eslint-disable-next-line react-hooks/globals
     rendered = values;
     return <></>;
   }
@@ -99,6 +99,7 @@ test('useUpdateValues must be wrapped in context', () => {
     return <></>;
   }
 
+  // eslint-disable-next-line no-console
   console.error = vi.fn();
 
   expect(() => {

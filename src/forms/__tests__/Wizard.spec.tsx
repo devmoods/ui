@@ -83,7 +83,7 @@ test('<Wizard /> should report progress', async () => {
   const Header = () => {
     const progress = useWizardProgress();
 
-    // eslint-disable-next-line react-hooks/react-compiler
+    // eslint-disable-next-line react-hooks/globals
     lastProgress = progress;
     return <div />;
   };

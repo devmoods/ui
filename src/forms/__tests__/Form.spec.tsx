@@ -30,6 +30,7 @@ test('<Form /> should accept a render callback', () => {
 });
 
 test('<Form /> should throw if neither render nor component is provided', () => {
+  // eslint-disable-next-line no-console
   console.error = vi.fn();
   expect(() => {
     renderWithFormConfig(
@@ -44,6 +45,7 @@ test('<Form /> should throw if neither render nor component is provided', () => 
 });
 
 test('<Form /> should throw if render AND component is defined', () => {
+  // eslint-disable-next-line no-console
   console.error = vi.fn();
   expect(() => {
     renderWithFormConfig(<Form {...defaultProps} render={vi.fn()} />);

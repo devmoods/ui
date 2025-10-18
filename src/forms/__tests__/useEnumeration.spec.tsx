@@ -202,6 +202,7 @@ test('useEnumeration number no min max', () => {
 });
 
 test('useEnumeration: invalid schema', () => {
+  // eslint-disable-next-line no-console
   console.error = vi.fn();
   const notify = vi.fn();
   expect(() => {

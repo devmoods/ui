@@ -19,9 +19,11 @@ test('last', () => {
 });
 
 test('warning', () => {
+  // eslint-disable-next-line no-console
   console.warn = vi.fn();
   warning(false, 'wowowo');
   warning(true, 'ok');
+  // eslint-disable-next-line no-console
   expect(console.warn).toHaveBeenCalledWith('wowowo');
 });
 
