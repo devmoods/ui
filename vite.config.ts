@@ -23,11 +23,11 @@ export default defineConfig({
   resolve: {
     alias: {
       '@devmoods/ui': path.resolve(__dirname, './src/index.ts'),
-      '@devmoods/forms': path.resolve(__dirname, './src/forms/index.ts'),
       '@devmoods/forms/widgets': path.resolve(
         __dirname,
         './src/forms/widgets-ui/index.ts',
       ),
+      '@devmoods/forms': path.resolve(__dirname, './src/forms/index.ts'),
     },
   },
   build: {

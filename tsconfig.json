@@ -18,8 +18,8 @@
     "lib": ["ES2022", "DOM"],
     "paths": {
       "@devmoods/ui": ["./src/index.ts"],
-      "@devmoods/forms": ["./src/forms/index.ts"],
-      "@devmoods/forms/widgets": ["./src/forms/widgets-ui/index.ts"]
+      "@devmoods/forms/widgets": ["./src/forms/widgets-ui/index.ts"],
+      "@devmoods/forms": ["./src/forms/index.ts"]
     }
   },
   "include": ["src/**/*"]
