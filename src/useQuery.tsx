@@ -1,9 +1,10 @@
 import { useReducer, useRef, type DependencyList } from 'react';
-import isEqual from 'react-fast-compare';
 import {
   useAbortablePromise,
   useMutation as _useMutation,
 } from 'use-abortable-promise';
+
+import { isDeepEqual } from './utils';
 
 export function useQuery<T>(
   get: (signal: AbortSignal | undefined) => Promise<T>,
@@ -17,7 +18,7 @@ export function useQuery<T>(
   const [result, abort] = useAbortablePromise(
     async (signal) => {
       const data = await get(signal!);
-      if (!isEqual(data, previousData.current)) {
+      if (!isDeepEqual(data, previousData.current)) {
         previousData.current = data;
       }
       return data;

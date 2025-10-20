@@ -8,8 +8,8 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import isDeepEqual from 'react-fast-compare';
 
+import { isDeepEqual } from '../utils';
 import {
   FormRendererContext,
   FormValuesContext,

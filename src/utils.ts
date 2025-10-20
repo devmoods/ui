@@ -10,6 +10,8 @@ import {
   type ReactElement,
 } from 'react';
 
+export { default as isDeepEqual } from 'react-fast-compare';
+
 export { classnames as cx };
 
 export function requiredProp(propName?: string): never {
