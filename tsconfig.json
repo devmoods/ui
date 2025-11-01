@@ -14,7 +14,7 @@
     "noLib": false,
     "skipLibCheck": true,
     "verbatimModuleSyntax": true,
-    "types": ["vitest/globals"],
+    "types": ["vitest/globals", "node"],
     "lib": ["ES2022", "DOM"],
     "paths": {
       "@devmoods/ui": ["./src/index.ts"],
