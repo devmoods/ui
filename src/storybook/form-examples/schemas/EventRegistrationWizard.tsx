@@ -1,4 +1,4 @@
-import { defineSchema, type SchemaValueType } from '@devmoods/forms';
+import { defineSchema, type SchemaValueType } from '../../../forms';
 
 export const schema = defineSchema({
   properties: {},

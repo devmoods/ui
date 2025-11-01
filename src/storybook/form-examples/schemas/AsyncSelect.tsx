@@ -1,10 +1,11 @@
+import { useEffect } from 'react';
+
 import {
   defineSchema,
   type FieldProps,
   type NumberSchema,
   useFormValues,
-} from '@devmoods/forms';
-import { useEffect } from 'react';
+} from '../../../forms';
 
 export const schema = defineSchema({
   type: 'object',

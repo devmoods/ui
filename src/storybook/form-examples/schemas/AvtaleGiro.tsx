@@ -1,4 +1,4 @@
-import { type ObjectSchema } from '@devmoods/forms';
+import { type ObjectSchema } from '../../../forms';
 
 export const schema: ObjectSchema[] = [
   {

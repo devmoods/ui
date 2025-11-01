@@ -1,6 +1,6 @@
-import { modifySchema } from '@devmoods/forms';
 import { type } from 'arktype';
 
+import { modifySchema } from '../../../forms';
 import { fromArktype, withOptions } from '../utils';
 
 export const user = type({

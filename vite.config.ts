@@ -1,8 +1,6 @@
-/// <reference types="vitest" />
+/// <reference types="vitest/config" />
 
 import 'dotenv/config';
-
-import path from 'node:path';
 
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -20,16 +18,6 @@ export default defineConfig({
       },
     }),
   ],
-  resolve: {
-    alias: {
-      '@devmoods/ui': path.resolve(__dirname, './src/index.ts'),
-      '@devmoods/forms/widgets': path.resolve(
-        __dirname,
-        './src/forms/widgets-ui/index.ts',
-      ),
-      '@devmoods/forms': path.resolve(__dirname, './src/forms/index.ts'),
-    },
-  },
   build: {
     outDir: 'dist-storybook',
   },

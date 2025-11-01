@@ -1,14 +1,13 @@
+import { useEffect, useReducer, useRef } from 'react';
+
 import {
   Field,
   Form,
   type FormRendererProps,
   type ObjectSchema,
   type StringSchema,
-} from '@devmoods/forms';
-import { useEffect, useReducer, useRef } from 'react';
-
-import { Button, useCounter } from '@devmoods/ui';
-
+} from '../../../forms';
+import { Button, useCounter } from '../../../index.js';
 
 const schema: ObjectSchema<{ code: StringSchema }> = {
   type: 'object',

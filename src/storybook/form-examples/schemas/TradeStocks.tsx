@@ -4,9 +4,8 @@ import {
   type ObjectSchema,
   type StringSchema,
   useFormValues,
-} from '@devmoods/forms';
-
-import { Alert } from '@devmoods/ui';
+} from '../../../forms';
+import { Alert } from '../../../index.js';
 
 export const schema: ObjectSchema[] = [
   {

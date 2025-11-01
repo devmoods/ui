@@ -1,11 +1,12 @@
+import { useEffect } from 'react';
+import { useAbortablePromise } from 'use-abortable-promise';
+
 import {
   type BooleanSchema,
   defineSchema,
   type FieldProps,
   useFormValues,
-} from '@devmoods/forms';
-import { useEffect } from 'react';
-import { useAbortablePromise } from 'use-abortable-promise';
+} from '../../../forms';
 
 export const schema = [
   defineSchema({

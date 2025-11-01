@@ -1,3 +1,6 @@
+import { useMemo } from 'react';
+import { useNavigate, useParams } from 'react-router';
+
 import {
   BaseWizard,
   Field,
@@ -7,19 +10,15 @@ import {
   type WizardProps,
   WizardStep,
   useWizardProgress,
-} from '@devmoods/forms';
-import { SubmissionErrors } from '@devmoods/forms/widgets';
-import { useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router';
-
+} from '../../forms';
+import { SubmissionErrors } from '../../forms/widgets-ui';
 import {
   Button,
   CircularProgress,
   ProgressBar,
   Spacer,
   Stack,
-} from '@devmoods/ui';
-
+} from '../../index.js';
 
 const Heading = () => {
   const { total, current } = useWizardProgress();

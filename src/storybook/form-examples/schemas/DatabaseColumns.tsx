@@ -1,4 +1,4 @@
-import { type ObjectSchema } from '@devmoods/forms';
+import { type ObjectSchema } from '../../../forms';
 
 const table = {
   columnNames: ['id', 'name', 'description'],

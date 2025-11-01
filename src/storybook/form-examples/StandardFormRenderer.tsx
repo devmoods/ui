@@ -1,13 +1,8 @@
-import {
-  Field,
-  type FormRendererProps,
-  type ObjectSchema,
-} from '@devmoods/forms';
-import { SubmissionErrors } from '@devmoods/forms/widgets';
 import { type FormEventHandler } from 'react';
 
-import { Button, Stack } from '@devmoods/ui';
-
+import { Field, type FormRendererProps, type ObjectSchema } from '../../forms';
+import { SubmissionErrors } from '../../forms/widgets-ui';
+import { Button, Stack } from '../../index.js';
 
 export function StandardFormRenderer<T extends ObjectSchema>({
   onSubmit,

@@ -1,10 +1,11 @@
+import { type Type } from 'arktype';
+
 import {
   attachMetadataSchemaModifier,
   modifySchema,
   type ObjectSchema,
   type SchemaModifier,
-} from '@devmoods/forms';
-import { type Type } from 'arktype';
+} from '../../forms';
 
 export const fromArktype = (t: Type) => {
   return t.toJsonSchema() as ObjectSchema<any>;
