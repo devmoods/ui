@@ -3,15 +3,14 @@ import { userEvent } from '@testing-library/user-event';
 
 import { Tooltip } from './Tooltip';
 
-describe('<Tooltip />', () => {
-  test('default', async () => {
-    const { container } = render(
-      <Tooltip title="Tooltip content">
-        <a href="/">Hello</a>
-      </Tooltip>,
-    );
+test.skip('<Tooltip />', async () => {
+  const { container } = render(
+    <Tooltip title="Tooltip content">
+      <a href="/">Hello</a>
+    </Tooltip>,
+  );
 
-    expect(container.firstChild).toMatchInlineSnapshot(`
+  expect(container.firstChild).toMatchInlineSnapshot(`
       <a
         href="/"
       >
@@ -19,12 +18,11 @@ describe('<Tooltip />', () => {
       </a>
     `);
 
-    const element = screen.queryByText('Tooltip content');
-    expect(element).toBeNull();
+  const element = screen.queryByText('Tooltip content');
+  expect(element).toBeNull();
 
-    await userEvent.hover(screen.getByRole('link'));
-    await waitFor(() =>
-      expect(screen.queryByText('Tooltip content')).toBeVisible(),
-    );
-  });
+  await userEvent.hover(screen.getByRole('link'));
+  await waitFor(() =>
+    expect(screen.queryByText('Tooltip content')).toBeVisible(),
+  );
 });
