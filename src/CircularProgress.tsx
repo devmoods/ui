@@ -19,6 +19,7 @@ export function CircularProgress({
   value,
   color = 'var(--CircularProgress-color)',
   children,
+  className,
   ...props
 }: CircularProgressProps) {
   const circleStyle: CSSProperties = {};
@@ -39,10 +40,14 @@ export function CircularProgress({
 
   return (
     <div
-      className={cx(styles.root, {
-        [styles.indeterminate]: value == null,
-        [styles.static]: typeof value === 'number',
-      })}
+      className={cx(
+        styles.root,
+        {
+          [styles.indeterminate]: value == null,
+          [styles.static]: typeof value === 'number',
+        },
+        className,
+      )}
       style={{
         color,
         width: size,

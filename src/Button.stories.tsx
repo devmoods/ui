@@ -1,13 +1,22 @@
+import { startTransition, useOptimistic } from 'react';
 import { IoIosTrash } from 'react-icons/io';
 
 import { Button, type ButtonSize } from './Button';
 import { Stack } from './Layout';
 import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
-import { Switch, useSwitchState } from './Switch';
 
 export function Basic() {
   const size = useRadioGroupState();
-  const isPending = useSwitchState();
+
+  const [isPending, setIsPending] = useOptimistic(false);
+
+  const onClick = () => {
+    startTransition(async () => {
+      setIsPending(true);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    });
+  };
+
   return (
     <Stack>
       <div style={{ width: 120 }}>
@@ -17,15 +26,13 @@ export function Basic() {
           <Radio value="l">l</Radio>
         </RadioGroup>
       </div>
-      <Switch {...isPending}>
-        <code>isPending</code>
-      </Switch>
       <Stack horizontal>
         <Button
           variant="contained"
           intent="danger"
           size={size.value as ButtonSize}
-          isPending={isPending.checked}
+          isPending={isPending}
+          onClick={onClick}
         >
           Danger
           <IoIosTrash />
@@ -34,7 +41,8 @@ export function Basic() {
           variant="outlined"
           intent="danger"
           size={size.value as ButtonSize}
-          isPending={isPending.checked}
+          isPending={isPending}
+          onClick={onClick}
         >
           Danger
           <IoIosTrash />
@@ -43,7 +51,8 @@ export function Basic() {
           variant="text"
           intent="danger"
           size={size.value as ButtonSize}
-          isPending={isPending.checked}
+          isPending={isPending}
+          onClick={onClick}
         >
           Danger
           <IoIosTrash />
@@ -53,21 +62,23 @@ export function Basic() {
         <Button
           variant="contained"
           size={size.value as ButtonSize}
-          isPending={isPending.checked}
+          isPending={isPending}
+          onClick={onClick}
         >
           None
         </Button>
         <Button
           variant="outlined"
           size={size.value as ButtonSize}
-          isPending={isPending.checked}
+          isPending={isPending}
+          onClick={onClick}
         >
           None
         </Button>
         <Button
           variant="text"
           size={size.value as ButtonSize}
-          isPending={isPending.checked}
+          isPending={isPending}
         >
           None
         </Button>
