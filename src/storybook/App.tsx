@@ -64,7 +64,7 @@ import {
 import {
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
-  ResponsiveSidebarAppSidebarHeading,
+  ResponsiveSidebarAppSidebarSection,
   ResponsiveSidebarAppSidebarMenuItem,
 } from '../ResponsiveSidebarApp';
 import { SearchInput } from '../SearchInput';
@@ -304,10 +304,10 @@ function Sidebar() {
   return (
     <>
       <BreakpointTester />
-      <nav className="dmk-margin-top-m">
-        <ResponsiveSidebarAppSidebarHeading>
-          Guide
-        </ResponsiveSidebarAppSidebarHeading>
+      <ResponsiveSidebarAppSidebarSection
+        title="Guide"
+        className="dmk-margin-top-m"
+      >
         <ul className="dmk-margin-top-s">
           <li>
             <ResponsiveSidebarAppSidebarMenuItem as={NavLink} to="/">
@@ -315,14 +315,12 @@ function Sidebar() {
             </ResponsiveSidebarAppSidebarMenuItem>
           </li>
         </ul>
-      </nav>
+      </ResponsiveSidebarAppSidebarSection>
 
-      <nav className="dmk-margin-top-m">
-        <ResponsiveSidebarAppSidebarHeading
-          style={{ display: 'flex', justifyContent: 'space-between' }}
-        >
-          Components
-        </ResponsiveSidebarAppSidebarHeading>
+      <ResponsiveSidebarAppSidebarSection
+        title="Components"
+        className="dmk-margin-top-m"
+      >
         <div className="dmk-margin-top-s">
           <SearchInput {...search} value={searchValue} placeholder="Filter" />
         </div>
@@ -350,11 +348,11 @@ function Sidebar() {
             })}
           </ul>
         ))}
-      </nav>
+      </ResponsiveSidebarAppSidebarSection>
 
-      <nav className="dmk-margin-top-m">
+      <div className="dmk-margin-top-m">
         <FormsSidebar />
-      </nav>
+      </div>
 
       <Spacer height="xxl" />
     </>

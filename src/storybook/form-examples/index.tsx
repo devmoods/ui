@@ -21,7 +21,7 @@ import {
   Badge,
   Button,
   ErrorBoundary,
-  ResponsiveSidebarAppSidebarHeading,
+  ResponsiveSidebarAppSidebarSection,
   ResponsiveSidebarAppSidebarMenuItem,
   Switch,
   requiredProp,
@@ -110,10 +110,7 @@ function ExampleForm() {
 
 export function FormsSidebar() {
   return (
-    <>
-      <ResponsiveSidebarAppSidebarHeading>
-        Forms
-      </ResponsiveSidebarAppSidebarHeading>
+    <ResponsiveSidebarAppSidebarSection title="Forms">
       <ul className="dmk-margin-top-s">
         {Object.keys(schemas)
           .sort((a, b) => a.localeCompare(b))
@@ -136,7 +133,7 @@ export function FormsSidebar() {
           </ResponsiveSidebarAppSidebarMenuItem>
         </li>
       </ul>
-    </>
+    </ResponsiveSidebarAppSidebarSection>
   );
 }
 

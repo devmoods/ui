@@ -1,6 +1,13 @@
 import styles from './ResponsiveSidebarApp.module.scss';
 
-import { createContext, type ReactNode, type CSSProperties, use } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  type CSSProperties,
+  use,
+  useId,
+} from 'react';
+import { IoIosArrowDown } from 'react-icons/io';
 
 import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
@@ -182,3 +189,48 @@ export const ResponsiveSidebarAppSidebarHeading = withAs<
     />
   );
 });
+
+export interface ResponsiveSidebarAppSidebarSectionProps {
+  title: ReactNode;
+  children: ReactNode;
+  defaultOpen?: boolean;
+  className?: string;
+}
+
+export function ResponsiveSidebarAppSidebarSection({
+  title,
+  children,
+  defaultOpen = true,
+  className,
+}: ResponsiveSidebarAppSidebarSectionProps) {
+  const isOpen = useBoolean(defaultOpen);
+  const id = useId();
+  const headerId = `${id}-header`;
+  const contentId = `${id}-content`;
+
+  return (
+    <div className={className}>
+      <ResponsiveSidebarAppSidebarHeading as="h3">
+        <button
+          type="button"
+          id={headerId}
+          className={styles.sidebarSectionHeader}
+          onClick={isOpen.toggle}
+          aria-expanded={isOpen.value}
+          aria-controls={contentId}
+        >
+          {title}
+          <IoIosArrowDown
+            className={cx(styles.arrow, isOpen.value && styles.open)}
+            aria-hidden="true"
+          />
+        </button>
+      </ResponsiveSidebarAppSidebarHeading>
+      {isOpen.value && (
+        <div id={contentId} role="region" aria-labelledby={headerId}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
