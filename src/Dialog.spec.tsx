@@ -55,14 +55,22 @@ describe('<Dialog />', () => {
               data-state="initial"
               type="button"
             >
-              Cancel
+              <span
+                class="_content_6ac91b"
+              >
+                Cancel
+              </span>
             </button>
             <button
               class="_root_6ac91b _contained_6ac91b _intent-none_6ac91b _size-m_6ac91b"
               data-state="initial"
               type="button"
             >
-              Confirm
+              <span
+                class="_content_6ac91b"
+              >
+                Confirm
+              </span>
             </button>
           </div>
         </section>

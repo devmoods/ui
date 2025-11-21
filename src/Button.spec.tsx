@@ -19,7 +19,11 @@ test('<Button />', async () => {
       data-state="initial"
       type="button"
     >
-      Click me
+      <span
+        class="_content_6ac91b"
+      >
+        Click me
+      </span>
     </button>
   `);
 });
@@ -40,7 +44,11 @@ test('<Button /> with as', async () => {
       data-state="initial"
       href="/"
     >
-      Click me
+      <span
+        class="_content_6ac91b"
+      >
+        Click me
+      </span>
     </a>
   `);
 });
