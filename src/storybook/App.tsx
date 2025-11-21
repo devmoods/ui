@@ -48,7 +48,6 @@ import { themes } from './themes';
 import { Alert } from '../Alert';
 import { Avatar } from '../Avatar';
 import { Button } from '../Button';
-import { CircularProgress } from '../CircularProgress';
 import { DarkModeSwitch } from '../DarkModeSwitch';
 import { Divider } from '../Divider';
 import { DropdownMenu } from '../DropdownMenu';
@@ -191,13 +190,12 @@ function LoginForm() {
       />
 
       <Switch>Remember me</Switch>
-      <Button type="submit" disabled={mutation.loading}>
+      <Button
+        type="submit"
+        disabled={mutation.loading}
+        isPending={mutation.loading}
+      >
         Login
-        {mutation.loading && (
-          <div className="dmk-margin-left-s">
-            <CircularProgress size={16} color="white" />
-          </div>
-        )}
       </Button>
     </Stack>
   );
