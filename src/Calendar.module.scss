@@ -1,0 +1,132 @@
+.calendar {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-xs);
+}
+
+.monthLabel {
+  font-weight: 600;
+}
+
+.navButtons {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.navButton {
+  border-radius: 9999px;
+  padding: 4px 6px;
+  line-height: 1;
+  color: var(--colors-forms-text);
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--colors-gray-10);
+    }
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  }
+}
+
+.weekdayRow,
+.gridRow {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.weekdayRow {
+  margin-bottom: 4px;
+  padding: 0 2px;
+}
+
+.weekdayCell {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--colors-gray-50);
+}
+
+.dayCellButton {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  font-size: 0.875rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--colors-forms-text);
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--colors-gray-10);
+    }
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  }
+}
+
+.dayCellButton[data-selected='true'] {
+  background-color: var(--colors-primary);
+  color: var(--colors-white);
+}
+
+.dayCellButton[data-in-range='true'] {
+  background-color: var(--colors-primary-light);
+  color: var(--colors-white);
+}
+
+.dayCellButton[data-range-start='true'],
+.dayCellButton[data-range-end='true'] {
+  background-color: var(--colors-primary);
+  color: var(--colors-white);
+}
+
+.dayCellButton[data-today='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: currentColor;
+}
+
+.dayCellButton[data-outside='true'] {
+  color: var(--colors-gray-40);
+}
+
+.dayCellButton[data-disabled='true'] {
+  color: var(--colors-forms-text-disabled);
+  cursor: not-allowed;
+
+  @media (hover: hover) {
+    &:hover {
+      background: transparent;
+    }
+  }
+}
+
+.caption {
+  font-size: 0.75rem;
+  color: var(--colors-gray-50);
+  margin-top: var(--spacing-xs);
+}

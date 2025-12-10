@@ -1,0 +1,736 @@
+import styles from './Calendar.module.scss';
+
+import {
+  addDays,
+  addMonths,
+  endOfMonth,
+  endOfWeek,
+  format,
+  isAfter,
+  isBefore,
+  isSameDay,
+  isSameMonth,
+  isToday,
+  startOfMonth,
+  startOfWeek,
+  type Locale,
+} from 'date-fns';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  useId,
+  useCallback,
+} from 'react';
+import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
+
+import { VisuallyHidden } from './VisuallyHidden';
+
+export interface CalendarProps {
+  /**
+   * Currently selected date. If `null`, no date is selected.
+   */
+  value?: Date | null;
+  /**
+   * Called when the user selects a new date.
+   */
+  onChange?: (date: Date | null) => void;
+  /**
+   * Optional minimum selectable date (inclusive).
+   */
+  minDate?: Date;
+  /**
+   * Optional maximum selectable date (inclusive).
+   */
+  maxDate?: Date;
+  /**
+   * Custom predicate to disable individual days.
+   */
+  isDateDisabled?: (date: Date) => boolean;
+  /**
+   * Locale to use for month and weekday names.
+   */
+  locale?: Locale;
+  /**
+   * Day the week starts on. 0 = Sunday, 1 = Monday, ...
+   */
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  /**
+   * Label for assistive technologies. Defaults to `"Calendar"`.
+   */
+  'aria-label'?: string;
+  /**
+   * Optional caption element below the calendar.
+   */
+  caption?: ReactNode;
+  /**
+   * When true, the currently focused day will receive DOM focus when the
+   * calendar is mounted. This is useful when opening the calendar from an
+   * input using the keyboard.
+   */
+  autoFocus?: boolean;
+}
+
+interface DayCell {
+  date: Date;
+  isOutsideMonth: boolean;
+}
+
+export interface DateRange {
+  start: Date | null;
+  end: Date | null;
+}
+
+export interface DateRangeCalendarProps
+  extends Omit<CalendarProps, 'value' | 'onChange'> {
+  value?: DateRange | null;
+  onChange?: (value: DateRange | null) => void;
+}
+
+function clampToBounds(date: Date, minDate?: Date, maxDate?: Date) {
+  if (minDate && isBefore(date, minDate)) {
+    return minDate;
+  }
+  if (maxDate && isAfter(date, maxDate)) {
+    return maxDate;
+  }
+  return date;
+}
+
+function isDisabled(
+  date: Date,
+  minDate?: Date,
+  maxDate?: Date,
+  predicate?: (date: Date) => boolean,
+) {
+  if (minDate && isBefore(date, minDate)) {
+    return true;
+  }
+  if (maxDate && isAfter(date, maxDate)) {
+    return true;
+  }
+  if (predicate && predicate(date)) {
+    return true;
+  }
+  return false;
+}
+
+export function Calendar({
+  value,
+  onChange,
+  minDate,
+  maxDate,
+  isDateDisabled,
+  locale,
+  weekStartsOn = 1,
+  'aria-label': ariaLabel = 'Calendar',
+  caption,
+  autoFocus = false,
+}: CalendarProps) {
+  const selectedDate = value ?? null;
+  const [prevSelectedDate, setPrevSelectedDate] = useState<Date | null>(null);
+
+  const [visibleMonth, setVisibleMonth] = useState<Date>(() => {
+    const base = selectedDate ?? new Date();
+    return startOfMonth(base);
+  });
+
+  const [focusedDate, setFocusedDate] = useState<Date | null>(
+    () => selectedDate ?? new Date(),
+  );
+
+  if (selectedDate && selectedDate !== prevSelectedDate) {
+    setPrevSelectedDate(selectedDate);
+    setVisibleMonth(startOfMonth(selectedDate));
+    setFocusedDate((prev) => prev ?? selectedDate);
+  }
+
+  const weeks = useMemo(() => {
+    const start = startOfWeek(startOfMonth(visibleMonth), {
+      weekStartsOn,
+      locale,
+    });
+    const end = endOfWeek(endOfMonth(visibleMonth), { weekStartsOn, locale });
+
+    const days: DayCell[] = [];
+    let current = start;
+    while (current <= end) {
+      days.push({
+        date: current,
+        isOutsideMonth: !isSameMonth(current, visibleMonth),
+      });
+      current = addDays(current, 1);
+    }
+
+    const weeksArray: DayCell[][] = [];
+    for (let i = 0; i < days.length; i += 7) {
+      weeksArray.push(days.slice(i, i + 7));
+    }
+
+    return weeksArray;
+  }, [visibleMonth, weekStartsOn, locale]);
+
+  const weekdayLabels = useMemo(() => {
+    const start = startOfWeek(new Date(), { weekStartsOn, locale });
+    return Array.from({ length: 7 }).map((_, index) => {
+      const date = addDays(start, index);
+      return format(date, 'EEE', { locale });
+    });
+  }, [weekStartsOn, locale]);
+
+  const labelId = useId();
+
+  /**
+   * Roving focus: keep track of day buttons and move DOM focus in sync with
+   * the logical focused date so arrow-key navigation is visible and
+   * screen-reader friendly.
+   */
+  const dayRefs = useRef<Map<number, HTMLButtonElement | null>>(new Map());
+
+  const registerDayRef =
+    (date: Date) =>
+    (node: HTMLButtonElement | null): void => {
+      const key = date.getTime();
+      if (node) {
+        dayRefs.current.set(key, node);
+      } else {
+        dayRefs.current.delete(key);
+      }
+    };
+
+  const focusDay = useCallback(
+    (date: Date | null, dayRefsMap: Map<number, HTMLButtonElement | null>) => {
+      if (!date) {
+        return;
+      }
+      const key = date.getTime();
+      const node = dayRefsMap.get(key);
+      if (node && node !== document.activeElement) {
+        node.focus();
+      }
+    },
+    [],
+  );
+
+  // Move DOM focus when the logical focused date changes.
+  useEffect(() => {
+    if (!focusedDate) {
+      return;
+    }
+    focusDay(focusedDate, dayRefs.current);
+  }, [focusedDate, focusDay]);
+
+  // Optionally autofocus when the calendar is first mounted.
+  useEffect(() => {
+    if (!autoFocus) {
+      return;
+    }
+    if (selectedDate) {
+      focusDay(selectedDate, dayRefs.current);
+    } else if (focusedDate) {
+      focusDay(focusedDate, dayRefs.current);
+    }
+  }, [autoFocus, selectedDate, focusedDate, focusDay]);
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!focusedDate) {
+      return;
+    }
+
+    let nextDate: Date | null = null;
+
+    switch (event.key) {
+      case 'ArrowLeft':
+        nextDate = addDays(focusedDate, -1);
+        break;
+      case 'ArrowRight':
+        nextDate = addDays(focusedDate, 1);
+        break;
+      case 'ArrowUp':
+        nextDate = addDays(focusedDate, -7);
+        break;
+      case 'ArrowDown':
+        nextDate = addDays(focusedDate, 7);
+        break;
+      case 'PageUp':
+        nextDate = addMonths(focusedDate, event.shiftKey ? -12 : -1);
+        break;
+      case 'PageDown':
+        nextDate = addMonths(focusedDate, event.shiftKey ? 12 : 1);
+        break;
+      case 'Home': {
+        const start = startOfWeek(focusedDate, { weekStartsOn, locale });
+        nextDate = start;
+        break;
+      }
+      case 'End': {
+        const end = endOfWeek(focusedDate, { weekStartsOn, locale });
+        nextDate = end;
+        break;
+      }
+      case 'Enter':
+      case ' ': {
+        event.preventDefault();
+        if (!isDisabled(focusedDate, minDate, maxDate, isDateDisabled)) {
+          onChange?.(focusedDate);
+        }
+        return;
+      }
+      default:
+        return;
+    }
+
+    if (nextDate) {
+      event.preventDefault();
+      const clamped = clampToBounds(nextDate, minDate, maxDate);
+      setFocusedDate(clamped);
+      setVisibleMonth(startOfMonth(clamped));
+    }
+  };
+
+  const goToPreviousMonth = () => {
+    setVisibleMonth((month) => startOfMonth(addMonths(month, -1)));
+  };
+
+  const goToNextMonth = () => {
+    setVisibleMonth((month) => startOfMonth(addMonths(month, 1)));
+  };
+
+  const monthLabel = format(visibleMonth, 'MMMM yyyy', { locale });
+
+  return (
+    <div className={styles.calendar} aria-label={ariaLabel} role="group">
+      <div className={styles.header}>
+        <div className={styles.monthLabel} id={labelId}>
+          {monthLabel}
+        </div>
+        <div className={styles.navButtons} aria-hidden="true">
+          <button
+            type="button"
+            className={styles.navButton}
+            onClick={goToPreviousMonth}
+          >
+            <IoIosArrowBack aria-hidden />
+          </button>
+          <button
+            type="button"
+            className={styles.navButton}
+            onClick={goToNextMonth}
+          >
+            <IoIosArrowForward aria-hidden />
+          </button>
+        </div>
+      </div>
+
+      <div
+        role="grid"
+        aria-labelledby={labelId}
+        aria-readonly="true"
+        onKeyDown={handleKeyDown}
+        tabIndex={0}
+      >
+        <div className={styles.weekdayRow} aria-hidden="true">
+          {weekdayLabels.map((label) => (
+            <div key={label} className={styles.weekdayCell}>
+              {label}
+            </div>
+          ))}
+        </div>
+
+        {weeks.map((week, weekIndex) => (
+          <div key={weekIndex} className={styles.gridRow} role="row">
+            {week.map(({ date, isOutsideMonth }) => {
+              const selected = selectedDate && isSameDay(date, selectedDate);
+              const disabled = isDisabled(
+                date,
+                minDate,
+                maxDate,
+                isDateDisabled,
+              );
+              const isFocused =
+                focusedDate && isSameDay(date, focusedDate) && !disabled;
+
+              return (
+                <button
+                  key={date.toISOString()}
+                  type="button"
+                  role="gridcell"
+                  className={styles.dayCellButton}
+                  ref={registerDayRef(date)}
+                  onClick={() => {
+                    if (disabled) {
+                      return;
+                    }
+                    onChange?.(date);
+                    setFocusedDate(date);
+                  }}
+                  disabled={disabled}
+                  aria-selected={selected || undefined}
+                  aria-label={format(date, 'PPP', { locale })}
+                  tabIndex={isFocused ? 0 : -1}
+                  data-selected={selected ? 'true' : undefined}
+                  data-outside={isOutsideMonth ? 'true' : undefined}
+                  data-today={isToday(date) ? 'true' : undefined}
+                  data-disabled={disabled ? 'true' : undefined}
+                >
+                  {format(date, 'd', { locale })}
+                  <VisuallyHidden as="span">
+                    {selected ? ' selected' : ''}
+                    {isToday(date) ? ' today' : ''}
+                    {isOutsideMonth ? ' outside current month' : ''}
+                  </VisuallyHidden>
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
+      {caption && <div className={styles.caption}>{caption}</div>}
+    </div>
+  );
+}
+
+export function DateRangeCalendar({
+  value,
+  onChange,
+  minDate,
+  maxDate,
+  isDateDisabled,
+  locale,
+  weekStartsOn = 1,
+  'aria-label': ariaLabel = 'Date range',
+  caption,
+}: DateRangeCalendarProps) {
+  const range = value ?? { start: null, end: null };
+  const { start, end } = range;
+
+  const selectionBase = useMemo(() => start ?? end ?? new Date(), [start, end]);
+  const derivedVisibleMonth = useMemo(
+    () => startOfMonth(selectionBase),
+    [selectionBase],
+  );
+  const propRangeKey = useMemo(
+    () => `${start?.getTime() ?? 'null'}-${end?.getTime() ?? 'null'}`,
+    [start, end],
+  );
+  const [pendingRangeKeyState, setPendingRangeKeyState] = useState<{
+    key: string;
+    fromPropKey: string;
+  } | null>(null);
+  const pendingRangeKey =
+    pendingRangeKeyState && pendingRangeKeyState.fromPropKey === propRangeKey
+      ? pendingRangeKeyState.key
+      : null;
+  const currentRangeKey = pendingRangeKey ?? propRangeKey;
+
+  const [visibleMonthState, setVisibleMonthState] = useState<{
+    month: Date;
+    ownerKey: string;
+  }>(() => ({
+    month: derivedVisibleMonth,
+    ownerKey: propRangeKey,
+  }));
+
+  const [focusedDateState, setFocusedDateState] = useState<{
+    date: Date | null;
+    ownerKey: string;
+  }>(() => ({
+    date: selectionBase,
+    ownerKey: propRangeKey,
+  }));
+
+  const visibleMonth =
+    visibleMonthState.ownerKey === currentRangeKey
+      ? visibleMonthState.month
+      : derivedVisibleMonth;
+
+  const focusedDate =
+    focusedDateState.ownerKey === currentRangeKey
+      ? focusedDateState.date
+      : selectionBase;
+
+  const weeks = useMemo(() => {
+    const startOfVisible = startOfWeek(startOfMonth(visibleMonth), {
+      weekStartsOn,
+      locale,
+    });
+    const endOfVisible = endOfWeek(endOfMonth(visibleMonth), {
+      weekStartsOn,
+      locale,
+    });
+
+    const days: DayCell[] = [];
+    let current = startOfVisible;
+    while (current <= endOfVisible) {
+      days.push({
+        date: current,
+        isOutsideMonth: !isSameMonth(current, visibleMonth),
+      });
+      current = addDays(current, 1);
+    }
+
+    const weeksArray: DayCell[][] = [];
+    for (let i = 0; i < days.length; i += 7) {
+      weeksArray.push(days.slice(i, i + 7));
+    }
+
+    return weeksArray;
+  }, [visibleMonth, weekStartsOn, locale]);
+
+  const weekdayLabels = useMemo(() => {
+    const startOfWeekDate = startOfWeek(new Date(), { weekStartsOn, locale });
+    return Array.from({ length: 7 }).map((_, index) => {
+      const date = addDays(startOfWeekDate, index);
+      return format(date, 'EEE', { locale });
+    });
+  }, [weekStartsOn, locale]);
+
+  const labelId = useId();
+  const dayRefs = useRef<Map<number, HTMLButtonElement | null>>(new Map());
+
+  const registerDayRef =
+    (date: Date) =>
+    (node: HTMLButtonElement | null): void => {
+      if (!dayRefs.current) {
+        return;
+      }
+      const key = date.getTime();
+      if (node) {
+        dayRefs.current.set(key, node);
+      } else {
+        dayRefs.current.delete(key);
+      }
+    };
+
+  const focusDay = useCallback(
+    (date: Date | null, dayRefsMap: Map<number, HTMLButtonElement | null>) => {
+      if (!date) {
+        return;
+      }
+      const key = date.getTime();
+      const node = dayRefsMap.get(key);
+      if (node && node !== document.activeElement) {
+        node.focus();
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!focusedDate) {
+      return;
+    }
+
+    focusDay(focusedDate, dayRefs.current);
+  }, [focusedDate, focusDay, dayRefs]);
+
+  const commitRangeChange = (nextDate: Date) => {
+    if (isDisabled(nextDate, minDate, maxDate, isDateDisabled)) {
+      return;
+    }
+
+    let nextRange: DateRange;
+
+    if (!start || (start && end)) {
+      // Start a new range.
+      nextRange = { start: nextDate, end: null };
+    } else {
+      // We have a start but no end.
+      if (isBefore(nextDate, start)) {
+        // If user chooses a date before start, treat it as new start.
+        nextRange = { start: nextDate, end: null };
+      } else {
+        nextRange = { start, end: nextDate };
+      }
+    }
+
+    const nextRangeKey = `${nextRange.start?.getTime() ?? 'null'}-${
+      nextRange.end?.getTime() ?? 'null'
+    }`;
+    setPendingRangeKeyState({ key: nextRangeKey, fromPropKey: propRangeKey });
+    onChange?.(nextRange);
+    setFocusedDateState({ date: nextDate, ownerKey: nextRangeKey });
+    setVisibleMonthState({
+      month: startOfMonth(nextDate),
+      ownerKey: nextRangeKey,
+    });
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!focusedDate) {
+      return;
+    }
+
+    let nextDate: Date | null = null;
+
+    switch (event.key) {
+      case 'ArrowLeft':
+        nextDate = addDays(focusedDate, -1);
+        break;
+      case 'ArrowRight':
+        nextDate = addDays(focusedDate, 1);
+        break;
+      case 'ArrowUp':
+        nextDate = addDays(focusedDate, -7);
+        break;
+      case 'ArrowDown':
+        nextDate = addDays(focusedDate, 7);
+        break;
+      case 'PageUp':
+        nextDate = addMonths(focusedDate, event.shiftKey ? -12 : -1);
+        break;
+      case 'PageDown':
+        nextDate = addMonths(focusedDate, event.shiftKey ? 12 : 1);
+        break;
+      case 'Home': {
+        const startOfWeekDate = startOfWeek(focusedDate, {
+          weekStartsOn,
+          locale,
+        });
+        nextDate = startOfWeekDate;
+        break;
+      }
+      case 'End': {
+        const endOfWeekDate = endOfWeek(focusedDate, { weekStartsOn, locale });
+        nextDate = endOfWeekDate;
+        break;
+      }
+      case 'Enter':
+      case ' ': {
+        event.preventDefault();
+        commitRangeChange(focusedDate);
+        return;
+      }
+      default:
+        return;
+    }
+
+    if (nextDate) {
+      event.preventDefault();
+      const clamped = clampToBounds(nextDate, minDate, maxDate);
+      setFocusedDateState({ date: clamped, ownerKey: currentRangeKey });
+      setVisibleMonthState({
+        month: startOfMonth(clamped),
+        ownerKey: currentRangeKey,
+      });
+    }
+  };
+
+  const goToPreviousMonth = () => {
+    setVisibleMonthState({
+      month: startOfMonth(addMonths(visibleMonth, -1)),
+      ownerKey: currentRangeKey,
+    });
+  };
+
+  const goToNextMonth = () => {
+    setVisibleMonthState({
+      month: startOfMonth(addMonths(visibleMonth, 1)),
+      ownerKey: currentRangeKey,
+    });
+  };
+
+  const monthLabel = format(visibleMonth, 'MMMM yyyy', { locale });
+
+  return (
+    <div className={styles.calendar} aria-label={ariaLabel} role="group">
+      <div className={styles.header}>
+        <div className={styles.monthLabel} id={labelId}>
+          {monthLabel}
+        </div>
+        <div className={styles.navButtons} aria-hidden="true">
+          <button
+            type="button"
+            className={styles.navButton}
+            onClick={goToPreviousMonth}
+          >
+            <IoIosArrowBack aria-hidden />
+          </button>
+          <button
+            type="button"
+            className={styles.navButton}
+            onClick={goToNextMonth}
+          >
+            <IoIosArrowForward aria-hidden />
+          </button>
+        </div>
+      </div>
+
+      <div
+        role="grid"
+        aria-labelledby={labelId}
+        aria-readonly="true"
+        onKeyDown={handleKeyDown}
+        tabIndex={0}
+      >
+        <div className={styles.weekdayRow} aria-hidden="true">
+          {weekdayLabels.map((label) => (
+            <div key={label} className={styles.weekdayCell}>
+              {label}
+            </div>
+          ))}
+        </div>
+
+        {weeks.map((week, weekIndex) => (
+          <div key={weekIndex} className={styles.gridRow} role="row">
+            {week.map(({ date, isOutsideMonth }) => {
+              const disabled = isDisabled(
+                date,
+                minDate,
+                maxDate,
+                isDateDisabled,
+              );
+              const isFocused =
+                focusedDate && isSameDay(date, focusedDate) && !disabled;
+
+              const isStart = start && isSameDay(date, start);
+              const isEnd = end && isSameDay(date, end);
+              const inRange =
+                start &&
+                end &&
+                (isStart ||
+                  isEnd ||
+                  (isAfter(date, start) && isBefore(date, end)));
+
+              return (
+                <button
+                  key={date.toISOString()}
+                  type="button"
+                  role="gridcell"
+                  className={styles.dayCellButton}
+                  ref={registerDayRef(date)}
+                  onClick={() => commitRangeChange(date)}
+                  disabled={disabled}
+                  aria-selected={inRange || isStart || isEnd || undefined}
+                  aria-label={format(date, 'PPP', { locale })}
+                  tabIndex={isFocused ? 0 : -1}
+                  data-outside={isOutsideMonth ? 'true' : undefined}
+                  data-today={isToday(date) ? 'true' : undefined}
+                  data-disabled={disabled ? 'true' : undefined}
+                  data-range-start={isStart ? 'true' : undefined}
+                  data-range-end={isEnd ? 'true' : undefined}
+                  data-in-range={inRange ? 'true' : undefined}
+                >
+                  {format(date, 'd', { locale })}
+                  <VisuallyHidden as="span">
+                    {isStart ? ' range start' : ''}
+                    {isEnd ? ' range end' : ''}
+                    {inRange && !isStart && !isEnd ? ' in range' : ''}
+                    {isToday(date) ? ' today' : ''}
+                    {isOutsideMonth ? ' outside current month' : ''}
+                  </VisuallyHidden>
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
+      {caption && <div className={styles.caption}>{caption}</div>}
+    </div>
+  );
+}
