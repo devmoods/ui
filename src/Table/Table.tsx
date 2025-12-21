@@ -9,6 +9,7 @@ import {
   useRef,
   useLayoutEffect,
 } from 'react';
+import isEqual from 'react-fast-compare';
 
 import { type TableOrder } from './sorting';
 import { cx, useForkedRef } from '../utils';
@@ -63,8 +64,7 @@ export function Table<T>({
       initialHeadings.current = widths;
     }
 
-    const hasChanged =
-      JSON.stringify(widths) !== JSON.stringify(initialHeadings.current);
+    const hasChanged = !isEqual(widths, initialHeadings.current);
 
     if (initialHeadings.current && hasChanged) {
       for (let i = 0; i < headings.length; i++) {
@@ -156,7 +156,7 @@ export function useStaticTableData<T>(
   },
 ): { count: number; results: T[] } {
   return useMemo(() => {
-    const results = items.sort((a, b) => {
+    const results = items.slice().sort((a, b) => {
       if (a[orderBy] < b[orderBy]) {
         return order === 'asc' ? -1 : 1;
       }
