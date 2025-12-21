@@ -30,7 +30,7 @@ interface TableProps<T> extends HTMLProps<HTMLTableElement> {
   isPending?: boolean;
   renderHeaderRow: () => ReactNode;
   renderRow: (row: T, index: number) => ReactNode;
-  renderEmpty?: () => ReactNode;
+  renderEmpty?: ({ numColumns }: { numColumns: number }) => ReactNode;
   items: T[] | null;
   footer?: ReactNode;
   caption?: ReactNode;
@@ -77,6 +77,9 @@ export function Table<T>({
     }
   });
 
+  // eslint-disable-next-line react-hooks/refs
+  const numColumns = initialHeadings.current?.length ?? 0;
+
   return (
     <table
       ref={forkedRef}
@@ -91,7 +94,8 @@ export function Table<T>({
       <tfoot>
         {isPending && (
           <tr>
-            <td data-align="center" colSpan={4}>
+            {/* eslint-disable-next-line react-hooks/refs */}
+            <td data-align="center" colSpan={numColumns}>
               <Stack
                 horizontal
                 spacing="s"
@@ -104,7 +108,11 @@ export function Table<T>({
             </td>
           </tr>
         )}
-        {!isPending && items && items.length === 0 && renderEmpty?.()}
+        {!isPending &&
+          items &&
+          items.length === 0 &&
+          // eslint-disable-next-line react-hooks/refs
+          renderEmpty?.({ numColumns })}
         {footer}
       </tfoot>
     </table>

@@ -34,8 +34,10 @@
   align-items: center;
 }
 
-.root tr:hover td {
-  background: var(--colors-gray-05);
+@media (hover: hover) {
+  .root tbody tr:hover td {
+    background: var(--colors-gray-05);
+  }
 }
 
 .root td,
@@ -46,6 +48,10 @@
   font-feature-settings: 'tnum', 1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.root tfoot tr:last-child td {
+  box-shadow: none;
 }
 
 .root th[data-sortable='true'] {

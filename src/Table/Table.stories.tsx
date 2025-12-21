@@ -215,9 +215,9 @@ export function MultiSort() {
         <Table
           caption="List of products"
           items={items.slice(0, 15)}
-          renderEmpty={() => (
+          renderEmpty={({ numColumns }) => (
             <tr>
-              <td>No items</td>
+              <td colSpan={numColumns}>No items</td>
             </tr>
           )}
           renderHeaderRow={() => (
@@ -303,10 +303,12 @@ export function RowSelection() {
             <td>{row.price}</td>
           </tr>
         )}
+        footer={
+          <tr>
+            <td colSpan={4}>{selection.length()} rows selected</td>
+          </tr>
+        }
       />
-      <div className="dmk-margin-top-m">
-        <>{selection.length()} rows selected</>
-      </div>
     </TableContainer>
   );
 }
