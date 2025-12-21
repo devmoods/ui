@@ -143,18 +143,20 @@ export function WithPaginationControls() {
             </td>
           </tr>
         )}
+        footer={
+          <tr style={{ height: 64 }}>
+            <td colSpan={4}>
+              <PaginationControls
+                limit={limit}
+                onLimitChange={onLimitChange}
+                page={page}
+                onPageChange={onPageChange}
+                total={data.count}
+              />
+            </td>
+          </tr>
+        }
       />
-
-      <div className="dmk-margin-top-m">
-        <PaginationControls
-          limit={limit}
-          onLimitChange={onLimitChange}
-          page={page}
-          onPageChange={onPageChange}
-          // eslint-disable-next-line react-hooks/refs
-          total={data ? data.count : latestTotal.current}
-        />
-      </div>
     </TableContainer>
   );
 }
@@ -276,12 +278,9 @@ export function RowSelection() {
           <tr>
             <th>
               <Checkbox
-                checked={selection.length() > 0}
+                checked={selection.length > 0}
                 onChange={selection.toggleAll}
-                indeterminate={
-                  selection.length() > 0 &&
-                  selection.length() !== visibleItems.length
-                }
+                indeterminate={selection.indeterminate}
               />
             </th>
             <th {...getSortingColumnHeaderProps('name', 'Name')} />
@@ -305,7 +304,7 @@ export function RowSelection() {
         )}
         footer={
           <tr>
-            <td colSpan={4}>{selection.length()} rows selected</td>
+            <td colSpan={4}>{selection.length} rows selected</td>
           </tr>
         }
       />
