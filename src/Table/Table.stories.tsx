@@ -215,6 +215,11 @@ export function MultiSort() {
         <Table
           caption="List of products"
           items={items.slice(0, 15)}
+          renderEmpty={() => (
+            <tr>
+              <td>No items</td>
+            </tr>
+          )}
           renderHeaderRow={() => (
             <tr>
               <th style={{ width: '40%' }} {...getThProps('name', 'Name')} />

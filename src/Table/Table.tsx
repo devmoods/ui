@@ -11,6 +11,8 @@ import {
 import isEqual from 'react-fast-compare';
 
 import { type TableOrder } from './sorting';
+import { CircularProgress } from '../CircularProgress';
+import { Stack } from '../Layout';
 import { cx, useForkedRef } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 
@@ -25,9 +27,10 @@ export function TableContainer(props: HTMLProps<HTMLDivElement>) {
 
 interface TableProps<T> extends HTMLProps<HTMLTableElement> {
   children?: ReactNode;
-  loading?: boolean;
+  isPending?: boolean;
   renderHeaderRow: () => ReactNode;
   renderRow: (row: T, index: number) => ReactNode;
+  renderEmpty?: () => ReactNode;
   items: T[] | null;
   footer?: ReactNode;
   caption?: ReactNode;
@@ -36,8 +39,10 @@ interface TableProps<T> extends HTMLProps<HTMLTableElement> {
 
 export function Table<T>({
   ref,
+  isPending,
   renderHeaderRow,
   renderRow,
+  renderEmpty,
   items,
   caption,
   footer,
@@ -83,7 +88,25 @@ export function Table<T>({
       {items && items.length > 0 && (
         <tbody>{(items || []).map(renderRow)}</tbody>
       )}
-      {footer != null && <tfoot>{footer}</tfoot>}
+      <tfoot>
+        {isPending && (
+          <tr>
+            <td data-align="center" colSpan={4}>
+              <Stack
+                horizontal
+                spacing="s"
+                justifyContent="center"
+                alignItems="center"
+                style={{ height: 100 }}
+              >
+                <CircularProgress size={64} />
+              </Stack>
+            </td>
+          </tr>
+        )}
+        {!isPending && items && items.length === 0 && renderEmpty?.()}
+        {footer}
+      </tfoot>
     </table>
   );
 }

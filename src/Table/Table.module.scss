@@ -41,7 +41,6 @@
 .root td,
 .root th {
   padding: var(--spacing-s);
-  text-align: left;
   vertical-align: middle;
   box-shadow: var(--colors-gray-20) 0 -1px 0 0 inset;
   font-feature-settings: 'tnum', 1;
@@ -56,11 +55,6 @@
   // &:hover span {
   //   text-decoration: underline;
   // }
-}
-
-.root th[data-align='right'],
-.root td[data-align='right'] {
-  text-align: right;
 }
 
 .root td[data-sticky='true'],
