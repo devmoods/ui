@@ -39,6 +39,10 @@
       "require": "./dist/global.css",
       "import": "./dist/global.css"
     },
+    "./format": {
+      "require": "./dist/cjs/format.js",
+      "import": "./dist/es/format.mjs"
+    },
     "./forms": {
       "require": "./dist/cjs/forms.js",
       "import": "./dist/es/forms.mjs"
