@@ -45,6 +45,8 @@ export * from './Tooltip';
 export * from './Calendar';
 export * from './DatePicker';
 export * from './TimePicker';
+export * from './Formatted';
+export * from './formatting';
 export * from './theme';
 export * from './useAuth';
 export * from './useBoolean';
