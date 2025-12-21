@@ -4,7 +4,6 @@ import {
   useState,
   type HTMLProps,
   useCallback,
-  useMemo,
   type ReactNode,
   useRef,
   useLayoutEffect,
@@ -139,38 +138,4 @@ export function useTable<T>({
     onSort,
     offset,
   };
-}
-
-export function useStaticTableData<T>(
-  items: T[],
-  {
-    limit,
-    offset,
-    orderBy,
-    order,
-  }: {
-    limit: number;
-    offset: number;
-    orderBy: keyof T;
-    order: TableOrder;
-  },
-): { count: number; results: T[] } {
-  return useMemo(() => {
-    const results = items.slice().sort((a, b) => {
-      if (a[orderBy] < b[orderBy]) {
-        return order === 'asc' ? -1 : 1;
-      }
-
-      if (a[orderBy] > b[orderBy]) {
-        return order === 'asc' ? 1 : -1;
-      }
-
-      return 0;
-    });
-
-    return {
-      count: results.length,
-      results: results.slice(offset, offset + limit),
-    };
-  }, [items, limit, offset, orderBy, order]);
 }

@@ -3,8 +3,8 @@ import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 
 import { PaginationControls } from './PaginationControls';
-import { createTableSorting } from './sorting';
-import { Table, TableContainer, useStaticTableData, useTable } from './Table';
+import { createTableSorting, type TableOrder } from './sorting';
+import { Table, TableContainer, useTable } from './Table';
 import { TableFilterPanel } from './TableFilterPanel';
 import { useTableRowSelection } from './useTableRowSelection';
 import { Button } from '../Button';
@@ -39,6 +39,40 @@ for (let i = 0; i < 100; i++) {
       (Math.random() * 28) | 0,
     ),
   });
+}
+
+function useStaticTableData<T>(
+  items: T[],
+  {
+    limit,
+    offset,
+    orderBy,
+    order,
+  }: {
+    limit: number;
+    offset: number;
+    orderBy: keyof T;
+    order: TableOrder;
+  },
+): { count: number; results: T[] } {
+  return useMemo(() => {
+    const results = items.slice().sort((a, b) => {
+      if (a[orderBy] < b[orderBy]) {
+        return order === 'asc' ? -1 : 1;
+      }
+
+      if (a[orderBy] > b[orderBy]) {
+        return order === 'asc' ? 1 : -1;
+      }
+
+      return 0;
+    });
+
+    return {
+      count: results.length,
+      results: results.slice(offset, offset + limit),
+    };
+  }, [items, limit, offset, orderBy, order]);
 }
 
 export function WithPaginationControls() {
