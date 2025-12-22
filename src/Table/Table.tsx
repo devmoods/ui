@@ -23,8 +23,8 @@ interface TableProps<T> extends HTMLProps<HTMLTableElement> {
   renderHeaderRow: () => ReactNode;
   renderRow: (row: T, index: number) => ReactNode;
   renderEmpty?: ({ numColumns }: { numColumns: number }) => ReactNode;
+  renderFooter?: ({ numColumns }: { numColumns: number }) => ReactNode;
   items: T[] | null;
-  footer?: ReactNode;
   caption?: ReactNode;
   columnWidthFixedAfterFirstRender?: boolean;
 }
@@ -35,9 +35,9 @@ export function Table<T>({
   renderHeaderRow,
   renderRow,
   renderEmpty,
+  renderFooter,
   items,
   caption,
-  footer,
   columnWidthFixedAfterFirstRender = true,
   ...props
 }: TableProps<T>) {
@@ -105,7 +105,8 @@ export function Table<T>({
           items.length === 0 &&
           // eslint-disable-next-line react-hooks/refs
           renderEmpty?.({ numColumns })}
-        {footer}
+        {// eslint-disable-next-line react-hooks/refs
+        renderFooter?.({ numColumns })}
       </tfoot>
     </table>
   );

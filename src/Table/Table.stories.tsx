@@ -84,9 +84,9 @@ export function WithPaginationControls() {
             </td>
           </tr>
         )}
-        footer={
+        renderFooter={({ numColumns }) => (
           <tr style={{ height: 64 }}>
-            <td colSpan={4}>
+            <td colSpan={numColumns}>
               <PaginationControls
                 limit={limit}
                 onLimitChange={onLimitChange}
@@ -96,7 +96,7 @@ export function WithPaginationControls() {
               />
             </td>
           </tr>
-        }
+        )}
       />
     </TableContainer>
   );
@@ -242,11 +242,11 @@ export function RowSelection() {
             <td>{row.price}</td>
           </tr>
         )}
-        footer={
+        renderFooter={() => (
           <tr>
             <td colSpan={4}>{selection.length} rows selected</td>
           </tr>
-        }
+        )}
       />
     </TableContainer>
   );
