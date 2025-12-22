@@ -7,7 +7,6 @@ import {
   useLayoutEffect,
   useState,
 } from 'react';
-import isEqual from 'react-fast-compare';
 
 import { CircularProgress } from '../CircularProgress';
 import { Stack } from '../Layout';
