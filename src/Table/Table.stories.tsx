@@ -7,7 +7,7 @@ import { TableFilterPanel } from './TableFilterPanel';
 import { useTableRowSelection } from './useTableRowSelection';
 import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
-import { formatDate } from '../format';
+import { formatCurrency, formatDateTime } from '../format';
 import { useInputState } from '../Input';
 import { Stack } from '../Layout';
 import { SearchInput } from '../SearchInput';
@@ -190,8 +190,8 @@ export function MultiSort() {
             <tr key={row.id}>
               <td>{row.name}</td>
               <td data-align="right">{row.quantity}</td>
-              <td data-align="right">{row.price}</td>
-              <td data-align="right">{formatDate(row.publishedAt)}</td>
+              <td data-align="right">{formatCurrency(row.price)}</td>
+              <td data-align="right">{formatDateTime(row.publishedAt)}</td>
             </tr>
           )}
         />

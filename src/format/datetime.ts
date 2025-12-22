@@ -13,7 +13,7 @@ export function formatDateTime(
   if (date == null) {
     return '';
   }
-  return format(date, options.format ?? 'yyyy-MM-dd HH:mm:ss');
+  return format(date, options.format ?? 'yyyy-MM-dd HH:mm');
 }
 
 export interface FormatDateOptions {
