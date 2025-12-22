@@ -180,8 +180,9 @@ export function MultiSort() {
     products.map((p) => [p.id, p.name.length]),
   );
 
-  const { sorted, getThProps } = useSorting(tableSorting, [], {
-    nameLengths,
+  const { sorted, getThProps } = useSorting(tableSorting, {
+    initialSortingColumns: [],
+    context: { nameLengths },
   });
 
   const search = useInputState('');
@@ -262,9 +263,10 @@ export function MultiSort() {
 }
 
 export function RowSelection() {
-  const { sorted, getThProps } = useSorting(tableSorting, [], {
-    nameLengths: {},
+  const { sorted, getThProps } = useSorting(tableSorting, {
+    context: { nameLengths: {} },
   });
+
   const items = useMemo(() => sorted(products), [sorted]);
   const visibleItems = items.slice(0, 5);
   const selection = useTableRowSelection(visibleItems.map((x) => `${x.id}`));

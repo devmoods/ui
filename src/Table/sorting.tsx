@@ -198,19 +198,28 @@ export function createTableSorting<
   return { multi, keys, sortReducer };
 }
 
+interface UseSortingOptions<
+  T extends Record<string, any>,
+  SortingContext = any,
+> {
+  initialSortingColumns?: SortKey<T>[];
+  context?: SortingContext | undefined;
+}
+
+const noColumns = [] as SortKey<any>[];
+
 export function useSorting<T extends Record<string, any>, SortingContext = any>(
   config: TableSortingConfig<T, SortingContext>,
-  initialSortingColumns: SortKey<T>[] = [],
-  sortingContext: SortingContext | undefined = undefined,
+  options: UseSortingOptions<T, SortingContext> = {},
 ) {
   const [sortColumns, toggleSortColumn] = useReducer(
     config.sortReducer,
-    initialSortingColumns,
+    options.initialSortingColumns ?? noColumns,
   );
 
   const _sorted = useMemo(() => {
-    return createSorter<T>(sortColumns, config.keys, sortingContext);
-  }, [sortColumns, config.keys, sortingContext]);
+    return createSorter<T>(sortColumns, config.keys, options.context);
+  }, [sortColumns, config.keys, options.context]);
 
   function renderSortingColumnArrow(column: keyof T) {
     const showPrio = sortColumns.length > 1;
