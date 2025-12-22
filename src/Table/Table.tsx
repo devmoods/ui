@@ -1,16 +1,8 @@
 import styles from './Table.module.scss';
 
-import {
-  useState,
-  type HTMLProps,
-  useCallback,
-  type ReactNode,
-  useRef,
-  useLayoutEffect,
-} from 'react';
+import { type HTMLProps, type ReactNode, useRef, useLayoutEffect } from 'react';
 import isEqual from 'react-fast-compare';
 
-import { type TableOrder } from './sorting';
 import { CircularProgress } from '../CircularProgress';
 import { Stack } from '../Layout';
 import { cx, useForkedRef } from '../utils';
@@ -117,56 +109,4 @@ export function Table<T>({
       </tfoot>
     </table>
   );
-}
-
-export interface UseTableOptions<T> {
-  initialOrderBy: keyof T;
-  initialLimit?: number;
-  initialPage?: number;
-  initialOrder?: TableOrder;
-}
-
-export function useTable<T>({
-  initialOrderBy,
-  initialLimit = 10,
-  initialPage = 1,
-  initialOrder = 'desc',
-}: UseTableOptions<T>) {
-  const [limit, setLimit] = useState(initialLimit);
-  const [page, setPage] = useState(initialPage);
-  const [orderBy, setOrderBy] = useState<keyof T>(initialOrderBy);
-  const [order, setOrder] = useState<TableOrder>(initialOrder);
-  const offset = (page - 1) * limit;
-
-  const onLimitChange = useCallback((newLimit: number) => {
-    setLimit(newLimit);
-    setPage(1);
-  }, []);
-
-  const onSort = useCallback(
-    (column: keyof T) => {
-      if (orderBy === column) {
-        setOrder((prevOrder) => (prevOrder === 'asc' ? 'desc' : 'asc'));
-      }
-
-      setOrderBy(column);
-      setPage(1);
-    },
-    [orderBy],
-  );
-
-  const onPageChange = useCallback((value: number) => {
-    setPage(value);
-  }, []);
-
-  return {
-    limit,
-    onLimitChange,
-    page,
-    onPageChange,
-    orderBy,
-    order,
-    onSort,
-    offset,
-  };
 }

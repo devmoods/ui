@@ -1,14 +1,13 @@
-import { intlFormat } from 'date-fns';
-import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
-import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
+import { useDeferredValue, useMemo, useState } from 'react';
 
 import { PaginationControls } from './PaginationControls';
-import { createTableSorting, useSorting, type TableOrder } from './sorting';
-import { Table, TableContainer, useTable } from './Table';
+import { createTableSorting, useSorting } from './sorting';
+import { Table, TableContainer } from './Table';
 import { TableFilterPanel } from './TableFilterPanel';
 import { useTableRowSelection } from './useTableRowSelection';
 import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
+import { formatDate } from '../format';
 import { useInputState } from '../Input';
 import { Stack } from '../Layout';
 import { SearchInput } from '../SearchInput';
@@ -41,93 +40,35 @@ for (let i = 0; i < 100; i++) {
   });
 }
 
-function useStaticTableData<T>(
-  items: T[],
-  {
-    limit,
-    offset,
-    orderBy,
-    order,
-  }: {
-    limit: number;
-    offset: number;
-    orderBy: keyof T;
-    order: TableOrder;
-  },
-): { count: number; results: T[] } {
-  return useMemo(() => {
-    const results = items.slice().sort((a, b) => {
-      if (a[orderBy] < b[orderBy]) {
-        return order === 'asc' ? -1 : 1;
-      }
-
-      if (a[orderBy] > b[orderBy]) {
-        return order === 'asc' ? 1 : -1;
-      }
-
-      return 0;
-    });
-
-    return {
-      count: results.length,
-      results: results.slice(offset, offset + limit),
-    };
-  }, [items, limit, offset, orderBy, order]);
+function paginated<T>(items: T[], limit: number, page: number) {
+  return {
+    results: items.slice((page - 1) * limit, page * limit),
+    count: items.length,
+  };
 }
 
 export function WithPaginationControls() {
-  const {
-    limit,
-    onLimitChange,
-    page,
-    onPageChange,
-    offset,
-    order,
-    orderBy,
-    onSort,
-  } = useTable<Product>({
-    initialOrderBy: 'name',
-    initialLimit: 5,
+  const [limit, onLimitChange] = useState(10);
+  const [page, onPageChange] = useState(1);
+  const { sorted, getThProps } = useSorting(tableSorting, {
+    context: { nameLengths: {} },
   });
-
-  const latestTotal = useRef(0);
-  const data = useStaticTableData<Product>(products, {
-    limit,
-    offset,
-    order,
-    orderBy,
-  });
-
-  useEffect(() => {
-    if (data) {
-      latestTotal.current = data.count;
-    }
-  }, [data]);
-
-  const orderIcon = order === 'asc' ? <IoIosArrowDown /> : <IoIosArrowUp />;
+  const data = paginated(sorted(products), limit, page);
 
   return (
     <TableContainer>
       <Table
         caption="List of products"
         items={data.results}
-        columnWidthFixedAfterFirstRender={false}
         renderHeaderRow={() => (
           <tr>
             <th
               style={{ minWidth: 200 }}
-              onClick={() => onSort('name')}
-              data-sortable
               data-sticky
-            >
-              Name {orderBy === 'name' && orderIcon}
-            </th>
-            <th onClick={() => onSort('quantity')} data-sortable>
-              Quantity {orderBy === 'quantity' && orderIcon}
-            </th>
-            <th onClick={() => onSort('price')} data-sortable>
-              Price {orderBy === 'price' && orderIcon}
-            </th>
+              {...getThProps('name', 'Name')}
+            />
+            <th {...getThProps('quantity', 'Quantity')} />
+            <th {...getThProps('price', 'Price')} />
             <th data-align="right">Actions</th>
           </tr>
         )}
@@ -161,13 +102,10 @@ export function WithPaginationControls() {
   );
 }
 
-const tableSorting = createTableSorting<
-  Product,
-  { nameLengths: Record<string, number> }
->({
+const tableSorting = createTableSorting<Product>({
   keys: {
     name: (x) => x.name,
-    quantity: (x, ctx) => ctx.nameLengths[x.id],
+    quantity: (x) => x.quantity,
   },
 });
 
@@ -253,7 +191,7 @@ export function MultiSort() {
               <td>{row.name}</td>
               <td data-align="right">{row.quantity}</td>
               <td data-align="right">{row.price}</td>
-              <td data-align="right">{intlFormat(row.publishedAt)}</td>
+              <td data-align="right">{formatDate(row.publishedAt)}</td>
             </tr>
           )}
         />
