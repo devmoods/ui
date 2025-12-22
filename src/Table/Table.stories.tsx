@@ -242,9 +242,9 @@ export function RowSelection() {
             <td>{row.price}</td>
           </tr>
         )}
-        renderFooter={() => (
+        renderFooter={({ numColumns }) => (
           <tr>
-            <td colSpan={4}>{selection.length} rows selected</td>
+            <td colSpan={numColumns}>{selection.length} rows selected</td>
           </tr>
         )}
       />
