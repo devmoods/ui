@@ -35,11 +35,11 @@ export function sorted<T>(
 }
 
 const defaultCompare = (a: any, b: any) => {
-  if (typeof a === 'string') {
+  if (typeof a === 'string' && typeof b === 'string') {
     return a.localeCompare(b);
   }
 
-  if (isDate(a)) {
+  if (isDate(a) && isDate(b)) {
     return compareAsc(a, b);
   }
 
@@ -179,7 +179,7 @@ export function useSorting<T extends Record<string, any>, SortingContext = any>(
   initialSortingColumns: SortKey<T>[] = [],
   sortingContext: SortingContext | undefined = undefined,
 ) {
-  const [sortColumns, onSortColumnClick] = useReducer(
+  const [sortColumns, toggleSortColumn] = useReducer(
     config.sortReducer,
     initialSortingColumns,
   );
@@ -230,7 +230,7 @@ export function useSorting<T extends Record<string, any>, SortingContext = any>(
     return {
       ['data-sortable']: true,
       onClick: (e: MouseEvent<HTMLTableCellElement>) => {
-        onSortColumnClick({ column, shiftKey: e.shiftKey });
+        toggleSortColumn({ column, shiftKey: e.shiftKey });
       },
       children: renderSortColumnLabel(column, label),
     };
@@ -238,10 +238,8 @@ export function useSorting<T extends Record<string, any>, SortingContext = any>(
 
   return {
     sortColumns,
-    onSortColumnClick,
+    toggleSortColumn,
     sorted: _sorted,
-    renderSortColumnLabel,
-    renderSortingColumnArrow,
     getThProps,
   };
 }
