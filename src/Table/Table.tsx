@@ -26,7 +26,6 @@ interface TableProps<T> extends HTMLProps<HTMLTableElement> {
   renderFooter?: ({ numColumns }: { numColumns: number }) => ReactNode;
   items: T[] | null;
   caption?: ReactNode;
-  columnWidthFixedAfterFirstRender?: boolean;
 }
 
 export function Table<T>({
@@ -38,7 +37,6 @@ export function Table<T>({
   renderFooter,
   items,
   caption,
-  columnWidthFixedAfterFirstRender = true,
   ...props
 }: TableProps<T>) {
   const tableRef = useRef<HTMLTableElement>(null);
@@ -46,10 +44,6 @@ export function Table<T>({
   const initialHeadings = useRef<string[]>(null);
 
   useLayoutEffect(() => {
-    if (!columnWidthFixedAfterFirstRender) {
-      return;
-    }
-
     const headings = Array.from(tableRef.current?.querySelectorAll('th') ?? []);
     const widths = headings.map((h) => window.getComputedStyle(h).width);
 
