@@ -213,7 +213,7 @@ export function MultiSort() {
           </Switch>
         </TableFilterPanel>
       </Stack>
-      <TableContainer>
+      <TableContainer className="dmk-margin-top-s">
         <Table
           caption="List of products"
           items={items.slice(0, 15)}
