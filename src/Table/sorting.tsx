@@ -122,10 +122,25 @@ interface SortAction<T> {
   shiftKey: boolean;
 }
 
+export interface TableSortingConfig<
+  T extends Record<string, any>,
+  SortingContext = any,
+> {
+  multi: boolean;
+  keys?: { [key in keyof T]?: (value: T, context: SortingContext) => unknown };
+  sortReducer: (state: SortKey<T>[], action: SortAction<T>) => SortKey<T>[];
+}
+
 export function createTableSorting<
   T extends Record<string, any>,
   SortingContext = any,
->({ multi = true, keys }: TableSortingOptions<T, SortingContext> = {}) {
+>({
+  multi = true,
+  keys,
+}: TableSortingOptions<T, SortingContext> = {}): TableSortingConfig<
+  T,
+  SortingContext
+> {
   function sortReducer(
     state: SortKey<T>[],
     action: SortAction<T>,
@@ -156,79 +171,78 @@ export function createTableSorting<
     return state.concat([action.column as SortKey<T>]);
   }
 
-  return function useSorting(
-    initialSortingColumns: SortKey<T>[] = [],
-    sortingContext: SortingContext | undefined = undefined,
-  ) {
-    const [sortColumns, onSortColumnClick] = useReducer(
-      sortReducer,
-      initialSortingColumns,
-    );
+  return { multi, keys, sortReducer };
+}
 
-    const _sorted = useMemo(() => {
-      return createSorter<T>(sortColumns, keys, sortingContext);
-    }, [sortColumns, sortingContext]);
+export function useSorting<T extends Record<string, any>, SortingContext = any>(
+  config: TableSortingConfig<T, SortingContext>,
+  initialSortingColumns: SortKey<T>[] = [],
+  sortingContext: SortingContext | undefined = undefined,
+) {
+  const [sortColumns, onSortColumnClick] = useReducer(
+    config.sortReducer,
+    initialSortingColumns,
+  );
 
-    function renderSortingColumnArrow(column: keyof T) {
-      const showPrio = sortColumns.length > 1;
-      let index;
+  const _sorted = useMemo(() => {
+    return createSorter<T>(sortColumns, config.keys, sortingContext);
+  }, [sortColumns, config.keys, sortingContext]);
 
-      if ((index = sortColumns.indexOf(column as SortKey<T>)) > -1) {
-        return (
-          <TableSortingArrow
-            direction="asc"
-            priority={showPrio ? index + 1 : null}
-          />
-        );
-      }
+  function renderSortingColumnArrow(column: keyof T) {
+    const showPrio = sortColumns.length > 1;
+    let index;
 
-      if (
-        (index = sortColumns.indexOf(`-${String(column)}` as SortKey<T>)) > -1
-      ) {
-        return (
-          <TableSortingArrow
-            direction="desc"
-            priority={showPrio ? index + 1 : null}
-          />
-        );
-      }
-
-      return <TableSortingArrow />;
-    }
-
-    function renderSortColumnLabel(
-      column: Exclude<keyof T, symbol>,
-      label?: ReactNode,
-    ) {
+    if ((index = sortColumns.indexOf(column as SortKey<T>)) > -1) {
       return (
-        <>
-          {label == null ? column : label} {renderSortingColumnArrow(column)}
-        </>
+        <TableSortingArrow
+          direction="asc"
+          priority={showPrio ? index + 1 : null}
+        />
       );
     }
 
-    function getSortingColumnHeaderProps(
-      column: Exclude<keyof T, symbol>,
-      label?: ReactNode,
+    if (
+      (index = sortColumns.indexOf(`-${String(column)}` as SortKey<T>)) > -1
     ) {
-      return {
-        ['data-sortable']: true,
-        onClick: (e: MouseEvent<HTMLTableCellElement>) => {
-          onSortColumnClick({ column, shiftKey: e.shiftKey });
-        },
-        children: renderSortColumnLabel(column, label),
-      };
+      return (
+        <TableSortingArrow
+          direction="desc"
+          priority={showPrio ? index + 1 : null}
+        />
+      );
     }
 
+    return <TableSortingArrow />;
+  }
+
+  function renderSortColumnLabel(
+    column: Exclude<keyof T, symbol>,
+    label?: ReactNode,
+  ) {
+    return (
+      <>
+        {label == null ? column : label} {renderSortingColumnArrow(column)}
+      </>
+    );
+  }
+
+  function getThProps(column: Exclude<keyof T, symbol>, label?: ReactNode) {
     return {
-      sortColumns,
-      onSortColumnClick,
-      sorted: _sorted,
-      renderSortColumnLabel,
-      renderSortingColumnArrow,
-      getSortingColumnHeaderProps,
-      getThProps: getSortingColumnHeaderProps,
+      ['data-sortable']: true,
+      onClick: (e: MouseEvent<HTMLTableCellElement>) => {
+        onSortColumnClick({ column, shiftKey: e.shiftKey });
+      },
+      children: renderSortColumnLabel(column, label),
     };
+  }
+
+  return {
+    sortColumns,
+    onSortColumnClick,
+    sorted: _sorted,
+    renderSortColumnLabel,
+    renderSortingColumnArrow,
+    getThProps,
   };
 }
 

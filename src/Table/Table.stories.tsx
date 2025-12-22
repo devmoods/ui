@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 
 import { PaginationControls } from './PaginationControls';
-import { createTableSorting, type TableOrder } from './sorting';
+import { createTableSorting, useSorting, type TableOrder } from './sorting';
 import { Table, TableContainer, useTable } from './Table';
 import { TableFilterPanel } from './TableFilterPanel';
 import { useTableRowSelection } from './useTableRowSelection';
@@ -161,7 +161,7 @@ export function WithPaginationControls() {
   );
 }
 
-const useMultiSorting = createTableSorting<
+const tableSorting = createTableSorting<
   Product,
   { nameLengths: Record<string, number> }
 >({
@@ -180,7 +180,7 @@ export function MultiSort() {
     products.map((p) => [p.id, p.name.length]),
   );
 
-  const { sorted, getThProps } = useMultiSorting([], {
+  const { sorted, getThProps } = useSorting(tableSorting, [], {
     nameLengths,
   });
 
@@ -262,7 +262,7 @@ export function MultiSort() {
 }
 
 export function RowSelection() {
-  const { sorted, getSortingColumnHeaderProps } = useMultiSorting([], {
+  const { sorted, getThProps } = useSorting(tableSorting, [], {
     nameLengths: {},
   });
   const items = useMemo(() => sorted(products), [sorted]);
@@ -283,9 +283,9 @@ export function RowSelection() {
                 indeterminate={selection.indeterminate}
               />
             </th>
-            <th {...getSortingColumnHeaderProps('name', 'Name')} />
-            <th {...getSortingColumnHeaderProps('quantity', 'Quantity')} />
-            <th {...getSortingColumnHeaderProps('price', 'Price')} />
+            <th {...getThProps('name', 'Name')} />
+            <th {...getThProps('quantity', 'Quantity')} />
+            <th {...getThProps('price', 'Price')} />
           </tr>
         )}
         renderRow={(row) => (
