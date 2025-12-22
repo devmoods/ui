@@ -1,6 +1,12 @@
 import styles from './Table.module.scss';
 
-import { type HTMLProps, type ReactNode, useRef, useLayoutEffect } from 'react';
+import {
+  type HTMLProps,
+  type ReactNode,
+  useRef,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import isEqual from 'react-fast-compare';
 
 import { CircularProgress } from '../CircularProgress';
@@ -41,30 +47,16 @@ export function Table<T>({
 }: TableProps<T>) {
   const tableRef = useRef<HTMLTableElement>(null);
   const forkedRef = useForkedRef(ref, tableRef);
-  const initialHeadings = useRef<string[]>(null);
+
+  const [numColumns, setNumColumns] = useState(0);
 
   useLayoutEffect(() => {
-    const headings = Array.from(tableRef.current?.querySelectorAll('th') ?? []);
-    const widths = headings.map((h) => window.getComputedStyle(h).width);
-
-    if (
-      initialHeadings.current == null ||
-      widths.length !== initialHeadings.current.length
-    ) {
-      initialHeadings.current = widths;
+    if (!tableRef.current) {
+      return;
     }
-
-    const hasChanged = !isEqual(widths, initialHeadings.current);
-
-    if (initialHeadings.current && hasChanged) {
-      for (let i = 0; i < headings.length; i++) {
-        headings[i].style.width = initialHeadings.current[i];
-      }
-    }
-  });
-
-  // eslint-disable-next-line react-hooks/refs
-  const numColumns = initialHeadings.current?.length ?? 0;
+    const headings = tableRef.current.querySelectorAll('thead th');
+    setNumColumns(headings.length);
+  }, []);
 
   return (
     <table
@@ -80,7 +72,7 @@ export function Table<T>({
       <tfoot>
         {isPending && (
           <tr>
-            {/* eslint-disable-next-line react-hooks/refs */}
+            {}
             <td data-align="center" colSpan={numColumns}>
               <Stack
                 horizontal
@@ -97,10 +89,8 @@ export function Table<T>({
         {!isPending &&
           items &&
           items.length === 0 &&
-          // eslint-disable-next-line react-hooks/refs
           renderEmpty?.({ numColumns })}
-        {// eslint-disable-next-line react-hooks/refs
-        renderFooter?.({ numColumns })}
+        {renderFooter?.({ numColumns })}
       </tfoot>
     </table>
   );
