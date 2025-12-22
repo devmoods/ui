@@ -29,7 +29,7 @@ import {
   IoIosTabletLandscape,
   IoIosRefresh,
 } from 'react-icons/io';
-import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
+import { Panel, Group, Separator } from 'react-resizable-panels';
 import {
   Link,
   NavLink,
@@ -457,11 +457,11 @@ function BreakpointTester() {
 
 function Viewport(props: HTMLProps<HTMLDivElement> & { className?: string }) {
   return (
-    <PanelGroup direction="horizontal">
-      <Panel defaultSize={100} style={{ padding: 16, overflowX: 'scroll' }}>
+    <Group orientation="horizontal">
+      <Panel defaultSize="100%" style={{ padding: 16, overflowX: 'scroll' }}>
         <div {...props} className={cx(styles.viewport, props.className)} />
       </Panel>
-      <PanelResizeHandle tabIndex={-1}>
+      <Separator tabIndex={-1}>
         <div
           style={{
             padding: '0 20px',
@@ -481,9 +481,9 @@ function Viewport(props: HTMLProps<HTMLDivElement> & { className?: string }) {
             }}
           />
         </div>
-      </PanelResizeHandle>
-      <Panel defaultSize={0} />
-    </PanelGroup>
+      </Separator>
+      <Panel defaultSize="0%" />
+    </Group>
   );
 }
 
