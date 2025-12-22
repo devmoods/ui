@@ -40,11 +40,11 @@ const defaultCompare = (a: unknown, b: unknown): number => {
   }
 
   if (a == null) {
-    return 1;
+    return -1;
   }
 
   if (b == null) {
-    return -1;
+    return 1;
   }
 
   if (typeof a === 'string' && typeof b === 'string') {
@@ -110,6 +110,18 @@ export function createSorter<T>(
         for (let i = 0; i < valuesA.length; i++) {
           const valueA = valuesA[i];
           const valueB = valuesB[i];
+
+          // Always put nulls last, regardless of sort direction
+
+          if (valueA == null && valueB == null) {
+            continue;
+          }
+          if (valueA == null) {
+            return 1;
+          }
+          if (valueB == null) {
+            return -1;
+          }
 
           const equality = compare(valueA, valueB);
           if (equality !== 0) {
