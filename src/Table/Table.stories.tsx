@@ -281,10 +281,12 @@ const definition: SmartTableDefinition<Product>[] = [
   },
 ];
 
-const getRowId = <T extends { id: string | number }>(row: T) => row.id;
-
 export const DataTable = () => {
   return (
-    <SmartTable columns={definition} items={products} getRowId={getRowId} />
+    <SmartTable
+      //
+      columns={definition}
+      items={products}
+    />
   );
 };

@@ -55,13 +55,14 @@ export function Table<T>({
 
   const [numColumns, setNumColumns] = useState(0);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (!tableRef.current) {
       return;
     }
     const headings = tableRef.current.querySelectorAll('thead th');
     setNumColumns(headings.length);
-  }, []);
+  });
 
   return (
     <table
@@ -113,15 +114,41 @@ interface SmartTableProps<T extends object> extends Omit<
   TableProps<T>,
   'renderHeaderRow' | 'renderRow'
 > {
-  getRowId: (row: T) => number | string;
-  columns: SmartTableDefinition<T>[];
+  getRowId?: (row: T) => number | string;
+  columns?: SmartTableDefinition<T>[];
 }
+
+function useColumns<T extends object>(
+  columns: SmartTableDefinition<T>[] | undefined,
+  item: T | undefined,
+): SmartTableDefinition<T>[] {
+  return useMemo(() => {
+    if (columns != null) {
+      return columns;
+    }
+
+    if (!item) {
+      return [];
+    }
+
+    return Object.keys(item).map((key) => ({
+      id: key,
+      header: key,
+      renderCell: (row) => String((row as any)[key]),
+      sort: (row) => (row as any)[key],
+    }));
+  }, [columns, item]);
+}
+
+const defaultGetRowId = <T extends object>(row: T) =>
+  'id' in row ? String(row.id) : String(row);
 
 export function SmartTable<T extends object>({
   items,
-  columns,
-  getRowId,
+  columns: columnsProp,
+  getRowId = defaultGetRowId,
 }: SmartTableProps<T>) {
+  const columns = useColumns(columnsProp, items?.[0]);
   const tableSorting = useMemo(
     () =>
       createTableSorting<T>({
