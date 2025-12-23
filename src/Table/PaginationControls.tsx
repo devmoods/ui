@@ -1,9 +1,29 @@
+import { useCallback, useMemo, useState } from 'react';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 
 import { Counter } from '../Counter';
 import { DropdownMenu } from '../DropdownMenu';
 import { Stack } from '../Layout';
 import { Select, type SelectProps } from '../Select';
+
+export type UsePaginationControls = ReturnType<typeof usePaginationControls>;
+
+export function usePaginationControls(total: number) {
+  const [limit, onLimitChange] = useState(10);
+  const [page, onPageChange] = useState(1);
+
+  const props = useMemo(
+    () => ({ limit, onLimitChange, page, onPageChange, total }),
+    [limit, onLimitChange, page, onPageChange, total],
+  );
+
+  const paginate = useCallback(
+    <T,>(items: T[]) => items.slice((page - 1) * limit, page * limit),
+    [limit, page],
+  );
+
+  return { props, paginate };
+}
 
 export interface PaginationControlsProps {
   limit: number;
