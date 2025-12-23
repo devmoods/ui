@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useReducer } from 'react';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 
 import { Counter } from '../Counter';
@@ -8,18 +8,63 @@ import { Select, type SelectProps } from '../Select';
 
 export type UsePaginationControls = ReturnType<typeof usePaginationControls>;
 
+interface PaginationState {
+  limit: number;
+  page: number;
+}
+
+type PaginationAction =
+  | { type: 'SET_LIMIT'; limit: number; total: number }
+  | { type: 'SET_PAGE'; page: number };
+
+function paginationReducer(
+  state: PaginationState,
+  action: PaginationAction,
+): PaginationState {
+  switch (action.type) {
+    case 'SET_LIMIT': {
+      const maxPage = Math.ceil(action.total / Math.max(1, action.limit));
+      return {
+        limit: action.limit,
+        page: Math.min(state.page, Math.max(1, maxPage)),
+      };
+    }
+    case 'SET_PAGE':
+      return { ...state, page: action.page };
+  }
+}
+
 export function usePaginationControls(total: number) {
-  const [limit, onLimitChange] = useState(10);
-  const [page, onPageChange] = useState(1);
+  const [state, dispatch] = useReducer(paginationReducer, {
+    limit: 10,
+    page: 1,
+  });
+
+  const onLimitChange = useCallback(
+    (limit: number) => dispatch({ type: 'SET_LIMIT', limit, total }),
+    [total],
+  );
+
+  const onPageChange = useCallback(
+    (page: number) => dispatch({ type: 'SET_PAGE', page }),
+    [],
+  );
 
   const props = useMemo(
-    () => ({ limit, onLimitChange, page, onPageChange, total }),
-    [limit, onLimitChange, page, onPageChange, total],
+    () => ({
+      limit: state.limit,
+      onLimitChange,
+      page: state.page,
+      onPageChange,
+      total,
+    }),
+    [state.limit, state.page, onLimitChange, onPageChange, total],
   );
 
   const paginate = useCallback(
-    <T,>(items: T[]) => items.slice((page - 1) * limit, page * limit),
-    [limit, page],
+    <T,>(items: T[]) =>
+      items.slice((state.page - 1) * state.limit, state.page * state.limit),
+    [state.limit, state.page],
   );
 
   return { props, paginate };
