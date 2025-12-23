@@ -1,3 +1,5 @@
+import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
+
 import { Counter } from '../Counter';
 import { DropdownMenu } from '../DropdownMenu';
 import { Stack } from '../Layout';
@@ -27,6 +29,15 @@ export function PaginationControls({
 
   return (
     <Stack horizontal alignItems="center">
+      <Counter
+        name="page"
+        value={page}
+        onChange={(e) => onPageChange(+e.currentTarget.value || 1)}
+        min={1}
+        max={maxPage}
+        decreaseIcon={<IoIosArrowBack />}
+        increaseIcon={<IoIosArrowForward />}
+      />
       <span style={{ whiteSpace: 'nowrap' }}>
         <span className="dmk-text-semibold">{offset + 1}</span> to{' '}
         <span className="dmk-text-semibold">
@@ -35,13 +46,6 @@ export function PaginationControls({
         of <span className="dmk-text-semibold">{total}</span>
       </span>
 
-      <Counter
-        name="page"
-        value={page}
-        onChange={(e) => onPageChange(+e.currentTarget.value || 1)}
-        min={1}
-        max={maxPage}
-      />
       <div className="dmk-margin-left-auto">
         <DropdownMenu
           label={`${limit} per page`}
@@ -57,8 +61,10 @@ export function PaginationControls({
   );
 }
 
-export interface PaginationControlsRowLimitSelectProps
-  extends Omit<SelectProps, 'onChange' | 'options' | 'value'> {
+export interface PaginationControlsRowLimitSelectProps extends Omit<
+  SelectProps,
+  'onChange' | 'options' | 'value'
+> {
   value: number | null;
   onChange: (value: number) => void;
   options: number[];

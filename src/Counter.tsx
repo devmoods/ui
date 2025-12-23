@@ -6,6 +6,7 @@ import {
   useState,
   useCallback,
   type ChangeEventHandler,
+  type ReactNode,
 } from 'react';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
@@ -13,6 +14,8 @@ import { cx } from './utils';
 
 export interface CounterProps extends HTMLProps<HTMLInputElement> {
   error?: boolean;
+  decreaseIcon?: ReactNode;
+  increaseIcon?: ReactNode;
 }
 
 type CounterValue = string | number;
@@ -24,8 +27,10 @@ type CounterChangeEventTarget = Omit<
   value: CounterValue;
 };
 
-interface CounterChangeEvent
-  extends Omit<React.ChangeEvent<HTMLInputElement>, 'target'> {
+interface CounterChangeEvent extends Omit<
+  React.ChangeEvent<HTMLInputElement>,
+  'target'
+> {
   target: CounterChangeEventTarget;
 }
 
@@ -48,6 +53,8 @@ export function Counter({
   className,
   style,
   onFocus,
+  decreaseIcon,
+  increaseIcon,
   ...props
 }: CounterProps) {
   const isControlled = value !== undefined;
@@ -131,7 +138,7 @@ export function Counter({
         aria-label="Decrease"
         tabIndex={-1}
       >
-        <IoIosRemove />
+        {decreaseIcon ?? <IoIosRemove />}
       </button>
       <input
         ref={inputRef}
@@ -162,7 +169,7 @@ export function Counter({
         aria-label="Increase"
         tabIndex={-1}
       >
-        <IoIosAdd />
+        {increaseIcon ?? <IoIosAdd />}
       </button>
     </div>
   );
