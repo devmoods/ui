@@ -13,6 +13,7 @@ import { CircularProgress } from '../CircularProgress';
 import { Stack } from '../Layout';
 import { cx, useForkedRef } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
+import { PaginationControls } from './PaginationControls';
 import { createTableSorting, useSorting } from './sorting';
 
 export function TableContainer(props: HTMLProps<HTMLDivElement>) {
@@ -97,6 +98,13 @@ export function Table<T>({
   );
 }
 
+function paginated<T>(items: T[], limit: number, page: number) {
+  return {
+    results: items.slice((page - 1) * limit, page * limit),
+    count: items.length,
+  };
+}
+
 export interface SmartTableDefinition<T extends object> {
   id: string;
   header: ReactNode;
@@ -136,9 +144,14 @@ export function SmartTable<T extends object>({
   const { getThProps, sorted } = useSorting(tableSorting);
   const sortedItems = sorted(items ?? []);
 
+  const [limit, onLimitChange] = useState(10);
+  const [page, onPageChange] = useState(1);
+
+  const paginatedItems = paginated(sortedItems, limit, page).results;
+
   return (
     <Table
-      items={sortedItems}
+      items={paginatedItems}
       renderHeaderRow={() => (
         <tr>
           {columns.map((column) => (
@@ -158,7 +171,15 @@ export function SmartTable<T extends object>({
       )}
       renderFooter={({ numColumns }) => (
         <tr>
-          <td colSpan={numColumns}>{items?.length} items</td>
+          <td colSpan={numColumns}>
+            <PaginationControls
+              limit={limit}
+              onLimitChange={onLimitChange}
+              page={page}
+              onPageChange={onPageChange}
+              total={items?.length ?? 0}
+            />
+          </td>
         </tr>
       )}
     />
