@@ -94,3 +94,48 @@ export function Table<T>({
     </table>
   );
 }
+
+export interface SmartTableDefinition<T extends object> {
+  id: string;
+  header: ReactNode;
+  accessor: (obj: T) => ReactNode;
+}
+
+interface SmartTableProps<T extends object> extends Omit<
+  TableProps<T>,
+  'renderHeaderRow' | 'renderRow'
+> {
+  getRowId: (row: T) => number | string;
+  columns: SmartTableDefinition<T>[];
+}
+
+export function SmartTable<T extends object>({
+  items,
+  columns,
+  getRowId,
+}: SmartTableProps<T>) {
+  return (
+    <Table
+      items={items}
+      renderHeaderRow={() => (
+        <tr>
+          {columns.map((column) => (
+            <th key={column.id}>{column.header}</th>
+          ))}
+        </tr>
+      )}
+      renderRow={(row) => (
+        <tr key={getRowId(row)}>
+          {columns.map((column) => (
+            <td key={column.id}>{column.accessor(row)}</td>
+          ))}
+        </tr>
+      )}
+      renderFooter={({ numColumns }) => (
+        <tr>
+          <td colSpan={numColumns}>{items?.length} items</td>
+        </tr>
+      )}
+    />
+  );
+}

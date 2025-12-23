@@ -2,7 +2,12 @@ import { useDeferredValue, useMemo, useState } from 'react';
 
 import { PaginationControls } from './PaginationControls';
 import { createTableSorting, useSorting } from './sorting';
-import { Table, TableContainer } from './Table';
+import {
+  SmartTable,
+  Table,
+  TableContainer,
+  type SmartTableDefinition,
+} from './Table';
 import { TableFilterPanel } from './TableFilterPanel';
 import { useTableRowSelection } from './useTableRowSelection';
 import { Button } from '../Button';
@@ -251,3 +256,29 @@ export function RowSelection() {
     </TableContainer>
   );
 }
+
+const definition: SmartTableDefinition<Product>[] = [
+  {
+    id: 'name',
+    header: 'Name',
+    accessor: (row) => row.name,
+  },
+  {
+    id: 'quantity',
+    header: 'Quantity',
+    accessor: (row) => row.quantity,
+  },
+  {
+    id: 'publishedAt',
+    header: 'Published at',
+    accessor: (row) => formatDateTime(row.publishedAt),
+  },
+];
+
+const getRowId = <T extends { id: string | number }>(row: T) => row.id;
+
+export const DataTable = () => {
+  return (
+    <SmartTable columns={definition} items={products} getRowId={getRowId} />
+  );
+};
