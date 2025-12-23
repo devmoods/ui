@@ -106,6 +106,7 @@ export interface SmartTableDefinition<T extends object> {
   header: ReactNode;
   renderCell: (obj: T) => ReactNode;
   sort: (obj: T) => unknown;
+  width?: number;
 }
 
 interface SmartTableProps<T extends object> extends Omit<
@@ -159,7 +160,14 @@ export function SmartTable<T extends object>({
       renderRow={(row) => (
         <tr key={getRowId(row)}>
           {columns.map((column) => (
-            <td key={column.id}>{column.renderCell(row)}</td>
+            <td
+              key={column.id}
+              style={{
+                width: column.width != null ? `${column.width}%` : undefined,
+              }}
+            >
+              {column.renderCell(row)}
+            </td>
           ))}
         </tr>
       )}
