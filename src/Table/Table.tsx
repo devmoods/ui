@@ -6,12 +6,14 @@ import {
   useRef,
   useLayoutEffect,
   useState,
+  useMemo,
 } from 'react';
 
 import { CircularProgress } from '../CircularProgress';
 import { Stack } from '../Layout';
 import { cx, useForkedRef } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
+import { createTableSorting, useSorting } from './sorting';
 
 export function TableContainer(props: HTMLProps<HTMLDivElement>) {
   return (
@@ -98,7 +100,8 @@ export function Table<T>({
 export interface SmartTableDefinition<T extends object> {
   id: string;
   header: ReactNode;
-  accessor: (obj: T) => ReactNode;
+  renderCell: (obj: T) => ReactNode;
+  sort: (obj: T) => unknown;
 }
 
 interface SmartTableProps<T extends object> extends Omit<
@@ -114,20 +117,42 @@ export function SmartTable<T extends object>({
   columns,
   getRowId,
 }: SmartTableProps<T>) {
+  const tableSorting = useMemo(
+    () =>
+      createTableSorting<T>({
+        keys: columns.reduce(
+          (acc, column) => {
+            if (column.sort) {
+              acc[column.id] = column.sort;
+            }
+            return acc;
+          },
+          {} as Record<string, (value: T) => unknown>,
+        ),
+      }),
+    [columns],
+  );
+
+  const { getThProps, sorted } = useSorting(tableSorting);
+  const sortedItems = sorted(items ?? []);
+
   return (
     <Table
-      items={items}
+      items={sortedItems}
       renderHeaderRow={() => (
         <tr>
           {columns.map((column) => (
-            <th key={column.id}>{column.header}</th>
+            <th
+              key={column.id}
+              {...getThProps(column.id as any, column.header)}
+            />
           ))}
         </tr>
       )}
       renderRow={(row) => (
         <tr key={getRowId(row)}>
           {columns.map((column) => (
-            <td key={column.id}>{column.accessor(row)}</td>
+            <td key={column.id}>{column.renderCell(row)}</td>
           ))}
         </tr>
       )}

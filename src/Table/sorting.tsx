@@ -10,7 +10,7 @@ export type TableOrder = 'desc' | 'asc';
 
 type Invert = '' | '-';
 
-type SortKey<T> = T extends object
+export type SortKey<T> = T extends object
   ? `${Invert}${Extract<keyof T, string>}`
   : T extends string | number | boolean
     ? T

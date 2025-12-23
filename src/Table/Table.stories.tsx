@@ -261,17 +261,20 @@ const definition: SmartTableDefinition<Product>[] = [
   {
     id: 'name',
     header: 'Name',
-    accessor: (row) => row.name,
+    renderCell: (row) => row.name,
+    sort: (row) => row.name,
   },
   {
     id: 'quantity',
     header: 'Quantity',
-    accessor: (row) => row.quantity,
+    renderCell: (row) => row.quantity,
+    sort: (row) => row.quantity,
   },
   {
     id: 'publishedAt',
     header: 'Published at',
-    accessor: (row) => formatDateTime(row.publishedAt),
+    renderCell: (row) => formatDateTime(row.publishedAt),
+    sort: (row) => row.publishedAt,
   },
 ];
 
