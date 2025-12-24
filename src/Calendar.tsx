@@ -11,6 +11,7 @@ import {
   isSameDay,
   isSameMonth,
   isToday,
+  startOfDay,
   startOfMonth,
   startOfWeek,
   type Locale,
@@ -90,14 +91,22 @@ export interface DateRangeCalendarProps
   onChange?: (value: DateRange | null) => void;
 }
 
+function normalizeDay(date: Date) {
+  return startOfDay(date);
+}
+
 function clampToBounds(date: Date, minDate?: Date, maxDate?: Date) {
-  if (minDate && isBefore(date, minDate)) {
-    return minDate;
+  const next = normalizeDay(date);
+  const min = minDate ? normalizeDay(minDate) : undefined;
+  const max = maxDate ? normalizeDay(maxDate) : undefined;
+
+  if (min && isBefore(next, min)) {
+    return min;
   }
-  if (maxDate && isAfter(date, maxDate)) {
-    return maxDate;
+  if (max && isAfter(next, max)) {
+    return max;
   }
-  return date;
+  return next;
 }
 
 function isDisabled(
@@ -106,13 +115,17 @@ function isDisabled(
   maxDate?: Date,
   predicate?: (date: Date) => boolean,
 ) {
-  if (minDate && isBefore(date, minDate)) {
+  const next = normalizeDay(date);
+  const min = minDate ? normalizeDay(minDate) : undefined;
+  const max = maxDate ? normalizeDay(maxDate) : undefined;
+
+  if (min && isBefore(next, min)) {
     return true;
   }
-  if (maxDate && isAfter(date, maxDate)) {
+  if (max && isAfter(next, max)) {
     return true;
   }
-  if (predicate && predicate(date)) {
+  if (predicate && predicate(next)) {
     return true;
   }
   return false;
@@ -139,13 +152,13 @@ export function Calendar({
   });
 
   const [focusedDate, setFocusedDate] = useState<Date | null>(
-    () => selectedDate ?? new Date(),
+    () => (selectedDate ? normalizeDay(selectedDate) : normalizeDay(new Date())),
   );
 
   if (selectedDate && selectedDate !== prevSelectedDate) {
     setPrevSelectedDate(selectedDate);
     setVisibleMonth(startOfMonth(selectedDate));
-    setFocusedDate((prev) => prev ?? selectedDate);
+    setFocusedDate((prev) => prev ?? normalizeDay(selectedDate));
   }
 
   const weeks = useMemo(() => {
@@ -206,7 +219,7 @@ export function Calendar({
       if (!date) {
         return;
       }
-      const key = date.getTime();
+      const key = normalizeDay(date).getTime();
       const node = dayRefsMap.get(key);
       if (node && node !== document.activeElement) {
         node.focus();
@@ -274,8 +287,9 @@ export function Calendar({
       case 'Enter':
       case ' ': {
         event.preventDefault();
-        if (!isDisabled(focusedDate, minDate, maxDate, isDateDisabled)) {
-          onChange?.(focusedDate);
+        const committed = normalizeDay(focusedDate);
+        if (!isDisabled(committed, minDate, maxDate, isDateDisabled)) {
+          onChange?.(committed);
         }
         return;
       }
@@ -408,7 +422,10 @@ export function DateRangeCalendar({
   const range = value ?? { start: null, end: null };
   const { start, end } = range;
 
-  const selectionBase = useMemo(() => start ?? end ?? new Date(), [start, end]);
+  const selectionBase = useMemo(
+    () => normalizeDay(start ?? end ?? new Date()),
+    [start, end],
+  );
   const derivedVisibleMonth = useMemo(
     () => startOfMonth(selectionBase),
     [selectionBase],
@@ -511,7 +528,7 @@ export function DateRangeCalendar({
       if (!date) {
         return;
       }
-      const key = date.getTime();
+      const key = normalizeDay(date).getTime();
       const node = dayRefsMap.get(key);
       if (node && node !== document.activeElement) {
         node.focus();
@@ -529,7 +546,8 @@ export function DateRangeCalendar({
   }, [focusedDate, focusDay, dayRefs]);
 
   const commitRangeChange = (nextDate: Date) => {
-    if (isDisabled(nextDate, minDate, maxDate, isDateDisabled)) {
+    const committed = normalizeDay(nextDate);
+    if (isDisabled(committed, minDate, maxDate, isDateDisabled)) {
       return;
     }
 
@@ -537,14 +555,14 @@ export function DateRangeCalendar({
 
     if (!start || (start && end)) {
       // Start a new range.
-      nextRange = { start: nextDate, end: null };
+      nextRange = { start: committed, end: null };
     } else {
       // We have a start but no end.
-      if (isBefore(nextDate, start)) {
+      if (isBefore(committed, normalizeDay(start))) {
         // If user chooses a date before start, treat it as new start.
-        nextRange = { start: nextDate, end: null };
+        nextRange = { start: committed, end: null };
       } else {
-        nextRange = { start, end: nextDate };
+        nextRange = { start: normalizeDay(start), end: committed };
       }
     }
 
@@ -553,9 +571,9 @@ export function DateRangeCalendar({
     }`;
     setPendingRangeKeyState({ key: nextRangeKey, fromPropKey: propRangeKey });
     onChange?.(nextRange);
-    setFocusedDateState({ date: nextDate, ownerKey: nextRangeKey });
+    setFocusedDateState({ date: committed, ownerKey: nextRangeKey });
     setVisibleMonthState({
-      month: startOfMonth(nextDate),
+      month: startOfMonth(committed),
       ownerKey: nextRangeKey,
     });
   };
