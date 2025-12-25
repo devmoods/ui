@@ -689,8 +689,8 @@ export function DateRangeCalendar({
     setVisibleMonthState({ month: next, ownerKey: currentRangeKey });
     setFocusedDateState((prev) => {
       const base = prev.date ?? selectionBase;
-      const end = endOfMonth(next);
-      const dayInMonth = Math.min(base.getDate(), end.getDate());
+      const monthEnd = endOfMonth(next);
+      const dayInMonth = Math.min(base.getDate(), monthEnd.getDate());
       const candidate = normalizeDay(
         new Date(next.getFullYear(), next.getMonth(), dayInMonth),
       );
@@ -712,8 +712,8 @@ export function DateRangeCalendar({
     setVisibleMonthState({ month: next, ownerKey: currentRangeKey });
     setFocusedDateState((prev) => {
       const base = prev.date ?? selectionBase;
-      const end = endOfMonth(next);
-      const dayInMonth = Math.min(base.getDate(), end.getDate());
+      const monthEnd = endOfMonth(next);
+      const dayInMonth = Math.min(base.getDate(), monthEnd.getDate());
       const candidate = normalizeDay(
         new Date(next.getFullYear(), next.getMonth(), dayInMonth),
       );
