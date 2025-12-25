@@ -305,12 +305,53 @@ export function Calendar({
     }
   };
 
+  const minMonth = useMemo(
+    () => (minDate ? startOfMonth(normalizeDay(minDate)) : null),
+    [minDate],
+  );
+  const maxMonth = useMemo(
+    () => (maxDate ? startOfMonth(normalizeDay(maxDate)) : null),
+    [maxDate],
+  );
+
+  const moveFocusToMonth = useCallback(
+    (month: Date) => {
+      setFocusedDate((prev) => {
+        const base =
+          prev ??
+          (selectedDate ? normalizeDay(selectedDate) : normalizeDay(new Date()));
+        const end = endOfMonth(month);
+        const dayInMonth = Math.min(base.getDate(), end.getDate());
+        const candidate = normalizeDay(
+          new Date(month.getFullYear(), month.getMonth(), dayInMonth),
+        );
+        const clamped = clampToBounds(candidate, minDate, maxDate);
+        return prev && prev.getTime() === clamped.getTime() ? prev : clamped;
+      });
+    },
+    [maxDate, minDate, selectedDate],
+  );
+
   const goToPreviousMonth = () => {
-    setVisibleMonth((month) => startOfMonth(addMonths(month, -1)));
+    setVisibleMonth((month) => {
+      const next = startOfMonth(addMonths(month, -1));
+      if (minMonth && isBefore(next, minMonth)) {
+        return month;
+      }
+      moveFocusToMonth(next);
+      return next;
+    });
   };
 
   const goToNextMonth = () => {
-    setVisibleMonth((month) => startOfMonth(addMonths(month, 1)));
+    setVisibleMonth((month) => {
+      const next = startOfMonth(addMonths(month, 1));
+      if (maxMonth && isAfter(next, maxMonth)) {
+        return month;
+      }
+      moveFocusToMonth(next);
+      return next;
+    });
   };
 
   const monthLabel = format(visibleMonth, 'MMMM yyyy', { locale });
@@ -639,16 +680,48 @@ export function DateRangeCalendar({
   };
 
   const goToPreviousMonth = () => {
-    setVisibleMonthState({
-      month: startOfMonth(addMonths(visibleMonth, -1)),
-      ownerKey: currentRangeKey,
+    const minMonth = minDate ? startOfMonth(normalizeDay(minDate)) : null;
+    const next = startOfMonth(addMonths(visibleMonth, -1));
+    if (minMonth && isBefore(next, minMonth)) {
+      return;
+    }
+
+    setVisibleMonthState({ month: next, ownerKey: currentRangeKey });
+    setFocusedDateState((prev) => {
+      const base = prev.date ?? selectionBase;
+      const end = endOfMonth(next);
+      const dayInMonth = Math.min(base.getDate(), end.getDate());
+      const candidate = normalizeDay(
+        new Date(next.getFullYear(), next.getMonth(), dayInMonth),
+      );
+      const clamped = clampToBounds(candidate, minDate, maxDate);
+      const prevDate = prev.ownerKey === currentRangeKey ? prev.date : null;
+      return prevDate && prevDate.getTime() === clamped.getTime()
+        ? prev
+        : { date: clamped, ownerKey: currentRangeKey };
     });
   };
 
   const goToNextMonth = () => {
-    setVisibleMonthState({
-      month: startOfMonth(addMonths(visibleMonth, 1)),
-      ownerKey: currentRangeKey,
+    const maxMonth = maxDate ? startOfMonth(normalizeDay(maxDate)) : null;
+    const next = startOfMonth(addMonths(visibleMonth, 1));
+    if (maxMonth && isAfter(next, maxMonth)) {
+      return;
+    }
+
+    setVisibleMonthState({ month: next, ownerKey: currentRangeKey });
+    setFocusedDateState((prev) => {
+      const base = prev.date ?? selectionBase;
+      const end = endOfMonth(next);
+      const dayInMonth = Math.min(base.getDate(), end.getDate());
+      const candidate = normalizeDay(
+        new Date(next.getFullYear(), next.getMonth(), dayInMonth),
+      );
+      const clamped = clampToBounds(candidate, minDate, maxDate);
+      const prevDate = prev.ownerKey === currentRangeKey ? prev.date : null;
+      return prevDate && prevDate.getTime() === clamped.getTime()
+        ? prev
+        : { date: clamped, ownerKey: currentRangeKey };
     });
   };
 
