@@ -80,6 +80,74 @@ function toMinutes(hours: number, minutes: number): number {
 }
 
 /**
+ * Parse user input text into a time object.
+ * Supports various formats: HH:mm, HH:mm:ss, H:mm, 12-hour with AM/PM, etc.
+ */
+function parseUserInput(input: string): {
+  hours: number;
+  minutes: number;
+  seconds: number;
+} | null {
+  const trimmed = input.trim().toUpperCase();
+  if (!trimmed) {
+    return null;
+  }
+
+  // Check for AM/PM suffix
+  let isPM = false;
+  let isAM = false;
+  let timeStr = trimmed;
+
+  if (trimmed.endsWith('PM') || trimmed.endsWith('P')) {
+    isPM = true;
+    timeStr = trimmed.replace(/\s*(PM|P)$/, '').trim();
+  } else if (trimmed.endsWith('AM') || trimmed.endsWith('A')) {
+    isAM = true;
+    timeStr = trimmed.replace(/\s*(AM|A)$/, '').trim();
+  }
+
+  // Split by : or .
+  const parts = timeStr.split(/[:.]/);
+  if (parts.length < 1 || parts.length > 3) {
+    return null;
+  }
+
+  let hours = parseInt(parts[0], 10);
+  const minutes = parts[1] ? parseInt(parts[1], 10) : 0;
+  const seconds = parts[2] ? parseInt(parts[2], 10) : 0;
+
+  if (isNaN(hours) || isNaN(minutes) || isNaN(seconds)) {
+    return null;
+  }
+
+  // Convert 12-hour to 24-hour if AM/PM was specified
+  if (isPM || isAM) {
+    if (hours < 1 || hours > 12) {
+      return null;
+    }
+    if (isPM && hours !== 12) {
+      hours += 12;
+    } else if (isAM && hours === 12) {
+      hours = 0;
+    }
+  }
+
+  // Validate ranges
+  if (
+    hours < 0 ||
+    hours > 23 ||
+    minutes < 0 ||
+    minutes > 59 ||
+    seconds < 0 ||
+    seconds > 59
+  ) {
+    return null;
+  }
+
+  return { hours, minutes, seconds };
+}
+
+/**
  * Check if a time is within min/max bounds.
  */
 function isTimeInBounds(
@@ -173,7 +241,7 @@ export function TimePicker({
   const minuteStep = useMemo(() => Math.max(1, Math.floor(step / 60)), [step]);
 
   // Format the display value
-  const displayValue = useMemo(() => {
+  const formattedValue = useMemo(() => {
     if (!parsedValue) {
       return '';
     }
@@ -186,6 +254,10 @@ export function TimePicker({
     }
     return formatTime(hours, minutes, seconds, showSeconds);
   }, [parsedValue, use12Hour, showSeconds]);
+
+  // Track user text input state
+  const [hasUserInput, setHasUserInput] = useState(false);
+  const [textValue, setTextValue] = useState(formattedValue);
 
   // Track the previous value string to detect external changes
   const [prevValue, setPrevValue] = useState(value);
@@ -207,6 +279,8 @@ export function TimePicker({
   // Sync selection state when value changes externally (in render, not effect)
   if (value !== prevValue) {
     setPrevValue(value);
+    setHasUserInput(false);
+    setTextValue(formattedValue);
     if (parsedValue) {
       setSelectedHour(parsedValue.hours);
       setSelectedMinute(parsedValue.minutes);
@@ -327,6 +401,7 @@ export function TimePicker({
       showSeconds,
     );
     onChange?.(timeString);
+    setHasUserInput(false);
     setOpen(false);
   }, [
     getActualHour,
@@ -359,14 +434,59 @@ export function TimePicker({
 
     const timeString = formatTime(hours, minutes, seconds, showSeconds);
     onChange?.(timeString);
+    setHasUserInput(false);
     setOpen(false);
   }, [minuteStep, use12Hour, showSeconds, onChange]);
 
   // Clear the value
   const clearValue = useCallback(() => {
     onChange?.(null);
+    setHasUserInput(false);
     setOpen(false);
   }, [onChange]);
+
+  // Parse and commit from text input
+  const commitFromText = useCallback(() => {
+    const parsed = parseUserInput(textValue);
+    if (!parsed) {
+      // Invalid input - reset to previous value
+      setHasUserInput(false);
+      setTextValue(formattedValue);
+      return;
+    }
+
+    const { hours, minutes, seconds } = parsed;
+
+    // Check bounds
+    if (
+      !isTimeInBounds(
+        hours,
+        minutes,
+        minParsed ?? undefined,
+        maxParsed ?? undefined,
+      )
+    ) {
+      // Out of bounds - reset to previous value
+      setHasUserInput(false);
+      setTextValue(formattedValue);
+      return;
+    }
+
+    // Commit the valid time
+    const timeString = formatTime(hours, minutes, seconds, showSeconds);
+    onChange?.(timeString);
+    setHasUserInput(false);
+
+    // Update selection state
+    if (use12Hour) {
+      setSelectedHour(hours % 12 || 12);
+      setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
+    } else {
+      setSelectedHour(hours);
+    }
+    setSelectedMinute(minutes);
+    setSelectedSecond(seconds);
+  }, [textValue, formattedValue, minParsed, maxParsed, showSeconds, use12Hour, onChange]);
 
   // Close on outside click
   useEffect(() => {
@@ -495,12 +615,21 @@ export function TimePicker({
   }, [open, selectedHour, selectedMinute, selectedSecond, showSeconds]);
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown' || event.key === 'Enter') {
+    if (event.key === 'ArrowDown') {
       event.preventDefault();
       setOpen(true);
     }
+    if (event.key === 'Enter') {
+      if (hasUserInput) {
+        commitFromText();
+      } else {
+        setOpen(true);
+      }
+    }
     if (event.key === 'Escape') {
       setOpen(false);
+      setHasUserInput(false);
+      setTextValue(formattedValue);
     }
     onKeyDown?.(event);
   };
@@ -708,8 +837,16 @@ export function TimePicker({
         {...inputProps}
         ref={mergedRef}
         type="text"
-        value={displayValue}
-        readOnly
+        value={hasUserInput ? textValue : formattedValue}
+        onChange={(event) => {
+          setHasUserInput(true);
+          setTextValue(event.currentTarget.value);
+        }}
+        onBlur={() => {
+          if (hasUserInput) {
+            commitFromText();
+          }
+        }}
         onFocus={(event) => {
           if (skipOpenOnFocusRef.current) {
             skipOpenOnFocusRef.current = false;
