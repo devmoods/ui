@@ -461,7 +461,7 @@ function Viewport(props: HTMLProps<HTMLDivElement> & { className?: string }) {
       <Panel defaultSize="100%" style={{ padding: 16, overflowX: 'scroll' }}>
         <div {...props} className={cx(styles.viewport, props.className)} />
       </Panel>
-      <Separator tabIndex={-1}>
+      <Separator>
         <div
           style={{
             padding: '0 20px',
