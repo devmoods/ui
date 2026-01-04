@@ -85,8 +85,10 @@ export interface DateRange {
   end: Date | null;
 }
 
-export interface DateRangeCalendarProps
-  extends Omit<CalendarProps, 'value' | 'onChange'> {
+export interface DateRangeCalendarProps extends Omit<
+  CalendarProps,
+  'value' | 'onChange'
+> {
   value?: DateRange | null;
   onChange?: (value: DateRange | null) => void;
 }
@@ -151,8 +153,8 @@ export function Calendar({
     return startOfMonth(base);
   });
 
-  const [focusedDate, setFocusedDate] = useState<Date | null>(
-    () => (selectedDate ? normalizeDay(selectedDate) : normalizeDay(new Date())),
+  const [focusedDate, setFocusedDate] = useState<Date | null>(() =>
+    selectedDate ? normalizeDay(selectedDate) : normalizeDay(new Date()),
   );
 
   if (selectedDate && selectedDate !== prevSelectedDate) {
@@ -319,7 +321,9 @@ export function Calendar({
       setFocusedDate((prev) => {
         const base =
           prev ??
-          (selectedDate ? normalizeDay(selectedDate) : normalizeDay(new Date()));
+          (selectedDate
+            ? normalizeDay(selectedDate)
+            : normalizeDay(new Date()));
         const end = endOfMonth(month);
         const dayInMonth = Math.min(base.getDate(), end.getDate());
         const candidate = normalizeDay(
@@ -689,8 +693,8 @@ export function DateRangeCalendar({
     setVisibleMonthState({ month: next, ownerKey: currentRangeKey });
     setFocusedDateState((prev) => {
       const base = prev.date ?? selectionBase;
-      const end = endOfMonth(next);
-      const dayInMonth = Math.min(base.getDate(), end.getDate());
+      const endOfNextMonth = endOfMonth(next);
+      const dayInMonth = Math.min(base.getDate(), endOfNextMonth.getDate());
       const candidate = normalizeDay(
         new Date(next.getFullYear(), next.getMonth(), dayInMonth),
       );
@@ -712,8 +716,8 @@ export function DateRangeCalendar({
     setVisibleMonthState({ month: next, ownerKey: currentRangeKey });
     setFocusedDateState((prev) => {
       const base = prev.date ?? selectionBase;
-      const end = endOfMonth(next);
-      const dayInMonth = Math.min(base.getDate(), end.getDate());
+      const endOfNextMonth = endOfMonth(next);
+      const dayInMonth = Math.min(base.getDate(), endOfNextMonth.getDate());
       const candidate = normalizeDay(
         new Date(next.getFullYear(), next.getMonth(), dayInMonth),
       );

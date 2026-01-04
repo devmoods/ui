@@ -38,8 +38,10 @@ export interface RenderItemProps {
   texts?: Texts;
 }
 
-interface BaseArrayFieldProps
-  extends Omit<FieldProps<ArraySchema<ObjectSchema>>, 'value'> {
+interface BaseArrayFieldProps extends Omit<
+  FieldProps<ArraySchema<ObjectSchema>>,
+  'value'
+> {
   value: Array<{ _id: number } & SchemaValueType<ObjectSchema>>;
   renderItem: RenderCallback<RenderItemProps>;
   renderAddButton: RenderCallback<AddButtonProps>;

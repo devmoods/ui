@@ -4,8 +4,9 @@ import {
   type ObjectSchema,
 } from '../index.js';
 
-export interface ObjectWidgetProps<T extends ObjectSchema>
-  extends ObjectFieldProps<T> {}
+export interface ObjectWidgetProps<
+  T extends ObjectSchema,
+> extends ObjectFieldProps<T> {}
 
 export function ObjectWidget<T extends ObjectSchema>(
   props: ObjectWidgetProps<T>,

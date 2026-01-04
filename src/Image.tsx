@@ -14,11 +14,10 @@ import { cx, withAs } from './utils';
 
 export type ImageFit = CSSProperties['objectFit'];
 
-export interface ImageProps
-  extends DetailedHTMLProps<
-    HTMLAttributes<HTMLImageElement>,
-    HTMLImageElement
-  > {
+export interface ImageProps extends DetailedHTMLProps<
+  HTMLAttributes<HTMLImageElement>,
+  HTMLImageElement
+> {
   src: string;
   fallback?: string;
   alt?: string;

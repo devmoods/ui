@@ -1,11 +1,10 @@
 import { Button, Stack } from '../../index.js';
 import { ArrayField, type ArrayFieldProps, Field } from '../index.js';
 
-export interface ArrayWidgetProps
-  extends Omit<
-    ArrayFieldProps,
-    'renderItem' | 'renderAddButton' | 'renderContainer'
-  > {}
+export interface ArrayWidgetProps extends Omit<
+  ArrayFieldProps,
+  'renderItem' | 'renderAddButton' | 'renderContainer'
+> {}
 
 const renderItem: ArrayFieldProps['renderItem'] = ({
   fields,

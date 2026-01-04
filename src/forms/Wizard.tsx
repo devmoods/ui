@@ -40,15 +40,14 @@ interface StepRouteProps extends Omit<WizardStepProps, 'onNext'> {
   renderNavigation?: RenderNavigation;
 }
 
-export interface WizardNavigationProps
-  extends Pick<
-    StepRouteProps,
-    | 'hideNextNavigation'
-    | 'hidePrevNavigation'
-    | 'canContinue'
-    | 'onPrev'
-    | 'texts'
-  > {
+export interface WizardNavigationProps extends Pick<
+  StepRouteProps,
+  | 'hideNextNavigation'
+  | 'hidePrevNavigation'
+  | 'canContinue'
+  | 'onPrev'
+  | 'texts'
+> {
   submitCount: number;
 }
 
@@ -147,8 +146,10 @@ export interface BaseWizardProps {
   renderNavigation?: RenderNavigation;
 }
 
-export interface WizardProps
-  extends Omit<BaseWizardProps, 'currentStep' | 'changeStep'> {
+export interface WizardProps extends Omit<
+  BaseWizardProps,
+  'currentStep' | 'changeStep'
+> {
   initialStep?: string;
 }
 

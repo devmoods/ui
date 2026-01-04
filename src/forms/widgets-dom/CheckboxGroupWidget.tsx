@@ -22,10 +22,9 @@ import {
 } from '..';
 import { Description } from './Description';
 
-export interface CheckboxGroupWidgetProps
-  extends FieldProps<
-    ArraySchema<StringSchema> | ObjectSchema<{ [key: string]: BooleanSchema }>
-  > {}
+export interface CheckboxGroupWidgetProps extends FieldProps<
+  ArraySchema<StringSchema> | ObjectSchema<{ [key: string]: BooleanSchema }>
+> {}
 
 export function CheckboxGroupWidget({
   onChange,

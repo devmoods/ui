@@ -86,8 +86,10 @@ export function useRadioGroupState(
   };
 }
 
-export interface RadioProps
-  extends Omit<HTMLProps<HTMLInputElement>, 'children'> {
+export interface RadioProps extends Omit<
+  HTMLProps<HTMLInputElement>,
+  'children'
+> {
   error?: boolean;
   children?: ((checked: boolean) => ReactNode) | ReactNode;
   className?: string;

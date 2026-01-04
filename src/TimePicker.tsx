@@ -2,8 +2,10 @@ import { type ComponentProps, useMemo } from 'react';
 
 import { Input } from './Input';
 
-export interface TimePickerProps
-  extends Omit<ComponentProps<typeof Input>, 'type' | 'value' | 'onChange'> {
+export interface TimePickerProps extends Omit<
+  ComponentProps<typeof Input>,
+  'type' | 'value' | 'onChange'
+> {
   /**
    * Time value in 24-hour `HH:mm` or `HH:mm:ss` format.
    */

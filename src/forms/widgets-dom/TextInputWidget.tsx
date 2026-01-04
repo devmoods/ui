@@ -17,8 +17,10 @@ function resolveInputType(schema: Schema) {
   return 'text';
 }
 
-export interface TextInputWidgetProps
-  extends FieldProps<StringSchema, string | null> {}
+export interface TextInputWidgetProps extends FieldProps<
+  StringSchema,
+  string | null
+> {}
 
 export function TextInputWidget(widgetProps: TextInputWidgetProps) {
   const {

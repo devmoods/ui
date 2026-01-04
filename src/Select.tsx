@@ -14,11 +14,10 @@ import { HiChevronUpDown } from 'react-icons/hi2';
 import { Label, TextErrorMessage } from './Form';
 import { cx } from './utils';
 
-export interface SelectProps
-  extends Omit<
-    HTMLProps<HTMLSelectElement>,
-    'label' | 'size' | 'value' | 'onChange'
-  > {
+export interface SelectProps extends Omit<
+  HTMLProps<HTMLSelectElement>,
+  'label' | 'size' | 'value' | 'onChange'
+> {
   label?: ReactNode;
   error?: ReactNode;
   hint?: ReactNode;

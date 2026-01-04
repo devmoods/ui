@@ -43,7 +43,8 @@ function defaultParseInput(value: string, locale: CalendarProps['locale']) {
 }
 
 export interface DatePickerProps
-  extends Omit<ComponentProps<typeof Input>, 'type' | 'value' | 'onChange'>,
+  extends
+    Omit<ComponentProps<typeof Input>, 'type' | 'value' | 'onChange'>,
     Pick<
       CalendarProps,
       'minDate' | 'maxDate' | 'isDateDisabled' | 'locale' | 'weekStartsOn'

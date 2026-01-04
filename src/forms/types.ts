@@ -236,8 +236,9 @@ export interface ObjectSchema<
   default?: any;
 }
 
-export interface ArraySchema<Items extends Schema = Schema>
-  extends SchemaExtensions {
+export interface ArraySchema<
+  Items extends Schema = Schema,
+> extends SchemaExtensions {
   type?: 'array';
   title?: string;
   description?: string;
@@ -304,12 +305,11 @@ export type SchemaValueType<SchemaT extends Schema> =
               ? ObjectSchemaValue<U>
               : never;
 
-export interface ArraySchemaValue<T extends Schema>
-  extends Array<
-    T extends ObjectSchema<infer K>
-      ? ObjectSchemaValue<K & { _id?: NumberSchema }>
-      : SchemaValueType<T>
-  > {}
+export interface ArraySchemaValue<T extends Schema> extends Array<
+  T extends ObjectSchema<infer K>
+    ? ObjectSchemaValue<K & { _id?: NumberSchema }>
+    : SchemaValueType<T>
+> {}
 
 export type ObjectSchemaValue<T extends { [key: string]: Schema }> = {
   [K in keyof T]: SchemaValueType<T[K]>;

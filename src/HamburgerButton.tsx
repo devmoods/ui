@@ -4,11 +4,10 @@ import { type DetailedHTMLProps, type HTMLAttributes } from 'react';
 
 import { cx } from './utils';
 
-export interface HamburgerButtonProps
-  extends DetailedHTMLProps<
-    HTMLAttributes<HTMLButtonElement>,
-    HTMLButtonElement
-  > {
+export interface HamburgerButtonProps extends DetailedHTMLProps<
+  HTMLAttributes<HTMLButtonElement>,
+  HTMLButtonElement
+> {
   open: boolean;
 }
 

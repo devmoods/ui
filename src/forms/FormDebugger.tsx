@@ -36,11 +36,10 @@ function Tabs({ value, onChange, children }: TabsProps) {
   );
 }
 
-interface TabProps
-  extends DetailedHTMLProps<
-    HTMLAttributes<HTMLButtonElement>,
-    HTMLButtonElement
-  > {
+interface TabProps extends DetailedHTMLProps<
+  HTMLAttributes<HTMLButtonElement>,
+  HTMLButtonElement
+> {
   label: string;
   selected: boolean;
 }

@@ -28,10 +28,9 @@ import {
   useRevealErrors,
 } from '../index.js';
 
-export interface CheckboxGroupWidgetProps
-  extends FieldProps<
-    ArraySchema<StringSchema> | ObjectSchema<{ [key: string]: BooleanSchema }>
-  > {}
+export interface CheckboxGroupWidgetProps extends FieldProps<
+  ArraySchema<StringSchema> | ObjectSchema<{ [key: string]: BooleanSchema }>
+> {}
 
 export function CheckboxGroupWidget({
   onChange,

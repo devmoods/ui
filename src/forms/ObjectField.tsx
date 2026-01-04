@@ -10,8 +10,9 @@ import {
 } from './types';
 import { orderProperties } from './utils';
 
-export interface ObjectFieldProps<T extends ObjectSchema>
-  extends FieldProps<T> {}
+export interface ObjectFieldProps<
+  T extends ObjectSchema,
+> extends FieldProps<T> {}
 
 export function ObjectField<T extends ObjectSchema>({
   id,

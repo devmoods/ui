@@ -11,8 +11,10 @@ import {
 
 import { cx } from './utils';
 
-export interface FileInputProps
-  extends Omit<HTMLProps<HTMLInputElement>, 'onChange'> {
+export interface FileInputProps extends Omit<
+  HTMLProps<HTMLInputElement>,
+  'onChange'
+> {
   children?: ReactNode;
   onChange?(files: FileList): void;
 }
