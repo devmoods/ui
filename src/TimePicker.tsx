@@ -581,17 +581,79 @@ export function TimePicker({
   const hourListRef = useRef<HTMLDivElement | null>(null);
   const minuteListRef = useRef<HTMLDivElement | null>(null);
   const secondListRef = useRef<HTMLDivElement | null>(null);
+  const periodListRef = useRef<HTMLDivElement | null>(null);
+
+  // Column type for keyboard navigation
+  type FocusedColumn = 'hours' | 'minutes' | 'seconds' | 'period';
+
+  // Get the list of columns in order for Tab navigation
+  const getColumnOrder = useCallback((): FocusedColumn[] => {
+    const columns: FocusedColumn[] = ['hours', 'minutes'];
+    if (showSeconds) {
+      columns.push('seconds');
+    }
+    if (use12Hour) {
+      columns.push('period');
+    }
+    return columns;
+  }, [showSeconds, use12Hour]);
+
+  // Focus the selected item in the current column
+  const focusCurrentColumn = useCallback((column: FocusedColumn) => {
+    let listRef: HTMLDivElement | null = null;
+    let selectedValue: number | string;
+
+    switch (column) {
+      case 'hours':
+        listRef = hourListRef.current;
+        selectedValue = selectedHour;
+        break;
+      case 'minutes':
+        listRef = minuteListRef.current;
+        selectedValue = selectedMinute;
+        break;
+      case 'seconds':
+        listRef = secondListRef.current;
+        selectedValue = selectedSecond;
+        break;
+      case 'period':
+        listRef = periodListRef.current;
+        selectedValue = selectedPeriod;
+        break;
+    }
+
+    if (!listRef) {
+      return;
+    }
+
+    const selectedButton = listRef.querySelector(
+      `[data-value="${selectedValue}"]`,
+    ) as HTMLButtonElement | null;
+    if (selectedButton && !selectedButton.disabled) {
+      selectedButton.focus();
+      selectedButton.scrollIntoView({ block: 'nearest' });
+    } else {
+      // Focus first non-disabled button if selected is disabled
+      const firstEnabled = listRef.querySelector(
+        'button:not([disabled])',
+      ) as HTMLButtonElement | null;
+      if (firstEnabled) {
+        firstEnabled.focus();
+        firstEnabled.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }, [selectedHour, selectedMinute, selectedSecond, selectedPeriod]);
 
   useEffect(() => {
     if (!open) {
       return;
     }
 
-    // Small delay to ensure the popover is rendered
+    // Small delay to ensure the popover is rendered, then focus hours column
     const timeout = setTimeout(() => {
       const scrollToSelected = (
         listRef: HTMLDivElement | null,
-        selectedValue: number,
+        selectedValue: number | string,
       ) => {
         if (!listRef) {
           return;
@@ -609,10 +671,121 @@ export function TimePicker({
       if (showSeconds) {
         scrollToSelected(secondListRef.current, selectedSecond);
       }
+      if (use12Hour) {
+        scrollToSelected(periodListRef.current, selectedPeriod);
+      }
+
+      // Focus the hours column when opening
+      focusCurrentColumn('hours');
     }, 0);
 
     return () => clearTimeout(timeout);
-  }, [open, selectedHour, selectedMinute, selectedSecond, showSeconds]);
+  }, [open, selectedHour, selectedMinute, selectedSecond, selectedPeriod, showSeconds, use12Hour, focusCurrentColumn]);
+
+  // Handle keyboard navigation within the popover
+  const handleColumnKeyDown = useCallback(
+    (
+      event: KeyboardEvent<HTMLButtonElement>,
+      column: FocusedColumn,
+      currentValue: number | string,
+      options: (number | string)[],
+      setValue: (value: any) => void,
+      isDisabled?: (value: any) => boolean,
+    ) => {
+      const currentIndex = options.indexOf(currentValue);
+
+      switch (event.key) {
+        case 'ArrowUp': {
+          event.preventDefault();
+          // Find previous non-disabled option
+          for (let i = currentIndex - 1; i >= 0; i--) {
+            if (!isDisabled || !isDisabled(options[i])) {
+              setValue(options[i]);
+              // Focus will update via effect
+              setTimeout(() => focusCurrentColumn(column), 0);
+              return;
+            }
+          }
+          break;
+        }
+        case 'ArrowDown': {
+          event.preventDefault();
+          // Find next non-disabled option
+          for (let i = currentIndex + 1; i < options.length; i++) {
+            if (!isDisabled || !isDisabled(options[i])) {
+              setValue(options[i]);
+              setTimeout(() => focusCurrentColumn(column), 0);
+              return;
+            }
+          }
+          break;
+        }
+        case 'ArrowLeft':
+        case 'ArrowRight': {
+          event.preventDefault();
+          const columns = getColumnOrder();
+          const colIndex = columns.indexOf(column);
+          const nextColIndex = event.key === 'ArrowLeft' 
+            ? Math.max(0, colIndex - 1)
+            : Math.min(columns.length - 1, colIndex + 1);
+          const nextColumn = columns[nextColIndex];
+          setTimeout(() => focusCurrentColumn(nextColumn), 0);
+          break;
+        }
+        case 'Tab': {
+          const columns = getColumnOrder();
+          const colIndex = columns.indexOf(column);
+          if (event.shiftKey) {
+            if (colIndex > 0) {
+              event.preventDefault();
+              const prevColumn = columns[colIndex - 1];
+              setTimeout(() => focusCurrentColumn(prevColumn), 0);
+            }
+            // else let Tab go to input
+          } else {
+            if (colIndex < columns.length - 1) {
+              event.preventDefault();
+              const nextColumn = columns[colIndex + 1];
+              setTimeout(() => focusCurrentColumn(nextColumn), 0);
+            }
+            // else let Tab go to buttons
+          }
+          break;
+        }
+        case 'Enter':
+        case ' ': {
+          event.preventDefault();
+          commitSelection();
+          break;
+        }
+        case 'Home': {
+          event.preventDefault();
+          // Go to first non-disabled option
+          for (let i = 0; i < options.length; i++) {
+            if (!isDisabled || !isDisabled(options[i])) {
+              setValue(options[i]);
+              setTimeout(() => focusCurrentColumn(column), 0);
+              return;
+            }
+          }
+          break;
+        }
+        case 'End': {
+          event.preventDefault();
+          // Go to last non-disabled option
+          for (let i = options.length - 1; i >= 0; i--) {
+            if (!isDisabled || !isDisabled(options[i])) {
+              setValue(options[i]);
+              setTimeout(() => focusCurrentColumn(column), 0);
+              return;
+            }
+          }
+          break;
+        }
+      }
+    },
+    [getColumnOrder, focusCurrentColumn, commitSelection],
+  );
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
@@ -652,14 +825,14 @@ export function TimePicker({
           <div className={styles.timeColumns}>
             {/* Hours Column */}
             <div className={styles.timeColumn}>
-              <div className={styles.columnLabel}>
+              <div className={styles.columnLabel} id="timepicker-hours-label">
                 {use12Hour ? 'Hour' : 'HH'}
               </div>
               <div
                 ref={hourListRef}
                 className={styles.timeList}
                 role="listbox"
-                aria-label="Hours"
+                aria-labelledby="timepicker-hours-label"
               >
                 {hourOptions.map((hour) => {
                   const disabled = isHourDisabled(hour);
@@ -675,11 +848,22 @@ export function TimePicker({
                       data-disabled={disabled || undefined}
                       aria-selected={selected}
                       disabled={disabled}
+                      tabIndex={selected && !disabled ? 0 : -1}
                       onClick={() => {
                         if (!disabled) {
                           setSelectedHour(hour);
                         }
                       }}
+                      onKeyDown={(e) =>
+                        handleColumnKeyDown(
+                          e,
+                          'hours',
+                          hour,
+                          hourOptions,
+                          setSelectedHour,
+                          isHourDisabled,
+                        )
+                      }
                     >
                       {use12Hour
                         ? String(hour)
@@ -694,12 +878,12 @@ export function TimePicker({
 
             {/* Minutes Column */}
             <div className={styles.timeColumn}>
-              <div className={styles.columnLabel}>MM</div>
+              <div className={styles.columnLabel} id="timepicker-minutes-label">MM</div>
               <div
                 ref={minuteListRef}
                 className={styles.timeList}
                 role="listbox"
-                aria-label="Minutes"
+                aria-labelledby="timepicker-minutes-label"
               >
                 {minuteOptions.map((minute) => {
                   const disabled = isMinuteDisabled(minute);
@@ -715,11 +899,22 @@ export function TimePicker({
                       data-disabled={disabled || undefined}
                       aria-selected={selected}
                       disabled={disabled}
+                      tabIndex={selected && !disabled ? 0 : -1}
                       onClick={() => {
                         if (!disabled) {
                           setSelectedMinute(minute);
                         }
                       }}
+                      onKeyDown={(e) =>
+                        handleColumnKeyDown(
+                          e,
+                          'minutes',
+                          minute,
+                          minuteOptions,
+                          setSelectedMinute,
+                          isMinuteDisabled,
+                        )
+                      }
                     >
                       {String(minute).padStart(2, '0')}
                     </button>
@@ -733,12 +928,12 @@ export function TimePicker({
               <>
                 <div className={styles.divider} />
                 <div className={styles.timeColumn}>
-                  <div className={styles.columnLabel}>SS</div>
+                  <div className={styles.columnLabel} id="timepicker-seconds-label">SS</div>
                   <div
                     ref={secondListRef}
                     className={styles.timeList}
                     role="listbox"
-                    aria-label="Seconds"
+                    aria-labelledby="timepicker-seconds-label"
                   >
                     {secondOptions.map((second) => {
                       const selected = second === selectedSecond;
@@ -751,7 +946,17 @@ export function TimePicker({
                           data-value={second}
                           data-selected={selected || undefined}
                           aria-selected={selected}
+                          tabIndex={selected ? 0 : -1}
                           onClick={() => setSelectedSecond(second)}
+                          onKeyDown={(e) =>
+                            handleColumnKeyDown(
+                              e,
+                              'seconds',
+                              second,
+                              secondOptions,
+                              setSelectedSecond,
+                            )
+                          }
                         >
                           {String(second).padStart(2, '0')}
                         </button>
@@ -767,11 +972,15 @@ export function TimePicker({
               <>
                 <div className={styles.divider} />
                 <div className={styles.timeColumn}>
-                  <div className={styles.columnLabel}>&nbsp;</div>
+                  <div className={styles.columnLabel} id="timepicker-period-label">
+                    <span aria-hidden="true">&nbsp;</span>
+                    <span className={styles.visuallyHidden}>Period</span>
+                  </div>
                   <div
+                    ref={periodListRef}
                     className={styles.timeList}
                     role="listbox"
-                    aria-label="Period"
+                    aria-labelledby="timepicker-period-label"
                   >
                     {(['AM', 'PM'] as const).map((period) => {
                       const disabled = isPeriodDisabled(period);
@@ -782,15 +991,27 @@ export function TimePicker({
                           type="button"
                           role="option"
                           className={styles.timeOption}
+                          data-value={period}
                           data-selected={selected || undefined}
                           data-disabled={disabled || undefined}
                           aria-selected={selected}
                           disabled={disabled}
+                          tabIndex={selected && !disabled ? 0 : -1}
                           onClick={() => {
                             if (!disabled) {
                               setSelectedPeriod(period);
                             }
                           }}
+                          onKeyDown={(e) =>
+                            handleColumnKeyDown(
+                              e,
+                              'period',
+                              period,
+                              ['AM', 'PM'],
+                              setSelectedPeriod,
+                              isPeriodDisabled,
+                            )
+                          }
                         >
                           {period}
                         </button>
