@@ -10,6 +10,8 @@ import {
   Children,
   cloneElement,
   use,
+  useCallback,
+  memo,
 } from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
@@ -33,10 +35,13 @@ export interface AccordionRowProps {
   index?: number;
 }
 
-export function AccordionRow({ title, children, index }: AccordionRowProps) {
+export const AccordionRow = memo(function AccordionRow({ title, children, index }: AccordionRowProps) {
   const [activeIndex, setActiveIndex] = useAccordion();
   const active = index === activeIndex;
-  const toggle = () => setActiveIndex(active ? null : index!);
+  const toggle = useCallback(
+    () => setActiveIndex((current) => (current === index ? null : index!)),
+    [setActiveIndex, index],
+  );
   return (
     <div aria-expanded={active} className={styles.accordionRow}>
       <button type="button" onClick={toggle} className={styles.accordionHeader}>
@@ -49,7 +54,7 @@ export function AccordionRow({ title, children, index }: AccordionRowProps) {
       {active && <div className={styles.accordionContent}>{children}</div>}
     </div>
   );
-}
+});
 
 export interface AccordionProps {
   children: ReactElement<AccordionRowProps>[] | ReactElement<AccordionRowProps>;

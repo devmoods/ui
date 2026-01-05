@@ -1,4 +1,4 @@
-import { type ReactNode, useReducer, useCallback, useState, use } from 'react';
+import { type ReactNode, useReducer, useCallback, useState, use, memo } from 'react';
 
 import { Alert, type AlertProps } from './Alert';
 import { useTokens } from './theme';
@@ -47,30 +47,33 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'ADD', payload: toast });
   }, []);
 
-  const removeToast = (toastId: number) => {
+  const removeToast = useCallback((toastId: number) => {
     dispatch({ type: 'REMOVE', payload: toastId });
     setHeights((prev) => {
       const next = { ...prev };
       delete next[toastId];
       return next;
     });
-  };
+  }, []);
 
-  const getOffsetY = (index: number) => {
-    let offset = 0;
-    for (let i = 0; i < index; i++) {
-      const toastId = state[i]._id;
-      offset += (heights[toastId] || 0) + 8; // 8px gap between toasts
-    }
-    return offset;
-  };
+  const getOffsetY = useCallback(
+    (index: number) => {
+      let offset = 0;
+      for (let i = 0; i < index; i++) {
+        const toastId = state[i]._id;
+        offset += (heights[toastId] || 0) + 8; // 8px gap between toasts
+      }
+      return offset;
+    },
+    [state, heights],
+  );
 
-  const handleToastHeight = (toastId: number, height: number) => {
+  const handleToastHeight = useCallback((toastId: number, height: number) => {
     setHeights((prev) => ({
       ...prev,
       [toastId]: height,
     }));
-  };
+  }, []);
 
   return (
     <ToastContext.Provider value={addToast}>
@@ -125,7 +128,7 @@ export interface ToastProps extends ToastOptions {
   onClose: () => void;
 }
 
-export function Toast({
+export const Toast = memo(function Toast({
   title,
   description,
   intent,
@@ -141,19 +144,23 @@ export function Toast({
     setIsExiting(true);
   }, delay);
 
-  const handleTransitionEnd = () => {
+  const handleTransitionEnd = useCallback(() => {
     if (isExiting) {
       onClose();
     }
-  };
+  }, [isExiting, onClose]);
 
-  const onMouseOver = () => {
+  const onMouseOver = useCallback(() => {
     setDelay(null);
-  };
+  }, []);
 
-  const onMouseLeave = () => {
+  const onMouseLeave = useCallback(() => {
     setDelay(initialDelay);
-  };
+  }, [initialDelay]);
+
+  const handleClose = useCallback(() => {
+    setIsExiting(true);
+  }, []);
 
   return (
     <div
@@ -168,7 +175,7 @@ export function Toast({
       <Alert
         title={title}
         intent={intent || 'success'}
-        onClose={() => setIsExiting(true)}
+        onClose={handleClose}
         onMouseOver={onMouseOver}
         onMouseLeave={onMouseLeave}
       >
@@ -176,7 +183,7 @@ export function Toast({
       </Alert>
     </div>
   );
-}
+});
 
 // New wrapper component to measure height
 function ToastWithRef({

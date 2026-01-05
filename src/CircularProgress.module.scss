@@ -23,6 +23,7 @@
 
 .indeterminate {
   animation: circular-rotate 1.4s linear infinite;
+  will-change: transform;
 }
 
 .circleStatic {
@@ -33,6 +34,7 @@
   animation: circular-dash 1.4s ease-in-out infinite;
   stroke-dasharray: 80px, 200px;
   stroke-dashoffset: 0;
+  will-change: stroke-dasharray, stroke-dashoffset;
 }
 
 @keyframes circular-rotate {

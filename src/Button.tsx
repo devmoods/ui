@@ -1,6 +1,6 @@
 import styles from './Button.module.scss';
 
-import { type CSSProperties, type ComponentProps } from 'react';
+import { type CSSProperties, type ComponentProps, type TouchEventHandler } from 'react';
 
 import { CircularProgress } from './CircularProgress';
 import { adjustColor } from './theme';
@@ -10,6 +10,9 @@ import { cx, withAs } from './utils';
 export type ButtonVariant = 'contained' | 'outlined' | 'text';
 export type ButtonIntent = 'danger' | 'none';
 export type ButtonSize = 's' | 'm' | 'l';
+
+// Empty handler for iOS :active support - stable reference to avoid re-renders
+const noop: TouchEventHandler = () => {};
 
 export interface ButtonProps {
   variant?: ButtonVariant;
@@ -43,15 +46,12 @@ export const Button = withAs<ButtonProps, 'button'>(
       size,
     });
 
-    // :active on iOS
-    /* c8 ignore next 1 */
-    const onTouchStart = () => {};
-
     return (
       <Component
         data-state={isPending ? 'pending' : 'initial'}
         type={Component === 'button' ? 'button' : undefined}
-        onTouchStart={onTouchStart}
+        // Empty handler for iOS :active pseudo-class support
+        onTouchStart={noop}
         {...props}
         {...styleProps}
         disabled={disabled || isPending}

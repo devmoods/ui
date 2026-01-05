@@ -205,16 +205,18 @@ export function Calendar({
    */
   const dayRefs = useRef<Map<number, HTMLButtonElement | null>>(new Map());
 
-  const registerDayRef =
+  const registerDayRef = useCallback(
     (date: Date) =>
-    (node: HTMLButtonElement | null): void => {
-      const key = date.getTime();
-      if (node) {
-        dayRefs.current.set(key, node);
-      } else {
-        dayRefs.current.delete(key);
-      }
-    };
+      (node: HTMLButtonElement | null): void => {
+        const key = date.getTime();
+        if (node) {
+          dayRefs.current.set(key, node);
+        } else {
+          dayRefs.current.delete(key);
+        }
+      },
+    [],
+  );
 
   const focusDay = useCallback(
     (date: Date | null, dayRefsMap: Map<number, HTMLButtonElement | null>) => {
@@ -554,19 +556,21 @@ export function DateRangeCalendar({
   const labelId = useId();
   const dayRefs = useRef<Map<number, HTMLButtonElement | null>>(new Map());
 
-  const registerDayRef =
+  const registerDayRef = useCallback(
     (date: Date) =>
-    (node: HTMLButtonElement | null): void => {
-      if (!dayRefs.current) {
-        return;
-      }
-      const key = date.getTime();
-      if (node) {
-        dayRefs.current.set(key, node);
-      } else {
-        dayRefs.current.delete(key);
-      }
-    };
+      (node: HTMLButtonElement | null): void => {
+        if (!dayRefs.current) {
+          return;
+        }
+        const key = date.getTime();
+        if (node) {
+          dayRefs.current.set(key, node);
+        } else {
+          dayRefs.current.delete(key);
+        }
+      },
+    [],
+  );
 
   const focusDay = useCallback(
     (date: Date | null, dayRefsMap: Map<number, HTMLButtonElement | null>) => {

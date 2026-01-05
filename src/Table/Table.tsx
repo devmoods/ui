@@ -55,14 +55,14 @@ export function Table<T>({
 
   const [numColumns, setNumColumns] = useState(0);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Count columns once after initial render - column structure is typically static
   useLayoutEffect(() => {
     if (!tableRef.current) {
       return;
     }
     const headings = tableRef.current.querySelectorAll('thead th');
     setNumColumns(headings.length);
-  });
+  }, []);
 
   return (
     <table
