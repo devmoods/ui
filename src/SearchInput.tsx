@@ -13,7 +13,12 @@ export interface SearchInputProps extends ComponentProps<typeof Input> {
  * a clearing mechanism to quickly remove the query like native
  * search inputs do.
  */
-export function SearchInput({ value, ref, ...props }: SearchInputProps) {
+export function SearchInput({
+  value,
+  ref,
+  wrapperRef,
+  ...props
+}: SearchInputProps) {
   const internalRef = useRef<HTMLInputElement | undefined>(undefined);
   const forkedRef = useForkedRef(ref, internalRef);
 
@@ -41,6 +46,7 @@ export function SearchInput({ value, ref, ...props }: SearchInputProps) {
   return (
     <Input
       ref={forkedRef}
+      wrapperRef={wrapperRef}
       {...props}
       type="search"
       onKeyDown={onKeyDown}

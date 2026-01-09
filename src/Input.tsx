@@ -20,6 +20,7 @@ export interface InputProps {
   startAdornment?: ReactNode;
   endAdornment?: ReactNode;
   inputClassName?: string;
+  wrapperRef?: React.Ref<HTMLDivElement> | null | undefined;
 }
 
 export const Input = withAs<InputProps, 'input'>(function Input({
@@ -36,6 +37,8 @@ export const Input = withAs<InputProps, 'input'>(function Input({
   style,
   className,
   inputClassName,
+  ref,
+  wrapperRef,
   ...props
 }) {
   const InputComponent: any =
@@ -51,6 +54,7 @@ export const Input = withAs<InputProps, 'input'>(function Input({
       data-error={!!error}
       aria-disabled={!!disabled}
       id={id ? `${id}-container` : undefined}
+      ref={wrapperRef}
     >
       {label && <Label htmlFor={inputId}>{label}</Label>}
       {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
@@ -60,6 +64,7 @@ export const Input = withAs<InputProps, 'input'>(function Input({
           <div className={styles.startAdornment}>{startAdornment}</div>
         )}
         <InputComponent
+          ref={ref}
           disabled={disabled}
           id={inputId}
           {...props}

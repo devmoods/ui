@@ -8,11 +8,6 @@
   background: var(--colors-white);
   border: 1px solid var(--colors-gray-20);
   border-radius: 4px;
-  width: calc(
-    var(--popover-anchor-width) + var(--input-padding) + 2 *
-      var(--combobox-popover-width-adjust)
-  );
-  left: calc(var(--combobox-popover-width-adjust) * -1);
   overflow: auto;
   overscroll-behavior: contain;
   max-height: min(var(--popover-available-height, 300px), 300px);
