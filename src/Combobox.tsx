@@ -2,15 +2,22 @@ import styles from './Combobox.module.scss';
 
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { startTransition, useMemo, type ReactElement } from 'react';
+import {
+  startTransition,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactElement,
+} from 'react';
 
 import { SearchInput } from './SearchInput';
+import { useQuery } from './useQuery';
 
 export interface ComboboxProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  suggestions: string[];
+  suggestions: string[] | ((searchValue: string) => Promise<string[]>);
   filter?: (values: string[], searchValue: string) => string[];
   children?: ReactElement;
 }
@@ -21,6 +28,31 @@ const defaultFilter = (values: string[], searchValue: string) => {
   );
 };
 
+type SuggestionsFn = (
+  searchValue: string,
+  signal?: AbortSignal,
+) => Promise<string[]> | string[];
+
+function useComboboxSuggestions(
+  searchValue: string,
+  suggestions: SuggestionsFn,
+) {
+  const latestFn = useRef<SuggestionsFn | null>(null);
+
+  useEffect(() => {
+    latestFn.current = suggestions;
+  }, [suggestions]);
+
+  const query = useQuery(
+    async (signal) => {
+      return latestFn.current?.(searchValue, signal) ?? [];
+    },
+    [searchValue],
+  );
+
+  return query.data ?? [];
+}
+
 export function Combobox({
   value,
   onChange,
@@ -29,10 +61,14 @@ export function Combobox({
   filter = defaultFilter,
   children,
 }: ComboboxProps) {
-  const matches = useMemo(
-    () => filter(suggestions, value),
-    [filter, suggestions, value],
-  );
+  const getSuggestions: SuggestionsFn = useMemo(() => {
+    if (typeof suggestions === 'function') {
+      return suggestions;
+    }
+    return (searchValue) => filter(suggestions, searchValue);
+  }, [suggestions, filter]);
+
+  const matches = useComboboxSuggestions(value, getSuggestions);
 
   return (
     <Ariakit.ComboboxProvider
