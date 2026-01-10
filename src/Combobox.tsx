@@ -20,6 +20,7 @@ export interface ComboboxProps {
   placeholder?: string;
   suggestions: string[] | ((searchValue: string) => Promise<string[]>);
   children?: ReactElement;
+  renderCreateOption?: (value: string) => ReactElement;
 }
 
 const defaultFilter = (values: string[], searchValue: string) => {
@@ -55,12 +56,19 @@ function useComboboxSuggestions(
   return query.data ?? [];
 }
 
+const defaultRenderCreateOption = (value: string) => (
+  <>
+    Use <span className="dmk-text-semibold">{value || '""'}</span>
+  </>
+);
+
 export function Combobox({
   value,
   onChange,
   suggestions,
   placeholder,
   children,
+  renderCreateOption = defaultRenderCreateOption,
 }: ComboboxProps) {
   const getSuggestions: SuggestionsFn = useMemo(() => {
     if (typeof suggestions === 'function') {
@@ -97,7 +105,7 @@ export function Combobox({
         ))}
 
         <Ariakit.ComboboxItem className={styles.item} value={value}>
-          Use <span className="dmk-text-semibold">{value}</span>
+          {renderCreateOption(value)}
         </Ariakit.ComboboxItem>
       </Ariakit.ComboboxPopover>
     </Ariakit.ComboboxProvider>
