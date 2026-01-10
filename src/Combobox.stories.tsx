@@ -28,12 +28,19 @@ const users = Array.from(
   ]),
 ).sort();
 
+async function getUsers(searchValue: string) {
+  await new Promise((resolve) => setTimeout(resolve, Math.random() * 1000));
+  return users.filter((user) =>
+    user.toLowerCase().includes(searchValue.toLowerCase()),
+  );
+}
+
 export function Basic() {
   const [selectedValue, setSelectedValue] = useState('');
   return (
     <>
       <Combobox
-        suggestions={users}
+        suggestions={getUsers}
         onChange={setSelectedValue}
         value={selectedValue}
         placeholder="e.g a marathon or 1500 m"

@@ -12,6 +12,7 @@ import {
 
 import { SearchInput } from './SearchInput';
 import { useQuery } from './useQuery';
+import { useThrottle } from './useThrottle';
 
 export interface ComboboxProps {
   value: string;
@@ -43,11 +44,13 @@ function useComboboxSuggestions(
     latestFn.current = suggestions;
   }, [suggestions]);
 
+  const throttledSearchValue = useThrottle(searchValue, 100);
+
   const query = useQuery(
     async (signal) => {
-      return latestFn.current?.(searchValue, signal) ?? [];
+      return latestFn.current?.(throttledSearchValue, signal) ?? [];
     },
-    [searchValue],
+    [throttledSearchValue],
   );
 
   return query.data ?? [];
