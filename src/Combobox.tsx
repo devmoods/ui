@@ -85,7 +85,11 @@ export function Combobox({
           (({ ref, ...props }) => <SearchInput wrapperRef={ref} {...props} />)
         }
       />
-      <Ariakit.ComboboxPopover sameWidth className={styles.combobox}>
+      <Ariakit.ComboboxPopover
+        sameWidth
+        className={styles.combobox}
+        unmountOnHide
+      >
         {matches.map((item) => (
           <Ariakit.ComboboxItem key={item} value={item} className={styles.item}>
             {item}
