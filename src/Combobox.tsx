@@ -58,7 +58,7 @@ function useComboboxSuggestions(
 
 const defaultRenderCreateOption = (value: string) => (
   <>
-    Use <span className="dmk-text-semibold">{value || '""'}</span>
+    Use <span className="dmk-text-semibold">{value}</span>
   </>
 );
 
@@ -104,9 +104,11 @@ export function Combobox({
           </Ariakit.ComboboxItem>
         ))}
 
-        <Ariakit.ComboboxItem className={styles.item} value={value}>
-          {renderCreateOption(value)}
-        </Ariakit.ComboboxItem>
+        {value.trim() !== '' && (
+          <Ariakit.ComboboxItem className={styles.item} value={value}>
+            {renderCreateOption(value)}
+          </Ariakit.ComboboxItem>
+        )}
       </Ariakit.ComboboxPopover>
     </Ariakit.ComboboxProvider>
   );
