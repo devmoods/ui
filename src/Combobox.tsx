@@ -19,7 +19,6 @@ export interface ComboboxProps {
   onChange: (value: string) => void;
   placeholder?: string;
   suggestions: string[] | ((searchValue: string) => Promise<string[]>);
-  filter?: (values: string[], searchValue: string) => string[];
   children?: ReactElement;
 }
 
@@ -61,15 +60,14 @@ export function Combobox({
   onChange,
   suggestions,
   placeholder,
-  filter = defaultFilter,
   children,
 }: ComboboxProps) {
   const getSuggestions: SuggestionsFn = useMemo(() => {
     if (typeof suggestions === 'function') {
       return suggestions;
     }
-    return (searchValue) => filter(suggestions, searchValue);
-  }, [suggestions, filter]);
+    return (searchValue) => defaultFilter(suggestions, searchValue);
+  }, [suggestions]);
 
   const matches = useComboboxSuggestions(value, getSuggestions);
 
