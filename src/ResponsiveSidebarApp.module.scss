@@ -32,6 +32,23 @@
   z-index: var(--z-index-6);
   width: var(--sidebar-width);
 
+  &::before {
+    content: '';
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 32px;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      var(--colors-white) 0%,
+      transparent 100%
+    );
+    z-index: 1;
+  }
+
   &[data-open='true'] {
     transform: translateX(0);
     opacity: 1;

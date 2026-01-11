@@ -704,7 +704,7 @@ function WithLayout({
     return (
       <ResponsiveMobileAppLayout
         header={
-          <ResponsiveMobileAppHeader title={<Logo />}>
+          <ResponsiveMobileAppHeader title={<Logo size={24} />}>
             {buttons}
           </ResponsiveMobileAppHeader>
         }
