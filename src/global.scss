@@ -238,10 +238,20 @@ button {
   cursor: var(--cursor-pointer);
   // Explicitly set color for iOS 15
   color: var(--colors-primary-text);
+  -webkit-tap-highlight-color: transparent;
 
   &:not(:disabled) {
     cursor: var(--cursor-pointer);
   }
+}
+
+// Remove tap highlight for all interactive elements
+// We provide visual feedback through :active states instead
+a,
+button,
+[role='button'],
+[tabindex]:not([tabindex='-1']) {
+  -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {

@@ -16,10 +16,12 @@
   color: var(--colors-gray-50);
   font-weight: 500;
   white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
 
   > span {
     padding: 4px 8px;
     border-radius: 4px;
+    user-select: none;
   }
 }
 
@@ -30,6 +32,13 @@
     > span {
       background: var(--colors-gray-10);
     }
+  }
+}
+
+.tab:active {
+  > span {
+    background: var(--colors-gray-10);
+    opacity: 0.8;
   }
 }
 
