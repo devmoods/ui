@@ -18,6 +18,7 @@ export function Logo({ size = 'inherit', name = '@devmoods/ui' }: LogoProps) {
         letterSpacing: -2,
         transform: 'rotate(1deg)',
         userSelect: 'none',
+        whiteSpace: 'nowrap',
       }}
       className="tx-fade-in"
     >

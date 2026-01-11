@@ -79,6 +79,7 @@ import { useQuery } from '../useQuery';
 import { ScrollToTop } from '../useScrollToTop';
 import { cx, groupBy } from '../utils';
 import { FormsApp, FormsSidebar } from './form-examples';
+import { useResponsiveValue } from '../useResponsiveValue';
 
 export interface StoryProps {
   action: (...args: any[]) => () => void;
@@ -681,6 +682,8 @@ function WithLayout({
       <Divider />
     );
 
+  const headerHeight = useResponsiveValue(['260px', '120px', '120px']);
+
   const buttons = (
     <>
       <DarkModeSwitch />
@@ -714,11 +717,12 @@ function WithLayout({
   if (layout === 'ResponsiveSidebarAppLayout') {
     return (
       <ResponsiveSidebarAppLayout
+        headerHeight={headerHeight}
         header={
           <ResponsiveSidebarAppHeader
             logo={
               <Link to="/" draggable={false}>
-                <Logo size={40} />
+                <Logo size={36} />
               </Link>
             }
           >
@@ -726,7 +730,7 @@ function WithLayout({
               horizontal
               alignItems="center"
               justifyContent="flex-end"
-              wrap
+              wrap={[true, false, false]}
             >
               {buttons}
             </Stack>
