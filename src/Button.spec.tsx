@@ -86,7 +86,8 @@ test('<Button /> color', () => {
   expect(element.style.getPropertyValue('--Button-color' as any)).toEqual(
     '#ff0000',
   );
+  // HSL-based adjustment produces #ff2828 (lightness increased from 50% to ~58%)
   expect(element.style.getPropertyValue('--Button-hoverColor')).toEqual(
-    '#ff1414',
+    '#ff2828',
   );
 });

@@ -166,8 +166,10 @@ function isTimeInBounds(
   return true;
 }
 
-export interface TimePickerProps
-  extends Omit<ComponentProps<typeof Input>, 'type' | 'value' | 'onChange'> {
+export interface TimePickerProps extends Omit<
+  ComponentProps<typeof Input>,
+  'type' | 'value' | 'onChange'
+> {
   /**
    * Time value in 24-hour `HH:mm` or `HH:mm:ss` format.
    */
@@ -419,8 +421,7 @@ export function TimePicker({
   const setToNow = useCallback(() => {
     const now = new Date();
     const hours = now.getHours();
-    const minutes =
-      Math.floor(now.getMinutes() / minuteStep) * minuteStep;
+    const minutes = Math.floor(now.getMinutes() / minuteStep) * minuteStep;
     const seconds = now.getSeconds();
 
     if (use12Hour) {
@@ -486,7 +487,15 @@ export function TimePicker({
     }
     setSelectedMinute(minutes);
     setSelectedSecond(seconds);
-  }, [textValue, formattedValue, minParsed, maxParsed, showSeconds, use12Hour, onChange]);
+  }, [
+    textValue,
+    formattedValue,
+    minParsed,
+    maxParsed,
+    showSeconds,
+    use12Hour,
+    onChange,
+  ]);
 
   // Close on outside click
   useEffect(() => {
@@ -599,50 +608,53 @@ export function TimePicker({
   }, [showSeconds, use12Hour]);
 
   // Focus the selected item in the current column
-  const focusCurrentColumn = useCallback((column: FocusedColumn) => {
-    let listRef: HTMLDivElement | null = null;
-    let selectedValue: number | string;
+  const focusCurrentColumn = useCallback(
+    (column: FocusedColumn) => {
+      let listRef: HTMLDivElement | null = null;
+      let selectedValue: number | string;
 
-    switch (column) {
-      case 'hours':
-        listRef = hourListRef.current;
-        selectedValue = selectedHour;
-        break;
-      case 'minutes':
-        listRef = minuteListRef.current;
-        selectedValue = selectedMinute;
-        break;
-      case 'seconds':
-        listRef = secondListRef.current;
-        selectedValue = selectedSecond;
-        break;
-      case 'period':
-        listRef = periodListRef.current;
-        selectedValue = selectedPeriod;
-        break;
-    }
-
-    if (!listRef) {
-      return;
-    }
-
-    const selectedButton = listRef.querySelector(
-      `[data-value="${selectedValue}"]`,
-    ) as HTMLButtonElement | null;
-    if (selectedButton && !selectedButton.disabled) {
-      selectedButton.focus();
-      selectedButton.scrollIntoView({ block: 'nearest' });
-    } else {
-      // Focus first non-disabled button if selected is disabled
-      const firstEnabled = listRef.querySelector(
-        'button:not([disabled])',
-      ) as HTMLButtonElement | null;
-      if (firstEnabled) {
-        firstEnabled.focus();
-        firstEnabled.scrollIntoView({ block: 'nearest' });
+      switch (column) {
+        case 'hours':
+          listRef = hourListRef.current;
+          selectedValue = selectedHour;
+          break;
+        case 'minutes':
+          listRef = minuteListRef.current;
+          selectedValue = selectedMinute;
+          break;
+        case 'seconds':
+          listRef = secondListRef.current;
+          selectedValue = selectedSecond;
+          break;
+        case 'period':
+          listRef = periodListRef.current;
+          selectedValue = selectedPeriod;
+          break;
       }
-    }
-  }, [selectedHour, selectedMinute, selectedSecond, selectedPeriod]);
+
+      if (!listRef) {
+        return;
+      }
+
+      const selectedButton = listRef.querySelector(
+        `[data-value="${selectedValue}"]`,
+      ) as HTMLButtonElement | null;
+      if (selectedButton && !selectedButton.disabled) {
+        selectedButton.focus();
+        selectedButton.scrollIntoView({ block: 'nearest' });
+      } else {
+        // Focus first non-disabled button if selected is disabled
+        const firstEnabled = listRef.querySelector(
+          'button:not([disabled])',
+        ) as HTMLButtonElement | null;
+        if (firstEnabled) {
+          firstEnabled.focus();
+          firstEnabled.scrollIntoView({ block: 'nearest' });
+        }
+      }
+    },
+    [selectedHour, selectedMinute, selectedSecond, selectedPeriod],
+  );
 
   useEffect(() => {
     if (!open) {
@@ -680,7 +692,16 @@ export function TimePicker({
     }, 0);
 
     return () => clearTimeout(timeout);
-  }, [open, selectedHour, selectedMinute, selectedSecond, selectedPeriod, showSeconds, use12Hour, focusCurrentColumn]);
+  }, [
+    open,
+    selectedHour,
+    selectedMinute,
+    selectedSecond,
+    selectedPeriod,
+    showSeconds,
+    use12Hour,
+    focusCurrentColumn,
+  ]);
 
   // Handle keyboard navigation within the popover
   const handleColumnKeyDown = useCallback(
@@ -725,9 +746,10 @@ export function TimePicker({
           event.preventDefault();
           const columns = getColumnOrder();
           const colIndex = columns.indexOf(column);
-          const nextColIndex = event.key === 'ArrowLeft' 
-            ? Math.max(0, colIndex - 1)
-            : Math.min(columns.length - 1, colIndex + 1);
+          const nextColIndex =
+            event.key === 'ArrowLeft'
+              ? Math.max(0, colIndex - 1)
+              : Math.min(columns.length - 1, colIndex + 1);
           const nextColumn = columns[nextColIndex];
           setTimeout(() => focusCurrentColumn(nextColumn), 0);
           break;
@@ -865,9 +887,7 @@ export function TimePicker({
                         )
                       }
                     >
-                      {use12Hour
-                        ? String(hour)
-                        : String(hour).padStart(2, '0')}
+                      {use12Hour ? String(hour) : String(hour).padStart(2, '0')}
                     </button>
                   );
                 })}
@@ -878,7 +898,9 @@ export function TimePicker({
 
             {/* Minutes Column */}
             <div className={styles.timeColumn}>
-              <div className={styles.columnLabel} id="timepicker-minutes-label">MM</div>
+              <div className={styles.columnLabel} id="timepicker-minutes-label">
+                MM
+              </div>
               <div
                 ref={minuteListRef}
                 className={styles.timeList}
@@ -928,7 +950,12 @@ export function TimePicker({
               <>
                 <div className={styles.divider} />
                 <div className={styles.timeColumn}>
-                  <div className={styles.columnLabel} id="timepicker-seconds-label">SS</div>
+                  <div
+                    className={styles.columnLabel}
+                    id="timepicker-seconds-label"
+                  >
+                    SS
+                  </div>
                   <div
                     ref={secondListRef}
                     className={styles.timeList}
@@ -972,7 +999,10 @@ export function TimePicker({
               <>
                 <div className={styles.divider} />
                 <div className={styles.timeColumn}>
-                  <div className={styles.columnLabel} id="timepicker-period-label">
+                  <div
+                    className={styles.columnLabel}
+                    id="timepicker-period-label"
+                  >
                     <span aria-hidden="true">&nbsp;</span>
                     <span className={styles.visuallyHidden}>Period</span>
                   </div>
@@ -1038,11 +1068,7 @@ export function TimePicker({
             >
               Now
             </button>
-            <Button
-              type="button"
-              size="s"
-              onClick={commitSelection}
-            >
+            <Button type="button" size="s" onClick={commitSelection}>
               OK
             </Button>
           </div>

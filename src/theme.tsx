@@ -50,19 +50,67 @@ const defaultBreakpoints = [
   createMediaQuery('1200px'),
 ];
 
+/**
+ * Inverts a color's lightness while preserving hue and saturation.
+ * Applies slight desaturation to avoid overly vibrant colors in dark mode.
+ */
 function invertColor(hex: string) {
   const [h, s, l, a] = hexToHSLA(hex);
-  return `hsla(${h}, ${s * 0.9}%, ${100 - l}%, ${a})`;
+  // Invert lightness and slightly reduce saturation for dark mode
+  const newL = 100 - l;
+  const newS = s * 0.9;
+  return HSLAToHex(h, newS, newL, a);
 }
 
 /**
- * Takes a light theme and automatically darkens it.
+ * Adjusts a color for dark mode without fully inverting it.
+ * This is better for semantic colors that should remain recognizable.
+ */
+function adjustForDarkMode(hex: string) {
+  const [h, s, l, a] = hexToHSLA(hex);
+  // For mid-tone colors, adjust lightness to work on dark backgrounds
+  // Lighter colors get darker, darker colors get lighter
+  let newL: number;
+  if (l > 50) {
+    // Light colors: reduce lightness to work on dark backgrounds
+    newL = Math.max(20, l - 30);
+  } else {
+    // Dark colors: increase lightness to be visible on dark backgrounds
+    newL = Math.min(80, l + 30);
+  }
+  // Slightly boost saturation for dark mode to maintain vibrancy
+  const newS = Math.min(100, s * 1.05);
+  return HSLAToHex(h, newS, newL, a);
+}
+
+// Keys that represent semantic colors that should remain recognizable in dark mode
+const semanticColorKeys = new Set([
+  'danger',
+  'warning',
+  'success',
+  'info',
+  'primary',
+  'secondary',
+]);
+
+/**
+ * Takes a light theme and automatically converts it to a dark theme.
+ * Semantic colors are adjusted rather than inverted to remain recognizable.
+ * Background colors and grays are fully inverted.
  */
 export function convertToDarkTheme(
   theme: FullThemeDefinition,
 ): FullThemeDefinition {
   return JSON.parse(JSON.stringify(theme), (key, value) => {
     if (typeof value === 'string' && value.startsWith('#')) {
+      // Check if this is a semantic color key
+      const baseKey = key
+        .replace(/Light$|Dark$|Lighter$|Darker$|Tint$/, '')
+        .toLowerCase();
+      if (semanticColorKeys.has(baseKey)) {
+        return adjustForDarkMode(value);
+      }
+      // Regular colors get inverted
       return invertColor(value);
     }
 
@@ -116,6 +164,66 @@ function _createTheme(theme: BaseThemeDefinition) {
     95: '#450a0a',
   };
 
+  // Green scale - for success states
+  const green = {
+    '05': '#f0fdf4',
+    10: '#dcfce7',
+    20: '#bbf7d0',
+    30: '#86efac',
+    40: '#4ade80',
+    50: '#22c55e',
+    60: '#16a34a',
+    70: '#15803d',
+    80: '#166534',
+    90: '#14532d',
+    95: '#052e16',
+  };
+
+  // Blue scale - for info states
+  const blue = {
+    '05': '#eff6ff',
+    10: '#dbeafe',
+    20: '#bfdbfe',
+    30: '#93c5fd',
+    40: '#60a5fa',
+    50: '#3b82f6',
+    60: '#2563eb',
+    70: '#1d4ed8',
+    80: '#1e40af',
+    90: '#1e3a8a',
+    95: '#172554',
+  };
+
+  // Amber/Yellow scale - for warning states
+  const amber = {
+    '05': '#fffbeb',
+    10: '#fef3c7',
+    20: '#fde68a',
+    30: '#fcd34d',
+    40: '#fbbf24',
+    50: '#f59e0b',
+    60: '#d97706',
+    70: '#b45309',
+    80: '#92400e',
+    90: '#78350f',
+    95: '#451a03',
+  };
+
+  // Cyan scale - alternative info color
+  const cyan = {
+    '05': '#ecfeff',
+    10: '#cffafe',
+    20: '#a5f3fc',
+    30: '#67e8f9',
+    40: '#22d3ee',
+    50: '#06b6d4',
+    60: '#0891b2',
+    70: '#0e7490',
+    80: '#155e75',
+    90: '#164e63',
+    95: '#083344',
+  };
+
   return {
     id,
     tokens: {
@@ -140,27 +248,41 @@ function _createTheme(theme: BaseThemeDefinition) {
         base,
         gray,
         red,
+        green,
+        blue,
+        amber,
+        cyan,
         linkText: primary,
         primaryText: '#1f2937',
         baseText: base === '#ffffff' ? gray[70] : adjustColor(base, 100),
         primary,
         secondary,
-        primaryLight: adjustColor(primary, 20),
-        primaryDark: adjustColor(primary, -20),
-        secondaryLight: adjustColor(secondary, 20),
-        secondaryDark: adjustColor(secondary, -20),
+        primaryLight: lightenColor(primary, 15),
+        primaryDark: darkenColor(primary, 15),
+        primaryLighter: lightenColor(primary, 30),
+        primaryDarker: darkenColor(primary, 30),
+        secondaryLight: lightenColor(secondary, 15),
+        secondaryDark: darkenColor(secondary, 15),
         danger,
-        dangerLight: adjustColor(danger, 20),
-        dangerDark: adjustColor(danger, -20),
-        warning: '#fbbf24',
-        warningTint: adjustColor('#fff3cd', -10),
-        warningLight: '#fff3cd',
-        success: '#047857',
-        successTint: adjustColor('#d4edda', -10),
-        successLight: '#d4edda',
-        info: '#0c5460',
-        infoTint: adjustColor('#d1ecf1', -10),
-        infoLight: '#d1ecf1',
+        dangerLight: lightenColor(danger, 15),
+        dangerDark: darkenColor(danger, 15),
+        dangerLighter: red['20'],
+        dangerDarker: red['80'],
+        // Warning colors - using amber scale for better visibility
+        warning: amber['50'],
+        warningLight: amber['10'],
+        warningTint: amber['20'],
+        warningDark: amber['70'],
+        // Success colors - using green scale for better consistency
+        success: green['60'],
+        successLight: green['10'],
+        successTint: green['20'],
+        successDark: green['80'],
+        // Info colors - using blue scale for better readability and contrast
+        info: blue['60'],
+        infoLight: blue['10'],
+        infoTint: blue['20'],
+        infoDark: blue['80'],
         white,
         // Form specific colors
         formsBorder: gray[30],
@@ -371,16 +493,132 @@ function updateCssVariables(variables: { [key: string]: any }) {
   }
 }
 
+/**
+ * Adjusts a hex color's lightness by a given amount using HSL color space.
+ * This produces more perceptually uniform results compared to RGB-based adjustments.
+ * @param color - The hex color to adjust (e.g., "#0074d9")
+ * @param amount - The amount to adjust lightness by (-100 to 100)
+ * @returns The adjusted hex color
+ */
 export function adjustColor(color: string, amount: number) {
-  const adjusted = color
-    .replace(/^#/, '')
-    .replace(/../g, (c) =>
-      `0${Math.min(255, Math.max(0, parseInt(c, 16) + amount)).toString(16)}`.slice(
-        -2,
-      ),
-    );
+  const [h, s, l, a] = hexToHSLA(color);
+  // Scale the amount: divide by 2.55 to convert from ~0-255 scale to percentage points
+  const scaledAmount = amount / 2.55;
+  const newL = Math.max(0, Math.min(100, l + scaledAmount));
+  return HSLAToHex(h, s, newL, a);
+}
 
-  return `#${adjusted}`;
+/**
+ * Lightens a color by increasing its luminosity.
+ * @param color - The hex color to lighten
+ * @param percent - Percentage to lighten (0-100)
+ */
+export function lightenColor(color: string, percent: number) {
+  const [h, s, l, a] = hexToHSLA(color);
+  const newL = Math.min(100, l + (100 - l) * (percent / 100));
+  return HSLAToHex(h, s, newL, a);
+}
+
+/**
+ * Darkens a color by decreasing its luminosity.
+ * @param color - The hex color to darken
+ * @param percent - Percentage to darken (0-100)
+ */
+export function darkenColor(color: string, percent: number) {
+  const [h, s, l, a] = hexToHSLA(color);
+  const newL = Math.max(0, l - l * (percent / 100));
+  return HSLAToHex(h, s, newL, a);
+}
+
+/**
+ * Adjusts the saturation of a color.
+ * @param color - The hex color to adjust
+ * @param amount - Positive values increase saturation, negative values decrease
+ */
+export function saturateColor(color: string, amount: number) {
+  const [h, s, l, a] = hexToHSLA(color);
+  const newS = Math.max(0, Math.min(100, s + amount));
+  return HSLAToHex(h, newS, l, a);
+}
+
+/**
+ * Creates a tinted version of a color by mixing it with white.
+ * @param color - The hex color to tint
+ * @param percent - Percentage of white to mix in (0-100)
+ */
+export function tintColor(color: string, percent: number) {
+  const [r, g, b, a] = hexToRGBA(color);
+  const factor = percent / 100;
+  const newR = Math.round(r + (255 - r) * factor);
+  const newG = Math.round(g + (255 - g) * factor);
+  const newB = Math.round(b + (255 - b) * factor);
+  return RGBToHex(newR, newG, newB, a);
+}
+
+/**
+ * Creates a shaded version of a color by mixing it with black.
+ * @param color - The hex color to shade
+ * @param percent - Percentage of black to mix in (0-100)
+ */
+export function shadeColor(color: string, percent: number) {
+  const [r, g, b, a] = hexToRGBA(color);
+  const factor = 1 - percent / 100;
+  const newR = Math.round(r * factor);
+  const newG = Math.round(g * factor);
+  const newB = Math.round(b * factor);
+  return RGBToHex(newR, newG, newB, a);
+}
+
+/**
+ * Converts HSLA values to a hex color string.
+ */
+export function HSLAToHex(h: number, s: number, l: number, a: number = 1) {
+  s /= 100;
+  l /= 100;
+
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+
+  let r = 0,
+    g = 0,
+    b = 0;
+
+  if (h >= 0 && h < 60) {
+    [r, g, b] = [c, x, 0];
+  } else if (h >= 60 && h < 120) {
+    [r, g, b] = [x, c, 0];
+  } else if (h >= 120 && h < 180) {
+    [r, g, b] = [0, c, x];
+  } else if (h >= 180 && h < 240) {
+    [r, g, b] = [0, x, c];
+  } else if (h >= 240 && h < 300) {
+    [r, g, b] = [x, 0, c];
+  } else if (h >= 300 && h < 360) {
+    [r, g, b] = [c, 0, x];
+  }
+
+  r = Math.round((r + m) * 255);
+  g = Math.round((g + m) * 255);
+  b = Math.round((b + m) * 255);
+
+  return RGBToHex(r, g, b, a);
+}
+
+/**
+ * Converts RGB(A) values to a hex color string.
+ */
+export function RGBToHex(r: number, g: number, b: number, a: number = 1) {
+  const toHex = (n: number) => {
+    const hex = Math.round(Math.max(0, Math.min(255, n))).toString(16);
+    return hex.length === 1 ? `0${hex}` : hex;
+  };
+
+  if (a === 1) {
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+  const alpha = Math.round(a * 255);
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}${toHex(alpha)}`;
 }
 
 export function hexToRGBA(hex: string) {
