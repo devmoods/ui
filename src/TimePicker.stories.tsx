@@ -10,11 +10,7 @@ export function Basic() {
 
   return (
     <Stack spacing="m" style={{ maxWidth: 260 }}>
-      <TimePicker
-        label="Meeting time"
-        value={value}
-        onChange={setValue}
-      />
+      <TimePicker label="Meeting time" value={value} onChange={setValue} />
       <div>Selected time: {value ?? 'None'}</div>
     </Stack>
   );
@@ -108,11 +104,7 @@ export function TwelveHourWithSeconds() {
 export function Disabled() {
   return (
     <Stack spacing="m" style={{ maxWidth: 260 }}>
-      <TimePicker
-        label="Disabled time picker"
-        value="10:00"
-        disabled
-      />
+      <TimePicker label="Disabled time picker" value="10:00" disabled />
     </Stack>
   );
 }

@@ -5,14 +5,17 @@ import {
   type HTMLProps,
   useState,
   useCallback,
-  type ChangeEventHandler,
   type ReactNode,
 } from 'react';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
 import { cx } from './utils';
 
-export interface CounterProps extends HTMLProps<HTMLInputElement> {
+export interface CounterProps extends Omit<
+  HTMLProps<HTMLInputElement>,
+  'onChange'
+> {
+  onChange?: (event: CounterChangeEvent) => void;
   error?: boolean;
   decreaseIcon?: ReactNode;
   increaseIcon?: ReactNode;
@@ -179,8 +182,8 @@ export function useCounterState(
   initialValue: number | string = '',
 ): Pick<CounterProps, 'value' | 'onChange'> {
   const [value, setValue] = useState(initialValue);
-  const onChange = useCallback<ChangeEventHandler<HTMLInputElement>>(
-    (e) => setValue(e.target.value),
+  const onChange = useCallback(
+    (e: CounterChangeEvent) => setValue(e.target.value),
     [],
   );
   return {
