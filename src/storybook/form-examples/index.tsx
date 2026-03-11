@@ -1,5 +1,4 @@
 import './app.scss';
-
 import * as changeCase from 'change-case';
 import { useMemo } from 'react';
 import { IoIosArrowBack } from 'react-icons/io';
@@ -9,6 +8,9 @@ import {
   ExampleFormRenderer,
   type ExampleSchemaSpec,
 } from './ExampleFormRenderer';
+import { Stripe2FactorAuthForm } from './other-examples/Stripe2FactorAuthForm';
+import * as schemaModules from './schemas';
+
 import {
   Form,
   FormConfigProvider,
@@ -17,6 +19,7 @@ import {
   type SubmitHandler,
   useFormStorage,
 } from '../../forms';
+import { widgets } from '../../forms/widgets-ui';
 import {
   Badge,
   Button,
@@ -27,9 +30,6 @@ import {
   requiredProp,
   useStorageState,
 } from '../../index.js';
-import { Stripe2FactorAuthForm } from './other-examples/Stripe2FactorAuthForm';
-import * as schemaModules from './schemas';
-import { widgets } from '../../forms/widgets-ui';
 
 const schemas: {
   [key: string]: ExampleSchemaSpec;

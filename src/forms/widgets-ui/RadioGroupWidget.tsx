@@ -1,5 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 
+import { Description } from './Description.js';
+
 import { Legend, Radio, RadioGroup, TextErrorMessage } from '../../index.js';
 import {
   type FieldProps,
@@ -7,7 +9,6 @@ import {
   useEnumeration,
   useSchemaWidget,
 } from '../index.js';
-import { Description } from './Description.js';
 
 export type RadioGroupWidgetRenderOption = (props: {
   label: string;

@@ -1,12 +1,13 @@
 import { Fragment } from 'react/jsx-runtime';
 
+import { Description } from './Description';
+
 import {
   type FieldProps,
   type PrimitiveSchema,
   useEnumeration,
   useSchemaWidget,
 } from '..';
-import { Description } from './Description';
 
 export interface RadioGroupWidgetProps extends FieldProps<PrimitiveSchema> {}
 

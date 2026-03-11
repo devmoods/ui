@@ -1,5 +1,4 @@
 import 'prismjs/themes/prism.css';
-
 import * as Prism from 'prismjs';
 import { Fragment, memo } from 'react';
 

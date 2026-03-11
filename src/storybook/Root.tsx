@@ -4,6 +4,7 @@ import { App } from './App';
 import { AuthProvider } from './auth';
 import { DefaultThemeStore, GroupByCategoryStore, LayoutStore } from './store';
 import { themes } from './themes';
+
 import { ErrorBoundary } from '../ErrorBoundary';
 import { ThemeProvider } from '../theme';
 import { ToastProvider } from '../Toast';

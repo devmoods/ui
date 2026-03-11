@@ -5,5 +5,32 @@
   "sortPackageJson": false,
   "ignorePatterns": [],
 
-  "sortImports": null
+  "sortImports": {
+    "customGroups": [
+      {
+        "groupName": "scss",
+        "selector": "style",
+        "elementNamePattern": ["**/*.scss"]
+      }
+    ],
+    "newlinesBetween": true,
+    "groups": [
+      "scss",
+      "style",
+      "type-import",
+      "type-builtin",
+      "value-builtin",
+      "type-external",
+      "value-external",
+      "type-internal",
+      "value-internal",
+      "type-index",
+      "type-sibling",
+      "type-parent",
+      "value-index",
+      "value-sibling",
+      "value-parent",
+      "unknown"
+    ]
+  }
 }

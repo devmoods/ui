@@ -9,7 +9,6 @@ import {
   type ReactNode,
 } from 'react';
 
-import { isDeepEqual } from '../utils';
 import {
   FormRendererContext,
   FormValuesContext,
@@ -44,6 +43,8 @@ import {
   type SubmitHandler,
 } from './types';
 import { orderProperties } from './utils';
+
+import { isDeepEqual } from '../utils';
 
 /**
  * @private

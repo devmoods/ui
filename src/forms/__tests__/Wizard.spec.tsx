@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
+import { renderWithFormConfig } from './test-utils';
+
 import {
   defineSchema,
   Field,
@@ -10,7 +12,6 @@ import {
   type ObjectSchema,
   type WizardProps,
 } from '..';
-import { renderWithFormConfig } from './test-utils';
 import { WizardNavigation, useWizardProgress } from '../Wizard';
 
 const defaultProps: WizardProps = {

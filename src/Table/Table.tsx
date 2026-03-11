@@ -9,15 +9,16 @@ import {
   useMemo,
 } from 'react';
 
-import { CircularProgress } from '../CircularProgress';
-import { Stack } from '../Layout';
-import { cx, useForkedRef } from '../utils';
-import { VisuallyHidden } from '../VisuallyHidden';
 import {
   PaginationControls,
   usePaginationControls,
 } from './PaginationControls';
 import { createTableSorting, useSorting } from './sorting';
+
+import { CircularProgress } from '../CircularProgress';
+import { Stack } from '../Layout';
+import { cx, useForkedRef } from '../utils';
+import { VisuallyHidden } from '../VisuallyHidden';
 
 export function TableContainer(props: HTMLProps<HTMLDivElement>) {
   return (

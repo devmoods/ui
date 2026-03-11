@@ -1,5 +1,4 @@
 import '../global.scss';
-
 // eslint-disable-next-line import/order
 import styles from './storybook.module.scss';
 
@@ -43,8 +42,10 @@ import {
 } from 'react-router-dom';
 
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
+import { FormsApp, FormsSidebar } from './form-examples';
 import { DefaultThemeStore, GroupByCategoryStore, LayoutStore } from './store';
 import { themes } from './themes';
+
 import { Alert } from '../Alert';
 import { Avatar } from '../Avatar';
 import { Button } from '../Button';
@@ -76,10 +77,9 @@ import { useToast } from '../Toast';
 import { Tooltip } from '../Tooltip';
 import { useBoolean } from '../useBoolean';
 import { useQuery } from '../useQuery';
+import { useResponsiveValue } from '../useResponsiveValue';
 import { ScrollToTop } from '../useScrollToTop';
 import { cx, groupBy } from '../utils';
-import { FormsApp, FormsSidebar } from './form-examples';
-import { useResponsiveValue } from '../useResponsiveValue';
 
 export interface StoryProps {
   action: (...args: any[]) => () => void;

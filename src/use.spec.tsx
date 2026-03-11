@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 
 import { usePrevious, useToggle } from '.';
+
 import { useBoolean } from './useBoolean';
 import { useCounter } from './useCounter';
 import { useCycle } from './useCycle';

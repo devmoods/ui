@@ -1,5 +1,7 @@
 import { type ChangeEvent } from 'react';
 
+import { Description } from './Description';
+
 import {
   type ArraySchema,
   type BooleanSchema,
@@ -20,7 +22,6 @@ import {
   orderProperties,
   useRevealErrors,
 } from '..';
-import { Description } from './Description';
 
 export interface CheckboxGroupWidgetProps extends FieldProps<
   ArraySchema<StringSchema> | ObjectSchema<{ [key: string]: BooleanSchema }>
