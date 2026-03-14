@@ -21,8 +21,8 @@
     "build": "pnpm run clean && pnpm run build:js && ./postbuild.sh",
     "build:storybook": "tsc && vite build",
     "prepublishOnly": "pnpm run build",
-    "format": "prettier 'src/**/*.{js,ts,tsx,css,scss,md}' --write",
-    "lint": "eslint",
+    "format": "oxfmt",
+    "lint": "oxlint",
     "test": "NODE_ENV=test vitest"
   },
   "exports": {
@@ -58,7 +58,6 @@
   "license": "MIT",
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.2",
-    "@devmoods/eslint-config": "2.16.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
@@ -70,13 +69,12 @@
     "babel-plugin-react-compiler": "1.0.0",
     "change-case": "^5.4.4",
     "dotenv": "^17.3.1",
-    "eslint": "^9.39.3",
     "history": "^5.3.0",
     "jsdom": "^28.1.0",
     "oxfmt": "^0.38.0",
+    "oxlint": "^1.55.0",
     "postcss": "^8.5.6",
     "postcss-preset-env": "^11.2.0",
-    "prettier": "3.8.1",
     "prismjs": "^1.30.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
@@ -99,9 +97,6 @@
     "react-dom": ">=18.2",
     "react-icons": ">=5.0.1"
   },
-  "prettier": {
-    "singleQuote": true
-  },
   "dependencies": {
     "@ariakit/react": "^0.4.21",
     "@devmoods/fetch": "^4.2.0",
@@ -116,8 +111,7 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
-      "esbuild",
-      "eslint"
+      "esbuild"
     ]
   }
 }

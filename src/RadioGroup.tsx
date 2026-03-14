@@ -126,6 +126,7 @@ export function Radio({
         {...props}
         className={cx('dmk-visually-hidden', styles.input)}
         aria-checked={inputProps.checked}
+        // oxlint-disable-next-line jsx_a11y/role-supports-aria-props
         aria-invalid={error ? 'true' : 'false'}
         type="radio"
         {...inputProps}

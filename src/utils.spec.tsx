@@ -31,6 +31,7 @@ test('requiredProp', () => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { value = requiredProp('value') } = object;
 
+    // oxlint-disable-next-line no-unused-vars
     type Assertions = [Expect<Equal<typeof value, string>>];
   }).toThrowError(new Error('The prop "value" is required'));
 
@@ -38,6 +39,7 @@ test('requiredProp', () => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { value = requiredProp() } = object;
 
+    // oxlint-disable-next-line no-unused-vars
     type Assertions = [Expect<Equal<typeof value, string>>];
   }).toThrowError(new Error('The prop "undefined" is required'));
 });
@@ -61,6 +63,7 @@ test('flatten', () => {
     'foo-bar-qux-0': 1,
   });
 
+  // oxlint-disable-next-line no-unused-vars
   type Assertions = [
     Expect<Equal<typeof flattened, Record<string, string | number | boolean>>>,
   ];
@@ -91,6 +94,7 @@ test('groupBy simple array', () => {
     odd: [1, 3, 5],
   });
 
+  // oxlint-disable-next-line no-unused-vars
   type Assertions = [
     Expect<Equal<typeof grouped, Record<'even' | 'odd', number[]>>>,
   ];
@@ -111,6 +115,7 @@ test('indexByKey', () => {
     3: { id: 3 },
   });
 
+  // oxlint-disable-next-line no-unused-vars
   type Assertions = [Expect<Equal<keyof typeof value, number>>];
 });
 
@@ -123,5 +128,6 @@ test('indexByKey const', () => {
     3: { id: 3 },
   });
 
+  // oxlint-disable-next-line no-unused-vars
   type Assertions = [Expect<Equal<keyof typeof value, 1 | 2 | 3>>];
 });

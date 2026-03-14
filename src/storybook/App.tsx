@@ -490,6 +490,7 @@ function Viewport(props: HTMLProps<HTMLDivElement> & { className?: string }) {
 
 function useActions() {
   const toast = useToast();
+  // oxlint-disable-next-line react/display-name
   const action =
     (...args: any[]) =>
     () => {
