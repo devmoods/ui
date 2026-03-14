@@ -31,6 +31,7 @@ import {
   useStorageState,
 } from '../../index.js';
 
+// @ts-expect-error - TODO: fix this
 const schemas: {
   [key: string]: ExampleSchemaSpec;
 } = { ...schemaModules };

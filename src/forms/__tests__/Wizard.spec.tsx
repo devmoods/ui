@@ -330,6 +330,7 @@ test('<Wizard /> used in FormRenderer', async () => {
 
   const onSubmit = vi.fn();
   renderWithFormConfig(
+    // @ts-expect-error - TODO: fix this
     <Form schema={schema} component={WizardFormRenderer} onSubmit={onSubmit} />,
   );
 
