@@ -389,6 +389,7 @@ export function Calendar({
         aria-labelledby={labelId}
         aria-readonly="true"
         onKeyDown={handleKeyDown}
+        // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
         tabIndex={0}
       >
         <div className={styles.weekdayRow} aria-hidden="true">
@@ -760,6 +761,7 @@ export function DateRangeCalendar({
         aria-labelledby={labelId}
         aria-readonly="true"
         onKeyDown={handleKeyDown}
+        // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
         tabIndex={0}
       >
         <div className={styles.weekdayRow} aria-hidden="true">
