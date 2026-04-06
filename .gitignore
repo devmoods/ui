@@ -7,3 +7,4 @@ coverage
 .npmrc
 lib
 .env
+.vscode
