@@ -14,6 +14,9 @@ importers:
       '@devmoods/fetch':
         specifier: ^4.2.0
         version: 4.2.0
+      '@dr.pogodin/react-helmet':
+        specifier: ^3.1.1
+        version: 3.1.1(react@19.2.4)
       '@types/prismjs':
         specifier: ^1.26.6
         version: 1.26.6
@@ -560,6 +563,11 @@ packages:
   '@devmoods/fetch@4.2.0':
     resolution: {integrity: sha512-xRyfTTg5bh1YwBfGz+rt39ZSebIxKSN+JfI5GukyYGThzSJOt4tT3AuQ4jxGZeWjxnEcgNYoXZb5sWBWp6UMxg==}
     engines: {node: '>=18.0.0'}
+
+  '@dr.pogodin/react-helmet@3.1.1':
+    resolution: {integrity: sha512-+OvGxbL8s5DqG8Je2jPUnlKJJeRnqRAeLOzOoJctCj4EEKdjXmCrnJhRugT/Ma5skB77sItqqQcTaE5J6uGEaQ==}
+    peerDependencies:
+      react: '19'
 
   '@emnapi/core@1.9.1':
     resolution: {integrity: sha512-mukuNALVsoix/w1BJwFzwXBN/dHeejQtuVzcDsfOEsdpCumXb/E9j8w11h5S54tT1xhifGfbbSm/ICrObRb3KA==}
@@ -3416,6 +3424,11 @@ snapshots:
   '@devmoods/fetch@4.2.0':
     dependencies:
       '@standard-schema/spec': 1.1.0
+
+  '@dr.pogodin/react-helmet@3.1.1(react@19.2.4)':
+    dependencies:
+      '@babel/runtime': 7.29.2
+      react: 19.2.4
 
   '@emnapi/core@1.9.1':
     dependencies:

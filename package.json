@@ -51,6 +51,10 @@
     "./forms/widgets": {
       "require": "./dist/cjs/forms-widgets.js",
       "import": "./dist/es/forms-widgets.mjs"
+    },
+    "./helmet": {
+      "require": "./dist/cjs/helmet.js",
+      "import": "./dist/es/helmet.mjs"
     }
   },
   "sideEffects": [
@@ -102,6 +106,7 @@
   "dependencies": {
     "@ariakit/react": "^0.4.24",
     "@devmoods/fetch": "^4.2.0",
+    "@dr.pogodin/react-helmet": "^3.1.1",
     "@types/prismjs": "^1.26.6",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
