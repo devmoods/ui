@@ -1,11 +1,39 @@
 import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import postcssPresetEnv from 'postcss-preset-env';
 import { dts } from 'rollup-plugin-dts';
 import esbuild from 'rollup-plugin-esbuild';
 import postcss from 'rollup-plugin-postcss';
+import * as sass from 'sass';
 
 const pkg = JSON.parse(fs.readFileSync('./package.json', 'utf-8'));
+
+const modernSassLoader = {
+  name: 'sass',
+  test: /\.(sass|scss)$/,
+  process({ code }) {
+    const result = sass.compileString(code, {
+      url: pathToFileURL(this.id),
+      syntax: /\.sass$/.test(this.id) ? 'indented' : 'scss',
+      loadPaths: [path.dirname(this.id)],
+      sourceMap: Boolean(this.sourceMap),
+      style: 'expanded',
+    });
+
+    for (const url of result.loadedUrls) {
+      if (url.protocol === 'file:') {
+        this.dependencies.add(url.pathname);
+      }
+    }
+
+    return {
+      code: result.css,
+      map: result.sourceMap ? JSON.stringify(result.sourceMap) : undefined,
+    };
+  },
+};
 
 const external = [
   ...Object.keys(pkg.dependencies),
@@ -52,6 +80,7 @@ export default [
         minimize: true,
         config: true,
         use: ['sass'],
+        loaders: [modernSassLoader],
       }),
     ],
     output: [
@@ -85,6 +114,7 @@ export default [
         ],
         minimize: true,
         use: ['sass'],
+        loaders: [modernSassLoader],
       }),
     ],
     output: [
