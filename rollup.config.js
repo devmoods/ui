@@ -57,16 +57,9 @@ export default [
     output: [
       {
         entryFileNames: '[name].js',
-        format: 'cjs',
-        exports: 'named',
-        dir: 'dist/cjs',
-      },
-      {
-        entryFileNames: '[name].mjs',
         format: 'es',
         exports: 'named',
-        preserveModules: true,
-        dir: 'dist/es',
+        dir: 'dist',
       },
     ],
   }),
@@ -75,13 +68,8 @@ export default [
     output: [
       {
         entryFileNames: '[name].d.ts',
-        format: 'cjs',
-        dir: 'dist/cjs',
-      },
-      {
-        entryFileNames: '[name].d.mts',
         format: 'es',
-        dir: 'dist/es',
+        dir: 'dist',
       },
     ],
   }),

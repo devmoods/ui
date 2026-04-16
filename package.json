@@ -10,6 +10,7 @@
     "type": "git",
     "url": "https://github.com/devmoods/ui.git"
   },
+  "type": "module",
   "files": [
     "dist",
     "README.md"
@@ -22,39 +23,36 @@
     "build": "pnpm run clean && pnpm run build:tsc && pnpm run build:js && ./postbuild.sh",
     "build:storybook": "tsc && vite build",
     "prepublishOnly": "pnpm run build",
-    "format": "oxfmt --config oxfmt.config.mts",
-    "lint": "oxlint --config oxlint.config.mts",
+    "format": "oxfmt .",
+    "lint": "oxlint .",
     "test": "NODE_ENV=test vitest"
   },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "require": "./dist/cjs/index.js",
-      "import": "./dist/es/index.mjs"
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./package.json": "./package.json",
-    "./styles.css": {
-      "require": "./dist/cjs/styles.css",
-      "import": "./dist/es/styles.css"
-    },
-    "./global.css": {
-      "require": "./dist/global.css",
-      "import": "./dist/global.css"
-    },
+    "./styles.css": "./dist/styles.css",
+    "./global.css": "./dist/global.css",
     "./format": {
-      "require": "./dist/cjs/format.js",
-      "import": "./dist/es/format.mjs"
+      "types": "./dist/format.d.ts",
+      "default": "./dist/format.js"
     },
     "./forms": {
-      "require": "./dist/cjs/forms.js",
-      "import": "./dist/es/forms.mjs"
+      "types": "./dist/forms.d.ts",
+      "default": "./dist/forms.js"
     },
     "./forms/widgets": {
-      "require": "./dist/cjs/forms-widgets.js",
-      "import": "./dist/es/forms-widgets.mjs"
+      "types": "./dist/forms-widgets.d.ts",
+      "default": "./dist/forms-widgets.js"
     },
     "./helmet": {
-      "require": "./dist/cjs/helmet.js",
-      "import": "./dist/es/helmet.mjs"
+      "types": "./dist/helmet.d.ts",
+      "default": "./dist/helmet.js"
     }
   },
   "sideEffects": [
