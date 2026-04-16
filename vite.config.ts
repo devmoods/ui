@@ -10,13 +10,7 @@ export default defineConfig({
     port: Number(process.env.PORT ?? '5173'),
     allowedHosts: ['localhost', '127.0.0.1', 'devmoods.test'],
   },
-  plugins: [
-    react({
-      babel: {
-        plugins: [['babel-plugin-react-compiler', {}]],
-      },
-    }),
-  ],
+  plugins: [react({})],
   build: {
     outDir: 'dist-storybook',
   },
