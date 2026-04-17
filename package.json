@@ -21,7 +21,7 @@
     "build:tsc": "NODE_ENV=production tsgo",
     "build:js": "rollup -c",
     "build": "pnpm run clean && pnpm run build:tsc && pnpm run build:js && ./postbuild.sh",
-    "build:storybook": "tsc && vite build",
+    "build:storybook": "tsgo && vite build",
     "prepublishOnly": "pnpm run build",
     "format": "oxfmt .",
     "lint": "oxlint .",
