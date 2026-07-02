@@ -64,11 +64,11 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
-    "@types/node": "^26.0.1",
+    "@types/node": "^26.1.0",
     "@vitejs/plugin-react": "^6.0.3",
     "@vitest/coverage-v8": "^4.1.9",
     "ajv": "^8.20.0",
-    "arktype": "^2.2.1",
+    "arktype": "^2.2.2",
     "babel-plugin-react-compiler": "1.0.0",
     "change-case": "^5.4.4",
     "dotenv": "^17.4.2",
@@ -92,7 +92,7 @@
     "rollup-plugin-postcss": "^4.0.2",
     "sass": "^1.101.0",
     "typescript": "^6.0.3",
-    "vite": "^8.1.2",
+    "vite": "^8.1.3",
     "vitest": "^4.1.9"
   },
   "peerDependencies": {
