@@ -10,6 +10,7 @@
     "type": "git",
     "url": "https://github.com/devmoods/ui.git"
   },
+  "packageManager": "pnpm@11.18.0",
   "type": "module",
   "files": [
     "dist",
@@ -113,10 +114,5 @@
     "react-fast-compare": "^3.2.2",
     "react-is": "^19.2.7",
     "use-abortable-promise": "^3.5.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
   }
 }
