@@ -1,4 +1,10 @@
-import '@testing-library/jest-dom/vitest';
+const cssEscape = globalThis.CSS?.escape;
+
+if (cssEscape) {
+  globalThis.CSS.escape = cssEscape.bind(globalThis.CSS);
+}
+
+await import('@testing-library/jest-dom/vitest');
 
 // Mock the ResizeObserver
 class ResizeObserverMock {
@@ -23,3 +29,5 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: vi.fn(),
   })),
 });
+
+export {}
