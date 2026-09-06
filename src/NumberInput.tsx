@@ -29,7 +29,7 @@ const parseNumber = (value: string) => {
   if (isNaN(numberValue)) {
     return '';
   }
-  return numberValue;
+  return value.trimStart().startsWith('-') ? -numberValue : numberValue;
 };
 
 export const NumberInput = withAs<NumberInputProps, 'input'>(
@@ -45,11 +45,13 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     const maximum = +(initialMaximum || Number.MAX_SAFE_INTEGER);
 
     const [inputValue, setInputValue] = useState<typeof value>(value ?? '');
-    const parsedValueRef = useRef<number | ''>(null);
+    const parsedValueRef = useRef<number | ''>(parseNumber(`${value ?? ''}`));
 
     useEffect(() => {
-      if (value != null) {
-        setInputValue(`${value}`);
+      // Keep partial input such as "-" and "-0." when the parent echoes its value.
+      if (`${value ?? ''}` !== `${parsedValueRef.current}`) {
+        setInputValue(`${value ?? ''}`);
+        parsedValueRef.current = parseNumber(`${value ?? ''}`);
       }
     }, [value]);
 
@@ -80,7 +82,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
       <Input
         type="tel"
         inputMode="numeric"
-        pattern="[0-9]*"
+        pattern="-?[0-9]*([.,][0-9]*)?"
         autoComplete="off"
         value={inputValue}
         onChange={handleChange}

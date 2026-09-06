@@ -1,4 +1,10 @@
-import { type KeyboardEventHandler } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEventHandler,
+  type KeyboardEventHandler,
+} from 'react';
 
 import { type FieldProps, type NumberSchema, useSchemaWidget } from '..';
 
@@ -15,7 +21,25 @@ export function NumberWidget(props: NumberWidgetProps) {
     name,
     value,
     disabled,
-  } = useSchemaWidget<NumberSchema>(props, toNumber);
+  } = useSchemaWidget<NumberSchema>(props);
+
+  const [inputValue, setInputValue] = useState<string | number>(value ?? '');
+  const parsedValueRef = useRef(value);
+
+  useEffect(() => {
+    if (!Object.is(value, parsedValueRef.current)) {
+      setInputValue(value ?? '');
+      parsedValueRef.current = value;
+    }
+  }, [value]);
+
+  const handleChange: ChangeEventHandler<HTMLInputElement> = (event) => {
+    const rawValue = event.currentTarget.value;
+    const parsedValue = toNumber(rawValue);
+    setInputValue(rawValue);
+    parsedValueRef.current = parsedValue;
+    onChange({ target: { name, value: parsedValue } });
+  };
 
   const minimum = schema.minimum || 0;
   const maximum = schema.maximum || Number.MAX_SAFE_INTEGER;
@@ -50,17 +74,19 @@ export function NumberWidget(props: NumberWidgetProps) {
       <input
         type="tel"
         inputMode="numeric"
-        pattern="[0-9]*"
+        pattern="-?[0-9]*"
         id={id}
         name={name}
         autoComplete="off"
         placeholder={$bitiforms.placeholder}
         aria-invalid={!!error}
         autoFocus={$bitiforms.autoFocus}
-        value={value == null || (value as any) === '' ? '' : (value as any)}
-        onBlur={onBlur}
-        // @ts-expect-error string vs number
-        onChange={onChange}
+        value={inputValue}
+        onBlur={() => {
+          setInputValue(parsedValueRef.current ?? '');
+          onBlur();
+        }}
+        onChange={handleChange}
         onKeyDown={handleKeyDown}
         min={minimum}
         max={maximum}
@@ -71,11 +97,7 @@ export function NumberWidget(props: NumberWidgetProps) {
   );
 }
 
-function toNumber(value: string | number) {
-  if (typeof value === 'number') {
-    return value;
-  }
-
+function toNumber(value: string) {
   let filtered = value;
 
   // If the user paste 1300,50 we strip it
@@ -95,5 +117,6 @@ function toNumber(value: string | number) {
   // Avoid large numbers
   const capped = filtered.slice(0, 15);
 
-  return parseInt(capped, 10);
+  const numberValue = parseInt(capped, 10);
+  return value.trimStart().startsWith('-') ? -numberValue : numberValue;
 }

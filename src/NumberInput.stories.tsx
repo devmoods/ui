@@ -24,3 +24,19 @@ export function Controlled() {
     </Stack>
   );
 }
+
+export function NegativeNumbers() {
+  const [value, setValue] = useState('');
+  return (
+    <Stack>
+      <NumberInput
+        label="Adjustment"
+        min={-100}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        hint="Enter a negative amount, such as -12.5"
+      />
+      <p>Value: {value}</p>
+    </Stack>
+  );
+}

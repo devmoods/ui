@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 
 import { NumberInput, type NumberInputProps } from './NumberInput';
 
@@ -22,7 +22,7 @@ describe('<NumberInput />', () => {
         inputmode="numeric"
         max="9007199254740991"
         min="0"
-        pattern="[0-9]*"
+        pattern="-?[0-9]*([.,][0-9]*)?"
         type="tel"
         value=""
       />
@@ -113,4 +113,41 @@ describe('<NumberInput />', () => {
 
     expect(screen.queryByText('End')).toBeInTheDocument();
   });
+});
+
+test('controlled NumberInput preserves signed decimal input', async () => {
+  function Controlled() {
+    const [value, setValue] = useState('');
+    return (
+      <>
+        <NumberInput
+          min={-100}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+        />
+        <output data-testid="value">{value}</output>
+      </>
+    );
+  }
+  render(<Controlled />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+  await user.type(input, '-0.5');
+  expect(screen.getByTestId('value')).toHaveTextContent('-0.5');
+  await user.tab();
+  expect(input).toHaveValue('-0.5');
+  expect(input).toBeValid();
+});
+
+test('NumberInput follows external negative values and resets', async () => {
+  const { rerender } = render(<NumberInput value={-12} />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+  rerender(<NumberInput value={-24} />);
+  expect(input).toHaveValue('-24');
+  await user.click(input);
+  await user.tab();
+  expect(input).toHaveValue('-24');
+  rerender(<NumberInput value={undefined} />);
+  expect(input).toHaveValue('');
 });

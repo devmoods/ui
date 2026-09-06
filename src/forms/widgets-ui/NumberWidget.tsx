@@ -59,7 +59,7 @@ const parseNumber = (value: string) => {
   if (value.trim() === '') {
     return null;
   }
-  const numberValue = parseFloat(value.replace(/[^0-9,.]/g, ''));
+  const numberValue = parseFloat(value);
   /* v8 ignore next 3 */
   if (isNaN(numberValue)) {
     return null;
