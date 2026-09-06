@@ -34,7 +34,7 @@ export interface WizardStepProps {
 }
 
 interface StepRouteProps extends Omit<WizardStepProps, 'onNext'> {
-  onNext: (...args: any[]) => any; // ((canContinue: boolean) => void) | FormEventHandler<HTMLFormElement>;
+  onNext: FormEventHandler<HTMLFormElement>;
   texts: Texts;
   path: string;
   renderNavigation?: RenderNavigation;
@@ -106,7 +106,7 @@ function StepRoute({
       setSubmitCount((prevSubmitCount) => prevSubmitCount + 1);
     }
 
-    onNext(canContinue);
+    onNext(e);
   };
 
   return (
@@ -185,7 +185,7 @@ export function BaseWizard({
 
   const steps = childrenArray.filter(
     (child: any) => child.type === WizardStep,
-  ) as ReactElement<StepRouteProps>[];
+  ) as ReactElement<WizardStepProps>[];
 
   const stepCount = steps.length;
 
@@ -195,7 +195,8 @@ export function BaseWizard({
     const next = index < stepCount - 1 ? getStepPath(index + 1) : null;
     const prev = index > 0 ? getStepPath(index - 1) : null;
 
-    const onNext = (canContinue: boolean) => {
+    const onNext = () => {
+      const canContinue = routeProps.canContinue ?? true;
       let defaultPrevented = false;
       const preventDefault = () => {
         defaultPrevented = true;

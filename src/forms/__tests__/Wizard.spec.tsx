@@ -71,8 +71,47 @@ test('<Wizard /> should invoke onPrev and onNext callbacks', async () => {
   await userEvent.click(screen.getByText('Continue'));
   await userEvent.click(screen.getByText('Submit'));
 
-  expect(onSubmit).toHaveBeenCalled();
+  expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ type: 'submit', defaultPrevented: true }),
+  );
 });
+
+test.each([true, false])(
+  '<Wizard /> passes the form event to final submission (canContinue=%s)',
+  async (canContinue) => {
+    const submittedForm = vi.fn();
+    const onSubmit = vi.fn<WizardProps['onSubmit']>((event) => {
+      submittedForm(event.currentTarget);
+    });
+    render(
+      <Wizard onSubmit={onSubmit}>
+        <Wizard.Step canContinue={canContinue}>
+          <input name="confirmation" defaultValue="confirmed" />
+          <button type="submit">Finish</button>
+        </Wizard.Step>
+      </Wizard>,
+    );
+
+    const input = screen.getByRole('textbox');
+    await userEvent.click(screen.getByRole('button', { name: 'Finish' }));
+
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        type: 'submit',
+        target: input.closest('form'),
+        nativeEvent: expect.any(Event),
+        defaultPrevented: true,
+        preventDefault: expect.any(Function),
+      }),
+    );
+    expect(submittedForm).toHaveBeenCalledExactlyOnceWith(
+      input.closest('form'),
+    );
+    expect(
+      new FormData(submittedForm.mock.calls[0][0]).get('confirmation'),
+    ).toBe('confirmed');
+  },
+);
 
 test('<Wizard /> should report progress', async () => {
   window.scrollTo = vi.fn();
