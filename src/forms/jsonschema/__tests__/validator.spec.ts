@@ -6,6 +6,44 @@ import { createSchemaValidator } from '../validator';
 
 const { validateSchema } = createSchemaValidator();
 
+test.each(['string', 'boolean', 'number', 'integer'] as const)(
+  'validateSchema: %s cache respects changes to requiredness',
+  (type) => {
+    const validator = createSchemaValidator();
+    const field = { type };
+    const optional: ObjectSchema = { properties: { field } };
+    const required: ObjectSchema = { ...optional, required: ['field'] };
+    const values = { field: type === 'string' ? '' : null };
+
+    expect(validator.validateSchema(optional, values)).toEqual({
+      _all: [],
+      field: [],
+    });
+    expect(validator.validateSchema(required, values)).toEqual({
+      _all: [],
+      field: ['errors.required'],
+    });
+    expect(validator.validateSchema(optional, values)).toEqual({
+      _all: [],
+      field: [],
+    });
+  },
+);
+
+test('validateSchema: unchanged fields reuse cached validation results', () => {
+  const format = vi.fn(() => false);
+  const validator = createSchemaValidator({ formats: { custom: format } });
+  const schema: Schema = { type: 'string', format: 'custom' };
+
+  const errors = validator.validateSchema(schema, 'first');
+  expect(errors).toEqual(['errors.invalidFormat.custom']);
+  expect(validator.validateSchema(schema, 'first')).toBe(errors);
+  expect(format).toHaveBeenCalledTimes(1);
+
+  validator.validateSchema(schema, 'second');
+  expect(format).toHaveBeenCalledTimes(2);
+});
+
 function expectSchemaValidationsToMatch(
   schema: Schema,
   values: unknown,

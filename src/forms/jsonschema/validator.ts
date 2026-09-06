@@ -338,8 +338,10 @@ export function createSchemaValidator({
     return [getMessageKey('errors.shouldBeNull', schema)];
   }
 
-  const valueCache = new WeakMap();
-  const errorsCache = new WeakMap();
+  const validationCache = new WeakMap<
+    Schema,
+    { value: unknown; required: boolean; errors: Errors<Schema> }
+  >();
 
   function validate(
     schema: Schema,
@@ -347,15 +349,21 @@ export function createSchemaValidator({
     required: boolean,
   ): Errors<Schema> {
     const memoize = (fn: () => any) => {
-      const currentValue = valueCache.get(schema);
-      if (currentValue !== undefined && currentValue === value) {
-        return errorsCache.get(schema);
+      const cached = validationCache.get(schema);
+      // Requiredness comes from the parent and can change independently of schema.
+      if (cached && cached.value === value && cached.required === required) {
+        return cached.errors;
       }
 
       const errors = fn();
 
-      valueCache.set(schema, value);
-      errorsCache.set(schema, errors);
+      if (cached) {
+        cached.value = value;
+        cached.required = required;
+        cached.errors = errors;
+      } else {
+        validationCache.set(schema, { value, required, errors });
+      }
 
       return errors;
     };
