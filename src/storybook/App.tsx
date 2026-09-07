@@ -39,7 +39,7 @@ import {
   useLocation,
   useNavigate,
   useParams,
-} from 'react-router-dom';
+} from 'react-router';
 
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
 import { FormsApp, FormsSidebar } from './form-examples';
