@@ -26,6 +26,7 @@
     "prepublishOnly": "pnpm run build",
     "format": "oxfmt .",
     "lint": "oxlint .",
+    "bench:forms": "vitest bench --run --config vitest.forms-bench.config.ts",
     "test": "NODE_ENV=test vitest"
   },
   "main": "./dist/index.js",

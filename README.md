@@ -6,6 +6,12 @@
 npm install @devmoods/ui
 ```
 
+## Benchmarks
+
+Run `pnpm bench:forms` to measure form validation and update performance. See the
+[benchmark guide](src/forms/benchmarks/README.md) for workloads, saved baselines,
+and comparison commands.
+
 ## Inspiration
 
 In alphabetic order.

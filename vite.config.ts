@@ -24,6 +24,7 @@ export default defineConfig({
         'src/**/*.stories.tsx',
         'src/storybook',
         'src/__mocks__',
+        'src/forms/benchmarks',
         '*.config.*',
       ],
     },
