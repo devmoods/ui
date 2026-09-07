@@ -15,6 +15,23 @@ const defaultProps: NumberWidgetProps = {
   texts: {},
 };
 
+test('a maximum of zero prevents incrementing above zero', async () => {
+  const onChange = vi.fn();
+  render(
+    <NumberWidget
+      {...defaultProps}
+      schema={{ type: 'number', minimum: -100, maximum: 0 }}
+      onChange={onChange}
+    />,
+  );
+  const input = screen.getByRole('textbox');
+  expect(input).toHaveAttribute('max', '0');
+  await userEvent.type(input, '{arrowup}');
+  expect(onChange).toHaveBeenLastCalledWith({
+    target: { name: 'money', value: 0 },
+  });
+});
+
 test('<NumberWidget /> should call onChange with a number', async () => {
   const onChange = vi.fn();
 

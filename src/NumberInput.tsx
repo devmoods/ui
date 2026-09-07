@@ -42,7 +42,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     ...props
   }) => {
     const minimum = +(initialMinimum ?? 0);
-    const maximum = +(initialMaximum || Number.MAX_SAFE_INTEGER);
+    const maximum = +(initialMaximum ?? Number.MAX_SAFE_INTEGER);
 
     const [inputValue, setInputValue] = useState<typeof value>(value ?? '');
     const parsedValueRef = useRef<number | ''>(parseNumber(`${value ?? ''}`));

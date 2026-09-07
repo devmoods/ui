@@ -56,7 +56,7 @@ export function createSchemaValidator({
 
     const length = (value as string).length;
 
-    if (schema.minLength && length < schema.minLength) {
+    if (schema.minLength != null && length < schema.minLength) {
       errors.push(
         message('errors.minLength', schema, {
           minLength: schema.minLength,
@@ -64,7 +64,7 @@ export function createSchemaValidator({
       );
     }
 
-    if (schema.maxLength && length > schema.maxLength) {
+    if (schema.maxLength != null && length > schema.maxLength) {
       errors.push(
         message('errors.maxLength', schema, {
           maxLength: schema.maxLength,
@@ -171,7 +171,7 @@ export function createSchemaValidator({
 
     const numericValue = parseFloat(`${value}`);
 
-    if (schema.minimum && numericValue < schema.minimum) {
+    if (schema.minimum != null && numericValue < schema.minimum) {
       errors.push(
         message('errors.minimum', schema, {
           minimum: schema.minimum,
@@ -179,7 +179,7 @@ export function createSchemaValidator({
       );
     }
 
-    if (schema.maximum && numericValue > schema.maximum) {
+    if (schema.maximum != null && numericValue > schema.maximum) {
       errors.push(
         message('errors.maximum', schema, {
           maximum: schema.maximum,
@@ -216,7 +216,7 @@ export function createSchemaValidator({
       errors.push(getMessageKey('errors.notAnInteger', schema));
     }
 
-    if (schema.minimum && numericValue < schema.minimum) {
+    if (schema.minimum != null && numericValue < schema.minimum) {
       errors.push(
         message('errors.minimum', schema, {
           minimum: schema.minimum,
@@ -224,7 +224,7 @@ export function createSchemaValidator({
       );
     }
 
-    if (schema.maximum && numericValue > schema.maximum) {
+    if (schema.maximum != null && numericValue > schema.maximum) {
       errors.push(
         message('errors.maximum', schema, {
           maximum: schema.maximum,
@@ -244,11 +244,7 @@ export function createSchemaValidator({
       items: [],
     };
 
-    if (
-      schema.minItems &&
-      schema.minItems > 0 &&
-      (value || []).length < schema.minItems
-    ) {
+    if (schema.minItems != null && (value || []).length < schema.minItems) {
       errors.all.push(
         message('errors.minItems', schema, {
           count: schema.minItems,
@@ -256,7 +252,7 @@ export function createSchemaValidator({
       );
     }
 
-    if (schema.maxItems && (value || []).length > schema.maxItems) {
+    if (schema.maxItems != null && (value || []).length > schema.maxItems) {
       errors.all.push(
         message('errors.maxItems', schema, {
           count: schema.maxItems,

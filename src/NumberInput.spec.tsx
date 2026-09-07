@@ -151,3 +151,8 @@ test('NumberInput follows external negative values and resets', async () => {
   rerender(<NumberInput value={undefined} />);
   expect(input).toHaveValue('');
 });
+
+test('NumberInput preserves an explicit maximum of zero', () => {
+  render(<NumberInput min={-100} max={0} />);
+  expect(screen.getByRole('textbox')).toHaveAttribute('max', '0');
+});

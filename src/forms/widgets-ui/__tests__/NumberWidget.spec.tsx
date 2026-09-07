@@ -15,6 +15,13 @@ const defaultProps: NumberWidgetProps = {
   schema: { type: 'number' },
 };
 
+test('passes a maximum of zero to the input', () => {
+  render(
+    <NumberWidget {...defaultProps} schema={{ type: 'number', maximum: 0 }} />,
+  );
+  expect(screen.getByRole('textbox')).toHaveAttribute('max', '0');
+});
+
 test('<NumberWidget /> should call onChange with a number', async () => {
   const onChange = vi.fn();
 

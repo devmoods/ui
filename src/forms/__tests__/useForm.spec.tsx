@@ -7,6 +7,45 @@ import { Field } from '../Field';
 import { useForm } from '../Form';
 import { defineSchema } from '../types';
 
+test('useForm applies zero limits to conditional branches and submission', async () => {
+  const schema = defineSchema({
+    type: 'object',
+    properties: { previousClaims: { type: 'integer', minimum: 0 } },
+    if: { properties: { previousClaims: { type: 'integer', maximum: 0 } } },
+    then: { properties: { noClaims: { type: 'boolean', const: true } } },
+    else: { properties: { noClaims: { type: 'boolean', const: false } } },
+  });
+  const onSubmit = vi.fn();
+  const { result } = renderHook(() =>
+    useForm({ schema, initialValues: { previousClaims: 1 }, onSubmit }),
+  );
+
+  expect(result.current[0].values.noClaims).toBe(false);
+  act(() => result.current[1].updateValues('/previousClaims', () => 0));
+  expect(result.current[0].values.noClaims).toBe(true);
+  act(() => result.current[1].updateValues('/previousClaims', () => 1));
+  expect(result.current[0].values.noClaims).toBe(false);
+
+  const event = {
+    preventDefault: vi.fn(),
+  } as unknown as FormEvent<HTMLFormElement>;
+  act(() => result.current[1].updateValues('/previousClaims', () => -1));
+  await act(async () => result.current[0].onSubmit(event));
+  expect(onSubmit).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      isValid: false,
+      errors: expect.objectContaining({
+        previousClaims: [{ message: 'errors.minimum', args: { minimum: 0 } }],
+      }),
+    }),
+  );
+  act(() => result.current[1].updateValues('/previousClaims', () => 0));
+  await act(async () => result.current[0].onSubmit(event));
+  expect(onSubmit).toHaveBeenLastCalledWith(
+    expect.objectContaining({ isValid: true }),
+  );
+});
+
 test('useForm revalidates conditional required fields before submission', async () => {
   const schema = defineSchema({
     type: 'object',

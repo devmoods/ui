@@ -6,6 +6,52 @@ import { createSchemaValidator } from '../validator';
 
 const { validateSchema } = createSchemaValidator();
 
+test.each([
+  ['number', 'minimum'],
+  ['number', 'maximum'],
+  ['integer', 'minimum'],
+  ['integer', 'maximum'],
+] as const)('validateSchema: %s respects %s zero', (type, limit) => {
+  const schema: Schema = { type, [limit]: 0 };
+  const invalidValue = limit === 'minimum' ? -1 : 1;
+
+  expectSchemaValidationsToMatch(schema, invalidValue, [
+    { message: `errors.${limit}`, args: { [limit]: 0 } },
+  ]);
+  expectSchemaValidationsToMatch(schema, 0, []);
+  expectSchemaValidationsToMatch(schema, -invalidValue, []);
+});
+
+test('validateSchema: maxLength zero permits an empty optional string only', () => {
+  const schema: ObjectSchema = {
+    type: 'object',
+    properties: { text: { type: 'string', minLength: 0, maxLength: 0 } },
+  };
+  expectSchemaValidationsToMatch(
+    schema,
+    { text: 'x' },
+    {
+      _all: [],
+      text: [{ message: 'errors.maxLength', args: { maxLength: 0 } }],
+    },
+  );
+  expectSchemaValidationsToMatch(schema, { text: '' }, { _all: [], text: [] });
+});
+
+test('validateSchema: maxItems zero permits an empty array only', () => {
+  const schema: Schema = {
+    type: 'array',
+    items: { type: 'string' },
+    minItems: 0,
+    maxItems: 0,
+  };
+  expectSchemaValidationsToMatch(schema, ['x'], {
+    all: [{ message: 'errors.maxItems', args: { count: 0 } }],
+    items: [[]],
+  });
+  expectSchemaValidationsToMatch(schema, [], { all: [], items: [] });
+});
+
 test.each(['string', 'boolean', 'number', 'integer'] as const)(
   'validateSchema: %s cache respects changes to requiredness',
   (type) => {

@@ -41,8 +41,8 @@ export function NumberWidget(props: NumberWidgetProps) {
     onChange({ target: { name, value: parsedValue } });
   };
 
-  const minimum = schema.minimum || 0;
-  const maximum = schema.maximum || Number.MAX_SAFE_INTEGER;
+  const minimum = schema.minimum ?? 0;
+  const maximum = schema.maximum ?? Number.MAX_SAFE_INTEGER;
 
   const handleKeyDown: KeyboardEventHandler<HTMLInputElement> = (e) => {
     const targetName = e.currentTarget.name;

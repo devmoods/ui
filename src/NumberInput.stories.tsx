@@ -32,6 +32,7 @@ export function NegativeNumbers() {
       <NumberInput
         label="Adjustment"
         min={-100}
+        max={0}
         value={value}
         onChange={(event) => setValue(event.target.value)}
         hint="Enter a negative amount, such as -12.5"
