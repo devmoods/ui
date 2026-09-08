@@ -17,6 +17,7 @@ export function SearchInput({
   value,
   ref,
   wrapperRef,
+  startAdornment = <IoIosSearch size={24} style={{ marginTop: 6 }} />,
   ...props
 }: SearchInputProps) {
   const internalRef = useRef<HTMLInputElement | undefined>(undefined);
@@ -51,7 +52,7 @@ export function SearchInput({
       type="search"
       onKeyDown={onKeyDown}
       value={value}
-      startAdornment={<IoIosSearch size={24} style={{ marginTop: 6 }} />}
+      startAdornment={startAdornment}
       endAdornment={
         <button
           type="button"
