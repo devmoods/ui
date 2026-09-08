@@ -11,6 +11,17 @@
   bottom: 0;
   left: 0;
   z-index: var(--z-index-8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.container > .image {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  flex: none;
 }
 
 .closeButton {

@@ -2,7 +2,7 @@ import styles from './ImageLightbox.module.scss';
 
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { type KeyboardEventHandler } from 'react';
+import { type KeyboardEventHandler, type MouseEventHandler } from 'react';
 import { IoIosClose } from 'react-icons/io';
 
 import { Image } from './Image';
@@ -34,6 +34,12 @@ export function ImageLightbox({
     }
   };
 
+  const handleClick: MouseEventHandler<HTMLDivElement> = (event) => {
+    if (event.target === event.currentTarget) {
+      onClose();
+    }
+  };
+
   const src = images[currentImage];
   return (
     <Ariakit.Dialog
@@ -42,12 +48,18 @@ export function ImageLightbox({
       backdrop={<div className={styles.backdrop} />}
       modal
       className={styles.container}
+      onClick={handleClick}
       onKeyDown={handleKeyDown}
     >
       <Ariakit.DialogDismiss className={styles.closeButton}>
         <IoIosClose />
       </Ariakit.DialogDismiss>
-      <Image src={src} fit="contain" draggable={false} />
+      <Image
+        className={styles.image}
+        src={src}
+        fit="contain"
+        draggable={false}
+      />
     </Ariakit.Dialog>
   );
 }
