@@ -238,4 +238,45 @@ describe('<ThemeProvider />', () => {
     expect(screen.getByRole('button')).toHaveTextContent('false');
     expect(document.body).toHaveAttribute('data-mode', 'light');
   });
+
+  test('restores global theme state on unmount', () => {
+    const root = document.documentElement;
+    root.style.setProperty('--colors-primary', 'hotpink', 'important');
+    document.body.setAttribute('data-mode', 'system');
+
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'theme-color');
+    meta.setAttribute('content', '#123456');
+    document.head.appendChild(meta);
+
+    const theme = createTheme({
+      colors: { primary: '#abcdef' },
+      custom: { accent: 'gold' },
+    });
+    const { unmount } = render(
+      <ThemeProvider theme={theme}>
+        <div />
+      </ThemeProvider>,
+    );
+
+    expect(root.style.getPropertyValue('--colors-primary')).toBe('#abcdef');
+    expect(root.style.getPropertyPriority('--colors-primary')).toBe('');
+    expect(root.style.getPropertyValue('--custom-accent')).toBe('gold');
+    expect(document.body).toHaveAttribute('data-mode', 'light');
+    expect(meta).toHaveAttribute('content', '#ffffff');
+
+    unmount();
+
+    expect(root.style.getPropertyValue('--colors-primary')).toBe('hotpink');
+    expect(root.style.getPropertyPriority('--colors-primary')).toBe(
+      'important',
+    );
+    expect(root.style.getPropertyValue('--custom-accent')).toBe('');
+    expect(document.body).toHaveAttribute('data-mode', 'system');
+    expect(meta).toHaveAttribute('content', '#123456');
+
+    root.style.removeProperty('--colors-primary');
+    document.body.removeAttribute('data-mode');
+    meta.remove();
+  });
 });

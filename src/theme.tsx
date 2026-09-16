@@ -292,22 +292,59 @@ export function ThemeProvider({
     const color = window.getComputedStyle(div).backgroundColor;
     document.body.removeChild(div);
 
+    const previousThemeColor =
+      document.documentElement.style.getPropertyValue('--theme-color');
+    const previousThemeColorPriority =
+      document.documentElement.style.getPropertyPriority('--theme-color');
     document.documentElement.style.setProperty('--theme-color', themeColor);
 
     let el = document.querySelector('meta[name="theme-color"]');
+    const createdMetaElement = el == null;
     if (el == null) {
       el = document.createElement('meta');
       el.setAttribute('name', 'theme-color');
       document.head.appendChild(el);
     }
+    const previousMetaContent = el.getAttribute('content');
     el.setAttribute('content', RGBAToHex(color));
+
+    return () => {
+      restoreCssCustomProperty(
+        document.documentElement,
+        '--theme-color',
+        previousThemeColor,
+        previousThemeColorPriority,
+      );
+
+      if (createdMetaElement) {
+        el.remove();
+      } else if (previousMetaContent == null) {
+        el.removeAttribute('content');
+      } else {
+        el.setAttribute('content', previousMetaContent);
+      }
+    };
   }, [darkMode, themeColor]);
 
   useInsertionEffect(() => {
+    const previousMode = document.body.getAttribute('data-mode');
+    let restoreCssVariables = () => {};
+
     if (injectCssCustomProperties) {
-      updateCssVariables(flatten(currentTheme.tokens as any));
+      restoreCssVariables = updateCssVariables(
+        flatten(currentTheme.tokens as any),
+      );
     }
     document.body.setAttribute('data-mode', darkMode ? 'dark' : 'light');
+
+    return () => {
+      restoreCssVariables();
+      if (previousMode == null) {
+        document.body.removeAttribute('data-mode');
+      } else {
+        document.body.setAttribute('data-mode', previousMode);
+      }
+    };
   }, [currentTheme, injectCssCustomProperties, darkMode]);
 
   const value = useMemo(
@@ -366,8 +403,37 @@ function BreakpointsProvider({
 }
 
 function updateCssVariables(variables: { [key: string]: any }) {
-  for (const value of Object.keys(variables)) {
-    document.documentElement.style.setProperty(`--${value}`, variables[value]);
+  const previousValues = Object.keys(variables).map((key) => {
+    const property = `--${key}`;
+    const value = document.documentElement.style.getPropertyValue(property);
+    const priority =
+      document.documentElement.style.getPropertyPriority(property);
+    document.documentElement.style.setProperty(property, variables[key]);
+    return { property, value, priority };
+  });
+
+  return () => {
+    for (const { property, value, priority } of previousValues) {
+      restoreCssCustomProperty(
+        document.documentElement,
+        property,
+        value,
+        priority,
+      );
+    }
+  };
+}
+
+function restoreCssCustomProperty(
+  element: HTMLElement,
+  property: string,
+  value: string,
+  priority: string,
+) {
+  if (value === '') {
+    element.style.removeProperty(property);
+  } else {
+    element.style.setProperty(property, value, priority);
   }
 }
 
