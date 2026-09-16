@@ -8,6 +8,7 @@ import {
   ThemeProvider,
   createTheme,
   hexToRGBA,
+  useDarkMode,
   useTokens,
 } from './theme';
 
@@ -206,7 +207,7 @@ describe('<ThemeProvider />', () => {
     const theme = createTheme({});
 
     render(
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={theme} allowDarkMode>
         <DarkModeSwitch />
       </ThemeProvider>,
     );
@@ -215,6 +216,26 @@ describe('<ThemeProvider />', () => {
     await userEvent.click(screen.getByRole('button'));
     expect(document.body).toHaveAttribute('data-mode', 'dark');
     await userEvent.click(screen.getByRole('button'));
+    expect(document.body).toHaveAttribute('data-mode', 'light');
+  });
+
+  test('does not expose or apply dark mode when it is not allowed', async () => {
+    function DarkModeValue() {
+      const [darkMode, setDarkMode] = useDarkMode();
+      return (
+        <button onClick={() => setDarkMode(true)}>{String(darkMode)}</button>
+      );
+    }
+
+    render(
+      <ThemeProvider>
+        <DarkModeValue />
+      </ThemeProvider>,
+    );
+
+    await userEvent.click(screen.getByRole('button'));
+
+    expect(screen.getByRole('button')).toHaveTextContent('false');
     expect(document.body).toHaveAttribute('data-mode', 'light');
   });
 });

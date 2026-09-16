@@ -276,12 +276,12 @@ export function ThemeProvider({
   );
 
   const defaultDarkMode = useMedia('(prefers-color-scheme: dark)');
-  const [darkMode, setDarkMode] = useStorageState(
+  const [darkModePreference, setDarkMode] = useStorageState(
     'dmk-dark-mode',
     respectDefaultDarkMode ? defaultDarkMode : false,
   );
-  const currentTheme =
-    darkMode && allowDarkMode ? darkThemeDefinition : currentThemeDefinition;
+  const darkMode = allowDarkMode && darkModePreference;
+  const currentTheme = darkMode ? darkThemeDefinition : currentThemeDefinition;
 
   const themeColor = currentTheme.tokens.colors.base;
 
