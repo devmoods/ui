@@ -21,17 +21,52 @@ import {
 
 const createMediaQuery = (n: string) => `screen and (min-width: ${n})`;
 
-interface BaseThemeDefinition {
-  id?: string;
-  colors?: {
-    primary?: string;
-    secondary?: string;
-    danger?: string;
-    [key: string]: string | undefined;
+type ThemeTokenPrimitive = string | number | boolean;
+
+interface ThemeScale {
+  [key: string]: string | number;
+}
+
+export interface ThemeTokenGroup {
+  [key: string]: ThemeTokenPrimitive | ThemeTokenGroup | undefined;
+}
+
+export interface ThemeColorScale {
+  '05'?: string;
+  10?: string;
+  20?: string;
+  30?: string;
+  40?: string;
+  50?: string;
+  60?: string;
+  70?: string;
+  80?: string;
+  90?: string;
+  95?: string;
+  [key: string]: string | undefined;
+}
+
+export interface ThemeColorsDefinition {
+  primary?: string;
+  secondary?: string;
+  danger?: string;
+  base?: string;
+  gray?: ThemeColorScale;
+  red?: ThemeColorScale;
+  selection?: {
+    background?: string;
+    text?: string;
   };
-  spacing?: { [key: string]: string };
-  borderRadius?: { [key: string]: any };
-  shadows?: { [key: string]: any };
+  [key: string]: string | ThemeColorScale | ThemeTokenGroup | undefined;
+}
+
+export interface ThemeDefinition {
+  id?: string;
+  colors?: ThemeColorsDefinition;
+  spacing?: ThemeScale;
+  fonts?: { [key: string]: string };
+  borderRadius?: ThemeScale;
+  shadows?: ThemeScale;
   focusRing?: {
     color?: string;
     width?: string;
@@ -39,10 +74,31 @@ interface BaseThemeDefinition {
   cursor?: {
     pointer?: string;
   };
-  [key: string]: any;
+  zIndex?: number[];
+  breakpoints?: string[];
+  [key: string]: unknown;
 }
 
-export interface FullThemeDefinition extends ReturnType<typeof _createTheme> {}
+type ThemeOptionKey =
+  | 'id'
+  | 'colors'
+  | 'spacing'
+  | 'fonts'
+  | 'borderRadius'
+  | 'shadows'
+  | 'focusRing'
+  | 'cursor'
+  | 'zIndex'
+  | 'breakpoints';
+
+type DefinitionValue<
+  Definition,
+  Key extends PropertyKey,
+> = Key extends keyof Definition ? NonNullable<Definition[Key]> : {};
+
+export type FullThemeDefinition<
+  Definition extends ThemeDefinition = ThemeDefinition,
+> = ReturnType<typeof _createTheme<Definition>>;
 
 const defaultBreakpoints = [
   createMediaQuery('0px'),
@@ -58,11 +114,11 @@ function invertColor(hex: string) {
 /**
  * Takes a light theme and automatically darkens it.
  */
-export function convertToDarkTheme(
-  theme: FullThemeDefinition,
-): FullThemeDefinition {
+export function convertToDarkTheme<Definition extends ThemeDefinition>(
+  theme: FullThemeDefinition<Definition>,
+): FullThemeDefinition<Definition> {
   return JSON.parse(JSON.stringify(theme), (key, value) => {
-    if (typeof value === 'string' && value.startsWith('#')) {
+    if (typeof value === 'string' && parseHexColor(value) != null) {
       return invertColor(value);
     }
 
@@ -70,24 +126,42 @@ export function convertToDarkTheme(
   });
 }
 
-export function createTheme(theme: BaseThemeDefinition): FullThemeDefinition {
+export function createTheme<Definition extends ThemeDefinition>(
+  theme: Definition,
+): FullThemeDefinition<Definition> {
   return _createTheme(theme);
 }
 
-function _createTheme(theme: BaseThemeDefinition) {
-  const { id = `theme-${new Date().getTime() * Math.random()}`, ...tokens } =
-    theme;
+function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
+  const {
+    id = `theme-${new Date().getTime() * Math.random()}`,
+    breakpoints = defaultBreakpoints,
+    zIndex,
+    colors = {},
+    spacing,
+    fonts,
+    borderRadius,
+    shadows,
+    focusRing,
+    cursor,
+    ...customTokens
+  } = theme;
 
   const {
     primary = '#0074d9',
     secondary = '#a2c14e',
     danger = '#d2322d',
+    base = '#ffffff',
+    gray: grayOverrides,
+    red: redOverrides,
+    selection: selectionOverrides,
     ...restColorsWithBase
-  } = tokens.colors || {};
+  } = colors;
 
-  const { base = '#ffffff', ...restColors } = restColorsWithBase;
+  const restColors = restColorsWithBase;
 
   const white = '#fff';
+  const black = '#000';
   const gray = {
     '05': '#f9fafb',
     10: '#f3f4f6',
@@ -100,6 +174,7 @@ function _createTheme(theme: BaseThemeDefinition) {
     80: '#1f2937',
     90: '#111827',
     95: '#030712',
+    ...grayOverrides,
   };
 
   const red = {
@@ -114,12 +189,13 @@ function _createTheme(theme: BaseThemeDefinition) {
     80: '#991b1b',
     90: '#7f1d1d',
     95: '#450a0a',
+    ...redOverrides,
   };
 
-  return {
+  const result = {
     id,
     tokens: {
-      ...tokens,
+      ...customTokens,
       spacing: {
         auto: 'auto',
         none: '0px',
@@ -130,11 +206,11 @@ function _createTheme(theme: BaseThemeDefinition) {
         l: '24px',
         xl: '32px',
         xxl: '64px',
-        ...tokens.spacing,
+        ...spacing,
       },
       fonts: {
         base: 'Inter',
-        ...tokens.fonts,
+        ...fonts,
       },
       colors: {
         base,
@@ -162,6 +238,7 @@ function _createTheme(theme: BaseThemeDefinition) {
         infoTint: adjustColor('#d1ecf1', -10),
         infoLight: '#d1ecf1',
         white,
+        black,
         // Form specific colors
         formsBorder: gray[30],
         formsBorderHover: gray[40],
@@ -186,6 +263,7 @@ function _createTheme(theme: BaseThemeDefinition) {
         selection: {
           background: adjustColor(primary, 10),
           text: '#fff',
+          ...selectionOverrides,
         },
         ...restColors,
       },
@@ -195,25 +273,45 @@ function _createTheme(theme: BaseThemeDefinition) {
           '0 1px 2px rgba(0, 0, 0, 0.1), 0 1px 4px rgba(0, 0, 0, 0.1)',
         elevation2:
           '0px 3px 1px -2px rgba(0,0,0,0.2),0px 2px 2px 0px rgba(0,0,0,0.14),0px 1px 5px 0px rgba(0,0,0,0.12)',
-        ...tokens.shadows,
+        ...shadows,
       },
       borderRadius: {
         s: '4px',
         m: '6px',
-        ...tokens.borderRadius,
+        ...borderRadius,
       },
       focusRing: {
         width: '2px',
         color: 'rgba(64, 122, 230, 0.6)',
-        ...tokens.focusRing,
+        ...focusRing,
       },
-      zIndex: Array.from({ length: 10 }).map((_, i) => i * 100),
+      zIndex: zIndex ?? Array.from({ length: 10 }).map((_, i) => i * 100),
       cursor: {
         pointer: 'pointer',
-        ...tokens.cursor,
+        ...cursor,
       },
     },
-    breakpoints: defaultBreakpoints,
+    breakpoints,
+  };
+
+  return result as typeof result & {
+    tokens: typeof result.tokens &
+      Omit<Definition, ThemeOptionKey> & {
+        colors: typeof result.tokens.colors &
+          DefinitionValue<Definition, 'colors'>;
+        spacing: typeof result.tokens.spacing &
+          DefinitionValue<Definition, 'spacing'>;
+        fonts: typeof result.tokens.fonts &
+          DefinitionValue<Definition, 'fonts'>;
+        borderRadius: typeof result.tokens.borderRadius &
+          DefinitionValue<Definition, 'borderRadius'>;
+        shadows: typeof result.tokens.shadows &
+          DefinitionValue<Definition, 'shadows'>;
+        focusRing: typeof result.tokens.focusRing &
+          DefinitionValue<Definition, 'focusRing'>;
+        cursor: typeof result.tokens.cursor &
+          DefinitionValue<Definition, 'cursor'>;
+      };
   };
 }
 
@@ -230,12 +328,12 @@ export type Theme = typeof defaultTheme;
 export type Spacing = keyof Theme['tokens']['spacing'];
 export type Colors = keyof Theme['tokens']['colors'];
 
-export interface ThemeContextValue {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
+export interface ThemeContextValue<ThemeType extends Theme = Theme> {
+  theme: ThemeType;
+  setTheme: (theme: ThemeType) => void;
   darkMode: boolean;
   setDarkMode: Dispatch<SetStateAction<boolean>>;
-  tokens: CSSPropertyAccessorProxy<Theme['tokens']>;
+  tokens: CSSPropertyAccessorProxy<ThemeType['tokens']>;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
@@ -379,16 +477,16 @@ export function ThemeProvider({
   );
 }
 
-export function useTheme() {
-  return use(ThemeContext);
+export function useTheme<ThemeType extends Theme = Theme>() {
+  return use(ThemeContext) as unknown as ThemeContextValue<ThemeType>;
 }
 
 export function useBreakpoints() {
   return use(BreakpointsContext);
 }
 
-export function useTokens() {
-  const { tokens } = useTheme();
+export function useTokens<ThemeType extends Theme = Theme>() {
+  const { tokens } = useTheme<ThemeType>();
   return tokens;
 }
 
@@ -445,20 +543,43 @@ function restoreStyleProperty(
 }
 
 export function adjustColor(color: string, amount: number) {
-  const adjusted = color
-    .replace(/^#/, '')
-    .replace(/../g, (c) =>
-      `0${Math.min(255, Math.max(0, parseInt(c, 16) + amount)).toString(16)}`.slice(
-        -2,
-      ),
-    );
+  const rgba = parseHexColor(color);
+  if (rgba == null) {
+    if (amount === 0) {
+      return color;
+    }
 
-  return `#${adjusted}`;
+    const target = amount > 0 ? 'white' : 'black';
+    const percentage = Math.min(100, (Math.abs(amount) / 255) * 100);
+    return `color-mix(in srgb, ${color}, ${target} ${+percentage.toFixed(2)}%)`;
+  }
+
+  const [r, g, b, a] = rgba;
+  const adjustChannel = (channel: number) =>
+    Math.round(Math.min(255, Math.max(0, channel + amount)));
+  const channels = [adjustChannel(r), adjustChannel(g), adjustChannel(b)];
+  const alpha = a === 1 ? [] : [Math.round(a * 255)];
+  return `#${[...channels, ...alpha]
+    .map((channel) => channel.toString(16).padStart(2, '0'))
+    .join('')}`;
 }
 
 export function hexToRGBA(hex: string) {
+  const color = parseHexColor(hex);
+  if (color == null) {
+    throw new Error(`Invalid hex: ${hex.replace(/^#/, '')}`);
+  }
+
+  return color;
+}
+
+function parseHexColor(hex: string) {
   if (hex.startsWith('#')) {
     hex = hex.slice(1);
+  }
+
+  if (!/^(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(hex)) {
+    return null;
   }
 
   let [r, g, b, a] = [0, 0, 0, 1];
@@ -492,11 +613,6 @@ export function hexToRGBA(hex: string) {
     a = parseInt(`${hex[6]}${hex[7]}`, 16);
     a = +(a / 255).toFixed(3);
   }
-  // Invalid
-  else {
-    throw new Error(`Invalid hex: ${hex}`);
-  }
-
   return [r, g, b, a] as const;
 }
 

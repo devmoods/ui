@@ -30,4 +30,4 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 });
 
-export {}
+export {};

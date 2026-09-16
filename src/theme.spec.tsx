@@ -6,6 +6,7 @@ import { DarkModeSwitch } from '.';
 import {
   RGBAToHSLA,
   ThemeProvider,
+  adjustColor,
   createTheme,
   hexToRGBA,
   useDarkMode,
@@ -32,6 +33,7 @@ test('theme', () => {
         "colors": {
           "base": "#ffffff",
           "baseText": "#374151",
+          "black": "#000",
           "danger": "#d2322d",
           "dangerDark": "#be1e19",
           "dangerLight": "#e64641",
@@ -162,6 +164,58 @@ test('useTokens', () => {
   );
 });
 
+test('customizes theme tokens and responsive values', () => {
+  const theme = createTheme({
+    colors: {
+      primary: 'var(--brand)',
+      gray: { 50: '#555555' },
+      brandAccent: 'gold',
+    },
+    spacing: { compact: '6px' },
+    custom: { accent: 'gold' },
+    breakpoints: ['screen and (min-width: 0px)'],
+    zIndex: [0, 10],
+  });
+  const customAccent: string = theme.tokens.custom.accent;
+  const brandAccent: string = theme.tokens.colors.brandAccent;
+  const compactSpacing: string | number = theme.tokens.spacing.compact;
+
+  expect(customAccent).toBe('gold');
+  expect(brandAccent).toBe('gold');
+  expect(compactSpacing).toBe('6px');
+  expect(theme.tokens.colors.gray[40]).toBe('#9ca3af');
+  expect(theme.tokens.colors.gray[50]).toBe('#555555');
+  expect(theme.tokens.colors.primaryLight).toBe(
+    'color-mix(in srgb, var(--brand), white 7.84%)',
+  );
+  expect(theme.breakpoints).toEqual(['screen and (min-width: 0px)']);
+  expect(theme.tokens.zIndex).toEqual([0, 10]);
+
+  function CustomToken() {
+    const tokens = useTokens<typeof theme>();
+    const accent: string = tokens.custom.accent;
+    return <span>{accent}</span>;
+  }
+
+  render(
+    <ThemeProvider theme={theme}>
+      <CustomToken />
+    </ThemeProvider>,
+  );
+
+  expect(screen.getByText('var(--custom-accent)')).toBeInTheDocument();
+});
+
+test.each([
+  ['#ffffff', -20, '#ebebeb'],
+  ['#fff', -20, '#ebebeb'],
+  ['#fff8', -20, '#ebebeb88'],
+  ['rebeccapurple', 20, 'color-mix(in srgb, rebeccapurple, white 7.84%)'],
+  ['var(--brand)', -20, 'color-mix(in srgb, var(--brand), black 7.84%)'],
+] as const)('adjusts %s by %s', (color, amount, expected) => {
+  expect(adjustColor(color, amount)).toBe(expected);
+});
+
 test.each([
   ['fff', 'ffffff', [255, 255, 255, 1], [0, 0, 100, 1]],
   ['#fff', '#ffffff', [255, 255, 255, 1], [0, 0, 100, 1]],
@@ -181,6 +235,7 @@ test.each([
 
 test('hexToRGBA illegal', () => {
   expect(() => hexToRGBA('')).toThrow();
+  expect(() => hexToRGBA('#ggg')).toThrow();
 });
 
 describe('<ThemeProvider />', () => {

@@ -24,6 +24,19 @@ const tronLegacy = createTheme({
     infoTint: '#0b5361',
     infoLight: '#092730',
     white: '#0a1e2a',
+    gray: {
+      '05': '#081923',
+      10: '#0c2430',
+      20: '#123744',
+      30: '#1b5260',
+      40: '#3f7480',
+      50: '#6d98a1',
+      60: '#9cc0c6',
+      70: '#bed8dc',
+      80: '#d8e9eb',
+      90: '#eef8f9',
+      95: '#f8ffff',
+    },
     formsBorderRadius: '2px',
     formsBorderWidth: '1px',
     formsBorder: '#1b5260',
@@ -57,20 +70,6 @@ const tronLegacy = createTheme({
     color: 'rgba(0, 217, 245, 0.65)',
     width: '2px',
   },
-});
-
-Object.assign(tronLegacy.tokens.colors.gray, {
-  '05': '#081923',
-  10: '#0c2430',
-  20: '#123744',
-  30: '#1b5260',
-  40: '#3f7480',
-  50: '#6d98a1',
-  60: '#9cc0c6',
-  70: '#bed8dc',
-  80: '#d8e9eb',
-  90: '#eef8f9',
-  95: '#f8ffff',
 });
 
 export const themes = {
