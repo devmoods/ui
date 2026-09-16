@@ -213,10 +213,13 @@ describe('<ThemeProvider />', () => {
     );
 
     expect(document.body).toHaveAttribute('data-mode', 'light');
+    expect(document.documentElement).toHaveStyle({ colorScheme: 'light' });
     await userEvent.click(screen.getByRole('button'));
     expect(document.body).toHaveAttribute('data-mode', 'dark');
+    expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
     await userEvent.click(screen.getByRole('button'));
     expect(document.body).toHaveAttribute('data-mode', 'light');
+    expect(document.documentElement).toHaveStyle({ colorScheme: 'light' });
   });
 
   test('does not expose or apply dark mode when it is not allowed', async () => {
@@ -242,6 +245,7 @@ describe('<ThemeProvider />', () => {
   test('restores global theme state on unmount', () => {
     const root = document.documentElement;
     root.style.setProperty('--colors-primary', 'hotpink', 'important');
+    root.style.setProperty('color-scheme', 'normal', 'important');
     document.body.setAttribute('data-mode', 'system');
 
     const meta = document.createElement('meta');
@@ -262,6 +266,8 @@ describe('<ThemeProvider />', () => {
     expect(root.style.getPropertyValue('--colors-primary')).toBe('#abcdef');
     expect(root.style.getPropertyPriority('--colors-primary')).toBe('');
     expect(root.style.getPropertyValue('--custom-accent')).toBe('gold');
+    expect(root.style.getPropertyValue('color-scheme')).toBe('light');
+    expect(root.style.getPropertyPriority('color-scheme')).toBe('');
     expect(document.body).toHaveAttribute('data-mode', 'light');
     expect(meta).toHaveAttribute('content', '#ffffff');
 
@@ -272,10 +278,13 @@ describe('<ThemeProvider />', () => {
       'important',
     );
     expect(root.style.getPropertyValue('--custom-accent')).toBe('');
+    expect(root.style.getPropertyValue('color-scheme')).toBe('normal');
+    expect(root.style.getPropertyPriority('color-scheme')).toBe('important');
     expect(document.body).toHaveAttribute('data-mode', 'system');
     expect(meta).toHaveAttribute('content', '#123456');
 
     root.style.removeProperty('--colors-primary');
+    root.style.removeProperty('color-scheme');
     document.body.removeAttribute('data-mode');
     meta.remove();
   });

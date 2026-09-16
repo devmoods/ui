@@ -309,7 +309,7 @@ export function ThemeProvider({
     el.setAttribute('content', RGBAToHex(color));
 
     return () => {
-      restoreCssCustomProperty(
+      restoreStyleProperty(
         document.documentElement,
         '--theme-color',
         previousThemeColor,
@@ -327,7 +327,12 @@ export function ThemeProvider({
   }, [darkMode, themeColor]);
 
   useInsertionEffect(() => {
+    const mode = darkMode ? 'dark' : 'light';
     const previousMode = document.body.getAttribute('data-mode');
+    const previousColorScheme =
+      document.documentElement.style.getPropertyValue('color-scheme');
+    const previousColorSchemePriority =
+      document.documentElement.style.getPropertyPriority('color-scheme');
     let restoreCssVariables = () => {};
 
     if (injectCssCustomProperties) {
@@ -335,10 +340,17 @@ export function ThemeProvider({
         flatten(currentTheme.tokens as any),
       );
     }
-    document.body.setAttribute('data-mode', darkMode ? 'dark' : 'light');
+    document.body.setAttribute('data-mode', mode);
+    document.documentElement.style.setProperty('color-scheme', mode);
 
     return () => {
       restoreCssVariables();
+      restoreStyleProperty(
+        document.documentElement,
+        'color-scheme',
+        previousColorScheme,
+        previousColorSchemePriority,
+      );
       if (previousMode == null) {
         document.body.removeAttribute('data-mode');
       } else {
@@ -414,17 +426,12 @@ function updateCssVariables(variables: { [key: string]: any }) {
 
   return () => {
     for (const { property, value, priority } of previousValues) {
-      restoreCssCustomProperty(
-        document.documentElement,
-        property,
-        value,
-        priority,
-      );
+      restoreStyleProperty(document.documentElement, property, value, priority);
     }
   };
 }
 
-function restoreCssCustomProperty(
+function restoreStyleProperty(
   element: HTMLElement,
   property: string,
   value: string,
