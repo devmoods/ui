@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 
 import { DarkModeSwitch } from '.';
 
@@ -10,7 +11,9 @@ import {
   createTheme,
   hexToRGBA,
   useDarkMode,
+  useBreakpoints,
   useTokens,
+  useTheme,
 } from './theme';
 
 test('theme', () => {
@@ -73,6 +76,10 @@ test('theme', () => {
           "infoLight": "#d1ecf1",
           "infoTint": "#c7e2e7",
           "linkText": "#0074d9",
+          "onDanger": "#fff",
+          "onPrimary": "#fff",
+          "onSuccess": "#fff",
+          "onWarning": "#111827",
           "primary": "#0074d9",
           "primaryDark": "#0060c5",
           "primaryLight": "#1488ed",
@@ -100,6 +107,10 @@ test('theme', () => {
           "success": "#047857",
           "successLight": "#d4edda",
           "successTint": "#cae3d0",
+          "surface": "#ffffff",
+          "tooltipBackground": "#303538",
+          "tooltipBorder": "#424548",
+          "tooltipText": "#ffffff",
           "warning": "#fbbf24",
           "warningLight": "#fff3cd",
           "warningTint": "#f5e9c3",
@@ -206,6 +217,38 @@ test('customizes theme tokens and responsive values', () => {
   expect(screen.getByText('var(--custom-accent)')).toBeInTheDocument();
 });
 
+test('keeps a light surface when only the brand base changes', () => {
+  const theme = createTheme({
+    colors: { base: '#06131c', primary: '#f8e16c' },
+  });
+
+  expect(theme.tokens.colors.surface).toBe('#ffffff');
+  expect(theme.tokens.colors.primaryText).toBe('#1f2937');
+  expect(theme.tokens.colors.baseText).toBe('#f9fafb');
+  expect(theme.tokens.colors.onPrimary).toBe('#111827');
+  expect(theme.tokens.colors.formsBackground).toBe('#f9fafb');
+  expect(theme.tokens.colors.formsText).toBe('#4b5563');
+
+  const snittfart = createTheme({
+    colors: { base: '#911d0a', primary: '#911d0a' },
+  });
+  expect(snittfart.tokens.colors.surface).toBe('#ffffff');
+  expect(snittfart.tokens.colors.primaryText).toBe('#1f2937');
+});
+
+test('derives readable text and controls from an explicit dark surface', () => {
+  const theme = createTheme({
+    colors: { base: '#06131c', surface: '#1e293b' },
+  });
+
+  expect(theme.tokens.colors.primaryText).toBe('#f9fafb');
+  expect(theme.tokens.colors.formsBackground).toBe('#263143');
+  expect(theme.tokens.colors.formsText).toBe('#f9fafb');
+
+  const midtone = createTheme({ colors: { surface: '#777777' } });
+  expect(midtone.tokens.colors.primaryText).toBe('#000');
+});
+
 test.each([
   ['#ffffff', -20, '#ebebeb'],
   ['#fff', -20, '#ebebeb'],
@@ -277,6 +320,65 @@ describe('<ThemeProvider />', () => {
     expect(document.documentElement).toHaveStyle({ colorScheme: 'light' });
   });
 
+  test('uses an explicitly supplied dark theme', async () => {
+    const lightTheme = createTheme({ colors: { primary: '#111111' } });
+    const darkTheme = createTheme({ colors: { primary: '#eeeeee' } });
+
+    function Mode() {
+      const { darkMode, setDarkMode, theme } = useTheme();
+      return (
+        <button onClick={() => setDarkMode(true)}>
+          {`${darkMode}:${theme.tokens.colors.primary}`}
+        </button>
+      );
+    }
+
+    render(
+      <ThemeProvider theme={lightTheme} darkTheme={darkTheme} allowDarkMode>
+        <Mode />
+      </ThemeProvider>,
+    );
+    await userEvent.click(screen.getByRole('button'));
+    expect(screen.getByRole('button')).toHaveTextContent('true:#eeeeee');
+    expect(
+      document.documentElement.style.getPropertyValue('--colors-primary'),
+    ).toBe('#eeeeee');
+  });
+
+  test('updates breakpoints after setTheme', async () => {
+    const first = createTheme({ breakpoints: ['(min-width: 0px)'] });
+    const second = createTheme({
+      breakpoints: ['(min-width: 0px)', '(min-width: 600px)'],
+    });
+
+    function ChangeTheme() {
+      const { setTheme } = useTheme();
+      const breakpoints = useBreakpoints();
+      return (
+        <button onClick={() => setTheme(second)}>{breakpoints.length}</button>
+      );
+    }
+
+    render(
+      <ThemeProvider theme={first}>
+        <ChangeTheme />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole('button')).toHaveTextContent('1');
+    await userEvent.click(screen.getByRole('button'));
+    expect(screen.getByRole('button')).toHaveTextContent('2');
+  });
+
+  test('emits theme variables in server markup', () => {
+    const markup = renderToString(
+      <ThemeProvider theme={createTheme({ colors: { primary: '#123456' } })}>
+        <div>Content</div>
+      </ThemeProvider>,
+    );
+    expect(markup).toContain('--colors-primary:#123456;');
+    expect(markup).toContain('data-dmk-theme');
+  });
+
   test('does not expose or apply dark mode when it is not allowed', async () => {
     function DarkModeValue() {
       const [darkMode, setDarkMode] = useDarkMode();
@@ -342,5 +444,83 @@ describe('<ThemeProvider />', () => {
     root.style.removeProperty('color-scheme');
     document.body.removeAttribute('data-mode');
     meta.remove();
+  });
+
+  test('keeps the active provider when another provider unmounts', () => {
+    const first = render(
+      <ThemeProvider
+        theme={createTheme({
+          colors: { primary: '#111111', base: '#333333' },
+        })}
+      >
+        <div />
+      </ThemeProvider>,
+    );
+    const second = render(
+      <ThemeProvider
+        theme={createTheme({
+          colors: { primary: '#222222', base: '#444444' },
+        })}
+      >
+        <div />
+      </ThemeProvider>,
+    );
+
+    expect(
+      document.documentElement.style.getPropertyValue('--colors-primary'),
+    ).toBe('#222222');
+    first.unmount();
+    expect(
+      document.documentElement.style.getPropertyValue('--colors-primary'),
+    ).toBe('#222222');
+    second.unmount();
+    expect(
+      document.documentElement.style.getPropertyValue('--colors-primary'),
+    ).toBe('');
+  });
+
+  test('restores the preceding provider when the active one unmounts', () => {
+    const first = render(
+      <ThemeProvider
+        theme={createTheme({
+          colors: { primary: '#111111', base: '#333333' },
+        })}
+      >
+        <div />
+      </ThemeProvider>,
+    );
+    const second = render(
+      <ThemeProvider
+        theme={createTheme({
+          colors: { primary: '#222222', base: '#444444' },
+        })}
+      >
+        <div />
+      </ThemeProvider>,
+    );
+
+    second.unmount();
+    expect(
+      document.documentElement.style.getPropertyValue('--colors-primary'),
+    ).toBe('#111111');
+    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      '#333333',
+    );
+    first.unmount();
+  });
+
+  test('uses the inner provider in a nested tree', () => {
+    render(
+      <ThemeProvider theme={createTheme({ colors: { primary: '#111111' } })}>
+        <ThemeProvider theme={createTheme({ colors: { primary: '#222222' } })}>
+          <div />
+        </ThemeProvider>
+      </ThemeProvider>,
+    );
+
+    expect(
+      document.documentElement.style.getPropertyValue('--colors-primary'),
+    ).toBe('#222222');
   });
 });

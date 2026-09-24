@@ -2,7 +2,7 @@
   --Button-color: var(--colors-primary);
   --Button-hoverColor: var(--colors-primary-dark);
   --Button-activeColor: var(--colors-primary-light);
-  --Button-textColor: var(--colors-white);
+  --Button-textColor: var(--colors-on-primary);
   --Button-padding: 8px;
   --Button-height: 32px;
 }
@@ -106,7 +106,7 @@ body [data-dmk-focus='true']:focus {
 @media (hover: hover) {
   .text:not(:disabled):hover,
   .text:not(:disabled):active {
-    background: rgba(0, 0, 0, 0.04);
+    background: color-mix(in srgb, var(--colors-primary-text) 4%, transparent);
   }
 }
 
@@ -122,7 +122,7 @@ body [data-dmk-focus='true']:focus {
 
 @media (hover: hover) {
   .outlined:not(:disabled):hover {
-    background: rgba(0, 0, 0, 0.02);
+    background: color-mix(in srgb, var(--colors-primary-text) 2%, transparent);
     color: var(--color-hover);
     border-color: var(--color-hover);
   }

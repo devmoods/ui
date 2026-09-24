@@ -23,17 +23,17 @@
 
 .badge-danger {
   background: var(--colors-danger);
-  color: white;
+  color: var(--colors-on-danger);
 }
 
 .badge-warning {
   background: var(--colors-warning);
-  color: black;
+  color: var(--colors-on-warning);
 }
 
 .badge-success {
   background: var(--colors-success);
-  color: var(--colors-white);
+  color: var(--colors-on-success);
 }
 
 .badge-pill {

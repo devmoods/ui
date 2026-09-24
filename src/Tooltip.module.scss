@@ -9,8 +9,8 @@
   padding-right: 0.5rem;
   font-size: 0.875rem;
   line-height: 1.25rem;
-  border-color: hsl(204 3% 26%);
-  background-color: hsl(204 3% 18%);
-  color: hsl(204 20% 100%);
+  border-color: var(--colors-tooltip-border);
+  background-color: var(--colors-tooltip-background);
+  color: var(--colors-tooltip-text);
   box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.15);
 }

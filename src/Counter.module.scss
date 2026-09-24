@@ -5,7 +5,7 @@
 }
 
 .button {
-  color: var(--colors-white);
+  color: var(--colors-on-primary);
   background: var(--Button-color);
   border: 0;
   font-size: 32px;
@@ -24,7 +24,7 @@
 
 .button:disabled {
   opacity: 0.3;
-  color: var(--colors-white);
+  color: var(--colors-on-primary);
   cursor: not-allowed;
   filter: grayscale(100%);
 }

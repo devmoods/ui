@@ -1,5 +1,6 @@
+import { Button } from './Button';
 import { Stack } from './Layout';
-import { useTokens } from './theme';
+import { ThemeProvider, createTheme, useDarkMode, useTokens } from './theme';
 import { flatten } from './utils';
 
 export const Intro = () => {
@@ -44,3 +45,36 @@ export const Intro = () => {
     </div>
   );
 };
+
+const lightTheme = createTheme({
+  id: 'explicit-light-story',
+  colors: { base: '#f8fafc', primary: '#2563eb' },
+});
+const darkTheme = createTheme({
+  id: 'explicit-dark-story',
+  colors: { base: '#0f172a', surface: '#1e293b', primary: '#93c5fd' },
+});
+
+function ExplicitDarkThemePreview() {
+  const [darkMode, setDarkMode] = useDarkMode();
+  return (
+    <div
+      style={{
+        background: 'var(--colors-surface)',
+        color: 'var(--colors-primary-text)',
+        padding: 24,
+      }}
+    >
+      <p>This surface and its text come from the selected theme.</p>
+      <Button onClick={() => setDarkMode((current) => !current)}>
+        Switch to {darkMode ? 'light' : 'dark'} mode
+      </Button>
+    </div>
+  );
+}
+
+export const ExplicitDarkTheme = () => (
+  <ThemeProvider theme={lightTheme} darkTheme={darkTheme} allowDarkMode>
+    <ExplicitDarkThemePreview />
+  </ThemeProvider>
+);

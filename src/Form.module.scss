@@ -17,7 +17,7 @@
 }
 
 .errorText {
-  color: #bd180a;
+  color: var(--colors-forms-error);
   font-size: 90%;
   margin-top: 5px;
 }
@@ -30,7 +30,7 @@
   margin: 0 0 16px 0;
   font-size: 90%;
   line-height: 1;
-  color: #333;
+  color: var(--colors-forms-text);
 }
 
 .fieldSet {

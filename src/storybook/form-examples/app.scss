@@ -6,7 +6,8 @@
     0px 2px 1px -1px rgba(0, 0, 0, 0.2),
     0px 1px 1px 0px rgba(0, 0, 0, 0.14),
     0px 1px 3px 0px rgba(0, 0, 0, 0.12);
-  background: #fff;
+  background: var(--colors-surface);
+  color: var(--colors-primary-text);
 }
 
 .bitiforms-debugger {
@@ -26,7 +27,7 @@
   margin: 0 0 16px;
   font-size: 90%;
   line-height: 1;
-  color: #333;
+  color: var(--colors-forms-text);
 }
 
 .toolbar {

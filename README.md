@@ -31,6 +31,9 @@ export function App() {
 Theme values are exposed as CSS custom properties using kebab-case paths, such
 as `--colors-primary`, `--colors-gray-50`, and `--spacing-page`. Custom token
 groups are supported and retained in the type returned by `createTheme`.
+`colors.base` controls the browser theme color and branded header. The page and
+component backgrounds use `colors.surface`, which defaults to white; set it
+explicitly when creating a dark surface theme.
 
 Components can access typed CSS variable references with `useTokens`. Supply
 the application theme type when accessing custom tokens:
@@ -51,8 +54,9 @@ Light and dark variants are generated automatically; explicitly supplied
 variants such as `primaryLight` take precedence.
 
 Set `allowDarkMode` to let `useDarkMode` switch between the light theme and the
-automatically generated dark theme. `respectDefaultDarkMode` uses the operating
-system preference when no saved preference exists.
+automatically generated dark theme. Pass a `darkTheme` created with `createTheme`
+to specify its colors and other tokens explicitly. `respectDefaultDarkMode` uses
+the operating system preference when no saved preference exists.
 
 ## Benchmarks
 

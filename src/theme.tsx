@@ -7,6 +7,7 @@ import {
   useMemo,
   useEffect,
   useInsertionEffect,
+  useRef,
   use,
 } from 'react';
 
@@ -50,7 +51,11 @@ export interface ThemeColorsDefinition {
   primary?: string;
   secondary?: string;
   danger?: string;
+  warning?: string;
+  success?: string;
+  info?: string;
   base?: string;
+  surface?: string;
   gray?: ThemeColorScale;
   red?: ThemeColorScale;
   selection?: {
@@ -151,7 +156,11 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     primary = '#0074d9',
     secondary = '#a2c14e',
     danger = '#d2322d',
+    warning = '#fbbf24',
+    success = '#047857',
+    info = '#0c5460',
     base = '#ffffff',
+    surface = '#ffffff',
     gray: grayOverrides,
     red: redOverrides,
     selection: selectionOverrides,
@@ -162,6 +171,9 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
 
   const white = '#fff';
   const black = '#000';
+  const surfaceRgba = parseHexColor(surface);
+  const darkSurface =
+    surfaceRgba != null && relativeLuminance(surfaceRgba) < 0.179;
   const gray = {
     '05': '#f9fafb',
     10: '#f3f4f6',
@@ -214,48 +226,60 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
       },
       colors: {
         base,
+        surface,
         gray,
         red,
         linkText: primary,
-        primaryText: '#1f2937',
-        baseText: base === '#ffffff' ? gray[70] : adjustColor(base, 100),
+        primaryText: contrastTextColor(surface),
+        baseText: base === '#ffffff' ? gray[70] : contrastTextColor(base),
         primary,
+        onPrimary: contrastTextColor(primary, '#111827', white, white),
         secondary,
         primaryLight: adjustColor(primary, 20),
         primaryDark: adjustColor(primary, -20),
         secondaryLight: adjustColor(secondary, 20),
         secondaryDark: adjustColor(secondary, -20),
         danger,
+        onDanger: contrastTextColor(danger, '#111827', white, white),
         dangerLight: adjustColor(danger, 20),
         dangerDark: adjustColor(danger, -20),
-        warning: '#fbbf24',
+        warning,
+        onWarning: contrastTextColor(warning, '#111827', white, '#111827'),
         warningTint: adjustColor('#fff3cd', -10),
         warningLight: '#fff3cd',
-        success: '#047857',
+        success,
+        onSuccess: contrastTextColor(success, '#111827', white, white),
         successTint: adjustColor('#d4edda', -10),
         successLight: '#d4edda',
-        info: '#0c5460',
+        info,
         infoTint: adjustColor('#d1ecf1', -10),
         infoLight: '#d1ecf1',
         white,
         black,
+        tooltipBackground: '#303538',
+        tooltipBorder: '#424548',
+        tooltipText: '#ffffff',
         // Form specific colors
-        formsBorder: gray[30],
-        formsBorderHover: gray[40],
+        formsBorder: darkSurface ? adjustColor(surface, 35) : gray[30],
+        formsBorderHover: darkSurface ? adjustColor(surface, 55) : gray[40],
         formsBorderFocus: 'transparent',
-        formsBorderDisabled: '#ccc',
+        formsBorderDisabled: darkSurface ? adjustColor(surface, 25) : '#ccc',
         formsBorderError: red[60],
         formsBorderWidth: '1px',
         formsBorderRadius: '4px',
         formsPadding: '8px',
-        formsBackground: gray['05'],
-        formsBackgroundHover: white,
-        formsBackgroundFocus: white,
-        formsBackgroundDisabled: gray[10],
-        formsBackgroundError: red['05'],
-        formsText: gray[60],
-        formsTextDisabled: gray[50],
-        formsTextError: gray[60],
+        formsBackground: darkSurface ? adjustColor(surface, 8) : gray['05'],
+        formsBackgroundHover: darkSurface ? adjustColor(surface, 16) : white,
+        formsBackgroundFocus: darkSurface ? adjustColor(surface, 16) : white,
+        formsBackgroundDisabled: darkSurface
+          ? adjustColor(surface, 4)
+          : gray[10],
+        formsBackgroundError: darkSurface
+          ? 'color-mix(in srgb, var(--colors-danger) 15%, var(--colors-surface))'
+          : red['05'],
+        formsText: darkSurface ? '#f9fafb' : gray[60],
+        formsTextDisabled: darkSurface ? gray[40] : gray[50],
+        formsTextError: darkSurface ? '#f9fafb' : gray[60],
         formsTextPlaceholder: gray[40],
         formsError: red[60],
         formsShadow:
@@ -343,9 +367,11 @@ const ThemeContext = createContext<ThemeContextValue>({
   setDarkMode: () => false,
   tokens: cssProxy(defaultTheme.tokens),
 });
+const ThemeDepthContext = createContext(0);
 
 export interface ThemeProviderProps {
   theme?: Theme;
+  darkTheme?: Theme;
   children: ReactNode;
   injectCssCustomProperties?: boolean;
   /**
@@ -357,11 +383,14 @@ export interface ThemeProviderProps {
 
 export function ThemeProvider({
   theme = defaultTheme,
+  darkTheme,
   children,
   injectCssCustomProperties = true,
   allowDarkMode = false,
   respectDefaultDarkMode = false,
 }: ThemeProviderProps) {
+  const depth = use(ThemeDepthContext) + 1;
+  const providerId = useRef(Symbol('ThemeProvider'));
   const [currentThemeDefinition, setCurrentThemeDefinition] = useState(theme);
 
   useEffect(() => {
@@ -369,8 +398,8 @@ export function ThemeProvider({
   }, [theme]);
 
   const darkThemeDefinition = useMemo(
-    () => convertToDarkTheme(currentThemeDefinition),
-    [currentThemeDefinition],
+    () => darkTheme ?? convertToDarkTheme(currentThemeDefinition),
+    [currentThemeDefinition, darkTheme],
   );
 
   const defaultDarkMode = useMedia('(prefers-color-scheme: dark)');
@@ -380,6 +409,11 @@ export function ThemeProvider({
   );
   const darkMode = allowDarkMode && darkModePreference;
   const currentTheme = darkMode ? darkThemeDefinition : currentThemeDefinition;
+  const themeVariables = Object.fromEntries(
+    Object.entries(flatten(currentTheme.tokens as any)).filter(
+      ([, token]) => token != null,
+    ),
+  );
 
   const themeColor = currentTheme.tokens.colors.base;
 
@@ -389,72 +423,21 @@ export function ThemeProvider({
     document.body.appendChild(div);
     const color = window.getComputedStyle(div).backgroundColor;
     document.body.removeChild(div);
-
-    const previousThemeColor =
-      document.documentElement.style.getPropertyValue('--theme-color');
-    const previousThemeColorPriority =
-      document.documentElement.style.getPropertyPriority('--theme-color');
-    document.documentElement.style.setProperty('--theme-color', themeColor);
-
-    let el = document.querySelector('meta[name="theme-color"]');
-    const createdMetaElement = el == null;
-    if (el == null) {
-      el = document.createElement('meta');
-      el.setAttribute('name', 'theme-color');
-      document.head.appendChild(el);
-    }
-    const previousMetaContent = el.getAttribute('content');
-    el.setAttribute('content', RGBAToHex(color));
-
-    return () => {
-      restoreStyleProperty(
-        document.documentElement,
-        '--theme-color',
-        previousThemeColor,
-        previousThemeColorPriority,
-      );
-
-      if (createdMetaElement) {
-        el.remove();
-      } else if (previousMetaContent == null) {
-        el.removeAttribute('content');
-      } else {
-        el.setAttribute('content', previousMetaContent);
-      }
-    };
-  }, [darkMode, themeColor]);
+    updateGlobalTheme(providerId.current, { metaColor: RGBAToHex(color) });
+  }, [themeColor, darkMode]);
 
   useInsertionEffect(() => {
-    const mode = darkMode ? 'dark' : 'light';
-    const previousMode = document.body.getAttribute('data-mode');
-    const previousColorScheme =
-      document.documentElement.style.getPropertyValue('color-scheme');
-    const previousColorSchemePriority =
-      document.documentElement.style.getPropertyPriority('color-scheme');
-    let restoreCssVariables = () => {};
+    registerGlobalTheme(providerId.current, depth);
+    return () => unregisterGlobalTheme(providerId.current);
+  }, [depth]);
 
-    if (injectCssCustomProperties) {
-      restoreCssVariables = updateCssVariables(
-        flatten(currentTheme.tokens as any),
-      );
-    }
-    document.body.setAttribute('data-mode', mode);
-    document.documentElement.style.setProperty('color-scheme', mode);
-
-    return () => {
-      restoreCssVariables();
-      restoreStyleProperty(
-        document.documentElement,
-        'color-scheme',
-        previousColorScheme,
-        previousColorSchemePriority,
-      );
-      if (previousMode == null) {
-        document.body.removeAttribute('data-mode');
-      } else {
-        document.body.setAttribute('data-mode', previousMode);
-      }
-    };
+  useInsertionEffect(() => {
+    updateGlobalTheme(providerId.current, {
+      variables: injectCssCustomProperties ? themeVariables : {},
+      mode: darkMode ? 'dark' : 'light',
+      themeColor,
+      metaColor: themeColor.startsWith('#') ? themeColor : undefined,
+    });
   }, [currentTheme, injectCssCustomProperties, darkMode]);
 
   const value = useMemo(
@@ -469,11 +452,22 @@ export function ThemeProvider({
   );
 
   return (
-    <ThemeContext value={value}>
-      <BreakpointsProvider breakpoints={theme.breakpoints}>
-        {children}
-      </BreakpointsProvider>
-    </ThemeContext>
+    <ThemeDepthContext value={depth}>
+      <ThemeContext value={value}>
+        {injectCssCustomProperties && (
+          <style data-dmk-theme="">
+            {`:root{${Object.entries(themeVariables)
+              .map(([key, token]) => `--${key}:${token};`)
+              .join(
+                '',
+              )}--theme-color:${themeColor};color-scheme:${darkMode ? 'dark' : 'light'};}`}
+          </style>
+        )}
+        <BreakpointsProvider breakpoints={currentTheme.breakpoints}>
+          {children}
+        </BreakpointsProvider>
+      </ThemeContext>
+    </ThemeDepthContext>
   );
 }
 
@@ -512,21 +506,117 @@ function BreakpointsProvider({
   return <BreakpointsContext value={value}>{children}</BreakpointsContext>;
 }
 
-function updateCssVariables(variables: { [key: string]: any }) {
-  const previousValues = Object.keys(variables).map((key) => {
-    const property = `--${key}`;
-    const value = document.documentElement.style.getPropertyValue(property);
-    const priority =
-      document.documentElement.style.getPropertyPriority(property);
-    document.documentElement.style.setProperty(property, variables[key]);
-    return { property, value, priority };
-  });
+interface GlobalThemeState {
+  depth: number;
+  variables?: Record<string, string | number | boolean>;
+  mode?: 'light' | 'dark';
+  themeColor?: string;
+  metaColor?: string;
+}
 
-  return () => {
-    for (const { property, value, priority } of previousValues) {
-      restoreStyleProperty(document.documentElement, property, value, priority);
-    }
+const globalThemes = new Map<symbol, GlobalThemeState>();
+const originalProperties = new Map<
+  string,
+  { value: string; priority: string }
+>();
+let originalMode: string | null;
+let originalMeta: { element: Element | null; content: string | null } | null =
+  null;
+
+function registerGlobalTheme(id: symbol, depth: number) {
+  if (globalThemes.size === 0) {
+    originalMode = document.body.getAttribute('data-mode');
+    const element = document.querySelector('meta[name="theme-color"]');
+    originalMeta = {
+      element,
+      content: element?.getAttribute('content') ?? null,
+    };
+  }
+  globalThemes.set(id, { depth });
+}
+
+function updateGlobalTheme(id: symbol, change: Partial<GlobalThemeState>) {
+  const state = globalThemes.get(id);
+  if (state == null) {
+    return;
+  }
+  Object.assign(state, change);
+  applyGlobalTheme();
+}
+
+function unregisterGlobalTheme(id: symbol) {
+  globalThemes.delete(id);
+  applyGlobalTheme();
+  if (globalThemes.size === 0) {
+    originalProperties.clear();
+    originalMeta = null;
+  }
+}
+
+function applyGlobalTheme() {
+  const active = Array.from(globalThemes.values()).reduce<
+    GlobalThemeState | undefined
+  >(
+    (current, state) =>
+      current == null || state.depth >= current.depth ? state : current,
+    undefined,
+  );
+  const root = document.documentElement;
+  const variables = active?.variables ?? {};
+  const properties: Record<string, string | number | boolean> = {
+    ...Object.fromEntries(
+      Object.entries(variables).map(([key, value]) => [`--${key}`, value]),
+    ),
+    ...(active?.themeColor == null
+      ? {}
+      : { '--theme-color': active.themeColor }),
+    ...(active?.mode == null ? {} : { 'color-scheme': active.mode }),
   };
+
+  for (const property of Object.keys(properties)) {
+    if (!originalProperties.has(property)) {
+      originalProperties.set(property, {
+        value: root.style.getPropertyValue(property),
+        priority: root.style.getPropertyPriority(property),
+      });
+    }
+  }
+  for (const [property, original] of originalProperties) {
+    if (property in properties) {
+      root.style.setProperty(property, String(properties[property]));
+    } else {
+      restoreStyleProperty(root, property, original.value, original.priority);
+    }
+  }
+
+  if (active?.mode == null) {
+    if (originalMode == null) {
+      document.body.removeAttribute('data-mode');
+    } else {
+      document.body.setAttribute('data-mode', originalMode);
+    }
+  } else {
+    document.body.setAttribute('data-mode', active.mode);
+  }
+
+  let meta = document.querySelector('meta[name="theme-color"]');
+  if (active != null && meta == null) {
+    meta = document.createElement('meta');
+    meta.setAttribute('name', 'theme-color');
+    document.head.appendChild(meta);
+  }
+  if (active?.metaColor != null) {
+    meta?.setAttribute('content', active.metaColor);
+  } else if (originalMeta != null) {
+    if (originalMeta.content == null) {
+      meta?.removeAttribute('content');
+    } else {
+      meta?.setAttribute('content', originalMeta.content);
+    }
+  }
+  if (active == null && originalMeta?.element == null) {
+    meta?.remove();
+  }
 }
 
 function restoreStyleProperty(
@@ -562,6 +652,40 @@ export function adjustColor(color: string, amount: number) {
   return `#${[...channels, ...alpha]
     .map((channel) => channel.toString(16).padStart(2, '0'))
     .join('')}`;
+}
+
+function contrastTextColor(
+  color: string,
+  dark = '#1f2937',
+  light = '#f9fafb',
+  unknown = dark,
+) {
+  const rgba = parseHexColor(color);
+  if (rgba == null) {
+    return unknown;
+  }
+  const background = relativeLuminance(rgba);
+  const darkLuminance = relativeLuminance(hexToRGBA(dark));
+  const lightLuminance = relativeLuminance(hexToRGBA(light));
+  const darkContrast =
+    (Math.max(background, darkLuminance) + 0.05) /
+    (Math.min(background, darkLuminance) + 0.05);
+  const lightContrast =
+    (Math.max(background, lightLuminance) + 0.05) /
+    (Math.min(background, lightLuminance) + 0.05);
+  if (Math.max(darkContrast, lightContrast) < 4.5) {
+    return background > 0.179 ? '#000' : '#fff';
+  }
+  return darkContrast >= lightContrast ? dark : light;
+}
+
+function relativeLuminance(channels: readonly number[]) {
+  return channels.slice(0, 3).reduce((sum, channel, index) => {
+    const value = channel / 255;
+    const linear =
+      value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    return sum + linear * [0.2126, 0.7152, 0.0722][index];
+  }, 0);
 }
 
 export function hexToRGBA(hex: string) {

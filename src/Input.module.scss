@@ -96,7 +96,7 @@ textarea.input {
 .startAdornment {
   font-size: 80%;
   font-weight: 500;
-  color: #999;
+  color: var(--colors-forms-text-placeholder);
   user-select: none;
 
   // Unset fixed heights of button used

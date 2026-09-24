@@ -21,7 +21,7 @@
   display: flex;
   flex-direction: column;
   border: 0;
-  background: var(--colors-white);
+  background: var(--colors-surface);
   box-shadow:
     0 3px 3px 0 rgba(0, 0, 0, 0.14),
     0 3px 4px 0 rgba(0, 0, 0, 0.12),
@@ -89,7 +89,7 @@
 
 .content.withTitle::before {
   height: 12px;
-  background: var(--colors-white);
+  background: var(--colors-surface);
   position: absolute;
   right: 0;
   left: 0;
@@ -133,7 +133,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  background: var(--colors-white);
+  background: var(--colors-surface);
   margin-left: calc(var(--modal-padding) * -1);
   margin-right: calc(var(--modal-padding) * -1);
   margin-bottom: calc(var(--modal-padding) * -1);

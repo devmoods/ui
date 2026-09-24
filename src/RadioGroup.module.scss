@@ -45,7 +45,7 @@
 }
 
 .input[aria-invalid='true'] ~ .radio {
-  border-color: #bd180a;
+  border-color: var(--colors-forms-error);
 }
 
 .input:checked ~ .radio {
