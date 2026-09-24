@@ -16,7 +16,7 @@
   transition: opacity 0.1s;
   opacity: 1;
   cursor: normal;
-  transition-property: border, background-color, color, box-shadow;
+  transition-property: border-color, opacity;
   transition-duration: 0.2s;
   touch-action: manipulation;
   display: inline-flex;
@@ -54,7 +54,7 @@
   color: var(--colors-forms-text);
   font-size: inherit;
   font-family: inherit;
-  transition-property: border, background-color, color, box-shadow;
+  transition-property: border-color;
   transition-duration: 0.16s;
   box-shadow: var(--colors-forms-shadow);
 }

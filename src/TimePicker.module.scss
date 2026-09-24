@@ -74,7 +74,6 @@
   text-align: center;
   color: var(--colors-forms-text);
   cursor: pointer;
-  transition: background-color 0.15s ease;
 
   @media (hover: hover) {
     &:hover:not([data-disabled='true']) {
@@ -120,7 +119,6 @@
   background: var(--colors-gray-10);
   color: var(--colors-forms-text);
   cursor: pointer;
-  transition: background-color 0.15s ease;
 
   @media (hover: hover) {
     &:hover {
@@ -142,7 +140,6 @@
   background: transparent;
   color: var(--colors-gray-50);
   cursor: pointer;
-  transition: background-color 0.15s ease;
 
   @media (hover: hover) {
     &:hover {

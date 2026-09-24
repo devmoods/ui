@@ -27,7 +27,7 @@
   border-radius: 9999em;
   border: var(--colors-forms-border-width) solid var(--colors-forms-border);
   flex-shrink: 0;
-  transition-property: border, background-color, color, box-shadow;
+  transition-property: border-color;
   transition-duration: 0.1s;
   box-shadow: var(--colors-forms-shadow);
 }
@@ -40,7 +40,7 @@
   height: calc(var(--Switch-height) - 4px);
   border-radius: 9999em;
   background-color: var(--colors-forms-border);
-  transition: all 0.2s ease-in-out;
+  transition: transform 0.2s ease-in-out;
 }
 
 .label {

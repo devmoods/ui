@@ -129,7 +129,6 @@
   border-left: var(--spacing-m) solid var(--shadow-color);
   color: var(--colors-gray-90);
   font-size: 16px;
-  transition: color 0.05s ease-in-out;
 
   @media (hover: hover) {
     &:hover {

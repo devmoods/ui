@@ -19,7 +19,7 @@
   cursor: var(--cursor-pointer);
   outline: none;
   transform: rotate(0deg);
-  transition: 0.5s ease-in-out;
+  transition: transform 0.5s ease-in-out;
   -webkit-tap-highlight-color: transparent;
   flex-shrink: 0;
 }
@@ -33,7 +33,11 @@
   opacity: 1;
   left: 0;
   transform: rotate(0deg);
-  transition: 0.25s ease-in-out;
+  transition:
+    top 0.25s ease-in-out,
+    left 0.25s ease-in-out,
+    width 0.25s ease-in-out,
+    transform 0.25s ease-in-out;
 }
 
 .hamburgerButton span:nth-child(1) {

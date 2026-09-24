@@ -25,8 +25,6 @@
     background: var(--colors-white);
     border: 0;
     cursor: grab;
-    transition-property: background;
-    transition-duration: 0.16s;
     border: calc(2 * max(0.5px, var(--colors-forms-border-width))) solid
       var(--colors-primary);
     box-sizing: border-box;
@@ -55,8 +53,6 @@
     background: var(--colors-white);
     border: 0;
     cursor: var(--cursor-pointer);
-    transition-property: background;
-    transition-duration: 0.16s;
     border: calc(2 * max(0.5px, var(--colors-forms-border-width))) solid
       var(--colors-primary);
     box-sizing: border-box;

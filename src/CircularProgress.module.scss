@@ -26,7 +26,9 @@
 }
 
 .circleStatic {
-  transition: all 250ms linear;
+  transition:
+    stroke-dasharray 250ms linear,
+    stroke-dashoffset 250ms linear;
 }
 
 .circleIndeterminate {
