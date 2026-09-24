@@ -392,10 +392,12 @@ export function ThemeProvider({
   const depth = use(ThemeDepthContext) + 1;
   const providerId = useRef(Symbol('ThemeProvider'));
   const [currentThemeDefinition, setCurrentThemeDefinition] = useState(theme);
+  const [previousThemeProp, setPreviousThemeProp] = useState(theme);
 
-  useEffect(() => {
+  if (theme !== previousThemeProp) {
+    setPreviousThemeProp(theme);
     setCurrentThemeDefinition(theme);
-  }, [theme]);
+  }
 
   const darkThemeDefinition = useMemo(
     () => darkTheme ?? convertToDarkTheme(currentThemeDefinition),

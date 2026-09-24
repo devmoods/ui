@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { Profiler } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { DarkModeSwitch } from '.';
@@ -282,6 +283,41 @@ test('hexToRGBA illegal', () => {
 });
 
 describe('<ThemeProvider />', () => {
+  test('applies a new theme prop in one commit and replaces a local choice', async () => {
+    const first = createTheme({ colors: { primary: '#111111' } });
+    const local = createTheme({ colors: { primary: '#222222' } });
+    const next = createTheme({ colors: { primary: '#333333' } });
+    const onRender = vi.fn();
+
+    function CurrentTheme() {
+      const { theme, setTheme } = useTheme();
+      return (
+        <button onClick={() => setTheme(local)}>
+          {theme.tokens.colors.primary}
+        </button>
+      );
+    }
+
+    const view = (theme: typeof first) => (
+      <Profiler id="theme" onRender={onRender}>
+        <ThemeProvider theme={theme}>
+          <CurrentTheme />
+        </ThemeProvider>
+      </Profiler>
+    );
+    const { rerender } = render(view(first));
+    await userEvent.click(screen.getByRole('button'));
+    expect(screen.getByRole('button')).toHaveTextContent('#222222');
+
+    const commitsBeforePropChange = onRender.mock.calls.length;
+    rerender(view(next));
+    expect(screen.getByRole('button')).toHaveTextContent('#333333');
+    expect(onRender).toHaveBeenCalledTimes(commitsBeforePropChange + 1);
+
+    rerender(view(first));
+    expect(screen.getByRole('button')).toHaveTextContent('#111111');
+  });
+
   test('default', () => {
     const theme = createTheme({
       colors: {
