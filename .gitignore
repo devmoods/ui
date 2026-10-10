@@ -9,3 +9,7 @@ lib
 .env
 .vscode
 .benchmarks/
+.claude
+.codex
+.entire
+.pi
