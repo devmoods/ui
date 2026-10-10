@@ -1,0 +1,1 @@
+When switching we clearly see the shadow transitioning on the Select component. It looks a bit weird when going from light to dark for a split second where everything is dark except the background of the select
