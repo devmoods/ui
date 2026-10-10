@@ -1,0 +1,1 @@
+Can we make a quick playground component inside the storybook where I can paste a JSON schema and show the rendered form next to it

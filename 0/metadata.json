@@ -1,0 +1,23 @@
+{
+  "cli_version": "0.11.4",
+  "checkpoint_id": "01M3H2Y4EX76KFFHE5EJRHRQKS",
+  "session_id": "01a0da50-b4ac-71c2-96c0-6d8324add460",
+  "strategy": "import",
+  "created_at": "2026-09-27T09:25:30.717Z",
+  "commit_sha": "fb5759ad9d39d6214e99cf87d5f72e0acf782baf",
+  "checkpoints_count": 1,
+  "files_touched": null,
+  "agent": "Codex",
+  "model": "",
+  "checkpoint_transcript_start": 2671,
+  "transcript_lines_at_start": 2671,
+  "compact_transcript_start": 300,
+  "token_usage": {
+    "input_tokens": 18381,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 488704,
+    "output_tokens": 4197,
+    "api_call_count": 9
+  },
+  "kind": "imported"
+}
