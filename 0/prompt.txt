@@ -1,0 +1,1 @@
+Why does it have special behaviour in the code?
