@@ -1,0 +1,1 @@
+Investigate what it would take to support the entire JSON schema spec in the forms subsystem while maintaining acceptable performance.
