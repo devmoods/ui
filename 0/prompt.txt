@@ -1,0 +1,1 @@
+Find all the example schemas in the react-jsonschema-form project and verify that all of them works with our system
