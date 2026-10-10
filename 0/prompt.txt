@@ -1,0 +1,1 @@
+Try to implement as much of the latest JSON schema spec as possible, without destroying current behaviour. Make some synthetic forms for testing that exercises all of the spec.
