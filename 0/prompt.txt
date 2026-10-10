@@ -1,0 +1,1 @@
+Remove this hack  allowDarkMode={themeKey !== 'tron-legacy'}
