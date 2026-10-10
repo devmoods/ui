@@ -1,0 +1,1 @@
+I want to use all the parts of JSON schema that makes sense in a form generation context.
