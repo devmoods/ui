@@ -1,0 +1,1 @@
+Assess shortcomings of the theming system and make a list of things to fix.
