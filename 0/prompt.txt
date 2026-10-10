@@ -1,0 +1,5 @@
+<environment_context>
+  <current_date>2026-09-26</current_date>
+  <timezone>Europe/Oslo</timezone>
+  <filesystem><workspace_roots><root>/Users/hanse/dev/github.com/devmoods/ui</root></workspace_roots><permission_profile type="managed"><file_system type="restricted"><entry access="read"><special>:root</special></entry><entry access="write"><path>/Users/hanse/dev/github.com/devmoods/ui</path></entry><entry access="write"><special>:slash_tmp</special></entry><entry access="write"><special>:tmpdir</special></entry><entry access="read"><path>/Users/hanse/dev/github.com/devmoods/ui/.git</path></entry><entry access="read"><path>/Users/hanse/dev/github.com/devmoods/ui/.agents</path></entry><entry access="read"><path>/Users/hanse/dev/github.com/devmoods/ui/.codex</path></entry></file_system></permission_profile></filesystem>
+</environment_context>
