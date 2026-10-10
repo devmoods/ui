@@ -1,0 +1,37 @@
+TypeError: reactElementToJSXString is not a function
+    ViewSource ViewSource.tsx:14
+    React 10
+    performWorkUntilDeadline scheduler.development.js:45
+    require_scheduler_development scheduler.development.js:223
+    require_scheduler_development scheduler.development.js:364
+    __commonJSMin rolldown-runtime-BPOCksWG.js:8
+    require_scheduler index.js:6
+    __commonJSMin rolldown-runtime-BPOCksWG.js:8
+    React 2
+    __commonJSMin rolldown-runtime-BPOCksWG.js:8
+    require_client React
+    __commonJSMin rolldown-runtime-BPOCksWG.js:8
+    <anonymous> react-dom_client.js:14381
+ 
+
+
+The above error occurred in the <ViewSource> component.
+
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundar]4;19;rgb:0000/0000/afaf\]4;20;rgb:0000/0000/d7d7\]4;21;rgb:0000/0000/ffff\]4;22;rgb:0000/5f5f/0000\y.
+<anonymous code>:1:147461
+TypeError: reactElementToJSXString is not a function
+    ViewSource ViewSource.tsx:14
+    React 10
+    performWorkUntilDeadline scheduler.development.js:45
+    require_scheduler_development scheduler.development.js:223
+    require_scheduler_development scheduler.development.js:364
+    __commonJSMin rolldown-runtime-BPOCksWG.js:8
+    require_scheduler index.js:6
+    __commonJSMin rolldown-runtime-BPOCksWG.js:8
+    React 2
+    __commonJSMin rolldown-runtime-BPOCksWG.js:8
+    require_client React
+    __commonJSMin rolldown-runtime-BPOCksWG.js:8
+    <anonymous> react-dom_client.js:14381
+ 
+Object { componentStack: "\nViewSource@http://localhost:5180/src/storybook/ViewSource.tsx:5:27\ndiv@unknown:0:0\nStack@http://localhost:5180/src/Layout.tsx:140:57\nAPI@http://localhost:5180/src/Alert.stories.tsx:11:29\ndiv@unknown:0:0\ndiv@unknown:0:0\ndiv@unknown:0:0\nQt@http://localhost:5180/node_modules/.vite/deps/react-resizable-panels.js?v=9ab2a701:1459:12\ndiv@unknown:0:0\nqt@http://localhost:5180/node_modules/.vite/deps/react-resizable-panels.js?v=9ab2a701:1174:12\nViewport@http://localhost:5180/src/storybook/App.tsx:688:37\ndiv@unknown:0:0\ndiv@unknown:0:0\nStoryComponent@http://localhost:5180/src/storybook/App.tsx:830:24\ndiv@unknown:0:0\nStack@http://localhost:5180/src/Layout.tsx:140:57\ndiv@unknown:0:0\nComponentStories@http://localhost:5180/src/storybook/App.tsx:764:24\nRenderedRoute@http://localhost:5180/node_modules/.vite/deps/react-router.js?v=ecbca0da:5380:23\nRoutes@http://
