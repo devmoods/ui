@@ -1,0 +1,1 @@
+I want auto save, but using the correct config. Update my vscode config if needed
