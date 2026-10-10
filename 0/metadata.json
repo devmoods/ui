@@ -1,0 +1,16 @@
+{
+  "cli_version": "0.11.4",
+  "checkpoint_id": "01M2NPBZ63FSK65V9Q7BJ5SGJ4",
+  "session_id": "01a0ab65-9ce6-7c33-9071-bc5959d6342c",
+  "strategy": "import",
+  "created_at": "2026-09-16T18:06:22.915Z",
+  "commit_sha": "fb5759ad9d39d6214e99cf87d5f72e0acf782baf",
+  "checkpoints_count": 1,
+  "files_touched": null,
+  "agent": "Codex",
+  "model": "",
+  "checkpoint_transcript_start": 5,
+  "transcript_lines_at_start": 5,
+  "compact_transcript_start": 0,
+  "kind": "imported"
+}
