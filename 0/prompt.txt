@@ -1,0 +1,1 @@
+Can we improve the performance of the themes in a meaningful way or is it good enough as is?
