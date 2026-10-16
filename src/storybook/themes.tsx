@@ -9,6 +9,7 @@ const tronLegacy = createTheme({
   },
   colors: {
     base: '#06131c',
+    surface: '#06131c',
     baseText: '#b9e8f0',
     primaryText: '#d9faff',
     primary: '#00d9f5',
