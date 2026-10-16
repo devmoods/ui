@@ -85,6 +85,7 @@ const brutalist = createTheme({
     danger: '#e60023',
     success: '#00a651',
     info: '#0057ff',
+    border: '#111111',
     tooltipBackground: '#111111',
     tooltipBorder: '#111111',
     selection: {
@@ -116,12 +117,25 @@ const brutalist = createTheme({
     color: '#ff3d7f',
     width: '4px',
   },
+  borders: {
+    width: '2px',
+  },
+  button: {
+    fontSize: '15px',
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    letterSpacing: '0.06em',
+    height: {
+      s: '40px',
+    },
+  },
 });
 
 const editorial = createTheme({
   id: 'storybook-editorial',
   fonts: {
-    base: 'Fraunces',
+    base: 'Inter',
+    heading: 'Fraunces',
   },
   colors: {
     base: '#f4efe6',
@@ -132,6 +146,7 @@ const editorial = createTheme({
     danger: '#a4161a',
     success: '#386641',
     info: '#1d3557',
+    border: '#d9cdb6',
     gray: {
       '05': '#f6f1e7',
       10: '#efe8da',
@@ -181,6 +196,14 @@ const editorial = createTheme({
     color: 'rgba(122, 46, 28, 0.35)',
     width: '3px',
   },
+  typography: {
+    scale: 1.08,
+  },
+  button: {
+    fontSize: '15px',
+    fontWeight: 500,
+    letterSpacing: '0.02em',
+  },
 });
 
 const bubblegum = createTheme({
@@ -197,6 +220,7 @@ const bubblegum = createTheme({
     warning: '#ffc53d',
     success: '#2fd47a',
     info: '#38bdf8',
+    border: '#ffd1e6',
     gray: {
       '05': '#fff0f7',
       10: '#ffe4f1',
@@ -247,6 +271,17 @@ const bubblegum = createTheme({
     color: 'rgba(124, 92, 255, 0.55)',
     width: '4px',
   },
+  borders: {
+    width: '2px',
+  },
+  button: {
+    fontSize: '17px',
+    height: {
+      s: '40px',
+      m: '52px',
+      l: '64px',
+    },
+  },
 });
 
 const terminal = createTheme({
@@ -286,6 +321,7 @@ const terminal = createTheme({
       95: '#f4fff4',
     },
     linkText: '#00e5ff',
+    border: '#1f5f1f',
     tooltipBackground: '#000000',
     tooltipBorder: '#39ff14',
     tooltipText: '#39ff14',
@@ -324,6 +360,18 @@ const terminal = createTheme({
     color: 'rgba(57, 255, 20, 0.7)',
     width: '1px',
   },
+  borders: {
+    style: 'dashed',
+  },
+  typography: {
+    scale: 0.94,
+  },
+  button: {
+    fontSize: '14px',
+    fontWeight: 500,
+    textTransform: 'uppercase',
+    letterSpacing: '0.08em',
+  },
 });
 
 const enterprise = createTheme({
@@ -340,6 +388,7 @@ const enterprise = createTheme({
     warning: '#f1c21b',
     success: '#24a148',
     info: '#0043ce',
+    border: '#e0e0e0',
     gray: {
       '05': '#f4f4f4',
       10: '#e8e8e8',
@@ -392,6 +441,18 @@ const enterprise = createTheme({
   cursor: {
     pointer: 'default',
   },
+  typography: {
+    scale: 0.875,
+  },
+  button: {
+    fontSize: '14px',
+    fontWeight: 400,
+    height: {
+      s: '28px',
+      m: '40px',
+      l: '48px',
+    },
+  },
 });
 
 /**
@@ -413,6 +474,7 @@ const aurora = createTheme({
     success: 'oklch(0.68 0.17 155)',
     info: 'oklch(0.7 0.13 230)',
     linkText: 'oklch(0.5 0.22 295)',
+    border: 'oklch(0.92 0.02 290)',
     selection: {
       background: 'oklch(0.78 0.14 185)',
       text: '#1e1b4b',
@@ -443,6 +505,13 @@ const aurora = createTheme({
   focusRing: {
     color: 'oklch(0.78 0.14 185 / 0.8)',
     width: '3px',
+  },
+  button: {
+    fontSize: '16px',
+    fontWeight: 500,
+    height: {
+      s: '36px',
+    },
   },
 });
 

@@ -79,6 +79,27 @@ export interface ThemeDefinition {
   cursor?: {
     pointer?: string;
   };
+  borders?: {
+    width?: string;
+    style?: string;
+  };
+  typography?: {
+    /**
+     * Multiplier for all text sizes, e.g. `0.875` for a denser UI.
+     */
+    scale?: number;
+  };
+  button?: {
+    fontSize?: string;
+    fontWeight?: string | number;
+    textTransform?: string;
+    letterSpacing?: string;
+    height?: {
+      s?: string;
+      m?: string;
+      l?: string;
+    };
+  };
   zIndex?: number[];
   breakpoints?: string[];
   [key: string]: unknown;
@@ -93,6 +114,9 @@ type ThemeOptionKey =
   | 'shadows'
   | 'focusRing'
   | 'cursor'
+  | 'borders'
+  | 'typography'
+  | 'button'
   | 'zIndex'
   | 'breakpoints';
 
@@ -149,6 +173,9 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     shadows,
     focusRing,
     cursor,
+    borders,
+    typography,
+    button,
     ...customTokens
   } = theme;
 
@@ -222,6 +249,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
       },
       fonts: {
         base: 'Inter',
+        heading: 'inherit',
         ...fonts,
       },
       colors: {
@@ -256,6 +284,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         infoLight: '#d1ecf1',
         white,
         black,
+        border: gray[20],
         tooltipBackground: '#303538',
         tooltipBorder: '#424548',
         tooltipText: '#ffffff',
@@ -314,6 +343,28 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         pointer: 'pointer',
         ...cursor,
       },
+      borders: {
+        width: '1px',
+        style: 'solid',
+        ...borders,
+      },
+      typography: {
+        scale: 1,
+        ...typography,
+      },
+      button: {
+        fontSize: '18px',
+        fontWeight: 600,
+        textTransform: 'none',
+        letterSpacing: 'normal',
+        ...button,
+        height: {
+          s: '32px',
+          m: '48px',
+          l: '56px',
+          ...button?.height,
+        },
+      },
     },
     breakpoints,
   };
@@ -335,6 +386,12 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
           DefinitionValue<Definition, 'focusRing'>;
         cursor: typeof result.tokens.cursor &
           DefinitionValue<Definition, 'cursor'>;
+        borders: typeof result.tokens.borders &
+          DefinitionValue<Definition, 'borders'>;
+        typography: typeof result.tokens.typography &
+          DefinitionValue<Definition, 'typography'>;
+        button: typeof result.tokens.button &
+          DefinitionValue<Definition, 'button'>;
       };
   };
 }

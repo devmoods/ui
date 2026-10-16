@@ -4,16 +4,17 @@
   --Button-activeColor: var(--colors-primary-light);
   --Button-textColor: var(--colors-on-primary);
   --Button-padding: 8px;
-  --Button-height: 32px;
+  --Button-height: var(--button-height-s, 32px);
 }
 
 .root {
   border: var(--colors-forms-border-width) solid transparent;
   border-radius: var(--colors-forms-border-radius);
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--button-font-size, 18px);
+  font-weight: var(--button-font-weight, 600);
   font-family: inherit;
-  text-transform: none;
+  text-transform: var(--button-text-transform, none);
+  letter-spacing: var(--button-letter-spacing, normal);
   cursor: var(--cursor-pointer);
   padding: calc(var(--Button-padding) - var(--colors-forms-border-width))
     var(--Button-padding);
@@ -136,17 +137,17 @@ body [data-dmk-focus='true']:focus {
 
 .size-s {
   --Button-padding: 8px;
-  --Button-height: 32px;
+  --Button-height: var(--button-height-s, 32px);
 }
 
 .size-m {
   --Button-padding: 16px;
-  --Button-height: 48px;
+  --Button-height: var(--button-height-m, 48px);
 }
 
 .size-l {
   --Button-padding: 20px;
-  --Button-height: 56px;
+  --Button-height: var(--button-height-l, 56px);
 }
 
 .root > svg {

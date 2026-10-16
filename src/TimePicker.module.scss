@@ -98,8 +98,8 @@
 }
 
 .divider {
-  width: 1px;
-  background-color: var(--colors-gray-20);
+  width: var(--borders-width);
+  background-color: var(--colors-border);
   margin: 0 var(--spacing-xs);
 }
 

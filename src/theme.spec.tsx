@@ -34,10 +34,26 @@ test('theme', () => {
           "m": "6px",
           "s": "4px",
         },
+        "borders": {
+          "style": "solid",
+          "width": "1px",
+        },
+        "button": {
+          "fontSize": "18px",
+          "fontWeight": 600,
+          "height": {
+            "l": "56px",
+            "m": "48px",
+            "s": "32px",
+          },
+          "letterSpacing": "normal",
+          "textTransform": "none",
+        },
         "colors": {
           "base": "#ffffff",
           "baseText": "#374151",
           "black": "#000",
+          "border": "#e5e7eb",
           "danger": "#d2322d",
           "dangerDark": "#be1e19",
           "dangerLight": "#e64641",
@@ -126,6 +142,7 @@ test('theme', () => {
         },
         "fonts": {
           "base": "Inter",
+          "heading": "inherit",
         },
         "shadows": {
           "elevation0": "none",
@@ -142,6 +159,9 @@ test('theme', () => {
           "xs": "4px",
           "xxl": "64px",
           "xxs": "2px",
+        },
+        "typography": {
+          "scale": 1,
         },
         "zIndex": [
           0,
@@ -174,6 +194,40 @@ test('useTokens', () => {
   expect(renderedTokens?.colors.dangerDark).toEqual(
     'var(--colors-danger-dark)',
   );
+});
+
+test('customizes border, typography and button tokens', () => {
+  const theme = createTheme({
+    colors: { border: '#111111' },
+    fonts: { heading: 'Fraunces' },
+    borders: { style: 'dashed' },
+    typography: { scale: 0.875 },
+    button: { textTransform: 'uppercase', height: { s: '40px' } },
+  });
+
+  expect(theme.tokens.colors.border).toBe('#111111');
+  expect(theme.tokens.fonts).toEqual({ base: 'Inter', heading: 'Fraunces' });
+  expect(theme.tokens.borders).toEqual({ width: '1px', style: 'dashed' });
+  expect(theme.tokens.typography).toEqual({ scale: 0.875 });
+  expect(theme.tokens.button).toEqual({
+    fontSize: '18px',
+    fontWeight: 600,
+    textTransform: 'uppercase',
+    letterSpacing: 'normal',
+    height: { s: '40px', m: '48px', l: '56px' },
+  });
+
+  render(
+    <ThemeProvider theme={theme}>
+      <span />
+    </ThemeProvider>,
+  );
+
+  const style = document.documentElement.style;
+  expect(style.getPropertyValue('--colors-border')).toBe('#111111');
+  expect(style.getPropertyValue('--borders-style')).toBe('dashed');
+  expect(style.getPropertyValue('--typography-scale')).toBe('0.875');
+  expect(style.getPropertyValue('--button-height-s')).toBe('40px');
 });
 
 test('customizes theme tokens and responsive values', () => {

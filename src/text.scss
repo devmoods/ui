@@ -1,59 +1,66 @@
 .dmk-text {
+  &-large-title,
+  &-title1,
+  &-title2,
+  &-title3 {
+    font-family: var(--fonts-heading, inherit);
+  }
+
   &-large-title {
-    font-size: 34px;
-    line-height: 41px;
+    font-size: calc(34px * var(--typography-scale, 1));
+    line-height: calc(41px * var(--typography-scale, 1));
     font-weight: 400;
   }
 
   &-title1 {
-    font-size: 28px;
-    line-height: 34px;
+    font-size: calc(28px * var(--typography-scale, 1));
+    line-height: calc(34px * var(--typography-scale, 1));
   }
 
   &-title2 {
-    font-size: 22px;
-    line-height: 28px;
+    font-size: calc(22px * var(--typography-scale, 1));
+    line-height: calc(28px * var(--typography-scale, 1));
   }
 
   &-title3 {
-    font-size: 20px;
-    line-height: 25px;
+    font-size: calc(20px * var(--typography-scale, 1));
+    line-height: calc(25px * var(--typography-scale, 1));
   }
 
   &-headline {
-    font-size: 17px;
-    line-height: 22px;
+    font-size: calc(17px * var(--typography-scale, 1));
+    line-height: calc(22px * var(--typography-scale, 1));
     font-weight: 600;
   }
 
   &-body {
-    font-size: 17px;
-    line-height: 22px;
+    font-size: calc(17px * var(--typography-scale, 1));
+    line-height: calc(22px * var(--typography-scale, 1));
   }
 
   &-callout {
-    font-size: 16px;
-    line-height: 21px;
+    font-size: calc(16px * var(--typography-scale, 1));
+    line-height: calc(21px * var(--typography-scale, 1));
   }
 
   &-subhead {
-    font-size: 15px;
-    line-height: 20px;
+    font-size: calc(15px * var(--typography-scale, 1));
+    line-height: calc(20px * var(--typography-scale, 1));
   }
 
   &-footnote {
-    font-size: 13px;
-    line-height: 18px;
+    font-size: calc(13px * var(--typography-scale, 1));
+    line-height: calc(18px * var(--typography-scale, 1));
   }
 
   &-caption1 {
-    font-size: 12px;
-    line-height: 16px;
+    font-size: calc(12px * var(--typography-scale, 1));
+    line-height: calc(16px * var(--typography-scale, 1));
   }
 
   &-caption2 {
-    font-size: 11px;
-    line-height: 13px;
+    font-size: calc(11px * var(--typography-scale, 1));
+    line-height: calc(13px * var(--typography-scale, 1));
   }
 
   &-thin,
