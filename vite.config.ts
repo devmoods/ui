@@ -1,8 +1,7 @@
-/// <reference types="vitest/config" />
-
 import 'dotenv/config';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 
 export default defineConfig({
   server: {
@@ -18,6 +17,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/setupTests.ts'],
+    exclude: [...configDefaults.exclude, '.worktrees/**'],
     coverage: {
       thresholds: { 100: true },
       exclude: [
