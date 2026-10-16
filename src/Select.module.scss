@@ -47,7 +47,7 @@
   border-radius: var(--colors-forms-border-radius);
   color: var(--colors-primary-text);
   padding: var(--Select-padding);
-  line-height: 22px;
+  line-height: calc(22px * var(--typography-scale, 1));
   width: 100%;
   cursor: var(--cursor-pointer);
   font-size: inherit;

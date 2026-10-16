@@ -7,8 +7,8 @@
   padding-bottom: 0.25rem;
   padding-left: 0.5rem;
   padding-right: 0.5rem;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: calc(0.875rem * var(--typography-scale, 1));
+  line-height: calc(1.25rem * var(--typography-scale, 1));
   border-color: var(--colors-tooltip-border);
   background-color: var(--colors-tooltip-background);
   color: var(--colors-tooltip-text);

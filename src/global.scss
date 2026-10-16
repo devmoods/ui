@@ -18,7 +18,7 @@ html {
 }
 
 body {
-  font-size: 16px;
+  font-size: calc(16px * var(--typography-scale, 1));
   font-family:
     var(--fonts-base, -apple-system), -apple-system, BlinkMacSystemFont,
     'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans',
@@ -30,6 +30,15 @@ body {
   color: var(--colors-primary-text);
   background: var(--theme-body-background);
   scrollbar-gutter: stable;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--fonts-heading, inherit);
 }
 
 /* Set core root defaults */

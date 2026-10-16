@@ -9,7 +9,7 @@
   color: var(--colors-primary-text);
   padding: 4px 8px;
   border-radius: 4px;
-  font-size: 14px;
+  font-size: calc(14px * var(--typography-scale, 1));
   line-height: 1.25;
   flex-shrink: 0;
   flex-grow: 0;

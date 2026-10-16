@@ -9,7 +9,7 @@
 }
 
 .panel[data-elevation='0'] {
-  border: 1px solid var(--colors-gray-20);
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
 }
 
 .panel[data-transparent='true'] {

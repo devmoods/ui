@@ -51,7 +51,7 @@
 
 .weekdayCell {
   text-align: center;
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--typography-scale, 1));
   font-weight: 500;
   color: var(--colors-gray-50);
 }
@@ -63,7 +63,7 @@
   border-radius: 9999px;
   border: none;
   background: transparent;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--typography-scale, 1));
   line-height: 1;
   display: flex;
   align-items: center;
@@ -126,7 +126,7 @@
 }
 
 .caption {
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--typography-scale, 1));
   color: var(--colors-gray-50);
   margin-top: var(--spacing-xs);
 }

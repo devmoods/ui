@@ -13,7 +13,7 @@
   min-width: 200px;
   background: var(--colors-surface);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-  border: 1px solid var(--colors-gray-20);
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
   border-radius: 4px;
   overflow: hidden;
   margin-top: 8px;

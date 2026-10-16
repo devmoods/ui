@@ -2,13 +2,13 @@
   --header-height: 120px;
   --header-background: var(--colors-surface);
   --header-shadow:
-    var(--colors-gray-20) 2px 0px 1px -1px,
-    var(--colors-gray-20) 0px -1px 0px 0px inset;
+    var(--colors-border) 2px 0px 1px -1px,
+    var(--colors-border) 0px -1px 0px 0px inset;
   --header-color: var(--colors-gray-70);
   --sidebar-background: var(--colors-gray-05);
   --sidebar-shadow:
-    var(--colors-gray-20) 2px 0px 1px -1px,
-    var(--colors-gray-20) 0px -1px 0px 0px inset;
+    var(--colors-border) 2px 0px 1px -1px,
+    var(--colors-border) 0px -1px 0px 0px inset;
   --sidebar-width: 300px;
   --sidebar-menu-active-background: var(--colors-gray-20);
   --hamburger-color: var(--header-color);
@@ -128,7 +128,7 @@
   border-right: var(--spacing-m) solid var(--shadow-color);
   border-left: var(--spacing-m) solid var(--shadow-color);
   color: var(--colors-gray-90);
-  font-size: 16px;
+  font-size: calc(16px * var(--typography-scale, 1));
 
   @media (hover: hover) {
     &:hover {
@@ -152,7 +152,7 @@
   text-transform: uppercase;
   font-weight: 600;
   letter-spacing: 0.8px;
-  font-size: 14px;
+  font-size: calc(14px * var(--typography-scale, 1));
   color: var(--colors-gray-70);
 }
 
