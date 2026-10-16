@@ -44,6 +44,7 @@ import {
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
 import { FormsApp, FormsSidebar } from './form-examples';
 import { DefaultThemeStore, GroupByCategoryStore, LayoutStore } from './store';
+import { ThemeGallery } from './ThemeGallery';
 import { themes } from './themes';
 
 import { Alert } from '../Alert';
@@ -612,6 +613,10 @@ function InitialContent() {
         <br /> Use <strong>any</strong> email and password combo to login to see
         the authenticated pages.
       </Alert>
+
+      <div className="dmk-margin-top-xxl">
+        <ThemeGallery />
+      </div>
     </div>
   );
 }
