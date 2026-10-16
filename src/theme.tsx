@@ -135,6 +135,10 @@ export type FullThemeDefinition<
   Definition extends ThemeDefinition = ThemeDefinition,
 > = ReturnType<typeof _createTheme<Definition>>;
 
+// Same font stack as `body` in global.scss
+const systemFonts =
+  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif";
+
 const defaultBreakpoints = [
   createMediaQuery('0px'),
   createMediaQuery('600px'),
@@ -255,7 +259,10 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
       },
       fonts: {
         base: 'Inter',
-        heading: 'inherit',
+        // A real value instead of `inherit`. A custom property set to
+        // `inherit` takes the value from the parent element, which breaks
+        // themes that are scoped to an element instead of `:root`.
+        heading: `var(--fonts-base), ${systemFonts}`,
         ...fonts,
       },
       colors: {

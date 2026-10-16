@@ -17,7 +17,7 @@ export function CircularProgress({
   size = 52,
   thickness = 2,
   value,
-  color = 'var(--CircularProgress-color)',
+  color = 'var(--CircularProgress-color, var(--colors-secondary))',
   children,
   className,
   ...props

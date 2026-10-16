@@ -1,11 +1,6 @@
-:root {
-  --CircularProgress-color: var(--colors-secondary);
-  --CircularProgress-trackColor: var(--colors-gray-10);
-}
-
 .root {
   line-height: 1;
-  color: var(--CircularProgress-color);
+  color: var(--CircularProgress-color, var(--colors-secondary));
   flex-shrink: 0;
 }
 
@@ -18,7 +13,7 @@
 }
 
 .circleTrack {
-  stroke: var(--CircularProgress-trackColor);
+  stroke: var(--CircularProgress-trackColor, var(--colors-gray-10));
 }
 
 .indeterminate {

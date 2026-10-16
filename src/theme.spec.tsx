@@ -142,7 +142,7 @@ test('theme', () => {
         },
         "fonts": {
           "base": "Inter",
-          "heading": "inherit",
+          "heading": "var(--fonts-base), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif",
         },
         "shadows": {
           "elevation0": "none",

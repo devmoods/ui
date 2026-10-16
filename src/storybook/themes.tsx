@@ -30,7 +30,7 @@ const tronLegacy = createTheme({
       10: '#0c2430',
       20: '#123744',
       30: '#1b5260',
-      40: '#3f7480',
+      40: '#5a8c97',
       50: '#6d98a1',
       60: '#9cc0c6',
       70: '#bed8dc',
@@ -313,7 +313,7 @@ const terminal = createTheme({
       10: '#0c1a0c',
       20: '#133013',
       30: '#1f5f1f',
-      40: '#2f8a2f',
+      40: '#3f9f3f',
       50: '#4fae4f',
       60: '#7fd47f',
       70: '#a6eaa6',
@@ -345,7 +345,7 @@ const terminal = createTheme({
     formsText: '#b6ffb0',
     formsTextDisabled: '#2f8a2f',
     formsTextError: '#ffd0d0',
-    formsTextPlaceholder: '#2f8a2f',
+    formsTextPlaceholder: '#3f9f3f',
     formsError: '#ff3b3b',
     formsShadow: 'none',
   },
@@ -1357,6 +1357,18 @@ export const themes = {
 };
 
 export type ThemeKey = keyof typeof themes;
+
+/**
+ * Themes that are already dark. They are used as their own dark theme, so dark
+ * mode does not turn them light.
+ */
+export const darkThemeKeys = new Set<ThemeKey>([
+  'tron-legacy',
+  'terminal',
+  'synthwave',
+  'blueprint',
+  'noir',
+]);
 
 /**
  * Short taglines for the theme gallery on the front page. Themes without a

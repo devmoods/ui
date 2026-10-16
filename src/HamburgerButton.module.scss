@@ -1,7 +1,6 @@
 :root {
   --hamburger-bread-size: 4px;
   --hamburger-width: 36px;
-  --hamburger-color: var(--colors-primary-text);
 }
 
 .root {
@@ -29,7 +28,7 @@
   height: var(--hamburger-bread-size);
   width: 100%;
   border-radius: var(--hamburger-width);
-  background: var(--hamburger-color);
+  background: var(--hamburger-color, var(--colors-primary-text));
   opacity: 1;
   left: 0;
   transform: rotate(0deg);

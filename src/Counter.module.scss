@@ -6,7 +6,7 @@
 
 .button {
   color: var(--colors-on-primary);
-  background: var(--Button-color);
+  background: var(--Button-color, var(--colors-primary));
   border: 0;
   font-size: 32px;
   width: 32px;
@@ -31,12 +31,12 @@
 
 @media (hover: hover) {
   .button:hover:not(:disabled) {
-    background: var(--Button-hoverColor);
+    background: var(--Button-hoverColor, var(--colors-primary-dark));
   }
 }
 
 .button:active:not(:disabled) {
-  background: var(--Button-activeColor);
+  background: var(--Button-activeColor, var(--colors-primary-light));
 }
 
 .button:focus {

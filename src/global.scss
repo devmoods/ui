@@ -2,10 +2,6 @@
 @use './text.scss';
 @use './global-reset.scss';
 
-:root {
-  --theme-body-background: var(--colors-surface);
-}
-
 * {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -14,7 +10,7 @@
 
 html {
   height: 100%;
-  background: var(--theme-body-background);
+  background: var(--theme-body-background, var(--colors-surface));
 }
 
 body {
@@ -28,7 +24,7 @@ body {
   min-height: 100dvh;
   line-height: 1.5;
   color: var(--colors-primary-text);
-  background: var(--theme-body-background);
+  background: var(--theme-body-background, var(--colors-surface));
   scrollbar-gutter: stable;
 }
 

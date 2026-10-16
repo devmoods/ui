@@ -1,10 +1,5 @@
 :root {
-  --Button-color: var(--colors-primary);
-  --Button-hoverColor: var(--colors-primary-dark);
-  --Button-activeColor: var(--colors-primary-light);
-  --Button-textColor: var(--colors-on-primary);
   --Button-padding: 8px;
-  --Button-height: var(--button-height-s, 32px);
 }
 
 .root {
@@ -18,9 +13,9 @@
   cursor: var(--cursor-pointer);
   padding: calc(var(--Button-padding) - var(--colors-forms-border-width))
     var(--Button-padding);
-  height: var(--Button-height);
+  height: var(--Button-height, var(--button-height-s, 32px));
   background: var(--color);
-  color: var(--Button-textColor);
+  color: var(--Button-textColor, var(--colors-on-primary));
   transition-property: border-color, opacity;
   transition-duration: 0.1s;
   display: inline-flex;
@@ -88,13 +83,13 @@ body [data-dmk-focus='true']:focus {
 }
 
 .root.intent-none {
-  --color: var(--Button-color);
-  --color-hover: var(--Button-hoverColor);
-  --color-active: var(--Button-activeColor);
+  --color: var(--Button-color, var(--colors-primary));
+  --color-hover: var(--Button-hoverColor, var(--colors-primary-dark));
+  --color-active: var(--Button-activeColor, var(--colors-primary-light));
 }
 
 .contained {
-  --CircularProgress-color: var(--Button-textColor);
+  --CircularProgress-color: var(--Button-textColor, var(--colors-on-primary));
 }
 
 .text {

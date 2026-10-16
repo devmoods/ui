@@ -4,7 +4,7 @@ import { startTransition, type CSSProperties } from 'react';
 import { IoIosCheckmarkCircle } from 'react-icons/io';
 
 import { DefaultThemeStore } from './store';
-import { themes, themeTaglines, type ThemeKey } from './themes';
+import { darkThemeKeys, themes, themeTaglines, type ThemeKey } from './themes';
 
 import { Badge } from '../Badge';
 import { Button } from '../Button';
@@ -38,20 +38,16 @@ function themeStyle(theme: Theme) {
   return Object.fromEntries(
     Object.entries(flatten(theme.tokens as any))
       .filter(([, token]) => token != null)
-      // `inherit` on a custom property would inherit the page theme value.
-      // `initial` makes `var()` use its fallback, like it does on `:root`.
-      .map(([key, token]) => [
-        `--${key}`,
-        token === 'inherit' ? 'initial' : String(token),
-      ]),
+      .map(([key, token]) => [`--${key}`, String(token)]),
   ) as CSSProperties;
 }
 
 function ThemePreview({ themeKey }: { themeKey: ThemeKey }) {
   const [darkMode] = useDarkMode();
-  const theme = darkMode
-    ? convertToDarkTheme(themes[themeKey])
-    : themes[themeKey];
+  const theme =
+    darkMode && !darkThemeKeys.has(themeKey)
+      ? convertToDarkTheme(themes[themeKey])
+      : themes[themeKey];
 
   return (
     <div className={styles.preview} style={themeStyle(theme)} inert>

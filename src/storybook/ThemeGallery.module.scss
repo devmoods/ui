@@ -34,27 +34,13 @@
   }
 }
 
-// Component variables that are declared on `:root` resolve against the page
-// theme. Declare them again here so they pick up the preview theme instead.
 .preview {
-  --theme-body-background: var(--colors-surface);
-  --Button-color: var(--colors-primary);
-  --Button-hoverColor: var(--colors-primary-dark);
-  --Button-activeColor: var(--colors-primary-light);
-  --Button-textColor: var(--colors-on-primary);
-  --Button-height: var(--button-height-s, 32px);
-  --input-padding: var(--colors-forms-padding, 12px);
-  --Select-padding: var(--colors-forms-padding, 12px);
-  --Checkbox-color: var(--colors-primary);
-  --Checkbox-checkColor: var(--colors-on-primary);
-  --Radio-color: var(--colors-primary);
-  --CircularProgress-color: var(--colors-secondary);
-  --CircularProgress-trackColor: var(--colors-gray-10);
-  --ProgressBar-background: var(--colors-gray-10);
-  --ProgressBar-color: var(--colors-primary);
+  // Most themes have no body background of their own. Reset it so the card
+  // does not inherit the one from the page theme.
+  --theme-body-background: initial;
 
   flex: 1;
-  background: var(--theme-body-background);
+  background: var(--theme-body-background, var(--colors-surface));
   color: var(--colors-primary-text);
   font-family: var(--fonts-base), sans-serif;
   font-size: calc(16px * var(--typography-scale, 1));

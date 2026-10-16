@@ -3,18 +3,20 @@ import { BrowserRouter as Router } from 'react-router';
 import { App } from './App';
 import { AuthProvider } from './auth';
 import { DefaultThemeStore, GroupByCategoryStore, LayoutStore } from './store';
-import { themes } from './themes';
+import { darkThemeKeys, themes, type ThemeKey } from './themes';
 
 import { ErrorBoundary } from '../ErrorBoundary';
 import { ThemeProvider } from '../theme';
 import { ToastProvider } from '../Toast';
 
 function Inner() {
-  const themeKey = DefaultThemeStore.useValue();
+  const themeKey = DefaultThemeStore.useValue() as ThemeKey;
+  const theme = themes[themeKey];
 
   return (
     <ThemeProvider
-      theme={themes[themeKey as keyof typeof themes]}
+      theme={theme}
+      darkTheme={darkThemeKeys.has(themeKey) ? theme : undefined}
       allowDarkMode
     >
       <ToastProvider>

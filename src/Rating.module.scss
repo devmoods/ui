@@ -1,9 +1,5 @@
 // https://codepen.io/andreacrawford/pen/NvqJXW
 
-:root {
-  --Rating-color: var(--colors-warning);
-}
-
 .rating {
   display: inline-flex;
   font-size: 28px;
@@ -26,7 +22,7 @@
 }
 
 .rating label {
-  color: var(--Rating-color);
+  color: var(--Rating-color, var(--colors-warning));
   cursor: var(--cursor-pointer);
   user-select: none;
   transition: transform 0.1s;
@@ -41,7 +37,7 @@
 }
 
 .rating:hover input ~ label {
-  color: var(--Rating-color);
+  color: var(--Rating-color, var(--colors-warning));
 }
 
 .rating label[data-none='true'] {
