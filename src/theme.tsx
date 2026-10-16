@@ -85,7 +85,13 @@ export interface ThemeDefinition {
   };
   typography?: {
     /**
-     * Multiplier for all text sizes, e.g. `0.875` for a denser UI.
+     * Multiplier for text sizes, e.g. `0.875` for a denser UI. Applies to
+     * body text, `dmk-text-*` classes and component text such as titles,
+     * badges, tooltips, sidebar labels and form fields. Icon sizes do not
+     * scale, and button text uses `button.fontSize`.
+     *
+     * Note: a scale below 1 makes form field text smaller than 16px, which
+     * makes iOS Safari zoom in on focus.
      */
     scale?: number;
   };

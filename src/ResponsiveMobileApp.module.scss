@@ -45,7 +45,7 @@
 }
 
 .navBarContent h1 {
-  font-size: 20px;
+  font-size: calc(20px * var(--typography-scale, 1));
   transition: opacity 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   opacity: 0;
   font-weight: 600;
@@ -93,8 +93,8 @@
 }
 
 .heading {
-  font-size: 40px;
-  height: 40px;
+  font-size: calc(40px * var(--typography-scale, 1));
+  height: calc(40px * var(--typography-scale, 1));
   margin-top: var(--header-height);
   line-height: 1;
   padding: 0;

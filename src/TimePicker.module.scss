@@ -33,7 +33,7 @@
 }
 
 .columnLabel {
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--typography-scale, 1));
   font-weight: 500;
   color: var(--colors-gray-50);
   text-align: center;
@@ -69,7 +69,7 @@
   border-radius: 6px;
   border: none;
   background: transparent;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--typography-scale, 1));
   line-height: 1;
   text-align: center;
   color: var(--colors-forms-text);
@@ -112,7 +112,7 @@
 }
 
 .nowButton {
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--typography-scale, 1));
   padding: 6px 12px;
   border-radius: 6px;
   border: none;
@@ -133,7 +133,7 @@
 }
 
 .clearButton {
-  font-size: 0.75rem;
+  font-size: calc(0.75rem * var(--typography-scale, 1));
   padding: 6px 12px;
   border-radius: 6px;
   border: none;
