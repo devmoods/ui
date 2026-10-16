@@ -28,5 +28,6 @@ export default defineConfig({
         '*.config.*',
       ],
     },
+    pool: 'vmThreads',
   },
 });
