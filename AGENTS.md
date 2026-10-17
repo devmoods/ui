@@ -1,82 +1,255 @@
 # AGENTS.md
 
-This repository is `@devmoods/ui`, a React 19 component and hooks library built with Vite and published from `dist/`.
+This repo is `@devmoods/ui`: React 19 components, hooks, a theme system and a
+schema-driven form system. It is built with Vite and published from `dist/`.
 
-## Scope
+The goal is components that look good in every theme, feel great on a phone,
+and work with keyboard and screen readers. This file says how to get there,
+and how to ship the work safely.
 
-- Treat this file as the default operating guide for agents working in this repository.
-- Prefer small, targeted changes that preserve the public API unless the task explicitly asks for a breaking change.
-- Do not edit generated build output in `dist/`; change source files under `src/` instead.
+## Quick start
 
-## Repository Layout
+| Task                   | Command                 |
+| ---------------------- | ----------------------- |
+| Install                | `pnpm install`          |
+| Storybook and demo app | `pnpm start`            |
+| Tests (watch)          | `pnpm test`             |
+| Tests (once)           | `pnpm test --run`       |
+| Type check             | `npx tsc --noEmit -p .` |
+| Lint                   | `pnpm lint` (oxlint)    |
+| Format                 | `pnpm format` (oxfmt)   |
+| Library build          | `pnpm build`            |
+| Storybook build        | `pnpm build:storybook`  |
+| Check guide examples   | `pnpm check:docs`       |
+| Form benchmarks        | `pnpm bench:forms`      |
 
-- `src/`: main source tree for components, hooks, styles, stories, tests, and exports.
-- `src/forms/`: schema-driven form system, helpers, and widget implementations.
-- `src/forms/widgets-ui/`: widgets composed with this UI library.
-- `src/forms/widgets-dom/`: DOM-oriented form widgets and tests.
-- `src/storybook/`: local Storybook/demo application code.
-- `src/Table/`: table package internals.
-- `src/format/`: formatting helpers exported separately.
-- `src/index.ts`: top-level package export surface.
-- `README.md`: package overview.
-- `vite.config.ts`: Vite, React Compiler, and Vitest configuration.
-- `postbuild.sh`: post-build packaging step.
+In an agentctl worktree, `agentctl dev` starts the dev server on the
+worktree's own port. Components are at `/components/<Name>`, for example
+`/components/Layout`.
 
-## Tooling
+## Where things are
 
-- Package manager: `pnpm`
-- Dev server: `pnpm start`
-- Tests: `pnpm test`
-- Lint: `pnpm lint`
-- Format: `pnpm format`
-- Library build: `pnpm build`
-- Storybook/demo build: `pnpm build:storybook`
+- `src/*.tsx` with `*.module.scss`: components. Hooks are `src/use*.ts(x)`.
+- `src/index.ts`: the main export. Anything public must be exported here.
+- `src/theme.tsx`: `createTheme`, `ThemeProvider`, tokens, dark mode.
+- `src/global.scss`, `src/text.scss`: reset, text classes and `dmk-` utility
+  classes. Published as `global.css`.
+- `src/forms/`: schema-driven forms. `widgets-ui/` uses this library,
+  `widgets-dom/` uses plain DOM elements.
+- `src/Table/`: Table, sorting, pagination, row selection, filter panel.
+- `src/format/`: date and currency helpers.
+- `src/helmet/`: re-export of `@dr.pogodin/react-helmet`.
+- `src/storybook/`: the Storybook and demo app. Not published.
+- `src/storybook/themes.tsx`: the example themes (about 30).
+- `vite.config.ts`: Vite, React Compiler and Vitest config.
+- `llms.txt`: the usage guide for app builders, shipped in the package.
+- `scripts/check-docs.mjs`: type-checks the examples in `llms.txt`.
+- `rollup.config.*` and `postbuild.sh`: library build and package check.
 
-## Implementation Rules
+Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
+`/forms`, `/forms/widgets`, `/helmet`. Check all of them when you change
+exports or the build.
 
-- Keep source-of-truth changes in `src/`.
-- Maintain existing TypeScript and React patterns used nearby before introducing new abstractions.
-- This repo uses the React Compiler through Vite. Avoid defensive memoization unless there is a demonstrated need or an existing local pattern.
-- Most components pair a `*.tsx` file with a `*.module.scss` file. Preserve that structure when extending existing components.
-- Story files usually live next to the component as `*.stories.tsx`; update or add stories when behavior or props materially change.
-- Tests typically live next to the unit under `*.spec.tsx`/`*.spec.ts` or in the relevant `__tests__` directory. Add or update tests for behavior changes.
-- If you add a new public component, hook, or utility, update the relevant export entry points such as `src/index.ts` and any dedicated subpath exports if needed.
+## Building a component well
 
-## Testing Expectations
+### API
 
-- Run targeted tests for the area you changed whenever possible, then run broader checks if the change has cross-cutting impact.
-- Vitest runs in `jsdom` with setup from `src/setupTests.ts`.
-- Coverage thresholds are configured as `100%`; avoid introducing uncovered branches or files without corresponding tests.
+- Follow the nearby components. Most use `withAs` from `src/utils.ts`, so
+  they take an `as` prop, `className`, `style` and the normal HTML props.
+- React 19: `ref` is a normal prop. To use your own ref as well, combine
+  them with `useForkedRef`. Do not drop the user's ref.
+- Spread `...props` first, then your own handlers. Call the user's handler
+  from yours (`onKeyDown?.(e)`), and respect `e.defaultPrevented`. Never let
+  a user prop turn off the component's own behavior, or the other way round.
+- Keep the user's `style` and `className`. Merge them, do not replace them.
+- Controlled and uncontrolled: `value` means controlled, `defaultValue`
+  means uncontrolled. Do not give `value` a default, as that makes the
+  component always controlled.
+- Ids come from `useId()`, never from `name`. Two instances on one page must
+  not share ids.
+- Group context must not override an option's own props. For example a
+  disabled `Checkbox` inside an enabled `CheckboxGroup` stays disabled.
+- Props can be responsive: `ResponsiveValue<T>` takes a value or an array
+  for phone, tablet and desktop. Read them with `useResponsiveValue`.
+- This repo uses the React Compiler. Do not add `useMemo` or `useCallback`
+  unless a stable identity is needed, like a setter that should act like
+  the one from `useState`.
 
-## Working Guidelines
+### Styling and theming
 
-- Check for uncommitted user changes before editing and avoid reverting work you did not make.
-- Prefer `rg` for searching.
-- Use `oxfmt` and `oxlint` conventions already present in the repo instead of reformatting files by hand.
-- Preserve CSS module naming and existing file organization.
-- When changing exported behavior, verify whether consumers may also rely on `forms`, `forms/widgets`, `format`, `styles.css`, or `global.css` package subpaths.
+- Use theme tokens through CSS variables. Never hard-code colors.
+  - Page and component backgrounds: `var(--colors-surface)`.
+    Do not use `--colors-white` for backgrounds. Some themes map it to a
+    dark color, and in others it is not the surface color.
+  - Text: `--colors-primary-text`, muted text `--colors-gray-50`.
+  - Tints and borders: mix with the surface, for example
+    `color-mix(in srgb, var(--colors-primary) 15%, var(--colors-surface))`.
+    This works in light and dark themes.
+  - Form fields: the `--colors-forms-*` tokens (background, border, text,
+    padding, border width, radius, shadow).
+  - Spacing, radius and borders: `--spacing-*`, `--border-radius-s|m`,
+    `--borders-width`, `--borders-style`.
+- Some themes draw borders with an inset `box-shadow` and use a border
+  width of 0 (retro-os). Do not cover the edges of a field with overlays.
+- Fields that sit next to each other must have the same height. Compute
+  heights from the forms padding and border tokens, like Select and Input.
+- Reduced motion is handled globally in `global.scss`. Animations in CSS
+  are fine. `behavior: 'smooth'` in JavaScript is not covered.
+- Check your work in at least these themes: `default`, `retro-os` (light,
+  gray surface, bevels), `tron-legacy` (dark), `wall-street` (dark, dense,
+  monospace), and one light theme in automatic dark mode.
 
-## Common Tasks
+### Interaction quality
 
-### Add or update a component
+- Mobile first. Test at phone width (390px) with touch.
+- Touch:
+  - Panels that close should also close by swiping. Use `useSwipeToClose`
+    (`directions` sets the allowed directions). Set `touch-action` on the
+    element to match.
+  - A swipe or long press must not also click a link or button.
+  - Hover-only behavior does not exist on touch. Tooltip shows on long
+    press for buttons and links, and on tap for other content.
+  - Tap targets should be at least 44px.
+- Keyboard: follow the WAI-ARIA patterns. Escape closes things. Arrow keys
+  move inside lists, grids and pickers.
+- Focus:
+  - Never take focus on mount, unless the user asked (`autoFocus`).
+  - Clicking a text field must leave focus in the field, so the user can
+    type. Move focus into a popup only when it was opened with the keyboard
+    or its button.
+  - When a popup or menu closes, give focus back to where it was.
+  - Content that is off screen must not be in the tab order (`inert`).
+- Prefer Ariakit (already a dependency) for popovers, menus, dialogs, tabs
+  and tooltips. It handles focus, Escape and ARIA for you.
 
-- Edit the component and its `*.module.scss` file if styling changes are needed.
-- Update or add the colocated story.
-- Update or add colocated specs.
-- Confirm the component remains exported from the correct entry point.
+### Data hooks
 
-### Change forms behavior
+- `useQuery(get, deps)`: `get` must only fetch and return. Do not write to
+  refs or state inside it. Use the returned `data`. The hook keeps the last
+  data while a new request loads, and ignores old requests.
+- `useStorageState(key, default)`: only values set by the user are saved.
+  Until then the current default is used, so a changing default (like the
+  system dark mode setting) is followed.
 
-- Check both `src/forms/` core logic and the matching widget implementations under `widgets-ui` and `widgets-dom`.
-- Update the targeted test suites in `src/forms/__tests__/` or the widget-specific `__tests__/` directories.
+## Stories
 
-### Change package exports or build behavior
+- Stories live next to the component as `*.stories.tsx`. Every exported
+  function is a story. `export const category = 'forms' | 'layout'` groups
+  the page in the sidebar.
+- The source code of each story is shown under it automatically
+  (`src/storybook/storySourcePlugin.ts`). Do not wrap stories to show code.
+- Make stories that teach: real use cases, a short intro, and controls the
+  reader can change. `src/Layout.stories.tsx` is a good model:
+  - a playground with controls and live code (`CodeBlock` from
+    `src/storybook/StorySource.tsx`)
+  - visual help, like stripes that show gaps and padding
+  - recipes built from real components
+- Story styles can go in a `*.stories.module.scss` next to the story. Use
+  theme variables there too, so stories look right in every theme.
+- Update or add a story when behavior or props change.
 
-- Review `src/index.ts`, `src/forms/index.ts`, `src/format/index.ts`, `package.json`, and `postbuild.sh` together.
-- Validate with `pnpm build`.
+## Testing
+
+- Vitest with jsdom, setup in `src/setupTests.ts` (mocks `ResizeObserver`
+  and `matchMedia`, which always returns `false`).
+- Tests sit next to the code as `*.spec.ts(x)`, or in `__tests__/` folders.
+- For a bug fix, write a test that fails before the fix. Check it by
+  running the test against the old code.
+- jsdom is not a browser:
+  - No layout: sizes are 0 and `scrollIntoView` is missing. Stub it with
+    `Element.prototype.scrollIntoView = vi.fn()`.
+  - Changing `process.env.TZ` in a test has no effect. Write date tests
+    that hold in any time zone.
+  - It reports itself as a touch device.
+  - Use `fireEvent.pointerDown/Move/Up` with `pointerId` and `isPrimary`
+    for gestures, and mock `performance.now` for speed.
+- Coverage: thresholds are set to 100% in `vite.config.ts`, but they are
+  not run in CI, and the whole repo is at about 80%. New and changed files
+  should be fully covered. Check a file with:
+  `pnpm vitest run <spec> --coverage --coverage.include=<file>`
+- When the machine is busy, tests can time out (often
+  `ThemeGallery.spec.tsx`). Run them again before you assume a real
+  failure.
+
+## Check it in a real browser
+
+Tests do not show how things look or feel. Before you call UI work done:
+
+- Open the story in the dev server, or drive headless Chrome over the
+  DevTools protocol and take screenshots.
+- Check the themes listed above, light and dark, and phone width with touch
+  emulation (`Emulation.setTouchEmulationEnabled`).
+- For taps and long presses use `Input.synthesizeTapGesture`. Plain touch
+  events do not create clicks.
+- Check what is visible, not only what is in the DOM. Ariakit keeps closed
+  popups in the DOM with `hidden`.
+
+## Shipping
+
+Before each commit:
+
+1. `pnpm format`
+2. `pnpm lint` and `npx tsc --noEmit -p .`
+3. `pnpm test --run`. Check the exit code, not just the output. Only
+   commit when it passes.
+4. `pnpm check:docs` when you change public APIs or `llms.txt`.
+5. `pnpm build` when you change exports or the build, and
+   `pnpm build:storybook` when you change the storybook or `vite.config.ts`.
+
+Commits:
+
+- One fix or feature per commit. Keep unrelated changes out.
+- Short title in the imperative ("Fix …", "Add …"). The body says what was
+  wrong for the user and what changed.
+- Check for uncommitted work from the user before you start, and never
+  revert work you did not make.
+
+CI (`.github/workflows/Main.yml`) runs lint, test, check:docs and build on
+every push.
+`postbuild.sh` checks the package types with `attw`. Publishing is
+`npm publish`, which runs the build first (`prepublishOnly`). Never edit
+`dist/`.
+
+When you change public behavior, say so in the commit message, and update
+the docs that ship in the npm package (see below).
+
+## Docs for app builders
+
+Apps built with this library are often written by AI agents. They read
+`node_modules/@devmoods/ui/llms.txt` and `README.md`. Both are published,
+so they are part of the product:
+
+- `llms.txt` is the full usage guide: rules, every component, recipes. When
+  you add or change a public component, prop or hook, update it in the
+  same commit.
+- Every ` ```tsx ` block in `llms.txt` must be a complete module with
+  its imports. `pnpm check:docs` type-checks them all against the source,
+  and CI runs it. Never leave an example that does not compile.
+- Write the guide for a reader who has never seen the library: what to
+  use, when, and the one way to do it. Keep the language plain.
+- Keep the README short. It points to the guide.
+
+## Known open work
+
+- Schema forms bugs found in a review, not fixed yet:
+  - A required checkbox counts as filled after check and uncheck.
+  - Selects show the first option while the value is empty.
+  - Submit can run twice on a double click.
+  - `anyOf` on object schemas is never checked.
+  - The DOM NumberWidget turns `1.5` into `15`.
+  - `date-time` fields use a date input and lose the time.
+  - The wizard reports the wrong step from step 10.
+  - Some error keys have no default text.
+- Missing accessibility work: Toast and Alert are not announced,
+  ProgressBar has no ARIA, some icon buttons have no name, sortable table
+  headers do not work with the keyboard.
+- Component gaps compared to other libraries: GitHub issue #9.
 
 ## Avoid
 
-- Do not hand-edit `dist/`.
-- Do not introduce unrelated refactors while addressing a focused task.
-- Do not assume Storybook-only code is part of the published surface without checking exports.
+- Hand-editing `dist/`.
+- Hard-coded colors, or `--colors-white` as a background.
+- Taking focus on mount, or moving focus away from a field the user clicked.
+- Behavior that only works with a mouse.
+- Unrelated refactors in a focused change.
+- Assuming storybook code is published. Check the exports.
