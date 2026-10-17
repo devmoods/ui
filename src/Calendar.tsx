@@ -146,7 +146,10 @@ export function Calendar({
   autoFocus = false,
 }: CalendarProps) {
   const selectedDate = value ?? null;
-  const [prevSelectedDate, setPrevSelectedDate] = useState<Date | null>(null);
+  // Compared by time, so a new Date object for the same moment, for example
+  // from a parent re-render, does not count as a change.
+  const selectedTime = selectedDate?.getTime() ?? null;
+  const [prevSelectedTime, setPrevSelectedTime] = useState<number | null>(null);
 
   const [visibleMonth, setVisibleMonth] = useState<Date>(() => {
     const base = selectedDate ?? new Date();
@@ -157,10 +160,11 @@ export function Calendar({
     selectedDate ? normalizeDay(selectedDate) : normalizeDay(new Date()),
   );
 
-  if (selectedDate && selectedDate !== prevSelectedDate) {
-    setPrevSelectedDate(selectedDate);
+  if (selectedDate && selectedTime !== prevSelectedTime) {
+    setPrevSelectedTime(selectedTime);
     setVisibleMonth(startOfMonth(selectedDate));
-    setFocusedDate((prev) => prev ?? normalizeDay(selectedDate));
+    // Arrow keys continue from the new date, not from where focus was.
+    setFocusedDate(normalizeDay(selectedDate));
   }
 
   const weeks = useMemo(() => {
