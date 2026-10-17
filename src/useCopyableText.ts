@@ -1,15 +1,55 @@
-import { startTransition, useCallback, useOptimistic } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-export function useCopyableText(value: string) {
-  const [isCopied, setIsCopied] = useOptimistic(false);
+const COPIED_DURATION = 1000;
 
-  const onCopy = useCallback(() => {
-    startTransition(async () => {
-      setIsCopied(true);
+// The clipboard API is missing on plain http and in some browsers, and can
+// be blocked. Fall back to the older copy command.
+async function copyText(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(value);
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    });
-  }, [value, setIsCopied]);
+      return true;
+    }
+  } catch {
+    // Try the fallback below.
+  }
+
+  const textarea = document.createElement('textarea');
+  textarea.value = value;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    document.body.removeChild(textarea);
+  }
+}
+
+/**
+ * Copies `value` to the clipboard. `isCopied` is true for a moment after
+ * the text was copied, and stays false when copying failed.
+ */
+export function useCopyableText(value: string) {
+  const [isCopied, setIsCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isCopied) {
+      return;
+    }
+    const timeout = setTimeout(() => setIsCopied(false), COPIED_DURATION);
+    return () => clearTimeout(timeout);
+  }, [isCopied]);
+
+  const onCopy = useCallback(async () => {
+    const copied = await copyText(value);
+    setIsCopied(copied);
+    return copied;
+  }, [value]);
 
   return { isCopied, onCopy };
 }
