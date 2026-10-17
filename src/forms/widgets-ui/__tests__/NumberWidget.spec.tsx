@@ -48,10 +48,11 @@ test('<NumberWidget /> should call onChange with a number', async () => {
   await user.click(screen.getByRole('textbox'));
   await user.paste('1300,50');
 
+  // A comma is a decimal point.
   expect(onChange).toHaveBeenCalledWith({
     target: {
       name: 'money',
-      value: 1300,
+      value: 1300.5,
     },
   });
 });

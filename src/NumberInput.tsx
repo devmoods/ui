@@ -25,7 +25,10 @@ const parseNumber = (value: string) => {
   if (value.trim() === '') {
     return '';
   }
-  const numberValue = parseFloat(value.replace(/[^0-9,.]/g, ''));
+  // A comma counts as a decimal point, as in many European locales.
+  const numberValue = parseFloat(
+    value.replace(/[^0-9,.]/g, '').replace(',', '.'),
+  );
   if (isNaN(numberValue)) {
     return '';
   }
@@ -55,23 +58,35 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
       }
     }, [value]);
 
-    const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-      const eventValue = e.currentTarget.value;
-      setInputValue(eventValue);
-      const parsedValue = parseNumber(eventValue);
+    const emitChange = (name: string, parsedValue: number | '') => {
       parsedValueRef.current = parsedValue;
-
       const event = new Event('change');
       Object.defineProperty(event, 'target', {
         writable: false,
-        value: { name: e.target.name, value: `${parsedValue}` },
+        value: { name, value: `${parsedValue}` },
       });
       onChange?.(event as unknown as ChangeEvent<HTMLInputElement>);
     };
 
+    const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
+      const eventValue = e.currentTarget.value;
+      setInputValue(eventValue);
+      emitChange(e.target.name, parseNumber(eventValue));
+    };
+
     const handleBlur: FocusEventHandler<HTMLInputElement> = (e) => {
-      if (typeof parsedValueRef.current === 'number') {
-        setInputValue(`${parsedValueRef.current}`);
+      const parsedValue = parsedValueRef.current;
+      if (typeof parsedValue === 'number') {
+        // Only limits passed in by the user are enforced. The default
+        // minimum of 0 is not, so negative numbers still work.
+        const clampedValue = Math.min(
+          initialMaximum != null ? maximum : Infinity,
+          Math.max(initialMinimum != null ? minimum : -Infinity, parsedValue),
+        );
+        if (clampedValue !== parsedValue) {
+          emitChange(e.target.name, clampedValue);
+        }
+        setInputValue(`${clampedValue}`);
       } else {
         setInputValue('');
       }
@@ -81,7 +96,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     return (
       <Input
         type="tel"
-        inputMode="numeric"
+        inputMode="decimal"
         pattern="-?[0-9]*([.,][0-9]*)?"
         autoComplete="off"
         value={inputValue}

@@ -19,7 +19,7 @@ describe('<NumberInput />', () => {
         autocomplete="off"
         class="_input_650993"
         id="_r_0_"
-        inputmode="numeric"
+        inputmode="decimal"
         max="9007199254740991"
         min="0"
         pattern="-?[0-9]*([.,][0-9]*)?"
@@ -155,4 +155,52 @@ test('NumberInput follows external negative values and resets', async () => {
 test('NumberInput preserves an explicit maximum of zero', () => {
   render(<NumberInput min={-100} max={0} />);
   expect(screen.getByRole('textbox')).toHaveAttribute('max', '0');
+});
+
+test('NumberInput reads a comma as a decimal point', async () => {
+  const onChange = vi.fn();
+  render(<NumberInput onChange={onChange} />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  await user.type(input, '1,5');
+  expect(onChange).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      target: expect.objectContaining({ value: '1.5' }),
+    }),
+  );
+
+  await user.tab();
+  expect(input).toHaveValue('1.5');
+});
+
+test('NumberInput clamps to min and max when leaving the field', async () => {
+  const onChange = vi.fn();
+  render(<NumberInput min={1} max={10} onChange={onChange} />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  await user.type(input, '50');
+  await user.tab();
+  expect(input).toHaveValue('10');
+  expect(onChange).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      target: expect.objectContaining({ value: '10' }),
+    }),
+  );
+
+  await user.clear(input);
+  await user.type(input, '-3');
+  await user.tab();
+  expect(input).toHaveValue('1');
+});
+
+test('NumberInput without min still allows negative numbers', async () => {
+  render(<NumberInput />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  await user.type(input, '-3');
+  await user.tab();
+  expect(input).toHaveValue('-3');
 });
