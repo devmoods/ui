@@ -5,6 +5,7 @@ import {
   Fragment,
   useState,
   useCallback,
+  useId,
 } from 'react';
 
 export interface RatingProps {
@@ -26,6 +27,11 @@ export function Rating({
   showLabel = false,
   disabled,
 }: RatingProps) {
+  // Ids from useId, so two ratings with the same or no name do not share
+  // labels. The radios need a shared name to work as one group.
+  const id = useId();
+  const groupName = name ?? id;
+
   const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
     onChange?.({
       target: {
@@ -42,14 +48,14 @@ export function Rating({
       <div className={styles.rating} role="group" aria-disabled={disabled}>
         {Array.from({ length: max + 1 }).map((_, i) => (
           <Fragment key={i}>
-            <label htmlFor={`${name}-${i}`} data-none={i === 0}>
+            <label htmlFor={`${id}-${i}`} data-none={i === 0}>
               ★
             </label>
             <input
               type="radio"
               checked={value === i}
-              id={`${name}-${i}`}
-              name={name}
+              id={`${id}-${i}`}
+              name={groupName}
               value={i}
               onChange={handleChange}
               disabled={disabled}

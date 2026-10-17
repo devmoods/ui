@@ -1,0 +1,58 @@
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+
+import { Rating, useRatingState } from './Rating';
+
+function Controlled({ name, testId }: { name?: string; testId: string }) {
+  const state = useRatingState(0);
+  return (
+    <div data-testid={testId}>
+      <Rating name={name} {...state} />
+      <output>{state.value}</output>
+    </div>
+  );
+}
+
+const stars = (testId: string) =>
+  screen.getByTestId(testId).querySelectorAll('label');
+
+test.each([
+  ['without a name', undefined],
+  ['with the same name', 'rating'],
+])('two ratings %s work on their own', async (_, name) => {
+  render(
+    <>
+      <Controlled name={name} testId="first" />
+      <Controlled name={name} testId="second" />
+    </>,
+  );
+
+  await userEvent.click(stars('second')[3]);
+
+  expect(screen.getAllByRole('status')[0]).toHaveTextContent('0');
+  expect(screen.getAllByRole('status')[1]).toHaveTextContent('3');
+});
+
+test('<Rating /> calls onChange with the name and value', async () => {
+  const onChange = vi.fn();
+  render(<Rating name="stars" value={0} onChange={onChange} />);
+
+  await userEvent.click(screen.getAllByRole('radio')[4]);
+
+  expect(onChange).toHaveBeenCalledWith({
+    target: { name: 'stars', value: 4 },
+  });
+});
+
+test('<Rating showLabel /> shows the label for the value', () => {
+  render(
+    <Rating
+      value={2}
+      labels={['Bad', 'Okay', 'Good']}
+      showLabel
+      onChange={() => {}}
+    />,
+  );
+
+  expect(screen.getByText('Okay')).toBeInTheDocument();
+});
