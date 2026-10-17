@@ -1,0 +1,9 @@
+# agentctl config for ui
+prepare = [
+  "pnpm install --frozen-lockfile",
+]
+# `vite` serves the Storybook/demo app. It reads PORT from .env through dotenv (vite.config.ts), and HMR uses the same port.
+dev = "pnpm start"
+web_port = "PORT"
+# vite.config.ts lets in only localhost, 127.0.0.1 and devmoods.test, so other Host headers like <name>.ui.local get blocked.
+proxy_localhost = true

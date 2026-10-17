@@ -9,7 +9,9 @@ import {
   RGBAToHSLA,
   ThemeProvider,
   adjustColor,
+  convertToDarkTheme,
   createTheme,
+  hexToHSLA,
   hexToRGBA,
   useDarkMode,
   useBreakpoints,
@@ -75,7 +77,7 @@ test('theme', () => {
           "formsText": "#4b5563",
           "formsTextDisabled": "#6b7280",
           "formsTextError": "#4b5563",
-          "formsTextPlaceholder": "#9ca3af",
+          "formsTextPlaceholder": "#6b7280",
           "gray": {
             "05": "#f9fafb",
             "10": "#f3f4f6",
@@ -304,6 +306,148 @@ test('derives readable text and controls from an explicit dark surface', () => {
   expect(midtone.tokens.colors.primaryText).toBe('#000');
 });
 
+describe('convertToDarkTheme', () => {
+  const lightness = (hex: string) => RGBAToHSLA(...hexToRGBA(hex))[2];
+
+  test('flips the lightness of hex colors', () => {
+    const dark = convertToDarkTheme(createTheme({}));
+
+    expect(dark.tokens.colors.surface).toBe('#000000');
+    expect(dark.tokens.colors.white).toBe('#000000');
+    expect(dark.tokens.colors.black).toBe('#ffffff');
+    expect(dark.tokens.colors.gray['05']).toBe('#040506');
+    expect(dark.tokens.fonts.base).toBe('Inter');
+    expect(dark.breakpoints).toEqual(createTheme({}).breakpoints);
+  });
+
+  test('makes dark accents lighter and keeps light accents', () => {
+    const dark = convertToDarkTheme(
+      createTheme({ colors: { primary: '#0074d9', secondary: '#6c63ff' } }),
+    );
+
+    expect(lightness(dark.tokens.colors.primary)).toBeCloseTo(57.5, 0);
+    expect(lightness(dark.tokens.colors.secondary)).toBeCloseTo(69.4, 0);
+  });
+
+  test('converts rgb(), hsl() and oklch() colors', () => {
+    const dark = convertToDarkTheme(
+      createTheme({
+        colors: {
+          primary: 'oklch(0.32 0.09 285)',
+          secondary: 'rgb(100% 0% 0% / 50%)',
+          info: 'hsla(200, 50%, 20%, 0.5)',
+          success: 'rgb(255, 255, 255)',
+          warning: 'oklch(1 0)',
+          danger: 'rgb(a, b, c)',
+          base: 'var(--brand)',
+          surface: 'rebeccapurple',
+          formsBorder: 'oklch(0% 0 0)',
+        },
+      }),
+    );
+
+    expect(dark.tokens.colors.primary).toBe('#a8a4d2');
+    expect(dark.tokens.colors.secondary).toBe('#f20d0d80');
+    expect(dark.tokens.colors.info).toBe('#b5d2e280');
+    expect(dark.tokens.colors.success).toBe('#000000');
+    expect(dark.tokens.colors.warning).toBe('oklch(1 0)');
+    expect(dark.tokens.colors.danger).toBe('rgb(a, b, c)');
+    expect(dark.tokens.colors.base).toBe('var(--brand)');
+    expect(dark.tokens.colors.surface).toBe('rebeccapurple');
+    expect(dark.tokens.colors.formsBorder).toBe('#ffffff');
+  });
+
+  test('keeps dark shadow colors and darkens light ones', () => {
+    const dark = convertToDarkTheme(
+      createTheme({
+        shadows: {
+          elevation1: '0 1px 2px rgba(0, 0, 0, 0.1), 0 0 4px #ffffff',
+          elevation2: '0 0 1px #12345',
+        },
+      }),
+    );
+
+    expect(dark.tokens.shadows.elevation1).toBe(
+      '0 1px 2px rgba(0, 0, 0, 0.1), 0 0 4px #000000',
+    );
+    expect(dark.tokens.shadows.elevation2).toBe('0 0 1px #12345');
+  });
+
+  test('converts the colors inside color-mix()', () => {
+    const dark = convertToDarkTheme(
+      createTheme({
+        colors: {
+          primary: 'oklch(0.32 0.09 285)',
+          info: 'color-mix(in srgb, rgb(1 2) 50%, #ffffff)',
+        },
+      }),
+    );
+
+    expect(dark.tokens.colors.primaryLight).toBe(
+      'color-mix(in srgb, #a8a4d2, white 7.84%)',
+    );
+    expect(dark.tokens.colors.info).toBe(
+      'color-mix(in srgb, rgb(1 2) 50%, #000000)',
+    );
+  });
+
+  test('picks text colors again for the new backgrounds', () => {
+    const light = createTheme({
+      colors: {
+        success: '#00a651',
+        danger: 'var(--brand)',
+        onBrand: '#ffffff',
+      },
+    });
+    const dark = convertToDarkTheme(light);
+
+    expect(dark.tokens.colors.onSuccess).toBe('#111827');
+    expect(dark.tokens.colors.onDanger).toBe('#000000');
+    expect(dark.tokens.colors.onBrand).toBe('#000000');
+    expect(dark.tokens.colors.selection.text).toBe('#111827');
+  });
+
+  test('makes a dark blue light enough for a dark surface', () => {
+    const dark = convertToDarkTheme(
+      createTheme({ colors: { primary: '#1d1df3' } }),
+    );
+
+    expect(lightness(dark.tokens.colors.primary)).toBeGreaterThan(60);
+  });
+
+  test('keeps a dark header and picks text again for a light one', () => {
+    const darkHeader = convertToDarkTheme(
+      createTheme({ colors: { base: '#911d0a' } }),
+    );
+    expect(darkHeader.tokens.colors.base).toBe('#911d0a');
+    expect(darkHeader.tokens.colors.baseText).toBe('#f9fafb');
+
+    const yellowHeader = convertToDarkTheme(
+      createTheme({ colors: { base: '#ffe14d' } }),
+    );
+    expect(yellowHeader.tokens.colors.baseText).toBe('#1f2937');
+  });
+
+  test('picks readable text for oklch() colors', () => {
+    const theme = createTheme({
+      colors: { success: 'oklch(0.68 0.17 155)' },
+    });
+
+    expect(theme.tokens.colors.onSuccess).toBe('#111827');
+  });
+
+  test('keeps a dark tooltip and converts a light one', () => {
+    const dark = convertToDarkTheme(createTheme({}));
+    expect(dark.tokens.colors.tooltipBackground).toBe('#303538');
+    expect(dark.tokens.colors.tooltipText).toBe('#ffffff');
+
+    const light = convertToDarkTheme(
+      createTheme({ colors: { tooltipBackground: '#eeeeee' } }),
+    );
+    expect(light.tokens.colors.tooltipBackground).toBe('#111111');
+  });
+});
+
 test.each([
   ['#ffffff', -20, '#ebebeb'],
   ['#fff', -20, '#ebebeb'],
@@ -329,6 +473,7 @@ test.each([
   expect(hexToRGBA(long.toLocaleLowerCase())).toEqual(rgba);
   expect(hexToRGBA(short)).toEqual(hexToRGBA(long));
   expect(RGBAToHSLA(...hexToRGBA(short))).toEqual(hsla);
+  expect(hexToHSLA(short)).toEqual(hsla);
 });
 
 test('hexToRGBA illegal', () => {

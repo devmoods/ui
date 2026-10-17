@@ -65,7 +65,7 @@
   content: ' ';
   border-radius: 100%;
   background: var(--Radio-color, var(--colors-primary));
-  border: 3px solid var(--colors-white);
+  border: 3px solid var(--colors-forms-background);
   position: absolute;
   top: 0;
   right: 0;
@@ -93,7 +93,7 @@
     border: 0;
     padding: var(--spacing-xs) var(--spacing-s);
     justify-content: center;
-    background: var(--colors-white);
+    background: var(--colors-surface);
     flex: 1;
     white-space: nowrap;
     user-select: none;

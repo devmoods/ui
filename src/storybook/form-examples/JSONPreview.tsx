@@ -1,4 +1,5 @@
-import 'prismjs/themes/prism.css';
+import styles from './JSONPreview.module.scss';
+
 import * as Prism from 'prismjs';
 import { Fragment, memo } from 'react';
 
@@ -15,7 +16,7 @@ export const JSONPreview = memo(function JSONPreview({
   );
 
   return (
-    <pre style={{ overflow: 'scroll' }}>
+    <pre className={styles.preview}>
       <Tokens tokens={tokens} />
     </pre>
   );

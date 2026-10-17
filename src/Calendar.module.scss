@@ -84,18 +84,18 @@
 
 .dayCellButton[data-selected='true'] {
   background-color: var(--colors-primary);
-  color: var(--colors-white);
+  color: var(--colors-on-primary);
 }
 
 .dayCellButton[data-in-range='true'] {
   background-color: var(--colors-primary-light);
-  color: var(--colors-white);
+  color: var(--colors-on-primary);
 }
 
 .dayCellButton[data-range-start='true'],
 .dayCellButton[data-range-end='true'] {
   background-color: var(--colors-primary);
-  color: var(--colors-white);
+  color: var(--colors-on-primary);
 }
 
 .dayCellButton[data-today='true']::after {
@@ -111,7 +111,7 @@
 }
 
 .dayCellButton[data-outside='true'] {
-  color: var(--colors-gray-40);
+  color: var(--colors-gray-50);
 }
 
 .dayCellButton[data-disabled='true'] {

@@ -1,6 +1,8 @@
+import { type CSSProperties } from 'react';
+
 import { Button } from './Button';
 import { Stack } from './Layout';
-import { ThemeProvider, createTheme, useDarkMode, useTokens } from './theme';
+import { createTheme, useDarkMode, useTokens } from './theme';
 import { flatten } from './utils';
 
 export const Intro = () => {
@@ -55,26 +57,36 @@ const darkTheme = createTheme({
   colors: { base: '#0f172a', surface: '#1e293b', primary: '#93c5fd' },
 });
 
-function ExplicitDarkThemePreview() {
+/**
+ * A nested `ThemeProvider` sets its variables on `:root` and would theme the
+ * whole page. Setting the variables on an element scopes them to the preview.
+ */
+function themeStyle(theme: typeof lightTheme) {
+  return Object.fromEntries(
+    Object.entries(flatten(theme.tokens as any))
+      .filter(([, token]) => token != null)
+      .map(([key, token]) => [`--${key}`, String(token)]),
+  ) as CSSProperties;
+}
+
+export const ExplicitDarkTheme = () => {
   const [darkMode, setDarkMode] = useDarkMode();
   return (
     <div
       style={{
+        ...themeStyle(darkMode ? darkTheme : lightTheme),
         background: 'var(--colors-surface)',
         color: 'var(--colors-primary-text)',
         padding: 24,
       }}
     >
-      <p>This surface and its text come from the selected theme.</p>
+      <p>
+        This preview uses <code>darkTheme</code> in dark mode, like{' '}
+        <code>{'<ThemeProvider theme={light} darkTheme={dark} />'}</code>.
+      </p>
       <Button onClick={() => setDarkMode((current) => !current)}>
         Switch to {darkMode ? 'light' : 'dark'} mode
       </Button>
     </div>
   );
-}
-
-export const ExplicitDarkTheme = () => (
-  <ThemeProvider theme={lightTheme} darkTheme={darkTheme} allowDarkMode>
-    <ExplicitDarkThemePreview />
-  </ThemeProvider>
-);
+};

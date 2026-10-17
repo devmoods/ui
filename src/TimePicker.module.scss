@@ -14,7 +14,7 @@
 .popoverInner {
   background-color: var(--colors-surface);
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+  box-shadow: var(--shadows-elevation2);
   padding: var(--spacing-s);
   display: flex;
   flex-direction: column;
@@ -88,7 +88,7 @@
 
   &[data-selected='true'] {
     background-color: var(--colors-primary);
-    color: var(--colors-white);
+    color: var(--colors-on-primary);
   }
 
   &[data-disabled='true'] {

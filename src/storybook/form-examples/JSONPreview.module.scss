@@ -1,0 +1,16 @@
+// Token colors come from the theme, so the preview works in all themes
+.preview {
+  overflow: scroll;
+  color: var(--colors-primary-text);
+
+  :global(.token.punctuation),
+  :global(.token.operator) {
+    color: var(--colors-gray-50);
+  }
+
+  :global(.token.boolean),
+  :global(.token.number),
+  :global(.token.keyword) {
+    color: var(--colors-link-text);
+  }
+}

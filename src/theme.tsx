@@ -145,9 +145,51 @@ const defaultBreakpoints = [
   createMediaQuery('1200px'),
 ];
 
-function invertColor(hex: string) {
-  const [h, s, l, a] = hexToHSLA(hex);
-  return `hsla(${h}, ${s * 0.9}%, ${100 - l}%, ${a})`;
+type RGBA = readonly [number, number, number, number];
+
+const cssColorPattern = /#[\da-f]{3,8}\b|(?:rgba?|hsla?|oklch)\([^()]*\)/gi;
+
+/**
+ * Flips the lightness of a color. With `keepLightAccents`, saturated colors
+ * (except light tints) never get darker, and get lighter until they are
+ * readable on a dark surface.
+ */
+function invertColor(rgba: RGBA, keepLightAccents = true) {
+  const [h, s, l, a] = RGBAToHSLA(...rgba);
+  if (!keepLightAccents || s < 35 || l > 75) {
+    return RGBAArrayToHex([...HSLToRGB(h, s * 0.9, 100 - l), a]);
+  }
+
+  let lightness = Math.max(l, 100 - l);
+  let rgb = HSLToRGB(h, s * 0.9, lightness);
+  while (relativeLuminance(rgb) < 0.175 && lightness < 85) {
+    lightness += 1;
+    rgb = HSLToRGB(h, s * 0.9, lightness);
+  }
+  return RGBAArrayToHex([...rgb, a]);
+}
+
+function convertDarkModeValue(value: string) {
+  const rgba = parseCssColor(value);
+  if (rgba != null) {
+    return invertColor(rgba);
+  }
+
+  if (value.startsWith('color-mix(')) {
+    return value.replace(cssColorPattern, (color) => {
+      const inner = parseCssColor(color);
+      return inner == null ? color : invertColor(inner);
+    });
+  }
+
+  // Shadows and gradients: dark colors stay dark, light colors (such as a
+  // white highlight) become dark, so nothing glows on a dark surface.
+  return value.replace(cssColorPattern, (color) => {
+    const inner = parseCssColor(color);
+    return inner == null || RGBAToHSLA(...inner)[2] <= 50
+      ? color
+      : invertColor(inner, false);
+  });
 }
 
 /**
@@ -156,13 +198,62 @@ function invertColor(hex: string) {
 export function convertToDarkTheme<Definition extends ThemeDefinition>(
   theme: FullThemeDefinition<Definition>,
 ): FullThemeDefinition<Definition> {
-  return JSON.parse(JSON.stringify(theme), (key, value) => {
-    if (typeof value === 'string' && parseHexColor(value) != null) {
-      return invertColor(value);
-    }
+  const darkTheme: FullThemeDefinition<Definition> = JSON.parse(
+    JSON.stringify(theme),
+    (key, value) =>
+      typeof value === 'string' ? convertDarkModeValue(value) : value,
+  );
+  const colors: Record<string, any> = darkTheme.tokens.colors;
+  const lightColors: Record<string, any> = theme.tokens.colors;
 
-    return value;
-  });
+  const isDark = (color: unknown) => {
+    const rgba = parseCssColor(String(color));
+    return rgba != null && relativeLuminance(rgba) < 0.179;
+  };
+
+  // A dark tooltip and a dark header (`base`) already work in dark mode
+  if (isDark(lightColors.tooltipBackground)) {
+    for (const key of ['tooltipBackground', 'tooltipBorder', 'tooltipText']) {
+      colors[key] = lightColors[key];
+    }
+  }
+  if (isDark(lightColors.base)) {
+    colors.base = lightColors.base;
+    colors.baseText = lightColors.baseText;
+  } else {
+    colors.baseText = contrastTextColor(
+      colors.base,
+      '#1f2937',
+      '#f9fafb',
+      colors.baseText,
+    );
+  }
+
+  // Text on a colored background, such as `onPrimary`, is picked again for
+  // the new background instead of being flipped with it.
+  for (const key of Object.keys(colors)) {
+    const background = key.match(/^on([A-Z])(.*)$/);
+    if (background == null) {
+      continue;
+    }
+    const backgroundColor = colors[background[1].toLowerCase() + background[2]];
+    if (typeof backgroundColor === 'string') {
+      colors[key] = contrastTextColor(
+        backgroundColor,
+        '#111827',
+        '#fff',
+        colors[key],
+      );
+    }
+  }
+  colors.selection.text = contrastTextColor(
+    colors.selection.background,
+    '#111827',
+    '#fff',
+    colors.selection.text,
+  );
+
+  return darkTheme;
 }
 
 export function createTheme<Definition extends ThemeDefinition>(
@@ -208,7 +299,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
 
   const white = '#fff';
   const black = '#000';
-  const surfaceRgba = parseHexColor(surface);
+  const surfaceRgba = parseCssColor(surface);
   const darkSurface =
     surfaceRgba != null && relativeLuminance(surfaceRgba) < 0.179;
   const gray = {
@@ -322,7 +413,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         formsText: darkSurface ? '#f9fafb' : gray[60],
         formsTextDisabled: darkSurface ? gray[40] : gray[50],
         formsTextError: darkSurface ? '#f9fafb' : gray[60],
-        formsTextPlaceholder: gray[40],
+        formsTextPlaceholder: darkSurface ? gray[40] : gray[50],
         formsError: red[60],
         formsShadow:
           '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.06)',
@@ -732,7 +823,7 @@ function contrastTextColor(
   light = '#f9fafb',
   unknown = dark,
 ) {
-  const rgba = parseHexColor(color);
+  const rgba = parseCssColor(color);
   if (rgba == null) {
     return unknown;
   }
@@ -810,6 +901,89 @@ function parseHexColor(hex: string) {
     a = +(a / 255).toFixed(3);
   }
   return [r, g, b, a] as const;
+}
+
+/**
+ * Parses hex, `rgb()`, `hsl()` and `oklch()` colors. Returns `null` for
+ * anything else, such as named colors or `var()`.
+ */
+function parseCssColor(value: string): RGBA | null {
+  const hex = parseHexColor(value);
+  if (hex != null) {
+    return hex;
+  }
+
+  const match = value.trim().match(/^(rgba?|hsla?|oklch)\(([^()]*)\)$/i);
+  if (match == null) {
+    return null;
+  }
+
+  const parts = match[2].split(/[\s,/]+/).filter(Boolean);
+  if (parts.length < 3 || parts.length > 4) {
+    return null;
+  }
+
+  // `50%` is half of `max`, a plain number is used as is
+  const read = (part: string, max: number) =>
+    part.endsWith('%') ? (parseFloat(part) / 100) * max : parseFloat(part);
+  const [first, second, third] = parts;
+  const type = match[1].toLowerCase();
+  const rgb = type.startsWith('rgb')
+    ? [read(first, 255), read(second, 255), read(third, 255)]
+    : type.startsWith('hsl')
+      ? HSLToRGB(parseFloat(first), parseFloat(second), parseFloat(third))
+      : OKLCHToRGB(read(first, 1), read(second, 0.4), parseFloat(third));
+  const alpha = parts[3] == null ? 1 : read(parts[3], 1);
+
+  if ([...rgb, alpha].some((channel) => Number.isNaN(channel))) {
+    return null;
+  }
+
+  const [r, g, b] = rgb.map((channel) =>
+    Math.round(Math.min(255, Math.max(0, channel))),
+  );
+  return [r, g, b, alpha];
+}
+
+/**
+ * `s` and `l` are percentages from 0 to 100. Returns channels from 0 to 255.
+ */
+function HSLToRGB(h: number, s: number, l: number) {
+  s /= 100;
+  l /= 100;
+  const a = s * Math.min(l, 1 - l);
+  const channel = (n: number) => {
+    const k = (n + h / 30) % 12;
+    return (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255;
+  };
+  return [channel(0), channel(8), channel(4)];
+}
+
+/**
+ * OKLCH to sRGB, see https://bottosson.github.io/posts/oklab/
+ */
+function OKLCHToRGB(lightness: number, chroma: number, hue: number) {
+  const radians = (hue * Math.PI) / 180;
+  const a = chroma * Math.cos(radians);
+  const b = chroma * Math.sin(radians);
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const gamma = (x: number) =>
+    (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055) * 255;
+  return [
+    gamma(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    gamma(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    gamma(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+  ];
+}
+
+function RGBAArrayToHex([r, g, b, a]: readonly number[]) {
+  const toHex = (n: number) =>
+    Math.round(Math.min(255, Math.max(0, n)))
+      .toString(16)
+      .padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}${a === 1 ? '' : toHex(a * 255)}`;
 }
 
 export function RGBAToHex(rgba: string): string {

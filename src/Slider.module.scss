@@ -22,7 +22,7 @@
     height: 32px;
     width: 32px;
     border-radius: 18px;
-    background: var(--colors-white);
+    background: var(--colors-surface);
     border: 0;
     cursor: grab;
     border: calc(2 * max(0.5px, var(--colors-forms-border-width))) solid
@@ -50,7 +50,7 @@
     height: 32px;
     width: 32px;
     border-radius: 18px;
-    background: var(--colors-white);
+    background: var(--colors-surface);
     border: 0;
     cursor: var(--cursor-pointer);
     border: calc(2 * max(0.5px, var(--colors-forms-border-width))) solid
