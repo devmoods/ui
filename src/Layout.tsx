@@ -191,8 +191,8 @@ function useLayoutStyles(props: LayoutProps) {
   }
 
   if (marginYValue != null) {
-    style.marginTop = marginTopValue?.valueOf();
-    style.marginBottom = marginBottomValue?.valueOf();
+    style.marginTop = marginYValue.valueOf();
+    style.marginBottom = marginYValue.valueOf();
   }
 
   if (marginLeftValue != null) {
