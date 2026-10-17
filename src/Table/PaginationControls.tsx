@@ -50,21 +50,29 @@ export function usePaginationControls(total: number) {
     [],
   );
 
+  // When there are fewer items, for example after filtering, stay within the
+  // pages that exist instead of showing an empty page.
+  const maxPage = Math.max(1, Math.ceil(total / Math.max(1, state.limit)));
+  const page = Math.min(Math.max(1, state.page), maxPage);
+  if (page !== state.page) {
+    dispatch({ type: 'SET_PAGE', page });
+  }
+
   const props = useMemo(
     () => ({
       limit: state.limit,
       onLimitChange,
-      page: state.page,
+      page,
       onPageChange,
       total,
     }),
-    [state.limit, state.page, onLimitChange, onPageChange, total],
+    [state.limit, page, onLimitChange, onPageChange, total],
   );
 
   const paginate = useCallback(
     <T,>(items: T[]) =>
-      items.slice((state.page - 1) * state.limit, state.page * state.limit),
-    [state.limit, state.page],
+      items.slice((page - 1) * state.limit, page * state.limit),
+    [state.limit, page],
   );
 
   return { props, paginate };
