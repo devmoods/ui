@@ -1,7 +1,22 @@
 // Token colors come from the theme, so the source works in all themes. They
 // are mixed with the text color to keep enough contrast on any surface.
-.source {
+.root {
   margin-top: var(--spacing-m);
+
+  summary {
+    cursor: var(--cursor-pointer);
+    width: fit-content;
+    font-size: 13px;
+    color: var(--colors-gray-50);
+
+    &:hover {
+      color: var(--colors-primary-text);
+    }
+  }
+}
+
+.source {
+  margin-top: var(--spacing-s);
   padding: var(--spacing-m);
   border: var(--borders-width) var(--borders-style) var(--colors-border);
   border-radius: var(--border-radius-m);
@@ -19,7 +34,22 @@
     color: var(--colors-gray-50);
   }
 
-  :global(.token.tag) {
+  :global(.token.comment) {
+    color: var(--colors-gray-50);
+    font-style: italic;
+  }
+
+  :global(.token.function),
+  :global(.token.class-name) {
+    color: color-mix(
+      in srgb,
+      var(--colors-info) 75%,
+      var(--colors-primary-text)
+    );
+  }
+
+  :global(.token.tag),
+  :global(.token.tag .token.class-name) {
     color: color-mix(
       in srgb,
       var(--colors-primary) 80%,
@@ -46,7 +76,8 @@
 
   :global(.token.boolean),
   :global(.token.number),
-  :global(.token.keyword) {
+  :global(.token.keyword),
+  :global(.token.builtin) {
     color: color-mix(
       in srgb,
       var(--colors-warning) 55%,

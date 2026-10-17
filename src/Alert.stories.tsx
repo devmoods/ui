@@ -3,7 +3,6 @@ import { Input, Select, useInputState, useSelectState } from '.';
 import { ALERT_INTENTS, Alert, type AlertIntent } from './Alert';
 import { Stack } from './Layout';
 import { Panel } from './Panel';
-import { ViewSource } from './storybook/ViewSource';
 
 export function API() {
   const title = useInputState('Alert title');
@@ -23,11 +22,9 @@ export function API() {
           ))}
         </Select>
       </Panel>
-      <ViewSource>
-        <Alert title={title.value} intent={intent.value as AlertIntent}>
-          {description.value}
-        </Alert>
-      </ViewSource>
+      <Alert title={title.value} intent={intent.value as AlertIntent}>
+        {description.value}
+      </Alert>
     </Stack>
   );
 }

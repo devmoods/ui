@@ -1,14 +1,11 @@
 import { CircularProgress } from './CircularProgress';
 import { Loader } from './Loader';
-import { ViewSource } from './storybook/ViewSource';
 
 export function Basic() {
   return (
-    <ViewSource>
-      <Loader delay={1500}>
-        <CircularProgress />
-      </Loader>
-    </ViewSource>
+    <Loader delay={1500}>
+      <CircularProgress />
+    </Loader>
   );
 }
 

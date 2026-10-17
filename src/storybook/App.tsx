@@ -44,6 +44,7 @@ import {
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
 import { FormsApp, FormsSidebar } from './form-examples';
 import { DefaultThemeStore, GroupByCategoryStore, LayoutStore } from './store';
+import { StorySource } from './StorySource';
 import { ThemeGallery } from './ThemeGallery';
 import { themes } from './themes';
 
@@ -108,12 +109,22 @@ async function getStories() {
       return segments[segments.length - 1];
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-shadow, @typescript-eslint/no-unused-vars
-    const { default: _default, category, controls, ...modules } = mod;
+    const {
+      default: _default,
+      category,
+      controls: _controls,
+      // Added by `storySourcePlugin` in vite.config.ts.
+      storySources = {},
+      ...storyExports
+    } = mod;
 
-    const stories: Record<string, ComponentType<StoryProps>> = modules;
+    const stories: Record<string, ComponentType<StoryProps>> = storyExports;
+    const sources: Record<string, string> = storySources;
 
-    return [`${normalize(key)}Stories`, { category, stories }] as const;
+    return [
+      `${normalize(key)}Stories`,
+      { category, stories, sources },
+    ] as const;
   };
 
   return Object.fromEntries(
@@ -517,7 +528,7 @@ function ComponentStories() {
     throw new Error(`Unknown story ${storyName}`);
   }
 
-  const stories = Object.entries(storiesByFile[storyName].stories);
+  const { stories, sources } = storiesByFile[storyName];
 
   return (
     <div className="dmk-padding-top-xl">
@@ -525,9 +536,9 @@ function ComponentStories() {
       <ScrollToTop key={storyName} />
       <h1 className="dmk-text-large-title">{component}</h1>
       <Stack className="dmk-margin-top-xxl" spacing="xxl">
-        {stories.map(([name, Story]) => {
+        {Object.entries(stories).map(([name, Story]) => {
           return (
-            <StoryComponent key={name} name={name}>
+            <StoryComponent key={name} name={name} source={sources[name]}>
               <Story action={action} />
             </StoryComponent>
           );
@@ -539,9 +550,11 @@ function ComponentStories() {
 
 function StoryComponent({
   name,
+  source,
   children,
 }: {
   name: string;
+  source?: string;
   children: ReactNode;
 }) {
   const [version, setVersion] = useReducer((s: number) => s + 1, 0);
@@ -565,6 +578,8 @@ function StoryComponent({
       <div className="dmk-margin-top-m">
         <Viewport>{children}</Viewport>
       </div>
+
+      {source && <StorySource source={source} />}
     </div>
   );
 }

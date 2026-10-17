@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { configDefaults } from 'vitest/config';
 
+import { storySourcePlugin } from './src/storybook/storySourcePlugin';
+
 // Numbers for the front page of the storybook.
 function getStorybookStats() {
   const sourceFiles = fs.globSync('src/**/*.{ts,tsx,scss,css}', {
@@ -34,7 +36,7 @@ export default defineConfig({
     port: Number(process.env.PORT ?? '5173'),
     allowedHosts: ['localhost', '127.0.0.1', 'devmoods.test', '.ts.net'],
   },
-  plugins: [react({})],
+  plugins: [storySourcePlugin(), react({})],
   build: {
     outDir: 'dist-storybook',
   },
