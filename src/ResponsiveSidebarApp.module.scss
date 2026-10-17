@@ -53,6 +53,11 @@
     transform: translateX(0);
     opacity: 1;
   }
+
+  // Focus is moved here when the mobile menu opens.
+  &:focus {
+    outline: none;
+  }
 }
 
 .sidebar.mobile {
@@ -60,6 +65,8 @@
   // Vertical scrolling is left to the browser. Horizontal moves are used to
   // swipe the menu closed.
   touch-action: pan-y;
+  // Scrolling to the end of the menu should not scroll the page behind it.
+  overscroll-behavior: contain;
   position: fixed;
   top: 0;
   z-index: var(--z-index-7);

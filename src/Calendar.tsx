@@ -230,19 +230,32 @@ export function Calendar({
     [],
   );
 
-  // Move DOM focus when the logical focused date changes.
+  // Move DOM focus when the logical focused date changes, but only after the
+  // user has used the calendar. Otherwise it would take focus on mount.
+  const hasInteractedRef = useRef(false);
+  const markInteracted = () => {
+    hasInteractedRef.current = true;
+  };
   useEffect(() => {
-    if (!focusedDate) {
+    if (!focusedDate || !hasInteractedRef.current) {
       return;
     }
     focusDay(focusedDate, dayRefs.current);
   }, [focusedDate, focusDay]);
 
-  // Optionally autofocus when the calendar is first mounted.
+  // Optionally autofocus when the calendar is first mounted, or when
+  // `autoFocus` turns on. Only once, so arrow keys can move focus away from
+  // the selected day afterwards.
+  const hasAutoFocusedRef = useRef(false);
   useEffect(() => {
     if (!autoFocus) {
+      hasAutoFocusedRef.current = false;
       return;
     }
+    if (hasAutoFocusedRef.current) {
+      return;
+    }
+    hasAutoFocusedRef.current = true;
     if (selectedDate) {
       focusDay(selectedDate, dayRefs.current);
     } else if (focusedDate) {
@@ -361,7 +374,13 @@ export function Calendar({
   const monthLabel = format(visibleMonth, 'MMMM yyyy', { locale });
 
   return (
-    <div className={styles.calendar} aria-label={ariaLabel} role="group">
+    <div
+      className={styles.calendar}
+      aria-label={ariaLabel}
+      role="group"
+      onKeyDownCapture={markInteracted}
+      onPointerDownCapture={markInteracted}
+    >
       <div className={styles.header}>
         <div className={styles.monthLabel} id={labelId}>
           {monthLabel}
@@ -583,8 +602,14 @@ export function DateRangeCalendar({
     [],
   );
 
+  // Move DOM focus when the logical focused date changes, but only after the
+  // user has used the calendar. Otherwise it would take focus on mount.
+  const hasInteractedRef = useRef(false);
+  const markInteracted = () => {
+    hasInteractedRef.current = true;
+  };
   useEffect(() => {
-    if (!focusedDate) {
+    if (!focusedDate || !hasInteractedRef.current) {
       return;
     }
 
@@ -733,7 +758,13 @@ export function DateRangeCalendar({
   const monthLabel = format(visibleMonth, 'MMMM yyyy', { locale });
 
   return (
-    <div className={styles.calendar} aria-label={ariaLabel} role="group">
+    <div
+      className={styles.calendar}
+      aria-label={ariaLabel}
+      role="group"
+      onKeyDownCapture={markInteracted}
+      onPointerDownCapture={markInteracted}
+    >
       <div className={styles.header}>
         <div className={styles.monthLabel} id={labelId}>
           {monthLabel}

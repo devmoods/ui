@@ -224,6 +224,14 @@ export function TimePicker({
   ...inputProps
 }: TimePickerProps) {
   const [open, setOpen] = useState(false);
+  // Focus moves into the time columns only when the picker is opened on
+  // purpose, with the button or the keyboard. When the input is clicked or
+  // focused, focus stays in the input so the user can type a time.
+  const [focusColumnsOnOpen, setFocusColumnsOnOpen] = useState(false);
+  const openPicker = (moveFocus: boolean) => {
+    setFocusColumnsOnOpen(moveFocus);
+    setOpen(true);
+  };
   const [popoverStyles, setPopoverStyles] = useState<CSSProperties>();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -607,9 +615,11 @@ export function TimePicker({
     return columns;
   }, [showSeconds, use12Hour]);
 
-  // Focus the selected item in the current column
+  // Focus the selected item in the current column. Pass `newValue` right
+  // after changing the selection, as the state in this closure is still the
+  // old one.
   const focusCurrentColumn = useCallback(
-    (column: FocusedColumn) => {
+    (column: FocusedColumn, newValue?: number | string) => {
       let listRef: HTMLDivElement | null = null;
       let selectedValue: number | string;
 
@@ -635,6 +645,9 @@ export function TimePicker({
       if (!listRef) {
         return;
       }
+      if (newValue !== undefined) {
+        selectedValue = newValue;
+      }
 
       const selectedButton = listRef.querySelector(
         `[data-value="${selectedValue}"]`,
@@ -656,13 +669,22 @@ export function TimePicker({
     [selectedHour, selectedMinute, selectedSecond, selectedPeriod],
   );
 
+  // Scroll the selected values into view once each time the picker opens. It
+  // must not run again when the selection changes, as that would move focus
+  // away from the column the user is in.
+  const hasScrolledOnOpenRef = useRef(false);
   useEffect(() => {
     if (!open) {
+      hasScrolledOnOpenRef.current = false;
+      return;
+    }
+    if (hasScrolledOnOpenRef.current) {
       return;
     }
 
-    // Small delay to ensure the popover is rendered, then focus hours column
+    // Small delay to ensure the popover is rendered
     const timeout = setTimeout(() => {
+      hasScrolledOnOpenRef.current = true;
       const scrollToSelected = (
         listRef: HTMLDivElement | null,
         selectedValue: number | string,
@@ -686,9 +708,6 @@ export function TimePicker({
       if (use12Hour) {
         scrollToSelected(periodListRef.current, selectedPeriod);
       }
-
-      // Focus the hours column when opening
-      focusCurrentColumn('hours');
     }, 0);
 
     return () => clearTimeout(timeout);
@@ -700,8 +719,20 @@ export function TimePicker({
     selectedPeriod,
     showSeconds,
     use12Hour,
-    focusCurrentColumn,
   ]);
+
+  // Focus the hours column when the picker was opened with the button or the
+  // keyboard.
+  useEffect(() => {
+    if (!open || !focusColumnsOnOpen) {
+      return;
+    }
+    const timeout = setTimeout(() => {
+      setFocusColumnsOnOpen(false);
+      focusCurrentColumn('hours');
+    }, 0);
+    return () => clearTimeout(timeout);
+  }, [open, focusColumnsOnOpen, focusCurrentColumn]);
 
   // Handle keyboard navigation within the popover
   const handleColumnKeyDown = useCallback(
@@ -722,8 +753,7 @@ export function TimePicker({
           for (let i = currentIndex - 1; i >= 0; i--) {
             if (!isDisabled || !isDisabled(options[i])) {
               setValue(options[i]);
-              // Focus will update via effect
-              setTimeout(() => focusCurrentColumn(column), 0);
+              setTimeout(() => focusCurrentColumn(column, options[i]), 0);
               return;
             }
           }
@@ -735,7 +765,7 @@ export function TimePicker({
           for (let i = currentIndex + 1; i < options.length; i++) {
             if (!isDisabled || !isDisabled(options[i])) {
               setValue(options[i]);
-              setTimeout(() => focusCurrentColumn(column), 0);
+              setTimeout(() => focusCurrentColumn(column, options[i]), 0);
               return;
             }
           }
@@ -786,7 +816,7 @@ export function TimePicker({
           for (let i = 0; i < options.length; i++) {
             if (!isDisabled || !isDisabled(options[i])) {
               setValue(options[i]);
-              setTimeout(() => focusCurrentColumn(column), 0);
+              setTimeout(() => focusCurrentColumn(column, options[i]), 0);
               return;
             }
           }
@@ -798,7 +828,7 @@ export function TimePicker({
           for (let i = options.length - 1; i >= 0; i--) {
             if (!isDisabled || !isDisabled(options[i])) {
               setValue(options[i]);
-              setTimeout(() => focusCurrentColumn(column), 0);
+              setTimeout(() => focusCurrentColumn(column, options[i]), 0);
               return;
             }
           }
@@ -812,13 +842,13 @@ export function TimePicker({
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      setOpen(true);
+      openPicker(true);
     }
     if (event.key === 'Enter') {
       if (hasUserInput) {
         commitFromText();
       } else {
-        setOpen(true);
+        openPicker(true);
       }
     }
     if (event.key === 'Escape') {
@@ -1100,11 +1130,13 @@ export function TimePicker({
             onFocus?.(event);
             return;
           }
-          setOpen(true);
+          openPicker(false);
           onFocus?.(event);
         }}
         onClick={(event) => {
-          setOpen(true);
+          if (!open) {
+            openPicker(false);
+          }
           onClick?.(event);
         }}
         onKeyDown={handleInputKeyDown}
@@ -1113,7 +1145,7 @@ export function TimePicker({
             tabIndex={-1}
             variant="text"
             style={{ fontSize: 24, lineHeight: 1, padding: 0 }}
-            onClick={() => setOpen((prev) => !prev)}
+            onClick={() => (open ? setOpen(false) : openPicker(true))}
           >
             <IoMdTime />
           </Button>

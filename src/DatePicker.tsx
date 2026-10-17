@@ -81,6 +81,14 @@ export function DatePicker({
   ...inputProps
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
+  // Focus moves into the calendar only when it is opened on purpose, with the
+  // button or the keyboard. When the input is clicked or focused, focus stays
+  // in the input so the user can type a date.
+  const [focusCalendar, setFocusCalendar] = useState(false);
+  const openPicker = (moveFocus: boolean) => {
+    setFocusCalendar(moveFocus);
+    setOpen(true);
+  };
   const formatter = useMemo(
     () =>
       formatDate
@@ -229,7 +237,7 @@ export function DatePicker({
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      setOpen(true);
+      openPicker(true);
     }
     if (event.key === 'Enter') {
       commitFromText();
@@ -264,7 +272,7 @@ export function DatePicker({
               setTextValue(formatter(date));
               onChange?.(date);
             }}
-            autoFocus
+            autoFocus={focusCalendar}
             minDate={minDate}
             maxDate={maxDate}
             isDateDisabled={isDateDisabled}
@@ -291,11 +299,13 @@ export function DatePicker({
             onFocus?.(event);
             return;
           }
-          setOpen(true);
+          openPicker(false);
           onFocus?.(event);
         }}
         onClick={(event) => {
-          setOpen(true);
+          if (!open) {
+            openPicker(false);
+          }
           onClick?.(event);
         }}
         onChange={(event) => {
@@ -308,7 +318,7 @@ export function DatePicker({
             tabIndex={-1}
             variant="text"
             style={{ fontSize: 24, lineHeight: 1, padding: 0 }}
-            onClick={() => setOpen((prev) => !prev)}
+            onClick={() => (open ? setOpen(false) : openPicker(true))}
           >
             <IoIosCalendar />
           </Button>

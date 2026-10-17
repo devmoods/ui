@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type CSSProperties,
   use,
+  useEffect,
   useId,
   useRef,
 } from 'react';
@@ -62,12 +63,40 @@ export function ResponsiveSidebarAppLayout({
 
   const sidebarRef = useRef<HTMLElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const isMobileMenuOpen = isMobile && menu.value;
+  const closeMenu = menu.disable;
   const swipeHandlers = useSwipeToClose({
-    enabled: isMobile && menu.value,
-    onClose: menu.disable,
+    enabled: isMobileMenuOpen,
+    onClose: closeMenu,
     panelRef: sidebarRef,
     overlayRef,
   });
+
+  // While the mobile menu is open: lock the page behind it, move focus into
+  // the menu and close it on Escape. Focus goes back where it was on close.
+  useEffect(() => {
+    if (!isMobileMenuOpen) {
+      return;
+    }
+
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    sidebarRef.current?.focus({ preventScroll: true });
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        closeMenu();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+      previousFocus?.focus({ preventScroll: true });
+    };
+  }, [isMobileMenuOpen, closeMenu]);
 
   return (
     <GlobalMenuContext value={menu}>
@@ -93,6 +122,9 @@ export function ResponsiveSidebarAppLayout({
           ref={sidebarRef}
           className={cx(styles.sidebar, isMobile && styles.mobile)}
           data-open={menu.value}
+          // A closed menu is off screen. Keep it out of the tab order.
+          inert={!menu.value}
+          tabIndex={-1}
           {...swipeHandlers}
         >
           {isMobile && (
