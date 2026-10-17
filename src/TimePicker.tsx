@@ -428,9 +428,23 @@ export function TimePicker({
   // Set to current time
   const setToNow = useCallback(() => {
     const now = new Date();
-    const hours = now.getHours();
-    const minutes = Math.floor(now.getMinutes() / minuteStep) * minuteStep;
-    const seconds = now.getSeconds();
+    let hours = now.getHours();
+    let minutes = Math.floor(now.getMinutes() / minuteStep) * minuteStep;
+    const secondStep = step < 60 ? step : 1;
+    let seconds = Math.floor(now.getSeconds() / secondStep) * secondStep;
+
+    // Use the nearest allowed time when now is outside min or max.
+    const nearest =
+      minParsed && !isTimeInBounds(hours, minutes, minParsed)
+        ? minParsed
+        : maxParsed && !isTimeInBounds(hours, minutes, undefined, maxParsed)
+          ? maxParsed
+          : null;
+    if (nearest) {
+      hours = nearest.hours;
+      minutes = nearest.minutes;
+      seconds = 0;
+    }
 
     if (use12Hour) {
       setSelectedHour(hours % 12 || 12);
@@ -445,7 +459,15 @@ export function TimePicker({
     onChange?.(timeString);
     setHasUserInput(false);
     setOpen(false);
-  }, [minuteStep, use12Hour, showSeconds, onChange]);
+  }, [
+    minuteStep,
+    step,
+    minParsed,
+    maxParsed,
+    use12Hour,
+    showSeconds,
+    onChange,
+  ]);
 
   // Clear the value
   const clearValue = useCallback(() => {
@@ -530,8 +552,12 @@ export function TimePicker({
         return;
       }
       setOpen(false);
-      skipOpenOnFocusRef.current = true;
-      inputRef.current?.focus();
+      // Move focus back to the input without opening the picker again. When
+      // focus is already there, no focus event comes to clear the flag.
+      if (document.activeElement !== inputRef.current) {
+        skipOpenOnFocusRef.current = true;
+        inputRef.current?.focus();
+      }
     };
 
     window.addEventListener('pointerdown', handlePointerDown);

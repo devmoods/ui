@@ -139,8 +139,12 @@ export function DatePicker({
         return;
       }
       setOpen(false);
-      skipOpenOnFocusRef.current = true;
-      inputRef.current?.focus();
+      // Move focus back to the input without opening the picker again. When
+      // focus is already there, no focus event comes to clear the flag.
+      if (document.activeElement !== inputRef.current) {
+        skipOpenOnFocusRef.current = true;
+        inputRef.current?.focus();
+      }
     };
 
     window.addEventListener('pointerdown', handlePointerDown);

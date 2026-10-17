@@ -114,3 +114,18 @@ test('<DatePicker /> accepts a typed date on the same day as minDate', async () 
   await userEvent.type(input, '2026-10-17{Enter}');
   expect(onChange).toHaveBeenCalledTimes(1);
 });
+
+test('<DatePicker /> opens again after Escape when tabbing back in', async () => {
+  render(<WithSpy onChange={vi.fn()} />);
+  const input = screen.getByLabelText('Date');
+
+  await userEvent.click(input);
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(input).toHaveFocus();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
+  await userEvent.tab({ shift: true });
+  expect(input).toHaveFocus();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});

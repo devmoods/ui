@@ -54,3 +54,61 @@ test('<TimePicker /> keyboard focus stays in the column the user is in', async (
   );
   expect(document.activeElement).toHaveTextContent('31');
 });
+
+test('<TimePicker /> opens again after Escape when tabbing back in', async () => {
+  render(
+    <>
+      <Controlled />
+      <button type="button">Elsewhere</button>
+    </>,
+  );
+  const input = screen.getByLabelText('Time');
+
+  await userEvent.click(input);
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(input).toHaveFocus();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
+  await userEvent.tab({ shift: true });
+  expect(input).toHaveFocus();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+describe('<TimePicker /> Now', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 17, 22, 7, 42));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test.each([
+    ['inside the limits', {}, '22:07'],
+    ['after max', { max: '17:00' }, '17:00'],
+    ['before min', { min: '23:00' }, '23:00'],
+  ])('uses the current time %s', async (_, limits, expected) => {
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" onChange={onChange} {...limits} />);
+
+    await userEvent.click(screen.getByLabelText('Time'));
+    await userEvent.click(screen.getByRole('button', { name: 'Now' }));
+
+    expect(onChange).toHaveBeenCalledWith(expected);
+  });
+
+  test('rounds the seconds to the step', async () => {
+    const onChange = vi.fn();
+    render(
+      <TimePicker label="Time" onChange={onChange} showSeconds step={15} />,
+    );
+
+    await userEvent.click(screen.getByLabelText('Time'));
+    await userEvent.click(screen.getByRole('button', { name: 'Now' }));
+
+    expect(onChange).toHaveBeenCalledWith('22:07:30');
+  });
+});
