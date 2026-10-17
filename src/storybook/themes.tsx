@@ -1,4 +1,4 @@
-import { createTheme } from '../theme';
+import { createTheme, type Theme } from '../theme';
 
 const exampleColors = ['#0074d9', '#9c27b0', '#546e7a', '#c2185b', '#444444'];
 
@@ -1270,6 +1270,820 @@ const comic = createTheme({
   },
 });
 
+/**
+ * Calm and dense, like Linear. Inter, small text, indigo accent and thin
+ * borders. Has its own dark theme, see `pairedDarkThemes`.
+ */
+const linearShared = {
+  fonts: {
+    base: 'Inter',
+  },
+  spacing: {
+    xs: '4px',
+    s: '8px',
+    m: '12px',
+    l: '20px',
+    xl: '28px',
+    xxl: '56px',
+  },
+  borderRadius: {
+    s: '4px',
+    m: '8px',
+  },
+  focusRing: {
+    color: 'rgba(94, 106, 210, 0.55)',
+    width: '2px',
+  },
+  cursor: {
+    pointer: 'default',
+  },
+  typography: {
+    scale: 0.875,
+  },
+  button: {
+    fontSize: '13px',
+    fontWeight: 500,
+    height: {
+      s: '24px',
+      m: '32px',
+      l: '40px',
+    },
+  },
+};
+
+const linear = createTheme({
+  id: 'storybook-linear',
+  ...linearShared,
+  colors: {
+    base: '#ffffff',
+    surface: '#ffffff',
+    baseText: '#3c4149',
+    primaryText: '#282a30',
+    primary: '#5e6ad2',
+    secondary: '#26b5ce',
+    danger: '#eb5757',
+    warning: '#f2994a',
+    success: '#4cb782',
+    info: '#4ea7fc',
+    gray: {
+      '05': '#f7f8f8',
+      10: '#f0f1f2',
+      20: '#e6e7e9',
+      30: '#d6d8db',
+      40: '#a4a8ae',
+      50: '#8a8f98',
+      60: '#6b6f76',
+      70: '#3c4149',
+      80: '#282a30',
+      90: '#1b1c20',
+      95: '#0f1011',
+    },
+    linkText: '#5e6ad2',
+    border: '#e6e7e9',
+    tooltipBackground: '#ffffff',
+    tooltipBorder: '#e6e7e9',
+    tooltipText: '#282a30',
+    formsBorderRadius: '6px',
+    formsBorderWidth: '1px',
+    formsPadding: '6px',
+    formsBorder: '#e0e1e4',
+    formsBorderHover: '#d0d2d6',
+    formsBorderFocus: '#5e6ad2',
+    formsBackground: '#ffffff',
+    formsBackgroundHover: '#ffffff',
+    formsBackgroundFocus: '#ffffff',
+    formsText: '#282a30',
+    formsTextPlaceholder: '#a4a8ae',
+    formsShadow: '0 1px 1px rgba(0, 0, 0, 0.03)',
+  },
+  shadows: {
+    elevation1: '0 0 0 1px #e6e7e9, 0 2px 4px rgba(0, 0, 0, 0.04)',
+    elevation2: '0 0 0 1px #e0e1e4, 0 7px 24px rgba(0, 0, 0, 0.08)',
+  },
+});
+
+const linearDark = createTheme({
+  id: 'storybook-linear-dark',
+  ...linearShared,
+  colors: {
+    base: '#0f1011',
+    surface: '#0f1011',
+    baseText: '#d0d6e0',
+    primaryText: '#f7f8f8',
+    primary: '#5e6ad2',
+    onPrimary: '#ffffff',
+    secondary: '#26b5ce',
+    danger: '#eb5757',
+    warning: '#f2994a',
+    warningTint: '#5a3a1c',
+    warningLight: '#241a12',
+    success: '#4cb782',
+    successTint: '#1f4a36',
+    successLight: '#122119',
+    info: '#4ea7fc',
+    infoTint: '#1d3f61',
+    infoLight: '#111c28',
+    white: '#08090a',
+    gray: {
+      '05': '#141516',
+      10: '#1c1d1f',
+      20: '#23252a',
+      30: '#2e3035',
+      40: '#62666d',
+      50: '#8a8f98',
+      60: '#a4a8ae',
+      70: '#d0d6e0',
+      80: '#e2e4e7',
+      90: '#f0f1f2',
+      95: '#f7f8f8',
+    },
+    linkText: '#828fff',
+    border: '#23252a',
+    tooltipBackground: '#1c1d1f',
+    tooltipBorder: '#2e3035',
+    tooltipText: '#f7f8f8',
+    selection: {
+      background: '#5e6ad2',
+      text: '#ffffff',
+    },
+    formsBorderRadius: '6px',
+    formsBorderWidth: '1px',
+    formsPadding: '6px',
+    formsBorder: '#2e3035',
+    formsBorderHover: '#3e4046',
+    formsBorderFocus: '#5e6ad2',
+    formsBorderDisabled: '#23252a',
+    formsBorderError: '#eb5757',
+    formsBackground: '#141516',
+    formsBackgroundHover: '#18191b',
+    formsBackgroundFocus: '#18191b',
+    formsBackgroundDisabled: '#111213',
+    formsBackgroundError: '#2a1515',
+    formsText: '#f7f8f8',
+    formsTextDisabled: '#62666d',
+    formsTextError: '#f7f8f8',
+    formsTextPlaceholder: '#62666d',
+    formsError: '#f07878',
+    formsShadow: 'none',
+  },
+  shadows: {
+    elevation1: '0 0 0 1px #23252a, 0 2px 4px rgba(0, 0, 0, 0.3)',
+    elevation2: '0 0 0 1px #2e3035, 0 7px 32px rgba(0, 0, 0, 0.5)',
+  },
+});
+
+/**
+ * Close to GitHub's Primer. System fonts, green primary buttons, blue links
+ * and 6px corners. Has its own dark theme, see `pairedDarkThemes`.
+ */
+const githubShared = {
+  fonts: {
+    base: "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif",
+  },
+  borderRadius: {
+    s: '6px',
+    m: '6px',
+  },
+  typography: {
+    scale: 0.875,
+  },
+  button: {
+    fontSize: '14px',
+    fontWeight: 500,
+    height: {
+      s: '28px',
+      m: '32px',
+      l: '40px',
+    },
+  },
+};
+
+const github = createTheme({
+  id: 'storybook-github',
+  ...githubShared,
+  colors: {
+    base: '#f6f8fa',
+    surface: '#ffffff',
+    baseText: '#1f2328',
+    primaryText: '#1f2328',
+    primary: '#1f883d',
+    onPrimary: '#ffffff',
+    secondary: '#8250df',
+    danger: '#cf222e',
+    warning: '#d4a72c',
+    warningTint: '#f5e0a3',
+    warningLight: '#fff8c5',
+    success: '#1a7f37',
+    successTint: '#aceebb',
+    successLight: '#dafbe1',
+    info: '#0969da',
+    infoTint: '#b6e3ff',
+    infoLight: '#ddf4ff',
+    gray: {
+      '05': '#f6f8fa',
+      10: '#eff2f5',
+      20: '#d1d9e0',
+      30: '#c8d1da',
+      40: '#818b98',
+      50: '#59636e',
+      60: '#454c54',
+      70: '#393f46',
+      80: '#25292e',
+      90: '#1f2328',
+      95: '#010409',
+    },
+    linkText: '#0969da',
+    border: '#d1d9e0',
+    tooltipBackground: '#25292e',
+    tooltipBorder: '#25292e',
+    tooltipText: '#ffffff',
+    selection: {
+      background: '#b6e3ff',
+      text: '#1f2328',
+    },
+    formsBorderRadius: '6px',
+    formsBorderWidth: '1px',
+    formsPadding: '5px',
+    formsBorder: '#d1d9e0',
+    formsBorderHover: '#c8d1da',
+    formsBorderFocus: '#0969da',
+    formsBorderError: '#cf222e',
+    formsBackground: '#ffffff',
+    formsBackgroundHover: '#ffffff',
+    formsBackgroundFocus: '#ffffff',
+    formsText: '#1f2328',
+    formsTextPlaceholder: '#818b98',
+    formsError: '#d1242f',
+    formsShadow: 'none',
+  },
+  shadows: {
+    elevation1: '0 1px 0 rgba(31, 35, 40, 0.04), 0 0 0 1px #d1d9e0',
+    elevation2:
+      '0 0 0 1px #d1d9e0, 0 8px 24px rgba(66, 74, 83, 0.12), 0 1px 3px rgba(31, 35, 40, 0.12)',
+  },
+  focusRing: {
+    color: '#0969da',
+    width: '2px',
+  },
+});
+
+const githubDark = createTheme({
+  id: 'storybook-github-dark',
+  ...githubShared,
+  colors: {
+    base: '#010409',
+    surface: '#0d1117',
+    baseText: '#f0f6fc',
+    primaryText: '#f0f6fc',
+    primary: '#238636',
+    onPrimary: '#ffffff',
+    secondary: '#ab7df8',
+    danger: '#da3633',
+    warning: '#d29922',
+    warningTint: '#4b3a14',
+    warningLight: '#272115',
+    success: '#3fb950',
+    successTint: '#1f4a2a',
+    successLight: '#12261e',
+    info: '#4493f8',
+    infoTint: '#1d3b66',
+    infoLight: '#121d2f',
+    white: '#0d1117',
+    gray: {
+      '05': '#151b23',
+      10: '#212830',
+      20: '#2a313c',
+      30: '#3d444d',
+      40: '#656c76',
+      50: '#9198a1',
+      60: '#b7bdc8',
+      70: '#d1d7e0',
+      80: '#e6edf3',
+      90: '#f0f6fc',
+      95: '#ffffff',
+    },
+    linkText: '#4493f8',
+    border: '#3d444d',
+    tooltipBackground: '#3d444d',
+    tooltipBorder: '#3d444d',
+    tooltipText: '#f0f6fc',
+    selection: {
+      background: '#1f6feb',
+      text: '#ffffff',
+    },
+    formsBorderRadius: '6px',
+    formsBorderWidth: '1px',
+    formsPadding: '5px',
+    formsBorder: '#3d444d',
+    formsBorderHover: '#656c76',
+    formsBorderFocus: '#1f6feb',
+    formsBorderDisabled: '#2a313c',
+    formsBorderError: '#da3633',
+    formsBackground: '#0d1117',
+    formsBackgroundHover: '#0d1117',
+    formsBackgroundFocus: '#0d1117',
+    formsBackgroundDisabled: '#151b23',
+    formsBackgroundError: '#25171c',
+    formsText: '#f0f6fc',
+    formsTextDisabled: '#656c76',
+    formsTextError: '#f0f6fc',
+    formsTextPlaceholder: '#9198a1',
+    formsError: '#f85149',
+    formsShadow: 'none',
+  },
+  shadows: {
+    elevation1: '0 0 0 1px #3d444d',
+    elevation2: '0 0 0 1px #3d444d, 0 8px 24px rgba(1, 4, 9, 0.6)',
+  },
+  focusRing: {
+    color: '#1f6feb',
+    width: '2px',
+  },
+});
+
+/**
+ * Close to Apple. San Francisco system font, pill buttons, blue accent and a
+ * light gray page. Has its own dark theme, see `pairedDarkThemes`.
+ */
+const appleShared = {
+  fonts: {
+    base: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+    heading:
+      "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+  },
+  borderRadius: {
+    s: '8px',
+    m: '18px',
+  },
+  focusRing: {
+    color: 'rgba(0, 113, 227, 0.6)',
+    width: '3px',
+  },
+  button: {
+    fontSize: '17px',
+    fontWeight: 400,
+    letterSpacing: '-0.022em',
+    height: {
+      s: '30px',
+      m: '44px',
+      l: '52px',
+    },
+  },
+};
+
+const apple = createTheme({
+  id: 'storybook-apple',
+  ...appleShared,
+  colors: {
+    base: '#f5f5f7',
+    surface: '#ffffff',
+    baseText: '#1d1d1f',
+    primaryText: '#1d1d1f',
+    primary: '#0071e3',
+    onPrimary: '#ffffff',
+    secondary: '#86868b',
+    danger: '#e30000',
+    warning: '#ff9f0a',
+    success: '#008009',
+    info: '#0066cc',
+    white: '#f5f5f7',
+    gray: {
+      '05': '#f5f5f7',
+      10: '#e8e8ed',
+      20: '#d2d2d7',
+      30: '#c7c7cc',
+      40: '#aeaeb2',
+      50: '#86868b',
+      60: '#6e6e73',
+      70: '#424245',
+      80: '#333336',
+      90: '#1d1d1f',
+      95: '#000000',
+    },
+    linkText: '#0066cc',
+    border: '#d2d2d7',
+    tooltipBackground: '#1d1d1f',
+    tooltipBorder: '#1d1d1f',
+    tooltipText: '#f5f5f7',
+    selection: {
+      background: '#b3d7ff',
+      text: '#1d1d1f',
+    },
+    formsBorderRadius: '12px',
+    formsBorderWidth: '1px',
+    formsPadding: '12px',
+    formsBorder: '#d2d2d7',
+    formsBorderHover: '#86868b',
+    formsBorderFocus: '#0071e3',
+    formsBorderError: '#e30000',
+    formsBackground: '#ffffff',
+    formsBackgroundHover: '#ffffff',
+    formsBackgroundFocus: '#ffffff',
+    formsBackgroundError: '#fff5f5',
+    formsText: '#1d1d1f',
+    formsTextPlaceholder: '#86868b',
+    formsError: '#e30000',
+    formsShadow: 'none',
+  },
+  shadows: {
+    elevation1: '0 2px 12px rgba(0, 0, 0, 0.08)',
+    elevation2: '0 11px 34px rgba(0, 0, 0, 0.16)',
+  },
+});
+
+const appleDark = createTheme({
+  id: 'storybook-apple-dark',
+  ...appleShared,
+  colors: {
+    base: '#000000',
+    surface: '#1c1c1e',
+    baseText: '#f5f5f7',
+    primaryText: '#f5f5f7',
+    primary: '#0071e3',
+    onPrimary: '#ffffff',
+    secondary: '#98989d',
+    danger: '#ff453a',
+    warning: '#ff9f0a',
+    warningTint: '#5c3d0a',
+    warningLight: '#2a1f0d',
+    success: '#30d158',
+    successTint: '#1b4d2a',
+    successLight: '#11261a',
+    info: '#2997ff',
+    infoTint: '#173f66',
+    infoLight: '#0f1f33',
+    white: '#000000',
+    gray: {
+      '05': '#1c1c1e',
+      10: '#2c2c2e',
+      20: '#3a3a3c',
+      30: '#48484a',
+      40: '#636366',
+      50: '#8e8e93',
+      60: '#aeaeb2',
+      70: '#c7c7cc',
+      80: '#e5e5ea',
+      90: '#f2f2f7',
+      95: '#ffffff',
+    },
+    linkText: '#2997ff',
+    border: '#3a3a3c',
+    tooltipBackground: '#f5f5f7',
+    tooltipBorder: '#f5f5f7',
+    tooltipText: '#1d1d1f',
+    selection: {
+      background: '#0a84ff',
+      text: '#ffffff',
+    },
+    formsBorderRadius: '12px',
+    formsBorderWidth: '1px',
+    formsPadding: '12px',
+    formsBorder: '#48484a',
+    formsBorderHover: '#8e8e93',
+    formsBorderFocus: '#2997ff',
+    formsBorderDisabled: '#3a3a3c',
+    formsBorderError: '#ff453a',
+    formsBackground: '#1c1c1e',
+    formsBackgroundHover: '#1c1c1e',
+    formsBackgroundFocus: '#1c1c1e',
+    formsBackgroundDisabled: '#161617',
+    formsBackgroundError: '#2c1514',
+    formsText: '#f5f5f7',
+    formsTextDisabled: '#636366',
+    formsTextError: '#f5f5f7',
+    formsTextPlaceholder: '#8e8e93',
+    formsError: '#ff6961',
+    formsShadow: 'none',
+  },
+  shadows: {
+    elevation1: '0 0 0 1px #2c2c2e, 0 2px 12px rgba(0, 0, 0, 0.4)',
+    elevation2: '0 0 0 1px #3a3a3c, 0 11px 34px rgba(0, 0, 0, 0.6)',
+  },
+});
+
+/**
+ * Close to Anthropic and Claude. Warm cream paper, a clay orange accent and
+ * serif headings. Has its own dark theme, see `pairedDarkThemes`.
+ */
+const anthropicShared = {
+  fonts: {
+    base: 'DM Sans',
+    heading: "'Source Serif 4', Georgia, serif",
+  },
+  borderRadius: {
+    s: '6px',
+    m: '12px',
+  },
+  focusRing: {
+    color: 'rgba(217, 119, 87, 0.55)',
+    width: '2px',
+  },
+  button: {
+    fontSize: '15px',
+    fontWeight: 500,
+    height: {
+      s: '32px',
+      m: '40px',
+      l: '48px',
+    },
+  },
+};
+
+const anthropic = createTheme({
+  id: 'storybook-anthropic',
+  ...anthropicShared,
+  colors: {
+    base: '#f0eee6',
+    surface: '#faf9f5',
+    baseText: '#3d3929',
+    primaryText: '#141413',
+    primary: '#c96442',
+    onPrimary: '#ffffff',
+    secondary: '#6a9bcc',
+    danger: '#b53333',
+    warning: '#d4a03a',
+    warningTint: '#ecd9a8',
+    warningLight: '#f8efd8',
+    success: '#5f8a4e',
+    successTint: '#cfdcc0',
+    successLight: '#ebf0e2',
+    info: '#4f7ca8',
+    infoTint: '#c9d9e8',
+    infoLight: '#e6eef5',
+    white: '#faf9f5',
+    gray: {
+      '05': '#f0eee6',
+      10: '#e8e6dc',
+      20: '#dedcd1',
+      30: '#cbc8ba',
+      40: '#b0aea5',
+      50: '#87867f',
+      60: '#6b6a64',
+      70: '#3d3d3a',
+      80: '#2b2a27',
+      90: '#1f1e1d',
+      95: '#141413',
+    },
+    linkText: '#c96442',
+    border: '#dedcd1',
+    tooltipBackground: '#141413',
+    tooltipBorder: '#141413',
+    tooltipText: '#faf9f5',
+    selection: {
+      background: '#f0d0c2',
+      text: '#141413',
+    },
+    formsBorderRadius: '10px',
+    formsBorderWidth: '1px',
+    formsPadding: '10px',
+    formsBorder: '#dedcd1',
+    formsBorderHover: '#b0aea5',
+    formsBorderFocus: '#c96442',
+    formsBorderError: '#b53333',
+    formsBackground: '#ffffff',
+    formsBackgroundHover: '#ffffff',
+    formsBackgroundFocus: '#ffffff',
+    formsBackgroundError: '#fbefec',
+    formsText: '#141413',
+    formsTextPlaceholder: '#87867f',
+    formsError: '#b53333',
+    formsShadow: '0 1px 2px rgba(20, 20, 19, 0.04)',
+  },
+  shadows: {
+    elevation1: '0 0 0 1px #e8e6dc, 0 2px 8px rgba(20, 20, 19, 0.04)',
+    elevation2: '0 0 0 1px #dedcd1, 0 8px 28px rgba(20, 20, 19, 0.1)',
+  },
+});
+
+const anthropicDark = createTheme({
+  id: 'storybook-anthropic-dark',
+  ...anthropicShared,
+  colors: {
+    base: '#1f1e1d',
+    surface: '#262624',
+    baseText: '#c2c0b6',
+    primaryText: '#faf9f5',
+    primary: '#c96442',
+    onPrimary: '#ffffff',
+    secondary: '#6a9bcc',
+    danger: '#e06c6c',
+    warning: '#d4a03a',
+    warningTint: '#55431c',
+    warningLight: '#2c2618',
+    success: '#8cb87a',
+    successTint: '#34462c',
+    successLight: '#21281d',
+    info: '#7fa8d1',
+    infoTint: '#2c4258',
+    infoLight: '#1f2731',
+    white: '#1f1e1d',
+    gray: {
+      '05': '#30302e',
+      10: '#3a3936',
+      20: '#45443f',
+      30: '#575650',
+      40: '#75746d',
+      50: '#9a9890',
+      60: '#b0aea5',
+      70: '#c2c0b6',
+      80: '#dedcd1',
+      90: '#f0eee6',
+      95: '#faf9f5',
+    },
+    linkText: '#e08a6b',
+    border: '#3a3936',
+    tooltipBackground: '#faf9f5',
+    tooltipBorder: '#faf9f5',
+    tooltipText: '#141413',
+    selection: {
+      background: '#c96442',
+      text: '#ffffff',
+    },
+    formsBorderRadius: '10px',
+    formsBorderWidth: '1px',
+    formsPadding: '10px',
+    formsBorder: '#45443f',
+    formsBorderHover: '#75746d',
+    formsBorderFocus: '#c96442',
+    formsBorderDisabled: '#3a3936',
+    formsBorderError: '#e06c6c',
+    formsBackground: '#30302e',
+    formsBackgroundHover: '#343432',
+    formsBackgroundFocus: '#343432',
+    formsBackgroundDisabled: '#2a2a28',
+    formsBackgroundError: '#3a2522',
+    formsText: '#faf9f5',
+    formsTextDisabled: '#75746d',
+    formsTextError: '#faf9f5',
+    formsTextPlaceholder: '#9a9890',
+    formsError: '#e88b8b',
+    formsShadow: 'none',
+  },
+  shadows: {
+    elevation1: '0 0 0 1px #3a3936, 0 2px 8px rgba(0, 0, 0, 0.25)',
+    elevation2: '0 0 0 1px #45443f, 0 8px 28px rgba(0, 0, 0, 0.45)',
+  },
+});
+
+/**
+ * Close to OpenAI and ChatGPT. Black and white, pill buttons, soft gray
+ * inputs and a lot of air. Has its own dark theme, see `pairedDarkThemes`.
+ */
+const openaiShared = {
+  fonts: {
+    base: 'Inter',
+  },
+  borderRadius: {
+    s: '8px',
+    m: '16px',
+  },
+  focusRing: {
+    color: 'rgba(13, 13, 13, 0.35)',
+    width: '2px',
+  },
+  button: {
+    fontSize: '14px',
+    fontWeight: 500,
+    height: {
+      s: '32px',
+      m: '40px',
+      l: '48px',
+    },
+  },
+};
+
+const openai = createTheme({
+  id: 'storybook-openai',
+  ...openaiShared,
+  colors: {
+    base: '#ffffff',
+    surface: '#ffffff',
+    baseText: '#0d0d0d',
+    primaryText: '#0d0d0d',
+    primary: '#0d0d0d',
+    onPrimary: '#ffffff',
+    secondary: '#10a37f',
+    danger: '#e02e2a',
+    warning: '#f59e0b',
+    success: '#10a37f',
+    info: '#0285ff',
+    gray: {
+      '05': '#f9f9f9',
+      10: '#f3f3f3',
+      20: '#ececec',
+      30: '#e3e3e3',
+      40: '#b4b4b4',
+      50: '#8f8f8f',
+      60: '#5d5d5d',
+      70: '#424242',
+      80: '#2f2f2f',
+      90: '#212121',
+      95: '#0d0d0d',
+    },
+    linkText: '#0d0d0d',
+    border: '#ececec',
+    tooltipBackground: '#0d0d0d',
+    tooltipBorder: '#0d0d0d',
+    tooltipText: '#ffffff',
+    selection: {
+      background: '#d5e8ff',
+      text: '#0d0d0d',
+    },
+    formsBorderRadius: '24px',
+    formsBorderWidth: '1px',
+    formsPadding: '10px',
+    formsBorder: '#e3e3e3',
+    formsBorderHover: '#b4b4b4',
+    formsBorderFocus: '#0d0d0d',
+    formsBorderError: '#e02e2a',
+    formsBackground: '#ffffff',
+    formsBackgroundHover: '#ffffff',
+    formsBackgroundFocus: '#ffffff',
+    formsText: '#0d0d0d',
+    formsTextPlaceholder: '#8f8f8f',
+    formsError: '#e02e2a',
+    formsShadow: '0 1px 4px rgba(0, 0, 0, 0.04)',
+  },
+  shadows: {
+    elevation1: '0 0 0 1px #ececec, 0 2px 6px rgba(0, 0, 0, 0.04)',
+    elevation2: '0 0 0 1px #e3e3e3, 0 8px 32px rgba(0, 0, 0, 0.1)',
+  },
+});
+
+const openaiDark = createTheme({
+  id: 'storybook-openai-dark',
+  ...openaiShared,
+  colors: {
+    base: '#181818',
+    surface: '#212121',
+    baseText: '#ececec',
+    primaryText: '#ffffff',
+    primary: '#ffffff',
+    onPrimary: '#0d0d0d',
+    secondary: '#10a37f',
+    danger: '#f46a66',
+    warning: '#f5b544',
+    warningTint: '#5a4316',
+    warningLight: '#2a2416',
+    success: '#19c37d',
+    successTint: '#1a4d38',
+    successLight: '#14271f',
+    info: '#48aaff',
+    infoTint: '#1a3f61',
+    infoLight: '#142130',
+    white: '#212121',
+    gray: {
+      '05': '#2a2a2a',
+      10: '#303030',
+      20: '#3a3a3a',
+      30: '#4a4a4a',
+      40: '#6b6b6b',
+      50: '#8f8f8f',
+      60: '#afafaf',
+      70: '#cdcdcd',
+      80: '#e3e3e3',
+      90: '#ececec',
+      95: '#ffffff',
+    },
+    linkText: '#ffffff',
+    border: '#3a3a3a',
+    tooltipBackground: '#ffffff',
+    tooltipBorder: '#ffffff',
+    tooltipText: '#0d0d0d',
+    selection: {
+      background: '#3b5b8a',
+      text: '#ffffff',
+    },
+    formsBorderRadius: '24px',
+    formsBorderWidth: '1px',
+    formsPadding: '10px',
+    formsBorder: '#3a3a3a',
+    formsBorderHover: '#4a4a4a',
+    formsBorderFocus: '#8f8f8f',
+    formsBorderDisabled: '#303030',
+    formsBorderError: '#f46a66',
+    formsBackground: '#303030',
+    formsBackgroundHover: '#343434',
+    formsBackgroundFocus: '#343434',
+    formsBackgroundDisabled: '#2a2a2a',
+    formsBackgroundError: '#3a2222',
+    formsText: '#ffffff',
+    formsTextDisabled: '#6b6b6b',
+    formsTextError: '#ffffff',
+    formsTextPlaceholder: '#8f8f8f',
+    formsError: '#f88a87',
+    formsShadow: 'none',
+  },
+  focusRing: {
+    color: 'rgba(255, 255, 255, 0.4)',
+    width: '2px',
+  },
+  shadows: {
+    elevation1: '0 0 0 1px #3a3a3a, 0 2px 6px rgba(0, 0, 0, 0.3)',
+    elevation2: '0 0 0 1px #4a4a4a, 0 8px 32px rgba(0, 0, 0, 0.5)',
+  },
+});
+
 export const themes = {
   default: createTheme({}),
   'tron-legacy': tronLegacy,
@@ -1288,6 +2102,11 @@ export const themes = {
   terracotta,
   matcha,
   comic,
+  linear,
+  github,
+  apple,
+  anthropic,
+  openai,
   snittfart: createTheme({
     fonts: {
       base: 'Noto Sans TC',
@@ -1362,13 +2181,36 @@ export type ThemeKey = keyof typeof themes;
  * Themes that are already dark. They are used as their own dark theme, so dark
  * mode does not turn them light.
  */
-export const darkThemeKeys = new Set<ThemeKey>([
+const darkThemeKeys = new Set<ThemeKey>([
   'tron-legacy',
   'terminal',
   'synthwave',
   'blueprint',
   'noir',
 ]);
+
+/**
+ * Hand-made dark versions of light themes, used instead of the automatic
+ * dark conversion.
+ */
+const pairedDarkThemes: Partial<Record<ThemeKey, Theme>> = {
+  linear: linearDark,
+  github: githubDark,
+  apple: appleDark,
+  anthropic: anthropicDark,
+  openai: openaiDark,
+};
+
+/**
+ * The theme to use in dark mode. Returns `undefined` when the theme should be
+ * darkened automatically.
+ */
+export function getDarkTheme(themeKey: ThemeKey): Theme | undefined {
+  if (darkThemeKeys.has(themeKey)) {
+    return themes[themeKey];
+  }
+  return pairedDarkThemes[themeKey];
+}
 
 /**
  * Short taglines for the theme gallery on the front page. Themes without a
@@ -1392,4 +2234,9 @@ export const themeTaglines: Partial<Record<ThemeKey, string>> = {
   terracotta: 'Sun-baked clay and pill shapes.',
   matcha: 'Quiet greens from the tea house.',
   comic: 'Bold ink and big headings. POW!',
+  linear: 'Quiet, dense and fast. Indigo on gray.',
+  github: 'Green buttons, blue links, 6px corners.',
+  apple: 'Pill buttons and a lot of white space.',
+  anthropic: 'Warm cream paper and serif headings.',
+  openai: 'Black, white and soft round corners.',
 };

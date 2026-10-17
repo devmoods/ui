@@ -4,7 +4,7 @@ import { startTransition, type CSSProperties } from 'react';
 import { IoIosCheckmarkCircle } from 'react-icons/io';
 
 import { DefaultThemeStore } from './store';
-import { darkThemeKeys, themes, themeTaglines, type ThemeKey } from './themes';
+import { getDarkTheme, themes, themeTaglines, type ThemeKey } from './themes';
 
 import { Badge } from '../Badge';
 import { Button } from '../Button';
@@ -44,10 +44,9 @@ function themeStyle(theme: Theme) {
 
 function ThemePreview({ themeKey }: { themeKey: ThemeKey }) {
   const [darkMode] = useDarkMode();
-  const theme =
-    darkMode && !darkThemeKeys.has(themeKey)
-      ? convertToDarkTheme(themes[themeKey])
-      : themes[themeKey];
+  const theme = darkMode
+    ? (getDarkTheme(themeKey) ?? convertToDarkTheme(themes[themeKey]))
+    : themes[themeKey];
 
   return (
     <div className={styles.preview} style={themeStyle(theme)} inert>
