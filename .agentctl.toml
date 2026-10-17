@@ -1,7 +1,5 @@
 # agentctl config for ui
-prepare = [
-  "pnpm install --frozen-lockfile",
-]
+prepare = ["pnpm install --frozen-lockfile"]
 # `vite` serves the Storybook/demo app. It reads PORT from .env through dotenv (vite.config.ts), and HMR uses the same port.
 dev = "pnpm start"
 web_port = "PORT"

@@ -23,7 +23,19 @@ const swatches = [
   'info',
 ] as const;
 
-function themeLabel(key: string) {
+/**
+ * Names that are not just the key with a capital letter.
+ */
+const themeLabels: Partial<Record<ThemeKey, string>> = {
+  github: 'GitHub',
+  openai: 'OpenAI',
+};
+
+function themeLabel(key: ThemeKey) {
+  const label = themeLabels[key];
+  if (label) {
+    return label;
+  }
   return key
     .split('-')
     .map((word) => word[0].toUpperCase() + word.slice(1))

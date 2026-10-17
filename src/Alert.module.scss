@@ -15,12 +15,12 @@
     var(--colors-surface) 70%
   );
 
-  border-radius: 4px;
-  padding: 16px;
+  border-radius: var(--border-radius-m);
+  padding: var(--spacing-m);
   position: relative;
   font-size: 90%;
   background: var(--alert-background);
-  border: 1px solid var(--alert-border-color);
+  border: var(--borders-width) var(--borders-style) var(--alert-border-color);
   color: color-mix(in srgb, var(--alert-color), var(--colors-primary-text) 70%);
 }
 
