@@ -33,7 +33,7 @@ export const Intro = () => {
               </div>
               <div
                 style={{
-                  backgroundColor: 'var(--colors-white)',
+                  backgroundColor: 'var(--colors-surface)',
                   borderRadius: 4,
                   padding: '2px 4px',
                 }}

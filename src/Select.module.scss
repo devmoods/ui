@@ -11,7 +11,7 @@
 }
 
 .arrow {
-  padding: 0 4px 0 40px;
+  padding: 0 4px;
   right: calc(var(--colors-forms-border-width) + 2px);
   position: absolute;
   top: var(--colors-forms-border-width);
@@ -22,13 +22,6 @@
   pointer-events: none;
   display: flex;
   align-items: center;
-  background: linear-gradient(
-    to right,
-    rgba(255, 255, 255, 0),
-    var(--colors-forms-background) 50%
-  );
-  border-top-right-radius: var(--colors-forms-border-radius);
-  border-bottom-right-radius: var(--colors-forms-border-radius);
   color: var(--colors-forms-text);
 
   svg {
@@ -43,6 +36,8 @@
   border-radius: var(--colors-forms-border-radius);
   color: var(--colors-primary-text);
   padding: var(--Select-padding, var(--colors-forms-padding, 12px));
+  // Room for the arrow, so the text never runs in under it.
+  padding-right: 36px;
   line-height: calc(22px * var(--typography-scale, 1));
   width: 100%;
   cursor: var(--cursor-pointer);
@@ -59,14 +54,6 @@
 .select:not(:disabled):hover {
   background: var(--colors-forms-background-hover);
   border-color: var(--colors-forms-border-hover);
-}
-
-.select:not(:disabled):hover ~ .arrow {
-  background: linear-gradient(
-    to right,
-    rgba(255, 255, 255, 0),
-    var(--colors-forms-background-hover) 50%
-  );
 }
 
 .select[aria-invalid='true'] {
