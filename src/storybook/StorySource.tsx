@@ -6,6 +6,8 @@ import 'prismjs/components/prism-typescript';
 import 'prismjs/components/prism-tsx';
 import { Fragment } from 'react';
 
+import { cx } from '../utils';
+
 export interface StorySourceProps {
   /** Source code of the story, from `storySourcePlugin`. */
   source: string;
@@ -15,10 +17,23 @@ export function StorySource({ source }: StorySourceProps) {
   return (
     <details className={styles.root}>
       <summary>View source</summary>
-      <pre className={styles.source}>
-        <Tokens tokens={Prism.tokenize(source, Prism.languages['tsx'])} />
-      </pre>
+      <CodeBlock code={source} />
     </details>
+  );
+}
+
+/** TSX code with syntax highlighting in the theme colors. */
+export function CodeBlock({
+  code,
+  className,
+}: {
+  code: string;
+  className?: string;
+}) {
+  return (
+    <pre className={cx(styles.source, className)}>
+      <Tokens tokens={Prism.tokenize(code, Prism.languages['tsx'])} />
+    </pre>
   );
 }
 
