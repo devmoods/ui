@@ -2,13 +2,7 @@ import styles from './Combobox.module.scss';
 
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import {
-  startTransition,
-  useEffect,
-  useMemo,
-  useRef,
-  type ReactElement,
-} from 'react';
+import { startTransition, useEffect, useRef, type ReactElement } from 'react';
 
 import { SearchInput } from './SearchInput';
 import { useQuery } from './useQuery';
@@ -36,12 +30,15 @@ type SuggestionsFn = (
 
 function useComboboxSuggestions(
   searchValue: string,
-  suggestions: SuggestionsFn,
+  suggestions: ComboboxProps['suggestions'],
 ) {
-  const latestFn = useRef<SuggestionsFn | null>(null);
+  const isAsync = typeof suggestions === 'function';
 
+  // The latest function is kept in a ref, so an inline function, which is
+  // new on every render, does not start a new request each time.
+  const latestFn = useRef<SuggestionsFn | null>(null);
   useEffect(() => {
-    latestFn.current = suggestions;
+    latestFn.current = typeof suggestions === 'function' ? suggestions : null;
   }, [suggestions]);
 
   const throttledSearchValue = useThrottle(searchValue, 100);
@@ -50,9 +47,13 @@ function useComboboxSuggestions(
     async (signal) => {
       return latestFn.current?.(throttledSearchValue, signal) ?? [];
     },
-    [throttledSearchValue],
+    [throttledSearchValue, isAsync],
   );
 
+  // A list is filtered right away, so a new list is shown at once.
+  if (!isAsync) {
+    return defaultFilter(suggestions, searchValue);
+  }
   return query.data ?? [];
 }
 
@@ -70,14 +71,7 @@ export function Combobox({
   children,
   renderCreateOption = defaultRenderCreateOption,
 }: ComboboxProps) {
-  const getSuggestions: SuggestionsFn = useMemo(() => {
-    if (typeof suggestions === 'function') {
-      return suggestions;
-    }
-    return (searchValue) => defaultFilter(suggestions, searchValue);
-  }, [suggestions]);
-
-  const matches = useComboboxSuggestions(value, getSuggestions);
+  const matches = useComboboxSuggestions(value, suggestions);
 
   return (
     <Ariakit.ComboboxProvider

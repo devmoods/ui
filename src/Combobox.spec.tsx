@@ -25,3 +25,38 @@ test('<Combobox />', async () => {
 
   expect(screen.queryByRole('listbox')).toBeInTheDocument();
 });
+
+test('<Combobox /> shows a new list of suggestions at once', async () => {
+  const { rerender } = render(
+    <Combobox suggestions={['apple']} onChange={() => {}} value="a" />,
+  );
+  await userEvent.click(screen.getByRole('combobox'));
+  expect(screen.getAllByRole('option').map((o) => o.textContent)).toContain(
+    'apple',
+  );
+
+  rerender(
+    <Combobox
+      suggestions={['apple', 'avocado']}
+      onChange={() => {}}
+      value="a"
+    />,
+  );
+
+  expect(screen.getAllByRole('option').map((o) => o.textContent)).toContain(
+    'avocado',
+  );
+});
+
+test('<Combobox /> loads suggestions from a function', async () => {
+  const suggestions = vi.fn(async (search: string) =>
+    ['kiwi', 'kale'].filter((x) => x.startsWith(search)),
+  );
+  render(<Combobox suggestions={suggestions} onChange={() => {}} value="ki" />);
+  await userEvent.click(screen.getByRole('combobox'));
+
+  expect(
+    await screen.findByRole('option', { name: 'kiwi' }),
+  ).toBeInTheDocument();
+  expect(suggestions).toHaveBeenCalledWith('ki', expect.anything());
+});
