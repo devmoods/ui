@@ -1,6 +1,6 @@
 import styles from './DatePicker.module.scss';
 
-import { format, isValid, parse } from 'date-fns';
+import { format, isValid, parse, startOfDay } from 'date-fns';
 import {
   type CSSProperties,
   type ComponentProps,
@@ -75,6 +75,7 @@ export function DatePicker({
   parseInput,
   ref,
   onFocus,
+  onBlur,
   onClick,
   onKeyDown,
   inputClassName,
@@ -213,25 +214,30 @@ export function DatePicker({
   const commitFromText = () => {
     const nextDate = parseFromText();
     if (!nextDate) {
+      // Text that is not a date is not the same as an empty field.
+      if (textValue.trim() !== '') {
+        return false;
+      }
       onChange?.(null);
       setHasUserInput(false);
       setTextValue(formatter(null));
-      return;
+      return true;
     }
 
-    if (minDate && nextDate < minDate) {
-      return;
-    }
-    if (maxDate && nextDate > maxDate) {
-      return;
-    }
-    if (isDateDisabled && isDateDisabled(nextDate)) {
-      return;
+    // Compare whole days, like the calendar does. `minDate` may have a time.
+    const day = startOfDay(nextDate);
+    if (
+      (minDate && day < startOfDay(minDate)) ||
+      (maxDate && day > startOfDay(maxDate)) ||
+      isDateDisabled?.(nextDate)
+    ) {
+      return false;
     }
 
     onChange?.(nextDate);
     setHasUserInput(false);
     setTextValue(formatter(nextDate));
+    return true;
   };
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -311,6 +317,15 @@ export function DatePicker({
         onChange={(event) => {
           setHasUserInput(true);
           setTextValue(event.currentTarget.value);
+        }}
+        onBlur={(event) => {
+          // Save a typed date when the user leaves the field. A date that is
+          // not allowed is reset to the current value.
+          if (hasUserInput && !commitFromText()) {
+            setHasUserInput(false);
+            setTextValue(formatter(value ?? null));
+          }
+          onBlur?.(event);
         }}
         onKeyDown={handleInputKeyDown}
         endAdornment={
