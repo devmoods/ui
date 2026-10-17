@@ -1,4 +1,4 @@
-import { useReducer, useRef, type DependencyList } from 'react';
+import { useReducer, useState, type DependencyList } from 'react';
 import {
   useAbortablePromise,
   useMutation as _useMutation,
@@ -10,28 +10,30 @@ export function useQuery<T>(
   get: (signal: AbortSignal | undefined) => Promise<T>,
   inputs: DependencyList,
 ) {
-  const previousData = useRef<Awaited<ReturnType<typeof get>> | undefined>(
-    undefined,
-  );
-
   const [counter, refetch] = useReducer(() => performance.now(), 0);
-  const [result, abort] = useAbortablePromise(
-    async (signal) => {
-      const data = await get(signal!);
-      if (!isDeepEqual(data, previousData.current)) {
-        previousData.current = data;
-      }
-      return data;
-    },
-    [hashKey([...inputs, counter])],
-  );
+  const [result, abort] = useAbortablePromise(get, [
+    hashKey([...inputs, counter]),
+  ]);
+
+  // Keep the last data while a new request loads. It is taken from `result`,
+  // which only holds data from the latest request, so a slow old request
+  // can never overwrite newer data. The old object is kept when the new
+  // data is equal, so it is safe to use in dependency arrays.
+  const [last, setLast] = useState<{ data: T | null; resolvedCount: number }>({
+    data: null,
+    resolvedCount: 0,
+  });
+  if (result.resolvedCount !== last.resolvedCount) {
+    setLast({
+      resolvedCount: result.resolvedCount,
+      data: isDeepEqual(result.data, last.data) ? last.data : result.data,
+    });
+  }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { data: _, ...rest } = result;
 
-  // eslint-disable-next-line react-hooks/refs
-  const data = previousData.current ?? null;
-  return { data, ...rest, abort, refetch };
+  return { data: last.data, ...rest, abort, refetch };
 }
 
 export function useMutation<Input, ReturnValue>(
