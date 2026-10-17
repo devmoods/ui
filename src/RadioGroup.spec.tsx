@@ -138,3 +138,17 @@ test('<RadioGroup /> layout', () => {
     </RadioGroup>,
   );
 });
+
+test('<Radio disabled /> stays disabled inside an enabled group', () => {
+  render(
+    <RadioGroup name="food" value="PIZZA" onChange={() => {}}>
+      <Radio value="PIZZA">Pizza</Radio>
+      <Radio value="SPAGHETTI" disabled>
+        Spaghetti
+      </Radio>
+    </RadioGroup>,
+  );
+
+  expect(screen.getByLabelText('Pizza')).toBeEnabled();
+  expect(screen.getByLabelText('Spaghetti')).toBeDisabled();
+});

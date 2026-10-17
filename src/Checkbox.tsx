@@ -62,7 +62,8 @@ export function useCheckboxGroupContext(
     value: props.value,
     name: context.name,
     checked: context.isChecked(props.value as unknown as string),
-    disabled: context.disabled,
+    // A single option can be disabled even when the group is not.
+    disabled: context.disabled || props.disabled,
     onChange: context.onChange,
   };
 }
