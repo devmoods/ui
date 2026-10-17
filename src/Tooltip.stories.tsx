@@ -26,3 +26,19 @@ export function Basic() {
     </Stack>
   );
 }
+
+/**
+ * On touch screens, tap the text to see the tooltip. On buttons and links,
+ * use a long press instead, so a tap still presses them.
+ */
+export function OnText() {
+  return (
+    <p>
+      Built with{' '}
+      <Tooltip title="Accessible Rich Internet Applications">
+        <abbr>ARIA</abbr>
+      </Tooltip>{' '}
+      in mind.
+    </p>
+  );
+}

@@ -1,7 +1,15 @@
-import { type ReactNode, useReducer, useCallback, useState, use } from 'react';
+import {
+  type ReactNode,
+  useReducer,
+  useCallback,
+  useState,
+  use,
+  useRef,
+} from 'react';
 
 import { Alert, type AlertProps } from './Alert';
 import { useTokens } from './theme';
+import { useSwipeToClose } from './useSwipeToClose';
 import { useTimeout } from './useTimeout';
 import { createNamedContext } from './utils';
 
@@ -133,13 +141,21 @@ export function Toast({
   onClose,
 }: ToastProps) {
   const tokens = useTokens();
-  const initialDelay = duration ?? 10000;
   const [isExiting, setIsExiting] = useState(false);
-  const [delay, setDelay] = useState<number | null>(initialDelay);
 
-  useTimeout(() => {
-    setIsExiting(true);
-  }, delay);
+  // The toast stays while the user reads or touches it: on mouse hover, while
+  // a finger is on it, and while it has keyboard focus.
+  const [isHovered, setIsHovered] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
+  const [hasFocus, setHasFocus] = useState(false);
+  const isPaused = isHovered || isPressed || hasFocus;
+
+  useTimeout(
+    () => {
+      setIsExiting(true);
+    },
+    isPaused ? null : (duration ?? 10000),
+  );
 
   const handleTransitionEnd = () => {
     if (isExiting) {
@@ -147,13 +163,16 @@ export function Toast({
     }
   };
 
-  const onMouseOver = () => {
-    setDelay(null);
-  };
-
-  const onMouseLeave = () => {
-    setDelay(initialDelay);
-  };
+  // Swipe sideways or up to dismiss. It is on its own element, as the swipe
+  // resets inline styles that the fade out below relies on.
+  const swipeRef = useRef<HTMLDivElement>(null);
+  const swipe = useSwipeToClose({
+    enabled: !isExiting,
+    onClose,
+    panelRef: swipeRef,
+    overlayRef: swipeRef,
+    directions: ['left', 'right', 'up'],
+  });
 
   return (
     <div
@@ -165,15 +184,39 @@ export function Toast({
       }}
       onTransitionEnd={handleTransitionEnd}
     >
-      <Alert
-        title={title}
-        intent={intent || 'success'}
-        onClose={() => setIsExiting(true)}
-        onMouseOver={onMouseOver}
-        onMouseLeave={onMouseLeave}
+      <div
+        ref={swipeRef}
+        style={{
+          touchAction: 'none',
+          transition: 'transform 200ms ease-out, opacity 200ms ease-out',
+        }}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        onFocus={() => setHasFocus(true)}
+        onBlur={() => setHasFocus(false)}
+        onPointerDown={(e) => {
+          setIsPressed(true);
+          swipe.onPointerDown(e);
+        }}
+        onPointerMove={swipe.onPointerMove}
+        onPointerUp={(e) => {
+          setIsPressed(false);
+          swipe.onPointerUp(e);
+        }}
+        onPointerCancel={() => {
+          setIsPressed(false);
+          swipe.onPointerCancel();
+        }}
+        onClickCapture={swipe.onClickCapture}
       >
-        {description}
-      </Alert>
+        <Alert
+          title={title}
+          intent={intent || 'success'}
+          onClose={() => setIsExiting(true)}
+        >
+          {description}
+        </Alert>
+      </div>
     </div>
   );
 }

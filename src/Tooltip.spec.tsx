@@ -1,28 +1,212 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { Tooltip } from './Tooltip';
 
-test.skip('<Tooltip />', async () => {
-  const { container } = render(
+const isShown = () =>
+  screen.queryByRole('tooltip', { hidden: true }) != null &&
+  !screen.getByRole('tooltip', { hidden: true }).hidden;
+
+const touch = (element: Element, type: 'pointerDown' | 'pointerUp') =>
+  fireEvent[type](element, {
+    pointerType: 'touch',
+    pointerId: 1,
+    clientX: 10,
+    clientY: 10,
+  });
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test('<Tooltip /> shows on hover', async () => {
+  render(
     <Tooltip title="Tooltip content">
       <a href="/">Hello</a>
     </Tooltip>,
   );
-
-  expect(container.firstChild).toMatchInlineSnapshot(`
-      <a
-        href="/"
-      >
-        Hello
-      </a>
-    `);
-
-  const element = screen.queryByText('Tooltip content');
-  expect(element).toBeNull();
+  expect(isShown()).toBe(false);
 
   await userEvent.hover(screen.getByRole('link'));
-  await waitFor(() =>
-    expect(screen.queryByText('Tooltip content')).toBeVisible(),
-  );
+  await act(() => vi.advanceTimersByTimeAsync(500));
+
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Tooltip content');
+});
+
+test('<Tooltip /> wraps text in a span', () => {
+  const { container } = render(<Tooltip title="Title">Text</Tooltip>);
+
+  expect(container.querySelector('span')).toHaveTextContent('Text');
+});
+
+describe('on touch screens', () => {
+  test('a tap on text shows the tooltip, and another tap hides it', async () => {
+    render(
+      <Tooltip title="Accessible Rich Internet Applications">
+        <abbr>ARIA</abbr>
+      </Tooltip>,
+    );
+    const abbr = screen.getByText('ARIA');
+
+    touch(abbr, 'pointerDown');
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(isShown()).toBe(true);
+
+    touch(abbr, 'pointerDown');
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(isShown()).toBe(false);
+  });
+
+  test('a tap somewhere else hides it', async () => {
+    render(
+      <>
+        <Tooltip title="Title">
+          <abbr>ARIA</abbr>
+        </Tooltip>
+        <p>Somewhere else</p>
+      </>,
+    );
+
+    touch(screen.getByText('ARIA'), 'pointerDown');
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(isShown()).toBe(true);
+
+    // Taps on the anchor itself are handled by the anchor.
+    fireEvent.pointerDown(screen.getByText('ARIA'));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(isShown()).toBe(true);
+
+    fireEvent.pointerDown(screen.getByText('Somewhere else'));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(isShown()).toBe(false);
+  });
+
+  test('it hides by itself after a while', async () => {
+    render(
+      <Tooltip title="Title">
+        <abbr>ARIA</abbr>
+      </Tooltip>,
+    );
+
+    touch(screen.getByText('ARIA'), 'pointerDown');
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(isShown()).toBe(true);
+
+    await act(() => vi.advanceTimersByTimeAsync(2100));
+    expect(isShown()).toBe(false);
+  });
+
+  test('a long press on a button shows the tooltip without pressing it', async () => {
+    const onClick = vi.fn();
+    render(
+      <Tooltip title="Reset state">
+        <button type="button" onClick={onClick}>
+          Reset
+        </button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button');
+
+    touch(button, 'pointerDown');
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(isShown()).toBe(true);
+
+    const contextMenu = fireEvent.contextMenu(button);
+    expect(contextMenu).toBe(false); // default prevented
+
+    touch(button, 'pointerUp');
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+
+    await act(() => vi.advanceTimersByTimeAsync(2100));
+    expect(isShown()).toBe(false);
+  });
+
+  test('a short tap on a button presses it and shows nothing', async () => {
+    const onClick = vi.fn();
+    render(
+      <Tooltip title="Reset state">
+        <button type="button" onClick={onClick}>
+          Reset
+        </button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button');
+
+    touch(button, 'pointerDown');
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    touch(button, 'pointerUp');
+    fireEvent.click(button);
+    expect(fireEvent.contextMenu(button)).toBe(true);
+
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(isShown()).toBe(false);
+  });
+
+  test('moving the finger or a cancel stops the long press', async () => {
+    render(
+      <Tooltip title="Reset state">
+        <button type="button">Reset</button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button');
+
+    touch(button, 'pointerDown');
+    fireEvent.pointerMove(button, {
+      pointerType: 'touch',
+      clientX: 12,
+      clientY: 12,
+    });
+    fireEvent.pointerMove(button, {
+      pointerType: 'touch',
+      clientX: 40,
+      clientY: 10,
+    });
+    // Moves after the press is cancelled are ignored.
+    fireEvent.pointerMove(button, { pointerType: 'touch' });
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(isShown()).toBe(false);
+
+    touch(button, 'pointerDown');
+    fireEvent.pointerCancel(button);
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(isShown()).toBe(false);
+  });
+
+  test('mouse presses are left alone', async () => {
+    const onClick = vi.fn();
+    render(
+      <Tooltip title="Reset state">
+        <button type="button" onClick={onClick}>
+          Reset
+        </button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button');
+
+    fireEvent.pointerDown(button, { pointerType: 'mouse' });
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    fireEvent.click(button);
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  test('timers are cleared when it unmounts', async () => {
+    const { unmount } = render(
+      <Tooltip title="Reset state">
+        <button type="button">Reset</button>
+      </Tooltip>,
+    );
+
+    touch(screen.getByRole('button'), 'pointerDown');
+    unmount();
+    await act(() => vi.advanceTimersByTimeAsync(600));
+
+    expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
+  });
 });

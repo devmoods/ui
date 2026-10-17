@@ -2,7 +2,22 @@ import styles from './Tooltip.module.scss';
 
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { isValidElement, type ReactNode } from 'react';
+import {
+  isValidElement,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+} from 'react';
+
+// Touch screens have no hover. A long press on a button or link shows the
+// tooltip, and a tap does it on anything else.
+const LONG_PRESS_DELAY = 500;
+const TOUCH_HIDE_DELAY = 2000;
+const MOVE_TOLERANCE = 10;
+const INTERACTIVE_SELECTOR =
+  'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [data-sortable]';
 
 export interface TooltipProps {
   title?: ReactNode;
@@ -10,15 +25,134 @@ export interface TooltipProps {
 }
 
 export function Tooltip({ title, children }: TooltipProps) {
+  const store = Ariakit.useTooltipStore({ timeout: 400 });
+
+  // After a touch, the browser also sends mouse events. They must not show
+  // the tooltip as if it was hovered.
+  const lastPointerType = useRef('mouse');
+  const press = useRef<{ x: number; y: number } | null>(null);
+  const longPressTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const removeOutsideListener = useRef<() => void>(undefined);
+  const shownByLongPress = useRef(false);
+
+  const hide = () => {
+    clearTimeout(hideTimer.current);
+    removeOutsideListener.current?.();
+    store.hide();
+  };
+
+  useEffect(
+    () => () => {
+      clearTimeout(longPressTimer.current);
+      clearTimeout(hideTimer.current);
+      removeOutsideListener.current?.();
+    },
+    [],
+  );
+
+  // Shows the tooltip after a touch. It hides on a tap somewhere else, or
+  // by itself after a while.
+  const showByTouch = (anchor: HTMLElement) => {
+    store.show();
+    removeOutsideListener.current?.();
+    const onPointerDownOutside = (event: globalThis.PointerEvent) => {
+      if (!anchor.contains(event.target as Node)) {
+        hide();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDownOutside, true);
+    removeOutsideListener.current = () =>
+      document.removeEventListener('pointerdown', onPointerDownOutside, true);
+  };
+
+  const hideLater = () => {
+    clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(hide, TOUCH_HIDE_DELAY);
+  };
+
+  const cancelLongPress = () => {
+    press.current = null;
+    clearTimeout(longPressTimer.current);
+  };
+
+  const onPointerDown = (e: PointerEvent<HTMLElement>) => {
+    lastPointerType.current = e.pointerType;
+    if (e.pointerType !== 'touch') {
+      return;
+    }
+    shownByLongPress.current = false;
+    const anchor = e.currentTarget;
+
+    if (!anchor.closest(INTERACTIVE_SELECTOR)) {
+      if (store.getState().open) {
+        hide();
+      } else {
+        showByTouch(anchor);
+        hideLater();
+      }
+      return;
+    }
+
+    press.current = { x: e.clientX, y: e.clientY };
+    clearTimeout(longPressTimer.current);
+    longPressTimer.current = setTimeout(() => {
+      shownByLongPress.current = true;
+      showByTouch(anchor);
+    }, LONG_PRESS_DELAY);
+  };
+
+  const onPointerMove = (e: PointerEvent<HTMLElement>) => {
+    lastPointerType.current = e.pointerType;
+    const start = press.current;
+    if (
+      start &&
+      Math.hypot(e.clientX - start.x, e.clientY - start.y) > MOVE_TOLERANCE
+    ) {
+      cancelLongPress();
+    }
+  };
+
+  const onPointerUp = () => {
+    cancelLongPress();
+    if (shownByLongPress.current) {
+      hideLater();
+    }
+  };
+
+  // A long press shows the tooltip. It should not also press the button.
+  const onClickCapture = (e: MouseEvent<HTMLElement>) => {
+    if (shownByLongPress.current) {
+      shownByLongPress.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
+  // Stop the browser menu that a long press opens on links.
+  const onContextMenu = (e: MouseEvent<HTMLElement>) => {
+    if (press.current || shownByLongPress.current) {
+      e.preventDefault();
+    }
+  };
+
   return (
-    <Ariakit.TooltipProvider timeout={400}>
+    <>
       <Ariakit.TooltipAnchor
+        store={store}
         render={isValidElement(children) ? children : <span>{children}</span>}
+        showOnHover={() => lastPointerType.current !== 'touch'}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={cancelLongPress}
+        onClickCapture={onClickCapture}
+        onContextMenu={onContextMenu}
       />
 
-      <Ariakit.Tooltip unmountOnHide className={styles.tooltip}>
+      <Ariakit.Tooltip store={store} unmountOnHide className={styles.tooltip}>
         {title}
       </Ariakit.Tooltip>
-    </Ariakit.TooltipProvider>
+    </>
   );
 }

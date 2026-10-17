@@ -12,13 +12,17 @@ const CLOSE_DISTANCE = 80;
 const CLOSE_VELOCITY = 0.5; // px per ms
 const MIN_FLICK_DISTANCE = 20;
 
+export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
+
 export interface UseSwipeToCloseOptions {
   enabled: boolean;
   onClose: () => void;
-  /** The panel that follows the finger. It slides out to the left. */
+  /** The panel that follows the finger. */
   panelRef: RefObject<HTMLElement | null>;
-  /** Fades out while the panel is dragged. */
+  /** Fades out while the panel is dragged. Can be the panel itself. */
   overlayRef?: RefObject<HTMLElement | null>;
+  /** The directions the panel can be swiped away in. Defaults to left. */
+  directions?: SwipeDirection[];
 }
 
 interface Gesture {
@@ -26,29 +30,31 @@ interface Gesture {
   startX: number;
   startY: number;
   startTime: number;
-  dragging: boolean;
+  axis: 'x' | 'y' | null;
   offset: number;
 }
 
 /**
- * Lets the user close a panel, such as a mobile menu, by swiping it to the
- * left. Returns event handlers for the panel and its overlay.
+ * Lets the user close a panel, such as a mobile menu or a toast, by swiping
+ * it away. Returns event handlers for the panel and its overlay.
  *
- * Vertical moves are left alone, so the panel can still scroll. The panel
- * should have `touch-action: pan-y`.
+ * Moves along an axis with no allowed direction are left alone, so the
+ * panel can still scroll that way. Set `touch-action` on the panel to match,
+ * for example `pan-y` when it is only swiped sideways.
  */
 export function useSwipeToClose({
   enabled,
   onClose,
   panelRef,
   overlayRef,
+  directions = ['left'],
 }: UseSwipeToCloseOptions) {
   const gesture = useRef<Gesture | null>(null);
   const wasDragged = useRef(false);
 
   // Moves the panel with inline styles, so dragging does not re-render.
   // `null` removes them again, and the CSS transition takes over.
-  const setOffset = (offset: number | null) => {
+  const setOffset = (axis: 'x' | 'y', offset: number | null) => {
     const panel = panelRef.current;
     const overlay = overlayRef?.current;
 
@@ -61,16 +67,36 @@ export function useSwipeToClose({
       return;
     }
 
-    if (panel) {
-      panel.style.transition = 'none';
-      panel.style.transform = `translateX(${offset}px)`;
-    }
+    panel?.style.setProperty('transition', 'none');
+    panel?.style.setProperty(
+      'transform',
+      axis === 'x' ? `translateX(${offset}px)` : `translateY(${offset}px)`,
+    );
     if (overlay) {
-      const width = panel?.offsetWidth || 1;
+      const size =
+        (axis === 'x' ? panel?.offsetWidth : panel?.offsetHeight) || 1;
       overlay.style.transition = 'none';
-      overlay.style.opacity = `${1 - Math.min(1, -offset / width)}`;
+      overlay.style.opacity = `${1 - Math.min(1, Math.abs(offset) / size)}`;
     }
   };
+
+  // Keeps the offset to the allowed directions on the axis.
+  const clampOffset = (axis: 'x' | 'y', delta: number) => {
+    const [negative, positive]: SwipeDirection[] =
+      axis === 'x' ? ['left', 'right'] : ['up', 'down'];
+    if (delta < 0 && !directions.includes(negative)) {
+      return 0;
+    }
+    if (delta > 0 && !directions.includes(positive)) {
+      return 0;
+    }
+    return delta;
+  };
+
+  const canSwipeAlong = (axis: 'x' | 'y') =>
+    axis === 'x'
+      ? directions.includes('left') || directions.includes('right')
+      : directions.includes('up') || directions.includes('down');
 
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
     if (!enabled || !e.isPrimary) {
@@ -82,7 +108,7 @@ export function useSwipeToClose({
       startX: e.clientX,
       startY: e.clientY,
       startTime: performance.now(),
-      dragging: false,
+      axis: null,
       offset: 0,
     };
   };
@@ -96,23 +122,23 @@ export function useSwipeToClose({
     const dx = e.clientX - current.startX;
     const dy = e.clientY - current.startY;
 
-    if (!current.dragging) {
+    if (current.axis == null) {
       if (Math.abs(dx) < START_DISTANCE && Math.abs(dy) < START_DISTANCE) {
         return;
       }
-      // Mostly vertical, so the user is scrolling.
-      if (Math.abs(dy) >= Math.abs(dx)) {
+      const axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      // No swipe that way, so the user is scrolling.
+      if (!canSwipeAlong(axis)) {
         gesture.current = null;
         return;
       }
-      current.dragging = true;
+      current.axis = axis;
       wasDragged.current = true;
       e.currentTarget.setPointerCapture?.(e.pointerId);
     }
 
-    // The panel can only move to the left.
-    current.offset = Math.min(0, dx);
-    setOffset(current.offset);
+    current.offset = clampOffset(current.axis, current.axis === 'x' ? dx : dy);
+    setOffset(current.axis, current.offset);
   };
 
   const onPointerUp = (e: ReactPointerEvent<HTMLElement>) => {
@@ -122,18 +148,19 @@ export function useSwipeToClose({
     }
     gesture.current = null;
 
-    if (!current.dragging) {
+    if (current.axis == null) {
       return;
     }
 
+    const distance = Math.abs(current.offset);
     const duration = Math.max(1, performance.now() - current.startTime);
-    const velocity = current.offset / duration;
+    const velocity = distance / duration;
 
-    setOffset(null);
+    setOffset(current.axis, null);
 
     if (
-      current.offset <= -CLOSE_DISTANCE ||
-      (current.offset <= -MIN_FLICK_DISTANCE && velocity <= -CLOSE_VELOCITY)
+      distance >= CLOSE_DISTANCE ||
+      (distance >= MIN_FLICK_DISTANCE && velocity >= CLOSE_VELOCITY)
     ) {
       onClose();
     }
@@ -141,7 +168,7 @@ export function useSwipeToClose({
 
   const onPointerCancel = () => {
     gesture.current = null;
-    setOffset(null);
+    setOffset('x', null);
   };
 
   // A drag that ends on a link should not follow the link.

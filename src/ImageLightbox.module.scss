@@ -2,6 +2,7 @@
   background: rgba(0, 0, 0, 0.8);
   position: fixed;
   z-index: var(--z-index-8);
+  transition: opacity 200ms ease-out;
 }
 
 .container {
@@ -14,9 +15,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  // Single-finger moves are swipes, handled in ImageLightbox.tsx. Pinch zoom
+  // is still left to the browser.
+  touch-action: pinch-zoom;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.container > .image {
+// Moves with the finger while swiping.
+.stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 200ms ease-out;
+}
+
+.stage > .image {
   width: auto;
   height: auto;
   max-width: 100%;
@@ -24,17 +40,57 @@
   flex: none;
 }
 
-.closeButton {
+.closeButton,
+.previousButton,
+.nextButton {
   position: absolute;
-  right: 0;
-  top: 0;
-  cursor: var(--cursor-pointer);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
   border: none;
-  color: white;
-  font-size: 60px;
-  background: var(--alert-background);
-  line-height: 1;
-  height: 40px;
   border-radius: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  cursor: var(--cursor-pointer);
   outline: none;
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px white;
+  }
+}
+
+.closeButton {
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  font-size: 40px;
+}
+
+.previousButton,
+.nextButton {
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 28px;
+}
+
+.previousButton {
+  left: max(8px, env(safe-area-inset-left));
+}
+
+.nextButton {
+  right: max(8px, env(safe-area-inset-right));
+}
+
+.counter {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }

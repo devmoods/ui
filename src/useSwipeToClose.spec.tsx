@@ -254,3 +254,67 @@ test('fades the overlay even before the panel is mounted', () => {
   fireEvent.pointerUp(overlay, { pointerId: 1 });
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+function Toast({
+  onClose,
+  directions,
+}: {
+  onClose: () => void;
+  directions?: ('left' | 'right' | 'up' | 'down')[];
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const handlers = useSwipeToClose({
+    enabled: true,
+    onClose,
+    panelRef: ref,
+    overlayRef: ref,
+    directions,
+  });
+  return <div data-testid="toast" ref={ref} {...handlers} />;
+}
+
+test('can be swiped away in several directions', () => {
+  const onClose = vi.fn();
+  render(<Toast onClose={onClose} directions={['left', 'right', 'up']} />);
+  const toast = screen.getByTestId('toast');
+
+  swipe(toast, [{ x: 120 }]);
+  swipe(toast, [{ x: -120 }]);
+  swipe(toast, [{ x: 0, y: -120 }]);
+
+  expect(onClose).toHaveBeenCalledTimes(3);
+});
+
+test('moves and fades along the swiped axis', () => {
+  render(<Toast onClose={vi.fn()} directions={['up']} />);
+  const toast = screen.getByTestId('toast');
+
+  fireEvent.pointerDown(toast, {
+    pointerId: 1,
+    isPrimary: true,
+    clientX: 200,
+    clientY: 200,
+  });
+  fireEvent.pointerMove(toast, { pointerId: 1, clientX: 200, clientY: 150 });
+
+  expect(toast.style.transform).toBe('translateY(-50px)');
+  expect(toast.style.opacity).toBe('0');
+
+  // It cannot be pulled the other way.
+  fireEvent.pointerMove(toast, { pointerId: 1, clientX: 200, clientY: 260 });
+  expect(toast.style.transform).toBe('translateY(0px)');
+});
+
+test('ignores directions that are not allowed', () => {
+  const onClose = vi.fn();
+  render(<Toast onClose={onClose} directions={['down']} />);
+  const toast = screen.getByTestId('toast');
+
+  swipe(toast, [{ x: 0, y: -120 }]);
+  swipe(toast, [{ x: 120 }]);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  swipe(toast, [{ x: 0, y: 120 }]);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
