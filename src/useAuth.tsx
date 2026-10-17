@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useState, use } from 'react';
+import { createContext, type ReactNode, useRef, useState, use } from 'react';
 
 import { CircularProgress } from './CircularProgress';
 import { Stack } from './Layout';
@@ -37,10 +37,17 @@ export function createAuth<
     const [user, setUser] = useState<User | null>(null);
     const [tokenRefreshed, setTokenRefreshed] = useState(false);
 
+    // Counts logins and logouts. A refresh that started before one of them
+    // is out of date, and must not overwrite the user.
+    const authChanges = useRef(0);
+
     useQuery(async (signal) => {
+      const authChangesAtStart = authChanges.current;
       try {
         const refreshedUser = await options.refreshUser(signal);
-        setUser(refreshedUser);
+        if (authChanges.current === authChangesAtStart) {
+          setUser(refreshedUser);
+        }
       } finally {
         setTokenRefreshed(true);
       }
@@ -52,6 +59,7 @@ export function createAuth<
           method,
           async (...args: any[]) => {
             const result = await fn(...args);
+            authChanges.current += 1;
             setUser(result);
             return result;
           },
@@ -61,6 +69,7 @@ export function createAuth<
 
     const logout = async () => {
       await options.logout();
+      authChanges.current += 1;
       setUser(null);
     };
 
