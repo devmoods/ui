@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { configDefaults } from 'vitest/config';
 
-import { storySourcePlugin } from './src/storybook/storySourcePlugin';
+import { storySourcePlugin } from './src/storybook/storySourcePlugin.ts';
 
 // Numbers for the front page of the storybook.
 function getStorybookStats() {
