@@ -1,0 +1,25 @@
+.skeleton {
+  display: block;
+  background: var(--colors-gray-10);
+  border-radius: var(--border-radius-s);
+
+  &[data-variant='text'] {
+    height: 1em;
+  }
+
+  &[data-variant='rect'] {
+    height: 100px;
+  }
+
+  &[data-variant='circle'] {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
