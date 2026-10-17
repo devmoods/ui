@@ -34,17 +34,48 @@ export function sorted<T>(
   return sort(collection);
 }
 
+// Missing values are sorted last. NaN and invalid dates count as missing,
+// as they cannot be compared to anything.
+const isMissing = (value: unknown) =>
+  value == null ||
+  (typeof value === 'number' && Number.isNaN(value)) ||
+  (isDate(value) && Number.isNaN(value.getTime()));
+
+// Values of different types are ordered by type, so the order is the same
+// no matter how the items start out.
+const typeRank = (value: unknown) => {
+  if (typeof value === 'boolean') {
+    return 0;
+  }
+  if (typeof value === 'number') {
+    return 1;
+  }
+  if (isDate(value)) {
+    return 2;
+  }
+  if (typeof value === 'string') {
+    return 3;
+  }
+  return 4;
+};
+
 const defaultCompare = (a: unknown, b: unknown): number => {
-  if (a == null && b == null) {
+  if (isMissing(a) && isMissing(b)) {
     return 0;
   }
 
-  if (a == null) {
+  if (isMissing(a)) {
     return -1;
   }
 
-  if (b == null) {
+  if (isMissing(b)) {
     return 1;
+  }
+
+  const rankA = typeRank(a);
+  const rankB = typeRank(b);
+  if (rankA !== rankB) {
+    return rankA - rankB;
   }
 
   if (typeof a === 'string' && typeof b === 'string') {
@@ -113,13 +144,13 @@ export function createSorter<T>(
 
           // Always put nulls last, regardless of sort direction
 
-          if (valueA == null && valueB == null) {
+          if (isMissing(valueA) && isMissing(valueB)) {
             continue;
           }
-          if (valueA == null) {
+          if (isMissing(valueA)) {
             return 1;
           }
-          if (valueB == null) {
+          if (isMissing(valueB)) {
             return -1;
           }
 

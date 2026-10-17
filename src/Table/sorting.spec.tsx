@@ -109,3 +109,38 @@ test('sort fn tuple', () => {
     sorted(values, (x) => [x.name, -x.n]),
   );
 });
+
+test('sort puts NaN and invalid dates last, like null', () => {
+  const rows = [10, NaN, 2, null, 1].map((value) => ({ value }));
+  expect(sorted(rows, 'value').map((x) => x.value)).toEqual([
+    1,
+    2,
+    10,
+    NaN,
+    null,
+  ]);
+  expect(sorted(rows, '-value').map((x) => x.value)).toEqual([
+    10,
+    2,
+    1,
+    NaN,
+    null,
+  ]);
+
+  const invalid = new Date('nope');
+  const dates = [new Date(2024, 1, 1), invalid, new Date(2023, 1, 1)];
+  expect(
+    sorted(
+      dates.map((date) => ({ date })),
+      'date',
+    ).map((x) => x.date),
+  ).toEqual([dates[2], dates[0], invalid]);
+});
+
+test('sort mixed types in the same order, whatever the input order', () => {
+  const values = ['b', 10, 'a', 9, true];
+  const expected = [true, 9, 10, 'a', 'b'];
+
+  expect(sorted(values)).toEqual(expected);
+  expect(sorted(values.slice().reverse())).toEqual(expected);
+});
