@@ -4,9 +4,13 @@ import { canUseDOM } from './dom';
 import { toArray } from './utils';
 
 const createStore = (queries: string[]) => {
+  // The server cannot know the screen, so it renders as if every query
+  // matches. During hydration the client must start from the same values,
+  // and switches to the real ones right after.
+  const serverResults = queries.map(() => true);
   let results: boolean[] = canUseDOM
     ? queries.map((query) => window.matchMedia(query).matches)
-    : queries.map(() => true);
+    : serverResults;
 
   return {
     subscribe(onChange: () => void) {
@@ -36,7 +40,7 @@ const createStore = (queries: string[]) => {
       return results;
     },
     getServerSnapshot() {
-      return results;
+      return serverResults;
     },
   };
 };
