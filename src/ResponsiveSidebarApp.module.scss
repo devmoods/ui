@@ -57,6 +57,9 @@
 
 .sidebar.mobile {
   --sidebar-width: 80vw;
+  // Vertical scrolling is left to the browser. Horizontal moves are used to
+  // swipe the menu closed.
+  touch-action: pan-y;
   position: fixed;
   top: 0;
   z-index: var(--z-index-7);
@@ -70,6 +73,8 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-index-7);
+  touch-action: none;
+  transition: opacity 250ms ease-out;
 }
 
 .header {

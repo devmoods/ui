@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   use,
   useId,
+  useRef,
 } from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
@@ -15,6 +16,7 @@ import { type UseBoolean, useBoolean } from './useBoolean';
 import { usePrevious } from './usePrevious';
 import { useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { useSwipeToClose } from './useSwipeToClose';
 import { cx, withAs } from './utils';
 
 const GlobalMenuContext = createContext<UseBoolean | null>(null);
@@ -58,6 +60,15 @@ export function ResponsiveSidebarAppLayout({
     }
   }, [isMobile, menu, prevMenu]);
 
+  const sidebarRef = useRef<HTMLElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const swipeHandlers = useSwipeToClose({
+    enabled: isMobile && menu.value,
+    onClose: menu.disable,
+    panelRef: sidebarRef,
+    overlayRef,
+  });
+
   return (
     <GlobalMenuContext value={menu}>
       <div
@@ -71,11 +82,18 @@ export function ResponsiveSidebarAppLayout({
         {header}
         {isMobile && menu.value && (
           // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-          <div className={styles.overlay} onClick={menu.disable} />
+          <div
+            ref={overlayRef}
+            className={styles.overlay}
+            onClick={menu.disable}
+            {...swipeHandlers}
+          />
         )}
         <aside
+          ref={sidebarRef}
           className={cx(styles.sidebar, isMobile && styles.mobile)}
           data-open={menu.value}
+          {...swipeHandlers}
         >
           {isMobile && (
             <Stack
