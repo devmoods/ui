@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
-import { cx } from './utils';
+import { cx, useForkedRef } from './utils';
 
 export interface CounterProps extends Omit<
   HTMLProps<HTMLInputElement>,
@@ -56,29 +56,40 @@ export function Counter({
   className,
   style,
   onFocus,
+  onKeyDown,
+  ref,
   decreaseIcon,
   increaseIcon,
   ...props
 }: CounterProps) {
   const isControlled = value !== undefined;
   const inputRef = useRef<HTMLInputElement>(null);
+  const forkedRef = useForkedRef(inputRef, ref);
 
+  // The text in the field. It can be a number that is not finished yet, like
+  // "1." or "-", so it is only synced from `value` when the number differs.
   const [inputValue, setInputValue] = useState(
     (isControlled ? value : defaultValue) ?? '',
   );
 
-  if (isControlled && value !== inputValue) {
+  if (isControlled && !Object.is(toNumber(value), toNumber(inputValue))) {
     setInputValue(value);
   }
 
   const max = Number(_max);
   const min = Number(_min);
   const step = Number(_step);
+  const integersOnly = Number.isInteger(step) && min >= 0;
 
   const updateValue = (newValue: string | number) => {
     const clampedValue = clampValue(newValue, min, max);
 
-    setInputValue(clampedValue);
+    // Keep the text while the user is typing a number within the limits.
+    const isTypedText =
+      typeof newValue === 'string' &&
+      typeof clampedValue === 'number' &&
+      toNumber(newValue) === clampedValue;
+    setInputValue(isTypedText ? newValue : clampedValue);
 
     const event = new Event('change');
     const target = {
@@ -91,30 +102,37 @@ export function Counter({
     onChange?.(event as unknown as CounterChangeEvent);
   };
 
+  const currentNumber = () => toNumber(inputValue) || 0;
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    const currentValue = Number(inputValue) || 0;
-    if (e.key === 'Home') {
+    onKeyDown?.(e);
+    if (e.defaultPrevented) {
+      return;
+    }
+    if (e.key === 'Home' && min > -Infinity) {
       e.preventDefault();
-      updateValue(`${min}`);
+      updateValue(min);
     } else if (e.key === 'End' && max < Infinity) {
       e.preventDefault();
-      updateValue(`${max}`);
+      updateValue(max);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      updateValue(`${currentValue + step}`);
+      updateValue(addStep(currentNumber(), step));
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      updateValue(`${currentValue - step}`);
+      updateValue(addStep(currentNumber(), -step));
     }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    updateValue(e.target.value);
+    // Ignore anything that cannot become a number, like letters.
+    if (PARTIAL_NUMBER.test(e.target.value)) {
+      updateValue(e.target.value);
+    }
   };
 
   const handleButtonClick = (offset: number) => () => {
-    const currentValue = Number(inputValue) || 0;
-    updateValue(currentValue + offset);
+    updateValue(addStep(currentNumber(), offset));
 
     if (!isTouchDevice()) {
       inputRef.current?.focus();
@@ -137,19 +155,22 @@ export function Counter({
         type="button"
         onClick={handleButtonClick(-step)}
         className={cx(styles.button)}
-        disabled={disabled || Number(inputValue || 0) <= min}
+        disabled={disabled || currentNumber() <= min}
         aria-label="Decrease"
         tabIndex={-1}
       >
         {decreaseIcon ?? <IoIosRemove />}
       </button>
       <input
-        ref={inputRef}
+        {...props}
+        ref={forkedRef}
         id={id}
         role="spinbutton"
         type="tel"
-        inputMode="numeric"
-        pattern="[0-9]*"
+        // Phones show a keyboard with a decimal key when it is needed. The
+        // pattern would make form validation reject decimals and negatives.
+        inputMode={integersOnly ? 'numeric' : 'decimal'}
+        pattern={integersOnly ? '[0-9]*' : undefined}
         className={cx(styles.value, styles.numberInput)}
         name={name}
         min={min}
@@ -162,13 +183,12 @@ export function Counter({
           inputRef.current?.select();
           onFocus?.(e);
         }}
-        {...props}
       />
       <button
         type="button"
         onClick={handleButtonClick(step)}
         className={styles.button}
-        disabled={disabled || Number(inputValue || 0) >= max}
+        disabled={disabled || currentNumber() >= max}
         aria-label="Increase"
         tabIndex={-1}
       >
@@ -201,17 +221,38 @@ function isTouchDevice() {
   }
 }
 
+// A number, or the start of one, like "-", "1." or "0,5".
+const PARTIAL_NUMBER = /^-?\d*([.,]\d*)?$/;
+
+function toNumber(value: string | number | readonly string[] | undefined) {
+  if (typeof value === 'number') {
+    return value;
+  }
+  if (typeof value !== 'string' || value.trim() === '') {
+    return NaN;
+  }
+  return Number(value.replace(',', '.'));
+}
+
+function decimals(value: number) {
+  return (String(value).split('.')[1] ?? '').length;
+}
+
+// Adds without float errors, so 0.1 + 0.2 gives 0.3.
+function addStep(value: number, step: number) {
+  const precision = Math.max(decimals(value), decimals(step));
+  return Number((value + step).toFixed(precision));
+}
+
 function clampValue(
   value: string | number,
   min: number,
   max: number,
 ): string | number {
-  const numberValue = typeof value === 'string' ? parseFloat(value) : value;
-  if (value === '-') {
-    return value;
-  }
+  const numberValue = typeof value === 'string' ? toNumber(value) : value;
   if (isNaN(numberValue)) {
-    return '';
+    // Keep the start of a number, like "-" or ".", while the user types.
+    return typeof value === 'string' && PARTIAL_NUMBER.test(value) ? value : '';
   }
   return Math.max(min, Math.min(max, numberValue));
 }
