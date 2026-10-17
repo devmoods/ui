@@ -12,5 +12,8 @@ test('<ViewSource />', () => {
   expect(container.querySelector('pre')).toHaveTextContent(
     '<button type="button"> Save </button>',
   );
+  expect(container.querySelector('pre .token.attr-name')).toHaveTextContent(
+    'type',
+  );
   expect(container.querySelector('button')).toBeInTheDocument();
 });
