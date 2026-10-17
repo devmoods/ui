@@ -19,6 +19,28 @@ export interface FileInputProps extends Omit<
   onChange?(files: FileList): void;
 }
 
+// Checks a file against the `accept` attribute, which lists file endings
+// like ".pdf" and types like "image/*" or "application/pdf".
+function isAccepted(file: File, accept: string | undefined) {
+  if (!accept) {
+    return true;
+  }
+  const name = file.name.toLocaleLowerCase();
+  const type = file.type.toLocaleLowerCase();
+  return accept
+    .split(',')
+    .map((rule) => rule.trim().toLocaleLowerCase())
+    .some((rule) => {
+      if (rule.startsWith('.')) {
+        return name.endsWith(rule);
+      }
+      if (rule.endsWith('/*')) {
+        return type.startsWith(rule.slice(0, -1));
+      }
+      return type === rule;
+    });
+}
+
 export function FileInput({
   onChange,
   name,
@@ -65,14 +87,21 @@ export function FileInput({
     e.preventDefault();
     e.stopPropagation();
     setDragging(false);
+    // Reset on every drop, also when it held no files, like dropped text.
+    dragCounter.current = 0;
 
-    if (
-      e.dataTransfer &&
-      e.dataTransfer.files &&
-      e.dataTransfer.files.length > 0
-    ) {
-      onChange?.(e.dataTransfer.files);
-      dragCounter.current = 0;
+    const files = e.dataTransfer?.files;
+    if (!files || files.length === 0) {
+      return;
+    }
+
+    // Follow the same rules as the file dialog.
+    const allowed =
+      !props.disabled &&
+      (props.multiple || files.length === 1) &&
+      Array.from(files).every((file) => isAccepted(file, props.accept));
+    if (allowed) {
+      onChange?.(files);
     }
   };
 
@@ -91,6 +120,13 @@ export function FileInput({
       onChange={handleChange}
       className="dmk-visually-hidden"
       {...props}
+      onClick={(e) => {
+        // Clear the old selection when the file dialog opens, so picking
+        // the same file again counts as a change. It is not cleared right
+        // after onChange, as some browsers would then empty that FileList.
+        e.currentTarget.value = '';
+        props.onClick?.(e);
+      }}
     />
   );
 
