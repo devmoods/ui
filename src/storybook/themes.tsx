@@ -2084,6 +2084,105 @@ const openaiDark = createTheme({
   },
 });
 
+/**
+ * Bloomberg Terminal. Amber numbers on black, yellow keys and blue bars.
+ * Dense, square and made for reading a lot of data at once.
+ */
+const wallStreet = createTheme({
+  id: 'storybook-wall-street',
+  fonts: {
+    base: 'IBM Plex Mono',
+    heading: 'IBM Plex Sans',
+  },
+  colors: {
+    base: '#000000',
+    surface: '#000000',
+    baseText: '#ffa028',
+    primaryText: '#ffa028',
+    primary: '#ffa028',
+    onPrimary: '#000000',
+    secondary: '#2e6bd6',
+    danger: '#ff433d',
+    warning: '#ffd400',
+    warningTint: '#5c4c00',
+    warningLight: '#1f1a00',
+    success: '#4af626',
+    successTint: '#145c07',
+    successLight: '#08200a',
+    info: '#2e9bff',
+    infoTint: '#0b3a66',
+    infoLight: '#06172a',
+    white: '#000000',
+    gray: {
+      '05': '#0d0d0d',
+      10: '#161616',
+      20: '#262626',
+      30: '#3a3a3a',
+      40: '#6b6b6b',
+      50: '#8c8c8c',
+      60: '#b0b0b0',
+      70: '#cfcfcf',
+      80: '#e6e6e6',
+      90: '#f2f2f2',
+      95: '#ffffff',
+    },
+    linkText: '#5ac8fa',
+    border: '#333333',
+    tooltipBackground: '#0b2a6b',
+    tooltipBorder: '#2e6bd6',
+    tooltipText: '#ffffff',
+    selection: {
+      background: '#ffd400',
+      text: '#000000',
+    },
+    formsBorderRadius: '0px',
+    formsBorderWidth: '1px',
+    formsPadding: '6px',
+    formsBorder: '#3a3a3a',
+    formsBorderHover: '#ffa028',
+    formsBorderFocus: '#ffd400',
+    formsBorderDisabled: '#262626',
+    formsBorderError: '#ff433d',
+    formsBackground: '#000000',
+    formsBackgroundHover: '#0d0d0d',
+    formsBackgroundFocus: '#0d0d0d',
+    formsBackgroundDisabled: '#0a0a0a',
+    formsBackgroundError: '#2a0807',
+    formsText: '#ffffff',
+    formsTextDisabled: '#6b6b6b',
+    formsTextError: '#ffd0ce',
+    formsTextPlaceholder: '#6b6b6b',
+    formsError: '#ff433d',
+    formsShadow: 'none',
+  },
+  shadows: {
+    elevation1: '0 0 0 1px #333333',
+    elevation2: '0 0 0 1px #ffa028',
+  },
+  borderRadius: {
+    s: '0px',
+    m: '0px',
+  },
+  focusRing: {
+    color: '#ffd400',
+    width: '1px',
+  },
+  typography: {
+    scale: 0.9,
+  },
+  button: {
+    fontSize: '13px',
+    fontWeight: 600,
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+    height: {
+      s: '26px',
+      m: '32px',
+      l: '40px',
+    },
+  },
+});
+
 export const themes = {
   default: createTheme({}),
   'tron-legacy': tronLegacy,
@@ -2107,6 +2206,7 @@ export const themes = {
   apple,
   anthropic,
   openai,
+  'wall-street': wallStreet,
   snittfart: createTheme({
     fonts: {
       base: 'Noto Sans TC',
@@ -2187,6 +2287,7 @@ const darkThemeKeys = new Set<ThemeKey>([
   'synthwave',
   'blueprint',
   'noir',
+  'wall-street',
 ]);
 
 /**
@@ -2239,4 +2340,5 @@ export const themeTaglines: Partial<Record<ThemeKey, string>> = {
   apple: 'Pill buttons and a lot of white space.',
   anthropic: 'Warm cream paper and serif headings.',
   openai: 'Black, white and soft round corners.',
+  'wall-street': 'Amber numbers on black. Markets never sleep.',
 };
