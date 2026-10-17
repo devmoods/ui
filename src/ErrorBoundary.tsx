@@ -1,4 +1,4 @@
-import { Component, useState, type ReactNode, isValidElement } from 'react';
+import { Component, useState, type ReactNode } from 'react';
 
 import { Alert } from './Alert';
 
@@ -54,10 +54,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
 
   render() {
     if (this.state.error) {
-      if (isValidElement(this.props.fallback)) {
-        return this.props.fallback;
-      }
-
       if (typeof this.props.fallback === 'function') {
         return this.props.fallback({
           error: this.state.error,
@@ -65,7 +61,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
         });
       }
 
-      return null;
+      // Any other node, also text and numbers.
+      return this.props.fallback;
     }
 
     return this.props.children;
