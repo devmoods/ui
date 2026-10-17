@@ -44,7 +44,9 @@ test('<RadioGroup />', () => {
           aria-hidden="true"
           class="_radio_2db942"
         />
-        <span>
+        <span
+          class="_content_2db942"
+        >
           Pizza
         </span>
       </label>
@@ -64,7 +66,9 @@ test('<RadioGroup />', () => {
           aria-hidden="true"
           class="_radio_2db942"
         />
-        <span>
+        <span
+          class="_content_2db942"
+        >
           Spaghetti
         </span>
       </label>

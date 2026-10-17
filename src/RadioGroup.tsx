@@ -132,7 +132,7 @@ export function Radio({
         {...inputProps}
       />
       <span className={styles.radio} aria-hidden="true" />
-      <span>
+      <span className={styles.content}>
         {typeof children === 'function'
           ? (children as any)(inputProps.checked)
           : children}

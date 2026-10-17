@@ -91,7 +91,12 @@
 
   .root {
     border: 0;
-    padding: var(--spacing-xs) var(--spacing-s);
+    // Same height as the other form fields, such as Select and Input. The
+    // group has a 1px border of its own.
+    padding: calc(
+        var(--colors-forms-padding) + var(--colors-forms-border-width) - 1px
+      )
+      var(--spacing-s);
     justify-content: center;
     background: var(--colors-surface);
     flex: 1;
@@ -106,6 +111,13 @@
 
     .radio {
       display: none;
+    }
+
+    // Center icons, which otherwise sit on the text baseline.
+    .content {
+      display: inline-flex;
+      align-items: center;
+      min-height: calc(22px * var(--typography-scale, 1));
     }
   }
 }
