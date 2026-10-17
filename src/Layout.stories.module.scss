@@ -1,0 +1,249 @@
+// Styles for the Layout stories. Colors come from the theme, so the stories
+// look right in every theme.
+
+.page {
+  container-type: inline-size;
+}
+
+.intro {
+  max-width: 60ch;
+  margin-bottom: var(--spacing-l);
+  color: var(--colors-gray-60);
+  line-height: 1.6;
+}
+
+// Playground: controls next to the stage when there is room, else above it.
+.playground {
+  display: grid;
+  gap: var(--spacing-l);
+  grid-template-columns: minmax(0, 1fr);
+
+  @container (min-width: 760px) {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-m);
+}
+
+.controlLabel {
+  display: block;
+  margin-bottom: var(--spacing-xs);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--colors-gray-50);
+}
+
+// A dotted canvas behind the examples.
+.stage {
+  position: relative;
+  min-height: 320px;
+  padding: var(--spacing-l);
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+  background-color: var(--colors-surface);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--colors-primary-text) 14%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 16px 16px;
+  overflow: hidden;
+}
+
+.stageCompact {
+  min-height: 0;
+}
+
+.stageTall {
+  display: flex;
+  height: 360px;
+}
+
+// Stripes on the stack itself. The tiles cover them, so what is left shows
+// the gaps and the padding.
+.showSpacing {
+  outline: 1px dashed color-mix(in srgb, var(--colors-primary) 55%, transparent);
+  outline-offset: -1px;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--colors-primary) 22%, transparent) 0 2px,
+    transparent 2px 7px
+  );
+  border-radius: var(--border-radius-s);
+  transition:
+    padding 200ms ease-out,
+    gap 200ms ease-out;
+}
+
+.tile {
+  --tile-color: var(--colors-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 56px;
+  min-height: 56px;
+  border: 1px solid color-mix(in srgb, var(--tile-color) 45%, transparent);
+  border-radius: var(--border-radius-m);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--tile-color) 30%, var(--colors-surface)),
+    color-mix(in srgb, var(--tile-color) 16%, var(--colors-surface))
+  );
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--tile-color) 25%, transparent);
+  color: color-mix(in srgb, var(--tile-color) 65%, var(--colors-primary-text));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition:
+    width 200ms ease-out,
+    height 200ms ease-out;
+}
+
+.code {
+  margin-top: var(--spacing-m);
+}
+
+// Spacing scale
+.scale {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--spacing-m);
+  row-gap: var(--spacing-s);
+}
+
+.scaleToken {
+  font-family: var(--fonts-mono, monospace);
+  font-weight: 600;
+}
+
+.scaleValue {
+  color: var(--colors-gray-50);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+// Responsive
+.breakpoints {
+  display: flex;
+  gap: var(--spacing-xs);
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--colors-primary-text) 6%, transparent);
+  width: fit-content;
+}
+
+.breakpoint {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--colors-gray-50);
+  transition: background 200ms ease-out;
+
+  &[data-active='true'] {
+    background: var(--colors-primary);
+    color: var(--colors-on-primary);
+    font-weight: 600;
+  }
+}
+
+.card {
+  flex: 1 1 0;
+  padding: var(--spacing-m);
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+  background: var(--colors-surface);
+}
+
+.cardIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--border-radius-m);
+  background: color-mix(
+    in srgb,
+    var(--colors-primary) 15%,
+    var(--colors-surface)
+  );
+  color: var(--colors-primary);
+  font-size: 18px;
+}
+
+// Recipes
+.recipes {
+  display: grid;
+  gap: var(--spacing-l);
+  grid-template-columns: minmax(0, 1fr);
+
+  @container (min-width: 760px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.recipe {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+  background: var(--colors-surface);
+}
+
+.recipePreview {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  min-height: 140px;
+  padding: var(--spacing-m);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--colors-primary-text) 12%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 14px 14px;
+}
+
+.recipeBody {
+  padding: var(--spacing-m);
+  border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+
+  pre {
+    margin-top: var(--spacing-s);
+    font-size: 12px;
+  }
+}
+
+.recipeTitle {
+  font-weight: 600;
+}
+
+.surface {
+  padding: var(--spacing-s) var(--spacing-m);
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+  background: var(--colors-surface);
+}
+
+.muted {
+  color: var(--colors-gray-50);
+}
+
+// Spacer
+.spacerMark {
+  position: relative;
+  flex-shrink: 0;
+  // A horizontal spacer only has a width. Stretch to show it.
+  align-self: stretch;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--colors-warning) 40%, transparent) 0 2px,
+    transparent 2px 6px
+  );
+  border-radius: 2px;
+}
