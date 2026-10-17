@@ -570,7 +570,6 @@ function StoryComponent({
 }
 
 function InitialContent() {
-  const stories = useStories();
   return (
     <div>
       <h2 className="dmk-text-title2 dmk-text-semibold">
@@ -586,12 +585,14 @@ function InitialContent() {
       <Stack horizontal className="dmk-margin-top-xl">
         <Paper>
           <span className="dmk-text-title2 dmk-text-600">
-            {Object.keys(stories).length}
+            {__STORYBOOK_STATS__.components}
           </span>
-          <p className="dmk-text-caption1 dmk-text-muted">stories</p>
+          <p className="dmk-text-caption1 dmk-text-muted">components</p>
         </Paper>
         <Paper>
-          <span className="dmk-text-title2 dmk-text-600">10421</span>
+          <span className="dmk-text-title2 dmk-text-600">
+            {__STORYBOOK_STATS__.linesOfCode}
+          </span>
           <p className="dmk-text-caption1 dmk-text-muted">lines of code</p>
         </Paper>
       </Stack>
