@@ -23,7 +23,7 @@ export function formatCurrency(
   value: number,
   options: FormatCurrencyOptions = {},
 ): string {
-  if (typeof Intl === 'undefined' && typeof Intl.NumberFormat === 'undefined') {
+  if (typeof Intl === 'undefined' || typeof Intl.NumberFormat === 'undefined') {
     return value.toString();
   }
   return getFormatter(options.locale ?? 'no', options.currency ?? 'NOK').format(
