@@ -1,0 +1,692 @@
+# @devmoods/ui: guide for building apps
+
+> React 19 components, hooks, themes and schema-driven forms. This guide is
+> for anyone, person or AI agent, building an app with the library. Every
+> code example is a complete module you can copy, and is type-checked
+> against the library.
+
+Read the "Rules" section first. They are what makes apps built with this
+library look good in every theme, work on phones, and work with keyboard
+and screen readers.
+
+## Setup
+
+```tsx
+import '@devmoods/ui/global.css'; // reset, page background, text and spacing classes
+import '@devmoods/ui/styles.css'; // component styles
+import { ThemeProvider, ToastProvider, createTheme } from '@devmoods/ui';
+import { type ReactNode } from 'react';
+
+const theme = createTheme({
+  colors: { primary: '#2563eb' },
+});
+
+export function Providers({ children }: { children: ReactNode }) {
+  return (
+    <ThemeProvider theme={theme} allowDarkMode respectDefaultDarkMode>
+      <ToastProvider>{children}</ToastProvider>
+    </ThemeProvider>
+  );
+}
+```
+
+- Import both CSS files once, at the root of the app.
+- Put `ThemeProvider` at the root. It writes the theme as CSS variables.
+- `ToastProvider` is needed for `useToast`.
+- The default font is Inter. The library does not load fonts. Load the font
+  yourself (for example from Google Fonts), or set `fonts.base` in the theme.
+
+## Rules
+
+1. Build layouts with `Stack`, not custom flexbox CSS. Use `spacing`,
+   `padding` and `margin` props with theme tokens.
+2. Never hard-code colors, spacing or radius. Use the CSS variables from the
+   theme: `var(--colors-primary)`, `var(--spacing-m)`,
+   `var(--border-radius-m)`.
+3. Backgrounds use `var(--colors-surface)`. Text uses
+   `var(--colors-primary-text)`, muted text `var(--colors-gray-50)`. Make
+   tints with `color-mix(in srgb, var(--colors-primary) 15%, var(--colors-surface))`.
+   This keeps dark mode and dark themes working.
+4. Use the library component when one exists. Popover, Modal, Dialog,
+   DropdownMenu, Tabs and Tooltip already handle focus, Escape and ARIA.
+5. Give every field a `label`, and every button that only has an icon an
+   `aria-label`.
+6. Design for phones first. Pass arrays to responsive props:
+   `horizontal={[false, true, true]}` is a column on phones and a row from
+   tablets up. Breakpoints: phone from 0px, tablet from 600px, desktop from
+   1200px.
+7. Show state: `isPending` on buttons that submit, `Loader` or `Skeleton`
+   while loading, `Alert` for errors, toasts for results.
+8. Use the state hooks for simple controlled fields: `useInputState`,
+   `useSelectState`, `useCheckboxState`, `useSwitchState`,
+   `useRadioGroupState`, `useCheckboxGroupState`, `useCounterState`,
+   `useSliderState`, `useRatingState`, `useModal`.
+9. Use `useQuery` for loading data and `useMutation` for changing it. Keep
+   the function you give `useQuery` free of side effects.
+10. Before shipping, check the app in dark mode and at phone width (390px).
+
+## Layout
+
+### Stack
+
+`Stack` is a flex container. Vertical by default, `horizontal` for a row.
+
+| Prop                         | Values                                                              | Default      |
+| ---------------------------- | ------------------------------------------------------------------- | ------------ |
+| `horizontal`                 | `boolean`                                                           | `false`      |
+| `spacing`                    | `none` `xxs` `xs` `s` `m` `l` `xl` `xxl`                            | `m`          |
+| `alignItems`                 | `flex-start` `center` `flex-end` `stretch`                          | `stretch`    |
+| `justifyContent`             | `flex-start` `center` `flex-end` `space-between` `space-around` `space-evenly` | `flex-start` |
+| `wrap`                       | `boolean`                                                           | `false`      |
+| `padding`, `paddingX`, …     | spacing token                                                       |              |
+| `margin`, `marginTop`, …     | spacing token, or `auto`                                            |              |
+| `as`                         | any element, for example `form`, `ul`, `nav`                        | `div`        |
+
+Every prop takes one value, or an array of three: phone, tablet, desktop.
+
+A `Stack` takes the full width. For a row inside a row, like a group of
+buttons, set `style={{ width: 'auto' }}` on the inner Stack.
+
+Spacing tokens are 0, 2, 4, 8, 16, 24, 32 and 64px in the default theme.
+Themes can change them.
+
+```tsx
+import { Button, Stack } from '@devmoods/ui';
+
+export function Toolbar() {
+  return (
+    <Stack horizontal alignItems="center" justifyContent="space-between">
+      <h2 className="dmk-text-title3">Invoices</h2>
+      <Stack horizontal spacing="s" style={{ width: 'auto' }}>
+        <Button variant="outlined" size="s">
+          Export
+        </Button>
+        <Button size="s">New invoice</Button>
+      </Stack>
+    </Stack>
+  );
+}
+```
+
+```tsx
+import { Stack } from '@devmoods/ui';
+
+const features = ['Fast', 'Themed', 'Responsive'];
+
+export function Features() {
+  return (
+    <Stack horizontal={[false, true, true]} spacing={['s', 'm', 'xl']}>
+      {features.map((feature) => (
+        <Stack key={feature} spacing="xs" padding="m">
+          <strong>{feature}</strong>
+          <span className="dmk-text-muted">A short description.</span>
+        </Stack>
+      ))}
+    </Stack>
+  );
+}
+```
+
+### Other layout pieces
+
+- `Panel`: a box with padding, border and an optional `title`. Props:
+  `padding`, `elevation` (`'0'`, `'1'`, `'2'`), `transparent`.
+- `Divider`: a vertical line by default, for rows like a toolbar. Set
+  `horizontal` for a line between stacked content, and `title` for text in
+  the middle.
+- `Spacer`: a fixed space, `height` is a spacing token, `horizontal` for
+  width.
+- `ListGroup` with `ListGroupItem`: a list with dividers between rows.
+
+### App shell
+
+`ResponsiveSidebarAppLayout` gives a header and a sidebar. On phones the
+sidebar becomes a menu that opens from the header, and can be closed by
+swiping or with Escape.
+
+```tsx
+import {
+  DarkModeSwitch,
+  ResponsiveSidebarAppHeader,
+  ResponsiveSidebarAppLayout,
+  ResponsiveSidebarAppSidebarMenuItem,
+  ResponsiveSidebarAppSidebarSection,
+} from '@devmoods/ui';
+import { type ReactNode } from 'react';
+
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <ResponsiveSidebarAppLayout
+      header={
+        <ResponsiveSidebarAppHeader logo={<strong>Acme</strong>}>
+          <DarkModeSwitch />
+        </ResponsiveSidebarAppHeader>
+      }
+      sidebar={
+        <ResponsiveSidebarAppSidebarSection title="Workspace">
+          <ResponsiveSidebarAppSidebarMenuItem href="/">
+            Dashboard
+          </ResponsiveSidebarAppSidebarMenuItem>
+          <ResponsiveSidebarAppSidebarMenuItem href="/invoices">
+            Invoices
+          </ResponsiveSidebarAppSidebarMenuItem>
+        </ResponsiveSidebarAppSidebarSection>
+      }
+    >
+      {children}
+    </ResponsiveSidebarAppLayout>
+  );
+}
+```
+
+With a router, pass its link component:
+`<ResponsiveSidebarAppSidebarMenuItem as={NavLink} to="/">`.
+
+`ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
+layout with only a header, made for phone-style apps.
+
+## Text and utility classes
+
+From `global.css`:
+
+- Text: `dmk-text-large-title`, `dmk-text-title1`, `dmk-text-title2`,
+  `dmk-text-title3`, `dmk-text-headline`, `dmk-text-body`,
+  `dmk-text-callout`, `dmk-text-subhead`, `dmk-text-footnote`,
+  `dmk-text-caption1`, `dmk-text-caption2`.
+- Text style: `dmk-text-muted`, `dmk-text-semibold`, `dmk-text-bold`,
+  `dmk-text-uppercase`, `dmk-text-with-icon`.
+- Spacing: `dmk-margin-{side}-{token}` and `dmk-padding-{side}-{token}`,
+  where side is `top`, `bottom`, `left`, `right`, `x`, or left out for all
+  sides. Short forms: `dmk-mt-m`, `dmk-px-l`, …
+- `dmk-line-clamp-{n}` cuts text after n lines. `dmk-visually-hidden` hides
+  content but keeps it for screen readers (or use `VisuallyHidden`).
+
+Prefer `Stack` props over margin classes for space between elements.
+
+## Components
+
+### Actions
+
+- `Button`: `variant` `contained` (default), `outlined` or `text`.
+  `intent` `danger` or `none`. `size` `s`, `m`, `l`. `isPending` shows a
+  spinner and disables the button.
+- `DropdownMenu`: `label`, and `items` with `{ label, action, separator,
+  selected }`.
+- `ShareButton`: `title` and `url`. Uses the native share sheet on phones.
+- `DarkModeSwitch`: toggles dark mode. Needs `allowDarkMode` on
+  `ThemeProvider`.
+
+```tsx
+import { Button, DropdownMenu, Stack } from '@devmoods/ui';
+
+export function Actions({ onDelete }: { onDelete: () => void }) {
+  return (
+    <Stack horizontal spacing="s" alignItems="center">
+      <Button isPending={false}>Save</Button>
+      <Button intent="danger" variant="outlined" onClick={onDelete}>
+        Delete
+      </Button>
+      <DropdownMenu
+        label="More"
+        items={[
+          { label: 'Duplicate', action: () => {} },
+          { label: 'Archive', action: () => {}, separator: true },
+        ]}
+      />
+    </Stack>
+  );
+}
+```
+
+### Inputs
+
+All fields take `label`, `hint` and `error`. Set `error` to a message to
+show it, and the field is marked invalid.
+
+- `Input`: text fields. `multiline` for a textarea, `startAdornment` and
+  `endAdornment` for icons or units.
+- `NumberInput`: numbers as text, reads a comma as a decimal point, clamps
+  to `min`/`max` when leaving the field.
+- `Counter`: a number with − and + buttons. `min`, `max`, `step`.
+- `SearchInput`: an input with a search icon and a clear button.
+- `Select`: a native select. Children are `<option>` elements.
+  `placeholder` adds an empty first option.
+- `Combobox`: free text with suggestions. `suggestions` is a list, or an
+  async function `(search) => Promise<string[]>`.
+- `Checkbox`, `Switch`: the label is the children.
+- `CheckboxGroup` with `Checkbox`, and `RadioGroup` with `Radio`: `name`,
+  `value`, `onChange`. `RadioGroup variant="toggleGroup"` shows the options
+  as joined buttons.
+- `Slider`, `Rating`, `FileInput` (drop area or file dialog, `accept`,
+  `multiple`).
+- `DatePicker` (value is a `Date` or `null`), `TimePicker` (value is a
+  `"HH:mm"` string), `Calendar`, `DateRangeCalendar`.
+
+```tsx
+import {
+  Checkbox,
+  DatePicker,
+  Input,
+  Radio,
+  RadioGroup,
+  Select,
+  Stack,
+  Switch,
+  useCheckboxState,
+  useInputState,
+  useRadioGroupState,
+  useSelectState,
+} from '@devmoods/ui';
+import { useState } from 'react';
+
+export function Settings() {
+  const name = useInputState('');
+  const country = useSelectState('no');
+  const plan = useRadioGroupState('free');
+  const newsletter = useCheckboxState(true);
+  const notifications = useCheckboxState(false);
+  const [birthday, setBirthday] = useState<Date | null>(null);
+
+  return (
+    <Stack spacing="l">
+      <Input
+        label="Name"
+        {...name}
+        error={name.value.length === 1 ? 'Too short' : undefined}
+      />
+      <Select label="Country" {...country}>
+        <option value="no">Norway</option>
+        <option value="se">Sweden</option>
+      </Select>
+      <RadioGroup name="plan" {...plan} variant="toggleGroup" as={Stack} horizontal>
+        <Radio value="free">Free</Radio>
+        <Radio value="pro">Pro</Radio>
+      </RadioGroup>
+      <Checkbox {...newsletter}>Send me the newsletter</Checkbox>
+      <Switch {...notifications}>Notifications</Switch>
+      <DatePicker label="Birthday" value={birthday} onChange={setBirthday} />
+    </Stack>
+  );
+}
+```
+
+### Overlays
+
+- `Modal`: `isOpen`, `onDismiss`, `title`. Without `onDismiss` it can only
+  be closed from inside. Use `useModal()` for the open state.
+- `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,
+  `intent="danger"` for destructive actions.
+- `Popover`: `content`, optional `title`; the child is the button that
+  opens it.
+- `Tooltip`: `title`; the child is the element it describes. On touch
+  screens it shows on a long press for buttons and links, and on a tap for
+  other content.
+- `useToast()`: `toast({ title, description, intent, duration })`. Toasts
+  can be swiped away.
+- `ImageLightbox`: full-screen images with swipe, arrow keys and buttons.
+
+```tsx
+import {
+  Button,
+  Dialog,
+  Modal,
+  Popover,
+  Stack,
+  Tooltip,
+  useModal,
+  useToast,
+} from '@devmoods/ui';
+import { useState } from 'react';
+import { HiOutlineInformationCircle } from 'react-icons/hi2';
+
+export function Overlays() {
+  const modal = useModal();
+  const [confirming, setConfirming] = useState(false);
+  const toast = useToast();
+
+  return (
+    <Stack horizontal spacing="s" alignItems="center">
+      <Button onClick={modal.open}>Edit profile</Button>
+      <Modal title="Edit profile" isOpen={modal.isOpen} onDismiss={modal.dismiss}>
+        Form fields go here.
+      </Modal>
+
+      <Button intent="danger" onClick={() => setConfirming(true)}>
+        Delete
+      </Button>
+      <Dialog
+        intent="danger"
+        title="Delete the project?"
+        isOpen={confirming}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setConfirming(false);
+          toast({ title: 'Deleted', description: 'The project is gone.' });
+        }}
+      >
+        This cannot be undone.
+      </Dialog>
+
+      <Popover title="Shortcuts" content="Press ? to see all shortcuts.">
+        <Button variant="text">Help</Button>
+      </Popover>
+
+      <Tooltip title="Prices include tax">
+        <Button variant="text" aria-label="About prices">
+          <HiOutlineInformationCircle />
+        </Button>
+      </Tooltip>
+    </Stack>
+  );
+}
+```
+
+### Display and feedback
+
+- `Alert`: `intent` `success`, `error`, `warning`, `info`, `none`. `title`,
+  children, and `onClose` for a close button.
+- `Badge`: `intent` `danger`, `warning`, `success`, `none`; `pill` for
+  round ends. `NotificationBadge` puts a `count` on its child.
+- `Avatar`: `name` (shows initials) or `src`, `size` in pixels.
+- `Skeleton` (`variant` `text`, `rect`, `circle`) and `SkeletonText`
+  (`lines`) while content loads.
+- `Loader`: shows its child (for example `CircularProgress`) only after
+  `delay` ms, so fast loads do not flash.
+- `ProgressBar` (`value` from 0 to 1), `CircularProgress` (`value` from 0
+  to 100, or none for a spinner).
+- `Tabs` with `TabList`, `Tab` and `TabPanel`. `Accordion` with
+  `AccordionRow`.
+- `Image` with `fallback`, `ErrorBoundary` with `fallback`.
+
+```tsx
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Panel,
+  SkeletonText,
+  Stack,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+} from '@devmoods/ui';
+import { useState } from 'react';
+
+export function Profile({ loading }: { loading: boolean }) {
+  const [tab, setTab] = useState('about');
+
+  return (
+    <Panel>
+      <Stack spacing="m">
+        <Stack horizontal alignItems="center" spacing="m">
+          <Avatar name="Kari Nordmann" size={48} />
+          <Stack spacing="none">
+            <strong>Kari Nordmann</strong>
+            <span className="dmk-text-muted">Designer in Oslo</span>
+          </Stack>
+          <Badge intent="success" pill>
+            Active
+          </Badge>
+        </Stack>
+
+        <Tabs active={tab}>
+          <TabList>
+            <Tab to="about" onClick={() => setTab('about')}>
+              About
+            </Tab>
+            <Tab to="activity" onClick={() => setTab('activity')}>
+              Activity
+            </Tab>
+          </TabList>
+          <TabPanel id="about">
+            {loading ? <SkeletonText lines={3} /> : 'Kari designs things.'}
+          </TabPanel>
+          <TabPanel id="activity">
+            <Alert intent="info" title="Nothing yet">
+              Activity will show up here.
+            </Alert>
+          </TabPanel>
+        </Tabs>
+      </Stack>
+    </Panel>
+  );
+}
+```
+
+## Loading and changing data
+
+```tsx
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  Loader,
+  Stack,
+  useMutation,
+  useQuery,
+  useToast,
+} from '@devmoods/ui';
+
+interface Todo {
+  id: number;
+  title: string;
+}
+
+export function Todos({ userId }: { userId: number }) {
+  const toast = useToast();
+  const todos = useQuery(
+    async (signal) => {
+      const response = await fetch(`/api/users/${userId}/todos`, { signal });
+      return (await response.json()) as Todo[];
+    },
+    [userId],
+  );
+  const clear = useMutation(async () => {
+    await fetch(`/api/users/${userId}/todos`, { method: 'DELETE' });
+  });
+
+  if (todos.error) {
+    return <Alert intent="error" title="Could not load the todos" />;
+  }
+  if (todos.data == null) {
+    return (
+      <Loader delay={300}>
+        <CircularProgress />
+      </Loader>
+    );
+  }
+
+  return (
+    <Stack spacing="s">
+      {todos.data.map((todo) => (
+        <div key={todo.id}>{todo.title}</div>
+      ))}
+      <Button
+        variant="outlined"
+        isPending={clear.isPending}
+        onClick={async () => {
+          await clear.mutate(undefined);
+          todos.refetch();
+          toast({ title: 'Cleared', description: 'All todos are done.' });
+        }}
+      >
+        Clear all
+      </Button>
+    </Stack>
+  );
+}
+```
+
+- `useQuery(get, deps)` runs `get` again when `deps` change. Pass `signal`
+  to `fetch`, so old requests are stopped. `data` keeps the last result
+  while a new request loads. It also gives `loading`, `error` and
+  `refetch`.
+- `useMutation(fn)` gives `mutate`, `isPending`, `error` and `reset`.
+- `useStorageState(key, default)` is like `useState`, but saved in
+  `localStorage` and synced between tabs.
+
+## Tables
+
+`SmartTable` sorts and paginates for you. Use `Table` for full control.
+
+```tsx
+import { SmartTable, TableContainer } from '@devmoods/ui';
+
+interface Invoice {
+  id: number;
+  customer: string;
+  amount: number;
+}
+
+export function Invoices({ invoices }: { invoices: Invoice[] }) {
+  return (
+    <TableContainer>
+      <SmartTable
+        items={invoices}
+        columns={[
+          {
+            id: 'customer',
+            header: 'Customer',
+            renderCell: (invoice) => invoice.customer,
+            sort: (invoice) => invoice.customer,
+          },
+          {
+            id: 'amount',
+            header: 'Amount',
+            renderCell: (invoice) => `${invoice.amount} kr`,
+            sort: (invoice) => invoice.amount,
+          },
+        ]}
+      />
+    </TableContainer>
+  );
+}
+```
+
+- Wrap tables in `TableContainer`, so wide tables scroll sideways on phones.
+- With `Table`, combine `useSorting`, `usePaginationControls` with
+  `PaginationControls`, `useTableRowSelection` and `TableFilterPanel`.
+- Format values with `formatDate`, `formatDateTime`, `formatTime` and
+  `formatCurrency` from `@devmoods/ui/format`.
+
+## Schema forms
+
+For bigger forms, describe the form with JSON Schema and let
+`@devmoods/ui/forms` handle state, validation, errors and multi-page
+wizards. `@devmoods/ui/forms/widgets` has the widgets built with this
+library.
+
+```tsx
+import {
+  Field,
+  Form,
+  FormConfigProvider,
+  type FormRendererProps,
+  type ObjectSchema,
+} from '@devmoods/ui/forms';
+import { widgets } from '@devmoods/ui/forms/widgets';
+import { Button, Stack } from '@devmoods/ui';
+
+const schema: ObjectSchema = {
+  type: 'object',
+  required: ['email', 'name'],
+  properties: {
+    name: { type: 'string', title: 'Name', minLength: 2 },
+    email: { type: 'string', title: 'Email', format: 'email' },
+  },
+};
+
+function Renderer({ onSubmit, steps, submissionState }: FormRendererProps<ObjectSchema>) {
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(e);
+      }}
+    >
+      <Stack spacing="l">
+        {steps.flatMap((step) =>
+          Object.keys(step.fields).map((field) => (
+            <Field key={field} {...step.fields[field]} />
+          )),
+        )}
+        <Button type="submit" isPending={submissionState === 'submitting'}>
+          Sign up
+        </Button>
+      </Stack>
+    </form>
+  );
+}
+
+export function SignupForm() {
+  return (
+    <FormConfigProvider widgets={widgets}>
+      <Form
+        name="signup"
+        schema={schema}
+        onSubmit={async ({ values, isValid }) => {
+          if (!isValid) {
+            return false;
+          }
+          await fetch('/api/signup', {
+            method: 'POST',
+            body: JSON.stringify(values),
+          });
+          return true;
+        }}
+        component={Renderer}
+      />
+    </FormConfigProvider>
+  );
+}
+```
+
+- `onSubmit` returns `true` when it worked. Return `false` or throw to mark
+  the submit as failed.
+- Field options like the widget, placeholder and order go in a
+  `$bitiforms` key on the schema.
+
+## Theming
+
+`createTheme` takes only what you want to change. Everything else gets a
+good default, including light and dark variants of your colors.
+
+```tsx
+import { createTheme } from '@devmoods/ui';
+
+export const theme = createTheme({
+  fonts: { base: 'Inter', heading: 'Fraunces' },
+  colors: {
+    primary: '#7c3aed',
+    secondary: '#0ea5e9',
+    surface: '#ffffff',
+  },
+  borderRadius: { s: '6px', m: '10px' },
+  spacing: { page: '2rem' },
+  button: { fontWeight: 600 },
+});
+```
+
+- Every token is a CSS variable with a kebab-case path:
+  `--colors-primary`, `--colors-gray-50`, `--spacing-m`,
+  `--border-radius-m`, `--colors-forms-border`. Custom tokens like
+  `spacing.page` become `--spacing-page`.
+- In components, `useTokens()` gives typed references to the variables, for
+  example `tokens.colors.primary`.
+- `colors.surface` is the page and component background, `colors.base` is
+  the header and browser theme color.
+- Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you.
+  Pass `darkTheme={createTheme({...})}` to design it yourself.
+  `useDarkMode()` returns `[darkMode, setDarkMode]`.
+
+## Before you ship
+
+- [ ] Works at 390px wide, with touch. Nothing is cut off or too small to
+      tap.
+- [ ] Looks right in light and dark mode. No hard-coded colors.
+- [ ] Every field has a label, every icon-only button an `aria-label`.
+- [ ] Every action shows that it is working (`isPending`, `Loader`) and its
+      result (toast, `Alert`, error on the field).
+- [ ] The main tasks can be done with the keyboard alone.

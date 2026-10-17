@@ -14,7 +14,8 @@
   "type": "module",
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "llms.txt"
   ],
   "scripts": {
     "start": "vite",
@@ -26,6 +27,7 @@
     "prepublishOnly": "pnpm run build",
     "format": "oxfmt .",
     "lint": "oxlint .",
+    "check:docs": "node scripts/check-docs.mjs",
     "bench:forms": "vitest bench --run --config vitest.forms-bench.config.ts",
     "test": "NODE_ENV=test vitest"
   },
