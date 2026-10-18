@@ -142,3 +142,42 @@ test('<Counter /> syncs a new value from the parent', () => {
   rerender(<Counter aria-label="Amount" value="" onChange={() => {}} />);
   expect(input()).toHaveValue('');
 });
+
+test('<Counter /> buttons move focus to the input on devices without touch', () => {
+  const createEvent = document.createEvent.bind(document);
+  const spy = vi.spyOn(document, 'createEvent').mockImplementation((type) => {
+    if (type === 'TouchEvent') {
+      throw new Error('Not supported');
+    }
+    return createEvent(type);
+  });
+
+  render(<Controlled />);
+  fireEvent.click(screen.getByRole('button', { name: 'Increase' }));
+
+  expect(input()).toHaveValue('1');
+  expect(input()).toHaveFocus();
+  spy.mockRestore();
+});
+
+test('<Counter /> buttons do not move focus on touch devices', () => {
+  render(<Controlled />);
+  fireEvent.click(screen.getByRole('button', { name: 'Increase' }));
+
+  expect(input()).toHaveValue('1');
+  expect(input()).not.toHaveFocus();
+});
+
+test('<Counter id /> gives the container its own id', () => {
+  render(<Controlled id="amount" />);
+
+  expect(input()).toHaveAttribute('id', 'amount');
+  expect(document.getElementById('amount-container')).toContainElement(input());
+});
+
+test('<Counter /> stays empty when the step is not a number', () => {
+  render(<Controlled step="abc" />);
+  fireEvent.click(screen.getByRole('button', { name: 'Increase' }));
+
+  expect(input()).toHaveValue('');
+});

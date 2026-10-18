@@ -1,11 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Profiler } from 'react';
+import { Profiler, StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { DarkModeSwitch } from '.';
 
 import {
+  RGBAToHex,
   RGBAToHSLA,
   ThemeProvider,
   adjustColor,
@@ -454,6 +455,7 @@ test.each([
   ['#fff8', -20, '#ebebeb88'],
   ['rebeccapurple', 20, 'color-mix(in srgb, rebeccapurple, white 7.84%)'],
   ['var(--brand)', -20, 'color-mix(in srgb, var(--brand), black 7.84%)'],
+  ['var(--brand)', 0, 'var(--brand)'],
 ] as const)('adjusts %s by %s', (color, amount, expected) => {
   expect(adjustColor(color, amount)).toBe(expected);
 });
@@ -758,4 +760,87 @@ describe('<ThemeProvider />', () => {
       document.documentElement.style.getPropertyValue('--colors-primary'),
     ).toBe('#222222');
   });
+
+  test('converts a named base color to hex for the meta tag', () => {
+    render(
+      <ThemeProvider theme={createTheme({ colors: { base: 'rebeccapurple' } })}>
+        <div />
+      </ThemeProvider>,
+    );
+
+    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      '#663399',
+    );
+  });
+
+  test('can skip the CSS variables', () => {
+    const { container } = render(
+      <ThemeProvider
+        theme={createTheme({ colors: { primary: '#123456' } })}
+        injectCssCustomProperties={false}
+        respectDefaultDarkMode
+      >
+        <div />
+      </ThemeProvider>,
+    );
+
+    expect(container.querySelector('style')).toBeNull();
+    expect(
+      document.documentElement.style.getPropertyValue('--colors-primary'),
+    ).toBe('');
+  });
+
+  test('works in strict mode', () => {
+    render(
+      <StrictMode>
+        <ThemeProvider theme={createTheme({ colors: { base: '#ff0000' } })}>
+          <div />
+        </ThemeProvider>
+      </StrictMode>,
+    );
+
+    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      '#ff0000',
+    );
+  });
+});
+
+test('useTheme without a provider gives the default theme', async () => {
+  function Defaults() {
+    const { theme, setTheme, darkMode, setDarkMode } = useTheme();
+    return (
+      <button
+        onClick={() => {
+          setTheme(createTheme({}));
+          setDarkMode(true);
+        }}
+      >
+        {`${theme.id}:${darkMode}`}
+      </button>
+    );
+  }
+
+  render(<Defaults />);
+  await userEvent.click(screen.getByRole('button'));
+  expect(screen.getByRole('button')).toHaveTextContent('dmk-default:false');
+});
+
+test('picks white text on a mid gray surface', () => {
+  const theme = createTheme({ colors: { surface: '#747474' } });
+  expect(theme.tokens.colors.primaryText).toBe('#fff');
+});
+
+test.each([
+  ['rgb(255, 0, 0)', '#ff0000'],
+  ['rgba(255, 0, 0, 1)', '#ff0000'],
+  ['rgba(255, 0, 0, 0.5)', '#ff000080'],
+  ['transparent', '#ffffff'],
+])('RGBAToHex(%s)', (input, expected) => {
+  expect(RGBAToHex(input)).toBe(expected);
+});
+
+test('RGBAToHSLA keeps the hue positive', () => {
+  expect(RGBAToHSLA(255, 0, 128, 1)).toEqual([330, 100, 50, 1]);
 });

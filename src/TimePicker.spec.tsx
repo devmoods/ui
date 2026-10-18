@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 
@@ -110,5 +110,570 @@ describe('<TimePicker /> Now', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Now' }));
 
     expect(onChange).toHaveBeenCalledWith('22:07:30');
+  });
+});
+
+const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+
+const listbox = (name: 'hours' | 'minutes' | 'seconds' | 'period') =>
+  document.querySelector<HTMLElement>(
+    `[role=listbox][aria-labelledby="timepicker-${name}-label"]`,
+  )!;
+
+const option = (
+  name: 'hours' | 'minutes' | 'seconds' | 'period',
+  text: string,
+) => within(listbox(name)).getByRole('option', { name: text });
+
+// The clock button in the input has no text, and it is the only button
+// before the picker opens.
+const clockButton = () => screen.getAllByRole('button')[0];
+
+describe('<TimePicker /> display', () => {
+  test('shows the value in 24-hour format', () => {
+    render(<TimePicker label="Time" value="09:05" />);
+    expect(screen.getByLabelText('Time')).toHaveValue('09:05');
+  });
+
+  test('shows seconds when asked', () => {
+    render(<TimePicker label="Time" value="09:05:07" showSeconds />);
+    expect(screen.getByLabelText('Time')).toHaveValue('09:05:07');
+  });
+
+  test.each([
+    ['00:15', '12:15 AM'],
+    ['12:00', '12:00 PM'],
+    ['18:30', '6:30 PM'],
+  ])('shows %s as %s in 12-hour format', (value, expected) => {
+    render(<TimePicker label="Time" value={value} use12Hour />);
+    expect(screen.getByLabelText('Time')).toHaveValue(
+      expected.replace(/^(\d):/, '0$1:'),
+    );
+  });
+
+  test.each([
+    ['empty', ''],
+    ['without minutes', '9'],
+    ['not a number', 'aa:bb'],
+    ['out of range', '25:00'],
+    ['bad seconds', '10:00:99'],
+  ])('shows nothing when the value is %s', (_, value) => {
+    render(<TimePicker label="Time" value={value} />);
+    expect(screen.getByLabelText('Time')).toHaveValue('');
+  });
+
+  test('follows a new value from the parent', () => {
+    const { rerender } = render(<TimePicker label="Time" value="09:00" />);
+    rerender(<TimePicker label="Time" value="14:45" />);
+    expect(screen.getByLabelText('Time')).toHaveValue('14:45');
+    rerender(<TimePicker label="Time" value="08:00" />);
+    expect(screen.getByLabelText('Time')).toHaveValue('08:00');
+    rerender(<TimePicker label="Time" value={null} />);
+    expect(screen.getByLabelText('Time')).toHaveValue('');
+  });
+
+  test('forwards the ref to the input', () => {
+    const ref = { current: null as HTMLInputElement | null };
+    render(<TimePicker label="Time" ref={ref} />);
+    expect(ref.current).toBe(screen.getByLabelText('Time'));
+  });
+});
+
+describe('<TimePicker /> typing', () => {
+  test.each([
+    ['14:30', '14:30'],
+    ['2:30 pm', '14:30'],
+    ['12 am', '00:00'],
+    ['12p', '12:00'],
+    ['9a', '09:00'],
+    ['7.15', '07:15'],
+  ])('reads "%s" as %s on blur', (typed, expected) => {
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" onChange={onChange} />);
+    const input = screen.getByLabelText('Time');
+
+    fireEvent.change(input, { target: { value: typed } });
+    fireEvent.blur(input);
+
+    expect(onChange).toHaveBeenCalledWith(expected);
+  });
+
+  test('keeps seconds when they are shown', () => {
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" onChange={onChange} showSeconds />);
+    const input = screen.getByLabelText('Time');
+
+    fireEvent.change(input, { target: { value: '10:20:30' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(onChange).toHaveBeenCalledWith('10:20:30');
+  });
+
+  test('updates the picker after typing in 12-hour format', async () => {
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" onChange={onChange} use12Hour />);
+    const input = screen.getByLabelText('Time');
+
+    fireEvent.change(input, { target: { value: '3:45 pm' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('15:45');
+
+    fireEvent.click(input);
+    expect(option('hours', '3')).toHaveAttribute('aria-selected', 'true');
+    expect(option('period', 'PM')).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.change(input, { target: { value: '9 am' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(option('hours', '9')).toHaveAttribute('aria-selected', 'true');
+    expect(option('period', 'AM')).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.change(input, { target: { value: '12:10 am' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(option('hours', '12')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test.each([
+    ['nonsense', 'abc'],
+    ['blank', '   '],
+    ['too many parts', '1:2:3:4'],
+    ['13 pm', '13 pm'],
+    ['0 am', '0 am'],
+    ['out of range', '24:00'],
+    ['bad seconds', '10:00:61'],
+    ['bad minutes', '10:xx'],
+  ])('throws away %s and shows the old value', (_, typed) => {
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" value="08:00" onChange={onChange} />);
+    const input = screen.getByLabelText('Time');
+
+    fireEvent.change(input, { target: { value: typed } });
+    expect(input).toHaveValue(typed);
+    fireEvent.blur(input);
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue('08:00');
+  });
+
+  test('throws away a time outside min and max', () => {
+    const onChange = vi.fn();
+    render(
+      <TimePicker
+        label="Time"
+        value="10:00"
+        min="09:00"
+        max="17:00"
+        onChange={onChange}
+      />,
+    );
+    const input = screen.getByLabelText('Time');
+
+    fireEvent.change(input, { target: { value: '18:00' } });
+    fireEvent.blur(input);
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue('10:00');
+  });
+
+  test('blur without typing does nothing', () => {
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" value="10:00" onChange={onChange} />);
+    fireEvent.blur(screen.getByLabelText('Time'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('Escape throws away what was typed and closes the picker', () => {
+    const onKeyDown = vi.fn();
+    render(<TimePicker label="Time" value="10:00" onKeyDown={onKeyDown} />);
+    const input = screen.getByLabelText('Time');
+
+    fireEvent.click(input);
+    fireEvent.change(input, { target: { value: '11' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+
+    expect(input).toHaveValue('10:00');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('<TimePicker /> opening and closing', () => {
+  test('calls the user onFocus and onClick', () => {
+    const onFocus = vi.fn();
+    const onClick = vi.fn();
+    render(<TimePicker label="Time" onFocus={onFocus} onClick={onClick} />);
+    const input = screen.getByLabelText('Time');
+
+    fireEvent.focus(input);
+    fireEvent.click(input);
+
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('dialog', { name: 'Time picker' })).toBeVisible();
+  });
+
+  test('Enter opens the picker and moves focus to the hours', async () => {
+    render(<TimePicker label="Time" value="10:00" />);
+    const input = screen.getByLabelText('Time');
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await flush();
+
+    expect(option('hours', '10')).toHaveFocus();
+  });
+
+  test('the clock button opens and closes the picker', async () => {
+    render(<TimePicker label="Time" value="10:00" />);
+
+    fireEvent.click(clockButton());
+    await flush();
+    expect(option('hours', '10')).toHaveFocus();
+
+    fireEvent.click(clockButton());
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('closes on a click outside, not on a click inside', () => {
+    render(
+      <>
+        <TimePicker label="Time" />
+        <p>Outside</p>
+      </>,
+    );
+    fireEvent.click(screen.getByLabelText('Time'));
+
+    fireEvent.pointerDown(option('hours', '05'));
+    fireEvent.mouseDown(screen.getByLabelText('Time'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByText('Outside'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('other keys outside the input do not close it', () => {
+    render(<TimePicker label="Time" />);
+    fireEvent.click(screen.getByLabelText('Time'));
+    fireEvent.keyDown(window, { key: 'a' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  test('Escape in the columns closes and gives focus back to the input', async () => {
+    render(<TimePicker label="Time" value="10:00" />);
+    const input = screen.getByLabelText('Time');
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    await flush();
+    expect(option('hours', '10')).toHaveFocus();
+
+    fireEvent.keyDown(option('hours', '10'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(input).toHaveFocus();
+  });
+});
+
+describe('<TimePicker /> position', () => {
+  const rect = (r: Partial<DOMRect>) =>
+    ({
+      top: 0,
+      bottom: 0,
+      left: 0,
+      right: 0,
+      width: 0,
+      height: 0,
+      ...r,
+    }) as DOMRect;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('opens above the input when there is no room below', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        return this.getAttribute('role') === 'dialog'
+          ? rect({ width: 300, height: 300 })
+          : rect({ top: 700, bottom: 740, left: 900 });
+      },
+    );
+    render(<TimePicker label="Time" />);
+    fireEvent.click(screen.getByLabelText('Time'));
+
+    const dialog = screen.getByRole('dialog');
+    // jsdom window is 1024 x 768.
+    expect(dialog.style.top).toBe('396px');
+    expect(dialog.style.left).toBe('720px');
+
+    fireEvent(window, new Event('resize'));
+    expect(dialog.style.top).toBe('396px');
+  });
+
+  test('opens below the input when there is room', () => {
+    render(<TimePicker label="Time" />);
+    fireEvent.click(screen.getByLabelText('Time'));
+    expect(screen.getByRole('dialog').style.top).toBe('4px');
+  });
+});
+
+describe('<TimePicker /> picking with the mouse', () => {
+  test('picks hour, minute and second, and OK commits', () => {
+    const onChange = vi.fn();
+    render(
+      <TimePicker
+        label="Time"
+        value="10:00"
+        onChange={onChange}
+        showSeconds
+        step={30}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText('Time'));
+
+    expect(within(listbox('seconds')).getAllByRole('option')).toHaveLength(2);
+    fireEvent.click(option('hours', '13'));
+    fireEvent.click(option('minutes', '45'));
+    fireEvent.click(option('seconds', '30'));
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+
+    expect(onChange).toHaveBeenCalledWith('13:45:30');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('shows minutes in steps', () => {
+    render(<TimePicker label="Time" step={900} />);
+    fireEvent.click(screen.getByLabelText('Time'));
+    expect(
+      within(listbox('minutes'))
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['00', '15', '30', '45']);
+  });
+
+  test('picks AM and PM in 12-hour format', () => {
+    const onChange = vi.fn();
+    render(
+      <TimePicker label="Time" value="10:00" onChange={onChange} use12Hour />,
+    );
+    fireEvent.click(screen.getByLabelText('Time'));
+
+    expect(screen.getByText('Hour')).toBeInTheDocument();
+    fireEvent.click(option('hours', '12'));
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onChange).toHaveBeenLastCalledWith('00:00');
+
+    fireEvent.click(screen.getByLabelText('Time'));
+    fireEvent.click(option('period', 'PM'));
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onChange).toHaveBeenLastCalledWith('12:00');
+
+    fireEvent.click(screen.getByLabelText('Time'));
+    fireEvent.click(option('hours', '3'));
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onChange).toHaveBeenLastCalledWith('15:00');
+  });
+
+  test('disables times outside min and max', () => {
+    render(
+      <TimePicker
+        label="Time"
+        value="09:30"
+        min="09:15"
+        max="17:30"
+        use12Hour
+      />,
+    );
+    fireEvent.click(screen.getByLabelText('Time'));
+
+    expect(option('hours', '8')).toBeDisabled();
+    expect(option('hours', '9')).toBeEnabled();
+    expect(option('minutes', '10')).toBeDisabled();
+    expect(option('minutes', '20')).toBeEnabled();
+    expect(option('period', 'AM')).toBeEnabled();
+
+    fireEvent.click(option('period', 'PM'));
+    expect(option('hours', '6')).toBeDisabled();
+    expect(option('hours', '5')).toBeEnabled();
+  });
+
+  test('disables a period with no allowed time', () => {
+    render(<TimePicker label="Time" min="13:00" use12Hour />);
+    fireEvent.click(screen.getByLabelText('Time'));
+    expect(option('period', 'AM')).toBeDisabled();
+  });
+
+  test('OK does nothing when the picked time is not allowed', () => {
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" min="10:00" onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText('Time'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  test('Clear sets the value to null', () => {
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" value="10:00" onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText('Time'));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(onChange).toHaveBeenCalledWith(null);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('works without onChange', () => {
+    render(<TimePicker label="Time" value="10:00" />);
+    fireEvent.click(screen.getByLabelText('Time'));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    fireEvent.click(screen.getByLabelText('Time'));
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    fireEvent.click(screen.getByLabelText('Time'));
+    fireEvent.click(screen.getByRole('button', { name: 'Now' }));
+    const input = screen.getByLabelText('Time');
+    fireEvent.change(input, { target: { value: '11:00' } });
+    fireEvent.blur(input);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('<TimePicker /> Now in 12-hour format', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test.each([
+    [new Date(2026, 9, 17, 22, 7, 42), 'PM', '10'],
+    [new Date(2026, 9, 17, 0, 7, 42), 'AM', '12'],
+  ])('selects the right hour and period', (now, period, hour) => {
+    vi.setSystemTime(now);
+    render(<TimePicker label="Time" use12Hour showSeconds />);
+    fireEvent.click(screen.getByLabelText('Time'));
+    fireEvent.click(screen.getByRole('button', { name: 'Now' }));
+    fireEvent.click(screen.getByLabelText('Time'));
+    expect(option('period', period)).toHaveAttribute('aria-selected', 'true');
+    expect(option('hours', hour)).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('<TimePicker /> keyboard in the columns', () => {
+  async function openWithKeyboard(element: React.ReactElement) {
+    render(element);
+    fireEvent.keyDown(screen.getByLabelText('Time'), { key: 'ArrowDown' });
+    await flush();
+  }
+
+  const key = async (k: string, init: object = {}) => {
+    fireEvent.keyDown(document.activeElement!, { key: k, ...init });
+    await flush();
+  };
+
+  test('arrows, Home and End move inside a column', async () => {
+    await openWithKeyboard(<TimePicker label="Time" value="10:00" />);
+
+    await key('ArrowUp');
+    expect(option('hours', '09')).toHaveFocus();
+    await key('Home');
+    expect(option('hours', '00')).toHaveFocus();
+    await key('ArrowUp');
+    expect(option('hours', '00')).toHaveFocus();
+    await key('End');
+    expect(option('hours', '23')).toHaveFocus();
+    await key('ArrowDown');
+    expect(option('hours', '23')).toHaveFocus();
+    await key('x');
+    expect(option('hours', '23')).toHaveFocus();
+  });
+
+  test('arrows skip disabled options', async () => {
+    await openWithKeyboard(
+      <TimePicker label="Time" value="12:00" min="10:00" max="14:00" />,
+    );
+
+    await key('Home');
+    expect(option('hours', '10')).toHaveFocus();
+    await key('End');
+    expect(option('hours', '14')).toHaveFocus();
+    await key('ArrowDown');
+    expect(option('hours', '14')).toHaveFocus();
+    await key('Home');
+    await key('ArrowUp');
+    expect(option('hours', '10')).toHaveFocus();
+  });
+
+  test('opens fine when the value is not one of the steps', async () => {
+    await openWithKeyboard(
+      <TimePicker label="Time" value="09:07" step={300} />,
+    );
+    expect(option('hours', '09')).toHaveFocus();
+    expect(
+      within(listbox('minutes')).queryByRole('option', { selected: true }),
+    ).toBeNull();
+  });
+
+  test('Home and End do nothing when every option is disabled', async () => {
+    await openWithKeyboard(<TimePicker label="Time" min="12:00" max="11:00" />);
+    const first = option('hours', '00');
+    expect(first).toBeDisabled();
+
+    fireEvent.keyDown(first, { key: 'Home' });
+    fireEvent.keyDown(first, { key: 'End' });
+    fireEvent.keyDown(first, { key: 'ArrowDown' });
+    await flush();
+    expect(option('hours', '00')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('Tab and arrows move between columns', async () => {
+    await openWithKeyboard(
+      <TimePicker label="Time" value="10:20:30" showSeconds use12Hour />,
+    );
+    expect(option('hours', '10')).toHaveFocus();
+
+    await key('ArrowLeft');
+    expect(option('hours', '10')).toHaveFocus();
+    await key('Tab', { shiftKey: true });
+    expect(option('hours', '10')).toHaveFocus();
+    await key('Tab');
+    expect(option('minutes', '20')).toHaveFocus();
+    await key('ArrowRight');
+    expect(option('seconds', '30')).toHaveFocus();
+    await key('ArrowDown');
+    expect(option('seconds', '31')).toHaveFocus();
+    await key('ArrowUp');
+    expect(option('seconds', '30')).toHaveFocus();
+    await key('Tab');
+    expect(option('period', 'AM')).toHaveFocus();
+    await key('ArrowDown');
+    expect(option('period', 'PM')).toHaveFocus();
+    await key('ArrowRight');
+    expect(option('period', 'PM')).toHaveFocus();
+    await key('Tab');
+    expect(option('period', 'PM')).toHaveFocus();
+    await key('Tab', { shiftKey: true });
+    expect(option('seconds', '30')).toHaveFocus();
+  });
+
+  test.each(['Enter', ' '])('"%s" commits the selection', async (k) => {
+    const onChange = vi.fn();
+    await openWithKeyboard(
+      <TimePicker label="Time" value="10:00" onChange={onChange} />,
+    );
+    await key('ArrowDown');
+    await key(k);
+    expect(onChange).toHaveBeenCalledWith('11:00');
+  });
+
+  test('focuses the first allowed hour when the selected one is disabled', async () => {
+    await openWithKeyboard(<TimePicker label="Time" min="10:00" />);
+    expect(option('hours', '10')).toHaveFocus();
+  });
+
+  test('does nothing when the picker closed before the focus moved', async () => {
+    await openWithKeyboard(<TimePicker label="Time" value="10:00" />);
+    fireEvent.keyDown(option('hours', '10'), { key: 'ArrowDown' });
+    fireEvent.keyDown(option('hours', '10'), { key: 'Escape' });
+    await flush();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('Time')).toHaveFocus();
   });
 });

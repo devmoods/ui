@@ -1,0 +1,24 @@
+import { render, screen } from '@testing-library/react';
+
+import { CircularProgress } from './CircularProgress';
+
+test('<CircularProgress /> without a value has no aria-valuenow', () => {
+  render(<CircularProgress>Loading</CircularProgress>);
+
+  const progress = screen.getByRole('progressbar');
+  expect(progress).not.toHaveAttribute('aria-valuenow');
+  expect(progress).toHaveStyle({ width: '52px', height: '52px' });
+  expect(screen.getByText('Loading')).toBeInTheDocument();
+});
+
+test('<CircularProgress value /> shows how far it has come', () => {
+  render(
+    <CircularProgress value={42.4} size={40} color="red" className="custom" />,
+  );
+
+  const progress = screen.getByRole('progressbar');
+  expect(progress).toHaveAttribute('aria-valuenow', '42');
+  expect(progress).toHaveClass('custom');
+  expect(progress.style.color).toBe('red');
+  expect(progress.style.transform).toBe('rotate(-90deg)');
+});

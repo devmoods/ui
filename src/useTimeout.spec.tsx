@@ -1,0 +1,64 @@
+import { renderHook } from '@testing-library/react';
+
+import { useTimeout } from './useTimeout';
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test('calls the callback once after the delay', () => {
+  const callback = vi.fn();
+  renderHook(() => useTimeout(callback, 100));
+
+  vi.advanceTimersByTime(99);
+  expect(callback).not.toHaveBeenCalled();
+
+  vi.advanceTimersByTime(500);
+  expect(callback).toHaveBeenCalledTimes(1);
+});
+
+test('a delay of 0 still runs', () => {
+  const callback = vi.fn();
+  renderHook(() => useTimeout(callback, 0));
+
+  vi.advanceTimersByTime(0);
+
+  expect(callback).toHaveBeenCalledTimes(1);
+});
+
+test('a null delay does nothing', () => {
+  const callback = vi.fn();
+  renderHook(() => useTimeout(callback, null));
+
+  vi.advanceTimersByTime(1000);
+
+  expect(callback).not.toHaveBeenCalled();
+});
+
+test('uses the latest callback', () => {
+  const first = vi.fn();
+  const second = vi.fn();
+  const { rerender } = renderHook(({ cb }) => useTimeout(cb, 100), {
+    initialProps: { cb: first },
+  });
+
+  rerender({ cb: second });
+  vi.advanceTimersByTime(100);
+
+  expect(first).not.toHaveBeenCalled();
+  expect(second).toHaveBeenCalledTimes(1);
+});
+
+test('is cancelled on unmount', () => {
+  const callback = vi.fn();
+  const { unmount } = renderHook(() => useTimeout(callback, 100));
+
+  unmount();
+  vi.advanceTimersByTime(1000);
+
+  expect(callback).not.toHaveBeenCalled();
+});

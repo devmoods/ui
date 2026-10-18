@@ -110,6 +110,24 @@ test('syncs changes and removals from other tabs', () => {
   expect(result.current[0]).toBe('blue');
 });
 
+test('uses the default and does not store values outside the browser', async () => {
+  window.localStorage.setItem('color', '"red"');
+  vi.resetModules();
+  vi.doMock('./dom', () => ({ canUseDOM: false }));
+  try {
+    const { useStorageState: useServerStorageState } =
+      await import('./useStorageState');
+    const { result } = renderHook(() => useServerStorageState('color', 'blue'));
+    expect(result.current[0]).toBe('blue');
+
+    act(() => result.current[1]('green'));
+    expect(result.current[0]).toBe('green');
+    expect(window.localStorage.getItem('color')).toBe('"red"');
+  } finally {
+    vi.doUnmock('./dom');
+  }
+});
+
 describe('dark mode', () => {
   const originalMatchMedia = window.matchMedia;
   const setSystemDarkMode = (dark: boolean) => {

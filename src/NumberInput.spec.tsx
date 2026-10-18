@@ -204,3 +204,16 @@ test('NumberInput without min still allows negative numbers', async () => {
   await user.tab();
   expect(input).toHaveValue('-3');
 });
+
+test('NumberInput empties the field on blur when it holds no number', async () => {
+  const onBlur = vi.fn();
+  render(<NumberInput onBlur={onBlur} />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  await user.type(input, '-');
+  await user.tab();
+
+  expect(input).toHaveValue('');
+  expect(onBlur).toHaveBeenCalledTimes(1);
+});

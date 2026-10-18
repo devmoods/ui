@@ -1,12 +1,18 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 
-import { createAuth } from './useAuth';
+import { createAuth, parseJwt } from './useAuth';
 
 interface User {
   name: string;
 }
 
-function setup({ waitForRefresh = false } = {}) {
+function setup({ waitForRefresh }: { waitForRefresh?: boolean } = {}) {
   let resolveRefresh!: (user: User | null) => void;
   const auth = createAuth({
     refreshUser: () =>
@@ -87,4 +93,74 @@ test('waitForRefresh shows a spinner until the refresh is done', async () => {
   await waitFor(() =>
     expect(screen.getByRole('status')).toHaveTextContent('ready:nobody'),
   );
+});
+
+test('a failed refresh still ends the pending state', async () => {
+  const auth = createAuth({
+    refreshUser: async () => {
+      throw new Error('offline');
+    },
+    logout: async () => {},
+    loginMethods: {},
+  });
+  function CurrentUser() {
+    const { isPending, currentUser } = auth.useAuth();
+    return (
+      <output>
+        {isPending ? 'pending' : 'ready'}:{currentUser ? 'user' : 'nobody'}
+      </output>
+    );
+  }
+
+  render(
+    <auth.AuthProvider>
+      <CurrentUser />
+    </auth.AuthProvider>,
+  );
+
+  await waitFor(() =>
+    expect(screen.getByRole('status')).toHaveTextContent('ready:nobody'),
+  );
+});
+
+test('login returns the user', async () => {
+  const { getContext } = setup();
+
+  let user: User | undefined;
+  await act(async () => {
+    user = await getContext().login.password('Ola');
+  });
+
+  expect(user).toEqual({ name: 'Ola' });
+});
+
+test('useAuth throws without an AuthProvider', () => {
+  const auth = createAuth({
+    refreshUser: async () => null,
+    logout: async () => {},
+    loginMethods: {},
+  });
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  expect(() => renderHook(() => auth.useAuth())).toThrow(
+    'AuthProvider missing',
+  );
+  consoleError.mockRestore();
+});
+
+test('parseJwt reads the payload of a token', () => {
+  const payload = { sub: '42', name: 'Åse' };
+  const base64Url = btoa(
+    String.fromCharCode(...new TextEncoder().encode(JSON.stringify(payload))),
+  )
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+  expect(parseJwt(`header.${base64Url}.signature`)).toEqual(payload);
+});
+
+test('parseJwt returns null without a token', () => {
+  expect(parseJwt(null)).toBeNull();
+  expect(parseJwt('')).toBeNull();
 });

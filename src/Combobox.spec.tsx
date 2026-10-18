@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { Combobox } from './Combobox';
@@ -46,6 +46,8 @@ test('<Combobox /> shows a new list of suggestions at once', async () => {
   expect(screen.getAllByRole('option').map((o) => o.textContent)).toContain(
     'avocado',
   );
+  // Let Ariakit finish the update it starts after the new list.
+  await act(async () => {});
 });
 
 test('<Combobox /> loads suggestions from a function', async () => {
@@ -59,4 +61,13 @@ test('<Combobox /> loads suggestions from a function', async () => {
     await screen.findByRole('option', { name: 'kiwi' }),
   ).toBeInTheDocument();
   expect(suggestions).toHaveBeenCalledWith('ki', expect.anything());
+});
+
+test('<Combobox /> calls onChange when the user types', async () => {
+  const onChange = vi.fn();
+  render(<Combobox suggestions={[]} onChange={onChange} value="" />);
+
+  await userEvent.type(screen.getByRole('combobox'), 'k');
+
+  expect(onChange).toHaveBeenCalledWith('k');
 });

@@ -1,0 +1,73 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+
+import { Select, useSelectState } from './Select';
+
+function StatefulSelect() {
+  const state = useSelectState('oslo');
+  return (
+    <Select label="City" {...state}>
+      <option value="oslo">Oslo</option>
+      <option value="bergen">Bergen</option>
+    </Select>
+  );
+}
+
+test('<Select /> changes value with useSelectState', () => {
+  render(<StatefulSelect />);
+  const select = screen.getByRole('combobox', { name: 'City' });
+
+  expect(select).toHaveValue('oslo');
+  fireEvent.change(select, { target: { value: 'bergen' } });
+  expect(select).toHaveValue('bergen');
+});
+
+test('<Select /> shows hint and error and links them to the field', () => {
+  render(
+    <Select
+      label="City"
+      hint="Where you live"
+      error="Pick a city"
+      aria-describedby="extra"
+      value=""
+      onChange={() => {}}
+    >
+      <option value="">None</option>
+    </Select>,
+  );
+  const select = screen.getByRole('combobox', { name: 'City' });
+
+  expect(select).toHaveAttribute('aria-invalid', 'true');
+  expect(select).toHaveAccessibleDescription('Where you live Pick a city');
+  expect(select.getAttribute('aria-describedby')).toContain('extra');
+  expect(screen.getByRole('alert')).toHaveTextContent('Pick a city');
+});
+
+test('<Select /> shows a placeholder for a null value', () => {
+  render(
+    <Select
+      aria-label="City"
+      placeholder="Choose"
+      value={null}
+      onChange={() => {}}
+    >
+      <option value="oslo">Oslo</option>
+    </Select>,
+  );
+
+  expect(screen.getByRole('combobox')).toHaveValue('');
+  expect(screen.getByRole('option', { name: 'Choose' })).toBeInTheDocument();
+  expect(screen.getByRole('combobox')).toHaveAttribute('aria-invalid', 'false');
+});
+
+test('<Select /> uses the id prop and can be disabled', () => {
+  render(
+    <Select id="city" label="City" disabled className="custom">
+      <option value="oslo">Oslo</option>
+    </Select>,
+  );
+  const select = screen.getByLabelText('City');
+
+  expect(select).toHaveAttribute('id', 'city');
+  expect(select).toBeDisabled();
+  expect(select.closest('.custom')).toHaveAttribute('aria-disabled', 'true');
+});

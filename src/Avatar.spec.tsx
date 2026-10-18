@@ -29,3 +29,9 @@ test('<Avatar src /> shows the image', () => {
 
   expect(screen.getByRole('img')).toHaveAttribute('src', 'kari.jpg');
 });
+
+test('<Avatar /> is empty without src and name', () => {
+  const { container } = render(<Avatar name="" />);
+
+  expect(container.firstChild).toBeEmptyDOMElement();
+});

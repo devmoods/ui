@@ -87,3 +87,61 @@ test('<FileInput /> does not get stuck dragging after a drop with no files', () 
   fireEvent.dragLeave(area);
   expect(area).toHaveAttribute('data-dragging', 'false');
 });
+
+test('<FileInput /> accepts an exact file type', () => {
+  const onChange = vi.fn();
+  render(
+    <FileInput onChange={onChange} accept="application/pdf">
+      Drop here
+    </FileInput>,
+  );
+
+  drop(dropArea(), [pdf]);
+
+  expect(onChange).toHaveBeenCalledWith([pdf]);
+});
+
+test('<FileInput /> stays in dragging state while over a child', () => {
+  render(<FileInput>Drop here</FileInput>);
+  const area = dropArea();
+  const data = { dataTransfer: { items: [pdf], files: [pdf] } };
+
+  fireEvent.dragEnter(area, data);
+  fireEvent.dragOver(area, data);
+  // Moving onto a child fires enter on the child, then leave on the parent.
+  fireEvent.dragEnter(area, data);
+  fireEvent.dragLeave(area);
+  expect(area).toHaveAttribute('data-dragging', 'true');
+
+  fireEvent.dragLeave(area);
+  expect(area).toHaveAttribute('data-dragging', 'false');
+});
+
+test('<FileInput /> ignores drags and drops without data', () => {
+  const onChange = vi.fn();
+  render(<FileInput onChange={onChange}>Drop here</FileInput>);
+  const area = dropArea();
+
+  fireEvent.dragEnter(area, { dataTransfer: {} });
+  expect(area).toHaveAttribute('data-dragging', 'false');
+  fireEvent.drop(area, { dataTransfer: {} });
+
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('<FileInput /> ignores a change with no files and calls onClick', () => {
+  const onChange = vi.fn();
+  const onClick = vi.fn();
+  render(
+    <FileInput onChange={onChange} onClick={onClick}>
+      Drop here
+    </FileInput>,
+  );
+  const input = screen.getByLabelText('Drop here');
+
+  fireEvent.change(input, { target: { files: [] } });
+  fireEvent.click(input);
+
+  expect(onChange).not.toHaveBeenCalled();
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
