@@ -114,3 +114,124 @@ test('<ToastProvider /> shows toasts from useToast', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Show' }));
   expect(screen.getByText('Hello')).toBeInTheDocument();
 });
+
+function ToastApp() {
+  const toast = useToast();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          toast({ title: `Toast ${Date.now()}`, description: 'Text' })
+        }
+      >
+        Show
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          toast({ title: 'Oops', description: 'Failed', intent: 'error' })
+        }
+      >
+        Fail
+      </button>
+    </>
+  );
+}
+
+function renderProvider() {
+  render(
+    <ToastProvider>
+      <ToastApp />
+    </ToastProvider>,
+  );
+}
+
+function showToast(name = 'Show') {
+  fireEvent.click(screen.getByRole('button', { name }));
+}
+
+test('<ToastProvider /> stacks toasts below each other', () => {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    height: 50,
+  } as DOMRect);
+  renderProvider();
+
+  showToast();
+  showToast();
+  showToast();
+  act(() => vi.advanceTimersByTime(20));
+
+  const wrappers = screen
+    .getAllByText(/^Toast/)
+    .map((title) => title.closest('[style*="translateY"]') as HTMLElement);
+  expect(wrappers.map((wrapper) => wrapper.style.transform)).toEqual([
+    'translateY(0px)',
+    'translateY(58px)',
+    'translateY(116px)',
+  ]);
+  vi.restoreAllMocks();
+});
+
+test('<ToastProvider /> shows at most five toasts', () => {
+  renderProvider();
+
+  for (let i = 0; i < 7; i++) {
+    showToast();
+  }
+
+  expect(screen.getAllByText(/^Toast/)).toHaveLength(5);
+});
+
+test('<ToastProvider /> removes a toast when it is closed', () => {
+  renderProvider();
+  showToast();
+  showToast('Fail');
+  act(() => vi.advanceTimersByTime(20));
+
+  const title = screen.getByText('Oops');
+  const fader = title.closest('[style*="touch-action"]')!
+    .parentElement as HTMLElement;
+  fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[1]);
+  fireEvent.transitionEnd(fader);
+
+  expect(screen.queryByText('Oops')).not.toBeInTheDocument();
+  expect(screen.getByText(/^Toast/)).toBeInTheDocument();
+});
+
+test('<ToastProvider /> keeps a toast added in the same millisecond', () => {
+  renderProvider();
+  fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Fail' }));
+  act(() => vi.advanceTimersByTime(20));
+
+  const fader = screen.getByText('Oops').closest('[style*="touch-action"]')!
+    .parentElement as HTMLElement;
+  fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[1]);
+  fireEvent.transitionEnd(fader);
+
+  expect(screen.queryByText('Oops')).not.toBeInTheDocument();
+  expect(screen.getByText(/^Toast/)).toBeInTheDocument();
+});
+
+test('<Toast /> closes after ten seconds by default', () => {
+  render(<Toast title="Saved" description="Done" onClose={() => {}} />);
+  const fader = screen.getByText('Saved').closest('[style*="touch-action"]')!
+    .parentElement as HTMLElement;
+
+  act(() => vi.advanceTimersByTime(9999));
+  expect(fader.style.opacity).toBe('1');
+  act(() => vi.advanceTimersByTime(1));
+  expect(fader.style.opacity).toBe('0');
+});
+
+test('useToast throws outside <ToastProvider />', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  function App() {
+    useToast();
+    return null;
+  }
+
+  expect(() => render(<App />)).toThrow();
+  vi.restoreAllMocks();
+});
