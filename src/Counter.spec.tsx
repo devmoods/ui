@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 
@@ -71,38 +71,42 @@ test('<Counter /> steps without float errors', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
   expect(input()).toHaveValue('0.3');
 
-  fireEvent.keyDown(input(), { key: 'ArrowDown' });
-  fireEvent.keyDown(input(), { key: 'ArrowDown' });
+  await userEvent.click(input());
+  await userEvent.keyboard('{ArrowDown}{ArrowDown}');
   expect(input()).toHaveValue('-0.1');
 });
 
-test('<Counter /> Home and End go to min and max, only when they are set', () => {
+test('<Counter /> Home and End go to min and max, only when they are set', async () => {
+  const user = userEvent.setup();
   const { rerender } = render(<Counter aria-label="Amount" defaultValue={3} />);
 
-  fireEvent.keyDown(input(), { key: 'Home' });
-  fireEvent.keyDown(input(), { key: 'End' });
+  await user.click(input());
+  await user.keyboard('{Home}{End}');
   expect(input()).toHaveValue('3');
 
   rerender(<Counter aria-label="Amount" defaultValue={3} min={1} max={9} />);
-  fireEvent.keyDown(input(), { key: 'Home' });
+  await user.keyboard('{Home}');
   expect(input()).toHaveValue('1');
-  fireEvent.keyDown(input(), { key: 'End' });
+  await user.keyboard('{End}');
   expect(input()).toHaveValue('9');
 });
 
-test('<Counter /> calls its own onKeyDown and keeps the arrow keys', () => {
+test('<Counter /> calls its own onKeyDown and keeps the arrow keys', async () => {
+  const user = userEvent.setup();
   const onKeyDown = vi.fn();
   render(
     <Counter aria-label="Amount" defaultValue={1} onKeyDown={onKeyDown} />,
   );
 
-  fireEvent.keyDown(input(), { key: 'ArrowUp' });
+  await user.click(input());
+  await user.keyboard('{ArrowUp}');
 
   expect(onKeyDown).toHaveBeenCalledTimes(1);
   expect(input()).toHaveValue('2');
 });
 
-test('<Counter /> lets onKeyDown stop the default handling', () => {
+test('<Counter /> lets onKeyDown stop the default handling', async () => {
+  const user = userEvent.setup();
   render(
     <Counter
       aria-label="Amount"
@@ -111,7 +115,8 @@ test('<Counter /> lets onKeyDown stop the default handling', () => {
     />,
   );
 
-  fireEvent.keyDown(input(), { key: 'ArrowUp' });
+  await user.click(input());
+  await user.keyboard('{ArrowUp}');
   expect(input()).toHaveValue('1');
 });
 
@@ -143,7 +148,7 @@ test('<Counter /> syncs a new value from the parent', () => {
   expect(input()).toHaveValue('');
 });
 
-test('<Counter /> buttons move focus to the input on devices without touch', () => {
+test('<Counter /> buttons move focus to the input on devices without touch', async () => {
   const createEvent = document.createEvent.bind(document);
   const spy = vi.spyOn(document, 'createEvent').mockImplementation((type) => {
     if (type === 'TouchEvent') {
@@ -153,16 +158,16 @@ test('<Counter /> buttons move focus to the input on devices without touch', () 
   });
 
   render(<Controlled />);
-  fireEvent.click(screen.getByRole('button', { name: 'Increase' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
 
   expect(input()).toHaveValue('1');
   expect(input()).toHaveFocus();
   spy.mockRestore();
 });
 
-test('<Counter /> buttons do not move focus on touch devices', () => {
+test('<Counter /> buttons do not move focus on touch devices', async () => {
   render(<Controlled />);
-  fireEvent.click(screen.getByRole('button', { name: 'Increase' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
 
   expect(input()).toHaveValue('1');
   expect(input()).not.toHaveFocus();
@@ -175,9 +180,9 @@ test('<Counter id /> gives the container its own id', () => {
   expect(document.getElementById('amount-container')).toContainElement(input());
 });
 
-test('<Counter /> stays empty when the step is not a number', () => {
+test('<Counter /> stays empty when the step is not a number', async () => {
   render(<Controlled step="abc" />);
-  fireEvent.click(screen.getByRole('button', { name: 'Increase' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
 
   expect(input()).toHaveValue('');
 });

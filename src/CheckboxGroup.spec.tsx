@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 
 import { Checkbox } from './Checkbox';
 import {
@@ -54,17 +55,18 @@ function StatefulGroup({
   );
 }
 
-test('checking and unchecking options updates the value', () => {
+test('checking and unchecking options updates the value', async () => {
+  const user = userEvent.setup();
   render(<StatefulGroup />);
 
   expect(screen.getByRole('group', { name: 'Toppings' })).toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent('cheese');
 
-  fireEvent.click(screen.getByLabelText('Ham'));
+  await user.click(screen.getByLabelText('Ham'));
   expect(screen.getByLabelText('Ham')).toBeChecked();
   expect(screen.getByRole('status')).toHaveTextContent('cheese,ham');
 
-  fireEvent.click(screen.getByLabelText('Cheese'));
+  await user.click(screen.getByLabelText('Cheese'));
   expect(screen.getByLabelText('Cheese')).not.toBeChecked();
   expect(screen.getByRole('status')).toHaveTextContent(/^ham$/);
 });

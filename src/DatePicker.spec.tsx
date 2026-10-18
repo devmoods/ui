@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 
@@ -241,33 +241,36 @@ test('<DatePicker /> calls onFocus when focus comes back after Escape', async ()
   expect(onFocus).toHaveBeenCalledTimes(2);
 });
 
-test('<DatePicker /> opens on click without focus and calls onClick', () => {
+test('<DatePicker /> opens on click and calls onClick', async () => {
+  const user = userEvent.setup();
   const onClick = vi.fn();
   render(<DatePicker label="Date" onClick={onClick} />);
 
-  fireEvent.click(screen.getByLabelText('Date'));
+  await user.click(screen.getByLabelText('Date'));
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   expect(onClick).toHaveBeenCalledTimes(1);
 
-  fireEvent.click(screen.getByLabelText('Date'));
+  await user.click(screen.getByLabelText('Date'));
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 });
 
-test('<DatePicker /> toggles the calendar with the button', () => {
+test('<DatePicker /> toggles the calendar with the button', async () => {
+  const user = userEvent.setup();
   render(<DatePicker label="Date" value={new Date(2026, 9, 17)} />);
   const button = screen.getByRole('button');
 
-  fireEvent.click(button);
+  await user.click(button);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   expect(
     screen.getByRole('gridcell', { name: 'October 17th, 2026' }),
   ).toHaveFocus();
 
-  fireEvent.click(button);
+  await user.click(button);
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-test('<DatePicker /> places the calendar above the input near the bottom', () => {
+test('<DatePicker /> places the calendar above the input near the bottom', async () => {
+  const user = userEvent.setup();
   const spy = vi
     .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
     .mockImplementation(function (this: HTMLElement) {
@@ -286,7 +289,7 @@ test('<DatePicker /> places the calendar above the input near the bottom', () =>
     });
 
   render(<DatePicker label="Date" />);
-  fireEvent.click(screen.getByLabelText('Date'));
+  await user.click(screen.getByLabelText('Date'));
 
   const dialog = screen.getByRole('dialog');
   expect(dialog).toHaveStyle({
@@ -297,7 +300,8 @@ test('<DatePicker /> places the calendar above the input near the bottom', () =>
   spy.mockRestore();
 });
 
-test('<DatePicker /> ignores window events that come after it closed', () => {
+test('<DatePicker /> ignores window events that come after it closed', async () => {
+  const user = userEvent.setup();
   const listeners: Record<string, EventListener[]> = {};
   const spy = vi.spyOn(window, 'addEventListener').mockImplementation(function (
     this: Window,
@@ -315,14 +319,14 @@ test('<DatePicker /> ignores window events that come after it closed', () => {
   });
 
   const { unmount } = render(<DatePicker label="Date" />);
-  fireEvent.click(screen.getByLabelText('Date'));
+  await user.click(screen.getByLabelText('Date'));
   const pointerDown = listeners.pointerdown.at(-1)!;
   const resize = listeners.resize.at(-1)!;
 
   pointerDown({ target: null } as unknown as Event);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-  fireEvent.keyDown(screen.getByLabelText('Date'), { key: 'Escape' });
+  await user.keyboard('{Escape}');
   expect(screen.queryByRole('dialog')).toBeNull();
 
   act(() => {

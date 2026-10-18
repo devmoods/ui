@@ -101,6 +101,7 @@ describe('on touch screens', () => {
   });
 
   test('a long press on a button shows the tooltip without pressing it', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onClick = vi.fn();
     render(
       <Tooltip title="Reset state">
@@ -111,15 +112,15 @@ describe('on touch screens', () => {
     );
     const button = screen.getByRole('button');
 
-    touch(button, 'pointerDown');
+    await user.pointer({ keys: '[TouchA>]', target: button });
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(isShown()).toBe(true);
 
     const contextMenu = fireEvent.contextMenu(button);
     expect(contextMenu).toBe(false); // default prevented
 
-    touch(button, 'pointerUp');
-    fireEvent.click(button);
+    // The finger goes up, and the browser sends a click.
+    await user.pointer({ keys: '[/TouchA]', target: button });
     expect(onClick).not.toHaveBeenCalled();
 
     await act(() => vi.advanceTimersByTimeAsync(2100));
@@ -127,6 +128,7 @@ describe('on touch screens', () => {
   });
 
   test('a short tap on a button presses it and shows nothing', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onClick = vi.fn();
     render(
       <Tooltip title="Reset state">
@@ -137,10 +139,9 @@ describe('on touch screens', () => {
     );
     const button = screen.getByRole('button');
 
-    touch(button, 'pointerDown');
+    await user.pointer({ keys: '[TouchA>]', target: button });
     await act(() => vi.advanceTimersByTimeAsync(100));
-    touch(button, 'pointerUp');
-    fireEvent.click(button);
+    await user.pointer({ keys: '[/TouchA]', target: button });
     expect(fireEvent.contextMenu(button)).toBe(true);
 
     await act(() => vi.advanceTimersByTimeAsync(600));
@@ -179,6 +180,7 @@ describe('on touch screens', () => {
   });
 
   test('mouse presses are left alone', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onClick = vi.fn();
     render(
       <Tooltip title="Reset state">
@@ -189,9 +191,9 @@ describe('on touch screens', () => {
     );
     const button = screen.getByRole('button');
 
-    fireEvent.pointerDown(button, { pointerType: 'mouse' });
+    await user.pointer({ keys: '[MouseLeft>]', target: button });
     await act(() => vi.advanceTimersByTimeAsync(600));
-    fireEvent.click(button);
+    await user.pointer({ keys: '[/MouseLeft]', target: button });
 
     expect(onClick).toHaveBeenCalledTimes(1);
   });

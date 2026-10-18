@@ -59,14 +59,14 @@ describe('<ImageLightbox />', () => {
   test('closes when clicking outside the image', async () => {
     const { onClose, dialog } = await renderLightbox();
 
-    fireEvent.click(dialog);
+    await userEvent.click(dialog);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   test('stays open when clicking the image', async () => {
     const { onClose } = await renderLightbox();
 
-    fireEvent.click(screen.getByRole('img'));
+    await userEvent.click(screen.getByRole('img'));
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -90,15 +90,15 @@ describe('<ImageLightbox />', () => {
   });
 
   test('changes image with the arrow keys', async () => {
-    const { onImageChange, dialog } = await renderLightbox();
+    const { onImageChange } = await renderLightbox();
 
-    fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+    await userEvent.keyboard('{ArrowRight}');
     expect(onImageChange).toHaveBeenLastCalledWith(2);
 
-    fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
+    await userEvent.keyboard('{ArrowLeft}');
     expect(onImageChange).toHaveBeenLastCalledWith(0);
 
-    fireEvent.keyDown(dialog, { key: 'a' });
+    await userEvent.keyboard('a');
     expect(onImageChange).toHaveBeenCalledTimes(2);
   });
 
@@ -132,7 +132,8 @@ describe('<ImageLightbox />', () => {
     swipe(dialog, { x: 100 });
     expect(onImageChange).toHaveBeenLastCalledWith(0);
 
-    // The click that ends the swipe does not close the lightbox.
+    // The click the browser sends after the swipe does not close the
+    // lightbox. user.click would start a new tap, so fire it by hand.
     fireEvent.click(dialog);
     expect(onClose).not.toHaveBeenCalled();
   });

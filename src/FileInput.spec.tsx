@@ -23,14 +23,15 @@ test('<FileInput /> calls onChange with picked files', async () => {
 });
 
 test('<FileInput /> can pick the same file twice', async () => {
+  const user = userEvent.setup();
   const onChange = vi.fn();
   render(<FileInput onChange={onChange}>Drop here</FileInput>);
   const input = screen.getByLabelText('Drop here') as HTMLInputElement;
 
-  await userEvent.upload(input, pdf);
-  fireEvent.click(input);
+  await user.upload(input, pdf);
+  await user.upload(input, pdf);
 
-  expect(input.value).toBe('');
+  expect(onChange).toHaveBeenCalledTimes(2);
 });
 
 test('<FileInput /> accepts dropped files', () => {
@@ -129,7 +130,8 @@ test('<FileInput /> ignores drags and drops without data', () => {
   expect(onChange).not.toHaveBeenCalled();
 });
 
-test('<FileInput /> ignores a change with no files and calls onClick', () => {
+test('<FileInput /> ignores a change with no files and calls onClick', async () => {
+  const user = userEvent.setup();
   const onChange = vi.fn();
   const onClick = vi.fn();
   render(
@@ -139,8 +141,10 @@ test('<FileInput /> ignores a change with no files and calls onClick', () => {
   );
   const input = screen.getByLabelText('Drop here');
 
+  // Some browsers send a change with no files when the dialog is cancelled.
+  // userEvent sends no change when the files stay the same, so use fireEvent.
   fireEvent.change(input, { target: { files: [] } });
-  fireEvent.click(input);
+  await user.click(input);
 
   expect(onChange).not.toHaveBeenCalled();
   expect(onClick).toHaveBeenCalledTimes(1);

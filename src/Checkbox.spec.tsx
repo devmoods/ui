@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 
 import { Checkbox, useCheckboxState } from './Checkbox';
 import { CheckboxGroup } from './CheckboxGroup';
@@ -8,14 +9,15 @@ function StatefulCheckbox() {
   return <Checkbox {...state}>Accept</Checkbox>;
 }
 
-test('<Checkbox /> toggles with useCheckboxState', () => {
+test('<Checkbox /> toggles with useCheckboxState', async () => {
+  const user = userEvent.setup();
   render(<StatefulCheckbox />);
   const checkbox = screen.getByRole('checkbox', { name: 'Accept' });
 
   expect(checkbox).not.toBeChecked();
-  fireEvent.click(checkbox);
+  await user.click(checkbox);
   expect(checkbox).toBeChecked();
-  fireEvent.click(checkbox);
+  await user.click(checkbox);
   expect(checkbox).not.toBeChecked();
 });
 

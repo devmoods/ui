@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 
 import { DropdownMenu } from './DropdownMenu';
 
 test('<DropdownMenu /> opens and runs the action of an item', async () => {
+  const user = userEvent.setup();
   const onEdit = vi.fn();
   render(
     <DropdownMenu
@@ -14,7 +16,7 @@ test('<DropdownMenu /> opens and runs the action of an item', async () => {
     />,
   );
 
-  fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+  await user.click(screen.getByRole('button', { name: 'Menu' }));
   expect(await screen.findByRole('menu')).toBeVisible();
   expect(screen.getByRole('separator')).toBeInTheDocument();
   expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveAttribute(
@@ -22,7 +24,7 @@ test('<DropdownMenu /> opens and runs the action of an item', async () => {
     'true',
   );
 
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
   expect(onEdit).toHaveBeenCalledTimes(1);
 });
 

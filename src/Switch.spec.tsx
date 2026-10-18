@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 
 import { Switch, useSwitchState } from './Switch';
 
@@ -7,12 +8,13 @@ function StatefulSwitch() {
   return <Switch {...state}>Dark mode</Switch>;
 }
 
-test('<Switch /> toggles with useSwitchState', () => {
+test('<Switch /> toggles with useSwitchState', async () => {
+  const user = userEvent.setup();
   render(<StatefulSwitch />);
   const input = screen.getByRole('checkbox', { name: 'Dark mode' });
 
   expect(input).toBeChecked();
-  fireEvent.click(input);
+  await user.click(input);
   expect(input).not.toBeChecked();
 });
 

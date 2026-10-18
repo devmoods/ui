@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 
 import { HamburgerButton } from './HamburgerButton';
 
-test('<HamburgerButton /> shows if it is open and handles clicks', () => {
+test('<HamburgerButton /> shows if it is open and handles clicks', async () => {
+  const user = userEvent.setup();
   const onClick = vi.fn();
   render(
     <HamburgerButton
@@ -18,7 +20,7 @@ test('<HamburgerButton /> shows if it is open and handles clicks', () => {
   expect(button).toHaveAttribute('data-open', 'true');
   expect(button).toHaveClass('custom');
 
-  fireEvent.click(button);
+  await user.click(button);
   expect(onClick).toHaveBeenCalledTimes(1);
 });
 

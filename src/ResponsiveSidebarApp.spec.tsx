@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { type ReactNode } from 'react';
 
 import {
@@ -84,8 +85,8 @@ function getMenuButtons() {
     .filter((button) => button.hasAttribute('data-open'));
 }
 
-function openMobileMenu() {
-  fireEvent.click(getMenuButtons()[0]);
+async function openMobileMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(getMenuButtons()[0]);
 }
 
 describe('on desktop', () => {
@@ -131,7 +132,8 @@ describe('on desktop', () => {
     expect(getMenuButtons()).toHaveLength(0);
   });
 
-  test('<ResponsiveSidebarAppSidebarMenuItem /> keeps the sidebar open on click', () => {
+  test('<ResponsiveSidebarAppSidebarMenuItem /> keeps the sidebar open on click', async () => {
+    const user = userEvent.setup();
     const onClick = vi.fn();
     render(
       <ThemeProvider injectCssCustomProperties={false}>
@@ -148,7 +150,7 @@ describe('on desktop', () => {
       </ThemeProvider>,
     );
 
-    fireEvent.click(screen.getByRole('link', { name: 'A' }));
+    await user.click(screen.getByRole('link', { name: 'A' }));
 
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(getSidebar()).toHaveAttribute('data-open', 'true');
@@ -175,12 +177,12 @@ describe('on a phone', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
-  test('<ResponsiveSidebarAppLayout /> opens the menu from the header button', () => {
+  test('<ResponsiveSidebarAppLayout /> opens the menu from the header button', async () => {
+    const user = userEvent.setup();
     render(<App />);
     const opener = getMenuButtons()[0];
-    opener.focus();
 
-    fireEvent.click(opener);
+    await user.click(opener);
 
     expect(getSidebar()).toHaveAttribute('data-open', 'true');
     expect(getSidebar()).toHaveFocus();
@@ -188,51 +190,55 @@ describe('on a phone', () => {
     expect(getMenuButtons()).toHaveLength(2);
   });
 
-  test('<ResponsiveSidebarAppLayout /> closes the menu on Escape and gives focus back', () => {
+  test('<ResponsiveSidebarAppLayout /> closes the menu on Escape and gives focus back', async () => {
+    const user = userEvent.setup();
     render(<App />);
     const opener = getMenuButtons()[0];
-    opener.focus();
-    fireEvent.click(opener);
+    await user.click(opener);
 
-    fireEvent.keyDown(document, { key: 'Enter' });
+    await user.keyboard('{Enter}');
     expect(getSidebar()).toHaveAttribute('data-open', 'true');
 
-    fireEvent.keyDown(document, { key: 'Escape' });
+    await user.keyboard('{Escape}');
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
     expect(opener).toHaveFocus();
     expect(document.body.style.overflow).toBe('');
   });
 
-  test('<ResponsiveSidebarAppLayout /> closes the menu from the button in the sidebar', () => {
+  test('<ResponsiveSidebarAppLayout /> closes the menu from the button in the sidebar', async () => {
+    const user = userEvent.setup();
     render(<App />);
-    openMobileMenu();
+    await openMobileMenu(user);
 
-    fireEvent.click(getMenuButtons()[1]);
+    await user.click(getMenuButtons()[1]);
 
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
   });
 
-  test('<ResponsiveSidebarAppLayout /> closes the menu when the overlay is clicked', () => {
+  test('<ResponsiveSidebarAppLayout /> closes the menu when the overlay is clicked', async () => {
+    const user = userEvent.setup();
     const { container } = render(<App />);
-    openMobileMenu();
+    await openMobileMenu(user);
     const overlay = getSidebar().previousElementSibling as HTMLElement;
     expect(container.contains(overlay)).toBe(true);
 
-    fireEvent.click(overlay);
+    await user.click(overlay);
 
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
   });
 
-  test('<ResponsiveSidebarAppSidebarMenuItem /> closes the menu on click', () => {
+  test('<ResponsiveSidebarAppSidebarMenuItem /> closes the menu on click', async () => {
+    const user = userEvent.setup();
     render(<App />);
-    openMobileMenu();
+    await openMobileMenu(user);
 
-    fireEvent.click(screen.getByRole('link', { name: 'Home' }));
+    await user.click(screen.getByRole('link', { name: 'Home' }));
 
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
   });
 
-  test('<ResponsiveSidebarAppSidebarMenuItem /> keeps the menu open when the click is prevented', () => {
+  test('<ResponsiveSidebarAppSidebarMenuItem /> keeps the menu open when the click is prevented', async () => {
+    const user = userEvent.setup();
     render(
       <ThemeProvider injectCssCustomProperties={false}>
         <ResponsiveSidebarAppLayout
@@ -255,9 +261,9 @@ describe('on a phone', () => {
         </ResponsiveSidebarAppLayout>
       </ThemeProvider>,
     );
-    openMobileMenu();
+    await openMobileMenu(user);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
+    await user.click(screen.getByRole('button', { name: 'Stay' }));
 
     expect(getSidebar()).toHaveAttribute('data-open', 'true');
   });
@@ -271,9 +277,10 @@ describe('on a phone', () => {
     expect(getMenuButtons()).toHaveLength(0);
   });
 
-  test('<ResponsiveSidebarAppLayout /> unlocks the page when it unmounts with the menu open', () => {
+  test('<ResponsiveSidebarAppLayout /> unlocks the page when it unmounts with the menu open', async () => {
+    const user = userEvent.setup();
     const { unmount } = render(<App />);
-    openMobileMenu();
+    await openMobileMenu(user);
 
     unmount();
 
@@ -281,7 +288,8 @@ describe('on a phone', () => {
   });
 });
 
-test('useResponsiveSidebarAppLayoutGlobalSidebar() lets content open and close the menu', () => {
+test('useResponsiveSidebarAppLayoutGlobalSidebar() lets content open and close the menu', async () => {
+  const user = userEvent.setup();
   mockScreenWidth(400);
   function Toggle() {
     const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
@@ -297,7 +305,7 @@ test('useResponsiveSidebarAppLayoutGlobalSidebar() lets content open and close t
     </App>,
   );
 
-  fireEvent.click(screen.getByRole('button', { name: 'Toggle' }));
+  await user.click(screen.getByRole('button', { name: 'Toggle' }));
 
   expect(getSidebar()).toHaveAttribute('data-open', 'true');
 });
@@ -325,7 +333,8 @@ test('<ResponsiveSidebarAppSidebarHeading /> renders a heading', () => {
   ).toHaveClass('mine');
 });
 
-test('<ResponsiveSidebarAppSidebarSection /> opens and closes its content', () => {
+test('<ResponsiveSidebarAppSidebarSection /> opens and closes its content', async () => {
+  const user = userEvent.setup();
   render(
     <ResponsiveSidebarAppSidebarSection title="Account" className="section">
       <a href="#profile">Profile</a>
@@ -342,13 +351,14 @@ test('<ResponsiveSidebarAppSidebarSection /> opens and closes its content', () =
     screen.getByRole('region').id,
   );
 
-  fireEvent.click(button);
+  await user.click(button);
 
   expect(button).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByRole('region')).not.toBeInTheDocument();
 });
 
-test('<ResponsiveSidebarAppSidebarSection defaultOpen={false} /> starts closed', () => {
+test('<ResponsiveSidebarAppSidebarSection defaultOpen={false} /> starts closed', async () => {
+  const user = userEvent.setup();
   render(
     <ResponsiveSidebarAppSidebarSection title="Account" defaultOpen={false}>
       <a href="#profile">Profile</a>
@@ -357,7 +367,7 @@ test('<ResponsiveSidebarAppSidebarSection defaultOpen={false} /> starts closed',
 
   expect(screen.queryByText('Profile')).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Account' }));
+  await user.click(screen.getByRole('button', { name: 'Account' }));
 
   expect(screen.getByText('Profile')).toBeInTheDocument();
 });

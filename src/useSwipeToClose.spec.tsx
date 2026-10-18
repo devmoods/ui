@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 
 import { useSwipeToClose } from './useSwipeToClose';
@@ -207,20 +208,21 @@ test('cancel resets the panel without closing', () => {
   expect(panel.style.transform).toBe('');
 });
 
-test('a swipe that ends on a link does not follow it', () => {
+test('a swipe that ends on a link does not follow it', async () => {
+  const user = userEvent.setup();
   const onLinkClick = vi.fn();
   render(<Menu onClose={vi.fn()} onLinkClick={onLinkClick} />);
   const panel = screen.getByTestId('panel');
   const link = screen.getByRole('link', { name: 'Home' });
 
   swipe(panel, [{ x: -50 }]);
+  // The click the browser sends after the swipe. user.click would start a
+  // new tap first.
   fireEvent.click(link);
   expect(onLinkClick).not.toHaveBeenCalled();
 
   // A normal tap still works.
-  fireEvent.pointerDown(link, { pointerId: 1, isPrimary: true });
-  fireEvent.pointerUp(link, { pointerId: 1 });
-  fireEvent.click(link);
+  await user.click(link);
   expect(onLinkClick).toHaveBeenCalledTimes(1);
 });
 

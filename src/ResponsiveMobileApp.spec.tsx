@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { Activity } from 'react';
 
 import {
@@ -206,13 +207,14 @@ test('<ResponsiveMobileAppHeader /> stops listening on unmount', () => {
   expect(frames.size).toBe(0);
 });
 
-test('<ResponsiveMobileAppHeader /> scrolls to the top when the title is clicked', () => {
+test('<ResponsiveMobileAppHeader /> scrolls to the top when the title is clicked', async () => {
+  const user = userEvent.setup();
   window.scrollTo = vi.fn();
   render(
     <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
   );
 
-  fireEvent.click(getTitle());
+  await user.click(getTitle());
 
   expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
 });

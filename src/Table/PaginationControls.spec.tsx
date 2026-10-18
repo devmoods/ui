@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-} from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import {
@@ -91,16 +85,19 @@ test('<PaginationControls /> moves between pages', async () => {
   expect(range).toHaveTextContent('11 to 20 of 25');
 });
 
-test('<PaginationControls /> goes to page 1 when the field is cleared', () => {
+test('<PaginationControls /> goes to page 1 when the field is cleared', async () => {
+  const user = userEvent.setup();
   render(<Pagination total={25} />);
   const input = screen.getByRole('spinbutton');
 
-  fireEvent.change(input, { target: { value: '2' } });
+  // Clearing puts "1" back right away, so select the text and type over it.
+  await user.tripleClick(input);
+  await user.keyboard('2');
   expect(screen.getByText(/to/).parentElement).toHaveTextContent(
     '11 to 20 of 25',
   );
 
-  fireEvent.change(input, { target: { value: '' } });
+  await user.clear(input);
   expect(screen.getByText(/to/).parentElement).toHaveTextContent(
     '1 to 10 of 25',
   );
@@ -142,7 +139,8 @@ test('<PaginationControls /> takes its own page sizes', async () => {
   expect(screen.queryByRole('menuitem', { name: '10 per page' })).toBeNull();
 });
 
-test('<PaginationControlsRowLimitSelect /> picks a row limit', () => {
+test('<PaginationControlsRowLimitSelect /> picks a row limit', async () => {
+  const user = userEvent.setup();
   const onChange = vi.fn();
   const { rerender } = render(
     <PaginationControlsRowLimitSelect
@@ -156,7 +154,7 @@ test('<PaginationControlsRowLimitSelect /> picks a row limit', () => {
   expect(select).toHaveValue('20');
   expect(screen.getByRole('option', { name: '10 rows' })).toBeInTheDocument();
 
-  fireEvent.change(select, { target: { value: '10' } });
+  await user.selectOptions(select, '10 rows');
   expect(onChange).toHaveBeenCalledWith(10);
 
   rerender(

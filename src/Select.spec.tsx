@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 
 import { Select, useSelectState } from './Select';
 
@@ -12,12 +13,13 @@ function StatefulSelect() {
   );
 }
 
-test('<Select /> changes value with useSelectState', () => {
+test('<Select /> changes value with useSelectState', async () => {
+  const user = userEvent.setup();
   render(<StatefulSelect />);
   const select = screen.getByRole('combobox', { name: 'City' });
 
   expect(select).toHaveValue('oslo');
-  fireEvent.change(select, { target: { value: 'bergen' } });
+  await user.selectOptions(select, 'bergen');
   expect(select).toHaveValue('bergen');
 });
 

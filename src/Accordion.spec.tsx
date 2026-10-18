@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 
 import { Accordion, AccordionRow } from './Accordion';
 
-test('<Accordion /> opens one row at a time', () => {
+test('<Accordion /> opens one row at a time', async () => {
+  const user = userEvent.setup();
   render(
     <Accordion>
       <AccordionRow title="First">First content</AccordionRow>
@@ -12,15 +14,15 @@ test('<Accordion /> opens one row at a time', () => {
 
   expect(screen.queryByText('First content')).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /First/ }));
+  await user.click(screen.getByRole('button', { name: /First/ }));
   expect(screen.getByText('First content')).toBeInTheDocument();
   expect(screen.getByLabelText('Close')).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /Second/ }));
+  await user.click(screen.getByRole('button', { name: /Second/ }));
   expect(screen.queryByText('First content')).not.toBeInTheDocument();
   expect(screen.getByText('Second content')).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: /Second/ }));
+  await user.click(screen.getByRole('button', { name: /Second/ }));
   expect(screen.queryByText('Second content')).not.toBeInTheDocument();
 });
 

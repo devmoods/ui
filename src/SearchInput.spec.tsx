@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 
 import { SearchInput, type SearchInputProps } from './SearchInput';
@@ -28,34 +29,37 @@ function StatefulSearch(props: Partial<SearchInputProps>) {
   );
 }
 
-test('the clear button empties the field', () => {
+test('the clear button empties the field', async () => {
+  const user = userEvent.setup();
   render(<StatefulSearch />);
   const input = screen.getByRole('searchbox');
   const clear = screen.getByRole('button');
 
   expect(clear).toHaveStyle({ opacity: '0' });
 
-  fireEvent.change(input, { target: { value: 'kiwi' } });
+  await user.type(input, 'kiwi');
   expect(input).toHaveValue('kiwi');
   expect(clear).toHaveStyle({ opacity: '1' });
 
-  fireEvent.click(clear);
+  await user.click(clear);
   expect(input).toHaveValue('');
 });
 
-test('Escape empties the field and calls onKeyDown', () => {
+test('Escape empties the field and calls onKeyDown', async () => {
+  const user = userEvent.setup();
   const onKeyDown = vi.fn();
   const ref = createRef<HTMLInputElement>();
   render(<StatefulSearch onKeyDown={onKeyDown} ref={ref} />);
   const input = screen.getByRole('searchbox');
 
-  fireEvent.change(input, { target: { value: 'kiwi' } });
-  fireEvent.keyDown(input, { key: 'a' });
+  // Other keys than Escape do not empty the field.
+  await user.type(input, 'kiwi');
   expect(input).toHaveValue('kiwi');
+  expect(onKeyDown).toHaveBeenCalledTimes(4);
 
-  fireEvent.keyDown(input, { key: 'Escape' });
+  await user.keyboard('{Escape}');
   expect(input).toHaveValue('');
-  expect(onKeyDown).toHaveBeenCalledTimes(2);
+  expect(onKeyDown).toHaveBeenCalledTimes(5);
   expect(ref.current).toBe(input);
 });
 

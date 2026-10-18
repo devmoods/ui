@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 
 import { SmartTable, Table, TableContainer } from './Table';
@@ -132,7 +133,8 @@ const cellsInColumn = (index: number) =>
     .getAllByRole('row')
     .map((tr) => within(tr).getAllByRole('cell')[index].textContent);
 
-test('<SmartTable /> makes columns from the keys of the items', () => {
+test('<SmartTable /> makes columns from the keys of the items', async () => {
+  const user = userEvent.setup();
   render(<SmartTable items={fruits} />);
 
   const headers = screen.getAllByRole('columnheader');
@@ -143,14 +145,15 @@ test('<SmartTable /> makes columns from the keys of the items', () => {
   ]);
   expect(cellsInColumn(1)).toEqual(['Banana', 'Apple', 'Cherry']);
 
-  fireEvent.click(screen.getByRole('columnheader', { name: /name/ }));
+  await user.click(screen.getByRole('columnheader', { name: /name/ }));
   expect(cellsInColumn(1)).toEqual(['Apple', 'Banana', 'Cherry']);
 
-  fireEvent.click(screen.getByRole('columnheader', { name: /name/ }));
+  await user.click(screen.getByRole('columnheader', { name: /name/ }));
   expect(cellsInColumn(1)).toEqual(['Cherry', 'Banana', 'Apple']);
 });
 
-test('<SmartTable /> uses the given columns', () => {
+test('<SmartTable /> uses the given columns', async () => {
+  const user = userEvent.setup();
   render(
     <SmartTable
       items={fruits}
@@ -179,11 +182,12 @@ test('<SmartTable /> uses the given columns', () => {
   expect(screen.getByRole('cell', { name: '$3' }).style.width).toBe('');
 
   // A column without a sort function sorts by the field with its id.
-  fireEvent.click(screen.getByRole('columnheader', { name: /Price/ }));
+  await user.click(screen.getByRole('columnheader', { name: /Price/ }));
   expect(cellsInColumn(0)).toEqual(['CHERRY', 'BANANA', 'APPLE']);
 });
 
-test('<SmartTable /> pages through many items', () => {
+test('<SmartTable /> pages through many items', async () => {
+  const user = userEvent.setup();
   const many = Array.from({ length: 15 }, (_, i) => ({ id: i, n: i }));
   render(<SmartTable items={many} />);
 
@@ -192,7 +196,7 @@ test('<SmartTable /> pages through many items', () => {
     '1 to 10 of 15',
   );
 
-  fireEvent.click(screen.getByRole('button', { name: 'Increase' }));
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
   expect(cellsInColumn(1)).toEqual(['10', '11', '12', '13', '14']);
 });
 

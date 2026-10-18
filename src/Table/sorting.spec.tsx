@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 
 import {
   createSorter,
@@ -278,39 +279,43 @@ const names = () =>
     .slice(0, 3)
     .map((cell) => cell.textContent);
 
-test('useSorting sorts when a header is clicked', () => {
+test('useSorting sorts when a header is clicked', async () => {
+  const user = userEvent.setup();
   render(<SortableTable />);
   const name = screen.getByRole('columnheader', { name: /Name/ });
 
   expect(name).toHaveAttribute('data-sortable', 'true');
   expect(names()).toEqual(['Bob', 'Ann', 'Cid']);
 
-  fireEvent.click(name);
+  await user.click(name);
   expect(names()).toEqual(['Ann', 'Bob', 'Cid']);
   expect(name.querySelector('sup')).toBeNull();
 
-  fireEvent.click(name);
+  await user.click(name);
   expect(names()).toEqual(['Cid', 'Bob', 'Ann']);
 
-  fireEvent.click(name);
+  await user.click(name);
   expect(names()).toEqual(['Bob', 'Ann', 'Cid']);
 });
 
-test('useSorting shows the priority when sorting by many columns', () => {
+test('useSorting shows the priority when sorting by many columns', async () => {
+  const user = userEvent.setup();
   render(<SortableTable initial={['age']} />);
   const name = screen.getByRole('columnheader', { name: /Name/ });
   const age = screen.getByRole('columnheader', { name: /age/ });
 
-  fireEvent.click(name, { shiftKey: true });
+  await user.keyboard('{Shift>}');
+  await user.click(name);
+  await user.keyboard('{/Shift}');
   expect(names()).toEqual(['Bob', 'Cid', 'Ann']);
   expect(age.querySelector('sup')).toHaveTextContent('1');
   expect(name.querySelector('sup')).toHaveTextContent('2');
 
-  fireEvent.click(age);
+  await user.click(age);
   expect(names()).toEqual(['Ann', 'Bob', 'Cid']);
   expect(age.querySelector('sup')).toHaveTextContent('1');
 
-  act(() => screen.getByRole('button', { name: 'Reset' }).click());
+  await user.click(screen.getByRole('button', { name: 'Reset' }));
   expect(names()).toEqual(['Bob', 'Ann', 'Cid']);
   expect(age.querySelector('sup')).toBeNull();
 });
