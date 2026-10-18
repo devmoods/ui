@@ -58,10 +58,7 @@ export function Table<T>({
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
-    if (!tableRef.current) {
-      return;
-    }
-    const headings = tableRef.current.querySelectorAll('thead th');
+    const headings = tableRef.current!.querySelectorAll('thead th');
     setNumColumns(headings.length);
   });
 
@@ -73,9 +70,7 @@ export function Table<T>({
     >
       {caption && <VisuallyHidden as="caption">{caption}</VisuallyHidden>}
       <thead>{renderHeaderRow()}</thead>
-      {items && items.length > 0 && (
-        <tbody>{(items || []).map(renderRow)}</tbody>
-      )}
+      {items && items.length > 0 && <tbody>{items.map(renderRow)}</tbody>}
       <tfoot>
         {isPending && (
           <tr>
@@ -141,8 +136,21 @@ function useColumns<T extends object>(
   }, [columns, item]);
 }
 
-const defaultGetRowId = <T extends object>(row: T) =>
-  'id' in row ? String(row.id) : String(row);
+// Rows without an id get a key that follows the object, also when sorted.
+const rowIds = new WeakMap<object, string>();
+let nextRowId = 0;
+
+const defaultGetRowId = <T extends object>(row: T) => {
+  if ('id' in row) {
+    return String(row.id);
+  }
+  let id = rowIds.get(row);
+  if (id == null) {
+    id = `row-${nextRowId++}`;
+    rowIds.set(row, id);
+  }
+  return id;
+};
 
 export function SmartTable<T extends object>({
   items,
