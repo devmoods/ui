@@ -251,3 +251,27 @@ test('useToast throws outside <ToastProvider />', () => {
   expect(() => render(<App />)).toThrow();
   vi.restoreAllMocks();
 });
+
+test('<Toast action /> runs the action and closes', async () => {
+  const user = setup();
+  const onClose = vi.fn();
+  const onUndo = vi.fn();
+  render(
+    <Toast
+      title="Item removed"
+      description="Milk"
+      action={{ label: 'Undo', onClick: onUndo }}
+      onClose={onClose}
+    />,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(onUndo).toHaveBeenCalledTimes(1);
+
+  const fader = screen
+    .getByText('Item removed')
+    .closest('[style*="touch-action"]')!.parentElement!;
+  expect(fader.style.opacity).toBe('0');
+  fireEvent.transitionEnd(fader);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
