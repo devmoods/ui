@@ -518,6 +518,49 @@ export function Overlays() {
   `variant` (`line` for change over time, `bar` for amounts per day or
   week), `height` (default 40), `min`, `max`. It fills the width of its
   parent. For full charts with axes, use a chart library.
+- `Stat`: one key number. `label`, `value` (format it first, for example
+  with `Money`), `change` (with its sign, like `+2.4%`), `trend` (`up`,
+  `down`, `flat`), `upIsGood` (set it to false when lower is better, like
+  costs), `description`, `chart` (a `Sparkline`), `size` (`s`, `m`, `l`).
+  The arrow is green for a good change and red for a bad one. Put a few in
+  a `Grid` of `Card`s for a row of key numbers.
+
+```tsx
+import { Card, Grid, Money, Sparkline, Stat } from '@devmoods/ui';
+import { formatNumber } from '@devmoods/ui/format';
+
+export function KeyNumbers({ prices }: { prices: number[] }) {
+  return (
+    <Grid minItemWidth={180}>
+      <Card>
+        <Stat
+          label="Total value"
+          value={<Money value={1284500} fractionDigits={0} />}
+          change="+2.4%"
+          trend="up"
+          description="Since last week"
+          chart={
+            <Sparkline
+              data={prices}
+              formatValue={(value) => formatNumber(value)}
+              aria-label="Value, last 12 weeks"
+            />
+          }
+        />
+      </Card>
+      <Card>
+        <Stat
+          label="Costs this month"
+          value={<Money value={8250} fractionDigits={0} />}
+          change="+12%"
+          trend="up"
+          upIsGood={false}
+        />
+      </Card>
+    </Grid>
+  );
+}
+```
 
 ```tsx
 import {

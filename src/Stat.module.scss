@@ -1,0 +1,71 @@
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
+
+.label {
+  color: var(--colors-gray-50);
+  font-size: calc(15px * var(--typography-scale, 1));
+  line-height: calc(20px * var(--typography-scale, 1));
+}
+
+.value {
+  font-family: var(--fonts-heading, inherit);
+  font-size: calc(28px * var(--typography-scale, 1));
+  line-height: calc(34px * var(--typography-scale, 1));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.stat[data-size='s'] .value {
+  font-size: calc(20px * var(--typography-scale, 1));
+  line-height: calc(25px * var(--typography-scale, 1));
+}
+
+.stat[data-size='l'] .value {
+  font-size: calc(48px * var(--typography-scale, 1));
+  line-height: calc(56px * var(--typography-scale, 1));
+}
+
+// The text stays in the text color. The arrow carries the color, so the
+// direction is never shown by color alone.
+.change {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  font-size: calc(15px * var(--typography-scale, 1));
+  line-height: calc(20px * var(--typography-scale, 1));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.change[data-intent='success'] .icon {
+  color: var(--colors-success);
+}
+
+.change[data-intent='danger'] .icon {
+  color: var(--colors-danger);
+}
+
+.change[data-intent='none'] .icon {
+  color: var(--colors-gray-50);
+}
+
+.description {
+  color: var(--colors-gray-50);
+  font-size: calc(13px * var(--typography-scale, 1));
+  line-height: calc(18px * var(--typography-scale, 1));
+}
+
+.chart {
+  margin-top: var(--spacing-xs);
+}
