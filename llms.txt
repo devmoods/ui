@@ -143,7 +143,7 @@ export function Features() {
 - `Grid`: equal columns that wrap by themselves. `minItemWidth` (default
   240px) and `spacing`. Use it for cards. `as="ul"` for a list.
 
-### Cards and clickable rows
+### Cards, clickable rows and empty states
 
 - `Card`: one thing in a list or grid, like a product or an activity.
   Props: `media` (an image on top), `eyebrow` (small text above the
@@ -155,11 +155,16 @@ export function Features() {
   make the whole box clickable. Use `as` for a router link or a button.
   Other buttons and links in the box keep working. Do not wrap a whole card
   in `<a>`, and do not put an `onClick` on the card.
+- `EmptyState`: what to show when a list, a search or a page is empty.
+  Props: `icon`, `title`, `titleAs` (default `h2`), `description`,
+  `actions`, `size` (`s` inside lists and panels, `m` for a page). Say why
+  it is empty and give the user a way to move on.
 
 ```tsx
 import {
   Button,
   Card,
+  EmptyState,
   Grid,
   LinkOverlay,
   ListGroup,
@@ -176,9 +181,21 @@ interface Product {
 
 export function ProductGrid({
   products,
+  onClear,
 }: {
   products: Product[];
+  onClear: () => void;
 }) {
+  if (products.length === 0) {
+    return (
+      <EmptyState
+        title="No products match your filters"
+        description="Try fewer filters, or clear them all."
+        actions={<Button onClick={onClear}>Clear filters</Button>}
+      />
+    );
+  }
+
   return (
     <Grid as="ul" minItemWidth={200}>
       {products.map((product) => (
