@@ -14,10 +14,32 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 
-const column = (name: 'hours' | 'minutes') =>
-  document.querySelector(
-    `[role=listbox][aria-labelledby="timepicker-${name}-label"]`,
-  )!;
+const columnNames = {
+  hours: /^(HH|Hour)$/,
+  minutes: 'MM',
+  seconds: 'SS',
+  period: 'Period',
+};
+
+const column = (name: keyof typeof columnNames) =>
+  screen.getByRole('listbox', { name: columnNames[name] });
+
+test('<TimePicker /> gives each picker its own ids', async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <TimePicker label="Start" />
+      <TimePicker label="End" />
+    </>,
+  );
+
+  await user.click(screen.getByLabelText('Start'));
+  const startId = column('hours').getAttribute('aria-labelledby');
+  await user.click(screen.getByLabelText('End'));
+  const endId = column('hours').getAttribute('aria-labelledby');
+
+  expect(startId).not.toBe(endId);
+});
 
 test('<TimePicker /> keeps focus in the input when clicked, so you can type', async () => {
   render(<Controlled />);
@@ -115,15 +137,10 @@ describe('<TimePicker /> Now', () => {
 
 const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 5)));
 
-const listbox = (name: 'hours' | 'minutes' | 'seconds' | 'period') =>
-  document.querySelector<HTMLElement>(
-    `[role=listbox][aria-labelledby="timepicker-${name}-label"]`,
-  )!;
-
 const option = (
   name: 'hours' | 'minutes' | 'seconds' | 'period',
   text: string,
-) => within(listbox(name)).getByRole('option', { name: text });
+) => within(column(name)).getByRole('option', { name: text });
 
 // The clock button in the input has no text, and it is the only button
 // before the picker opens.
@@ -466,7 +483,7 @@ describe('<TimePicker /> picking with the mouse', () => {
     );
     await user.click(screen.getByLabelText('Time'));
 
-    expect(within(listbox('seconds')).getAllByRole('option')).toHaveLength(2);
+    expect(within(column('seconds')).getAllByRole('option')).toHaveLength(2);
     await user.click(option('hours', '13'));
     await user.click(option('minutes', '45'));
     await user.click(option('seconds', '30'));
@@ -481,7 +498,7 @@ describe('<TimePicker /> picking with the mouse', () => {
     render(<TimePicker label="Time" step={900} />);
     await user.click(screen.getByLabelText('Time'));
     expect(
-      within(listbox('minutes'))
+      within(column('minutes'))
         .getAllByRole('option')
         .map((o) => o.textContent),
     ).toEqual(['00', '15', '30', '45']);
@@ -660,7 +677,7 @@ describe('<TimePicker /> keyboard in the columns', () => {
     );
     expect(option('hours', '09')).toHaveFocus();
     expect(
-      within(listbox('minutes')).queryByRole('option', { selected: true }),
+      within(column('minutes')).queryByRole('option', { selected: true }),
     ).toBeNull();
   });
 

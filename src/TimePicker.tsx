@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -233,6 +234,7 @@ export function TimePicker({
     setOpen(true);
   };
 
+  const labelId = useId();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -857,14 +859,14 @@ export function TimePicker({
           <div className={styles.timeColumns}>
             {/* Hours Column */}
             <div className={styles.timeColumn}>
-              <div className={styles.columnLabel} id="timepicker-hours-label">
+              <div className={styles.columnLabel} id={`${labelId}-hours`}>
                 {use12Hour ? 'Hour' : 'HH'}
               </div>
               <div
                 ref={hourListRef}
                 className={styles.timeList}
                 role="listbox"
-                aria-labelledby="timepicker-hours-label"
+                aria-labelledby={`${labelId}-hours`}
               >
                 {hourOptions.map((hour) => {
                   const disabled = isHourDisabled(hour);
@@ -904,14 +906,14 @@ export function TimePicker({
 
             {/* Minutes Column */}
             <div className={styles.timeColumn}>
-              <div className={styles.columnLabel} id="timepicker-minutes-label">
+              <div className={styles.columnLabel} id={`${labelId}-minutes`}>
                 MM
               </div>
               <div
                 ref={minuteListRef}
                 className={styles.timeList}
                 role="listbox"
-                aria-labelledby="timepicker-minutes-label"
+                aria-labelledby={`${labelId}-minutes`}
               >
                 {minuteOptions.map((minute) => {
                   const disabled = isMinuteDisabled(minute);
@@ -952,17 +954,14 @@ export function TimePicker({
               <>
                 <div className={styles.divider} />
                 <div className={styles.timeColumn}>
-                  <div
-                    className={styles.columnLabel}
-                    id="timepicker-seconds-label"
-                  >
+                  <div className={styles.columnLabel} id={`${labelId}-seconds`}>
                     SS
                   </div>
                   <div
                     ref={secondListRef}
                     className={styles.timeList}
                     role="listbox"
-                    aria-labelledby="timepicker-seconds-label"
+                    aria-labelledby={`${labelId}-seconds`}
                   >
                     {secondOptions.map((second) => {
                       const selected = second === selectedSecond;
@@ -1001,10 +1000,7 @@ export function TimePicker({
               <>
                 <div className={styles.divider} />
                 <div className={styles.timeColumn}>
-                  <div
-                    className={styles.columnLabel}
-                    id="timepicker-period-label"
-                  >
+                  <div className={styles.columnLabel} id={`${labelId}-period`}>
                     <span aria-hidden="true">&nbsp;</span>
                     <span className={styles.visuallyHidden}>Period</span>
                   </div>
@@ -1012,7 +1008,7 @@ export function TimePicker({
                     ref={periodListRef}
                     className={styles.timeList}
                     role="listbox"
-                    aria-labelledby="timepicker-period-label"
+                    aria-labelledby={`${labelId}-period`}
                   >
                     {(['AM', 'PM'] as const).map((period) => {
                       const disabled = isPeriodDisabled(period);
