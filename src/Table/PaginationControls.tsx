@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useReducer } from 'react';
+import { useCallback, useMemo, useReducer, useState } from 'react';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 
 import { Counter } from '../Counter';
@@ -99,13 +99,23 @@ export function PaginationControls({
 }: PaginationControlsProps) {
   const maxPage = Math.ceil(total / Math.max(1, limit));
   const offset = limit * (Math.max(1, page) - 1);
+  // A field with no number, like an empty one, keeps the page, so the user
+  // can clear it and type a new one. On blur it shows the page again.
+  const [hasNoNumber, setHasNoNumber] = useState(false);
 
   return (
     <Stack horizontal alignItems="center">
       <Counter
         name="page"
-        value={page}
-        onChange={(e) => onPageChange(+e.currentTarget.value || 1)}
+        value={hasNoNumber ? '' : page}
+        onChange={(e) => {
+          const value = e.currentTarget.value;
+          setHasNoNumber(typeof value !== 'number');
+          if (typeof value === 'number') {
+            onPageChange(value);
+          }
+        }}
+        onBlur={() => setHasNoNumber(false)}
         min={1}
         max={maxPage}
         decreaseIcon={<IoIosArrowBack />}

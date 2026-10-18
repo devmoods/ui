@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 
-import { ErrorBoundary } from './ErrorBoundary';
+import { ErrorBoundary, useErrorHandler } from './ErrorBoundary';
 
 function Bomb({ explode = true }: { explode?: boolean }) {
   if (explode) {
@@ -11,9 +11,11 @@ function Bomb({ explode = true }: { explode?: boolean }) {
   return <p>All good</p>;
 }
 
+let consoleError: ReturnType<typeof vi.spyOn>;
+
 beforeEach(() => {
   // React logs caught errors. Keep the test output clean.
-  vi.spyOn(console, 'error').mockImplementation(() => {});
+  consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 test.each([
@@ -74,4 +76,87 @@ test('a function fallback can reset the boundary', async () => {
 
   expect(onReset).toHaveBeenCalled();
   expect(screen.getByText('All good')).toBeInTheDocument();
+});
+
+test('logs the error to the console by default', () => {
+  render(
+    <ErrorBoundary>
+      <Bomb />
+    </ErrorBoundary>,
+  );
+
+  expect(consoleError).toHaveBeenCalledWith(
+    expect.objectContaining({ message: 'Boom' }),
+    expect.anything(),
+  );
+});
+
+test('onError can be turned off with null', () => {
+  render(
+    <ErrorBoundary onError={null as never}>
+      <Bomb />
+    </ErrorBoundary>,
+  );
+
+  expect(screen.getByText('An error occurred')).toBeInTheDocument();
+});
+
+test('resets without onReset', async () => {
+  let explode = true;
+  function MaybeBomb() {
+    return <Bomb explode={explode} />;
+  }
+  render(
+    <ErrorBoundary
+      onError={() => {}}
+      fallback={({ resetErrorBoundary }) => (
+        <button type="button" onClick={resetErrorBoundary}>
+          Retry
+        </button>
+      )}
+    >
+      <MaybeBomb />
+    </ErrorBoundary>,
+  );
+
+  explode = false;
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+  expect(screen.getByText('All good')).toBeInTheDocument();
+});
+
+describe('useErrorHandler', () => {
+  test('throws a given error to the boundary', () => {
+    function App() {
+      useErrorHandler(new Error('Given'));
+      return null;
+    }
+    render(
+      <ErrorBoundary onError={() => {}} fallback={({ error }) => error.message}>
+        <App />
+      </ErrorBoundary>,
+    );
+
+    expect(screen.getByText('Given')).toBeInTheDocument();
+  });
+
+  test('throws an error set later, like from an event handler', async () => {
+    function App() {
+      const handleError = useErrorHandler();
+      return (
+        <button type="button" onClick={() => handleError(new Error('Later'))}>
+          Fail
+        </button>
+      );
+    }
+    render(
+      <ErrorBoundary onError={() => {}} fallback={({ error }) => error.message}>
+        <App />
+      </ErrorBoundary>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fail' }));
+
+    expect(screen.getByText('Later')).toBeInTheDocument();
+  });
 });

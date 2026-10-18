@@ -196,6 +196,11 @@ export function groupBy<T, K extends string | number | symbol>(
  *
  * If the value already is an array, it will do nothing.
  */
+// Numbers in CSS custom properties get no unit, so add one.
+export function toCssLength<T>(value: T): T | string {
+  return typeof value === 'number' ? `${value}px` : value;
+}
+
 export function toArray<T>(value: T | T[] | null): T[] {
   if (value == null) {
     return [];

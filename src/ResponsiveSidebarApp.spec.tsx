@@ -1,0 +1,373 @@
+import { act, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { type ReactNode } from 'react';
+
+import {
+  ResponsiveSidebarAppHeader,
+  ResponsiveSidebarAppLayout,
+  ResponsiveSidebarAppSidebarHeading,
+  ResponsiveSidebarAppSidebarMenuItem,
+  ResponsiveSidebarAppSidebarSection,
+  useResponsiveSidebarAppLayoutGlobalSidebar,
+} from './ResponsiveSidebarApp';
+import { ThemeProvider } from './theme';
+
+const originalMatchMedia = window.matchMedia;
+let screenWidth = 1000;
+let mediaListeners: Set<() => void>;
+
+// A matchMedia that answers min-width queries for `screenWidth`.
+function mockScreenWidth(width: number) {
+  screenWidth = width;
+  mediaListeners = new Set();
+  window.matchMedia = vi.fn((query: string) => {
+    const minWidth = Number(/min-width: (\d+)px/.exec(query)?.[1] ?? Infinity);
+    return {
+      matches: screenWidth >= minWidth,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: (_: string, listener: () => void) =>
+        mediaListeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) =>
+        mediaListeners.delete(listener),
+      dispatchEvent: vi.fn(),
+    } as unknown as MediaQueryList;
+  });
+}
+
+function resizeScreen(width: number) {
+  screenWidth = width;
+  act(() => mediaListeners.forEach((listener) => listener()));
+}
+
+afterEach(() => {
+  window.matchMedia = originalMatchMedia;
+  document.body.style.overflow = '';
+});
+
+function App({ children }: { children?: ReactNode }) {
+  return (
+    <ThemeProvider injectCssCustomProperties={false}>
+      <ResponsiveSidebarAppLayout
+        header={
+          <ResponsiveSidebarAppHeader logo="Logo">
+            Search
+          </ResponsiveSidebarAppHeader>
+        }
+        sidebar={
+          <nav>
+            <ResponsiveSidebarAppSidebarMenuItem href="#home">
+              Home
+            </ResponsiveSidebarAppSidebarMenuItem>
+          </nav>
+        }
+        maxWidth="900px"
+        headerHeight="80px"
+        className="app"
+        style={{ color: 'red' }}
+      >
+        {children ?? 'Content'}
+      </ResponsiveSidebarAppLayout>
+    </ThemeProvider>
+  );
+}
+
+function getSidebar() {
+  return screen.getByRole('complementary', { hidden: true });
+}
+
+function getMenuButtons() {
+  // The hamburger buttons have no accessible name.
+  return screen
+    .queryAllByRole('button', { hidden: true })
+    .filter((button) => button.hasAttribute('data-open'));
+}
+
+async function openMobileMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(getMenuButtons()[0]);
+}
+
+describe('on desktop', () => {
+  beforeEach(() => mockScreenWidth(1300));
+
+  test('<ResponsiveSidebarAppLayout /> shows the header, sidebar and content', () => {
+    const { container } = render(<App />);
+    const root = container.querySelector('.app') as HTMLElement;
+
+    expect(screen.getByText('Logo')).toBeInTheDocument();
+    expect(screen.getByText('Search')).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveTextContent('Content');
+    expect(root.style.color).toBe('red');
+    expect(root.style.getPropertyValue('--max-width')).toBe('900px');
+    expect(root.style.getPropertyValue('--header-height')).toBe('80px');
+  });
+
+  test('<ResponsiveSidebarAppLayout /> reads numbers as pixels', () => {
+    const { container } = render(
+      <ThemeProvider injectCssCustomProperties={false}>
+        <ResponsiveSidebarAppLayout
+          header={<header>Header</header>}
+          sidebar={<nav>Nav</nav>}
+          maxWidth={900}
+          headerHeight={80}
+          className="app"
+        >
+          Content
+        </ResponsiveSidebarAppLayout>
+      </ThemeProvider>,
+    );
+    const root = container.querySelector('.app') as HTMLElement;
+
+    expect(root.style.getPropertyValue('--max-width')).toBe('900px');
+    expect(root.style.getPropertyValue('--header-height')).toBe('80px');
+  });
+
+  test('<ResponsiveSidebarAppLayout /> keeps the sidebar open and has no menu button', () => {
+    render(<App />);
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
+    expect(getSidebar()).not.toHaveAttribute('inert');
+    expect(getMenuButtons()).toHaveLength(0);
+  });
+
+  test('<ResponsiveSidebarAppSidebarMenuItem /> keeps the sidebar open on click', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(
+      <ThemeProvider injectCssCustomProperties={false}>
+        <ResponsiveSidebarAppLayout
+          header={null}
+          sidebar={
+            <ResponsiveSidebarAppSidebarMenuItem href="#a" onClick={onClick}>
+              A
+            </ResponsiveSidebarAppSidebarMenuItem>
+          }
+        >
+          Content
+        </ResponsiveSidebarAppLayout>
+      </ThemeProvider>,
+    );
+
+    await user.click(screen.getByRole('link', { name: 'A' }));
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
+  });
+
+  test('<ResponsiveSidebarAppLayout /> closes the menu when the screen gets small', () => {
+    render(<App />);
+
+    resizeScreen(400);
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    expect(getSidebar()).toHaveAttribute('inert');
+  });
+});
+
+describe('on a phone', () => {
+  beforeEach(() => mockScreenWidth(400));
+
+  test('<ResponsiveSidebarAppLayout /> starts with the menu closed', () => {
+    render(<App />);
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    expect(getSidebar()).toHaveAttribute('inert');
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  test('<ResponsiveSidebarAppLayout /> opens the menu from the header button', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const opener = getMenuButtons()[0];
+
+    await user.click(opener);
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
+    expect(getSidebar()).toHaveFocus();
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(getMenuButtons()).toHaveLength(2);
+  });
+
+  test('<ResponsiveSidebarAppLayout /> closes the menu on Escape and gives focus back', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const opener = getMenuButtons()[0];
+    await user.click(opener);
+
+    await user.keyboard('{Enter}');
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
+
+    await user.keyboard('{Escape}');
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    expect(opener).toHaveFocus();
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  test('<ResponsiveSidebarAppLayout /> closes the menu from the button in the sidebar', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openMobileMenu(user);
+
+    await user.click(getMenuButtons()[1]);
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+  });
+
+  test('<ResponsiveSidebarAppLayout /> closes the menu when the overlay is clicked', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await openMobileMenu(user);
+    const overlay = getSidebar().previousElementSibling as HTMLElement;
+    expect(container.contains(overlay)).toBe(true);
+
+    await user.click(overlay);
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+  });
+
+  test('<ResponsiveSidebarAppSidebarMenuItem /> closes the menu on click', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openMobileMenu(user);
+
+    await user.click(screen.getByRole('link', { name: 'Home' }));
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+  });
+
+  test('<ResponsiveSidebarAppSidebarMenuItem /> keeps the menu open when the click is prevented', async () => {
+    const user = userEvent.setup();
+    render(
+      <ThemeProvider injectCssCustomProperties={false}>
+        <ResponsiveSidebarAppLayout
+          header={
+            <ResponsiveSidebarAppHeader logo="Logo">
+              {null}
+            </ResponsiveSidebarAppHeader>
+          }
+          sidebar={
+            <ResponsiveSidebarAppSidebarMenuItem
+              as="button"
+              type="button"
+              onClick={(e) => e.preventDefault()}
+            >
+              Stay
+            </ResponsiveSidebarAppSidebarMenuItem>
+          }
+        >
+          Content
+        </ResponsiveSidebarAppLayout>
+      </ThemeProvider>,
+    );
+    await openMobileMenu(user);
+
+    await user.click(screen.getByRole('button', { name: 'Stay' }));
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
+  });
+
+  test('<ResponsiveSidebarAppLayout /> opens the menu when the screen gets big', () => {
+    render(<App />);
+
+    resizeScreen(1300);
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
+    expect(getMenuButtons()).toHaveLength(0);
+  });
+
+  test('<ResponsiveSidebarAppLayout /> unlocks the page when it unmounts with the menu open', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<App />);
+    await openMobileMenu(user);
+
+    unmount();
+
+    expect(document.body.style.overflow).toBe('');
+  });
+});
+
+test('useResponsiveSidebarAppLayoutGlobalSidebar() lets content open and close the menu', async () => {
+  const user = userEvent.setup();
+  mockScreenWidth(400);
+  function Toggle() {
+    const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
+    return (
+      <button type="button" onClick={menu.toggle}>
+        Toggle
+      </button>
+    );
+  }
+  render(
+    <App>
+      <Toggle />
+    </App>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Toggle' }));
+
+  expect(getSidebar()).toHaveAttribute('data-open', 'true');
+});
+
+test('useResponsiveSidebarAppLayoutGlobalSidebar() throws outside the layout', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  function Broken() {
+    useResponsiveSidebarAppLayoutGlobalSidebar();
+    return null;
+  }
+
+  expect(() => render(<Broken />)).toThrow('MenuOpenContext not available');
+  vi.restoreAllMocks();
+});
+
+test('<ResponsiveSidebarAppSidebarHeading /> renders a heading', () => {
+  render(
+    <ResponsiveSidebarAppSidebarHeading className="mine">
+      Settings
+    </ResponsiveSidebarAppSidebarHeading>,
+  );
+
+  expect(
+    screen.getByRole('heading', { level: 3, name: 'Settings' }),
+  ).toHaveClass('mine');
+});
+
+test('<ResponsiveSidebarAppSidebarSection /> opens and closes its content', async () => {
+  const user = userEvent.setup();
+  render(
+    <ResponsiveSidebarAppSidebarSection title="Account" className="section">
+      <a href="#profile">Profile</a>
+    </ResponsiveSidebarAppSidebarSection>,
+  );
+  const button = screen.getByRole('button', { name: 'Account' });
+
+  expect(button).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('region', { name: 'Account' })).toHaveTextContent(
+    'Profile',
+  );
+  expect(button).toHaveAttribute(
+    'aria-controls',
+    screen.getByRole('region').id,
+  );
+
+  await user.click(button);
+
+  expect(button).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('region')).not.toBeInTheDocument();
+});
+
+test('<ResponsiveSidebarAppSidebarSection defaultOpen={false} /> starts closed', async () => {
+  const user = userEvent.setup();
+  render(
+    <ResponsiveSidebarAppSidebarSection title="Account" defaultOpen={false}>
+      <a href="#profile">Profile</a>
+    </ResponsiveSidebarAppSidebarSection>,
+  );
+
+  expect(screen.queryByText('Profile')).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Account' }));
+
+  expect(screen.getByText('Profile')).toBeInTheDocument();
+});

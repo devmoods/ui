@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { Slider, useSliderState } from './Slider';
 
+// userEvent cannot drag a range input, and its arrow keys do not move one
+// in jsdom, so these tests use fireEvent.change.
+
 const track = (slider: HTMLElement) => slider.style.getPropertyValue('--value');
 
 test('<Slider defaultValue /> starts there and can be moved', () => {

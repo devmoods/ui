@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { vi } from 'vitest';
 
@@ -69,22 +69,29 @@ test('<RadioGroupWidget /> should show error', async () => {
     />,
   );
 
-  fireEvent.blur(screen.getByText('Two'));
+  const user = userEvent.setup();
+  await user.tab();
+  await user.tab();
 
   await screen.findByText('Select an element');
 });
 
-test('<RadioGroupWidget /> should show error', async () => {
-  const onChange = vi.fn();
-
+test('<RadioGroupWidget /> marks the options as invalid without texts', async () => {
   render(
     <RadioGroupWidget
       {...defaultProps}
-      onChange={onChange}
       errors={['requiredfoobarbaz']}
       texts={undefined}
     />,
   );
 
-  fireEvent.blur(screen.getByText('Two'));
+  const user = userEvent.setup();
+  await user.tab();
+  await user.tab();
+
+  const radios = screen.getAllByRole('radio');
+  expect(radios).toHaveLength(3);
+  radios.forEach((radio) =>
+    expect(radio).toHaveAttribute('aria-invalid', 'true'),
+  );
 });

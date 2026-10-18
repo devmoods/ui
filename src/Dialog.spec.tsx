@@ -103,4 +103,36 @@ describe('<Dialog />', () => {
     await userEvent.keyboard('{enter}');
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
+
+  test('calls onCancel and onConfirm', async () => {
+    const onCancel = vi.fn();
+    const onConfirm = vi.fn();
+    render(
+      <Dialog
+        isOpen
+        title="Delete file"
+        intent="danger"
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+      >
+        Are you sure?
+      </Dialog>,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Delete file' }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  test('is hidden when isOpen is false', () => {
+    render(<Dialog isOpen={false}>Are you sure?</Dialog>);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });

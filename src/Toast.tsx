@@ -27,32 +27,28 @@ const ToastContext = createNamedContext<ToastContextValue | null>(
   null,
 );
 
+type ToastState = ToastOptions & { _id: number };
+
 type ToastActions =
-  | { type: 'ADD'; payload: ToastOptions }
+  | { type: 'ADD'; payload: ToastState }
   | { type: 'REMOVE'; payload: number };
 
-function reducer(
-  state: (ToastOptions & { _id: number })[],
-  action: ToastActions,
-) {
-  switch (action.type) {
-    case 'ADD': {
-      return [...state, { _id: Date.now(), ...action.payload }].slice(-5);
-    }
-    case 'REMOVE': {
-      return state.filter((toast) => toast._id !== action.payload);
-    }
-    default:
-      return state;
+function reducer(state: ToastState[], action: ToastActions) {
+  if (action.type === 'ADD') {
+    return [...state, action.payload].slice(-5);
   }
+  return state.filter((toast) => toast._id !== action.payload);
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, []);
   const [heights, setHeights] = useState<Record<number, number>>({});
 
+  const nextId = useRef(0);
+
   const addToast = useCallback((toast: ToastOptions) => {
-    dispatch({ type: 'ADD', payload: toast });
+    nextId.current += 1;
+    dispatch({ type: 'ADD', payload: { ...toast, _id: nextId.current } });
   }, []);
 
   const removeToast = (toastId: number) => {

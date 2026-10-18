@@ -156,7 +156,7 @@ export function Calendar({
     return startOfMonth(base);
   });
 
-  const [focusedDate, setFocusedDate] = useState<Date | null>(() =>
+  const [focusedDate, setFocusedDate] = useState<Date>(() =>
     selectedDate ? normalizeDay(selectedDate) : normalizeDay(new Date()),
   );
 
@@ -221,10 +221,7 @@ export function Calendar({
     };
 
   const focusDay = useCallback(
-    (date: Date | null, dayRefsMap: Map<number, HTMLButtonElement | null>) => {
-      if (!date) {
-        return;
-      }
+    (date: Date, dayRefsMap: Map<number, HTMLButtonElement | null>) => {
       const key = normalizeDay(date).getTime();
       const node = dayRefsMap.get(key);
       if (node && node !== document.activeElement) {
@@ -262,17 +259,13 @@ export function Calendar({
     hasAutoFocusedRef.current = true;
     if (selectedDate) {
       focusDay(selectedDate, dayRefs.current);
-    } else if (focusedDate) {
+    } else {
       focusDay(focusedDate, dayRefs.current);
     }
   }, [autoFocus, selectedDate, focusedDate, focusDay]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!focusedDate) {
-      return;
-    }
-
-    let nextDate: Date | null = null;
+    let nextDate: Date;
 
     switch (event.key) {
       case 'ArrowLeft':
@@ -316,12 +309,10 @@ export function Calendar({
         return;
     }
 
-    if (nextDate) {
-      event.preventDefault();
-      const clamped = clampToBounds(nextDate, minDate, maxDate);
-      setFocusedDate(clamped);
-      setVisibleMonth(startOfMonth(clamped));
-    }
+    event.preventDefault();
+    const clamped = clampToBounds(nextDate, minDate, maxDate);
+    setFocusedDate(clamped);
+    setVisibleMonth(startOfMonth(clamped));
   };
 
   const minMonth = useMemo(
@@ -336,21 +327,16 @@ export function Calendar({
   const moveFocusToMonth = useCallback(
     (month: Date) => {
       setFocusedDate((prev) => {
-        const base =
-          prev ??
-          (selectedDate
-            ? normalizeDay(selectedDate)
-            : normalizeDay(new Date()));
         const end = endOfMonth(month);
-        const dayInMonth = Math.min(base.getDate(), end.getDate());
+        const dayInMonth = Math.min(prev.getDate(), end.getDate());
         const candidate = normalizeDay(
           new Date(month.getFullYear(), month.getMonth(), dayInMonth),
         );
         const clamped = clampToBounds(candidate, minDate, maxDate);
-        return prev && prev.getTime() === clamped.getTime() ? prev : clamped;
+        return prev.getTime() === clamped.getTime() ? prev : clamped;
       });
     },
-    [maxDate, minDate, selectedDate],
+    [maxDate, minDate],
   );
 
   const goToPreviousMonth = () => {
@@ -444,9 +430,6 @@ export function Calendar({
                   className={styles.dayCellButton}
                   ref={registerDayRef(date)}
                   onClick={() => {
-                    if (disabled) {
-                      return;
-                    }
                     onChange?.(date);
                     setFocusedDate(date);
                   }}
@@ -522,7 +505,7 @@ export function DateRangeCalendar({
   }));
 
   const [focusedDateState, setFocusedDateState] = useState<{
-    date: Date | null;
+    date: Date;
     ownerKey: string;
   }>(() => ({
     date: selectionBase,
@@ -581,9 +564,6 @@ export function DateRangeCalendar({
   const registerDayRef =
     (date: Date) =>
     (node: HTMLButtonElement | null): void => {
-      if (!dayRefs.current) {
-        return;
-      }
       const key = date.getTime();
       if (node) {
         dayRefs.current.set(key, node);
@@ -593,10 +573,7 @@ export function DateRangeCalendar({
     };
 
   const focusDay = useCallback(
-    (date: Date | null, dayRefsMap: Map<number, HTMLButtonElement | null>) => {
-      if (!date) {
-        return;
-      }
+    (date: Date, dayRefsMap: Map<number, HTMLButtonElement | null>) => {
       const key = normalizeDay(date).getTime();
       const node = dayRefsMap.get(key);
       if (node && node !== document.activeElement) {
@@ -626,7 +603,7 @@ export function DateRangeCalendar({
       return;
     }
 
-    let nextRange: DateRange;
+    let nextRange: { start: Date; end: Date | null };
 
     if (!start || (start && end)) {
       // Start a new range.
@@ -641,7 +618,7 @@ export function DateRangeCalendar({
       }
     }
 
-    const nextRangeKey = `${nextRange.start?.getTime() ?? 'null'}-${
+    const nextRangeKey = `${nextRange.start.getTime()}-${
       nextRange.end?.getTime() ?? 'null'
     }`;
     setPendingRangeKeyState({ key: nextRangeKey, fromPropKey: propRangeKey });
@@ -654,11 +631,7 @@ export function DateRangeCalendar({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!focusedDate) {
-      return;
-    }
-
-    let nextDate: Date | null = null;
+    let nextDate: Date;
 
     switch (event.key) {
       case 'ArrowLeft':
@@ -702,15 +675,13 @@ export function DateRangeCalendar({
         return;
     }
 
-    if (nextDate) {
-      event.preventDefault();
-      const clamped = clampToBounds(nextDate, minDate, maxDate);
-      setFocusedDateState({ date: clamped, ownerKey: currentRangeKey });
-      setVisibleMonthState({
-        month: startOfMonth(clamped),
-        ownerKey: currentRangeKey,
-      });
-    }
+    event.preventDefault();
+    const clamped = clampToBounds(nextDate, minDate, maxDate);
+    setFocusedDateState({ date: clamped, ownerKey: currentRangeKey });
+    setVisibleMonthState({
+      month: startOfMonth(clamped),
+      ownerKey: currentRangeKey,
+    });
   };
 
   const goToPreviousMonth = () => {
@@ -722,9 +693,11 @@ export function DateRangeCalendar({
 
     setVisibleMonthState({ month: next, ownerKey: currentRangeKey });
     setFocusedDateState((prev) => {
-      const base = prev.date ?? selectionBase;
       const endOfNextMonth = endOfMonth(next);
-      const dayInMonth = Math.min(base.getDate(), endOfNextMonth.getDate());
+      const dayInMonth = Math.min(
+        prev.date.getDate(),
+        endOfNextMonth.getDate(),
+      );
       const candidate = normalizeDay(
         new Date(next.getFullYear(), next.getMonth(), dayInMonth),
       );
@@ -745,9 +718,11 @@ export function DateRangeCalendar({
 
     setVisibleMonthState({ month: next, ownerKey: currentRangeKey });
     setFocusedDateState((prev) => {
-      const base = prev.date ?? selectionBase;
       const endOfNextMonth = endOfMonth(next);
-      const dayInMonth = Math.min(base.getDate(), endOfNextMonth.getDate());
+      const dayInMonth = Math.min(
+        prev.date.getDate(),
+        endOfNextMonth.getDate(),
+      );
       const candidate = normalizeDay(
         new Date(next.getFullYear(), next.getMonth(), dayInMonth),
       );

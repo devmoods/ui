@@ -90,3 +90,20 @@ test('<Button /> color', () => {
     '#ff1414',
   );
 });
+
+test('<Button isPending /> shows a spinner and can not be clicked', async () => {
+  const onClick = vi.fn();
+  render(
+    <Button isPending onClick={onClick}>
+      Save
+    </Button>,
+  );
+  const button = screen.getByRole('button');
+
+  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute('data-state', 'pending');
+  expect(button.querySelector('svg')).toBeInTheDocument();
+
+  await userEvent.click(button);
+  expect(onClick).not.toHaveBeenCalled();
+});

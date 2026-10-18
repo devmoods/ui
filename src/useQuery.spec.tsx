@@ -1,11 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { hashKey, useQuery } from './useQuery';
+import { hashKey, useMutation, useQuery } from './useQuery';
 
 test('hashKey', () => {
   expect(hashKey([3, 2, 1])).not.toEqual(hashKey([1, 2, 3]));
   expect(hashKey({ a: 1, b: 2 })).toEqual('{"a":1,"b":2}');
   expect(hashKey({ a: 1, b: 2 })).toEqual(hashKey({ b: 2, a: 1 }));
+  expect(hashKey([null, undefined])).toEqual('["null","undefined"]');
 });
 
 function deferred<T>() {
@@ -75,4 +76,20 @@ test('useQuery returns null when a request resolves with null', async () => {
   act(() => result.current.refetch());
 
   await waitFor(() => expect(result.current.data).toBeNull());
+});
+
+test('useMutation runs the mutation and can be reset', async () => {
+  const save = vi.fn(async (name: string) => `saved ${name}`);
+  const { result } = renderHook(() => useMutation(save));
+  expect(result.current.isPending).toBe(false);
+
+  await act(async () => {
+    await result.current.mutate('Ola');
+  });
+  expect(save).toHaveBeenCalledWith('Ola');
+  expect(result.current.data).toBe('saved Ola');
+  expect(result.current.isPending).toBe(false);
+
+  act(() => result.current.reset());
+  expect(result.current.data).toBeNull();
 });

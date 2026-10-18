@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 
-import { Modal, useModalState, type ModalProps } from './Modal';
+import { Modal, useModal, useModalState, type ModalProps } from './Modal';
 
 const defaultProps: ModalProps = {};
 
@@ -79,5 +79,99 @@ describe('<Modal />', () => {
     await userEvent.keyboard('{Escape}');
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('shows a footer', () => {
+    render(
+      <Modal title="Title">
+        <Modal.Footer>Footer text</Modal.Footer>
+      </Modal>,
+    );
+
+    expect(screen.getByText('Footer text').tagName).toBe('FOOTER');
+  });
+
+  test('keeps the className and style', () => {
+    render(<Modal title="Title" className="custom" style={{ color: 'red' }} />);
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveClass('custom');
+    expect(dialog.style.color).toBe('red');
+  });
+
+  test('is hidden when isOpen is false', () => {
+    render(<Modal isOpen={false} title="Title" />);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('does not close on [esc] without onDismiss', async () => {
+    render(
+      <Modal title="Title">
+        <input />
+      </Modal>,
+    );
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  test('opens and closes with useModalState', async () => {
+    const App = () => {
+      const [toggle, modalProps] = useModalState();
+      return (
+        <>
+          <button onClick={toggle}>Open Modal</button>
+          <Modal {...modalProps} title="Title">
+            <button onClick={toggle}>Cancel</button>
+          </Modal>
+        </>
+      );
+    };
+    render(<App />);
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+
+    await userEvent.click(screen.getByText('Open Modal'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText('Cancel'));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+
+    await userEvent.click(screen.getByText('Open Modal'));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+  });
+
+  test('opens and closes with useModal', async () => {
+    const App = () => {
+      const modal = useModal();
+      return (
+        <>
+          <button onClick={modal.open}>Open Modal</button>
+          <Modal isOpen={modal.isOpen} onDismiss={modal.dismiss} title="Title">
+            Content
+          </Modal>
+        </>
+      );
+    };
+    render(<App />);
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+
+    await userEvent.click(screen.getByText('Open Modal'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
   });
 });

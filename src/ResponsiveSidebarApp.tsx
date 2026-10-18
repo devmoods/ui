@@ -18,7 +18,7 @@ import { usePrevious } from './usePrevious';
 import { useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
-import { cx, withAs } from './utils';
+import { cx, toCssLength, withAs } from './utils';
 
 const GlobalMenuContext = createContext<UseBoolean | null>(null);
 
@@ -103,8 +103,8 @@ export function ResponsiveSidebarAppLayout({
       <div
         className={cx(styles.root, className, isMobile && styles.mobile)}
         style={{
-          ['--max-width' as any]: maxWidth,
-          ['--header-height' as any]: headerHeight,
+          ['--max-width' as any]: toCssLength(maxWidth),
+          ['--header-height' as any]: toCssLength(headerHeight),
           ...style,
         }}
       >

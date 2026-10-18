@@ -131,12 +131,19 @@ test.each([true, false])('<Radio error={%s} />', (error) => {
   );
 });
 
-test('<RadioGroup /> layout', () => {
+test('<RadioGroup error /> marks its options as invalid', () => {
   render(
     <RadioGroup error as={InlineRadioGroupLayout} onChange={() => {}}>
-      <Radio />
+      <Radio value="a" />
+      <Radio value="b" error={false} />
     </RadioGroup>,
   );
+  const [first, second] = screen.getAllByRole('radio');
+
+  expect(screen.getByRole('radiogroup')).toHaveAttribute('data-error', 'true');
+  expect(first).toHaveAttribute('aria-invalid', 'true');
+  // The option's own prop wins over the group.
+  expect(second).toHaveAttribute('aria-invalid', 'false');
 });
 
 test('<Radio disabled /> stays disabled inside an enabled group', () => {
