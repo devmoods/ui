@@ -8,9 +8,12 @@ import {
   type RefObject,
   useState,
   useCallback,
+  useRef,
 } from 'react';
 import { IoIosClose } from 'react-icons/io';
 
+import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
+import { useSwipeToClose } from './useSwipeToClose';
 import { cx } from './utils';
 
 export interface ModalProps {
@@ -22,6 +25,12 @@ export interface ModalProps {
   style?: CSSProperties;
   initialFocusRef?: RefObject<any>;
   hideOnInteractOutside?: boolean;
+  /**
+   * Slide up from the bottom of the screen, as a bottom sheet. It can be
+   * swiped down to close when `onDismiss` is set. Responsive, so
+   * `[true, false, false]` is a sheet on phones and centered from tablets up.
+   */
+  sheet?: ResponsiveValue<boolean>;
 }
 
 export function Modal({
@@ -33,21 +42,48 @@ export function Modal({
   style,
   children,
   hideOnInteractOutside: hideOnInteractOutsideProp,
+  sheet = false,
 }: ModalProps) {
   const hideOnInteractOutside = hideOnInteractOutsideProp ?? !!onDismiss;
+  const isSheet = useResponsiveValue(sheet);
+
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  // Swipe down on the top of the sheet to close it. Only the header takes
+  // the swipe, so the content below can still scroll.
+  const swipe = useSwipeToClose({
+    enabled: isSheet && !!onDismiss,
+    onClose: () => onDismiss?.(),
+    panelRef: dialogRef,
+    overlayRef: backdropRef,
+    directions: ['down'],
+  });
+
   return (
     <Ariakit.Dialog
+      ref={dialogRef}
       initialFocus={initialFocusRef}
       open={isOpen}
       onClose={() => onDismiss?.()}
-      backdrop={<div className={styles.backdrop} />}
+      backdrop={<div ref={backdropRef} className={styles.backdrop} />}
       modal
       hideOnInteractOutside={hideOnInteractOutside}
       hideOnEscape={!!onDismiss}
-      className={cx(styles.dialog, styles.withTitle, className)}
+      className={cx(
+        styles.dialog,
+        styles.withTitle,
+        isSheet && styles.sheet,
+        className,
+      )}
       style={{ ['--transition-opacity' as any]: 1, ...style }}
     >
-      <header className={cx(styles.header, styles.withTitle)}>
+      <header
+        className={cx(styles.header, styles.withTitle)}
+        {...(isSheet && onDismiss ? swipe : {})}
+      >
+        {isSheet && onDismiss && (
+          <div className={styles.handle} aria-hidden="true" />
+        )}
         {title && (
           <Ariakit.DialogHeading className={styles.title}>
             {title}

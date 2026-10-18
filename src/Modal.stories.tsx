@@ -7,6 +7,7 @@ import { Input } from './Input';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { Modal, useModalState } from './Modal';
+import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
 import { Switch, useSwitchState } from './Switch';
 import { Tooltip } from './Tooltip';
 
@@ -65,6 +66,38 @@ export function Basic() {
             <Button>Send</Button>
           </Modal.Footer>
         </Stack>
+      </Modal>
+    </Stack>
+  );
+}
+
+/**
+ * `sheet` slides the modal up from the bottom. Swipe the top of it down to
+ * close it. Here it is a sheet on phones and a normal modal from tablets up.
+ */
+export function BottomSheet() {
+  const [toggle, modalProps] = useModalState(false);
+  const sort = useRadioGroupState('newest');
+
+  return (
+    <Stack horizontal>
+      <Button onClick={toggle}>Sort and filter</Button>
+      <Modal
+        title="Sort and filter"
+        sheet={[true, false, false]}
+        {...modalProps}
+      >
+        <Stack spacing="l">
+          <RadioGroup name="sort" aria-label="Sort by" {...sort}>
+            <Radio value="newest">Newest first</Radio>
+            <Radio value="price-low">Price, low to high</Radio>
+            <Radio value="price-high">Price, high to low</Radio>
+          </RadioGroup>
+          <Switch>Only show items for sale</Switch>
+        </Stack>
+        <Modal.Footer>
+          <Button onClick={modalProps.onDismiss}>Show 24 results</Button>
+        </Modal.Footer>
       </Modal>
     </Stack>
   );

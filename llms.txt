@@ -413,7 +413,11 @@ export function Settings() {
 ### Overlays
 
 - `Modal`: `isOpen`, `onDismiss`, `title`. Without `onDismiss` it can only
-  be closed from inside. Use `useModal()` for the open state.
+  be closed from inside. Use `useModal()` for the open state. `sheet` makes
+  it a bottom sheet that slides up and can be swiped down to close.
+  `sheet={[true, false, false]}` is a sheet on phones and a normal modal
+  from tablets up. Good for filters, sorting and short forms on phones.
+  `Modal.Footer` keeps buttons at the bottom.
 - `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,
   `intent="danger"` for destructive actions.
 - `Popover`: `content`, optional `title`; the child is the button that
@@ -449,7 +453,12 @@ export function Overlays() {
   return (
     <Stack horizontal spacing="s" alignItems="center">
       <Button onClick={modal.open}>Edit profile</Button>
-      <Modal title="Edit profile" isOpen={modal.isOpen} onDismiss={modal.dismiss}>
+      <Modal
+        title="Edit profile"
+        sheet={[true, false, false]}
+        isOpen={modal.isOpen}
+        onDismiss={modal.dismiss}
+      >
         Form fields go here.
       </Modal>
 
