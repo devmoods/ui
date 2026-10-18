@@ -155,6 +155,18 @@ exports or the build.
 - Tests sit next to the code as `*.spec.ts(x)`, or in `__tests__/` folders.
 - For a bug fix, write a test that fails before the fix. Check it by
   running the test against the old code.
+- Use `userEvent` for clicks, typing and keys, like a user would
+  (`const user = userEvent.setup()`, then `await user.click(...)`). With
+  fake timers, use `vi.useFakeTimers({ shouldAdvanceTime: true })` and
+  `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`, or
+  `user.click` hangs.
+  Use `fireEvent` only for gestures and events a user cannot make directly,
+  like `transitionEnd`, `load`, `scroll` or drag and drop.
+- The test output must have no warnings, such as `act(...)` warnings or
+  duplicate keys. Vitest hides console output when an agent runs it, so
+  check with `pnpm test --run --reporter=default --silent=false`.
+- Ariakit updates some state after an event or the next paint. Wait for
+  it (`await user.click`, `findBy…`, `waitFor`) instead of checking at once.
 - jsdom is not a browser:
   - No layout: sizes are 0 and `scrollIntoView` is missing. Stub it with
     `Element.prototype.scrollIntoView = vi.fn()`.
@@ -191,7 +203,7 @@ Before each commit:
 1. `pnpm format`
 2. `pnpm lint` and `npx tsc --noEmit -p .`
 3. `pnpm test --run`. Check the exit code, not just the output. Only
-   commit when it passes.
+   commit when it passes and prints no warnings (see Testing).
 4. `pnpm check:docs` when you change public APIs or `llms.txt`.
 5. `pnpm build` when you change exports or the build, and
    `pnpm build:storybook` when you change the storybook or `vite.config.ts`.
