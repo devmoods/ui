@@ -200,6 +200,23 @@ test('<SmartTable /> pages through many items', async () => {
   expect(cellsInColumn(1)).toEqual(['10', '11', '12', '13', '14']);
 });
 
+test('<SmartTable /> does not sort again when the page changes', async () => {
+  const user = userEvent.setup();
+  const many = Array.from({ length: 15 }, (_, i) => ({ id: i, n: 15 - i }));
+  const sort = vi.fn((item: { n: number }) => item.n);
+  const columns = [
+    { id: 'n', header: 'N', renderCell: (item: { n: number }) => item.n, sort },
+  ];
+  render(<SmartTable items={many} columns={columns} />);
+  await user.click(screen.getByRole('columnheader', { name: /N/ }));
+  sort.mockClear();
+
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
+
+  expect(cellsInColumn(0)).toEqual(['11', '12', '13', '14', '15']);
+  expect(sort).not.toHaveBeenCalled();
+});
+
 test('<SmartTable /> gives each row its own key when items have no id', () => {
   const consoleError = vi.spyOn(console, 'error');
   render(<SmartTable items={[{ name: 'a' }, { name: 'b' }]} />);

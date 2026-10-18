@@ -175,7 +175,8 @@ export function SmartTable<T extends object>({
   );
 
   const { getThProps, sorted } = useSorting(tableSorting);
-  const sortedItems = sorted(items ?? []);
+  // Sort only when the items or the sorting change, not on every page change.
+  const sortedItems = useMemo(() => sorted(items ?? []), [sorted, items]);
 
   const pagination = usePaginationControls(items?.length ?? 0);
   const paginatedItems = pagination.paginate(sortedItems);
