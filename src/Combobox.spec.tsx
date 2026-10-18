@@ -71,3 +71,15 @@ test('<Combobox /> calls onChange when the user types', async () => {
 
   expect(onChange).toHaveBeenCalledWith('k');
 });
+
+test('<Combobox /> shows at most 50 suggestions', async () => {
+  const suggestions = Array.from({ length: 3000 }, (_, i) => `Item ${i}`);
+  render(<Combobox suggestions={suggestions} onChange={() => {}} value="" />);
+
+  await userEvent.click(screen.getByRole('combobox'));
+
+  expect(screen.getAllByRole('option')).toHaveLength(50);
+  expect(
+    screen.getByText('2950 more. Type to narrow the list.'),
+  ).toBeInTheDocument();
+});

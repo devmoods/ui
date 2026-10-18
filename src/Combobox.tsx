@@ -17,6 +17,10 @@ export interface ComboboxProps {
   renderCreateOption?: (value: string) => ReactElement;
 }
 
+// Rendering thousands of options makes every keystroke slow. The user can
+// type to narrow the list instead.
+const maxShownSuggestions = 50;
+
 const defaultFilter = (values: string[], searchValue: string) => {
   return values.filter((x) =>
     x.toLocaleLowerCase().includes(searchValue.toLocaleLowerCase()),
@@ -72,6 +76,8 @@ export function Combobox({
   renderCreateOption = defaultRenderCreateOption,
 }: ComboboxProps) {
   const matches = useComboboxSuggestions(value, suggestions);
+  const shownMatches = matches.slice(0, maxShownSuggestions);
+  const hiddenCount = matches.length - shownMatches.length;
 
   return (
     <Ariakit.ComboboxProvider
@@ -92,11 +98,17 @@ export function Combobox({
         className={styles.combobox}
         unmountOnHide
       >
-        {matches.map((item) => (
+        {shownMatches.map((item) => (
           <Ariakit.ComboboxItem key={item} value={item} className={styles.item}>
             {item}
           </Ariakit.ComboboxItem>
         ))}
+
+        {hiddenCount > 0 && (
+          <div className={styles.more} aria-hidden="true">
+            {hiddenCount} more. Type to narrow the list.
+          </div>
+        )}
 
         {value.trim() !== '' && (
           <Ariakit.ComboboxItem className={styles.item} value={value}>

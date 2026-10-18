@@ -22,7 +22,15 @@
   border-bottom: var(--borders-width) var(--borders-style) var(--colors-border);
 }
 
-.item:last-child {
+.more {
+  padding: 12px;
+  line-height: 1;
+  color: var(--colors-gray-50);
+  border-bottom: var(--borders-width) var(--borders-style) var(--colors-border);
+}
+
+.item:last-child,
+.more:last-child {
   border-bottom: none;
 }
 

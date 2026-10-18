@@ -252,7 +252,8 @@ show it, and the field is marked invalid.
 - `Select`: a native select. Children are `<option>` elements.
   `placeholder` adds an empty first option.
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an
-  async function `(search) => Promise<string[]>`.
+  async function `(search) => Promise<string[]>`. It shows at most 50
+  matches, and the user types to narrow the list.
 - `Checkbox`, `Switch`: the label is the children.
 - `CheckboxGroup` with `Checkbox`, and `RadioGroup` with `Radio`: `name`,
   `value`, `onChange`. `RadioGroup variant="toggleGroup"` shows the options
