@@ -700,6 +700,8 @@ function registerGlobalTheme(id: symbol, depth: number) {
 
 function updateGlobalTheme(id: symbol, change: Partial<GlobalThemeState>) {
   const state = globalThemes.get(id);
+  // Effects run after the insertion effect has registered the provider.
+  /* v8 ignore next 3 */
   if (state == null) {
     return;
   }
@@ -770,7 +772,10 @@ function applyGlobalTheme() {
   }
   if (active?.metaColor != null) {
     meta?.setAttribute('content', active.metaColor);
+    // originalMeta is always set while a provider is registered.
+    /* v8 ignore start */
   } else if (originalMeta != null) {
+    /* v8 ignore stop */
     if (originalMeta.content == null) {
       meta?.removeAttribute('content');
     } else {
@@ -892,8 +897,8 @@ function parseHexColor(hex: string) {
     b = parseInt(`${hex[4]}${hex[5]}`, 16);
     a = 1;
   }
-  // #ffffffff
-  else if (hex.length === 8) {
+  // #ffffffff. The regex above allows no other length.
+  else {
     r = parseInt(`${hex[0]}${hex[1]}`, 16);
     g = parseInt(`${hex[2]}${hex[3]}`, 16);
     b = parseInt(`${hex[4]}${hex[5]}`, 16);

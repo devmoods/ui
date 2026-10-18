@@ -10,10 +10,6 @@ export interface AvatarProps {
 }
 
 function getInitials(name: string) {
-  if (!name) {
-    return;
-  }
-
   // Extra spaces, like in " Kari  Nordmann ", do not count as names.
   const names = name.trim().split(/\s+/);
 
