@@ -1,5 +1,7 @@
 import styles from './ListGroup.module.scss';
 
+import { type ReactNode } from 'react';
+
 import { type ResponsiveSpacingValue } from './Layout';
 import { withAs, cx } from './utils';
 
@@ -29,12 +31,50 @@ export const ListGroup = withAs<ListGroupProps, 'ul'>(function ListGroup({
   );
 });
 
-export interface ListGroupItemProps {}
+export interface ListGroupItemProps {
+  /** Icon, avatar or checkbox before the text. */
+  start?: ReactNode;
+  /** Put a `LinkOverlay` in the title to make the whole row clickable. */
+  title?: ReactNode;
+  description?: ReactNode;
+  /** Value, badge or button after the text. */
+  end?: ReactNode;
+}
 
 export const ListGroupItem = withAs<ListGroupItemProps, 'li'>(
-  function ListGroupItem({ as: Component = 'li', className, ...props }) {
+  function ListGroupItem({
+    as: Component = 'li',
+    className,
+    start,
+    title,
+    description,
+    end,
+    children,
+    ...props
+  }) {
+    if (start == null && title == null && description == null && end == null) {
+      return (
+        <Component {...props} className={cx(styles.listGroupItem, className)}>
+          {children}
+        </Component>
+      );
+    }
+
     return (
-      <Component {...props} className={cx(styles.listGroupItem, className)} />
+      <Component
+        {...props}
+        className={cx(styles.listGroupItem, styles.rich, className)}
+      >
+        {start != null && <div className={styles.start}>{start}</div>}
+        <div className={styles.content}>
+          {title != null && <div className={styles.title}>{title}</div>}
+          {description != null && (
+            <div className={styles.description}>{description}</div>
+          )}
+          {children}
+        </div>
+        {end != null && <div className={styles.end}>{end}</div>}
+      </Component>
     );
   },
 );

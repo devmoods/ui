@@ -137,6 +137,9 @@ export function Features() {
 - `Spacer`: a fixed space, `height` is a spacing token, `horizontal` for
   width.
 - `ListGroup` with `ListGroupItem`: a list with dividers between rows.
+  Give `ListGroupItem` `start` (icon, avatar, checkbox), `title`,
+  `description` and `end` (value, badge, button) for a row with two lines
+  of text. Rows are at least 44px high.
 - `Grid`: equal columns that wrap by themselves. `minItemWidth` (default
   240px) and `spacing`. Use it for cards. `as="ul"` for a list.
 
@@ -148,16 +151,19 @@ export function Features() {
   (buttons at the bottom), `horizontal` (media on the left, responsive),
   `padding`, `elevation`. Cards in a `Grid` get the same height, with the
   actions at the bottom.
-- `LinkOverlay`: put it around the title of a `Card` to make the whole
-  card clickable. Use `as` for a router link or a button.
+- `LinkOverlay`: put it around the title of a `Card` or `ListGroupItem` to
+  make the whole box clickable. Use `as` for a router link or a button.
   Other buttons and links in the box keep working. Do not wrap a whole card
   in `<a>`, and do not put an `onClick` on the card.
 
 ```tsx
 import {
+  Button,
   Card,
   Grid,
   LinkOverlay,
+  ListGroup,
+  ListGroupItem,
 } from '@devmoods/ui';
 
 interface Product {
@@ -192,6 +198,22 @@ export function ProductGrid({
         </li>
       ))}
     </Grid>
+  );
+}
+
+export function Members({ onRemove }: { onRemove: (id: string) => void }) {
+  return (
+    <ListGroup>
+      <ListGroupItem
+        title={<LinkOverlay href="/members/1">Kari Nordmann</LinkOverlay>}
+        description="kari@example.com"
+        end={
+          <Button variant="text" intent="danger" onClick={() => onRemove('1')}>
+            Remove
+          </Button>
+        }
+      />
+    </ListGroup>
   );
 }
 ```

@@ -29,3 +29,36 @@ test('<ListGroup flush padding /> sets flush and padding', () => {
     'var(--spacing-l)',
   );
 });
+
+test('<ListGroupItem /> lays out start, title, description and end', () => {
+  render(
+    <ListGroup>
+      <ListGroupItem
+        start={<span>icon</span>}
+        title="Kari"
+        description="kari@example.com"
+        end={<button>More</button>}
+      >
+        Extra
+      </ListGroupItem>
+    </ListGroup>,
+  );
+
+  const item = screen.getByRole('listitem');
+  expect(item).toHaveTextContent('iconKarikari@example.comExtraMore');
+  expect(item.children).toHaveLength(3);
+  expect(screen.getByRole('button', { name: 'More' })).toBeInTheDocument();
+});
+
+test('<ListGroupItem /> with only a title has no start or end', () => {
+  render(
+    <ListGroup>
+      <ListGroupItem title="Kari" className="item" />
+    </ListGroup>,
+  );
+
+  const item = screen.getByRole('listitem');
+  expect(item).toHaveClass('item');
+  expect(item.children).toHaveLength(1);
+  expect(item).toHaveTextContent('Kari');
+});
