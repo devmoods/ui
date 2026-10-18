@@ -137,6 +137,64 @@ export function Features() {
 - `Spacer`: a fixed space, `height` is a spacing token, `horizontal` for
   width.
 - `ListGroup` with `ListGroupItem`: a list with dividers between rows.
+- `Grid`: equal columns that wrap by themselves. `minItemWidth` (default
+  240px) and `spacing`. Use it for cards. `as="ul"` for a list.
+
+### Cards and clickable rows
+
+- `Card`: one thing in a list or grid, like a product or an activity.
+  Props: `media` (an image on top), `eyebrow` (small text above the
+  title), `title`, `titleAs` (default `h3`), `description`, `actions`
+  (buttons at the bottom), `horizontal` (media on the left, responsive),
+  `padding`, `elevation`. Cards in a `Grid` get the same height, with the
+  actions at the bottom.
+- `LinkOverlay`: put it around the title of a `Card` to make the whole
+  card clickable. Use `as` for a router link or a button.
+  Other buttons and links in the box keep working. Do not wrap a whole card
+  in `<a>`, and do not put an `onClick` on the card.
+
+```tsx
+import {
+  Card,
+  Grid,
+  LinkOverlay,
+} from '@devmoods/ui';
+
+interface Product {
+  id: string;
+  name: string;
+  city: string;
+  price: string;
+  imageUrl: string;
+}
+
+export function ProductGrid({
+  products,
+}: {
+  products: Product[];
+}) {
+  return (
+    <Grid as="ul" minItemWidth={200}>
+      {products.map((product) => (
+        <li key={product.id} style={{ display: 'flex' }}>
+          <Card
+            media={
+              <img src={product.imageUrl} alt="" style={{ aspectRatio: '1' }} />
+            }
+            eyebrow={product.city}
+            title={
+              <LinkOverlay href={`/products/${product.id}`}>
+                {product.name}
+              </LinkOverlay>
+            }
+            actions={<strong>{product.price}</strong>}
+          />
+        </li>
+      ))}
+    </Grid>
+  );
+}
+```
 
 ### App shell
 

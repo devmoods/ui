@@ -1,0 +1,56 @@
+// Styles for playground stories. Colors come from the theme, so the stories
+// look right in every theme.
+
+.page {
+  container-type: inline-size;
+}
+
+.intro {
+  max-width: 60ch;
+  margin-bottom: var(--spacing-l);
+  color: var(--colors-gray-60);
+  line-height: 1.6;
+}
+
+.playground {
+  display: grid;
+  gap: var(--spacing-l);
+  grid-template-columns: minmax(0, 1fr);
+
+  @container (min-width: 760px) {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-m);
+}
+
+.controlLabel {
+  display: block;
+  margin-bottom: var(--spacing-xs);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--colors-gray-50);
+}
+
+// A dotted canvas behind the example.
+.stage {
+  padding: var(--spacing-l) var(--spacing-m);
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+  background-color: var(--colors-surface);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--colors-primary-text) 14%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 16px 16px;
+}
+
+.code {
+  margin-top: var(--spacing-m);
+}
