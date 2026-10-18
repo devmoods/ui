@@ -524,9 +524,21 @@ export function Overlays() {
   costs), `description`, `chart` (a `Sparkline`), `size` (`s`, `m`, `l`).
   The arrow is green for a good change and red for a bad one. Put a few in
   a `Grid` of `Card`s for a row of key numbers.
+- `DescriptionList` with `DescriptionItem` (`label`, children): pairs of
+  labels and values, like the details of an order or a car. It is a `dl`.
+  `horizontal` (labels on the left, default true, responsive), `divided`
+  (lines between rows), `alignValues="end"` for totals on a receipt.
 
 ```tsx
-import { Card, Grid, Money, Sparkline, Stat } from '@devmoods/ui';
+import {
+  Card,
+  DescriptionItem,
+  DescriptionList,
+  Grid,
+  Money,
+  Sparkline,
+  Stat,
+} from '@devmoods/ui';
 import { formatNumber } from '@devmoods/ui/format';
 
 export function KeyNumbers({ prices }: { prices: number[] }) {
@@ -558,6 +570,24 @@ export function KeyNumbers({ prices }: { prices: number[] }) {
         />
       </Card>
     </Grid>
+  );
+}
+
+export function Receipt() {
+  return (
+    <DescriptionList alignValues="end" divided>
+      <DescriptionItem label="Subtotal">
+        <Money value={2000} />
+      </DescriptionItem>
+      <DescriptionItem label="VAT 25%">
+        <Money value={500} />
+      </DescriptionItem>
+      <DescriptionItem label="Total">
+        <strong>
+          <Money value={2500} />
+        </strong>
+      </DescriptionItem>
+    </DescriptionList>
   );
 }
 ```

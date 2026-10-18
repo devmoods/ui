@@ -1,0 +1,87 @@
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-s);
+  width: 100%;
+  margin: 0;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
+
+.label {
+  color: var(--colors-gray-50);
+  font-size: calc(15px * var(--typography-scale, 1));
+  line-height: calc(20px * var(--typography-scale, 1));
+}
+
+.value {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+// Labels in one column, values in the other. The rows share the columns,
+// so all values start at the same place.
+.list[data-horizontal='true'] {
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  column-gap: var(--spacing-l);
+
+  .item {
+    display: contents;
+  }
+
+  .label {
+    // Line the label up with the first line of the value.
+    padding-top: 1px;
+  }
+}
+
+.list[data-align='end'] .value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.list[data-divided='true'] {
+  gap: 0;
+
+  .item:not(:first-child) {
+    border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+  }
+
+  .item {
+    padding: var(--spacing-s) 0;
+  }
+}
+
+.list[data-divided='true'][data-horizontal='true'] {
+  // The gap moves into the label, so the lines between rows are not broken.
+  column-gap: 0;
+
+  .item {
+    padding: 0;
+  }
+
+  .label {
+    padding-right: var(--spacing-l);
+  }
+
+  .label,
+  .value {
+    padding-top: var(--spacing-s);
+    padding-bottom: var(--spacing-s);
+  }
+
+  .item:not(:first-child) {
+    border-top: 0;
+
+    .label,
+    .value {
+      border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+    }
+  }
+}

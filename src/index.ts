@@ -11,6 +11,7 @@ export * from './ClientOnly';
 export * from './Combobox';
 export * from './Counter';
 export * from './Dialog';
+export * from './DescriptionList';
 export * from './dom';
 export * from './DarkModeSwitch';
 export * from './Divider';
