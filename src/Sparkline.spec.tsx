@@ -1,0 +1,141 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { Sparkline } from './Sparkline';
+
+function stubWidth(element: HTMLElement, width = 100) {
+  element.getBoundingClientRect = () =>
+    ({ left: 0, top: 50, width, height: 40 }) as DOMRect;
+}
+
+test('<Sparkline /> is an image with a label, and tells the last value', () => {
+  render(
+    <Sparkline
+      data={[1, 3, 2]}
+      labels={['Mon', 'Tue', 'Wed']}
+      formatValue={(value) => `${value} km`}
+      aria-label="Distance this week"
+      className="custom"
+    />,
+  );
+
+  const chart = screen.getByRole('img', { name: 'Distance this week' });
+  expect(chart).toHaveClass('custom');
+  expect(chart).toHaveAccessibleDescription('Wed: 2 km');
+  expect(chart.querySelector('polyline')).toHaveAttribute(
+    'points',
+    '0,100 50,0 100,50',
+  );
+});
+
+test('<Sparkline /> moves between values with the arrow keys', async () => {
+  const user = userEvent.setup();
+  render(<Sparkline data={[1, 3, 2]} aria-label="Chart" />);
+  const chart = screen.getByRole('img');
+  stubWidth(chart);
+
+  await user.tab();
+  expect(chart).toHaveFocus();
+
+  await user.keyboard('{ArrowLeft}');
+  expect(chart).toHaveAccessibleDescription('3');
+  expect(document.querySelector('[aria-hidden] strong')).toHaveTextContent('3');
+
+  await user.keyboard('{Home}');
+  expect(chart).toHaveAccessibleDescription('1');
+  await user.keyboard('{ArrowLeft}');
+  expect(chart).toHaveAccessibleDescription('1');
+
+  await user.keyboard('{End}');
+  expect(chart).toHaveAccessibleDescription('2');
+  await user.keyboard('{ArrowRight}');
+  expect(chart).toHaveAccessibleDescription('2');
+
+  await user.keyboard('{ArrowLeft}{Escape}');
+  expect(chart).not.toHaveAttribute('data-active');
+
+  await user.keyboard('{ArrowLeft}a');
+  expect(chart).toHaveAttribute('data-active');
+  await user.tab();
+  expect(chart).not.toHaveAttribute('data-active');
+});
+
+test('<Sparkline /> shows the value under the pointer, and hides it on scroll', () => {
+  render(
+    <Sparkline
+      data={[1, 3, 2]}
+      labels={['Mon', 'Tue', 'Wed']}
+      aria-label="Chart"
+    />,
+  );
+  const chart = screen.getByRole('img');
+  stubWidth(chart);
+
+  fireEvent.pointerMove(chart, { clientX: 48 });
+  expect(chart).toHaveAccessibleDescription('Tue: 3');
+  const tooltip = document
+    .querySelector('[data-edge], strong')!
+    .closest('[aria-hidden]') as HTMLElement;
+  expect(tooltip.style.left).toBe('50px');
+  expect(tooltip.style.top).toBe('50px');
+  expect(tooltip).toHaveTextContent('3Tue');
+
+  fireEvent.pointerDown(chart, { clientX: 0 });
+  expect(chart).toHaveAccessibleDescription('Mon: 1');
+  expect(document.querySelector('[data-edge="start"]')).toBeInTheDocument();
+
+  fireEvent.pointerMove(chart, { clientX: 200 });
+  expect(chart).toHaveAccessibleDescription('Wed: 2');
+  expect(document.querySelector('[data-edge="end"]')).toBeInTheDocument();
+
+  fireEvent.scroll(window);
+  expect(chart).not.toHaveAttribute('data-active');
+
+  fireEvent.pointerMove(chart, { clientX: 0 });
+  fireEvent(window, new Event('resize'));
+  expect(chart).not.toHaveAttribute('data-active');
+
+  fireEvent.pointerMove(chart, { clientX: 0 });
+  fireEvent.pointerLeave(chart);
+  expect(chart).not.toHaveAttribute('data-active');
+});
+
+test('<Sparkline variant="bar" /> highlights the current bar', () => {
+  render(
+    <Sparkline variant="bar" data={[2, 4]} height={60} aria-label="Bars" />,
+  );
+  const chart = screen.getByRole('img');
+  stubWidth(chart, 0);
+
+  const bars = chart.querySelectorAll('[aria-hidden] > div');
+  expect(bars).toHaveLength(2);
+  // Bars start at 0, so the first is half the height of the second.
+  expect((bars[0] as HTMLElement).style.height).toBe('50%');
+  expect(bars[1]).toHaveAttribute('data-current');
+  expect(chart.style.height).toBe('60px');
+
+  // With no width, the pointer points at the last bar.
+  fireEvent.pointerMove(chart, { clientX: 10 });
+  expect(bars[1]).toHaveAttribute('data-current');
+});
+
+test('<Sparkline /> takes min and max, and handles one or no values', () => {
+  const { rerender } = render(
+    <Sparkline data={[5]} min={0} max={10} aria-label="One" />,
+  );
+  expect(screen.getByRole('img').querySelector('polyline')).toHaveAttribute(
+    'points',
+    '50,50',
+  );
+
+  rerender(<Sparkline data={[4, 4]} aria-label="Flat" />);
+  expect(screen.getByRole('img').querySelector('polyline')).toHaveAttribute(
+    'points',
+    '0,100 100,100',
+  );
+
+  rerender(<Sparkline data={[]} aria-label="Empty" style={{ width: 80 }} />);
+  const empty = screen.getByRole('img', { name: 'Empty' });
+  expect(empty.children).toHaveLength(0);
+  expect(empty.style.width).toBe('80px');
+});

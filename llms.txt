@@ -512,6 +512,12 @@ export function Overlays() {
   `NOK`), `locale`, `fractionDigits`, `signDisplay="exceptZero"` for a `+`
   on changes, and `minorUnits` when the value is in øre or cents. Digits
   have the same width, so amounts line up.
+- `Sparkline`: a small chart with no axes, for a trend next to a number.
+  `data` (oldest first), `aria-label` (what it shows, required), `labels`
+  and `formatValue` for the value shown on hover, touch and arrow keys,
+  `variant` (`line` for change over time, `bar` for amounts per day or
+  week), `height` (default 40), `min`, `max`. It fills the width of its
+  parent. For full charts with axes, use a chart library.
 
 ```tsx
 import {
