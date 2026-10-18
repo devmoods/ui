@@ -59,6 +59,9 @@ const typeRank = (value: unknown) => {
   return 4;
 };
 
+// Same order as localeCompare, but much faster when sorting many strings.
+const collator = new Intl.Collator();
+
 const defaultCompare = (a: unknown, b: unknown): number => {
   if (isMissing(a) && isMissing(b)) {
     return 0;
@@ -79,7 +82,7 @@ const defaultCompare = (a: unknown, b: unknown): number => {
   }
 
   if (typeof a === 'string' && typeof b === 'string') {
-    return a.localeCompare(b);
+    return collator.compare(a, b);
   }
 
   if (isDate(a) && isDate(b)) {
@@ -94,7 +97,7 @@ const defaultCompare = (a: unknown, b: unknown): number => {
     return a === b ? 0 : a ? 1 : -1;
   }
 
-  return String(a).localeCompare(String(b));
+  return collator.compare(String(a), String(b));
 };
 
 export const sortSelf = Symbol();
@@ -128,15 +131,25 @@ export function createSorter<T>(
     return [value];
   };
 
-  return function sort(items: T[]) {
-    return items.slice().sort((a, b) => {
-      if (keys.length === 0) {
-        return compare(a, b);
-      }
+  const descending = keys.map(
+    (key) => typeof key === 'string' && key.at(0) === '-',
+  );
 
-      for (const key of keys) {
-        const valuesA = getValueForKey(key, a);
-        const valuesB = getValueForKey(key, b);
+  return function sort(items: T[]) {
+    if (keys.length === 0) {
+      return items.slice().sort(compare);
+    }
+
+    // Read the values of each item once, instead of in every comparison.
+    const rows = items.map((item) => ({
+      item,
+      values: keys.map((key) => getValueForKey(key, item)),
+    }));
+
+    rows.sort((a, b) => {
+      for (let k = 0; k < keys.length; k++) {
+        const valuesA = a.values[k];
+        const valuesB = b.values[k];
 
         for (let i = 0; i < valuesA.length; i++) {
           const valueA = valuesA[i];
@@ -156,14 +169,15 @@ export function createSorter<T>(
 
           const equality = compare(valueA, valueB);
           if (equality !== 0) {
-            const descending = typeof key === 'string' && key.at(0) === '-';
-            return descending ? equality * -1 : equality;
+            return descending[k] ? equality * -1 : equality;
           }
         }
       }
 
       return 0;
     });
+
+    return rows.map((row) => row.item);
   };
 }
 

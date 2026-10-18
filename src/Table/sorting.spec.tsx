@@ -177,6 +177,18 @@ test('sort puts a shorter key after a longer one', () => {
   expect(sorted([[1], [1, 2]], (x) => x)).toEqual([[1, 2], [1]]);
 });
 
+test('sort reads the value of each item only once', () => {
+  const items = Array.from({ length: 100 }, (_, i) => ({ n: (i * 37) % 100 }));
+  const getValue = vi.fn((item: { n: number }) => item.n);
+
+  const result = sorted(items, getValue);
+
+  expect(result.map((item) => item.n)).toEqual(
+    Array.from({ length: 100 }, (_, i) => i),
+  );
+  expect(getValue).toHaveBeenCalledTimes(100);
+});
+
 test('createSorter uses getters with a context', () => {
   const sort = createSorter<{ name: string }>(
     ['-name'],
