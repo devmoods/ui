@@ -41,7 +41,7 @@ worktree's own port. Components are at `/components/<Name>`, for example
 - `src/helmet/`: re-export of `@dr.pogodin/react-helmet`.
 - `src/storybook/`: the Storybook and demo app. Not published.
 - `src/storybook/themes.tsx`: the example themes (about 30).
-- `vite.config.ts`: Vite, React Compiler and Vitest config.
+- `vite.config.ts`: Vite and Vitest config.
 - `llms.txt`: the usage guide for app builders, shipped in the package.
 - `scripts/check-docs.mjs`: type-checks the examples in `llms.txt`.
 - `rollup.config.*` and `postbuild.sh`: library build and package check.
@@ -71,9 +71,6 @@ exports or the build.
   disabled `Checkbox` inside an enabled `CheckboxGroup` stays disabled.
 - Props can be responsive: `ResponsiveValue<T>` takes a value or an array
   for phone, tablet and desktop. Read them with `useResponsiveValue`.
-- This repo uses the React Compiler. Do not add `useMemo` or `useCallback`
-  unless a stable identity is needed, like a setter that should act like
-  the one from `useState`.
 
 ### Styling and theming
 
