@@ -2,7 +2,6 @@ import styles from './DatePicker.module.scss';
 
 import { format, isValid, parse, startOfDay } from 'date-fns';
 import {
-  type CSSProperties,
   type ComponentProps,
   type KeyboardEvent,
   useMemo,
@@ -17,6 +16,7 @@ import { Button } from './Button';
 import { Calendar, type CalendarProps } from './Calendar';
 import { canUseDOM } from './dom';
 import { Input } from './Input';
+import { usePopoverPosition } from './usePopoverPosition';
 import { cx, useForkedRef } from './utils';
 
 function defaultFormatDate(
@@ -104,9 +104,6 @@ export function DatePicker({
 
   const [hasUserInput, setHasUserInput] = useState(false);
   const [textValue, setTextValue] = useState(formattedValue);
-  const [popoverStyles, setPopoverStyles] = useState<
-    CSSProperties | undefined
-  >();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -158,55 +155,7 @@ export function DatePicker({
     };
   }, [open]);
 
-  // Reposition popover relative to the input when open.
-  useEffect(() => {
-    if (!open || !canUseDOM) {
-      return;
-    }
-
-    const updatePosition = () => {
-      if (!inputRef.current || !popoverRef.current) {
-        return;
-      }
-
-      const margin = 4;
-      const inputRect = inputRef.current.getBoundingClientRect();
-      const popRect = popoverRef.current.getBoundingClientRect();
-
-      const viewportHeight = window.innerHeight;
-      const viewportWidth = window.innerWidth;
-
-      let top = inputRect.bottom + margin;
-      const spaceBelow = viewportHeight - inputRect.bottom - margin;
-      const spaceAbove = inputRect.top - margin;
-
-      if (spaceBelow < popRect.height && spaceAbove > spaceBelow) {
-        top = Math.max(margin, inputRect.top - margin - popRect.height);
-      }
-
-      let left = inputRect.left;
-      const maxLeft = viewportWidth - popRect.width - margin;
-      if (left > maxLeft) {
-        left = Math.max(margin, maxLeft);
-      }
-
-      setPopoverStyles({
-        top,
-        left,
-        width: inputRect.width,
-      });
-    };
-
-    updatePosition();
-
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
-
-    return () => {
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
-    };
-  }, [open]);
+  usePopoverPosition(open, inputRef, popoverRef, { matchWidth: true });
 
   const parseFromText = () => {
     const parser = parseInput
@@ -269,7 +218,6 @@ export function DatePicker({
       <div
         ref={popoverRef}
         className={styles.popover}
-        style={popoverStyles}
         role="dialog"
         aria-modal="false"
       >

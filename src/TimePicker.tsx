@@ -1,7 +1,6 @@
 import styles from './TimePicker.module.scss';
 
 import {
-  type CSSProperties,
   type ComponentProps,
   type KeyboardEvent,
   useCallback,
@@ -16,6 +15,7 @@ import { IoMdTime } from 'react-icons/io';
 import { Button } from './Button';
 import { canUseDOM } from './dom';
 import { Input } from './Input';
+import { usePopoverPosition } from './usePopoverPosition';
 import { cx, useForkedRef } from './utils';
 
 /**
@@ -232,7 +232,6 @@ export function TimePicker({
     setFocusColumnsOnOpen(moveFocus);
     setOpen(true);
   };
-  const [popoverStyles, setPopoverStyles] = useState<CSSProperties>();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -573,55 +572,7 @@ export function TimePicker({
     };
   }, [open]);
 
-  // Reposition popover relative to the input when open
-  useEffect(() => {
-    if (!open || !canUseDOM) {
-      return;
-    }
-
-    const updatePosition = () => {
-      /* v8 ignore next -- both are always set while the picker is open */
-      if (!inputRef.current || !popoverRef.current) {
-        return;
-      }
-
-      const margin = 4;
-      const inputRect = inputRef.current.getBoundingClientRect();
-      const popRect = popoverRef.current.getBoundingClientRect();
-
-      const viewportHeight = window.innerHeight;
-      const viewportWidth = window.innerWidth;
-
-      let top = inputRect.bottom + margin;
-      const spaceBelow = viewportHeight - inputRect.bottom - margin;
-      const spaceAbove = inputRect.top - margin;
-
-      if (spaceBelow < popRect.height && spaceAbove > spaceBelow) {
-        top = Math.max(margin, inputRect.top - margin - popRect.height);
-      }
-
-      let left = inputRect.left;
-      const maxLeft = viewportWidth - popRect.width - margin;
-      if (left > maxLeft) {
-        left = Math.max(margin, maxLeft);
-      }
-
-      setPopoverStyles({
-        top,
-        left,
-      });
-    };
-
-    updatePosition();
-
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
-
-    return () => {
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
-    };
-  }, [open]);
+  usePopoverPosition(open, inputRef, popoverRef);
 
   // Scroll selected options into view when popover opens
   const hourListRef = useRef<HTMLDivElement | null>(null);
@@ -898,7 +849,6 @@ export function TimePicker({
       <div
         ref={popoverRef}
         className={styles.popover}
-        style={popoverStyles}
         role="dialog"
         aria-modal="false"
         aria-label="Time picker"

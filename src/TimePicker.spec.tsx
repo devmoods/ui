@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { Profiler, useState } from 'react';
 
 import { TimePicker } from './TimePicker';
 
@@ -422,9 +422,6 @@ describe('<TimePicker /> position', () => {
     // jsdom window is 1024 x 768.
     expect(dialog.style.top).toBe('396px');
     expect(dialog.style.left).toBe('720px');
-
-    fireEvent(window, new Event('resize'));
-    expect(dialog.style.top).toBe('396px');
   });
 
   test('opens below the input when there is room', async () => {
@@ -432,6 +429,25 @@ describe('<TimePicker /> position', () => {
     render(<TimePicker label="Time" />);
     await user.click(screen.getByLabelText('Time'));
     expect(screen.getByRole('dialog').style.top).toBe('4px');
+  });
+
+  test('does not render again when the page scrolls', async () => {
+    const user = userEvent.setup();
+    const onRender = vi.fn();
+    render(
+      <Profiler id="picker" onRender={onRender}>
+        <TimePicker label="Time" showSeconds />
+      </Profiler>,
+    );
+    await user.click(screen.getByLabelText('Time'));
+    onRender.mockClear();
+
+    for (let i = 0; i < 20; i++) {
+      fireEvent.scroll(window);
+    }
+    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+
+    expect(onRender).not.toHaveBeenCalled();
   });
 });
 

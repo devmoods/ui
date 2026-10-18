@@ -1,6 +1,6 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { Profiler, useState } from 'react';
 
 import { DatePicker } from './DatePicker';
 
@@ -298,6 +298,25 @@ test('<DatePicker /> places the calendar above the input near the bottom', async
     width: '200px',
   });
   spy.mockRestore();
+});
+
+test('<DatePicker /> does not render again when the page scrolls', async () => {
+  const user = userEvent.setup();
+  const onRender = vi.fn();
+  render(
+    <Profiler id="picker" onRender={onRender}>
+      <DatePicker label="Date" />
+    </Profiler>,
+  );
+  await user.click(screen.getByLabelText('Date'));
+  onRender.mockClear();
+
+  for (let i = 0; i < 20; i++) {
+    fireEvent.scroll(window);
+  }
+  await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+
+  expect(onRender).not.toHaveBeenCalled();
 });
 
 test('<DatePicker /> ignores window events that come after it closed', async () => {
