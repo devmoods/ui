@@ -195,6 +195,8 @@ From `global.css`:
   `dmk-text-caption1`, `dmk-text-caption2`.
 - Text style: `dmk-text-muted`, `dmk-text-semibold`, `dmk-text-bold`,
   `dmk-text-uppercase`, `dmk-text-with-icon`.
+- `<abbr>` gets a dotted underline. Wrap it in `Tooltip` to show the full
+  term.
 - Spacing: `dmk-margin-{side}-{token}` and `dmk-padding-{side}-{token}`,
   where side is `top`, `bottom`, `left`, `right`, `x`, or left out for all
   sides. Short forms: `dmk-mt-m`, `dmk-px-l`, …
