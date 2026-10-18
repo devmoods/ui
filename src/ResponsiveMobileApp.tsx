@@ -9,7 +9,7 @@ import {
 } from 'react';
 
 import { Stack } from './Layout';
-import { cx, withAs } from './utils';
+import { cx, toCssLength, withAs } from './utils';
 
 export function ResponsiveMobileAppLayout({
   children,
@@ -28,7 +28,7 @@ export function ResponsiveMobileAppLayout({
     <div
       className={cx(styles.root, className)}
       style={{
-        ['--max-width' as string]: maxWidth,
+        ['--max-width' as string]: toCssLength(maxWidth),
         ...style,
       }}
     >
@@ -61,10 +61,8 @@ export function ResponsiveMobileAppHeader({
   const rafId = useRef<number | undefined>(undefined);
 
   useEffect(() => {
-    const titleElement = titleRef.current;
-    if (!titleElement) {
-      return;
-    }
+    // The title is always rendered, so the ref is set here.
+    const titleElement = titleRef.current!;
 
     // Pre-compute scroll element reference
     const scrollElement = document.scrollingElement || document.documentElement;
