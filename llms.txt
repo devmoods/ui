@@ -508,6 +508,10 @@ export function Overlays() {
 - `Tabs` with `TabList`, `Tab` and `TabPanel`. `Accordion` with
   `AccordionRow`.
 - `Image` with `fallback`, `ErrorBoundary` with `fallback`.
+- `Money`: an amount, like `1 234,50 kr`. `value`, `currency` (default
+  `NOK`), `locale`, `fractionDigits`, `signDisplay="exceptZero"` for a `+`
+  on changes, and `minorUnits` when the value is in øre or cents. Digits
+  have the same width, so amounts line up.
 
 ```tsx
 import {
@@ -678,8 +682,12 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
 - Wrap tables in `TableContainer`, so wide tables scroll sideways on phones.
 - With `Table`, combine `useSorting`, `usePaginationControls` with
   `PaginationControls`, `useTableRowSelection` and `TableFilterPanel`.
-- Format values with `formatDate`, `formatDateTime`, `formatTime` and
-  `formatCurrency` from `@devmoods/ui/format`.
+- Format values with `formatDate`, `formatDateTime`, `formatTime`,
+  `formatCurrency` and `formatNumber` from `@devmoods/ui/format`.
+  `formatNumber` takes all `Intl.NumberFormat` options, like
+  `{ maximumFractionDigits: 1 }`, `{ style: 'percent' }` or
+  `{ notation: 'compact' }`. The locale defaults to `no`. Do not write your
+  own number formatting.
 
 ## Schema forms
 

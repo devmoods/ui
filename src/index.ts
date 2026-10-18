@@ -30,6 +30,7 @@ export * from './ListGroup';
 export * from './Loader';
 export * from './Logo';
 export * from './Modal';
+export * from './Money';
 export * from './NumberInput';
 export * from './Panel';
 export * from './Popover';
