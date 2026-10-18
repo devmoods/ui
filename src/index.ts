@@ -58,6 +58,8 @@ export * from './Calendar';
 export * from './DatePicker';
 export * from './TimePicker';
 export * from './theme';
+export * from './ThemePicker';
+export * from './ThemeScope';
 export * from './useAuth';
 export * from './useBoolean';
 export * from './useCopyableText';

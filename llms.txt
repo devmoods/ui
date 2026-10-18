@@ -925,6 +925,34 @@ export const theme = createTheme({
 - Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you.
   Pass `darkTheme={createTheme({...})}` to design it yourself.
   `useDarkMode()` returns `[darkMode, setDarkMode]`.
+- `ThemeScope theme={theme}` shows its children in another theme than the
+  page, for example a preview. `getThemeStyle(theme)` gives the same CSS
+  variables as a style object.
+- `ThemePicker` lets the user pick one of your themes, with a small
+  preview of each: `label`, `options` (`{ value, label, theme, darkTheme? }`),
+  `value`, `onChange(value)`. It works like radio buttons.
+
+```tsx
+import { ThemePicker, ThemeProvider, createTheme } from '@devmoods/ui';
+import { type ReactNode, useState } from 'react';
+
+const themes = [
+  { value: 'forest', label: 'Forest', theme: createTheme({ colors: { primary: '#2c6e49' } }) },
+  { value: 'ocean', label: 'Ocean', theme: createTheme({ colors: { primary: '#1d4ed8' } }) },
+];
+
+export function App({ children }: { children: ReactNode }) {
+  const [value, setValue] = useState('forest');
+  const picked = themes.find((theme) => theme.value === value)!;
+
+  return (
+    <ThemeProvider theme={picked.theme} allowDarkMode>
+      <ThemePicker label="Theme" options={themes} value={value} onChange={setValue} />
+      {children}
+    </ThemeProvider>
+  );
+}
+```
 
 ## Before you ship
 
