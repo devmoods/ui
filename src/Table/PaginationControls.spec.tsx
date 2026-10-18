@@ -85,21 +85,33 @@ test('<PaginationControls /> moves between pages', async () => {
   expect(range).toHaveTextContent('11 to 20 of 25');
 });
 
-test('<PaginationControls /> goes to page 1 when the field is cleared', async () => {
+test('<PaginationControls /> lets the user clear the field and type a page', async () => {
+  const user = userEvent.setup();
+  render(<Pagination total={25} />);
+  const input = screen.getByRole('spinbutton');
+  const range = screen.getByText(/to/).parentElement!;
+
+  await user.clear(input);
+  expect(input).toHaveValue('');
+  expect(range).toHaveTextContent('1 to 10 of 25');
+
+  await user.type(input, '2');
+  expect(input).toHaveValue('2');
+  expect(range).toHaveTextContent('11 to 20 of 25');
+});
+
+test('<PaginationControls /> shows the current page again when left empty', async () => {
   const user = userEvent.setup();
   render(<Pagination total={25} />);
   const input = screen.getByRole('spinbutton');
 
-  // Clearing puts "1" back right away, so select the text and type over it.
-  await user.tripleClick(input);
-  await user.keyboard('2');
+  await user.type(input, '{Backspace}2');
+  await user.clear(input);
+  await user.tab();
+
+  expect(input).toHaveValue('2');
   expect(screen.getByText(/to/).parentElement).toHaveTextContent(
     '11 to 20 of 25',
-  );
-
-  await user.clear(input);
-  expect(screen.getByText(/to/).parentElement).toHaveTextContent(
-    '1 to 10 of 25',
   );
 });
 
