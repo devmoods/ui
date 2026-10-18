@@ -282,6 +282,53 @@ With a router, pass its link component:
 `ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
 layout with only a header, made for phone-style apps.
 
+### Front pages
+
+- `Hero`: the top of a front page. `title` (an `h1`, or `titleAs`),
+  `eyebrow`, `description`, `actions` (the main buttons), `media` (an
+  image beside the text on wide screens, below it on phones), `centered`
+  (only without media), `tinted` (a background in a light primary color).
+  The layout follows the width of the hero, not the window, so it is right
+  in a server render before the page is hydrated.
+- `Footer` with `FooterColumn`: the footer of a site. `brand`,
+  `description`, `bottom` (copyright and legal links), and columns of links
+  as children. Each column is a `nav` named by its `title`.
+
+```tsx
+import { Button, Footer, FooterColumn, Hero } from '@devmoods/ui';
+
+export function FrontPage() {
+  return (
+    <>
+      <Hero
+        tinted
+        title="Sell what you no longer need."
+        description="Put your things up for sale in minutes."
+        actions={
+          <Button as="a" href="/signup" size="l">
+            Open your shop
+          </Button>
+        }
+        media={<img src="/screenshot.png" alt="A shop in the app" />}
+      />
+      <Footer
+        brand={<strong>Acme</strong>}
+        bottom={
+          <>
+            <span>© 2026 Acme</span>
+            <a href="/privacy">Privacy</a>
+          </>
+        }
+      >
+        <FooterColumn title="Help">
+          <a href="/contact">Contact</a>
+        </FooterColumn>
+      </Footer>
+    </>
+  );
+}
+```
+
 ## Text and utility classes
 
 From `global.css`:
