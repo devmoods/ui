@@ -76,13 +76,10 @@ test('<RadioGroupWidget /> should show error', async () => {
   await screen.findByText('Select an element');
 });
 
-test('<RadioGroupWidget /> should show error', async () => {
-  const onChange = vi.fn();
-
+test('<RadioGroupWidget /> marks the options as invalid without texts', async () => {
   render(
     <RadioGroupWidget
       {...defaultProps}
-      onChange={onChange}
       errors={['requiredfoobarbaz']}
       texts={undefined}
     />,
@@ -91,4 +88,10 @@ test('<RadioGroupWidget /> should show error', async () => {
   const user = userEvent.setup();
   await user.tab();
   await user.tab();
+
+  const radios = screen.getAllByRole('radio');
+  expect(radios).toHaveLength(3);
+  radios.forEach((radio) =>
+    expect(radio).toHaveAttribute('aria-invalid', 'true'),
+  );
 });

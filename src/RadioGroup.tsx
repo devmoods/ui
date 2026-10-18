@@ -40,10 +40,11 @@ export const RadioGroup = withAs<RadioGroupProps, 'div'>(function RadioGroup({
     () => ({
       name,
       disabled,
+      error,
       isChecked: (radioValue: RadioValue) => value === radioValue,
       onChange,
     }),
-    [name, value, onChange, disabled],
+    [name, value, onChange, disabled, error],
   );
 
   return (
@@ -68,6 +69,7 @@ export const RadioGroupContext = createNamedContext<{
   isChecked: (value: RadioValue) => boolean;
   name?: string;
   disabled?: boolean;
+  error?: boolean;
 } | null>('RadioGroupContext', null);
 
 export function useRadioGroupState(
@@ -112,12 +114,15 @@ export function Radio({
   error,
   ...props
 }: RadioProps) {
-  const inputProps = useRadioGroupContext(props);
+  const { error: isInvalid, ...inputProps } = useRadioGroupContext({
+    ...props,
+    error,
+  });
   return (
     <label
       className={cx(styles.root, className)}
       data-checked={inputProps.checked}
-      data-error={error}
+      data-error={isInvalid}
       aria-disabled={inputProps.disabled}
       style={style}
     >
@@ -127,7 +132,7 @@ export function Radio({
         className={cx('dmk-visually-hidden', styles.input)}
         aria-checked={inputProps.checked}
         // oxlint-disable-next-line jsx_a11y/role-supports-aria-props
-        aria-invalid={error ? 'true' : 'false'}
+        aria-invalid={isInvalid ? 'true' : 'false'}
         type="radio"
         {...inputProps}
       />
@@ -143,7 +148,10 @@ export function Radio({
 
 export function useRadioGroupContext(
   props: RadioProps,
-): Pick<RadioProps, 'value' | 'name' | 'checked' | 'disabled' | 'onChange'> {
+): Pick<
+  RadioProps,
+  'value' | 'name' | 'checked' | 'disabled' | 'error' | 'onChange'
+> {
   const context = use(RadioGroupContext);
   if (context == null) {
     return props;
@@ -155,6 +163,8 @@ export function useRadioGroupContext(
     checked: context.isChecked(props.value as unknown as string),
     // A single option can be disabled even when the group is not.
     disabled: context.disabled || props.disabled,
+    // The option's own error wins over the group's.
+    error: props.error ?? context.error,
     onChange: context.onChange,
   };
 }
