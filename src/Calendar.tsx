@@ -78,6 +78,8 @@ export interface CalendarProps {
 interface DayCell {
   date: Date;
   isOutsideMonth: boolean;
+  label: string;
+  dayOfMonth: string;
 }
 
 export interface DateRange {
@@ -133,6 +135,16 @@ function isDisabled(
   return false;
 }
 
+// Day buttons are found when needed, instead of keeping a ref to each one.
+function focusDay(grid: HTMLElement, date: Date) {
+  const node = grid.querySelector<HTMLButtonElement>(
+    `[data-date="${normalizeDay(date).getTime()}"]`,
+  );
+  if (node && node !== document.activeElement) {
+    node.focus();
+  }
+}
+
 export function Calendar({
   value,
   onChange,
@@ -180,6 +192,8 @@ export function Calendar({
       days.push({
         date: current,
         isOutsideMonth: !isSameMonth(current, visibleMonth),
+        label: format(current, 'PPP', { locale }),
+        dayOfMonth: format(current, 'd', { locale }),
       });
       current = addDays(current, 1);
     }
@@ -202,34 +216,7 @@ export function Calendar({
 
   const labelId = useId();
 
-  /**
-   * Roving focus: keep track of day buttons and move DOM focus in sync with
-   * the logical focused date so arrow-key navigation is visible and
-   * screen-reader friendly.
-   */
-  const dayRefs = useRef<Map<number, HTMLButtonElement | null>>(new Map());
-
-  const registerDayRef =
-    (date: Date) =>
-    (node: HTMLButtonElement | null): void => {
-      const key = date.getTime();
-      if (node) {
-        dayRefs.current.set(key, node);
-      } else {
-        dayRefs.current.delete(key);
-      }
-    };
-
-  const focusDay = useCallback(
-    (date: Date, dayRefsMap: Map<number, HTMLButtonElement | null>) => {
-      const key = normalizeDay(date).getTime();
-      const node = dayRefsMap.get(key);
-      if (node && node !== document.activeElement) {
-        node.focus();
-      }
-    },
-    [],
-  );
+  const gridRef = useRef<HTMLDivElement>(null);
 
   // Move DOM focus when the logical focused date changes, but only after the
   // user has used the calendar. Otherwise it would take focus on mount.
@@ -241,8 +228,8 @@ export function Calendar({
     if (!focusedDate || !hasInteractedRef.current) {
       return;
     }
-    focusDay(focusedDate, dayRefs.current);
-  }, [focusedDate, focusDay]);
+    focusDay(gridRef.current!, focusedDate);
+  }, [focusedDate]);
 
   // Optionally autofocus when the calendar is first mounted, or when
   // `autoFocus` turns on. Only once, so arrow keys can move focus away from
@@ -258,11 +245,11 @@ export function Calendar({
     }
     hasAutoFocusedRef.current = true;
     if (selectedDate) {
-      focusDay(selectedDate, dayRefs.current);
+      focusDay(gridRef.current!, selectedDate);
     } else {
-      focusDay(focusedDate, dayRefs.current);
+      focusDay(gridRef.current!, focusedDate);
     }
-  }, [autoFocus, selectedDate, focusedDate, focusDay]);
+  }, [autoFocus, selectedDate, focusedDate]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     let nextDate: Date;
@@ -394,6 +381,7 @@ export function Calendar({
       </div>
 
       <div
+        ref={gridRef}
         role="grid"
         aria-labelledby={labelId}
         aria-readonly="true"
@@ -411,7 +399,8 @@ export function Calendar({
 
         {weeks.map((week, weekIndex) => (
           <div key={weekIndex} className={styles.gridRow} role="row">
-            {week.map(({ date, isOutsideMonth }) => {
+            {week.map(({ date, isOutsideMonth, label, dayOfMonth }) => {
+              const today = isToday(date);
               const selected = selectedDate && isSameDay(date, selectedDate);
               const disabled = isDisabled(
                 date,
@@ -428,24 +417,24 @@ export function Calendar({
                   type="button"
                   role="gridcell"
                   className={styles.dayCellButton}
-                  ref={registerDayRef(date)}
+                  data-date={date.getTime()}
                   onClick={() => {
                     onChange?.(date);
                     setFocusedDate(date);
                   }}
                   disabled={disabled}
                   aria-selected={selected || undefined}
-                  aria-label={format(date, 'PPP', { locale })}
+                  aria-label={label}
                   tabIndex={isFocused ? 0 : -1}
                   data-selected={selected ? 'true' : undefined}
                   data-outside={isOutsideMonth ? 'true' : undefined}
-                  data-today={isToday(date) ? 'true' : undefined}
+                  data-today={today ? 'true' : undefined}
                   data-disabled={disabled ? 'true' : undefined}
                 >
-                  {format(date, 'd', { locale })}
+                  {dayOfMonth}
                   <VisuallyHidden as="span">
                     {selected ? ' selected' : ''}
-                    {isToday(date) ? ' today' : ''}
+                    {today ? ' today' : ''}
                     {isOutsideMonth ? ' outside current month' : ''}
                   </VisuallyHidden>
                 </button>
@@ -538,6 +527,8 @@ export function DateRangeCalendar({
       days.push({
         date: current,
         isOutsideMonth: !isSameMonth(current, visibleMonth),
+        label: format(current, 'PPP', { locale }),
+        dayOfMonth: format(current, 'd', { locale }),
       });
       current = addDays(current, 1);
     }
@@ -559,29 +550,7 @@ export function DateRangeCalendar({
   }, [weekStartsOn, locale]);
 
   const labelId = useId();
-  const dayRefs = useRef<Map<number, HTMLButtonElement | null>>(new Map());
-
-  const registerDayRef =
-    (date: Date) =>
-    (node: HTMLButtonElement | null): void => {
-      const key = date.getTime();
-      if (node) {
-        dayRefs.current.set(key, node);
-      } else {
-        dayRefs.current.delete(key);
-      }
-    };
-
-  const focusDay = useCallback(
-    (date: Date, dayRefsMap: Map<number, HTMLButtonElement | null>) => {
-      const key = normalizeDay(date).getTime();
-      const node = dayRefsMap.get(key);
-      if (node && node !== document.activeElement) {
-        node.focus();
-      }
-    },
-    [],
-  );
+  const gridRef = useRef<HTMLDivElement>(null);
 
   // Move DOM focus when the logical focused date changes, but only after the
   // user has used the calendar. Otherwise it would take focus on mount.
@@ -594,8 +563,8 @@ export function DateRangeCalendar({
       return;
     }
 
-    focusDay(focusedDate, dayRefs.current);
-  }, [focusedDate, focusDay, dayRefs]);
+    focusDay(gridRef.current!, focusedDate);
+  }, [focusedDate]);
 
   const commitRangeChange = (nextDate: Date) => {
     const committed = normalizeDay(nextDate);
@@ -767,6 +736,7 @@ export function DateRangeCalendar({
       </div>
 
       <div
+        ref={gridRef}
         role="grid"
         aria-labelledby={labelId}
         aria-readonly="true"
@@ -784,7 +754,8 @@ export function DateRangeCalendar({
 
         {weeks.map((week, weekIndex) => (
           <div key={weekIndex} className={styles.gridRow} role="row">
-            {week.map(({ date, isOutsideMonth }) => {
+            {week.map(({ date, isOutsideMonth, label, dayOfMonth }) => {
+              const today = isToday(date);
               const disabled = isDisabled(
                 date,
                 minDate,
@@ -809,25 +780,25 @@ export function DateRangeCalendar({
                   type="button"
                   role="gridcell"
                   className={styles.dayCellButton}
-                  ref={registerDayRef(date)}
+                  data-date={date.getTime()}
                   onClick={() => commitRangeChange(date)}
                   disabled={disabled}
                   aria-selected={inRange || isStart || isEnd || undefined}
-                  aria-label={format(date, 'PPP', { locale })}
+                  aria-label={label}
                   tabIndex={isFocused ? 0 : -1}
                   data-outside={isOutsideMonth ? 'true' : undefined}
-                  data-today={isToday(date) ? 'true' : undefined}
+                  data-today={today ? 'true' : undefined}
                   data-disabled={disabled ? 'true' : undefined}
                   data-range-start={isStart ? 'true' : undefined}
                   data-range-end={isEnd ? 'true' : undefined}
                   data-in-range={inRange ? 'true' : undefined}
                 >
-                  {format(date, 'd', { locale })}
+                  {dayOfMonth}
                   <VisuallyHidden as="span">
                     {isStart ? ' range start' : ''}
                     {isEnd ? ' range end' : ''}
                     {inRange && !isStart && !isEnd ? ' in range' : ''}
-                    {isToday(date) ? ' today' : ''}
+                    {today ? ' today' : ''}
                     {isOutsideMonth ? ' outside current month' : ''}
                   </VisuallyHidden>
                 </button>

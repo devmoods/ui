@@ -1,10 +1,38 @@
+import type * as DateFns from 'date-fns';
+
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { format } from 'date-fns';
 
 import { Calendar, DateRangeCalendar } from './Calendar';
 
+// Spy on format, to see how much work a render does.
+vi.mock('date-fns', async (importOriginal) => {
+  const dateFns = await importOriginal<typeof DateFns>();
+  return { ...dateFns, format: vi.fn(dateFns.format) };
+});
+
 const value = new Date(2026, 9, 17);
+
+test('<Calendar /> does not format every day again when its parent renders', () => {
+  const { rerender } = render(<Calendar value={value} />);
+  vi.mocked(format).mockClear();
+
+  rerender(<Calendar value={value} />);
+
+  // Only the month name.
+  expect(format).toHaveBeenCalledTimes(1);
+});
+
+test('<DateRangeCalendar /> does not format every day again when its parent renders', () => {
+  const range = { start: value, end: null };
+  const { rerender } = render(<DateRangeCalendar value={range} />);
+  vi.mocked(format).mockClear();
+
+  rerender(<DateRangeCalendar value={range} />);
+
+  expect(format).toHaveBeenCalledTimes(1);
+});
 
 test('<Calendar /> does not take focus when it mounts', () => {
   render(
