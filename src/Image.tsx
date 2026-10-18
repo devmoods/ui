@@ -10,7 +10,7 @@ import {
 } from 'react';
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
-import { cx, withAs } from './utils';
+import { cx, useForkedRef, withAs } from './utils';
 
 export type ImageFit = CSSProperties['objectFit'];
 
@@ -31,9 +31,11 @@ export function Image({
   onError,
   onLoad,
   fit = 'none',
+  ref: userRef,
   ...props
 }: ImageProps) {
   const ref = useRef<HTMLImageElement>(null);
+  const forkedRef = useForkedRef(userRef, ref);
 
   const [isFallbackInUse, setFallbackInUse] = useState(false);
 
@@ -66,13 +68,13 @@ export function Image({
 
   return (
     <img
-      ref={ref}
+      {...props}
+      ref={forkedRef}
       alt={alt}
       className={cx(styles.image, className)}
       onLoad={handleOnLoad}
       onError={handleError}
       data-fit={fit}
-      {...props}
     />
   );
 }
