@@ -1,0 +1,30 @@
+// Styles for the SearchInput stories. Colors come from the theme only.
+
+.list {
+  max-width: 560px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-s);
+}
+
+.search {
+  flex: 1 1 240px;
+}
+
+.muted {
+  color: var(--colors-gray-50);
+}
+
+mark.match {
+  background: color-mix(
+    in srgb,
+    var(--colors-primary) 22%,
+    var(--colors-surface)
+  );
+  color: inherit;
+  border-radius: 2px;
+}
