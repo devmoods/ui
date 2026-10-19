@@ -1,6 +1,6 @@
 import styles from './Switch.stories.module.scss';
 
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
 import { Button } from './Button';
 import { Card } from './Card';
@@ -19,12 +19,16 @@ export function Playground() {
   const [checked, setChecked] = useState(true);
   const [disabled, setDisabled] = useState(false);
   const [error, setError] = useState(false);
+  const [description, setDescription] = useState(false);
+  const [labelStart, setLabelStart] = useState(false);
 
   const code = jsx(
     'Switch',
     [
       'checked={checked}',
       'onChange={(e) => setChecked(e.currentTarget.checked)}',
+      description && 'description="We send it when the order is paid"',
+      labelStart && 'labelPosition="start"',
       disabled && 'disabled',
       error && 'error',
     ],
@@ -36,7 +40,9 @@ export function Playground() {
       <Intro>
         A Switch turns a setting on or off, and the change takes effect at once.
         For a choice that is saved with a form, use a Checkbox. The text is the
-        label, so tapping it also flips the switch.
+        label, so tapping it also flips the switch. <code>description</code>{' '}
+        adds a second line, and <code>labelPosition="start"</code> moves the
+        toggle to the end of the row.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -54,40 +60,44 @@ export function Playground() {
             >
               Error
             </Switch>
+            <Switch
+              checked={description}
+              onChange={(e) => setDescription(e.currentTarget.checked)}
+            >
+              Description
+            </Switch>
+            <Switch
+              checked={labelStart}
+              onChange={(e) => setLabelStart(e.currentTarget.checked)}
+            >
+              Label at the start
+            </Switch>
           </>
         }
       >
-        <Switch
-          checked={checked}
-          onChange={(e) => setChecked(e.currentTarget.checked)}
-          disabled={disabled}
-          error={error}
-        >
-          Send me a receipt by email
-        </Switch>
+        <div className={styles.narrow}>
+          <Switch
+            checked={checked}
+            onChange={(e) => setChecked(e.currentTarget.checked)}
+            description={
+              description ? 'We send it when the order is paid' : undefined
+            }
+            labelPosition={labelStart ? 'start' : 'end'}
+            disabled={disabled}
+            error={error}
+          >
+            Send me a receipt by email
+          </Switch>
+        </div>
       </PlaygroundLayout>
     </>
   );
 }
 
-function SettingText({
-  title,
-  description,
-}: {
-  title: ReactNode;
-  description?: ReactNode;
-}) {
-  return (
-    <span className={styles.text}>
-      <span className={styles.title}>{title}</span>
-      {description && <span className={styles.description}>{description}</span>}
-    </span>
-  );
-}
-
 /**
- * A settings page. Each Switch fills its row, so the user can tap anywhere
- * on the row. The title and description are both part of the label.
+ * A settings page. Each Switch fills its row with the toggle at the end
+ * (`labelPosition="start"`), so the user can tap anywhere on the row. The
+ * `description` is the second line.
  */
 export function Settings() {
   const [settings, setSettings] = useState({
@@ -107,19 +117,23 @@ export function Settings() {
       <Card title="Notifications">
         <ListGroup flush>
           <ListGroupItem>
-            <Switch className={styles.row} {...toggle('reminders')}>
-              <SettingText
-                title="Run reminders"
-                description="A nudge at 07:00 on days you plan to run"
-              />
+            <Switch
+              className={styles.row}
+              {...toggle('reminders')}
+              labelPosition="start"
+              description="A nudge at 07:00 on days you plan to run"
+            >
+              Run reminders
             </Switch>
           </ListGroupItem>
           <ListGroupItem>
-            <Switch className={styles.row} {...toggle('weeklySummary')}>
-              <SettingText
-                title="Weekly summary"
-                description="Distance and time, every Sunday"
-              />
+            <Switch
+              className={styles.row}
+              {...toggle('weeklySummary')}
+              labelPosition="start"
+              description="Distance and time, every Sunday"
+            >
+              Weekly summary
             </Switch>
           </ListGroupItem>
         </ListGroup>
@@ -127,23 +141,27 @@ export function Settings() {
       <Card title="Activities">
         <ListGroup flush>
           <ListGroupItem>
-            <Switch className={styles.row} {...toggle('autoPause')}>
-              <SettingText
-                title="Auto pause"
-                description="Stop the clock when you stand still"
-              />
+            <Switch
+              className={styles.row}
+              {...toggle('autoPause')}
+              labelPosition="start"
+              description="Stop the clock when you stand still"
+            >
+              Auto pause
             </Switch>
           </ListGroupItem>
           <ListGroupItem>
-            <Switch className={styles.row} {...toggle('sharePublicly')}>
-              <SettingText
-                title="Share my runs"
-                description={
-                  settings.sharePublicly
-                    ? 'Everyone can see your runs and routes'
-                    : 'Only you can see your runs'
-                }
-              />
+            <Switch
+              className={styles.row}
+              {...toggle('sharePublicly')}
+              labelPosition="start"
+              description={
+                settings.sharePublicly
+                  ? 'Everyone can see your runs and routes'
+                  : 'Only you can see your runs'
+              }
+            >
+              Share my runs
             </Switch>
           </ListGroupItem>
         </ListGroup>
@@ -164,11 +182,14 @@ export function Disabled() {
     <Card className={styles.narrow} title="Order updates">
       <ListGroup flush>
         <ListGroupItem>
-          <Switch className={styles.row} checked disabled>
-            <SettingText
-              title="Receipts by email"
-              description="Always on. The law says we must send them."
-            />
+          <Switch
+            className={styles.row}
+            checked
+            disabled
+            labelPosition="start"
+            description="Always on. The law says we must send them."
+          >
+            Receipts by email
           </Switch>
         </ListGroupItem>
         <ListGroupItem>
@@ -177,15 +198,14 @@ export function Disabled() {
             checked={sms}
             onChange={(e) => setSms(e.currentTarget.checked)}
             disabled={!phone}
+            labelPosition="start"
+            description={
+              phone
+                ? 'Sent to 912 34 567'
+                : 'Add a phone number to turn this on'
+            }
           >
-            <SettingText
-              title="Text me when the parcel is on its way"
-              description={
-                phone
-                  ? 'Sent to 912 34 567'
-                  : 'Add a phone number to turn this on'
-              }
-            />
+            Text me when the parcel is on its way
           </Switch>
         </ListGroupItem>
         <ListGroupItem

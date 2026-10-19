@@ -1,6 +1,6 @@
 import styles from './DarkModeSwitch.stories.module.scss';
 
-import { type ReactNode, useId } from 'react';
+import { type ReactNode } from 'react';
 import {
   HiOutlineBell,
   HiOutlineGlobeAlt,
@@ -12,7 +12,6 @@ import { Avatar } from './Avatar';
 import { Card } from './Card';
 import { DarkModeSwitch } from './DarkModeSwitch';
 import { Stack } from './Layout';
-import { LinkOverlay } from './LinkOverlay';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { Intro, Playground as PlaygroundLayout } from './storybook/Playground';
 import { Switch } from './Switch';
@@ -79,29 +78,23 @@ function SettingRow({
   checked?: boolean;
   onChange?: (checked: boolean) => void;
 }) {
-  const id = useId();
   return (
-    <ListGroupItem
-      start={icon}
-      title={
-        <LinkOverlay as="label" htmlFor={id}>
-          {title}
-        </LinkOverlay>
-      }
-      description={description}
-      end={
-        <Switch
-          id={id}
-          checked={checked}
-          defaultChecked={checked === undefined ? true : undefined}
-          onChange={(e) => onChange?.(e.currentTarget.checked)}
-        />
-      }
-    />
+    <ListGroupItem start={icon}>
+      <Switch
+        className={styles.row}
+        labelPosition="start"
+        description={description}
+        checked={checked}
+        defaultChecked={checked === undefined ? true : undefined}
+        onChange={(e) => onChange?.(e.currentTarget.checked)}
+      >
+        {title}
+      </Switch>
+    </ListGroupItem>
   );
 }
 
-/** A settings page. Every row has a label here, so a `Switch` with `useDarkMode` fits better than the icon button. A tap anywhere on the row flips it. Both change the same setting. */
+/** A settings page. Every row has a label here, so a `Switch` with `useDarkMode` fits better than the icon button. The toggle sits at the end of the row (`labelPosition="start"`), and a tap on the text flips it too. Both change the same setting. */
 export function InSettings() {
   const [darkMode, setDarkMode] = useDarkMode();
 
