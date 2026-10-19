@@ -7,7 +7,7 @@ import {
   type TabPanelProps as AriakitTabPanelProps,
   type TabListProps,
 } from '@ariakit/react';
-import { type ReactNode } from 'react';
+import { createContext, type ReactNode, useContext, useId } from 'react';
 
 import { cx, withAs } from './utils';
 
@@ -15,9 +15,43 @@ export interface TabsProps extends TabProviderProps {
   active: string | null | undefined;
 }
 
-export function Tabs({ active, ...props }: TabsProps) {
+// The DOM ids of the tabs come from useId(), so two Tabs on one page, or a
+// tab and its panel, never share an id. The `to` of a tab is the key that
+// the app sees, in `active`, `setSelectedId` and the `id` of a TabPanel.
+const TabsIdContext = createContext('');
+
+function useTabId() {
+  const prefix = useContext(TabsIdContext);
+  return (to: string) => prefix + to;
+}
+
+export function Tabs({
+  active,
+  selectedId = active,
+  defaultSelectedId,
+  setSelectedId,
+  ...props
+}: TabsProps) {
+  const prefix = `${useId()}tab-`;
+  const toId = (to: string | null | undefined) =>
+    to == null ? to : prefix + to;
+
   return (
-    <Ariakit.TabProvider selectOnMove={false} selectedId={active} {...props} />
+    <TabsIdContext.Provider value={prefix}>
+      <Ariakit.TabProvider
+        selectOnMove={false}
+        {...props}
+        selectedId={toId(selectedId)}
+        defaultSelectedId={toId(defaultSelectedId)}
+        setSelectedId={(id) =>
+          setSelectedId?.(
+            // Ariakit does not set null itself, but the type allows it.
+            /* c8 ignore next */
+            id == null ? id : id.slice(prefix.length),
+          )
+        }
+      />
+    </TabsIdContext.Provider>
   );
 }
 
@@ -39,9 +73,10 @@ export const Tab = withAs<TabProps, 'button'>(function Tab({
   children,
   ...props
 }) {
+  const toId = useTabId();
   return (
     <Ariakit.Tab
-      id={props.to}
+      id={toId(props.to)}
       ref={ref}
       className={cx(styles.tab, props.className)}
       render={<Component {...props} />}
@@ -52,18 +87,21 @@ export const Tab = withAs<TabProps, 'button'>(function Tab({
 });
 
 export interface TabPanelProps extends AriakitTabPanelProps {
+  /** The `to` of the tab this panel belongs to. Without it, the panel shows
+   * the content of the selected tab. */
   id?: string;
   className?: string;
 }
 
-export function TabPanel(props: TabPanelProps) {
+export function TabPanel({ id, ...props }: TabPanelProps) {
+  const toId = useTabId();
   const tab = Ariakit.useTabContext();
   if (!tab) {
     throw new Error('TabPanel must be wrapped in a Tabs component');
   }
 
   const tabStoreState = Ariakit.useStoreState(tab);
-  const tabId = props.id ?? tabStoreState.selectedId;
+  const tabId = id != null ? toId(id) : tabStoreState.selectedId;
 
   return (
     <Ariakit.TabPanel
