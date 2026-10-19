@@ -28,3 +28,21 @@ test('<LinkOverlay as="button" /> can be a button', async () => {
   await user.click(screen.getByRole('button', { name: 'Open' }));
   expect(onClick).toHaveBeenCalledTimes(1);
 });
+
+test('<LinkOverlay as="button" /> does not submit a form', async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+  render(
+    <form onSubmit={onSubmit}>
+      <LinkOverlay as="button">Open</LinkOverlay>
+      <LinkOverlay as="button" type="submit">
+        Send
+      </LinkOverlay>
+    </form>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Open' }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});

@@ -1,5 +1,7 @@
 import styles from './LinkOverlay.module.scss';
 
+import { type ElementType } from 'react';
+
 import { cx, withAs } from './utils';
 
 export interface LinkOverlayProps {}
@@ -15,6 +17,8 @@ export const LinkOverlay = withAs<LinkOverlayProps, 'a'>(function LinkOverlay({
 }) {
   return (
     <Component
+      // A button in a form must not submit it.
+      type={(Component as ElementType) === 'button' ? 'button' : undefined}
       {...props}
       className={cx(styles.linkOverlay, className)}
       data-link-overlay=""
