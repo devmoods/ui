@@ -1,27 +1,279 @@
+import styles from './Avatar.stories.module.scss';
+
+import { useState } from 'react';
+
 import { Avatar } from './Avatar';
+import { Badge } from './Badge';
+import { Button } from './Button';
+import { Card } from './Card';
+import { Grid } from './Grid';
 import { Stack } from './Layout';
+import { ListGroup, ListGroupItem } from './ListGroup';
 import { Panel } from './Panel';
-import { Slider, useSliderState } from './Slider';
+import {
+  Control,
+  Intro,
+  Playground as PlaygroundLayout,
+  Toggles,
+  jsx,
+} from './storybook/Playground';
 // @ts-expect-error: importing files
-import avatarImage from './storybook/test.png';
+import photo from './storybook/test.png';
+import { Switch } from './Switch';
 
-export function Basic() {
-  const slider = useSliderState(40);
+type Size = '24' | '32' | '40' | '56' | '80';
+
+export function Playground() {
+  const [size, setSize] = useState<Size>('56');
+  const [withPhoto, setWithPhoto] = useState(false);
+  const [name, setName] = useState('Kari Nordmann');
+
+  const code = jsx('Avatar', [
+    withPhoto && 'src={photo}',
+    `name="${name}"`,
+    `size={${size}}`,
+    'role="img"',
+    `aria-label="${name}"`,
+  ]);
+
   return (
-    <Stack>
-      <Panel elevation="0" className="dmk-margin-bottom-l">
-        <Slider {...slider} min={0} max={200} />
+    <>
+      <Intro>
+        An Avatar is a small round picture of a person. Without a photo it shows
+        the initials of <code>name</code>. Next to the name in a list, hide it
+        with <code>aria-hidden</code>. Alone, give it{' '}
+        <code>role=&quot;img&quot;</code> and the name as{' '}
+        <code>aria-label</code>.
+      </Intro>
+      <PlaygroundLayout
+        code={code}
+        controls={
+          <>
+            <Control label="Size">
+              <Toggles
+                name="size"
+                value={size}
+                onChange={setSize}
+                options={[
+                  ['24', '24'],
+                  ['32', '32'],
+                  ['40', '40'],
+                  ['56', '56'],
+                  ['80', '80'],
+                ]}
+              />
+            </Control>
+            <Control label="Name">
+              <Toggles
+                name="name"
+                value={name}
+                onChange={setName}
+                options={[
+                  ['Kari Nordmann', 'Two names'],
+                  ['Ola', 'One name'],
+                  ['Anne-Lise Bakke Solberg', 'Three names'],
+                ]}
+              />
+            </Control>
+            <Switch
+              checked={withPhoto}
+              onChange={(e) => setWithPhoto(e.currentTarget.checked)}
+            >
+              Photo
+            </Switch>
+          </>
+        }
+      >
+        <Stack horizontal alignItems="center">
+          <Avatar
+            src={withPhoto ? photo : undefined}
+            name={name}
+            size={Number(size)}
+            role="img"
+            aria-label={name}
+          />
+        </Stack>
+      </PlaygroundLayout>
+    </>
+  );
+}
 
-        <div>
-          <code>size = {slider.value}px</code>
-        </div>
-      </Panel>
+const MEMBERS = [
+  {
+    name: 'Ingrid Haugen',
+    email: 'ingrid@fjellstua.no',
+    role: 'Owner',
+    photo: true,
+  },
+  { name: 'Magnus Lie', email: 'magnus@fjellstua.no', role: 'Admin' },
+  { name: 'Sofie Berg', email: 'sofie@fjellstua.no', role: 'Member' },
+  {
+    name: 'Jonas Dahl',
+    email: 'jonas.dahl@gmail.com',
+    role: 'Invited',
+  },
+];
 
-      <Avatar src={avatarImage} name="John Doe" size={slider.value} />
-      <Avatar name="John Doe" size={slider.value} />
-      <Avatar name="Man with many names" size={slider.value} />
-      <Avatar name="John" size={slider.value} />
-      <Avatar name="" size={slider.value} />
+/**
+ * Team members in a settings page. The avatar is hidden from screen readers,
+ * because the name is right next to it.
+ */
+export function TeamMembers() {
+  return (
+    <Panel style={{ maxWidth: 560 }}>
+      <Stack
+        horizontal
+        justifyContent="space-between"
+        alignItems="center"
+        marginBottom="s"
+      >
+        <h2 className="dmk-text-headline">Team</h2>
+        <Button variant="outlined">Invite</Button>
+      </Stack>
+      <ListGroup flush>
+        {MEMBERS.map((member) => (
+          <ListGroupItem
+            key={member.email}
+            start={
+              <Avatar
+                src={member.photo ? photo : undefined}
+                name={member.name}
+                aria-hidden
+              />
+            }
+            title={member.name}
+            description={member.email}
+            end={
+              <Badge
+                pill
+                intent={member.role === 'Invited' ? 'warning' : 'none'}
+              >
+                {member.role}
+              </Badge>
+            }
+          />
+        ))}
+      </ListGroup>
+    </Panel>
+  );
+}
+
+const SHARED_WITH = ['Ingrid Haugen', 'Magnus Lie', 'Sofie Berg', 'Jonas Dahl'];
+
+/**
+ * A group of avatars that overlap, with a count for the rest. Avatar has no
+ * group prop, so the overlap is a few lines of CSS. The text says who it is
+ * for screen readers and for people who do not know the faces.
+ */
+export function AvatarGroup() {
+  const shown = SHARED_WITH.slice(0, 3);
+  const rest = 5;
+
+  return (
+    <Grid minItemWidth={240}>
+      <Card
+        eyebrow="Shopping list"
+        title="Cabin trip to Hemsedal"
+        description="14 items, 9 bought"
+        actions={
+          <Stack horizontal spacing="s" alignItems="center">
+            <div className={styles.group} aria-hidden>
+              {shown.map((name) => (
+                <Avatar key={name} name={name} size={32} />
+              ))}
+              <span className={styles.more}>+{rest}</span>
+            </div>
+            <span className="dmk-text-footnote dmk-text-muted">
+              {shown[0].split(' ')[0]} and {shown.length - 1 + rest} others
+            </span>
+          </Stack>
+        }
+      />
+      <Card
+        eyebrow="Running club"
+        title="Sunday long run, Sognsvann"
+        description="Sunday 09:00 · 18 km · 5:45 /km"
+        actions={
+          <Stack horizontal spacing="s" alignItems="center">
+            <div className={styles.group} aria-hidden>
+              {SHARED_WITH.slice(1).map((name) => (
+                <Avatar key={name} name={name} size={32} />
+              ))}
+            </div>
+            <span className="dmk-text-footnote dmk-text-muted">3 going</span>
+          </Stack>
+        }
+      />
+    </Grid>
+  );
+}
+
+/**
+ * Without a photo, the avatar shows the first letter of the first and the
+ * last name. A single name gives one letter. With no name it is an empty
+ * circle.
+ */
+export function Initials() {
+  const people = [
+    'Kari Nordmann',
+    'Ola',
+    'Anne-Lise Bakke Solberg',
+    'Øystein Åsen',
+    '',
+  ];
+  return (
+    <Grid as="ul" minItemWidth={120}>
+      {people.map((name) => (
+        <Stack as="li" key={name} spacing="xs" alignItems="center">
+          <Avatar name={name} size={56} aria-hidden />
+          <span className={styles.caption}>{name || 'No name'}</span>
+        </Stack>
+      ))}
+    </Grid>
+  );
+}
+
+const COMMENTS = [
+  {
+    name: 'Magnus Lie',
+    time: '09:14',
+    text: 'Can we move the delivery to Thursday? The truck is full on Wednesday.',
+  },
+  {
+    name: 'Ingrid Haugen',
+    time: '09:32',
+    text: 'Thursday works. I have told the customer in Drammen.',
+    photo: true,
+  },
+];
+
+/** Comments on an order, with a small avatar next to each one. */
+export function Comments() {
+  return (
+    <Stack as="ul" spacing="m" style={{ maxWidth: 520 }}>
+      {COMMENTS.map((comment) => (
+        <Stack
+          as="li"
+          key={comment.time}
+          horizontal
+          spacing="s"
+          alignItems="flex-start"
+        >
+          <Avatar
+            src={comment.photo ? photo : undefined}
+            name={comment.name}
+            size={32}
+            aria-hidden
+          />
+          <Stack spacing="xs" className={styles.comment}>
+            <span className="dmk-text-footnote">
+              <strong>{comment.name}</strong>{' '}
+              <span className="dmk-text-muted">{comment.time}</span>
+            </span>
+            <div className={styles.bubble}>{comment.text}</div>
+          </Stack>
+        </Stack>
+      ))}
     </Stack>
   );
 }
