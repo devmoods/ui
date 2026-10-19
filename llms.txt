@@ -475,7 +475,9 @@ export function Settings() {
   from tablets up. Good for filters, sorting and short forms on phones.
   `Modal.Footer` keeps buttons at the bottom.
 - `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,
-  `intent="danger"` for destructive actions. Escape, a click outside and
+  `intent="danger"` for destructive actions. `confirmLabel` and
+  `cancelLabel` set the button text; let the confirm button say what it
+  does ("Delete project", not "OK"). Escape, a click outside and
   the close button call `onCancel`.
 - `Popover`: `content`, optional `title`; the child is the button that
   opens it.
@@ -529,6 +531,7 @@ export function Overlays() {
         intent="danger"
         title="Delete the project?"
         isOpen={confirming}
+        confirmLabel="Delete project"
         onCancel={() => setConfirming(false)}
         onConfirm={() => {
           setConfirming(false);

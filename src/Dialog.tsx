@@ -12,6 +12,10 @@ export interface DialogProps {
   children: ReactNode;
   onCancel?: () => void;
   onConfirm?: () => void;
+  /** Text on the confirm button. Say what happens, like "Delete customer". */
+  confirmLabel?: ReactNode;
+  /** Text on the cancel button. */
+  cancelLabel?: ReactNode;
   isOpen: boolean;
 }
 
@@ -21,6 +25,8 @@ export function Dialog({
   isOpen,
   onCancel,
   onConfirm,
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
   children,
 }: DialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -42,10 +48,10 @@ export function Dialog({
         justifyContent="flex-end"
       >
         <Button ref={cancelRef} variant="text" onClick={onCancel}>
-          Cancel
+          {cancelLabel}
         </Button>
         <Button onClick={onConfirm} intent={intent}>
-          Confirm
+          {confirmLabel}
         </Button>
       </Stack>
     </Modal>
