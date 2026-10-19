@@ -8,3 +8,9 @@
   overflow: hidden;
   position: absolute;
 }
+
+// Only hidden while it has no focus, so a skip link shows up when the user
+// tabs to it. Style and place it with your own class.
+.focusable:not(:focus):not(:focus-within) {
+  @extend .visuallyHidden;
+}

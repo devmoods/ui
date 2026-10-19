@@ -1,3 +1,5 @@
+import styles from './VisuallyHidden.stories.module.scss';
+
 import { useId, useState } from 'react';
 import {
   HiOutlineBell,
@@ -158,5 +160,44 @@ export function HiddenHeading() {
         })}
       </Stack>
     </section>
+  );
+}
+
+/** A skip link. It is hidden until it gets focus, so keyboard users can jump past the menu with the first Tab. Click the text above, then press Tab. The content has `tabIndex={-1}`, so focus moves there. */
+export function SkipLink() {
+  const mainId = useId();
+
+  return (
+    <div className={styles.page}>
+      <VisuallyHidden
+        as="a"
+        href={`#${mainId}`}
+        focusable
+        className={styles.skipLink}
+      >
+        Skip to content
+      </VisuallyHidden>
+      <header className={styles.header}>
+        <strong>Fjellbutikken</strong>
+        <nav aria-label="Main">
+          <Stack as="ul" horizontal wrap spacing="m" className={styles.links}>
+            <li>
+              <a href="#blankets">Blankets</a>
+            </li>
+            <li>
+              <a href="#kitchen">Kitchen</a>
+            </li>
+            <li>
+              <a href="#sale">Sale</a>
+            </li>
+          </Stack>
+        </nav>
+      </header>
+      {/* In an app this is the <main> element. */}
+      <div id={mainId} tabIndex={-1} className={styles.main}>
+        <h3 className="dmk-text-headline">Wool blankets</h3>
+        <p className="dmk-text-muted">Woven in Røros from Norwegian wool.</p>
+      </div>
+    </div>
   );
 }
