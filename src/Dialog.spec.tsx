@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { Dialog } from './Dialog';
@@ -161,6 +161,44 @@ describe('<Dialog />', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Keep' })).toBeInTheDocument();
     await screen.findByRole('dialog');
+  });
+
+  test('shows the confirm button as pending while onConfirm runs', async () => {
+    const user = userEvent.setup();
+    let resolve = () => {};
+    let reject: (error: Error) => void = () => {};
+    const onConfirm = vi
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise<void>((r) => (resolve = () => r())),
+      )
+      .mockImplementationOnce(() => new Promise<void>((_, r) => (reject = r)));
+    render(
+      <Dialog isOpen onConfirm={onConfirm} confirmLabel="Save">
+        Save the recipe?
+      </Dialog>,
+    );
+
+    const confirm = await screen.findByRole('button', { name: 'Save' });
+    expect(confirm).toHaveAttribute('data-state', 'initial');
+
+    await user.click(confirm);
+    expect(confirm).toHaveAttribute('data-state', 'pending');
+    expect(confirm).toBeDisabled();
+
+    resolve();
+    await waitFor(() =>
+      expect(confirm).toHaveAttribute('data-state', 'initial'),
+    );
+    expect(confirm).toBeEnabled();
+
+    await user.click(confirm);
+    expect(confirm).toHaveAttribute('data-state', 'pending');
+    reject(new Error('Network error'));
+    await waitFor(() =>
+      expect(confirm).toHaveAttribute('data-state', 'initial'),
+    );
+    expect(onConfirm).toHaveBeenCalledTimes(2);
   });
 
   test('is hidden when isOpen is false', () => {

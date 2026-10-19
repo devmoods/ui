@@ -477,7 +477,9 @@ export function Settings() {
 - `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,
   `intent="danger"` for destructive actions. `confirmLabel` and
   `cancelLabel` set the button text; let the confirm button say what it
-  does ("Delete project", not "OK"). Escape, a click outside and
+  does ("Delete project", not "OK"). When `onConfirm` returns a promise,
+  the confirm button shows as pending until it settles; close the dialog
+  and handle errors inside `onConfirm`. Escape, a click outside and
   the close button call `onCancel`.
 - `Popover`: `content`, optional `title`; the child is the button that
   opens it.
