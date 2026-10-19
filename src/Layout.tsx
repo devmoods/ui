@@ -16,6 +16,7 @@ export const FLEX_ALIGN = [
   'stretch',
   'start',
   'end',
+  'baseline',
 ] as const;
 
 export type FlexAlign = (typeof FLEX_ALIGN)[number];

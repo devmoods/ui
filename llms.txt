@@ -75,7 +75,7 @@ export function Providers({ children }: { children: ReactNode }) {
 | ---------------------------- | ------------------------------------------------------------------- | ------------ |
 | `horizontal`                 | `boolean`                                                           | `false`      |
 | `spacing`                    | `none` `xxs` `xs` `s` `m` `l` `xl` `xxl`                            | `m`          |
-| `alignItems`                 | `flex-start` `center` `flex-end` `stretch`                          | `stretch`    |
+| `alignItems`                 | `flex-start` `center` `flex-end` `stretch` `baseline`               | `stretch`    |
 | `justifyContent`             | `flex-start` `center` `flex-end` `space-between` `space-around` `space-evenly` | `flex-start` |
 | `wrap`                       | `boolean`                                                           | `false`      |
 | `padding`, `paddingX`, …     | spacing token                                                       |              |
