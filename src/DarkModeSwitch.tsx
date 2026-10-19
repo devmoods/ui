@@ -8,8 +8,13 @@ export function DarkModeSwitch() {
   const [darkMode, setDarkMode] = useDarkMode();
   return (
     <Tooltip title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}>
-      <Button onClick={() => setDarkMode((prev) => !prev)} variant="text">
-        {darkMode ? <IoIosSunny /> : <IoIosMoon />}
+      <Button
+        onClick={() => setDarkMode((prev) => !prev)}
+        variant="text"
+        aria-label="Dark mode"
+        aria-pressed={darkMode}
+      >
+        {darkMode ? <IoIosSunny aria-hidden /> : <IoIosMoon aria-hidden />}
       </Button>
     </Tooltip>
   );

@@ -364,7 +364,8 @@ Prefer `Stack` props over margin classes for space between elements.
   selected }`.
 - `ShareButton`: `title` and `url`. Uses the native share sheet on phones.
 - `DarkModeSwitch`: toggles dark mode. Needs `allowDarkMode` on
-  `ThemeProvider`.
+  `ThemeProvider`. It is an icon button named "Dark mode", with
+  `aria-pressed` on while dark mode is on.
 
 ```tsx
 import { Button, DropdownMenu, Stack } from '@devmoods/ui';
