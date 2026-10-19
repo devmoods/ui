@@ -1,0 +1,51 @@
+// Styles for the Money stories. Colors come from the theme.
+
+.big {
+  font-size: calc(32px * var(--typography-scale, 1));
+  font-weight: 600;
+}
+
+// Money sets data-negative on amounts below zero.
+.amount[data-negative] {
+  color: color-mix(
+    in srgb,
+    var(--colors-danger) 80%,
+    var(--colors-primary-text)
+  );
+}
+
+.transactions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: var(--spacing-s);
+    align-items: center;
+    min-height: 44px;
+    padding-block: var(--spacing-s);
+    border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+
+    &:first-child {
+      border-top: none;
+    }
+  }
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.totals {
+  margin-top: var(--spacing-s);
+  padding-top: var(--spacing-s);
+  border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+}
