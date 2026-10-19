@@ -7,7 +7,7 @@
   display: flex;
   cursor: var(--cursor-pointer);
   align-items: center;
-  touch-action: none;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }

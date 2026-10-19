@@ -29,7 +29,7 @@
   appearance: none;
   vertical-align: middle;
   position: relative;
-  touch-action: none;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   --CircularProgress-color: var(--color);
