@@ -34,9 +34,7 @@ export function Playground() {
       thickness !== '2' && `thickness={${thickness}}`,
       showValue ? 'aria-label="Weekly goal"' : 'aria-label="Loading"',
     ],
-    showValue && Number(size) >= 64
-      ? `<strong style={{ color: 'var(--colors-primary-text)' }}>\n  ${value}%\n</strong>`
-      : undefined,
+    showValue && Number(size) >= 64 ? `<strong>${value}%</strong>` : undefined,
   );
 
   return (
@@ -108,11 +106,7 @@ export function Playground() {
             thickness={Number(thickness)}
             aria-label={showValue ? 'Weekly goal' : 'Loading'}
           >
-            {showValue && Number(size) >= 64 && (
-              <strong style={{ color: 'var(--colors-primary-text)' }}>
-                {value}%
-              </strong>
-            )}
+            {showValue && Number(size) >= 64 && <strong>{value}%</strong>}
           </CircularProgress>
         </Stack>
       </PlaygroundLayout>
@@ -122,8 +116,7 @@ export function Playground() {
 
 /**
  * A goal ring in a running app: 23.4 of 30 km this week. The number in
- * the middle says the same as the ring, so nobody has to guess. Text in
- * the ring takes the ring color, so set the text color yourself.
+ * the middle says the same as the ring, so nobody has to guess.
  */
 export function WeeklyGoal() {
   const distance = 23.4;
@@ -140,11 +133,7 @@ export function WeeklyGoal() {
           aria-label="Weekly running goal"
           aria-valuetext={`${distance} of ${goal} km`}
         >
-          <Stack
-            spacing="none"
-            alignItems="center"
-            style={{ color: 'var(--colors-primary-text)' }}
-          >
+          <Stack spacing="none" alignItems="center">
             <strong className="dmk-text-title3">{distance}</strong>
             <span className="dmk-text-caption1 dmk-text-muted">
               of {goal} km
@@ -225,10 +214,7 @@ export function Storage() {
           aria-label="Storage used"
           aria-valuetext={`${used.toFixed(1)} of ${total} GB`}
         >
-          <span
-            className="dmk-text-footnote dmk-text-semibold"
-            style={{ color: 'var(--colors-primary-text)' }}
-          >
+          <span className="dmk-text-footnote dmk-text-semibold">
             {percent}%
           </span>
         </CircularProgress>

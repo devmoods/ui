@@ -31,3 +31,15 @@ test('<CircularProgress style /> keeps the size and color', () => {
   expect(progress).toHaveStyle({ width: '40px', height: '40px' });
   expect(progress.style.color).not.toBe('');
 });
+
+test('<CircularProgress /> shows its children in the text color', () => {
+  render(
+    <CircularProgress value={50} aria-label="Goal">
+      <strong>50%</strong>
+    </CircularProgress>,
+  );
+
+  expect(screen.getByText('50%').parentElement!.style.color).toBe(
+    'var(--colors-primary-text)',
+  );
+});
