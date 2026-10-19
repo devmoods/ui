@@ -61,7 +61,7 @@ export const Card = withAs<CardProps, 'div'>(function Card({
       data-elevation={elevationValue}
     >
       {media != null && <div className={styles.media}>{media}</div>}
-      <div className={styles.body}>
+      <div className={styles.body} data-list-group-bleed>
         {eyebrow != null && <div className={styles.eyebrow}>{eyebrow}</div>}
         {title != null && <Title className={styles.title}>{title}</Title>}
         {description != null && (

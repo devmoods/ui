@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 
+import { Card } from './Card';
 import { ListGroup, ListGroupItem } from './ListGroup';
+import { Panel } from './Panel';
 
 test('<ListGroup /> renders a list with items', () => {
   render(
@@ -61,4 +63,32 @@ test('<ListGroupItem /> with only a title has no start or end', () => {
   expect(item).toHaveClass('item');
   expect(item.children).toHaveLength(1);
   expect(item).toHaveTextContent('Kari');
+});
+
+test('<Card /> and <Panel /> let a flush <ListGroup /> reach their edges', () => {
+  render(
+    <>
+      <Card title="Card">
+        <ListGroup flush aria-label="In card" />
+      </Card>
+      <Panel padding="l">
+        <ListGroup flush aria-label="In panel" />
+      </Panel>
+    </>,
+  );
+
+  for (const name of ['In card', 'In panel']) {
+    const parent = screen.getByRole('list', { name }).parentElement!;
+    expect(parent).toHaveAttribute('data-list-group-bleed');
+  }
+});
+
+test('<Panel /> without a title puts the list first, so it reaches the top', () => {
+  render(
+    <Panel>
+      <ListGroup flush />
+    </Panel>,
+  );
+
+  expect(screen.getByRole('list').previousElementSibling).toBeNull();
 });

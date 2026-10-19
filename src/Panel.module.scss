@@ -2,6 +2,7 @@
   width: 100%;
   box-shadow: var(--panel-elevation);
   padding: var(--panel-padding);
+  --list-group-bleed: var(--panel-padding);
   background: var(--colors-surface);
   border-radius: var(--border-radius-m);
   position: relative;

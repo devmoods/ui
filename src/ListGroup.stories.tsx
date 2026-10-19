@@ -9,6 +9,7 @@ import {
 import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { Button } from './Button';
+import { Card } from './Card';
 import { Checkbox } from './Checkbox';
 import { LinkOverlay } from './LinkOverlay';
 import { ListGroup, ListGroupItem } from './ListGroup';
@@ -23,14 +24,38 @@ export function Basic() {
   );
 }
 
-export function InsidePanel() {
+/**
+ * `flush` drops the outer border, so the list can sit inside a `Card` or a
+ * `Panel`. The dividers reach the edges, and the text lines up with the
+ * title.
+ */
+export function InsideCardAndPanel() {
+  const rows = (
+    <ListGroup flush>
+      <ListGroupItem title="Orders" end={<Badge>12</Badge>} />
+      <ListGroupItem title="Products" end={<Badge>48</Badge>} />
+      <ListGroupItem title="Members" end={<Badge>3</Badge>} />
+    </ListGroup>
+  );
+
   return (
-    <Panel padding="none" elevation="1">
-      <ListGroup flush>
-        <ListGroupItem>Hello</ListGroupItem>
-        <ListGroupItem>World</ListGroupItem>
-      </ListGroup>
-    </Panel>
+    <div
+      style={{
+        display: 'grid',
+        gap: 'var(--spacing-l)',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+        alignItems: 'start',
+      }}
+    >
+      <Card title="In a Card" description="Your shop this week.">
+        {rows}
+      </Card>
+      <Panel>
+        <h3 className="dmk-text-headline dmk-margin-bottom-xs">In a Panel</h3>
+        {rows}
+      </Panel>
+      <Panel elevation="1">{rows}</Panel>
+    </div>
   );
 }
 

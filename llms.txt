@@ -139,7 +139,9 @@ export function Features() {
 - `ListGroup` with `ListGroupItem`: a list with dividers between rows.
   Give `ListGroupItem` `start` (icon, avatar, checkbox), `title`,
   `description` and `end` (value, badge, button) for a row with two lines
-  of text. Rows are at least 44px high.
+  of text. Rows are at least 44px high. `flush` drops the outer border, for
+  a list inside a `Card` or `Panel`: put it directly in the card, and the
+  dividers reach the edges while the text lines up with the title.
 - `Grid`: equal columns that wrap by themselves. `minItemWidth` (default
   240px) and `spacing`. Use it for cards. `as="ul"` for a list.
 

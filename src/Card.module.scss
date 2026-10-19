@@ -73,6 +73,7 @@
   gap: var(--spacing-xs);
   min-width: 0;
   padding: var(--card-padding);
+  --list-group-bleed: var(--card-padding);
 }
 
 .eyebrow {

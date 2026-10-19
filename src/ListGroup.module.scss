@@ -14,6 +14,36 @@
   border-radius: 0;
 }
 
+// Card and Panel set --list-group-bleed to their padding. A flush list
+// directly inside them reaches their edges, and the text lines up with the
+// rest of their content.
+:where([data-list-group-bleed]) > .listGroup[data-flush='true'] {
+  width: auto;
+  margin-inline: calc(-1 * var(--list-group-bleed));
+
+  > .listGroupItem {
+    padding-inline: max(var(--list-group-padding), var(--list-group-bleed));
+  }
+
+  // At the top or bottom of the card, the first or last row takes over the
+  // card's padding, so the space stays the same as on the sides.
+  &:first-child {
+    margin-top: calc(-1 * var(--list-group-bleed));
+
+    > .listGroupItem:first-child {
+      padding-top: max(var(--list-group-padding), var(--list-group-bleed));
+    }
+  }
+
+  &:last-child {
+    margin-bottom: calc(-1 * var(--list-group-bleed));
+
+    > .listGroupItem:last-child {
+      padding-bottom: max(var(--list-group-padding), var(--list-group-bleed));
+    }
+  }
+}
+
 .listGroupItem {
   padding: var(--list-group-padding);
   border-top: var(--borders-width) var(--borders-style) var(--colors-border);

@@ -6,6 +6,10 @@ import { type ResponsiveSpacingValue } from './Layout';
 import { withAs, cx } from './utils';
 
 export interface ListGroupProps {
+  /**
+   * No outer border or corners. Directly inside a `Card` or `Panel`, the
+   * dividers reach the edges and the text lines up with the content.
+   */
   flush?: boolean;
   padding?: ResponsiveSpacingValue;
 }
