@@ -1,0 +1,62 @@
+// Styles for the ThemeScope stories. Colors come from the theme, and inside
+// a ThemeScope they come from that theme.
+
+.preview {
+  max-width: 360px;
+  padding: var(--spacing-l);
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+}
+
+.choice {
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 44px;
+
+  // The Radio content shrinks to its text. Let the preview fill the cell.
+  > :last-child {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.choiceContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.mini {
+  overflow: hidden;
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+  box-shadow: var(--shadows-elevation1);
+}
+
+.choice:has(input:checked) .mini {
+  outline: 2px solid var(--colors-primary);
+  outline-offset: 2px;
+}
+
+.miniHeader {
+  display: block;
+  padding: var(--spacing-xs) var(--spacing-s);
+  background: var(--colors-base);
+  color: var(--colors-base-text);
+  font-weight: 600;
+}
+
+.band {
+  padding: var(--spacing-xl) var(--spacing-l);
+  border-radius: var(--border-radius-m);
+}
+
+.features {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
