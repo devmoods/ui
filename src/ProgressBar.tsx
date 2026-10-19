@@ -1,13 +1,33 @@
 import styles from './ProgressBar.module.scss';
 
+import { cx, withAs } from './utils';
+
 export interface ProgressBarProps {
+  /** How far it has come, from 0 to 1. */
   value: number;
 }
 
-export function ProgressBar({ value }: ProgressBarProps) {
-  return (
-    <div className={styles.bar}>
-      <div className={styles.progress} style={{ width: `${value * 100}%` }} />
-    </div>
-  );
-}
+export const ProgressBar = withAs<ProgressBarProps, 'div'>(
+  function ProgressBar({
+    as: Component = 'div',
+    ref,
+    value,
+    className,
+    ...props
+  }) {
+    const percent = Math.min(100, Math.max(0, value * 100));
+    return (
+      <Component
+        ref={ref}
+        {...props}
+        className={cx(styles.bar, className)}
+        role="progressbar"
+        aria-valuenow={Math.round(percent)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div className={styles.progress} style={{ width: `${percent}%` }} />
+      </Component>
+    );
+  },
+);

@@ -37,7 +37,7 @@ const Heading = () => {
           Wizard ({current}/{total})
           <CircularProgress value={(current / total) * 100} />
         </h2>
-        <ProgressBar value={current / total} />
+        <ProgressBar aria-label="Wizard progress" value={current / total} />
       </div>
     ),
     [current, total],

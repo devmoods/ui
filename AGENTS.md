@@ -249,9 +249,9 @@ so they are part of the product:
   - `date-time` fields use a date input and lose the time.
   - The wizard reports the wrong step from step 10.
   - Some error keys have no default text.
-- Missing accessibility work: Toast and Alert are not announced,
-  ProgressBar has no ARIA, some icon buttons have no name, sortable table
-  headers do not work with the keyboard.
+- Missing accessibility work: Toast and Alert are not announced, some icon
+  buttons have no name, sortable table headers do not work with the
+  keyboard.
 - Component gaps compared to other libraries: GitHub issue #9.
 
 ## Avoid

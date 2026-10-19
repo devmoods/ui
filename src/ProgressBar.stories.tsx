@@ -24,21 +24,18 @@ import { useInterval } from './useInterval';
 export function Playground() {
   const [percent, setPercent] = useState(40);
 
-  const code = `<div
-  role="progressbar"
-  aria-label="Uploading"
-  aria-valuenow={${percent}}
->
-  ${jsx('ProgressBar', [`value={${percent / 100}}`])}
-</div>`;
+  const code = jsx('ProgressBar', [
+    'aria-label="Uploading"',
+    `value={${percent / 100}}`,
+  ]);
 
   return (
     <>
       <Intro>
         A ProgressBar shows how far something has come, like an upload or a
         profile that is half done. <code>value</code> goes from 0 to 1. The bar
-        has no ARIA of its own, so wrap it in an element with{' '}
-        <code>role=&quot;progressbar&quot;</code>, a label and the value.
+        is a <code>progressbar</code> for screen readers, so give it a name with{' '}
+        <code>aria-label</code> or <code>aria-labelledby</code>.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -54,9 +51,7 @@ export function Playground() {
           </Control>
         }
       >
-        <div role="progressbar" aria-label="Uploading" aria-valuenow={percent}>
-          <ProgressBar value={percent / 100} />
-        </div>
+        <ProgressBar aria-label="Uploading" value={percent / 100} />
       </PlaygroundLayout>
     </>
   );
@@ -121,13 +116,10 @@ export function FileUploads() {
                     <span>
                       {((file.size * value) / 100).toFixed(1)} of {file.size} MB
                     </span>
-                    <div
-                      role="progressbar"
+                    <ProgressBar
                       aria-label={`Uploading ${file.name}`}
-                      aria-valuenow={value}
-                    >
-                      <ProgressBar value={value / 100} />
-                    </div>
+                      value={value / 100}
+                    />
                   </Stack>
                 )
               }
@@ -180,13 +172,7 @@ export function ProfileCompleteness() {
             <span id={labelId}>Profile</span>
             <strong>{percent}% done</strong>
           </Stack>
-          <div
-            role="progressbar"
-            aria-labelledby={labelId}
-            aria-valuenow={percent}
-          >
-            <ProgressBar value={percent / 100} />
-          </div>
+          <ProgressBar aria-labelledby={labelId} value={percent / 100} />
         </Stack>
       }
       actions={
@@ -231,16 +217,11 @@ export function OnboardingSteps() {
               </Badge>
             )}
           </Stack>
-          <div
-            role="progressbar"
+          <ProgressBar
             aria-label="Setup"
-            aria-valuenow={step + 1}
-            aria-valuemin={0}
-            aria-valuemax={ONBOARDING.length}
             aria-valuetext={`Step ${step + 1} of ${ONBOARDING.length}`}
-          >
-            <ProgressBar value={(step + 1) / ONBOARDING.length} />
-          </div>
+            value={(step + 1) / ONBOARDING.length}
+          />
         </Stack>
         <Stack spacing="xs">
           <h2 className="dmk-text-title3">{current.title}</h2>
