@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import {
   HiOutlineBell,
   HiOutlineCreditCard,
@@ -34,8 +34,7 @@ const ORDER_TABS = [
 ];
 
 export function Playground() {
-  const id = useId();
-  const [active, setActive] = useState(`${id}-new`);
+  const [active, setActive] = useState('new');
   const [counts, setCounts] = useState(true);
   const [wrap, setWrap] = useState<'none' | 'panel'>('none');
 
@@ -44,20 +43,20 @@ export function Playground() {
     ['aria-label="Orders"'],
     ORDER_TABS.map(
       (tab) =>
-        `<Tab to={\`\${id}-${tab.key}\`}>${tab.label}${counts ? ` <Badge>${tab.count}</Badge>` : ''}</Tab>`,
+        `<Tab to="${tab.key}">${tab.label}${counts ? ` <Badge>${tab.count}</Badge>` : ''}</Tab>`,
     ).join('\n'),
   );
   const code = jsx(
     'Tabs',
     ['active={active}', 'setSelectedId={setActive}'],
-    `${tabs}\n<TabPanel id={\`\${id}-new\`}>…</TabPanel>`,
+    `${tabs}\n<TabPanel id="new">…</TabPanel>`,
   );
 
   const content = (
     <Tabs active={active} setSelectedId={(next) => next && setActive(next)}>
       <TabList aria-label="Orders">
         {ORDER_TABS.map((tab) => (
-          <Tab key={tab.key} to={`${id}-${tab.key}`}>
+          <Tab key={tab.key} to={tab.key}>
             <span className="dmk-text-with-icon">
               {tab.label}
               {counts && <Badge>{tab.count}</Badge>}
@@ -66,7 +65,7 @@ export function Playground() {
         ))}
       </TabList>
       {ORDER_TABS.map((tab) => (
-        <TabPanel key={tab.key} id={`${id}-${tab.key}`}>
+        <TabPanel key={tab.key} id={tab.key}>
           <p className="dmk-margin-top-m">
             {tab.count} {tab.count === 1 ? 'order' : 'orders'} are{' '}
             {tab.label.toLowerCase()}.
@@ -82,7 +81,8 @@ export function Playground() {
         Tabs split one page into views the user can switch between, like order
         status or parts of a settings page. Each <code>Tab</code> has a{' '}
         <code>to</code> that matches the <code>id</code> of a{' '}
-        <code>TabPanel</code>. Make the ids unique with <code>useId()</code>.
+        <code>TabPanel</code>. The DOM ids are made for you, so two Tabs on one
+        page do not clash.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -119,31 +119,30 @@ export function Playground() {
  * keys to move between tabs, and Enter or Space to open one.
  */
 export function SettingsPage() {
-  const id = useId();
-  const [active, setActive] = useState(`${id}-profile`);
+  const [active, setActive] = useState('profile');
 
   return (
     <Card style={{ maxWidth: 640 }}>
       <Tabs active={active} setSelectedId={(next) => next && setActive(next)}>
         <TabList aria-label="Settings">
-          <Tab to={`${id}-profile`}>
+          <Tab to="profile">
             <span className="dmk-text-with-icon">
               <HiOutlineUser aria-hidden /> Profile
             </span>
           </Tab>
-          <Tab to={`${id}-notifications`}>
+          <Tab to="notifications">
             <span className="dmk-text-with-icon">
               <HiOutlineBell aria-hidden /> Notifications
             </span>
           </Tab>
-          <Tab to={`${id}-billing`}>
+          <Tab to="billing">
             <span className="dmk-text-with-icon">
               <HiOutlineCreditCard aria-hidden /> Billing
             </span>
           </Tab>
         </TabList>
 
-        <TabPanel id={`${id}-profile`}>
+        <TabPanel id="profile">
           <Stack spacing="m" marginTop="m">
             <Input label="Name" defaultValue="Ingrid Haugen" />
             <Input label="Email" type="email" defaultValue="ingrid@fjell.no" />
@@ -153,14 +152,14 @@ export function SettingsPage() {
             </div>
           </Stack>
         </TabPanel>
-        <TabPanel id={`${id}-notifications`}>
+        <TabPanel id="notifications">
           <Stack spacing="m" marginTop="m">
             <Switch defaultChecked>Email me when an order comes in</Switch>
             <Switch defaultChecked>Weekly sales report</Switch>
             <Switch>Tips and news from us</Switch>
           </Stack>
         </TabPanel>
-        <TabPanel id={`${id}-billing`}>
+        <TabPanel id="billing">
           <Stack spacing="m" marginTop="m">
             <Stat label="Plan" value="Pro" description="kr 149 per month" />
             <ListGroup>
@@ -241,21 +240,20 @@ const CATEGORIES = [
  * page wider than the screen.
  */
 export function ManyTabs() {
-  const id = useId();
-  const [active, setActive] = useState(`${id}-0`);
+  const [active, setActive] = useState('All');
 
   return (
     <div style={{ maxWidth: 520 }}>
       <Tabs active={active} setSelectedId={(next) => next && setActive(next)}>
         <TabList aria-label="Categories">
-          {CATEGORIES.map((name, index) => (
-            <Tab key={name} to={`${id}-${index}`}>
+          {CATEGORIES.map((name) => (
+            <Tab key={name} to={name}>
               {name}
             </Tab>
           ))}
         </TabList>
-        {CATEGORIES.map((name, index) => (
-          <TabPanel key={name} id={`${id}-${index}`}>
+        {CATEGORIES.map((name) => (
+          <TabPanel key={name} id={name}>
             <p className="dmk-margin-top-m dmk-text-muted">
               Showing items in {name.toLowerCase()} on the shopping list.
             </p>

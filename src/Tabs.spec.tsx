@@ -46,9 +46,83 @@ test('<TabPanel id /> belongs to the tab with that id', async () => {
     </Tabs>,
   );
 
-  expect(await screen.findByText('Second')).toHaveAttribute(
-    'aria-labelledby',
-    'two',
+  const panel = await screen.findByRole('tabpanel', { hidden: true });
+  const tab = screen.getByRole('tab', { name: 'Two' });
+  expect(panel).toHaveTextContent('Second');
+  expect(panel).toHaveAttribute('aria-labelledby', tab.id);
+  expect(tab).toHaveAttribute('aria-controls', panel.id);
+});
+
+test('tabs and panels get their own ids, also with two Tabs on a page', async () => {
+  function Pages() {
+    return (
+      <Tabs active="one">
+        <TabList aria-label="Pages">
+          <Tab to="one">One</Tab>
+          <Tab to="two">Two</Tab>
+        </TabList>
+        <TabPanel id="one">First</TabPanel>
+        <TabPanel id="two">Second</TabPanel>
+      </Tabs>
+    );
+  }
+  const { container } = render(
+    <>
+      <Pages />
+      <Pages />
+    </>,
+  );
+
+  await screen.findAllByRole('tabpanel');
+  const ids = [...container.querySelectorAll('[id]')].map((e) => e.id);
+  expect(ids).toHaveLength(8);
+  expect(new Set(ids).size).toBe(8);
+  expect(ids).not.toContain('one');
+
+  const [tab] = screen.getAllByRole('tab', { name: 'One' });
+  const [panel] = screen.getAllByRole('tabpanel');
+  expect(panel).toHaveTextContent('First');
+  expect(tab).toHaveAttribute('aria-controls', panel.id);
+  expect(panel).toHaveAttribute('aria-labelledby', tab.id);
+});
+
+test('setSelectedId gets the to of the tab', async () => {
+  const user = userEvent.setup();
+  const setSelectedId = vi.fn();
+  render(
+    <Tabs active="one" setSelectedId={setSelectedId}>
+      <TabList aria-label="Pages">
+        <Tab to="one">One</Tab>
+        <Tab to="two">Two</Tab>
+      </TabList>
+    </Tabs>,
+  );
+
+  await user.click(screen.getByRole('tab', { name: 'Two' }));
+  expect(setSelectedId).toHaveBeenLastCalledWith('two');
+});
+
+test('defaultSelectedId takes a to', async () => {
+  const user = userEvent.setup();
+  render(
+    <Tabs active={undefined} defaultSelectedId="two">
+      <TabList aria-label="Pages">
+        <Tab to="one">One</Tab>
+        <Tab to="two">Two</Tab>
+      </TabList>
+      <TabPanel>Panel</TabPanel>
+    </Tabs>,
+  );
+
+  expect(await screen.findByRole('tab', { name: 'Two' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+
+  await user.click(screen.getByRole('tab', { name: 'One' }));
+  expect(screen.getByRole('tab', { name: 'One' })).toHaveAttribute(
+    'aria-selected',
+    'true',
   );
 });
 
