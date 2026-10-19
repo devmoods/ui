@@ -43,7 +43,10 @@ export function Playground() {
         A CircularProgress is a ring. Without <code>value</code> it spins, to
         show that something is loading. With a <code>value</code> from 0 to 100
         it shows how much is done, like a goal for the week. Put a short text in
-        the middle when the ring is big enough.
+        the middle when the ring is big enough. Both are a{' '}
+        <code>progressbar</code> for screen readers. Name a ring with{' '}
+        <code>aria-label</code>. A spinner is called &quot;Loading&quot; until
+        you give it a better name.
       </Intro>
       <PlaygroundLayout
         code={code}

@@ -59,7 +59,7 @@ export const Button = withAs<ButtonProps, 'button'>(
         <span className={styles.content}>{children}</span>
         {isPending && (
           <span className={styles.spinner}>
-            <CircularProgress size={22} thickness={2} />
+            <CircularProgress size={22} thickness={2} aria-hidden />
           </span>
         )}
       </Component>
