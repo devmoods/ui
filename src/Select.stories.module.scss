@@ -1,0 +1,23 @@
+// Styles for the Select stories. Colors come from the theme only.
+
+.narrow {
+  max-width: 420px;
+}
+
+// Fields on one line from tablet width. They have the same height.
+.row {
+  display: grid;
+  gap: var(--spacing-m);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: start;
+}
+
+.muted {
+  color: var(--colors-gray-50);
+}
+
+.count {
+  padding-bottom: var(--spacing-s);
+  white-space: nowrap;
+  color: var(--colors-gray-50);
+}
