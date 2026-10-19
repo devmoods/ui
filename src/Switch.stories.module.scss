@@ -5,15 +5,11 @@
 }
 
 // A Switch that fills its list row, so the whole row is the tap target.
-// Switch sets `touch-action: none`, which stops the page from scrolling
-// when a swipe starts on it. On a full row that is most of the screen, so
-// allow vertical scrolling again. (`label` wins over the
-// Switch's own class.)
+// (`label` wins over the Switch's own class.)
 label.row {
   width: 100%;
   min-height: 44px;
   padding-block: var(--spacing-xs);
-  touch-action: pan-y;
 }
 
 .text {
