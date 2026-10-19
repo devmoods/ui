@@ -554,8 +554,10 @@ export function Overlays() {
   (`lines`) while content loads.
 - `Loader`: shows its child (for example `CircularProgress`) only after
   `delay` ms, so fast loads do not flash.
-- `ProgressBar` (`value` from 0 to 1), `CircularProgress` (`value` from 0
-  to 100, or none for a spinner).
+- `ProgressBar` (`value` from 0 to 1). It is a `progressbar` for screen
+  readers: name it with `aria-label` or `aria-labelledby`, and add
+  `aria-valuetext` when a percent is not the best words ("Step 2 of 4").
+- `CircularProgress` (`value` from 0 to 100, or none for a spinner).
 - `Tabs` with `TabList`, `Tab` and `TabPanel`. `Accordion` with
   `AccordionRow`.
 - `Image` with `fallback`, `ErrorBoundary` with `fallback`.
