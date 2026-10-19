@@ -9,6 +9,9 @@
 .tab {
   display: flex;
   align-items: center;
+  // A tap target of at least 44px, also with small text.
+  min-height: 44px;
+  box-sizing: border-box;
   padding: 4px 8px;
   cursor: var(--cursor-pointer);
   user-select: none;
