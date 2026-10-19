@@ -16,7 +16,6 @@ test('<Accordion /> opens one row at a time', async () => {
 
   await user.click(screen.getByRole('button', { name: /First/ }));
   expect(screen.getByText('First content')).toBeInTheDocument();
-  expect(screen.getByLabelText('Close')).toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: /Second/ }));
   expect(screen.queryByText('First content')).not.toBeInTheDocument();
@@ -24,6 +23,26 @@ test('<Accordion /> opens one row at a time', async () => {
 
   await user.click(screen.getByRole('button', { name: /Second/ }));
   expect(screen.queryByText('Second content')).not.toBeInTheDocument();
+});
+
+test('<AccordionRow /> follows the WAI-ARIA accordion pattern', async () => {
+  const user = userEvent.setup();
+  render(
+    <Accordion>
+      <AccordionRow title="Shipping">Ships in two days</AccordionRow>
+    </Accordion>,
+  );
+
+  const button = screen.getByRole('button', { name: 'Shipping' });
+  expect(button).toHaveAttribute('aria-expanded', 'false');
+  const panelId = button.getAttribute('aria-controls');
+  expect(panelId).toBeTruthy();
+
+  await user.click(button);
+  expect(button).toHaveAttribute('aria-expanded', 'true');
+  const region = screen.getByRole('region', { name: 'Shipping' });
+  expect(region).toHaveAttribute('id', panelId);
+  expect(region).toHaveTextContent('Ships in two days');
 });
 
 test('<Accordion initialIndex /> starts with that row open and skips other children', () => {

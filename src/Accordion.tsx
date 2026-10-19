@@ -10,6 +10,7 @@ import {
   Children,
   cloneElement,
   use,
+  useId,
 } from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
@@ -37,16 +38,34 @@ export function AccordionRow({ title, children, index }: AccordionRowProps) {
   const [activeIndex, setActiveIndex] = useAccordion();
   const active = index === activeIndex;
   const toggle = () => setActiveIndex(active ? null : index!);
+  const id = useId();
+  const buttonId = `${id}button`;
+  const panelId = `${id}panel`;
   return (
-    <div aria-expanded={active} className={styles.accordionRow}>
-      <button type="button" onClick={toggle} className={styles.accordionHeader}>
+    <div data-expanded={active} className={styles.accordionRow}>
+      <button
+        type="button"
+        id={buttonId}
+        aria-expanded={active}
+        aria-controls={panelId}
+        onClick={toggle}
+        className={styles.accordionHeader}
+      >
         <div style={{ textAlign: 'left' }}>{title}</div>
         <div className={styles.accordionRowArrow}>
-          <IoIosArrowDown aria-label={active ? 'Close' : 'Open'} />
+          <IoIosArrowDown aria-hidden />
         </div>
       </button>
 
-      {active && <div className={styles.accordionContent}>{children}</div>}
+      <div
+        id={panelId}
+        role="region"
+        aria-labelledby={buttonId}
+        hidden={!active}
+        className={styles.accordionContent}
+      >
+        {active && children}
+      </div>
     </div>
   );
 }
