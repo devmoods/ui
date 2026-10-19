@@ -56,7 +56,12 @@
   font-size: 40px;
   background: var(--alert-background);
   line-height: 1;
-  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border-radius: 100%;
 }
 
