@@ -47,9 +47,10 @@ export function ShareButton({ title, url }: ShareButtonProps) {
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 512 512"
-            width="1em"
-            height="1em"
-            style={{ fontSize: 24 }}
+            // Sized from the button text. A bit larger than the text, as the
+            // icon has empty space around it.
+            width="1.25em"
+            height="1.25em"
           >
             <path
               d="M336 192h40a40 40 0 0140 40v192a40 40 0 01-40 40H136a40 40 0 01-40-40V232a40 40 0 0140-40h40M336 128l-80-80-80 80M256 321V48"
@@ -72,6 +73,7 @@ export function ShareButton({ title, url }: ShareButtonProps) {
           <Stack as="form" onSubmit={handleCopy} className="dmk-margin-top-s">
             <Input
               ref={inputRef}
+              label="Link"
               value={url}
               onFocus={() => inputRef.current?.select()}
               readOnly
