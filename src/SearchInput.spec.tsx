@@ -33,16 +33,51 @@ test('the clear button empties the field', async () => {
   const user = userEvent.setup();
   render(<StatefulSearch />);
   const input = screen.getByRole('searchbox');
-  const clear = screen.getByRole('button');
 
-  expect(clear).toHaveStyle({ opacity: '0' });
+  expect(
+    screen.queryByRole('button', { name: 'Clear search' }),
+  ).not.toBeInTheDocument();
 
   await user.type(input, 'kiwi');
   expect(input).toHaveValue('kiwi');
-  expect(clear).toHaveStyle({ opacity: '1' });
+  const clear = screen.getByRole('button', { name: 'Clear search' });
 
   await user.click(clear);
   expect(input).toHaveValue('');
+  // Focus goes back to the field, so the user can type a new query.
+  expect(input).toHaveFocus();
+});
+
+test('the clear button can be reached with Tab and has hidden icons', async () => {
+  const user = userEvent.setup();
+  const { container } = render(<StatefulSearch />);
+  const input = screen.getByRole('searchbox');
+
+  // Without a value, Tab skips the hidden clear button.
+  await user.tab();
+  expect(input).toHaveFocus();
+  await user.tab();
+  expect(document.body).toHaveFocus();
+
+  await user.click(input);
+  await user.keyboard('kiwi');
+  await user.tab();
+  const clear = screen.getByRole('button', { name: 'Clear search' });
+  expect(clear).toHaveFocus();
+
+  await user.keyboard('{Enter}');
+  expect(input).toHaveValue('');
+  expect(input).toHaveFocus();
+
+  for (const svg of container.querySelectorAll('svg')) {
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
+  }
+});
+
+test('the clear button is disabled when the field is disabled', () => {
+  render(<SearchInput aria-label="Search" value="kiwi" disabled />);
+
+  expect(screen.getByRole('button', { name: 'Clear search' })).toBeDisabled();
 });
 
 test('Escape empties the field and calls onKeyDown', async () => {
@@ -66,5 +101,5 @@ test('Escape empties the field and calls onKeyDown', async () => {
 test('the clear button is hidden without a value', () => {
   render(<SearchInput aria-label="Search" />);
 
-  expect(screen.getByRole('button')).toHaveStyle({ opacity: '0' });
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
