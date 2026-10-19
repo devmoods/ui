@@ -44,6 +44,7 @@ import {
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
 import { FormsApp, FormsSidebar } from './form-examples';
 import { DefaultThemeStore, GroupByCategoryStore, LayoutStore } from './store';
+import { orderStories } from './storyOrder';
 import { StorySource } from './StorySource';
 import { ThemeGallery } from './ThemeGallery';
 import { themes } from './themes';
@@ -118,8 +119,11 @@ async function getStories() {
       ...storyExports
     } = mod;
 
-    const stories: Record<string, ComponentType<StoryProps>> = storyExports;
     const sources: Record<string, string> = storySources;
+    const stories: Record<string, ComponentType<StoryProps>> = orderStories(
+      storyExports,
+      sources,
+    );
 
     return [
       `${normalize(key)}Stories`,
