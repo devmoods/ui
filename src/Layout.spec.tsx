@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 
-import { Spacer, Stack } from './Layout';
+import { FLEX_ALIGN, Spacer, Stack } from './Layout';
 import { type Spacing } from './theme';
 
 // The types only allow spacing tokens, but numbers in pixels work too.
@@ -110,6 +110,19 @@ test('<Stack /> sets the flex alignment', () => {
   expect(stack.style.justifyContent).toBe('center');
   expect(stack.style.alignItems).toBe('flex-end');
   expect(stack.style.alignSelf).toBe('start');
+});
+
+test('<Stack alignItems="baseline" /> lines up text on the baseline', () => {
+  expect(FLEX_ALIGN).toContain('baseline');
+  const { container } = render(
+    <Stack horizontal alignItems="baseline">
+      Content
+    </Stack>,
+  );
+
+  expect((container.firstChild as HTMLElement).style.alignItems).toBe(
+    'baseline',
+  );
 });
 
 test('<Stack /> picks the value for the current screen size', () => {

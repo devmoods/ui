@@ -114,7 +114,7 @@ export function Playground() {
   );
 }
 
-/** Prices on a product card. Whole kroner read best with `fractionDigits={0}`, and the old price is struck through with `as="s"`. */
+/** Prices on a product card. Whole kroner read best with `fractionDigits={0}`, and the old price is struck through with `as="s"`. `alignItems="baseline"` puts the two prices on the same text line. */
 export function ProductCard() {
   return (
     <div style={{ maxWidth: 280 }}>
@@ -128,7 +128,7 @@ export function ProductCard() {
         }
         actions={
           <Stack spacing="s" style={{ width: '100%' }}>
-            <Stack horizontal spacing="s" alignItems="center">
+            <Stack horizontal spacing="s" alignItems="baseline">
               <Money
                 value={899}
                 fractionDigits={0}

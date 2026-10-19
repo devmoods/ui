@@ -32,6 +32,7 @@ const ALIGNS: [FlexAlign, string][] = [
   ['center', 'center'],
   ['flex-end', 'end'],
   ['stretch', 'stretch'],
+  ['baseline', 'baseline'],
 ];
 
 const JUSTIFIES: [FlexJustify, string][] = [
