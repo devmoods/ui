@@ -1,0 +1,63 @@
+// Styles for the ImageLightbox stories. Colors come from the theme.
+
+.product {
+  display: grid;
+  gap: var(--spacing-l);
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+
+  @media (min-width: 760px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+// A button that shows only an image.
+%imageButton {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+  background: var(--colors-surface);
+  cursor: zoom-in;
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+}
+
+.main {
+  @extend %imageButton;
+}
+
+.tile {
+  @extend %imageButton;
+  border-radius: var(--border-radius-s);
+}
+
+.thumbnails {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(44px, 1fr));
+  gap: var(--spacing-xs);
+}
+
+.thumbnail {
+  @extend %imageButton;
+  border-radius: var(--border-radius-s);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    outline: 2px solid var(--colors-primary);
+    outline-offset: 1px;
+  }
+}
