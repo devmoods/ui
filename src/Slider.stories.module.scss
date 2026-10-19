@@ -1,0 +1,51 @@
+// Styles for the Slider stories. Colors come from the theme only.
+
+.narrow {
+  max-width: 420px;
+}
+
+// Label on the left, current value on the right.
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--spacing-s);
+  margin-bottom: var(--spacing-xs);
+}
+
+.label {
+  font-weight: 600;
+}
+
+.value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--colors-primary-text);
+}
+
+.scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--spacing-xs);
+  font-size: 14px;
+  color: var(--colors-gray-50);
+}
+
+.withIcons {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+  color: var(--colors-gray-50);
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.muted {
+  color: var(--colors-gray-50);
+}
+
+.spaced {
+  margin-top: var(--spacing-s);
+}
