@@ -10,7 +10,6 @@
   flex-direction: column;
   align-items: center;
   gap: var(--spacing-xs);
-  cursor: var(--cursor-pointer);
 }
 
 .dropIcon {
@@ -26,12 +25,6 @@
 .small {
   font-size: 14px;
   color: var(--colors-gray-50);
-}
-
-// The drop area has no focus style of its own. Show one when the hidden
-// file input inside it has keyboard focus.
-.focusable:has(input:focus-visible) {
-  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
 }
 
 .profile {

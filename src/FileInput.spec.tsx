@@ -149,3 +149,12 @@ test('<FileInput /> ignores a change with no files and calls onClick', async () 
   expect(onChange).not.toHaveBeenCalled();
   expect(onClick).toHaveBeenCalledTimes(1);
 });
+
+test('<FileInput disabled /> marks the drop area as disabled', () => {
+  const { rerender } = render(<FileInput>Drop here</FileInput>);
+
+  expect(dropArea()).toHaveAttribute('data-disabled', 'false');
+
+  rerender(<FileInput disabled>Drop here</FileInput>);
+  expect(dropArea()).toHaveAttribute('data-disabled', 'true');
+});
