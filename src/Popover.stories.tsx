@@ -1,65 +1,281 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import {
+  HiOutlineAdjustmentsHorizontal,
+  HiOutlineQuestionMarkCircle,
+} from 'react-icons/hi2';
 
+import { Badge } from './Badge';
 import { Button } from './Button';
+import { Checkbox } from './Checkbox';
+import { CheckboxGroup } from './CheckboxGroup';
+import { Label } from './Form';
 import { Input } from './Input';
 import { Stack } from './Layout';
-import { Popover } from './Popover';
+import { ListGroup, ListGroupItem } from './ListGroup';
+import { Popover, type PopoverPlacement } from './Popover';
+import { SearchInput } from './SearchInput';
+import { Select } from './Select';
+import {
+  Control,
+  Intro,
+  Playground as PlaygroundLayout,
+  Toggles,
+  jsx,
+} from './storybook/Playground';
+import { Switch } from './Switch';
 
-export function Basic() {
+export function Playground() {
+  const [placement, setPlacement] =
+    useState<NonNullable<PopoverPlacement>>('bottom');
+  const [arrow, setArrow] = useState(true);
+  const [title, setTitle] = useState(true);
+
+  const code = jsx(
+    'Popover',
+    [
+      title && 'title="Opening hours"',
+      placement !== 'bottom' && `placement="${placement}"`,
+      arrow && 'arrow',
+      'content={<p>Mon–Fri 10–18, Sat 10–16</p>}',
+    ],
+    '<Button variant="outlined">Opening hours</Button>',
+  );
+
   return (
-    <Popover content="Some content in a popover.">
-      <Button>Open popover</Button>
-    </Popover>
+    <>
+      <Intro>
+        A Popover shows a small panel next to a button: a few filters, a short
+        form or some extra facts. It opens on click or tap, and closes with
+        Escape or a click outside. For a short label on hover, use a Tooltip.
+      </Intro>
+      <PlaygroundLayout
+        code={code}
+        controls={
+          <>
+            <Control label="Placement">
+              <Toggles
+                name="placement"
+                value={placement}
+                onChange={setPlacement}
+                options={[
+                  ['top', 'Top'],
+                  ['right', 'Right'],
+                  ['bottom', 'Bottom'],
+                  ['left', 'Left'],
+                ]}
+              />
+            </Control>
+            <Switch
+              checked={arrow}
+              onChange={(e) => setArrow(e.currentTarget.checked)}
+            >
+              Arrow
+            </Switch>
+            <Switch
+              checked={title}
+              onChange={(e) => setTitle(e.currentTarget.checked)}
+            >
+              Title
+            </Switch>
+          </>
+        }
+      >
+        <Stack alignItems="center" justifyContent="center" padding="xl">
+          <Popover
+            title={title ? 'Opening hours' : undefined}
+            placement={placement}
+            arrow={arrow}
+            content={<p>Mon–Fri 10–18, Sat 10–16</p>}
+          >
+            <Button variant="outlined">Opening hours</Button>
+          </Popover>
+        </Stack>
+      </PlaygroundLayout>
+    </>
   );
 }
 
-export function WithTitleAndArrow() {
+const PRODUCTS = [
+  { name: 'Wool sweater', town: 'Oslo', status: 'for-sale', price: 'kr 899' },
+  {
+    name: 'Oak dining table',
+    town: 'Bergen',
+    status: 'sold',
+    price: 'kr 2 400',
+  },
+  { name: 'Ski boots, 42', town: 'Oslo', status: 'for-sale', price: 'kr 650' },
+  { name: 'Bicycle', town: 'Trondheim', status: 'reserved', price: 'kr 1 800' },
+];
+
+const STATUS_LABELS: Record<string, string> = {
+  'for-sale': 'For sale',
+  reserved: 'Reserved',
+  sold: 'Sold',
+};
+
+/**
+ * Filters in a toolbar. The popover holds the filters, and the button shows
+ * how many are on. The popover is controlled, so Apply can close it.
+ */
+export function FilterToolbar() {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState(['for-sale', 'reserved']);
+  const [town, setTown] = useState('');
+
+  const count = (status.length < 3 ? 1 : 0) + (town ? 1 : 0);
+  const items = PRODUCTS.filter(
+    (product) =>
+      status.includes(product.status) &&
+      (!town || product.town === town) &&
+      product.name.toLowerCase().includes(query.toLowerCase()),
+  );
+
+  return (
+    <Stack spacing="m" style={{ maxWidth: 560 }}>
+      <Stack horizontal spacing="s" alignItems="end">
+        <SearchInput
+          label="Search"
+          value={query}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+          style={{ flex: 1 }}
+        />
+        <Popover
+          open={open}
+          onOpenChange={setOpen}
+          title="Filters"
+          placement="bottom-end"
+          content={
+            <Stack spacing="m" style={{ minWidth: 240 }}>
+              <CheckboxGroup
+                name="status"
+                aria-label="Status"
+                value={status}
+                onChange={setStatus}
+              >
+                {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                  <Checkbox key={value} value={value}>
+                    {label}
+                  </Checkbox>
+                ))}
+              </CheckboxGroup>
+              <Select
+                label="Town"
+                value={town}
+                onChange={(e) => setTown(e.currentTarget.value)}
+              >
+                <option value="">All towns</option>
+                <option>Oslo</option>
+                <option>Bergen</option>
+                <option>Trondheim</option>
+              </Select>
+              <Stack horizontal spacing="s">
+                <Button onClick={() => setOpen(false)}>Show results</Button>
+                <Button
+                  variant="text"
+                  onClick={() => {
+                    setStatus(Object.keys(STATUS_LABELS));
+                    setTown('');
+                  }}
+                >
+                  Clear
+                </Button>
+              </Stack>
+            </Stack>
+          }
+        >
+          <Button variant="outlined">
+            <span className="dmk-text-with-icon">
+              <HiOutlineAdjustmentsHorizontal aria-hidden /> Filters
+              {count > 0 && <Badge pill>{count}</Badge>}
+            </span>
+          </Button>
+        </Popover>
+      </Stack>
+      <ListGroup>
+        {items.map((product) => (
+          <ListGroupItem
+            key={product.name}
+            title={product.name}
+            description={`${product.town} · ${STATUS_LABELS[product.status]}`}
+            end={product.price}
+          />
+        ))}
+        {items.length === 0 && (
+          <ListGroupItem className="dmk-text-muted">
+            Nothing matches the filters.
+          </ListGroupItem>
+        )}
+      </ListGroup>
+    </Stack>
+  );
+}
+
+/**
+ * Help next to a field label. The help button sits outside the label, so it
+ * is not read as part of the field name.
+ */
+export function FieldHelp() {
+  const id = useId();
+
+  return (
+    <div style={{ maxWidth: 360 }}>
+      <Stack horizontal spacing="xs" alignItems="center" marginBottom="xs">
+        <Label htmlFor={id} style={{ width: 'auto', paddingBottom: 0 }}>
+          Organisation number
+        </Label>
+        <Popover
+          arrow
+          placement="top"
+          title="Organisation number"
+          content={
+            <p>
+              Nine digits, given by Brønnøysundregistrene. You find it on
+              invoices and on proff.no.
+            </p>
+          }
+        >
+          <Button
+            variant="text"
+            size="s"
+            aria-label="About organisation number"
+          >
+            <HiOutlineQuestionMarkCircle aria-hidden />
+          </Button>
+        </Popover>
+      </Stack>
+      <Input id={id} inputMode="numeric" placeholder="123 456 789" />
+    </div>
+  );
+}
+
+/** A share panel. The Copy button gives feedback in place. */
+export function ShareLink() {
+  const [copied, setCopied] = useState(false);
+  const url = 'https://løpeklubben.no/turer/sognsvann-rundt';
+
   return (
     <Popover
-      title="Filters"
-      arrow
-      placement="bottom-start"
+      title="Share the route"
+      onOpenChange={() => setCopied(false)}
       content={
-        <Stack>
-          <Input label="Name" />
-          <Button>Apply</Button>
+        <Stack spacing="s">
+          <Input label="Link" readOnly value={url} />
+          <div>
+            <Button
+              variant="outlined"
+              onClick={() => {
+                void navigator.clipboard?.writeText(url);
+                setCopied(true);
+              }}
+            >
+              {copied ? 'Copied' : 'Copy link'}
+            </Button>
+          </div>
         </Stack>
       }
     >
-      <Button>Filters</Button>
+      <Button>Share</Button>
     </Popover>
-  );
-}
-
-export function Placements() {
-  return (
-    <Stack horizontal>
-      {(['top', 'right', 'bottom', 'left'] as const).map((placement) => (
-        <Popover
-          key={placement}
-          placement={placement}
-          arrow
-          content={placement}
-        >
-          <Button>{placement}</Button>
-        </Popover>
-      ))}
-    </Stack>
-  );
-}
-
-export function Controlled() {
-  const [open, setOpen] = useState(false);
-  return (
-    <Stack horizontal alignItems="center">
-      <Popover
-        open={open}
-        onOpenChange={setOpen}
-        content={<Button onClick={() => setOpen(false)}>Close</Button>}
-      >
-        <Button>Toggle</Button>
-      </Popover>
-      <span>Open: {String(open)}</span>
-    </Stack>
   );
 }
