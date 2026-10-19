@@ -1,0 +1,16 @@
+// A destructive menu item, like "Delete".
+.danger {
+  color: var(--colors-danger);
+}
+
+// Items with an icon in front.
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-s);
+
+  svg {
+    flex-shrink: 0;
+    font-size: 1.2em;
+  }
+}
