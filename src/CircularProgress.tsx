@@ -91,6 +91,7 @@ export function CircularProgress({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
+          color: 'var(--colors-primary-text)',
           transform: 'rotate(90deg)',
         }}
       >
