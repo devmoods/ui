@@ -1,0 +1,81 @@
+// Styles for the FileInput stories. Colors come from the theme only.
+
+.narrow {
+  max-width: 480px;
+}
+
+// Content inside the drop area.
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  cursor: var(--cursor-pointer);
+}
+
+.dropIcon {
+  font-size: 40px;
+  color: var(--colors-gray-50);
+}
+
+.dropTitle {
+  font-weight: 600;
+  color: var(--colors-primary-text);
+}
+
+.small {
+  font-size: 14px;
+  color: var(--colors-gray-50);
+}
+
+// The drop area has no focus style of its own. Show one when the hidden
+// file input inside it has keyboard focus.
+.focusable:has(input:focus-visible) {
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-m);
+}
+
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--spacing-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thumb {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--border-radius-s);
+  background: color-mix(
+    in srgb,
+    var(--colors-primary) 8%,
+    var(--colors-surface)
+  );
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.remove {
+  position: absolute;
+  top: var(--spacing-xs);
+  right: var(--spacing-xs);
+}
+
+button.iconButton {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 20px;
+}
