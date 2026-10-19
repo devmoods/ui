@@ -9,6 +9,13 @@
   overflow: hidden;
 }
 
+// The title sits on the top edge, outside the box, so a panel with a title
+// can not clip its content. Without a title, content is clipped to the
+// rounded corners.
+.panel:has(> .title) {
+  overflow: visible;
+}
+
 .panel[data-elevation='0'] {
   border: var(--borders-width) var(--borders-style) var(--colors-border);
 }
@@ -20,6 +27,10 @@
 .title {
   position: absolute;
   left: 20px;
-  top: calc(calc(var(--panel-padding) - 2px) * -1);
+  top: 0;
+  transform: translateY(-50%);
   padding: 0 8px;
+  line-height: 1.25;
+  background: var(--colors-surface);
+  border-radius: var(--border-radius-s);
 }

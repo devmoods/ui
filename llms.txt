@@ -129,8 +129,9 @@ export function Features() {
 
 ### Other layout pieces
 
-- `Panel`: a box with padding, border and an optional `title`. Props:
-  `padding`, `elevation` (`'0'`, `'1'`, `'2'`), `transparent`.
+- `Panel`: a box with padding, border and an optional `title`, a short
+  label on the top edge. Props: `padding`, `elevation` (`'0'`, `'1'`,
+  `'2'`), `transparent`.
 - `Divider`: a vertical line by default, for rows like a toolbar. Set
   `horizontal` for a line between stacked content, and `title` for text in
   the middle.
