@@ -9,7 +9,7 @@ import {
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { Grid } from './Grid';
-import { ImageLightbox } from './ImageLightbox';
+import { ImageLightbox, type ImageLightboxImage } from './ImageLightbox';
 import { Stack } from './Layout';
 import { Money } from './Money';
 // @ts-expect-error: importing files
@@ -91,7 +91,21 @@ ${jsx('ImageLightbox', [
   );
 }
 
-/** A product page. The big photo and the thumbnails are buttons, and a tap opens the lightbox at that photo. */
+const PRODUCT_PHOTO_ALTS = [
+  'The grey wool blanket folded on a bed',
+  'Close-up of the woven pattern',
+  'The blanket over the arm of a sofa',
+  'The fringed edge of the blanket',
+  'The blanket rolled up with a paper label',
+];
+
+// Alt text tells screen reader users what each photo shows.
+const PRODUCT_PHOTOS: ImageLightboxImage[] = PHOTOS.map((src, index) => ({
+  src,
+  alt: PRODUCT_PHOTO_ALTS[index],
+}));
+
+/** A product page. The big photo and the thumbnails are buttons, and a tap opens the lightbox at that photo. Each photo has its own alt text. */
 export function ProductGallery() {
   const lightbox = useBoolean(false);
   const [index, setIndex] = useState(0);
@@ -145,7 +159,7 @@ export function ProductGallery() {
         </div>
       </Stack>
       <ImageLightbox
-        images={PHOTOS}
+        images={PRODUCT_PHOTOS}
         currentImage={index}
         onImageChange={(value) => {
           setIndex(value);
@@ -159,25 +173,40 @@ export function ProductGallery() {
 }
 
 const TRIP_PHOTOS = [
-  'The start at Gjendesheim',
-  'Besseggen ridge',
-  'View over Gjende',
-  'Lunch at Veslefjellet',
-  'Memurubu',
-  'The boat back',
+  {
+    title: 'The start at Gjendesheim',
+    alt: 'Hikers by the boat dock at the end of a long lake',
+  },
+  {
+    title: 'Besseggen ridge',
+    alt: 'A narrow ridge between a green lake and a blue lake',
+  },
+  { title: 'View over Gjende', alt: 'A green lake far below the mountain' },
+  {
+    title: 'Lunch at Veslefjellet',
+    alt: 'Two hikers eating on a flat rock',
+  },
+  { title: 'Memurubu', alt: 'Red wooden cabins by the lake' },
+  { title: 'The boat back', alt: 'A white boat on the lake in the evening' },
 ];
 
-/** Photos from a hike in an activity app. The grid shows small photos, and the lightbox shows them big. */
+/** Photos from a hike in an activity app. The grid shows small photos, and the lightbox shows them big, with the title as a caption. Pass objects with `src`, `alt` and `caption` instead of plain URLs. */
 export function TripPhotos() {
   const lightbox = useBoolean(false);
   const [index, setIndex] = useState(0);
-  const photos = TRIP_PHOTOS.map((_, photoIndex) => PHOTOS[photoIndex % 2]);
+  const photos: ImageLightboxImage[] = TRIP_PHOTOS.map(
+    ({ title, alt }, photoIndex) => ({
+      src: PHOTOS[photoIndex % 2],
+      alt,
+      caption: title,
+    }),
+  );
 
   return (
     <Stack spacing="s">
       <h3 className="dmk-text-headline">Besseggen, 14 km</h3>
       <Grid as="ul" minItemWidth={100} spacing="xs">
-        {TRIP_PHOTOS.map((title, photoIndex) => (
+        {TRIP_PHOTOS.map(({ title, alt }, photoIndex) => (
           <li key={title}>
             <button
               type="button"
@@ -187,7 +216,7 @@ export function TripPhotos() {
                 lightbox.enable();
               }}
             >
-              <img src={photos[photoIndex]} alt={title} />
+              <img src={photos[photoIndex].src} alt={alt} />
             </button>
           </li>
         ))}

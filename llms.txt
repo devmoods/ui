@@ -482,6 +482,9 @@ export function Settings() {
   button, and the toast closes when it is clicked. To delete something,
   delete it at once and offer Undo in a toast, rather than asking first.
 - `ImageLightbox`: full-screen images with swipe, arrow keys and buttons.
+  `images` takes URLs, or `{ src, alt, caption }` objects. Give `alt`
+  text that says what each photo shows; without it the alt text is
+  "Image 2 of 5". `caption` is shown under the image.
 
 ```tsx
 import {

@@ -6,6 +6,7 @@ import {
   type KeyboardEventHandler,
   type MouseEventHandler,
   type PointerEvent,
+  type ReactNode,
   useRef,
 } from 'react';
 import { IoIosArrowBack, IoIosArrowForward, IoIosClose } from 'react-icons/io';
@@ -20,11 +21,20 @@ const CLOSE_DISTANCE = 100;
 const FLICK_VELOCITY = 0.5; // px per ms
 const MIN_FLICK_DISTANCE = 20;
 
+export interface ImageLightboxImage {
+  src: string;
+  /** What the image shows. Without it, the alt text is "Image 2 of 5". */
+  alt?: string;
+  /** Text shown under the image. */
+  caption?: ReactNode;
+}
+
 export interface ImageLightboxProps {
   open: boolean;
   onClose(): void;
 
-  images: string[];
+  /** The image URLs, or objects with alt text and a caption. */
+  images: (string | ImageLightboxImage)[];
   currentImage: number;
   onImageChange: (index: number) => void;
 }
@@ -175,7 +185,9 @@ export function ImageLightbox({
     resetDrag();
   };
 
-  const src = images[currentImage];
+  const image = images[currentImage];
+  const { src, alt, caption }: ImageLightboxImage =
+    typeof image === 'string' ? { src: image } : image;
   return (
     <Ariakit.Dialog
       open={open}
@@ -194,10 +206,11 @@ export function ImageLightbox({
         <Image
           className={styles.image}
           src={src}
-          alt={`Image ${currentImage + 1} of ${images.length}`}
+          alt={alt ?? `Image ${currentImage + 1} of ${images.length}`}
           fit="contain"
           draggable={false}
         />
+        {caption != null && <div className={styles.caption}>{caption}</div>}
       </div>
 
       {hasMany && (
