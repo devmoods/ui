@@ -951,8 +951,10 @@ export const theme = createTheme({
   Pass `darkTheme={createTheme({...})}` to design it yourself.
   `useDarkMode()` returns `[darkMode, setDarkMode]`.
 - `ThemeScope theme={theme}` shows its children in another theme than the
-  page, for example a preview. `getThemeStyle(theme)` gives the same CSS
-  variables as a style object.
+  page, for example a preview. It sets `color-scheme` too, so scroll bars
+  and native inputs match a dark theme. `getThemeStyle(theme)` gives the
+  same CSS variables as a style object. `isDarkTheme(theme)` tells if a
+  theme is dark, from its surface color.
 - `ThemePicker` lets the user pick one of your themes, with a small
   preview of each: `label`, `options` (`{ value, label, theme, darkTheme? }`),
   `value`, `onChange(value)`. It works like radio buttons.

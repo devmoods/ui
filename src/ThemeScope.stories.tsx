@@ -144,7 +144,7 @@ export function ThemePreviews() {
 const appTheme = createTheme({});
 const bandTheme = convertToDarkTheme(appTheme);
 
-/** A dark band on a pricing page, made from the app theme with `convertToDarkTheme`. Set `colorScheme: 'dark'` too, so scroll bars and native inputs inside are dark. */
+/** A dark band on a pricing page, made from the app theme with `convertToDarkTheme`. ThemeScope sets `color-scheme` from the theme, so scroll bars and native inputs inside are dark too. */
 export function DarkSection() {
   const titleId = useId();
 
@@ -170,7 +170,6 @@ export function DarkSection() {
         as="section"
         theme={bandTheme}
         className={styles.band}
-        style={{ colorScheme: 'dark' }}
         aria-labelledby={titleId}
       >
         <Stack spacing="m">

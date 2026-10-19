@@ -2,7 +2,7 @@ import styles from './ThemeScope.module.scss';
 
 import { type CSSProperties } from 'react';
 
-import { type Theme } from './theme';
+import { isDarkTheme, type Theme } from './theme';
 import { cx, flatten, withAs } from './utils';
 
 export interface ThemeScopeProps {
@@ -37,7 +37,12 @@ export const ThemeScope = withAs<ThemeScopeProps, 'div'>(function ThemeScope({
     <Component
       {...props}
       className={cx(styles.themeScope, className)}
-      style={{ ...getThemeStyle(theme), ...style }}
+      style={{
+        ...getThemeStyle(theme),
+        // Scroll bars and native inputs follow the theme.
+        colorScheme: isDarkTheme(theme) ? 'dark' : 'light',
+        ...style,
+      }}
     />
   );
 });
