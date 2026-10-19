@@ -32,8 +32,3 @@ button.iconButton {
 .muted {
   color: var(--colors-gray-50);
 }
-
-// Room for a few lines. `rows` is not a prop of Input, so set a height.
-.messageField {
-  min-height: 120px;
-}

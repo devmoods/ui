@@ -2,6 +2,7 @@ import styles from './Input.module.scss';
 
 import {
   useId,
+  type ReactElement,
   type ReactNode,
   useState,
   useCallback,
@@ -9,7 +10,7 @@ import {
 } from 'react';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
-import { cx, withAs } from './utils';
+import { cx, type ComponentWithAs, type PropsWithAs, withAs } from './utils';
 
 export interface InputProps {
   error?: ReactNode;
@@ -23,7 +24,19 @@ export interface InputProps {
   wrapperRef?: React.Ref<HTMLDivElement> | null | undefined;
 }
 
-export const Input = withAs<InputProps, 'input'>(function Input({
+/**
+ * With `multiline`, Input renders a textarea, so it takes textarea props
+ * like `rows`, and the ref and events are for a textarea.
+ */
+type MultilineInput = (
+  props: PropsWithAs<InputProps & { multiline: true }, 'textarea'>,
+) => ReactElement;
+
+// The textarea signature is first. `ComponentProps<typeof Input>` reads the
+// last one, so it stays the props of a single line input.
+type InputWithMultiline = MultilineInput & ComponentWithAs<InputProps, 'input'>;
+
+const InputBase = withAs<InputProps, 'input'>(function Input({
   as: Component = 'input',
   label,
   disabled,
@@ -89,6 +102,8 @@ export const Input = withAs<InputProps, 'input'>(function Input({
     </div>
   );
 });
+
+export const Input = InputBase as InputWithMultiline;
 
 export function useInputState(initialValue: string) {
   const [value, setValue] = useState(initialValue);

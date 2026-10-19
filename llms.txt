@@ -404,7 +404,8 @@ export function Actions({ onDelete }: { onDelete: () => void }) {
 All fields take `label`, `hint` and `error`. Set `error` to a message to
 show it, and the field is marked invalid.
 
-- `Input`: text fields. `multiline` for a textarea, `startAdornment` and
+- `Input`: text fields. `multiline` for a textarea (then it takes textarea
+  props, like `rows={5}` for the height), `startAdornment` and
   `endAdornment` for icons or units.
 - `NumberInput`: numbers as text, reads a comma as a decimal point, clamps
   to `min`/`max` when leaving the field.

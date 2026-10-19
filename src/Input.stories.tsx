@@ -264,8 +264,8 @@ export function Validation() {
 }
 
 /**
- * A message to a seller. `multiline` gives a text area. The hint counts the
- * characters left.
+ * A message to a seller. `multiline` gives a text area, and `rows` sets its
+ * height. The hint counts the characters left.
  */
 export function Message() {
   const max = 300;
@@ -291,7 +291,7 @@ export function Message() {
           <Input
             label="Message"
             multiline
-            inputClassName={styles.messageField}
+            rows={5}
             maxLength={max}
             hint={`${max - message.length} characters left`}
             value={message}
