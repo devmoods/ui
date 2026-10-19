@@ -257,3 +257,27 @@ export function PanelOrCard() {
     </Grid>
   );
 }
+
+/**
+ * A `title` sits on the top edge, like the legend of a fieldset. Use it for
+ * a short label on a group of fields. For a real heading, put an `h2` inside
+ * the panel instead, as in the settings example.
+ */
+export function WithTitle() {
+  return (
+    <Stack spacing="xl" style={{ maxWidth: 560, paddingTop: 16 }}>
+      <Panel title="Delivery address">
+        <Stack spacing="m">
+          <Input label="Street" defaultValue="Storgata 1" />
+          <Input label="Postcode" defaultValue="0155" />
+        </Stack>
+      </Panel>
+      <Panel title="Notifications" elevation="1">
+        <Stack spacing="s">
+          <Switch defaultChecked>Email me when an order is sent</Switch>
+          <Switch>Text message on delivery</Switch>
+        </Stack>
+      </Panel>
+    </Stack>
+  );
+}
