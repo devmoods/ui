@@ -12,7 +12,8 @@ export interface MoneyProps extends FormatCurrencyOptions {
 /**
  * An amount of money, like `kr 1 234,50`. Digits have the same width, so
  * amounts line up in lists and tables, and the amount never breaks over two
- * lines.
+ * lines. Negative amounts get `data-negative`, with no color, so apps can
+ * style them with `[data-negative]`.
  */
 export const Money = withAs<MoneyProps, 'span'>(function Money({
   as: Component = 'span',
