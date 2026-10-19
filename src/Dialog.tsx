@@ -30,6 +30,7 @@ export function Dialog({
       title={title}
       className="tx-fade-in"
       isOpen={isOpen}
+      onDismiss={onCancel}
     >
       {children}
 

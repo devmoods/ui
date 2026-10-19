@@ -130,6 +130,25 @@ describe('<Dialog />', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
+  test('Escape and a click outside cancel', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    const onConfirm = vi.fn();
+    render(
+      <Dialog isOpen onCancel={onCancel} onConfirm={onConfirm}>
+        Are you sure?
+      </Dialog>,
+    );
+
+    await screen.findByRole('dialog');
+    await user.keyboard('{Escape}');
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    await user.click(document.body);
+    expect(onCancel).toHaveBeenCalledTimes(2);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
   test('is hidden when isOpen is false', () => {
     render(<Dialog isOpen={false}>Are you sure?</Dialog>);
 
