@@ -140,6 +140,7 @@ export function FileInput({
       className={cx(styles.dropArea, className)}
       style={style}
       data-dragging={dragging}
+      data-disabled={!!props.disabled}
     >
       {input}
       {children}

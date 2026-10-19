@@ -100,7 +100,6 @@ export function Playground() {
       >
         <Stack spacing="m">
           <FileInput
-            className={styles.focusable}
             multiple={multiple}
             accept={imagesOnly ? 'image/*' : undefined}
             disabled={disabled}
@@ -147,11 +146,7 @@ export function ProfilePhoto() {
             </div>
           </div>
         </div>
-        <FileInput
-          className={styles.focusable}
-          accept="image/*"
-          onChange={(files) => setPhoto(files[0])}
-        >
+        <FileInput accept="image/*" onChange={(files) => setPhoto(files[0])}>
           <span className={styles.drop}>
             <HiOutlinePhoto className={styles.dropIcon} aria-hidden />
             <span className={styles.dropTitle}>
@@ -220,7 +215,6 @@ export function ExpenseReceipt() {
           ) : (
             <Stack spacing="xs">
               <FileInput
-                className={styles.focusable}
                 accept=".pdf,image/*"
                 onChange={(files) => {
                   setReceipt(files[0]);
@@ -295,7 +289,6 @@ export function AdPhotos() {
           </ul>
         )}
         <FileInput
-          className={styles.focusable}
           accept="image/*"
           multiple
           disabled={photos.length >= max}
