@@ -139,3 +139,23 @@ test('<Sparkline /> takes min and max, and handles one or no values', () => {
   expect(empty.children).toHaveLength(0);
   expect(empty.style.width).toBe('80px');
 });
+
+test('<Sparkline /> shows the last value when the data gets shorter', async () => {
+  const user = userEvent.setup();
+  const formatValue = (value: number) => value.toFixed(1);
+  const { rerender } = render(
+    <Sparkline data={[1, 3, 2]} formatValue={formatValue} aria-label="Chart" />,
+  );
+  const chart = screen.getByRole('img');
+  stubWidth(chart);
+
+  await user.tab();
+  await user.keyboard('{End}');
+  rerender(
+    <Sparkline data={[5, 4]} formatValue={formatValue} aria-label="Chart" />,
+  );
+
+  expect(chart).toHaveAccessibleDescription('4.0');
+  await user.keyboard('{ArrowLeft}');
+  expect(chart).toHaveAccessibleDescription('5.0');
+});

@@ -91,7 +91,8 @@ export function Sparkline({
   const y = (value: number) => (1 - (value - min) / range) * 100;
 
   const last = data.length - 1;
-  const shown = active ?? last;
+  // The data can get shorter while a point is active.
+  const shown = active == null ? last : Math.min(active, last);
 
   const indexAt = (e: PointerEvent<HTMLDivElement>) => {
     const bounds = e.currentTarget.getBoundingClientRect();
