@@ -475,7 +475,8 @@ export function Settings() {
   from tablets up. Good for filters, sorting and short forms on phones.
   `Modal.Footer` keeps buttons at the bottom.
 - `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,
-  `intent="danger"` for destructive actions.
+  `intent="danger"` for destructive actions. Escape, a click outside and
+  the close button call `onCancel`.
 - `Popover`: `content`, optional `title`; the child is the button that
   opens it.
 - `Tooltip`: `title`; the child is the element it describes. On touch
