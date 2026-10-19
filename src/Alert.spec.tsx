@@ -53,3 +53,15 @@ test('<Alert onClose />', async () => {
 
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+test('<Alert onClose /> makes room for the close button', () => {
+  const { container, rerender } = render(<Alert title="Saved" />);
+  expect((container.firstChild as HTMLElement).className).not.toMatch(
+    /dismissible/,
+  );
+
+  rerender(<Alert title="Saved" onClose={() => {}} />);
+  expect((container.firstChild as HTMLElement).className).toMatch(
+    /dismissible/,
+  );
+});

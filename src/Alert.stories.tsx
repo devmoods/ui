@@ -24,12 +24,12 @@ const MESSAGES: Record<AlertIntent, { title: string; text: string }> = {
     text: 'The card was declined. Try again, or pay with Vipps.',
   },
   warning: {
-    title: 'Trial ends Friday',
+    title: 'Your free trial ends on Friday',
     text: 'Choose a plan to keep your orders and customers.',
   },
   info: {
-    title: 'Invoices in English',
-    text: 'You can now send invoices in Norwegian or English.',
+    title: 'You can now send invoices in English',
+    text: 'Pick the language for each customer in their settings.',
   },
   none: {
     title: 'Planned maintenance',
@@ -57,9 +57,9 @@ export function Playground() {
     <>
       <Intro>
         An Alert is a message in the page: something went wrong, something needs
-        action soon, or something worked. Keep the title short, so it fits on
-        one line on a phone, and say what to do next in the text. Use a toast
-        for short results that go away by themselves.
+        action soon, or something worked. Say what happened in the title, and
+        what to do next in the text. Long titles wrap. Use a toast for short
+        results that go away by themselves.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -158,7 +158,7 @@ export function TrialEndsSoon() {
       {open ? (
         <Alert
           intent="warning"
-          title="Trial ends Friday"
+          title="Your free trial ends on Friday"
           onClose={() => setOpen(false)}
         >
           <Stack spacing="s" alignItems="flex-start">
