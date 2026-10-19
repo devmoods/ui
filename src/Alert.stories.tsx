@@ -1,59 +1,241 @@
-import { Input, Select, useInputState, useSelectState } from '.';
+import { useState } from 'react';
 
 import { ALERT_INTENTS, Alert, type AlertIntent } from './Alert';
+import { Button } from './Button';
+import { Input } from './Input';
 import { Stack } from './Layout';
 import { Panel } from './Panel';
+import {
+  Control,
+  Intro,
+  Playground as PlaygroundLayout,
+  Toggles,
+  jsx,
+} from './storybook/Playground';
+import { Switch } from './Switch';
 
-export function API() {
-  const title = useInputState('Alert title');
-  const description = useInputState('A longer description');
-  const intent = useSelectState(ALERT_INTENTS[0]);
+const MESSAGES: Record<AlertIntent, { title: string; text: string }> = {
+  success: {
+    title: 'Changes saved',
+    text: 'Your shop page is updated. Customers see the new prices now.',
+  },
+  error: {
+    title: 'Payment failed',
+    text: 'The card was declined. Try again, or pay with Vipps.',
+  },
+  warning: {
+    title: 'Trial ends Friday',
+    text: 'Choose a plan to keep your orders and customers.',
+  },
+  info: {
+    title: 'Invoices in English',
+    text: 'You can now send invoices in Norwegian or English.',
+  },
+  none: {
+    title: 'Planned maintenance',
+    text: 'The shop is closed on Sunday from 02:00 to 04:00.',
+  },
+};
+
+export function Playground() {
+  const [intent, setIntent] = useState<AlertIntent>('error');
+  const [description, setDescription] = useState(true);
+  const [closable, setClosable] = useState(false);
+  const message = MESSAGES[intent];
+
+  const code = jsx(
+    'Alert',
+    [
+      `intent="${intent}"`,
+      `title="${message.title}"`,
+      closable && 'onClose={() => setOpen(false)}',
+    ],
+    description ? message.text : undefined,
+  );
 
   return (
-    <Stack>
-      <Panel as={Stack}>
-        <Input {...title} />
-        <Input {...description} />
-        <Select {...intent}>
-          {ALERT_INTENTS.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </Select>
+    <>
+      <Intro>
+        An Alert is a message in the page: something went wrong, something needs
+        action soon, or something worked. Keep the title short, so it fits on
+        one line on a phone, and say what to do next in the text. Use a toast
+        for short results that go away by themselves.
+      </Intro>
+      <PlaygroundLayout
+        code={code}
+        controls={
+          <>
+            <Control label="Intent">
+              <Toggles
+                name="intent"
+                value={intent}
+                onChange={setIntent}
+                options={ALERT_INTENTS.map(
+                  (value) =>
+                    [value, value[0].toUpperCase() + value.slice(1)] as const,
+                )}
+              />
+            </Control>
+            <Switch
+              checked={description}
+              onChange={(e) => setDescription(e.currentTarget.checked)}
+            >
+              Text
+            </Switch>
+            <Switch
+              checked={closable}
+              onChange={(e) => setClosable(e.currentTarget.checked)}
+            >
+              Close button
+            </Switch>
+          </>
+        }
+      >
+        <Alert
+          intent={intent}
+          title={message.title}
+          onClose={closable ? () => setClosable(false) : undefined}
+        >
+          {description ? message.text : undefined}
+        </Alert>
+      </PlaygroundLayout>
+    </>
+  );
+}
+
+/**
+ * A failed payment with a way to fix it. `role="alert"` makes screen
+ * readers read it out when it shows up.
+ */
+export function PaymentFailed() {
+  const [state, setState] = useState<'failed' | 'retrying' | 'paid'>('failed');
+
+  function retry() {
+    setState('retrying');
+    setTimeout(() => setState('paid'), 1200);
+  }
+
+  if (state === 'paid') {
+    return (
+      <Stack spacing="m" alignItems="flex-start">
+        <Alert role="status" intent="success" title="Payment received">
+          Thank you! Order #1043 is on its way to Storgata 12, Oslo.
+        </Alert>
+        <Button variant="outlined" onClick={() => setState('failed')}>
+          Show the error again
+        </Button>
+      </Stack>
+    );
+  }
+
+  return (
+    <Alert role="alert" intent="error" title="Payment failed">
+      <Stack spacing="m">
+        <span>
+          Your card ending in 4242 was declined. Order #1043 (649 kr) is not
+          paid yet.
+        </span>
+        <Stack horizontal wrap spacing="s">
+          <Button onClick={retry} isPending={state === 'retrying'}>
+            Try again
+          </Button>
+          <Button variant="outlined">Pay with Vipps</Button>
+        </Stack>
+      </Stack>
+    </Alert>
+  );
+}
+
+/**
+ * A trial that ends soon, on top of a dashboard. The user can close it,
+ * so it does not get in the way.
+ */
+export function TrialEndsSoon() {
+  const [open, setOpen] = useState(true);
+
+  return (
+    <Stack spacing="m">
+      {open ? (
+        <Alert
+          intent="warning"
+          title="Trial ends Friday"
+          onClose={() => setOpen(false)}
+        >
+          <Stack spacing="s" alignItems="flex-start">
+            <span>
+              Your trial ends in 3 days. After that, new orders stop. Plans
+              start at 99 kr a month.
+            </span>
+            <Button as="a" href="#plans">
+              Choose a plan
+            </Button>
+          </Stack>
+        </Alert>
+      ) : (
+        <Button
+          variant="outlined"
+          onClick={() => setOpen(true)}
+          style={{ alignSelf: 'flex-start' }}
+        >
+          Show the message again
+        </Button>
+      )}
+      <Panel>
+        <h2 className="dmk-text-headline">Today</h2>
+        <p className="dmk-text-muted">12 orders, 8 450 kr in sales.</p>
       </Panel>
-      <Alert title={title.value} intent={intent.value as AlertIntent}>
-        {description.value}
-      </Alert>
     </Stack>
   );
 }
 
+/**
+ * Show what happened after the user saved a form. `role="status"` is
+ * read out without breaking into what the user is doing.
+ */
+export function SavedForm() {
+  const [saved, setSaved] = useState(false);
+
+  return (
+    <Panel style={{ maxWidth: 480 }}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSaved(true);
+        }}
+      >
+        <Stack spacing="m">
+          <Input
+            label="Shop name"
+            defaultValue="Fjellstua Bakeri"
+            onChange={() => setSaved(false)}
+          />
+          <div role="status">
+            {saved && (
+              <Alert
+                intent="success"
+                title="Changes saved"
+                onClose={() => setSaved(false)}
+              />
+            )}
+          </div>
+          <Stack horizontal justifyContent="flex-end">
+            <Button type="submit">Save</Button>
+          </Stack>
+        </Stack>
+      </form>
+    </Panel>
+  );
+}
+
+/** One message for each intent. Pick the intent from what the user must do. */
 export function Intents() {
   return (
     <Stack spacing="m">
-      <Alert title="Convey a success message" intent="success" />
-      <Alert title="Convey an error message" intent="error" />
-      <Alert title="Convey a warning message" intent="warning" />
-      <Alert title="Convey an info message" intent="info" />
-      <Alert title="Convey a message with no intent" intent="none" />
-    </Stack>
-  );
-}
-
-export function WithCloseButton() {
-  const props = {
-    title: 'Alert Title',
-    children: <>Failed to submit</>,
-    onClose: () => {},
-  };
-  return (
-    <Stack spacing="m">
-      <Alert {...props} intent="success" />
-      <Alert {...props} intent="error" />
-      <Alert {...props} intent="warning" />
-      <Alert {...props} intent="info" />
-      <Alert {...props} intent="none" />
+      {ALERT_INTENTS.map((intent) => (
+        <Alert key={intent} intent={intent} title={MESSAGES[intent].title}>
+          {MESSAGES[intent].text}
+        </Alert>
+      ))}
     </Stack>
   );
 }
