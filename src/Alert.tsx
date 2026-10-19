@@ -48,7 +48,12 @@ export function Alert({
   return (
     <div
       {...props}
-      className={cx(styles.alert, props.className, styles[intent])}
+      className={cx(
+        styles.alert,
+        props.className,
+        styles[intent],
+        onClose && styles.dismissible,
+      )}
     >
       {onClose && (
         <button
