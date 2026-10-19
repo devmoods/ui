@@ -2,7 +2,7 @@ import styles from './DropdownMenu.module.scss';
 
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { type ReactNode } from 'react';
+import { type ComponentProps, type ReactNode } from 'react';
 import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io';
 
 import { type ButtonProps, useButtonStyles } from './Button';
@@ -18,7 +18,10 @@ export interface DropdownMenuItem {
 export interface DropdownMenuProps {
   items: DropdownMenuItem[];
   label?: ReactNode;
-  buttonProps?: ButtonProps;
+  /** Props for the button that opens the menu, like `variant`, `size` and
+   * `aria-label` for a button with only an icon. */
+  buttonProps?: ButtonProps &
+    Omit<ComponentProps<'button'>, keyof ButtonProps | 'children'>;
   arrow?: boolean;
 }
 
@@ -28,12 +31,29 @@ export function DropdownMenu({
   buttonProps = {},
   arrow = true,
 }: DropdownMenuProps) {
-  const { className: buttonClassName, style: buttonStyle } =
-    useButtonStyles(buttonProps);
+  const {
+    variant,
+    intent,
+    color,
+    size,
+    style,
+    className,
+    isPending: _isPending,
+    ...restButtonProps
+  } = buttonProps;
+  const { className: buttonClassName, style: buttonStyle } = useButtonStyles({
+    variant,
+    intent,
+    color,
+    size,
+    style,
+    className,
+  });
 
   return (
     <Ariakit.MenuProvider>
       <Ariakit.MenuButton
+        {...restButtonProps}
         className={cx(styles.menuButton, buttonClassName)}
         style={buttonStyle}
       >

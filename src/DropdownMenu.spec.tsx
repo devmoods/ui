@@ -34,3 +34,34 @@ test('<DropdownMenu label arrow={false} /> shows only the label', () => {
   const button = screen.getByRole('button', { name: 'Options' });
   expect(button.querySelector('svg')).toBeNull();
 });
+
+test('<DropdownMenu buttonProps /> passes ARIA and other props to the button', async () => {
+  const user = userEvent.setup();
+  const onClick = vi.fn();
+  render(
+    <DropdownMenu
+      label="…"
+      arrow={false}
+      buttonProps={{
+        'aria-label': 'Actions for invoice 1043',
+        size: 's',
+        variant: 'text',
+        className: 'custom',
+        style: { color: 'red' },
+        onClick,
+      }}
+      items={[{ label: 'Edit', action: () => {} }]}
+    />,
+  );
+
+  const button = screen.getByRole('button', {
+    name: 'Actions for invoice 1043',
+  });
+  expect(button).toHaveClass('custom');
+  expect(button.className).toMatch(/size-s/);
+  expect(button.style.color).toBe('red');
+
+  await user.click(button);
+  expect(onClick).toHaveBeenCalledTimes(1);
+  expect(await screen.findByRole('menu')).toBeVisible();
+});

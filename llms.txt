@@ -365,7 +365,9 @@ Prefer `Stack` props over margin classes for space between elements.
   `intent` `danger` or `none`. `size` `s`, `m`, `l`. `isPending` shows a
   spinner and disables the button.
 - `DropdownMenu`: `label`, and `items` with `{ label, action, separator,
-  selected }`.
+  selected }`. `buttonProps` go to the button: `variant`, `size` and any
+  button prop. A button with only an icon needs a name:
+  `label={<Icon aria-hidden />}` with `buttonProps={{ 'aria-label': 'Actions' }}`.
 - `ShareButton`: `title` and `url`. Uses the native share sheet on phones.
 - `DarkModeSwitch`: toggles dark mode. Needs `allowDarkMode` on
   `ThemeProvider`. It is an icon button named "Dark mode", with

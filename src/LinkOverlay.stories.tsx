@@ -31,7 +31,6 @@ import {
 // @ts-expect-error: importing files
 import image from './storybook/test.png';
 import { Switch } from './Switch';
-import { VisuallyHidden } from './VisuallyHidden';
 
 export const category = 'layout';
 
@@ -274,16 +273,12 @@ export function RowsWithMenus() {
                 {order.status}
               </Badge>
               <DropdownMenu
-                label={
-                  <>
-                    <HiOutlineEllipsisHorizontal aria-hidden />
-                    <VisuallyHidden as="span">
-                      More for order {order.id}
-                    </VisuallyHidden>
-                  </>
-                }
+                label={<HiOutlineEllipsisHorizontal aria-hidden />}
                 arrow={false}
-                buttonProps={{ variant: 'text' }}
+                buttonProps={{
+                  variant: 'text',
+                  'aria-label': `More for order ${order.id}`,
+                }}
                 items={[
                   { label: 'Print packing slip', action: () => {} },
                   { label: 'Mark as sent', action: () => {} },

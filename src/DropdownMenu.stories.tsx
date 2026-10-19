@@ -48,14 +48,16 @@ export function Playground({ action }: StoryProps) {
     },
   ];
 
-  const label =
-    trigger === 'icon'
-      ? 'label={<>\n    <HiOutlineEllipsisHorizontal aria-hidden />\n    <span className="dmk-visually-hidden">Actions</span>\n  </>}'
-      : 'label="Actions"';
+  const buttonProps = [
+    variant !== 'contained' && `variant: '${variant}'`,
+    trigger === 'icon' && `'aria-label': 'Actions'`,
+  ].filter(Boolean);
 
   const code = jsx('DropdownMenu', [
-    label,
-    variant !== 'contained' && `buttonProps={{ variant: '${variant}' }}`,
+    trigger === 'icon'
+      ? 'label={<HiOutlineEllipsisHorizontal aria-hidden />}'
+      : 'label="Actions"',
+    buttonProps.length > 0 && `buttonProps={{ ${buttonProps.join(', ')} }}`,
     !arrow && 'arrow={false}',
     `items={[\n    { label: 'Edit', action: edit },\n    { label: 'Duplicate', action: duplicate },${separator ? '\n    { label: null, separator: true },' : ''}\n    { label: 'Delete', action: remove },\n  ]}`,
   ]);
@@ -113,15 +115,15 @@ export function Playground({ action }: StoryProps) {
           <DropdownMenu
             label={
               trigger === 'icon' ? (
-                <>
-                  <HiOutlineEllipsisHorizontal aria-hidden />
-                  <span className="dmk-visually-hidden">Actions</span>
-                </>
+                <HiOutlineEllipsisHorizontal aria-hidden />
               ) : (
                 'Actions'
               )
             }
-            buttonProps={{ variant }}
+            buttonProps={{
+              variant,
+              'aria-label': trigger === 'icon' ? 'Actions' : undefined,
+            }}
             arrow={arrow}
             items={items}
           />
@@ -163,7 +165,7 @@ const INVOICES: {
 
 /**
  * A "…" menu on each row of a list. The button has only an icon, so it
- * gets a hidden text that says which row it is for. Icons in the items are
+ * gets an `aria-label` in `buttonProps` that says which row it is for. Icons in the items are
  * `aria-hidden`, and Delete is set apart at the end.
  */
 export function RowActions({ action }: StoryProps) {
@@ -182,15 +184,11 @@ export function RowActions({ action }: StoryProps) {
           end={
             <DropdownMenu
               arrow={false}
-              buttonProps={{ variant: 'text' }}
-              label={
-                <>
-                  <HiOutlineEllipsisHorizontal aria-hidden />
-                  <span className="dmk-visually-hidden">
-                    Actions for invoice {invoice.number}
-                  </span>
-                </>
-              }
+              buttonProps={{
+                variant: 'text',
+                'aria-label': `Actions for invoice ${invoice.number}`,
+              }}
+              label={<HiOutlineEllipsisHorizontal aria-hidden />}
               items={[
                 {
                   label: (
@@ -281,21 +279,16 @@ export function SortMenu() {
 }
 
 /**
- * An account menu in the top bar. The avatar is the button, and the hidden
- * text gives it a name.
+ * An account menu in the top bar. The avatar is the button, and
+ * `aria-label` gives it a name.
  */
 export function AccountMenu({ action }: StoryProps) {
   return (
     <div style={{ minHeight: 220 }}>
       <DropdownMenu
         arrow={false}
-        buttonProps={{ variant: 'text' }}
-        label={
-          <>
-            <Avatar as="span" aria-hidden name="Kari Nordmann" size={32} />
-            <span className="dmk-visually-hidden">Account</span>
-          </>
-        }
+        buttonProps={{ variant: 'text', 'aria-label': 'Account' }}
+        label={<Avatar as="span" aria-hidden name="Kari Nordmann" size={32} />}
         items={[
           {
             label: (
