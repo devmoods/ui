@@ -205,7 +205,7 @@ const TRANSACTIONS = [
   { id: 5, date: '10.10', text: 'Rent, October', amount: -14_500 },
 ];
 
-/** A bank statement. `signDisplay="exceptZero"` shows a plus on money in, and Money sets `data-negative` so you can color money out. */
+/** A bank statement. `signDisplay="exceptZero"` shows a plus on money in. Money sets `data-negative` on money out but gives it no color, so the story colors it with `.amount[data-negative]` in its own CSS. */
 export function NegativeAmounts() {
   return (
     <Card style={{ maxWidth: 480 }}>

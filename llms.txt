@@ -573,7 +573,10 @@ export function Overlays() {
 - `Money`: an amount, like `1 234,50 kr`. `value`, `currency` (default
   `NOK`), `locale`, `fractionDigits`, `signDisplay="exceptZero"` for a `+`
   on changes, and `minorUnits` when the value is in øre or cents. Digits
-  have the same width, so amounts line up.
+  have the same width, so amounts line up. Negative amounts get
+  `data-negative`, but no color. To color money out, style it in your
+  own CSS, mixed with the text color so it stays readable:
+  `.amount[data-negative] { color: color-mix(in srgb, var(--colors-danger) 80%, var(--colors-primary-text)); }`
 - `Sparkline`: a small chart with no axes, for a trend next to a number.
   `data` (oldest first), `aria-label` (what it shows, required), `labels`
   and `formatValue` for the value shown on hover, touch and arrow keys,
