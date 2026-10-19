@@ -193,11 +193,15 @@ function convertDarkModeValue(value: string) {
 }
 
 /**
- * Takes a light theme and automatically darkens it.
+ * Takes a light theme and automatically darkens it. A theme that is dark
+ * already (see `isDarkTheme`) is returned as it is.
  */
 export function convertToDarkTheme<Definition extends ThemeDefinition>(
   theme: FullThemeDefinition<Definition>,
 ): FullThemeDefinition<Definition> {
+  if (isDarkTheme(theme as Pick<Theme, 'tokens'>)) {
+    return theme;
+  }
   const darkTheme: FullThemeDefinition<Definition> = JSON.parse(
     JSON.stringify(theme),
     (key, value) =>

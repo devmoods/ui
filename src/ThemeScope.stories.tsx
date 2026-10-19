@@ -138,9 +138,8 @@ export function ThemePreviews() {
   );
 }
 
-// The light theme you give to ThemeProvider. Make the dark band from it once,
-// outside the component. Do not convert the current theme from `useTheme`:
-// in dark mode, or with a theme that is dark already, it would turn light.
+// The theme you give to ThemeProvider. Make the dark band from it once,
+// outside the component.
 const appTheme = createTheme({});
 const bandTheme = convertToDarkTheme(appTheme);
 

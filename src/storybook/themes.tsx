@@ -2278,19 +2278,6 @@ export const themes = {
 export type ThemeKey = keyof typeof themes;
 
 /**
- * Themes that are already dark. They are used as their own dark theme, so dark
- * mode does not turn them light.
- */
-const darkThemeKeys = new Set<ThemeKey>([
-  'tron-legacy',
-  'terminal',
-  'synthwave',
-  'blueprint',
-  'noir',
-  'wall-street',
-]);
-
-/**
  * Hand-made dark versions of light themes, used instead of the automatic
  * dark conversion.
  */
@@ -2304,12 +2291,9 @@ const pairedDarkThemes: Partial<Record<ThemeKey, Theme>> = {
 
 /**
  * The theme to use in dark mode. Returns `undefined` when the theme should be
- * darkened automatically.
+ * darkened automatically. Themes that are dark already stay as they are.
  */
 export function getDarkTheme(themeKey: ThemeKey): Theme | undefined {
-  if (darkThemeKeys.has(themeKey)) {
-    return themes[themeKey];
-  }
   return pairedDarkThemes[themeKey];
 }
 

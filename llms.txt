@@ -947,7 +947,8 @@ export const theme = createTheme({
   example `tokens.colors.primary`.
 - `colors.surface` is the page and component background, `colors.base` is
   the header and browser theme color.
-- Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you.
+- Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you
+  with `convertToDarkTheme`. A theme that is dark already stays as it is.
   Pass `darkTheme={createTheme({...})}` to design it yourself.
   `useDarkMode()` returns `[darkMode, setDarkMode]`.
 - `ThemeScope theme={theme}` shows its children in another theme than the

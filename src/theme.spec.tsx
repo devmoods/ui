@@ -438,6 +438,16 @@ describe('convertToDarkTheme', () => {
     expect(theme.tokens.colors.onSuccess).toBe('#111827');
   });
 
+  test('returns a theme that is dark already unchanged', () => {
+    const dark = createTheme({
+      colors: { surface: '#06131c', primary: '#00d9f5' },
+    });
+
+    expect(convertToDarkTheme(dark)).toBe(dark);
+    const converted = convertToDarkTheme(createTheme({}));
+    expect(convertToDarkTheme(converted)).toBe(converted);
+  });
+
   test('keeps a dark tooltip and converts a light one', () => {
     const dark = convertToDarkTheme(createTheme({}));
     expect(dark.tokens.colors.tooltipBackground).toBe('#303538');
