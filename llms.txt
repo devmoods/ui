@@ -155,6 +155,8 @@ export function Features() {
   actions at the bottom.
 - `LinkOverlay`: put it around the title of a `Card` or `ListGroupItem` to
   make the whole box clickable. Use `as` for a router link or a button.
+  For a checklist row, use `as="label"` with `htmlFor` set to the
+  checkbox `id`, so a tap anywhere on the row checks it.
   Other buttons and links in the box keep working. Do not wrap a whole card
   in `<a>`, and do not put an `onClick` on the card.
 - `EmptyState`: what to show when a list, a search or a page is empty.

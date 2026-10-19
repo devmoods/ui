@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   HiOutlineBolt,
   HiOutlineChevronRight,
@@ -121,9 +121,61 @@ export function ClickableRows() {
   );
 }
 
-/** A checklist, like a shopping list. */
+interface ChecklistItem {
+  id: number;
+  name: string;
+  done: boolean;
+}
+
+function ChecklistRow({
+  item,
+  onChange,
+  onRemove,
+}: {
+  item: ChecklistItem;
+  onChange: (done: boolean) => void;
+  onRemove: () => void;
+}) {
+  const id = useId();
+  return (
+    <ListGroupItem
+      start={
+        <Checkbox
+          id={id}
+          checked={item.done}
+          onChange={(e) => onChange(e.currentTarget.checked)}
+        />
+      }
+      title={
+        <LinkOverlay
+          as="label"
+          htmlFor={id}
+          style={item.done ? { textDecoration: 'line-through' } : undefined}
+        >
+          {item.name}
+        </LinkOverlay>
+      }
+      end={
+        <Button
+          variant="text"
+          intent="danger"
+          size="s"
+          aria-label={`Remove ${item.name}`}
+          onClick={onRemove}
+        >
+          <HiOutlineTrash aria-hidden />
+        </Button>
+      }
+    />
+  );
+}
+
+/**
+ * A checklist, like a shopping list. A `LinkOverlay` can be a `label` for the checkbox, so a tap anywhere on
+ * the row checks it. The remove button still works on its own.
+ */
 export function Checklist() {
-  const [items, setItems] = useState([
+  const [items, setItems] = useState<ChecklistItem[]>([
     { id: 1, name: 'Milk', done: false },
     { id: 2, name: 'Bread', done: true },
     { id: 3, name: 'Coffee', done: false },
@@ -132,37 +184,16 @@ export function Checklist() {
   return (
     <ListGroup style={{ maxWidth: 480 }}>
       {items.map((item) => (
-        <ListGroupItem
+        <ChecklistRow
           key={item.id}
-          start={
-            <Checkbox
-              aria-label={item.name}
-              checked={item.done}
-              onChange={(e) => {
-                const done = e.currentTarget.checked;
-                setItems((current) =>
-                  current.map((i) => (i.id === item.id ? { ...i, done } : i)),
-                );
-              }}
-            />
+          item={item}
+          onChange={(done) =>
+            setItems((current) =>
+              current.map((i) => (i.id === item.id ? { ...i, done } : i)),
+            )
           }
-          title={
-            <span style={item.done ? { textDecoration: 'line-through' } : {}}>
-              {item.name}
-            </span>
-          }
-          end={
-            <Button
-              variant="text"
-              intent="danger"
-              size="s"
-              aria-label={`Remove ${item.name}`}
-              onClick={() =>
-                setItems((current) => current.filter((i) => i.id !== item.id))
-              }
-            >
-              <HiOutlineTrash aria-hidden />
-            </Button>
+          onRemove={() =>
+            setItems((current) => current.filter((i) => i.id !== item.id))
           }
         />
       ))}
