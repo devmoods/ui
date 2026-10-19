@@ -178,3 +178,17 @@ test('<PaginationControlsRowLimitSelect /> picks a row limit', async () => {
   );
   expect(screen.getByRole('combobox')).toBeInTheDocument();
 });
+
+test('the controls wrap to a new line when there is no room', () => {
+  const { container } = render(
+    <PaginationControls
+      limit={10}
+      onLimitChange={() => {}}
+      page={1}
+      onPageChange={() => {}}
+      total={100}
+    />,
+  );
+
+  expect((container.firstChild as HTMLElement).className).toMatch(/wrap/);
+});
