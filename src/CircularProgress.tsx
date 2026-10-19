@@ -20,6 +20,7 @@ export function CircularProgress({
   color = 'var(--CircularProgress-color, var(--colors-secondary))',
   children,
   className,
+  style,
   ...props
 }: CircularProgressProps) {
   const circleStyle: CSSProperties = {};
@@ -48,15 +49,16 @@ export function CircularProgress({
         },
         className,
       )}
+      role="progressbar"
+      {...rootProps}
+      {...props}
       style={{
         color,
         width: size,
         height: size,
         ...rootStyle,
+        ...style,
       }}
-      role="progressbar"
-      {...rootProps}
-      {...props}
     >
       <svg viewBox={`${size / 2} ${size / 2} ${size} ${size}`}>
         <circle
