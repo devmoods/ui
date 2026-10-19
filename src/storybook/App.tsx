@@ -140,7 +140,7 @@ async function getStories() {
   );
 }
 
-function LoginForm() {
+export function LoginForm() {
   const showPassword = useBoolean();
   const auth = useAuth();
 
@@ -196,12 +196,26 @@ function LoginForm() {
         type={showPassword.value ? 'text' : 'password'}
         endAdornment={
           <Button
-            tabIndex={-1}
             variant="text"
-            style={{ fontSize: 32, lineHeight: 1, padding: 0 }}
+            // 44px is the smallest tap target.
+            style={{
+              width: 44,
+              maxWidth: 'none',
+              height: 44,
+              marginRight: 'calc(-1 * var(--spacing-xs))',
+              padding: 0,
+              fontSize: 24,
+              color: 'var(--colors-gray-50)',
+            }}
+            aria-label="Show password"
+            aria-pressed={showPassword.value}
             onClick={showPassword.toggle}
           >
-            {showPassword.value ? <IoIosEye /> : <IoIosEyeOff />}
+            {showPassword.value ? (
+              <IoIosEyeOff aria-hidden />
+            ) : (
+              <IoIosEye aria-hidden />
+            )}
           </Button>
         }
       />
