@@ -76,6 +76,13 @@
   font-size: calc(13px * var(--typography-scale, 1));
   line-height: calc(18px * var(--typography-scale, 1));
 
+  // Alone, the border of the footer is enough.
+  &:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
   // Big enough to tap.
   > a {
     display: inline-flex;

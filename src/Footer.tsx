@@ -26,19 +26,24 @@ export const Footer = withAs<FooterProps, 'footer'>(function Footer({
   children,
   ...props
 }) {
+  const hasBrand = brand != null || description != null;
+  const hasColumns = children != null;
+
   return (
     <Component {...props} className={cx(styles.footer, className)}>
-      <div className={styles.top}>
-        {(brand != null || description != null) && (
-          <div className={styles.brand}>
-            {brand}
-            {description != null && (
-              <div className={styles.description}>{description}</div>
-            )}
-          </div>
-        )}
-        {children != null && <div className={styles.columns}>{children}</div>}
-      </div>
+      {(hasBrand || hasColumns) && (
+        <div className={styles.top}>
+          {hasBrand && (
+            <div className={styles.brand}>
+              {brand}
+              {description != null && (
+                <div className={styles.description}>{description}</div>
+              )}
+            </div>
+          )}
+          {hasColumns && <div className={styles.columns}>{children}</div>}
+        </div>
+      )}
       {bottom != null && <div className={styles.bottom}>{bottom}</div>}
     </Component>
   );

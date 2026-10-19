@@ -37,7 +37,13 @@ test('<Footer /> leaves out the parts that are not given', () => {
   expect(footer.firstElementChild!.children).toHaveLength(1);
 
   const { container: empty } = render(<Footer />);
-  expect(
-    (empty.firstChild as HTMLElement).firstElementChild!.children,
-  ).toHaveLength(0);
+  expect((empty.firstChild as HTMLElement).children).toHaveLength(0);
+});
+
+test('<Footer /> with only a bottom line has no empty block above it', () => {
+  render(<Footer bottom="© 2026" />);
+
+  const footer = screen.getByRole('contentinfo');
+  expect(footer.children).toHaveLength(1);
+  expect(footer.firstElementChild).toHaveTextContent('© 2026');
 });
