@@ -24,7 +24,6 @@ export function CircularProgress({
   ...props
 }: CircularProgressProps) {
   const circleStyle: CSSProperties = {};
-  const rootStyle: CSSProperties = {};
   const rootProps: HTMLProps<HTMLDivElement> = {};
 
   if (typeof value === 'number') {
@@ -36,19 +35,11 @@ export function CircularProgress({
       ((100 - value) / 100) *
       circumference
     ).toFixed(3)}px`;
-    rootStyle.transform = 'rotate(-90deg)';
   }
 
   return (
     <div
-      className={cx(
-        styles.root,
-        {
-          [styles.indeterminate]: value == null,
-          [styles.static]: typeof value === 'number',
-        },
-        className,
-      )}
+      className={cx(styles.root, className)}
       role="progressbar"
       {...rootProps}
       {...props}
@@ -56,11 +47,16 @@ export function CircularProgress({
         color,
         width: size,
         height: size,
-        ...rootStyle,
         ...style,
       }}
     >
-      <svg viewBox={`${size / 2} ${size / 2} ${size} ${size}`}>
+      <svg
+        className={cx({
+          [styles.indeterminate]: value == null,
+          [styles.static]: typeof value === 'number',
+        })}
+        viewBox={`${size / 2} ${size / 2} ${size} ${size}`}
+      >
         <circle
           className={styles.circleTrack}
           cx={size}
@@ -92,7 +88,6 @@ export function CircularProgress({
           alignItems: 'center',
           justifyContent: 'center',
           color: 'var(--colors-primary-text)',
-          transform: 'rotate(90deg)',
         }}
       >
         {children}
