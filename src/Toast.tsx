@@ -1,3 +1,5 @@
+import styles from './Toast.module.scss';
+
 import {
   type ReactNode,
   useReducer,
@@ -8,16 +10,24 @@ import {
 } from 'react';
 
 import { Alert, type AlertProps } from './Alert';
+import { Button } from './Button';
 import { useTokens } from './theme';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useTimeout } from './useTimeout';
 import { createNamedContext } from './utils';
+
+export interface ToastAction {
+  label: ReactNode;
+  onClick: () => void;
+}
 
 interface ToastOptions {
   title: ReactNode;
   description: ReactNode;
   duration?: number;
   intent?: AlertProps['intent'];
+  /** A button in the toast, like "Undo". The toast closes when it is clicked. */
+  action?: ToastAction;
 }
 
 type ToastContextValue = (toast: ToastOptions) => void;
@@ -134,6 +144,7 @@ export function Toast({
   description,
   intent,
   duration,
+  action,
   onClose,
 }: ToastProps) {
   const tokens = useTokens();
@@ -211,6 +222,20 @@ export function Toast({
           onClose={() => setIsExiting(true)}
         >
           {description}
+          {action && (
+            <div className={styles.action}>
+              <Button
+                variant="outlined"
+                size="s"
+                onClick={() => {
+                  action.onClick();
+                  setIsExiting(true);
+                }}
+              >
+                {action.label}
+              </Button>
+            </div>
+          )}
         </Alert>
       </div>
     </div>

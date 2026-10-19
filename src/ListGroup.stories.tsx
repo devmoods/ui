@@ -1,3 +1,17 @@
+import { useId, useState } from 'react';
+import {
+  HiOutlineBolt,
+  HiOutlineChevronRight,
+  HiOutlineEllipsisHorizontal,
+  HiOutlineTrash,
+} from 'react-icons/hi2';
+
+import { Avatar } from './Avatar';
+import { Badge } from './Badge';
+import { Button } from './Button';
+import { Card } from './Card';
+import { Checkbox } from './Checkbox';
+import { LinkOverlay } from './LinkOverlay';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { Panel } from './Panel';
 
@@ -10,13 +24,179 @@ export function Basic() {
   );
 }
 
-export function InsidePanel() {
+/**
+ * `flush` drops the outer border, so the list can sit inside a `Card` or a
+ * `Panel`. The dividers reach the edges, and the text lines up with the
+ * title.
+ */
+export function InsideCardAndPanel() {
+  const rows = (
+    <ListGroup flush>
+      <ListGroupItem title="Orders" end={<Badge>12</Badge>} />
+      <ListGroupItem title="Products" end={<Badge>48</Badge>} />
+      <ListGroupItem title="Members" end={<Badge>3</Badge>} />
+    </ListGroup>
+  );
+
   return (
-    <Panel padding="none" elevation="1">
-      <ListGroup flush>
-        <ListGroupItem>Hello</ListGroupItem>
-        <ListGroupItem>World</ListGroupItem>
-      </ListGroup>
-    </Panel>
+    <div
+      style={{
+        display: 'grid',
+        gap: 'var(--spacing-l)',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+        alignItems: 'start',
+      }}
+    >
+      <Card title="In a Card" description="Your shop this week.">
+        {rows}
+      </Card>
+      <Panel>
+        <h3 className="dmk-text-headline dmk-margin-bottom-xs">In a Panel</h3>
+        {rows}
+      </Panel>
+      <Panel elevation="1">{rows}</Panel>
+    </div>
+  );
+}
+
+/**
+ * `start`, `title`, `description` and `end` lay out a row with an icon or
+ * avatar, two lines of text, and a value or a button.
+ */
+export function RichItems() {
+  return (
+    <ListGroup style={{ maxWidth: 480 }}>
+      <ListGroupItem
+        start={<Avatar name="Kari Nordmann" size={40} />}
+        title="Kari Nordmann"
+        description="kari@example.com"
+        end={<Badge pill>Owner</Badge>}
+      />
+      <ListGroupItem
+        start={<Avatar name="Ola Hansen" size={40} />}
+        title="Ola Hansen"
+        description="Invited 2 days ago"
+        end={
+          <Button variant="text" size="s" aria-label="More for Ola Hansen">
+            <HiOutlineEllipsisHorizontal aria-hidden />
+          </Button>
+        }
+      />
+    </ListGroup>
+  );
+}
+
+/**
+ * A `LinkOverlay` in the title makes the whole row a link. The button at the
+ * end still works on its own.
+ */
+export function ClickableRows() {
+  const activities = [
+    { id: 1, name: 'Morning run', meta: 'Today · 10.2 km', pace: '5:07 /km' },
+    { id: 2, name: 'Intervals', meta: 'Yesterday · 8.0 km', pace: '4:31 /km' },
+    { id: 3, name: 'Long run', meta: 'Sunday · 21.1 km', pace: '5:32 /km' },
+  ];
+
+  return (
+    <ListGroup style={{ maxWidth: 480 }}>
+      {activities.map((activity) => (
+        <ListGroupItem
+          key={activity.id}
+          start={<HiOutlineBolt aria-hidden size={24} />}
+          title={
+            <LinkOverlay href={`#activity-${activity.id}`}>
+              {activity.name}
+            </LinkOverlay>
+          }
+          description={activity.meta}
+          end={
+            <>
+              <strong>{activity.pace}</strong>
+              <HiOutlineChevronRight aria-hidden />
+            </>
+          }
+        />
+      ))}
+    </ListGroup>
+  );
+}
+
+interface ChecklistItem {
+  id: number;
+  name: string;
+  done: boolean;
+}
+
+function ChecklistRow({
+  item,
+  onChange,
+  onRemove,
+}: {
+  item: ChecklistItem;
+  onChange: (done: boolean) => void;
+  onRemove: () => void;
+}) {
+  const id = useId();
+  return (
+    <ListGroupItem
+      start={
+        <Checkbox
+          id={id}
+          checked={item.done}
+          onChange={(e) => onChange(e.currentTarget.checked)}
+        />
+      }
+      title={
+        <LinkOverlay
+          as="label"
+          htmlFor={id}
+          style={item.done ? { textDecoration: 'line-through' } : undefined}
+        >
+          {item.name}
+        </LinkOverlay>
+      }
+      end={
+        <Button
+          variant="text"
+          intent="danger"
+          size="s"
+          aria-label={`Remove ${item.name}`}
+          onClick={onRemove}
+        >
+          <HiOutlineTrash aria-hidden />
+        </Button>
+      }
+    />
+  );
+}
+
+/**
+ * A checklist, like a shopping list. A `LinkOverlay` can be a `label` for the checkbox, so a tap anywhere on
+ * the row checks it. The remove button still works on its own.
+ */
+export function Checklist() {
+  const [items, setItems] = useState<ChecklistItem[]>([
+    { id: 1, name: 'Milk', done: false },
+    { id: 2, name: 'Bread', done: true },
+    { id: 3, name: 'Coffee', done: false },
+  ]);
+
+  return (
+    <ListGroup style={{ maxWidth: 480 }}>
+      {items.map((item) => (
+        <ChecklistRow
+          key={item.id}
+          item={item}
+          onChange={(done) =>
+            setItems((current) =>
+              current.map((i) => (i.id === item.id ? { ...i, done } : i)),
+            )
+          }
+          onRemove={() =>
+            setItems((current) => current.filter((i) => i.id !== item.id))
+          }
+        />
+      ))}
+    </ListGroup>
   );
 }

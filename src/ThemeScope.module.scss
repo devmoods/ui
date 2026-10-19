@@ -1,0 +1,8 @@
+.themeScope {
+  background: var(--colors-surface);
+  color: var(--colors-primary-text);
+  font-family:
+    var(--fonts-base, -apple-system), -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, sans-serif;
+  font-size: calc(16px * var(--typography-scale, 1));
+}

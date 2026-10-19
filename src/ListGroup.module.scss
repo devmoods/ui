@@ -14,6 +14,36 @@
   border-radius: 0;
 }
 
+// Card and Panel set --list-group-bleed to their padding. A flush list
+// directly inside them reaches their edges, and the text lines up with the
+// rest of their content.
+:where([data-list-group-bleed]) > .listGroup[data-flush='true'] {
+  width: auto;
+  margin-inline: calc(-1 * var(--list-group-bleed));
+
+  > .listGroupItem {
+    padding-inline: max(var(--list-group-padding), var(--list-group-bleed));
+  }
+
+  // At the top or bottom of the card, the first or last row takes over the
+  // card's padding, so the space stays the same as on the sides.
+  &:first-child {
+    margin-top: calc(-1 * var(--list-group-bleed));
+
+    > .listGroupItem:first-child {
+      padding-top: max(var(--list-group-padding), var(--list-group-bleed));
+    }
+  }
+
+  &:last-child {
+    margin-bottom: calc(-1 * var(--list-group-bleed));
+
+    > .listGroupItem:last-child {
+      padding-bottom: max(var(--list-group-padding), var(--list-group-bleed));
+    }
+  }
+}
+
 .listGroupItem {
   padding: var(--list-group-padding);
   border-top: var(--borders-width) var(--borders-style) var(--colors-border);
@@ -21,4 +51,73 @@
   &:first-child {
     border-top: none;
   }
+}
+
+.rich {
+  --link-overlay-radius: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+  min-height: 44px;
+}
+
+.start,
+.end {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.end {
+  margin-left: auto;
+  text-align: right;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  color: var(--colors-gray-50);
+  font-size: calc(15px * var(--typography-scale, 1));
+  line-height: calc(20px * var(--typography-scale, 1));
+}
+
+// Only the overlay link covers the row. Other links and buttons sit above it.
+.rich:has([data-link-overlay]) {
+  :is(a, button, input, select, textarea, label, [tabindex]):not(
+    [data-link-overlay]
+  ) {
+    position: relative;
+    z-index: 1;
+  }
+
+  &:hover {
+    background: color-mix(
+      in srgb,
+      var(--colors-primary) 6%,
+      var(--colors-surface)
+    );
+  }
+}
+
+// Keep the hover background inside the rounded corners.
+.rich:first-child {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+
+.rich:last-child {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
 }

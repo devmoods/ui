@@ -1,0 +1,116 @@
+.sparkline {
+  position: relative;
+  width: 100%;
+  min-width: 48px;
+  color: var(--colors-primary);
+  // Sideways drags scrub the chart. Up and down still scroll the page.
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: var(--border-radius-s);
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: 4px;
+  }
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.area {
+  fill: color-mix(in srgb, currentColor 12%, transparent);
+  stroke: none;
+}
+
+.dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: currentColor;
+  // A ring in the surface color keeps the dot clear of the line.
+  box-shadow: 0 0 0 2px var(--colors-surface);
+  pointer-events: none;
+}
+
+.crosshair {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: color-mix(in srgb, var(--colors-primary-text) 30%, transparent);
+  pointer-events: none;
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 100%;
+}
+
+.bar {
+  flex: 1;
+  min-width: 2px;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, currentColor 40%, var(--colors-surface));
+  transition: background 0.1s;
+
+  &[data-current] {
+    background: currentColor;
+  }
+}
+
+.tooltip {
+  position: fixed;
+  z-index: var(--z-index-9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: var(--border-radius-s);
+  background: var(--colors-primary-text);
+  color: var(--colors-surface);
+  font-size: calc(12px * var(--typography-scale, 1));
+  line-height: calc(16px * var(--typography-scale, 1));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 6px));
+  pointer-events: none;
+
+  &[data-edge='start'] {
+    transform: translate(-8px, calc(-100% - 6px));
+  }
+
+  &[data-edge='end'] {
+    transform: translate(calc(-100% + 8px), calc(-100% - 6px));
+  }
+
+  span {
+    opacity: 0.8;
+  }
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

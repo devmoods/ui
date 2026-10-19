@@ -1,0 +1,229 @@
+import styles from './Sparkline.module.scss';
+
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
+
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { cx } from './utils';
+
+export interface SparklineProps {
+  /** The values, oldest first. */
+  data: number[];
+  /** A label for each value, like a date. Shown with the value on hover. */
+  labels?: ReactNode[];
+  formatValue?: (value: number) => ReactNode;
+  /** A line for change over time, bars for amounts per day or week. */
+  variant?: 'line' | 'bar';
+  /** Height in pixels. The width fills the parent. */
+  height?: number;
+  /** The bottom of the scale. Defaults to the lowest value, or 0 for bars. */
+  min?: number;
+  /** The top of the scale. Defaults to the highest value. */
+  max?: number;
+  /** Says what the chart shows, like "Price the last 30 days". */
+  'aria-label': string;
+  className?: string;
+  style?: CSSProperties;
+}
+
+/**
+ * A small chart without axes, for a trend next to a number. Hover, touch or
+ * use the arrow keys to see each value.
+ */
+export function Sparkline({
+  data,
+  labels,
+  formatValue = String,
+  variant = 'line',
+  height = 40,
+  min: minProp,
+  max: maxProp,
+  'aria-label': ariaLabel,
+  className,
+  style,
+}: SparklineProps) {
+  const [active, setActive] = useState<number | null>(null);
+  const descriptionId = useId();
+  const ref = useRef<HTMLDivElement>(null);
+
+  // The tooltip is fixed to the window, so a parent with `overflow: hidden`,
+  // like a Card, does not cut it off. It is placed from the chart's position.
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  const isActive = active != null;
+  useSafeLayoutEffect(() => {
+    setRect(isActive ? ref.current!.getBoundingClientRect() : null);
+  }, [isActive]);
+
+  // The tooltip would be left behind when the page scrolls, so hide it.
+  useEffect(() => {
+    if (!isActive) {
+      return;
+    }
+    const hide = () => setActive(null);
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    return () => {
+      window.removeEventListener('scroll', hide, true);
+      window.removeEventListener('resize', hide);
+    };
+  }, [isActive]);
+
+  const min =
+    minProp ?? (variant === 'bar' ? Math.min(0, ...data) : Math.min(...data));
+  const max = maxProp ?? Math.max(...data);
+  const range = max - min || 1;
+
+  // Positions in percent of the chart, from the left and from the top.
+  const x = (index: number) =>
+    variant === 'bar'
+      ? ((index + 0.5) / data.length) * 100
+      : data.length === 1
+        ? 50
+        : (index / (data.length - 1)) * 100;
+  const y = (value: number) => (1 - (value - min) / range) * 100;
+
+  const last = data.length - 1;
+  // The data can get shorter while a point is active.
+  const shown = active == null ? last : Math.min(active, last);
+
+  const indexAt = (e: PointerEvent<HTMLDivElement>) => {
+    const bounds = e.currentTarget.getBoundingClientRect();
+    const ratio =
+      bounds.width > 0 ? (e.clientX - bounds.left) / bounds.width : 1;
+    const index =
+      variant === 'bar'
+        ? Math.floor(ratio * data.length)
+        : Math.round(ratio * last);
+    return Math.max(0, Math.min(last, index));
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const keys: Record<string, number> = {
+      ArrowLeft: Math.max(0, shown - 1),
+      ArrowRight: Math.min(last, shown + 1),
+      Home: 0,
+      End: last,
+    };
+    if (e.key in keys) {
+      e.preventDefault();
+      setActive(keys[e.key]);
+    } else if (e.key === 'Escape') {
+      setActive(null);
+    }
+  };
+
+  if (data.length === 0) {
+    return (
+      <div
+        className={cx(styles.sparkline, className)}
+        style={{ height, ...style }}
+        role="img"
+        aria-label={ariaLabel}
+      />
+    );
+  }
+
+  const points = data.map((value, index) => `${x(index)},${y(value)}`);
+
+  return (
+    <>
+      <div
+        ref={ref}
+        className={cx(styles.sparkline, className)}
+        style={{ height, ...style }}
+        role="img"
+        aria-label={ariaLabel}
+        aria-describedby={descriptionId}
+        // Focusable, so keyboard users can step through the values with
+        // the arrow keys.
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        data-variant={variant}
+        data-active={active != null || undefined}
+        onPointerMove={(e) => setActive(indexAt(e))}
+        onPointerDown={(e) => setActive(indexAt(e))}
+        onPointerLeave={() => setActive(null)}
+        onKeyDown={onKeyDown}
+        onBlur={() => setActive(null)}
+      >
+        {variant === 'line' ? (
+          <svg
+            className={styles.svg}
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <polygon
+              className={styles.area}
+              points={`0,100 ${points.join(' ')} 100,100`}
+            />
+            <polyline
+              className={styles.line}
+              points={points.join(' ')}
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        ) : (
+          <div className={styles.bars} aria-hidden="true">
+            {data.map((value, index) => (
+              <div
+                key={index}
+                className={styles.bar}
+                data-current={index === shown || undefined}
+                style={{ height: `${Math.max(2, 100 - y(value))}%` }}
+              />
+            ))}
+          </div>
+        )}
+
+        {variant === 'line' && (
+          <>
+            {active != null && (
+              <div
+                className={styles.crosshair}
+                style={{ left: `${x(shown)}%` }}
+                aria-hidden="true"
+              />
+            )}
+            <div
+              className={styles.dot}
+              style={{ left: `${x(shown)}%`, top: `${y(data[shown])}%` }}
+              aria-hidden="true"
+            />
+          </>
+        )}
+
+        {active != null && rect != null && (
+          <div
+            className={styles.tooltip}
+            style={{
+              left: rect.left + (x(shown) / 100) * rect.width,
+              top: rect.top,
+            }}
+            data-edge={
+              x(shown) < 20 ? 'start' : x(shown) > 80 ? 'end' : undefined
+            }
+            aria-hidden="true"
+          >
+            <strong>{formatValue(data[shown])}</strong>
+            {labels?.[shown] != null && <span>{labels[shown]}</span>}
+          </div>
+        )}
+      </div>
+      {/* What screen readers hear for the current point. It sits outside the
+          image, as the content of an image is not read. */}
+      <span id={descriptionId} className={styles.hidden} aria-live="polite">
+        {labels?.[shown] != null && <>{labels[shown]}: </>}
+        {formatValue(data[shown])}
+      </span>
+    </>
+  );
+}

@@ -143,3 +143,50 @@
   padding: var(--modal-padding);
   padding-right: calc(var(--modal-padding) - var(--modal-scrollbar-gap));
 }
+
+/**
+ * Bottom sheet
+ */
+.dialog.sheet {
+  top: auto;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: 640px;
+  max-height: calc(100dvh - 32px);
+  height: auto;
+  margin: 0 auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: var(--border-radius-m) var(--border-radius-m) 0 0;
+  transition: transform 200ms ease-out;
+  animation: sheet-in 250ms ease-out;
+
+  .header {
+    // The swipe to close starts here. It must not scroll the page.
+    touch-action: none;
+  }
+
+  .content {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+.handle {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--colors-primary-text) 25%, transparent);
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}

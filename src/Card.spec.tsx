@@ -1,0 +1,86 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { Card } from './Card';
+import { LinkOverlay } from './LinkOverlay';
+
+test('<Card /> shows title, text, media and actions', () => {
+  const { container } = render(
+    <Card
+      media={<img src="photo.png" alt="A table" />}
+      eyebrow="Oslo"
+      title="Oak table"
+      description="Seats six"
+      actions={<button>Save</button>}
+    >
+      Extra
+    </Card>,
+  );
+  const card = container.firstChild as HTMLElement;
+
+  expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(
+    'Oak table',
+  );
+  expect(screen.getByRole('img', { name: 'A table' })).toBeInTheDocument();
+  expect(screen.getByText('Oslo')).toBeInTheDocument();
+  expect(screen.getByText('Seats six')).toBeInTheDocument();
+  expect(screen.getByText('Extra')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+  expect(card.style.getPropertyValue('--card-padding')).toBe(
+    'var(--spacing-m)',
+  );
+  expect(card).toHaveAttribute('data-elevation', '0');
+  expect(card).toHaveAttribute('data-horizontal', 'false');
+});
+
+test('<Card /> leaves out the parts that are not given', () => {
+  const { container } = render(<Card>Only content</Card>);
+
+  expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  expect((container.firstChild as HTMLElement).children).toHaveLength(1);
+});
+
+test('<Card /> takes as, padding, elevation, horizontal, style and className', () => {
+  const { container } = render(
+    <Card
+      as="article"
+      title="Title"
+      padding="l"
+      elevation="2"
+      horizontal
+      className="custom"
+      style={{ color: 'red' }}
+    />,
+  );
+  const card = container.firstChild as HTMLElement;
+
+  expect(card.tagName).toBe('ARTICLE');
+  expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Title');
+  expect(card).toHaveClass('custom');
+  expect(card.style.color).toBe('red');
+  expect(card.style.getPropertyValue('--card-padding')).toBe(
+    'var(--spacing-l)',
+  );
+  expect(card.style.getPropertyValue('--card-elevation')).toBe(
+    'var(--shadows-elevation2)',
+  );
+  expect(card).toHaveAttribute('data-horizontal', 'true');
+});
+
+test('<Card /> with a LinkOverlay keeps its other buttons working', async () => {
+  const user = userEvent.setup();
+  const onSave = vi.fn();
+  render(
+    <Card
+      title={<LinkOverlay href="/products/1">Oak table</LinkOverlay>}
+      actions={<button onClick={onSave}>Save</button>}
+    />,
+  );
+
+  expect(screen.getByRole('link', { name: 'Oak table' })).toHaveAttribute(
+    'href',
+    '/products/1',
+  );
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(onSave).toHaveBeenCalledTimes(1);
+});

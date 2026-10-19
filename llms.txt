@@ -137,6 +137,107 @@ export function Features() {
 - `Spacer`: a fixed space, `height` is a spacing token, `horizontal` for
   width.
 - `ListGroup` with `ListGroupItem`: a list with dividers between rows.
+  Give `ListGroupItem` `start` (icon, avatar, checkbox), `title`,
+  `description` and `end` (value, badge, button) for a row with two lines
+  of text. Rows are at least 44px high. `flush` drops the outer border, for
+  a list inside a `Card` or `Panel`: put it directly in the card, and the
+  dividers reach the edges while the text lines up with the title.
+- `Grid`: equal columns that wrap by themselves. `minItemWidth` (default
+  240px) and `spacing`. Use it for cards. `as="ul"` for a list.
+
+### Cards, clickable rows and empty states
+
+- `Card`: one thing in a list or grid, like a product or an activity.
+  Props: `media` (an image on top), `eyebrow` (small text above the
+  title), `title` (an `h3`), `description`, `actions`
+  (buttons at the bottom), `horizontal` (media on the left, responsive),
+  `padding`, `elevation`. Cards in a `Grid` get the same height, with the
+  actions at the bottom.
+- `LinkOverlay`: put it around the title of a `Card` or `ListGroupItem` to
+  make the whole box clickable. Use `as` for a router link or a button.
+  For a checklist row, use `as="label"` with `htmlFor` set to the
+  checkbox `id`, so a tap anywhere on the row checks it.
+  Other buttons and links in the box keep working. Do not wrap a whole card
+  in `<a>`, and do not put an `onClick` on the card.
+- `EmptyState`: what to show when a list, a search or a page is empty.
+  Props: `icon`, `title` (an `h2`), `description`,
+  `actions`, `size` (`s` inside lists and panels, `m` for a page). Say why
+  it is empty and give the user a way to move on.
+
+```tsx
+import {
+  Button,
+  Card,
+  EmptyState,
+  Grid,
+  LinkOverlay,
+  ListGroup,
+  ListGroupItem,
+} from '@devmoods/ui';
+
+interface Product {
+  id: string;
+  name: string;
+  city: string;
+  price: string;
+  imageUrl: string;
+}
+
+export function ProductGrid({
+  products,
+  onClear,
+}: {
+  products: Product[];
+  onClear: () => void;
+}) {
+  if (products.length === 0) {
+    return (
+      <EmptyState
+        title="No products match your filters"
+        description="Try fewer filters, or clear them all."
+        actions={<Button onClick={onClear}>Clear filters</Button>}
+      />
+    );
+  }
+
+  return (
+    <Grid as="ul" minItemWidth={200}>
+      {products.map((product) => (
+        <li key={product.id} style={{ display: 'flex' }}>
+          <Card
+            media={
+              <img src={product.imageUrl} alt="" style={{ aspectRatio: '1' }} />
+            }
+            eyebrow={product.city}
+            title={
+              <LinkOverlay href={`/products/${product.id}`}>
+                {product.name}
+              </LinkOverlay>
+            }
+            actions={<strong>{product.price}</strong>}
+          />
+        </li>
+      ))}
+    </Grid>
+  );
+}
+
+export function Members({ onRemove }: { onRemove: (id: string) => void }) {
+  return (
+    <ListGroup>
+      <ListGroupItem
+        title={<LinkOverlay href="/members/1">Kari Nordmann</LinkOverlay>}
+        description="kari@example.com"
+        end={
+          <Button variant="text" intent="danger" onClick={() => onRemove('1')}>
+            Remove
+          </Button>
+        }
+      />
+    </ListGroup>
+  );
+}
+```
 
 ### App shell
 
@@ -184,6 +285,53 @@ With a router, pass its link component:
 
 `ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
 layout with only a header, made for phone-style apps.
+
+### Front pages
+
+- `Hero`: the top of a front page. `title` (an `h1`),
+  `eyebrow`, `description`, `actions` (the main buttons), `media` (an
+  image beside the text on wide screens, below it on phones), `centered`
+  (only without media), `tinted` (a background in a light primary color).
+  The layout follows the width of the hero, not the window, so it is right
+  in a server render before the page is hydrated.
+- `Footer` with `FooterColumn`: the footer of a site. `brand`,
+  `description`, `bottom` (copyright and legal links), and columns of links
+  as children. Each column is a `nav` named by its `title`.
+
+```tsx
+import { Button, Footer, FooterColumn, Hero } from '@devmoods/ui';
+
+export function FrontPage() {
+  return (
+    <>
+      <Hero
+        tinted
+        title="Sell what you no longer need."
+        description="Put your things up for sale in minutes."
+        actions={
+          <Button as="a" href="/signup" size="l">
+            Open your shop
+          </Button>
+        }
+        media={<img src="/screenshot.png" alt="A shop in the app" />}
+      />
+      <Footer
+        brand={<strong>Acme</strong>}
+        bottom={
+          <>
+            <span>© 2026 Acme</span>
+            <a href="/privacy">Privacy</a>
+          </>
+        }
+      >
+        <FooterColumn title="Help">
+          <a href="/contact">Contact</a>
+        </FooterColumn>
+      </Footer>
+    </>
+  );
+}
+```
 
 ## Text and utility classes
 
@@ -316,7 +464,11 @@ export function Settings() {
 ### Overlays
 
 - `Modal`: `isOpen`, `onDismiss`, `title`. Without `onDismiss` it can only
-  be closed from inside. Use `useModal()` for the open state.
+  be closed from inside. Use `useModal()` for the open state. `sheet` makes
+  it a bottom sheet that slides up and can be swiped down to close.
+  `sheet={[true, false, false]}` is a sheet on phones and a normal modal
+  from tablets up. Good for filters, sorting and short forms on phones.
+  `Modal.Footer` keeps buttons at the bottom.
 - `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,
   `intent="danger"` for destructive actions.
 - `Popover`: `content`, optional `title`; the child is the button that
@@ -324,8 +476,10 @@ export function Settings() {
 - `Tooltip`: `title`; the child is the element it describes. On touch
   screens it shows on a long press for buttons and links, and on a tap for
   other content.
-- `useToast()`: `toast({ title, description, intent, duration })`. Toasts
-  can be swiped away.
+- `useToast()`: `toast({ title, description, intent, duration, action })`.
+  Toasts can be swiped away. `action: { label: 'Undo', onClick }` adds a
+  button, and the toast closes when it is clicked. To delete something,
+  delete it at once and offer Undo in a toast, rather than asking first.
 - `ImageLightbox`: full-screen images with swipe, arrow keys and buttons.
 
 ```tsx
@@ -350,7 +504,12 @@ export function Overlays() {
   return (
     <Stack horizontal spacing="s" alignItems="center">
       <Button onClick={modal.open}>Edit profile</Button>
-      <Modal title="Edit profile" isOpen={modal.isOpen} onDismiss={modal.dismiss}>
+      <Modal
+        title="Edit profile"
+        sheet={[true, false, false]}
+        isOpen={modal.isOpen}
+        onDismiss={modal.dismiss}
+      >
         Form fields go here.
       </Modal>
 
@@ -400,6 +559,89 @@ export function Overlays() {
 - `Tabs` with `TabList`, `Tab` and `TabPanel`. `Accordion` with
   `AccordionRow`.
 - `Image` with `fallback`, `ErrorBoundary` with `fallback`.
+- `Money`: an amount, like `1 234,50 kr`. `value`, `currency` (default
+  `NOK`), `locale`, `fractionDigits`, `signDisplay="exceptZero"` for a `+`
+  on changes, and `minorUnits` when the value is in øre or cents. Digits
+  have the same width, so amounts line up.
+- `Sparkline`: a small chart with no axes, for a trend next to a number.
+  `data` (oldest first), `aria-label` (what it shows, required), `labels`
+  and `formatValue` for the value shown on hover, touch and arrow keys,
+  `variant` (`line` for change over time, `bar` for amounts per day or
+  week), `height` (default 40), `min`, `max`. It fills the width of its
+  parent. For full charts with axes, use a chart library.
+- `Stat`: one key number. `label`, `value` (format it first, for example
+  with `Money`), `change` (with its sign, like `+2.4%`), `trend` (`up`,
+  `down`, `flat`), `upIsGood` (set it to false when lower is better, like
+  costs), `description`, `chart` (a `Sparkline`), `size` (`s`, `m`, `l`).
+  The arrow is green for a good change and red for a bad one. Put a few in
+  a `Grid` of `Card`s for a row of key numbers.
+- `DescriptionList` with `DescriptionItem` (`label`, children): pairs of
+  labels and values, like the details of an order or a car. It is a `dl`.
+  `horizontal` (labels on the left, default true, responsive), `divided`
+  (lines between rows), `alignValues="end"` for totals on a receipt.
+
+```tsx
+import {
+  Card,
+  DescriptionItem,
+  DescriptionList,
+  Grid,
+  Money,
+  Sparkline,
+  Stat,
+} from '@devmoods/ui';
+import { formatNumber } from '@devmoods/ui/format';
+
+export function KeyNumbers({ prices }: { prices: number[] }) {
+  return (
+    <Grid minItemWidth={180}>
+      <Card>
+        <Stat
+          label="Total value"
+          value={<Money value={1284500} fractionDigits={0} />}
+          change="+2.4%"
+          trend="up"
+          description="Since last week"
+          chart={
+            <Sparkline
+              data={prices}
+              formatValue={(value) => formatNumber(value)}
+              aria-label="Value, last 12 weeks"
+            />
+          }
+        />
+      </Card>
+      <Card>
+        <Stat
+          label="Costs this month"
+          value={<Money value={8250} fractionDigits={0} />}
+          change="+12%"
+          trend="up"
+          upIsGood={false}
+        />
+      </Card>
+    </Grid>
+  );
+}
+
+export function Receipt() {
+  return (
+    <DescriptionList alignValues="end" divided>
+      <DescriptionItem label="Subtotal">
+        <Money value={2000} />
+      </DescriptionItem>
+      <DescriptionItem label="VAT 25%">
+        <Money value={500} />
+      </DescriptionItem>
+      <DescriptionItem label="Total">
+        <strong>
+          <Money value={2500} />
+        </strong>
+      </DescriptionItem>
+    </DescriptionList>
+  );
+}
+```
 
 ```tsx
 import {
@@ -570,8 +812,12 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
 - Wrap tables in `TableContainer`, so wide tables scroll sideways on phones.
 - With `Table`, combine `useSorting`, `usePaginationControls` with
   `PaginationControls`, `useTableRowSelection` and `TableFilterPanel`.
-- Format values with `formatDate`, `formatDateTime`, `formatTime` and
-  `formatCurrency` from `@devmoods/ui/format`.
+- Format values with `formatDate`, `formatDateTime`, `formatTime`,
+  `formatCurrency` and `formatNumber` from `@devmoods/ui/format`.
+  `formatNumber` takes all `Intl.NumberFormat` options, like
+  `{ maximumFractionDigits: 1 }`, `{ style: 'percent' }` or
+  `{ notation: 'compact' }`. The locale defaults to `no`. Do not write your
+  own number formatting.
 
 ## Schema forms
 
@@ -683,6 +929,34 @@ export const theme = createTheme({
 - Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you.
   Pass `darkTheme={createTheme({...})}` to design it yourself.
   `useDarkMode()` returns `[darkMode, setDarkMode]`.
+- `ThemeScope theme={theme}` shows its children in another theme than the
+  page, for example a preview. `getThemeStyle(theme)` gives the same CSS
+  variables as a style object.
+- `ThemePicker` lets the user pick one of your themes, with a small
+  preview of each: `label`, `options` (`{ value, label, theme, darkTheme? }`),
+  `value`, `onChange(value)`. It works like radio buttons.
+
+```tsx
+import { ThemePicker, ThemeProvider, createTheme } from '@devmoods/ui';
+import { type ReactNode, useState } from 'react';
+
+const themes = [
+  { value: 'forest', label: 'Forest', theme: createTheme({ colors: { primary: '#2c6e49' } }) },
+  { value: 'ocean', label: 'Ocean', theme: createTheme({ colors: { primary: '#1d4ed8' } }) },
+];
+
+export function App({ children }: { children: ReactNode }) {
+  const [value, setValue] = useState('forest');
+  const picked = themes.find((theme) => theme.value === value)!;
+
+  return (
+    <ThemeProvider theme={picked.theme} allowDarkMode>
+      <ThemePicker label="Theme" options={themes} value={value} onChange={setValue} />
+      {children}
+    </ThemeProvider>
+  );
+}
+```
 
 ## Before you ship
 

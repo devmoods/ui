@@ -1,0 +1,43 @@
+import { render, screen } from '@testing-library/react';
+
+import { Footer, FooterColumn } from './Footer';
+
+test('<Footer /> shows the brand, columns of links and the bottom line', () => {
+  render(
+    <Footer
+      brand="Delemarked"
+      description="A marketplace."
+      bottom="© 2026"
+      className="custom"
+    >
+      <FooterColumn title="Help">
+        <a href="/contact">Contact</a>
+        <a href="/faq">Questions</a>
+      </FooterColumn>
+    </Footer>,
+  );
+
+  const footer = screen.getByRole('contentinfo');
+  expect(footer).toHaveClass('custom');
+  expect(screen.getByText('Delemarked')).toBeInTheDocument();
+  expect(screen.getByText('A marketplace.')).toBeInTheDocument();
+  expect(screen.getByText('© 2026')).toBeInTheDocument();
+
+  const nav = screen.getByRole('navigation', { name: 'Help' });
+  expect(nav.querySelectorAll('li')).toHaveLength(2);
+  expect(screen.getByRole('link', { name: 'Contact' })).toBeInTheDocument();
+});
+
+test('<Footer /> leaves out the parts that are not given', () => {
+  const { container } = render(<Footer as="div" brand="Brand" />);
+  const footer = container.firstChild as HTMLElement;
+
+  expect(footer.tagName).toBe('DIV');
+  expect(footer.children).toHaveLength(1);
+  expect(footer.firstElementChild!.children).toHaveLength(1);
+
+  const { container: empty } = render(<Footer />);
+  expect(
+    (empty.firstChild as HTMLElement).firstElementChild!.children,
+  ).toHaveLength(0);
+});

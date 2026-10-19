@@ -1,0 +1,67 @@
+import styles from './Footer.module.scss';
+
+import { Children, type ReactNode, useId } from 'react';
+
+import { cx, withAs } from './utils';
+
+export interface FooterProps {
+  /** The logo or name of the site. */
+  brand?: ReactNode;
+  /** A line or two about the site, under the brand. */
+  description?: ReactNode;
+  /** The last line, like the copyright and links to terms and privacy. */
+  bottom?: ReactNode;
+}
+
+/**
+ * The footer of a site, with the brand, columns of links and a bottom line.
+ * Put the links in `FooterColumn`s.
+ */
+export const Footer = withAs<FooterProps, 'footer'>(function Footer({
+  as: Component = 'footer',
+  className,
+  brand,
+  description,
+  bottom,
+  children,
+  ...props
+}) {
+  return (
+    <Component {...props} className={cx(styles.footer, className)}>
+      <div className={styles.top}>
+        {(brand != null || description != null) && (
+          <div className={styles.brand}>
+            {brand}
+            {description != null && (
+              <div className={styles.description}>{description}</div>
+            )}
+          </div>
+        )}
+        {children != null && <div className={styles.columns}>{children}</div>}
+      </div>
+      {bottom != null && <div className={styles.bottom}>{bottom}</div>}
+    </Component>
+  );
+});
+
+export interface FooterColumnProps {
+  title: ReactNode;
+  /** Links, one per row. */
+  children: ReactNode;
+}
+
+export function FooterColumn({ title, children }: FooterColumnProps) {
+  const titleId = useId();
+  return (
+    <nav className={styles.column} aria-labelledby={titleId}>
+      <div id={titleId} className={styles.columnTitle}>
+        {title}
+      </div>
+      <ul className={styles.links}>
+        {Children.toArray(children).map((child, index) => (
+          <li key={index}>{child}</li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

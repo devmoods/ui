@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 
@@ -173,5 +173,63 @@ describe('<Modal />', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
+  });
+
+  test('as a sheet, closes when the header is swiped down', async () => {
+    const onDismiss = vi.fn();
+    render(
+      <Modal title="Filters" sheet onDismiss={onDismiss}>
+        Content
+      </Modal>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const header = screen.getByText('Filters').closest('header')!;
+    expect(header.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
+
+    fireEvent.pointerDown(header, {
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.pointerMove(header, { pointerId: 1, clientX: 100, clientY: 250 });
+    expect(dialog.style.transform).toBe('translateY(150px)');
+
+    fireEvent.pointerUp(header, { pointerId: 1 });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('as a sheet without onDismiss, has no handle and no swipe', async () => {
+    render(
+      <Modal title="Filters" sheet>
+        Content
+      </Modal>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const header = screen.getByText('Filters').closest('header')!;
+    expect(header.querySelector('[aria-hidden="true"]')).toBeNull();
+
+    fireEvent.pointerDown(header, {
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.pointerMove(header, { pointerId: 1, clientX: 100, clientY: 250 });
+    expect(dialog.style.transform).toBe('');
+  });
+
+  test('is not a sheet when sheet is false for the screen size', async () => {
+    render(
+      <Modal title="Filters" sheet={[true, false, false]} onDismiss={vi.fn()}>
+        Content
+      </Modal>,
+    );
+
+    await screen.findByRole('dialog');
+    const header = screen.getByText('Filters').closest('header')!;
+    expect(header.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 });

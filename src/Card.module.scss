@@ -1,0 +1,105 @@
+.card {
+  --link-overlay-radius: var(--border-radius-m);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--colors-surface);
+  color: var(--colors-primary-text);
+  border-radius: var(--border-radius-m);
+  box-shadow: var(--card-elevation);
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+
+.card[data-elevation='0'] {
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+}
+
+.card[data-horizontal='true'] {
+  flex-direction: row;
+
+  .media {
+    flex: 0 0 min(40%, 240px);
+  }
+}
+
+// Only the overlay link covers the card. Other links and buttons sit above it.
+.card:has([data-link-overlay]) {
+  :is(a, button, input, select, textarea, label, [tabindex]):not(
+    [data-link-overlay]
+  ) {
+    position: relative;
+    z-index: 1;
+  }
+
+  &:hover {
+    border-color: color-mix(
+      in srgb,
+      var(--colors-primary) 40%,
+      var(--colors-border)
+    );
+    box-shadow: var(--shadows-elevation1);
+  }
+}
+
+.media {
+  display: flex;
+  overflow: hidden;
+  background: color-mix(
+    in srgb,
+    var(--colors-gray-50) 10%,
+    var(--colors-surface)
+  );
+
+  > img,
+  > picture,
+  > video,
+  > * {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  padding: var(--card-padding);
+  --list-group-bleed: var(--card-padding);
+}
+
+.eyebrow {
+  color: var(--colors-gray-50);
+  font-size: calc(13px * var(--typography-scale, 1));
+  line-height: calc(18px * var(--typography-scale, 1));
+}
+
+.title {
+  margin: 0;
+  font-family: var(--fonts-heading, inherit);
+  font-size: calc(17px * var(--typography-scale, 1));
+  line-height: calc(22px * var(--typography-scale, 1));
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  color: var(--colors-gray-50);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-s);
+  margin-top: auto;
+  padding-top: var(--spacing-s);
+}
