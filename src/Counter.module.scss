@@ -20,6 +20,23 @@
   transition-duration: 0.2s;
   touch-action: manipulation;
   display: inline-flex;
+  position: relative;
+}
+
+/* Make the tap target 44px without changing the look. Inward it only covers
+   the gap to the field, so a tap on the field still reaches the field. */
+.button::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: -8px;
+  right: -4px;
+}
+
+.button:last-child::before {
+  left: -4px;
+  right: -8px;
 }
 
 .button:disabled {

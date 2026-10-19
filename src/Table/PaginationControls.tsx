@@ -104,7 +104,7 @@ export function PaginationControls({
   const [hasNoNumber, setHasNoNumber] = useState(false);
 
   return (
-    <Stack horizontal alignItems="center">
+    <Stack horizontal wrap alignItems="center">
       <Counter
         name="page"
         value={hasNoNumber ? '' : page}
