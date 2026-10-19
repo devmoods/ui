@@ -61,6 +61,47 @@ describe('<Input />', () => {
     expect(element.tagName).toEqual(multiline ? 'TEXTAREA' : 'INPUT');
   });
 
+  test('multiline takes textarea props like rows', async () => {
+    const user = userEvent.setup();
+    const ref = createRef<HTMLTextAreaElement>();
+    const onChange = vi.fn((e: React.ChangeEvent<HTMLTextAreaElement>) =>
+      e.currentTarget.value.toUpperCase(),
+    );
+    render(
+      <Input
+        label="Message"
+        multiline
+        rows={6}
+        ref={ref}
+        onChange={onChange}
+      />,
+    );
+
+    const element = screen.getByRole('textbox', { name: 'Message' });
+    expect(element).toHaveAttribute('rows', '6');
+    expect(ref.current).toBe(element);
+
+    await user.type(element, 'Hi');
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  test('id={} names the field and its container', () => {
+    const { container } = render(<Input label="Name" id="name" />);
+
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAttribute(
+      'id',
+      'name',
+    );
+    expect(container.firstChild).toHaveAttribute('id', 'name-container');
+  });
+
+  test('a single line input does not take textarea props', () => {
+    // @ts-expect-error `rows` only works with `multiline`
+    render(<Input label="Name" rows={6} />);
+
+    expect(screen.getByRole('textbox')).toHaveProperty('tagName', 'INPUT');
+  });
+
   test('label={}', () => {
     render(<Input {...defaultProps} label="Username" />);
 
