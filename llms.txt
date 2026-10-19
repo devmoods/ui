@@ -149,7 +149,7 @@ export function Features() {
 
 - `Card`: one thing in a list or grid, like a product or an activity.
   Props: `media` (an image on top), `eyebrow` (small text above the
-  title), `title`, `titleAs` (default `h3`), `description`, `actions`
+  title), `title` (an `h3`), `description`, `actions`
   (buttons at the bottom), `horizontal` (media on the left, responsive),
   `padding`, `elevation`. Cards in a `Grid` get the same height, with the
   actions at the bottom.
@@ -160,7 +160,7 @@ export function Features() {
   Other buttons and links in the box keep working. Do not wrap a whole card
   in `<a>`, and do not put an `onClick` on the card.
 - `EmptyState`: what to show when a list, a search or a page is empty.
-  Props: `icon`, `title`, `titleAs` (default `h2`), `description`,
+  Props: `icon`, `title` (an `h2`), `description`,
   `actions`, `size` (`s` inside lists and panels, `m` for a page). Say why
   it is empty and give the user a way to move on.
 
@@ -288,7 +288,7 @@ layout with only a header, made for phone-style apps.
 
 ### Front pages
 
-- `Hero`: the top of a front page. `title` (an `h1`, or `titleAs`),
+- `Hero`: the top of a front page. `title` (an `h1`),
   `eyebrow`, `description`, `actions` (the main buttons), `media` (an
   image beside the text on wide screens, below it on phones), `centered`
   (only without media), `tinted` (a background in a light primary color).

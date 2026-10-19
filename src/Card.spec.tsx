@@ -40,11 +40,10 @@ test('<Card /> leaves out the parts that are not given', () => {
   expect((container.firstChild as HTMLElement).children).toHaveLength(1);
 });
 
-test('<Card /> takes as, titleAs, padding, elevation, horizontal, style and className', () => {
+test('<Card /> takes as, padding, elevation, horizontal, style and className', () => {
   const { container } = render(
     <Card
       as="article"
-      titleAs="h2"
       title="Title"
       padding="l"
       elevation="2"
@@ -56,7 +55,7 @@ test('<Card /> takes as, titleAs, padding, elevation, horizontal, style and clas
   const card = container.firstChild as HTMLElement;
 
   expect(card.tagName).toBe('ARTICLE');
-  expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Title');
+  expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Title');
   expect(card).toHaveClass('custom');
   expect(card.style.color).toBe('red');
   expect(card.style.getPropertyValue('--card-padding')).toBe(

@@ -1,6 +1,6 @@
 import styles from './EmptyState.module.scss';
 
-import { type ElementType, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 
 import { cx, withAs } from './utils';
 
@@ -8,7 +8,6 @@ export interface EmptyStateProps {
   /** An icon or a small illustration. */
   icon?: ReactNode;
   title: ReactNode;
-  titleAs?: ElementType;
   description?: ReactNode;
   /** Buttons that help the user move on, like "Add item" or "Clear filters". */
   actions?: ReactNode;
@@ -23,7 +22,6 @@ export const EmptyState = withAs<EmptyStateProps, 'div'>(function EmptyState({
   className,
   icon,
   title,
-  titleAs: Title = 'h2',
   description,
   actions,
   size = 'm',
@@ -41,7 +39,7 @@ export const EmptyState = withAs<EmptyStateProps, 'div'>(function EmptyState({
           {icon}
         </div>
       )}
-      <Title className={styles.title}>{title}</Title>
+      <h2 className={styles.title}>{title}</h2>
       {description != null && (
         <div className={styles.description}>{description}</div>
       )}

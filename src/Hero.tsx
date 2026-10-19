@@ -1,6 +1,6 @@
 import styles from './Hero.module.scss';
 
-import { type ElementType, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 
 import { cx, withAs } from './utils';
 
@@ -8,7 +8,6 @@ export interface HeroProps {
   /** Small text above the title. */
   eyebrow?: ReactNode;
   title: ReactNode;
-  titleAs?: ElementType;
   description?: ReactNode;
   /** The main buttons, like "Get started". */
   actions?: ReactNode;
@@ -30,7 +29,6 @@ export const Hero = withAs<HeroProps, 'section'>(function Hero({
   className,
   eyebrow,
   title,
-  titleAs: Title = 'h1',
   description,
   actions,
   media,
@@ -49,7 +47,7 @@ export const Hero = withAs<HeroProps, 'section'>(function Hero({
       <div className={styles.inner}>
         <div className={styles.text}>
           {eyebrow != null && <div className={styles.eyebrow}>{eyebrow}</div>}
-          <Title className={styles.title}>{title}</Title>
+          <h1 className={styles.title}>{title}</h1>
           {description != null && (
             <div className={styles.description}>{description}</div>
           )}

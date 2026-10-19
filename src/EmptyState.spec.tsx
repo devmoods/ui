@@ -27,15 +27,9 @@ test('<EmptyState /> shows icon, title, description and actions', () => {
   expect(container.firstChild).toHaveAttribute('data-size', 'm');
 });
 
-test('<EmptyState /> takes as, titleAs, size and className', () => {
+test('<EmptyState /> takes as, size and className', () => {
   const { container } = render(
-    <EmptyState
-      as="section"
-      titleAs="h3"
-      title="Empty"
-      size="s"
-      className="c"
-    />,
+    <EmptyState as="section" title="Empty" size="s" className="c" />,
   );
   const root = container.firstChild as HTMLElement;
 
@@ -43,5 +37,5 @@ test('<EmptyState /> takes as, titleAs, size and className', () => {
   expect(root).toHaveClass('c');
   expect(root).toHaveAttribute('data-size', 's');
   expect(root.children).toHaveLength(1);
-  expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Empty');
+  expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Empty');
 });

@@ -29,12 +29,12 @@ test('<Hero /> shows the title as h1, with text, actions and media', () => {
 
 test('<Hero centered tinted /> centers the text when there is no media', () => {
   const { container, rerender } = render(
-    <Hero as="header" titleAs="h2" title="Hi" centered tinted />,
+    <Hero as="header" title="Hi" centered tinted />,
   );
   const hero = container.firstChild as HTMLElement;
 
   expect(hero.tagName).toBe('HEADER');
-  expect(screen.getByRole('heading', { level: 2 })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
   expect(hero).toHaveAttribute('data-centered', 'true');
   expect(hero).toHaveAttribute('data-tinted', 'true');
   expect(hero).not.toHaveAttribute('data-media');

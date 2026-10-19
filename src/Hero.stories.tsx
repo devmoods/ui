@@ -72,7 +72,6 @@ export function Playground() {
         }
       >
         <Hero
-          titleAs="h2"
           eyebrow="Shopping lists"
           title="We need more stuff."
           description="Real-time shopping lists you share with your partner or friends."
@@ -116,7 +115,6 @@ export function FrontPage() {
   return (
     <Stack spacing="xl">
       <Hero
-        titleAs="h2"
         tinted
         title="Sell what you no longer need."
         description="Put your things up for sale in minutes, and let buyers order online."

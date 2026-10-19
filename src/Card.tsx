@@ -1,6 +1,6 @@
 import styles from './Card.module.scss';
 
-import { type ElementType, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 
 import { type PanelProps } from './Panel';
 import {
@@ -14,7 +14,6 @@ export interface CardProps {
   media?: ReactNode;
   /** Put a `LinkOverlay` in the title to make the whole card clickable. */
   title?: ReactNode;
-  titleAs?: ElementType;
   /** Small text above the title, like a category or a date. */
   eyebrow?: ReactNode;
   description?: ReactNode;
@@ -32,7 +31,6 @@ export const Card = withAs<CardProps, 'div'>(function Card({
   style,
   media,
   title,
-  titleAs: Title = 'h3',
   eyebrow,
   description,
   actions,
@@ -63,7 +61,7 @@ export const Card = withAs<CardProps, 'div'>(function Card({
       {media != null && <div className={styles.media}>{media}</div>}
       <div className={styles.body} data-list-group-bleed>
         {eyebrow != null && <div className={styles.eyebrow}>{eyebrow}</div>}
-        {title != null && <Title className={styles.title}>{title}</Title>}
+        {title != null && <h3 className={styles.title}>{title}</h3>}
         {description != null && (
           <div className={styles.description}>{description}</div>
         )}
