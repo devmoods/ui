@@ -31,6 +31,7 @@ export function Playground() {
       'isOpen={isOpen}',
       title && 'title="Delete the shopping list?"',
       intent !== 'none' && `intent="${intent}"`,
+      'confirmLabel="Delete list"',
       'onConfirm={remove}',
       'onCancel={() => setOpen(false)}',
     ],
@@ -42,7 +43,9 @@ export function Playground() {
       <Intro>
         A Dialog asks the user to confirm before something happens. Use it for
         actions that are hard to undo, and say exactly what will happen. Use{' '}
-        <code>intent=&quot;danger&quot;</code> when something will be lost.
+        <code>intent=&quot;danger&quot;</code> when something will be lost. Give
+        the confirm button a label that says what it does, like “Delete list”,
+        not “OK”.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -79,6 +82,7 @@ export function Playground() {
           isOpen={isOpen}
           title={title ? 'Delete the shopping list?' : undefined}
           intent={intent}
+          confirmLabel="Delete list"
           onConfirm={() => setOpen(false)}
           onCancel={() => setOpen(false)}
         >
@@ -141,6 +145,7 @@ export function DeleteCustomer() {
         isOpen={toDelete != null}
         intent="danger"
         title={`Delete ${toDelete?.name}?`}
+        confirmLabel="Delete customer"
         onCancel={() => setToDelete(undefined)}
         onConfirm={() => {
           setCustomers((list) => list.filter((c) => c.id !== toDelete?.id));
@@ -192,6 +197,8 @@ export function UnsavedChanges() {
       <Dialog
         isOpen={isOpen}
         title="Close without saving?"
+        confirmLabel="Close without saving"
+        cancelLabel="Keep editing"
         onCancel={() => setOpen(false)}
         onConfirm={() => {
           setName(saved);

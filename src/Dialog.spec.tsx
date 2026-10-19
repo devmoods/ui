@@ -149,6 +149,20 @@ describe('<Dialog />', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  test('takes labels for the buttons', async () => {
+    render(
+      <Dialog isOpen confirmLabel="Delete customer" cancelLabel="Keep">
+        Are you sure?
+      </Dialog>,
+    );
+
+    expect(
+      await screen.findByRole('button', { name: 'Delete customer' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Keep' })).toBeInTheDocument();
+    await screen.findByRole('dialog');
+  });
+
   test('is hidden when isOpen is false', () => {
     render(<Dialog isOpen={false}>Are you sure?</Dialog>);
 
