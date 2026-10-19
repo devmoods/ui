@@ -1,3 +1,5 @@
+import styles from './SearchInput.module.scss';
+
 import { type ComponentProps, useRef, type KeyboardEventHandler } from 'react';
 import { IoIosClose, IoIosSearch } from 'react-icons/io';
 
@@ -17,7 +19,9 @@ export function SearchInput({
   value,
   ref,
   wrapperRef,
-  startAdornment = <IoIosSearch size={24} style={{ marginTop: 6 }} />,
+  startAdornment = (
+    <IoIosSearch size={24} style={{ marginTop: 6 }} aria-hidden />
+  ),
   ...props
 }: SearchInputProps) {
   const internalRef = useRef<HTMLInputElement | undefined>(undefined);
@@ -33,6 +37,11 @@ export function SearchInput({
 
     const inputEvent = new Event('input', { bubbles: true });
     internalRef.current?.dispatchEvent(inputEvent);
+  };
+
+  const onClearClick = () => {
+    onClear();
+    internalRef.current?.focus();
   };
 
   const onKeyDown: KeyboardEventHandler<HTMLInputElement> = (e) => {
@@ -56,15 +65,15 @@ export function SearchInput({
       endAdornment={
         <button
           type="button"
-          onClick={onClear}
-          tabIndex={-1}
+          className={styles.clear}
+          onClick={onClearClick}
+          disabled={props.disabled}
+          aria-label="Clear search"
           style={{
-            marginTop: 6,
-            opacity: isClearButtonVisible ? 1 : 0,
-            pointerEvents: isClearButtonVisible ? undefined : 'none',
+            visibility: isClearButtonVisible ? undefined : 'hidden',
           }}
         >
-          <IoIosClose size={32} style={{ opacity: 0.75 }} />
+          <IoIosClose size={32} style={{ opacity: 0.75 }} aria-hidden />
         </button>
       }
     />
