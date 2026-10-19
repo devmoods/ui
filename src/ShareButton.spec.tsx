@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 
 import { ShareButton } from './ShareButton';
 
@@ -39,4 +40,15 @@ test('<ShareButton /> shows a dialog to copy the URL without native share', asyn
 
   expect(writeText).toHaveBeenCalledWith('https://example.com');
   expect(screen.getByRole('button', { name: 'Copied!' })).toBeInTheDocument();
+});
+
+test('<ShareButton /> renders on the server, where there is no navigator', () => {
+  vi.stubGlobal('navigator', undefined);
+  try {
+    expect(
+      renderToString(<ShareButton title="Page" url="https://example.com" />),
+    ).toContain('aria-label="Share"');
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

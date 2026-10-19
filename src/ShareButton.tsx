@@ -1,4 +1,4 @@
-import { useState, useRef, type FormEventHandler } from 'react';
+import { useRef, type FormEventHandler } from 'react';
 
 import { Button } from './Button';
 import { Input } from './Input';
@@ -13,13 +13,13 @@ export interface ShareButtonProps {
 }
 
 export function ShareButton({ title, url }: ShareButtonProps) {
-  const [nativeShareAvailable] = useState(() => !!navigator.share);
   const modal = useModal();
   const inputRef = useRef<HTMLInputElement>(null);
   const { isCopied, onCopy } = useCopyableText(url);
 
   const handleShare = async () => {
-    if (!nativeShareAvailable) {
+    // Checked on click, as there is no navigator in a server render.
+    if (typeof navigator === 'undefined' || !navigator.share) {
       modal.open();
       return;
     }
@@ -63,7 +63,7 @@ export function ShareButton({ title, url }: ShareButtonProps) {
         </Button>
       </Tooltip>
 
-      {!nativeShareAvailable && modal.isOpen && (
+      {modal.isOpen && (
         <Modal
           title={`Share ${title}`}
           initialFocusRef={inputRef}
