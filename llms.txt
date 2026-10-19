@@ -548,7 +548,8 @@ export function Overlays() {
 - `Alert`: `intent` `success`, `error`, `warning`, `info`, `none`. `title`,
   children, and `onClose` for a close button.
 - `Badge`: `intent` `danger`, `warning`, `success`, `none`; `pill` for
-  round ends. `NotificationBadge` puts a `count` on its child.
+  round ends. The text shows in capitals; `uppercase={false}` keeps the
+  case you wrote. `NotificationBadge` puts a `count` on its child.
 - `Avatar`: `name` (shows initials) or `src`, `size` in pixels. Screen
   readers read `name` as the name of the picture (`role="img"`), so a
   photo needs no `alt`. Next to a visible name, like in a list or a

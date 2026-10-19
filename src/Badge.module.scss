@@ -36,6 +36,10 @@
   color: var(--colors-on-success);
 }
 
+.badge-keepCase {
+  text-transform: none;
+}
+
 .badge-pill {
   border-radius: 99em;
   padding: 4px 12px;

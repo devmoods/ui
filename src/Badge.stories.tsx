@@ -34,10 +34,15 @@ const LABELS: Record<BadgeIntent, string> = {
 export function Playground() {
   const [intent, setIntent] = useState<BadgeIntent>('success');
   const [pill, setPill] = useState(false);
+  const [uppercase, setUppercase] = useState(true);
 
   const code = jsx(
     'Badge',
-    [intent !== 'none' && `intent="${intent}"`, pill && 'pill'],
+    [
+      intent !== 'none' && `intent="${intent}"`,
+      pill && 'pill',
+      !uppercase && 'uppercase={false}',
+    ],
     LABELS[intent],
   );
 
@@ -45,7 +50,8 @@ export function Playground() {
     <>
       <Intro>
         A Badge is a short label for a status or a count: paid, overdue, new,
-        12. Keep the text to one or two words. Use{' '}
+        12. Keep the text to one or two words. The text is in capitals; set{' '}
+        <code>uppercase={'{false}'}</code> to keep it as you wrote it. Use{' '}
         <code>NotificationBadge</code> to put a count on an icon.
       </Intro>
       <PlaygroundLayout
@@ -71,10 +77,16 @@ export function Playground() {
             >
               Pill
             </Switch>
+            <Switch
+              checked={uppercase}
+              onChange={(e) => setUppercase(e.currentTarget.checked)}
+            >
+              Uppercase
+            </Switch>
           </>
         }
       >
-        <Badge intent={intent} pill={pill}>
+        <Badge intent={intent} pill={pill} uppercase={uppercase}>
           {LABELS[intent]}
         </Badge>
       </PlaygroundLayout>

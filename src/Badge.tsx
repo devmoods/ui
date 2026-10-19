@@ -10,6 +10,8 @@ export interface BadgeProps {
   intent?: BadgeIntent;
   children: ReactNode;
   pill?: boolean;
+  /** Show the text in capitals. Default `true`. */
+  uppercase?: boolean;
 }
 
 export const Badge = withAs<BadgeProps, 'span'>(
@@ -17,6 +19,7 @@ export const Badge = withAs<BadgeProps, 'span'>(
     as: Component = 'span',
     intent = 'none',
     pill = false,
+    uppercase = true,
     className,
     ref,
     ...props
@@ -29,6 +32,7 @@ export const Badge = withAs<BadgeProps, 'span'>(
           styles.badge,
           styles[`badge-${intent}`],
           pill && styles['badge-pill'],
+          !uppercase && styles['badge-keepCase'],
           className,
         )}
       />
