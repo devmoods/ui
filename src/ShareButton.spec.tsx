@@ -33,7 +33,8 @@ test('<ShareButton /> shows a dialog to copy the URL without native share', asyn
   await user.click(screen.getByRole('button', { name: 'Share' }));
 
   expect(await screen.findByText('Share Page')).toBeInTheDocument();
-  const input = screen.getByDisplayValue('https://example.com');
+  const input = screen.getByRole('textbox', { name: 'Link' });
+  expect(input).toHaveValue('https://example.com');
   await user.click(input);
 
   await user.click(screen.getByRole('button', { name: 'Copy URL' }));
