@@ -213,3 +213,63 @@ export function UnsavedChanges() {
     </Card>
   );
 }
+
+/**
+ * Confirm and wait for the server. When `onConfirm` returns a promise, the
+ * confirm button shows a spinner and can not be clicked again until the
+ * promise settles. Close the dialog when the save is done, and handle errors
+ * inside `onConfirm`.
+ */
+export function WaitForSave() {
+  const [isOpen, setOpen] = useState(false);
+  const [published, setPublished] = useState(false);
+  const [fail, setFail] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function publish() {
+    setError(undefined);
+    try {
+      // A fake request that takes two seconds.
+      await new Promise((resolve, reject) =>
+        setTimeout(
+          () => (fail ? reject(new Error('No network')) : resolve(null)),
+          2000,
+        ),
+      );
+      setPublished(true);
+      setOpen(false);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  return (
+    <Stack spacing="m" alignItems="flex-start">
+      <Switch checked={fail} onChange={(e) => setFail(e.currentTarget.checked)}>
+        Make the save fail
+      </Switch>
+      {published ? (
+        <Alert intent="success" onClose={() => setPublished(false)}>
+          The recipe is published.
+        </Alert>
+      ) : (
+        <Button onClick={() => setOpen(true)}>Publish recipe</Button>
+      )}
+
+      <Dialog
+        isOpen={isOpen}
+        title="Publish “Fish soup”?"
+        confirmLabel="Publish"
+        onCancel={() => setOpen(false)}
+        onConfirm={publish}
+      >
+        <Stack spacing="m">
+          <p>Everyone who follows you will see the recipe.</p>
+          {error && (
+            <Alert intent="error">Could not publish: {error}. Try again.</Alert>
+          )}
+        </Stack>
+      </Dialog>
+    </Stack>
+  );
+}
