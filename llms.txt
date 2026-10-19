@@ -350,6 +350,9 @@ From `global.css`:
   sides. Short forms: `dmk-mt-m`, `dmk-px-l`, …
 - `dmk-line-clamp-{n}` cuts text after n lines. `dmk-visually-hidden` hides
   content but keeps it for screen readers (or use `VisuallyHidden`).
+  `dmk-visually-hidden-focusable` (or `<VisuallyHidden focusable>`) is
+  hidden until it has focus. Use it for a skip link, and give it your own
+  class for the look when it shows.
 
 Prefer `Stack` props over margin classes for space between elements.
 

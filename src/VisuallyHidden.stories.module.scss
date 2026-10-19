@@ -1,0 +1,58 @@
+// A small page with a header, so the skip link has something to skip.
+.page {
+  position: relative;
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+  overflow: hidden;
+  background: var(--colors-surface);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-s);
+  padding: var(--spacing-s) var(--spacing-m);
+  border-bottom: var(--borders-width) var(--borders-style) var(--colors-border);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+  }
+}
+
+.links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.main {
+  padding: var(--spacing-m);
+  outline: none;
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  }
+}
+
+// In an app this is `position: fixed` at the top of the page.
+.skipLink {
+  position: absolute;
+  top: var(--spacing-xs);
+  left: var(--spacing-xs);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--spacing-m);
+  border-radius: var(--border-radius-m);
+  background: var(--colors-primary);
+  color: var(--colors-on-primary);
+  font-weight: 600;
+  text-decoration: none;
+  outline: none;
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+}
