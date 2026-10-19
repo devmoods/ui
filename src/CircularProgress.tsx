@@ -26,10 +26,21 @@ export function CircularProgress({
   const circleStyle: CSSProperties = {};
   const rootProps: HTMLProps<HTMLDivElement> = {};
 
+  if (
+    value == null &&
+    props['aria-label'] == null &&
+    props['aria-labelledby'] == null
+  ) {
+    // A spinner needs a name. Give your own when you know what loads.
+    rootProps['aria-label'] = 'Loading';
+  }
+
   if (typeof value === 'number') {
     const circumference = 2 * Math.PI * ((size - thickness) / 2);
     circleStyle.strokeDasharray = circumference.toFixed(3);
     rootProps['aria-valuenow'] = Math.round(value);
+    rootProps['aria-valuemin'] = 0;
+    rootProps['aria-valuemax'] = 100;
 
     circleStyle.strokeDashoffset = `${(
       ((100 - value) / 100) *

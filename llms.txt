@@ -558,7 +558,11 @@ export function Overlays() {
   readers: name it with `aria-label` or `aria-labelledby`, and add
   `aria-valuetext` when a percent is not the best words ("Step 2 of 4").
 - `CircularProgress` (`value` from 0 to 100, or none for a spinner).
-  Children show in the middle of the ring, in the text color.
+  Children show in the middle of the ring, in the text color. Both modes
+  are a `progressbar`. Name a ring with `aria-label` (and
+  `aria-valuetext` like "23 of 30 km"). A spinner is named "Loading"
+  unless you give it an `aria-label`. Use `aria-hidden` when text next to
+  it already says that it loads.
 - `Tabs` with `TabList`, `Tab` and `TabPanel`. `Accordion` with
   `AccordionRow`.
 - `Image` with `fallback`, `ErrorBoundary` with `fallback`.

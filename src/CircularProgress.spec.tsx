@@ -79,3 +79,35 @@ test('<CircularProgress /> keeps its children upright and still', () => {
   );
   expect(isTurned(screen.getByText('Wait'))).toBe(false);
 });
+
+test('<CircularProgress value /> is a progressbar from 0 to 100', () => {
+  render(<CircularProgress value={30} aria-label="Weekly goal" />);
+
+  const progress = screen.getByRole('progressbar', { name: 'Weekly goal' });
+  expect(progress).toHaveAttribute('aria-valuenow', '30');
+  expect(progress).toHaveAttribute('aria-valuemin', '0');
+  expect(progress).toHaveAttribute('aria-valuemax', '100');
+});
+
+test('<CircularProgress /> spinner is named Loading by default', () => {
+  const { rerender } = render(<CircularProgress />);
+
+  const progress = screen.getByRole('progressbar', { name: 'Loading' });
+  expect(progress).not.toHaveAttribute('aria-valuemin');
+  expect(progress).not.toHaveAttribute('aria-valuemax');
+
+  rerender(<CircularProgress aria-label="Loading orders" />);
+  expect(
+    screen.getByRole('progressbar', { name: 'Loading orders' }),
+  ).toBeInTheDocument();
+
+  rerender(
+    <>
+      <span id="label">Fetching</span>
+      <CircularProgress aria-labelledby="label" />
+    </>,
+  );
+  expect(
+    screen.getByRole('progressbar', { name: 'Fetching' }),
+  ).not.toHaveAttribute('aria-label');
+});
