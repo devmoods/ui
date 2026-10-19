@@ -10,7 +10,8 @@ test('<DarkModeSwitch /> switches between light and dark mode', async () => {
       <DarkModeSwitch />
     </ThemeProvider>,
   );
-  const button = screen.getByRole('button');
+  const button = screen.getByRole('button', { name: 'Dark mode' });
+  expect(button).toHaveAttribute('aria-pressed', 'false');
 
   await userEvent.hover(button);
   expect(await screen.findByRole('tooltip')).toHaveTextContent(
@@ -19,6 +20,7 @@ test('<DarkModeSwitch /> switches between light and dark mode', async () => {
 
   await userEvent.click(button);
   expect(document.body).toHaveAttribute('data-mode', 'dark');
+  expect(button).toHaveAttribute('aria-pressed', 'true');
   expect(await screen.findByText('Switch to light mode')).toBeInTheDocument();
 
   await userEvent.click(button);
