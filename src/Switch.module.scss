@@ -47,6 +47,30 @@
   margin-left: 8px;
 }
 
+// With a description, the label is a title like in a ListGroupItem.
+.title {
+  display: block;
+  font-weight: 500;
+}
+
+.description {
+  display: block;
+  color: var(--colors-gray-50);
+  font-size: calc(15px * var(--typography-scale, 1));
+  line-height: calc(20px * var(--typography-scale, 1));
+}
+
+// The label first and the toggle at the end of the row.
+.root[data-label-position='start'] {
+  flex-direction: row-reverse;
+
+  .label {
+    flex: 1;
+    margin-left: 0;
+    margin-right: 8px;
+  }
+}
+
 .root > input:hover ~ .input {
   border-color: var(--colors-forms-border-hover);
 }

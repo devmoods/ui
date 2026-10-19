@@ -55,3 +55,9 @@
   align-items: center;
   margin-left: auto;
 }
+
+// A Switch that fills its list row. (`label` wins over the Switch's own
+// class.)
+label.row {
+  min-height: 44px;
+}

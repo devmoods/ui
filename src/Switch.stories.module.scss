@@ -11,18 +11,3 @@ label.row {
   min-height: 44px;
   padding-block: var(--spacing-xs);
 }
-
-.text {
-  display: flex;
-  flex-direction: column;
-}
-
-.title {
-  font-weight: 500;
-}
-
-.description {
-  color: var(--colors-gray-50);
-  font-size: 15px;
-  line-height: 20px;
-}

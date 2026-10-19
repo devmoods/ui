@@ -1,6 +1,6 @@
 import styles from './Switch.module.scss';
 
-import { type HTMLProps } from 'react';
+import { type HTMLProps, type ReactNode, useId } from 'react';
 
 import { useCheckboxGroupContext, useCheckboxState } from './Checkbox';
 import { cx } from './utils';
@@ -8,16 +8,40 @@ import { VisuallyHidden } from './VisuallyHidden';
 
 export interface SwitchProps extends HTMLProps<HTMLInputElement> {
   error?: boolean;
+  /** A second line of muted text under the label. */
+  description?: ReactNode;
+  /**
+   * Where the label goes. `'start'` puts the label first and the toggle at
+   * the end of the row, like in a settings list. Default `'end'`.
+   */
+  labelPosition?: 'start' | 'end';
 }
 
 export function Switch({
   children,
   error,
+  description,
+  labelPosition = 'end',
   style,
   className,
   ...props
 }: SwitchProps) {
   const inputProps = useSwitchContext(props);
+  const id = useId();
+  const labelId = `${id}-label`;
+  const descriptionId = `${id}-description`;
+
+  // With a description, the label text alone names the switch, and the
+  // description describes it.
+  const describedProps = description
+    ? {
+        'aria-labelledby':
+          props['aria-labelledby'] ??
+          (props['aria-label'] ? undefined : labelId),
+        'aria-describedby': cx(props['aria-describedby'], descriptionId),
+      }
+    : {};
+
   return (
     <label
       className={cx(styles.root, className)}
@@ -25,6 +49,7 @@ export function Switch({
       aria-disabled={inputProps.disabled}
       data-checked={inputProps.checked}
       data-error={!!error}
+      data-label-position={labelPosition}
     >
       <VisuallyHidden
         as={'input' as any}
@@ -32,12 +57,26 @@ export function Switch({
         {...props}
         aria-invalid={error ? 'true' : 'false'}
         {...inputProps}
+        {...describedProps}
       />
       <div className={styles.input}>
         <div className={styles.dot} />
       </div>
 
-      <span className={styles.label}>{children}</span>
+      <span className={styles.label}>
+        {description ? (
+          <span id={labelId} className={styles.title}>
+            {children}
+          </span>
+        ) : (
+          children
+        )}
+        {description && (
+          <span id={descriptionId} className={styles.description}>
+            {description}
+          </span>
+        )}
+      </span>
     </label>
   );
 }
