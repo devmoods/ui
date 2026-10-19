@@ -1,0 +1,72 @@
+// Styles for the Avatar stories. Colors come from the theme, so the stories
+// look right in every theme.
+
+// Avatars that overlap a little, so the initials stay readable. A ring
+// in the surface color keeps them apart, and each one gets its own tint.
+.group {
+  display: flex;
+  align-items: center;
+
+  > * {
+    position: relative;
+    box-shadow: 0 0 0 2px var(--colors-surface);
+  }
+
+  > * + * {
+    margin-left: -6px;
+  }
+
+  // Smaller initials, so the next avatar does not cover them.
+  > * > span {
+    font-size: calc(var(--avatar-size) * 0.34);
+  }
+
+  @each $color in primary, success, warning, info, danger {
+    $i: index((primary, success, warning, info, danger), $color);
+    > :nth-child(5n + #{$i}):not(.more) {
+      background: color-mix(
+        in srgb,
+        var(--colors-#{$color}) 35%,
+        var(--colors-surface)
+      );
+    }
+  }
+}
+
+// The "+3" at the end of a group, the same size as the avatars.
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+  background: color-mix(
+    in srgb,
+    var(--colors-primary) 15%,
+    var(--colors-surface)
+  );
+  color: var(--colors-primary-text);
+}
+
+.caption {
+  font-size: 13px;
+  color: var(--colors-gray-50);
+  text-align: center;
+}
+
+.comment {
+  min-width: 0;
+}
+
+.bubble {
+  padding: var(--spacing-s) var(--spacing-m);
+  border-radius: var(--border-radius-m);
+  background: color-mix(
+    in srgb,
+    var(--colors-primary-text) 6%,
+    var(--colors-surface)
+  );
+}
