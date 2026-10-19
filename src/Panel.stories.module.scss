@@ -1,0 +1,21 @@
+// Styles for the Panel stories. Colors come from the theme, so the stories
+// look right in every theme.
+
+// A tinted page background, so elevations and borders show.
+.tinted {
+  padding: var(--spacing-l) var(--spacing-m);
+  border-radius: var(--border-radius-m);
+  background: color-mix(
+    in srgb,
+    var(--colors-primary-text) 6%,
+    var(--colors-surface)
+  );
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--colors-gray-50);
+}
