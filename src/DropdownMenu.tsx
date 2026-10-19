@@ -13,6 +13,12 @@ export interface DropdownMenuItem {
   action?: () => void;
   separator?: boolean;
   selected?: boolean;
+  /** An icon in front of the label. It is hidden from screen readers. */
+  icon?: ReactNode;
+  /** `danger` for actions that delete or can not be undone. */
+  intent?: 'none' | 'danger';
+  /** Shown, but can not be chosen. Items without `action` are disabled too. */
+  disabled?: boolean;
 }
 
 export interface DropdownMenuProps {
@@ -65,7 +71,18 @@ export function DropdownMenu({
 
       <Ariakit.Menu className={styles.list}>
         {items.map(
-          ({ action, label: itemLabel, selected, separator }, index) =>
+          (
+            {
+              action,
+              label: itemLabel,
+              selected,
+              separator,
+              icon,
+              intent: itemIntent = 'none',
+              disabled,
+            },
+            index,
+          ) =>
             separator ? (
               <Ariakit.MenuSeparator key={index} className={styles.separator} />
             ) : (
@@ -73,8 +90,14 @@ export function DropdownMenu({
                 key={index}
                 onClick={action}
                 className={styles.listItem}
-                disabled={!action}
+                data-intent={itemIntent}
+                disabled={disabled || !action}
               >
+                {icon != null && (
+                  <span className={styles.icon} aria-hidden>
+                    {icon}
+                  </span>
+                )}
                 {itemLabel} {selected && <IoIosCheckmark />}
               </Ariakit.MenuItem>
             ),

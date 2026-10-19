@@ -65,3 +65,37 @@ test('<DropdownMenu buttonProps /> passes ARIA and other props to the button', a
   expect(onClick).toHaveBeenCalledTimes(1);
   expect(await screen.findByRole('menu')).toBeVisible();
 });
+
+test('<DropdownMenu /> items take intent, icon and disabled', async () => {
+  const user = userEvent.setup();
+  const onArchive = vi.fn();
+  const onDelete = vi.fn();
+  render(
+    <DropdownMenu
+      items={[
+        {
+          label: 'Archive',
+          action: onArchive,
+          disabled: true,
+          icon: <svg data-testid="archive-icon" />,
+        },
+        { label: 'Delete', action: onDelete, intent: 'danger' },
+      ]}
+    />,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Menu' }));
+  const archive = await screen.findByRole('menuitem', { name: 'Archive' });
+  expect(archive).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByTestId('archive-icon').parentElement).toHaveAttribute(
+    'aria-hidden',
+    'true',
+  );
+  expect(archive).toHaveStyle({ pointerEvents: 'none' });
+  expect(onArchive).not.toHaveBeenCalled();
+
+  const remove = screen.getByRole('menuitem', { name: 'Delete' });
+  expect(remove).toHaveAttribute('data-intent', 'danger');
+  await user.click(remove);
+  expect(onDelete).toHaveBeenCalledTimes(1);
+});

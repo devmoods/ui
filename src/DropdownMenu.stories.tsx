@@ -1,5 +1,3 @@
-import styles from './DropdownMenu.stories.module.scss';
-
 import { useState } from 'react';
 import {
   HiOutlineArrowDownTray,
@@ -42,10 +40,7 @@ export function Playground({ action }: StoryProps) {
     { label: 'Edit', action: action('Edit') },
     { label: 'Duplicate', action: action('Duplicate') },
     ...(separator ? [{ label: null, separator: true }] : []),
-    {
-      label: <span className={styles.danger}>Delete</span>,
-      action: action('Delete'),
-    },
+    { label: 'Delete', intent: 'danger', action: action('Delete') },
   ];
 
   const buttonProps = [
@@ -59,7 +54,7 @@ export function Playground({ action }: StoryProps) {
       : 'label="Actions"',
     buttonProps.length > 0 && `buttonProps={{ ${buttonProps.join(', ')} }}`,
     !arrow && 'arrow={false}',
-    `items={[\n    { label: 'Edit', action: edit },\n    { label: 'Duplicate', action: duplicate },${separator ? '\n    { label: null, separator: true },' : ''}\n    { label: 'Delete', action: remove },\n  ]}`,
+    `items={[\n    { label: 'Edit', action: edit },\n    { label: 'Duplicate', action: duplicate },${separator ? '\n    { label: null, separator: true },' : ''}\n    { label: 'Delete', intent: 'danger', action: remove },\n  ]}`,
   ]);
 
   return (
@@ -165,8 +160,9 @@ const INVOICES: {
 
 /**
  * A "…" menu on each row of a list. The button has only an icon, so it
- * gets an `aria-label` in `buttonProps` that says which row it is for. Icons in the items are
- * `aria-hidden`, and Delete is set apart at the end.
+ * gets an `aria-label` in `buttonProps` that says which row it is for.
+ * Items have an `icon`, a paid invoice can not get a reminder (`disabled`),
+ * and Delete is set apart at the end with `intent: 'danger'`.
  */
 export function RowActions({ action }: StoryProps) {
   return (
@@ -191,47 +187,31 @@ export function RowActions({ action }: StoryProps) {
               label={<HiOutlineEllipsisHorizontal aria-hidden />}
               items={[
                 {
-                  label: (
-                    <span className={styles.item}>
-                      <HiOutlinePencilSquare aria-hidden /> Edit
-                    </span>
-                  ),
+                  label: 'Edit',
+                  icon: <HiOutlinePencilSquare />,
                   action: action(`Edit ${invoice.number}`),
                 },
                 {
-                  label: (
-                    <span className={styles.item}>
-                      <HiOutlineEnvelope aria-hidden /> Send reminder
-                    </span>
-                  ),
-                  action:
-                    invoice.status === 'Paid'
-                      ? undefined
-                      : action(`Remind ${invoice.number}`),
+                  label: 'Send reminder',
+                  icon: <HiOutlineEnvelope />,
+                  action: action(`Remind ${invoice.number}`),
+                  disabled: invoice.status === 'Paid',
                 },
                 {
-                  label: (
-                    <span className={styles.item}>
-                      <HiOutlineArrowDownTray aria-hidden /> Download PDF
-                    </span>
-                  ),
+                  label: 'Download PDF',
+                  icon: <HiOutlineArrowDownTray />,
                   action: action(`PDF ${invoice.number}`),
                 },
                 {
-                  label: (
-                    <span className={styles.item}>
-                      <HiOutlineDocumentDuplicate aria-hidden /> Duplicate
-                    </span>
-                  ),
+                  label: 'Duplicate',
+                  icon: <HiOutlineDocumentDuplicate />,
                   action: action(`Duplicate ${invoice.number}`),
                 },
                 { label: null, separator: true },
                 {
-                  label: (
-                    <span className={`${styles.item} ${styles.danger}`}>
-                      <HiOutlineTrash aria-hidden /> Delete
-                    </span>
-                  ),
+                  label: 'Delete',
+                  icon: <HiOutlineTrash />,
+                  intent: 'danger',
                   action: action(`Delete ${invoice.number}`),
                 },
               ]}
@@ -291,28 +271,19 @@ export function AccountMenu({ action }: StoryProps) {
         label={<Avatar as="span" aria-hidden name="Kari Nordmann" size={32} />}
         items={[
           {
-            label: (
-              <span className={styles.item}>
-                <HiOutlineUser aria-hidden /> Profile
-              </span>
-            ),
+            label: 'Profile',
+            icon: <HiOutlineUser />,
             action: action('Profile'),
           },
           {
-            label: (
-              <span className={styles.item}>
-                <HiOutlineCog6Tooth aria-hidden /> Settings
-              </span>
-            ),
+            label: 'Settings',
+            icon: <HiOutlineCog6Tooth />,
             action: action('Settings'),
           },
           { label: null, separator: true },
           {
-            label: (
-              <span className={styles.item}>
-                <HiOutlineArrowRightOnRectangle aria-hidden /> Log out
-              </span>
-            ),
+            label: 'Log out',
+            icon: <HiOutlineArrowRightOnRectangle />,
             action: action('Log out'),
           },
         ]}

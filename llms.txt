@@ -365,7 +365,10 @@ Prefer `Stack` props over margin classes for space between elements.
   `intent` `danger` or `none`. `size` `s`, `m`, `l`. `isPending` shows a
   spinner and disables the button.
 - `DropdownMenu`: `label`, and `items` with `{ label, action, separator,
-  selected }`. `buttonProps` go to the button: `variant`, `size` and any
+  selected, icon, intent, disabled }`. `icon` goes in front of the label,
+  `intent: 'danger'` is for Delete and the like, and an item without
+  `action` or with `disabled` can not be chosen. `{ label: null,
+  separator: true }` is a line between groups. `buttonProps` go to the button: `variant`, `size` and any
   button prop. A button with only an icon needs a name:
   `label={<Icon aria-hidden />}` with `buttonProps={{ 'aria-label': 'Actions' }}`.
 - `ShareButton`: `title` and `url`. Uses the native share sheet on phones.
@@ -387,7 +390,8 @@ export function Actions({ onDelete }: { onDelete: () => void }) {
         label="More"
         items={[
           { label: 'Duplicate', action: () => {} },
-          { label: 'Archive', action: () => {}, separator: true },
+          { label: null, separator: true },
+          { label: 'Delete', intent: 'danger', action: onDelete },
         ]}
       />
     </Stack>
