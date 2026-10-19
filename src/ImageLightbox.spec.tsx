@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
-import { ImageLightbox } from './ImageLightbox';
+import { ImageLightbox, type ImageLightboxProps } from './ImageLightbox';
 
 async function renderLightbox({
-  images = ['a.jpg', 'b.jpg', 'c.jpg'],
+  images = ['a.jpg', 'b.jpg', 'c.jpg'] as ImageLightboxProps['images'],
   currentImage = 1,
 } = {}) {
   const onClose = vi.fn();
@@ -217,4 +217,36 @@ describe('<ImageLightbox />', () => {
 
     expect(onImageChange).not.toHaveBeenCalled();
   });
+});
+
+test('<ImageLightbox /> shows the alt text and caption of each image', async () => {
+  await renderLightbox({
+    images: [
+      'a.jpg',
+      { src: 'b.jpg', alt: 'A grey wool blanket', caption: 'Folded on a bed' },
+      { src: 'c.jpg', caption: 'In the box' },
+    ],
+    currentImage: 1,
+  });
+
+  expect(screen.getByRole('img')).toHaveAttribute('src', 'b.jpg');
+  expect(screen.getByRole('img')).toHaveAccessibleName('A grey wool blanket');
+  expect(screen.getByText('Folded on a bed')).toBeInTheDocument();
+});
+
+test('<ImageLightbox /> falls back to "Image N of M" without alt text', async () => {
+  await renderLightbox({
+    images: ['a.jpg', { src: 'b.jpg', caption: 'In the box' }],
+    currentImage: 1,
+  });
+
+  expect(screen.getByRole('img')).toHaveAccessibleName('Image 2 of 2');
+  expect(screen.getByText('In the box')).toBeInTheDocument();
+});
+
+test('<ImageLightbox /> shows no caption for a plain URL', async () => {
+  await renderLightbox({ images: ['a.jpg'], currentImage: 0 });
+
+  expect(screen.getByRole('img')).toHaveAttribute('src', 'a.jpg');
+  expect(screen.getByRole('img')).toHaveAccessibleName('Image 1 of 1');
 });

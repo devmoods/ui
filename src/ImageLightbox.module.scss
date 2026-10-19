@@ -94,3 +94,19 @@
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
+
+.caption {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  width: max-content;
+  padding: 6px 12px;
+  border-radius: var(--border-radius-m);
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+}
