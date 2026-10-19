@@ -48,3 +48,11 @@ test('<NotificationBadge count={0} /> hides the badge', () => {
 
   expect(container.querySelector('[data-dot]')).toBeNull();
 });
+
+test('<Badge uppercase={false} /> keeps the case of the text', () => {
+  const { rerender } = render(<Badge>New</Badge>);
+  expect(screen.getByText('New').className).not.toMatch(/badge-keepCase/);
+
+  rerender(<Badge uppercase={false}>New</Badge>);
+  expect(screen.getByText('New').className).toMatch(/badge-keepCase/);
+});
