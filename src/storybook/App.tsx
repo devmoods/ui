@@ -197,16 +197,7 @@ export function LoginForm() {
         endAdornment={
           <Button
             variant="text"
-            // 44px is the smallest tap target.
-            style={{
-              width: 44,
-              maxWidth: 'none',
-              height: 44,
-              marginRight: 'calc(-1 * var(--spacing-xs))',
-              padding: 0,
-              fontSize: 24,
-              color: 'var(--colors-gray-50)',
-            }}
+            className={styles.passwordToggle}
             aria-label="Show password"
             aria-pressed={showPassword.value}
             onClick={showPassword.toggle}
