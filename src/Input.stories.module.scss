@@ -1,0 +1,39 @@
+// Styles for the form field stories. Colors come from the theme only.
+
+.form {
+  max-width: 420px;
+}
+
+// A square text button inside an input. 44px is the smallest tap target.
+button.iconButton {
+  width: 44px;
+  height: 44px;
+  margin-right: calc(-1 * var(--spacing-xs));
+  padding: 0;
+  font-size: 22px;
+  color: var(--colors-gray-50);
+}
+
+.row {
+  display: grid;
+  gap: var(--spacing-m);
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  align-items: start;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--spacing-s);
+  border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--colors-gray-50);
+}
+
+// Room for a few lines. `rows` is not a prop of Input, so set a height.
+.messageField {
+  min-height: 120px;
+}
