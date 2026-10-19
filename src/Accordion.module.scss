@@ -12,15 +12,15 @@
   border: 0;
 }
 
-.accordionRow[aria-expanded='true'] .accordionRowArrow svg {
+.accordionRow[data-expanded='true'] .accordionRowArrow svg {
   transform: rotate(-180deg);
 }
 
-.accordionRow[aria-expanded='false'] .accordionRowArrow svg {
+.accordionRow[data-expanded='false'] .accordionRowArrow svg {
   transform: rotate(0);
 }
 
-.accordionRow[aria-expanded='true'] .accordionHeader {
+.accordionRow[data-expanded='true'] .accordionHeader {
   font-weight: 600;
 }
 
