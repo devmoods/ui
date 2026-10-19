@@ -256,7 +256,7 @@ export function RowsWithMenus() {
       {ORDERS.map((order) => (
         <ListGroupItem
           key={order.id}
-          start={<Avatar name={order.customer} size={40} />}
+          start={<Avatar name={order.customer} size={40} aria-hidden />}
           title={
             <LinkOverlay href={`#order-${order.id}`}>
               {order.customer}

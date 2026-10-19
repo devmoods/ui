@@ -139,7 +139,7 @@ export function ProfilePhoto() {
     <Card className={styles.narrow} title="Profile photo">
       <Stack spacing="m" marginTop="s">
         <div className={styles.profile}>
-          <Avatar name="Sigrid Haugen" src={url} size={72} />
+          <Avatar name="Sigrid Haugen" src={url} size={72} aria-hidden />
           <div>
             <div>Sigrid Haugen</div>
             <div className={styles.small}>

@@ -549,7 +549,10 @@ export function Overlays() {
   children, and `onClose` for a close button.
 - `Badge`: `intent` `danger`, `warning`, `success`, `none`; `pill` for
   round ends. `NotificationBadge` puts a `count` on its child.
-- `Avatar`: `name` (shows initials) or `src`, `size` in pixels.
+- `Avatar`: `name` (shows initials) or `src`, `size` in pixels. Screen
+  readers read `name` as the name of the picture (`role="img"`), so a
+  photo needs no `alt`. Next to a visible name, like in a list or a
+  comment, add `aria-hidden` so the name is not read twice.
 - `Skeleton` (`variant` `text`, `rect`, `circle`) and `SkeletonText`
   (`lines`) while content loads.
 - `Loader`: shows its child (for example `CircularProgress`) only after
@@ -672,7 +675,7 @@ export function Profile({ loading }: { loading: boolean }) {
     <Panel>
       <Stack spacing="m">
         <Stack horizontal alignItems="center" spacing="m">
-          <Avatar name="Kari Nordmann" size={48} />
+          <Avatar name="Kari Nordmann" size={48} aria-hidden />
           <Stack spacing="none">
             <strong>Kari Nordmann</strong>
             <span className="dmk-text-muted">Designer in Oslo</span>

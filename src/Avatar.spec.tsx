@@ -24,10 +24,48 @@ test('<Avatar /> keeps the style prop and sets the size', () => {
   expect(avatar.style.getPropertyValue('--avatar-size')).toBe('64px');
 });
 
-test('<Avatar src /> shows the image', () => {
-  render(<Avatar src="kari.jpg" name="Kari" />);
+test('<Avatar src /> shows the image, named by name', () => {
+  const { container } = render(<Avatar src="kari.jpg" name="Kari Nordmann" />);
 
-  expect(screen.getByRole('img')).toHaveAttribute('src', 'kari.jpg');
+  const avatar = screen.getByRole('img', { name: 'Kari Nordmann' });
+  expect(avatar).toBe(container.firstChild);
+  const image = container.querySelector('img')!;
+  expect(image).toHaveAttribute('src', 'kari.jpg');
+  expect(image).toHaveAttribute('alt', '');
+});
+
+test('<Avatar name /> with initials is named by name', () => {
+  render(<Avatar name="Kari Nordmann" />);
+
+  expect(screen.getByRole('img', { name: 'Kari Nordmann' })).toHaveTextContent(
+    'KN',
+  );
+});
+
+test('<Avatar aria-label /> wins over name', () => {
+  render(<Avatar name="Kari" aria-label="Kari, online" />);
+
+  expect(screen.getByRole('img', { name: 'Kari, online' })).toBeInTheDocument();
+});
+
+test('<Avatar aria-hidden /> next to a visible name has no role or name', () => {
+  const { container } = render(
+    <Avatar src="kari.jpg" name="Kari" aria-hidden />,
+  );
+  const avatar = container.firstChild as HTMLElement;
+
+  expect(avatar).not.toHaveAttribute('role');
+  expect(avatar).not.toHaveAttribute('aria-label');
+  expect(screen.queryByRole('img')).toBeNull();
+});
+
+test('<Avatar aria-hidden aria-label /> keeps the aria-label', () => {
+  const { container } = render(
+    <Avatar name="Kari" aria-hidden="true" aria-label="Kari" />,
+  );
+
+  expect(container.firstChild).toHaveAttribute('aria-label', 'Kari');
+  expect(container.firstChild).not.toHaveAttribute('role');
 });
 
 test('<Avatar /> is empty without src and name', () => {

@@ -67,13 +67,13 @@ export function RichItems() {
   return (
     <ListGroup style={{ maxWidth: 480 }}>
       <ListGroupItem
-        start={<Avatar name="Kari Nordmann" size={40} />}
+        start={<Avatar name="Kari Nordmann" size={40} aria-hidden />}
         title="Kari Nordmann"
         description="kari@example.com"
         end={<Badge pill>Owner</Badge>}
       />
       <ListGroupItem
-        start={<Avatar name="Ola Hansen" size={40} />}
+        start={<Avatar name="Ola Hansen" size={40} aria-hidden />}
         title="Ola Hansen"
         description="Invited 2 days ago"
         end={

@@ -32,18 +32,15 @@ export function Playground() {
     withPhoto && 'src={photo}',
     `name="${name}"`,
     `size={${size}}`,
-    'role="img"',
-    `aria-label="${name}"`,
   ]);
 
   return (
     <>
       <Intro>
         An Avatar is a small round picture of a person. Without a photo it shows
-        the initials of <code>name</code>. Next to the name in a list, hide it
-        with <code>aria-hidden</code>. Alone, give it{' '}
-        <code>role=&quot;img&quot;</code> and the name as{' '}
-        <code>aria-label</code>.
+        the initials of <code>name</code>. Screen readers read <code>name</code>{' '}
+        as the name of the picture. Next to a visible name, like in a list, hide
+        it with <code>aria-hidden</code>, so the name is not read twice.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -89,8 +86,6 @@ export function Playground() {
             src={withPhoto ? photo : undefined}
             name={name}
             size={Number(size)}
-            role="img"
-            aria-label={name}
           />
         </Stack>
       </PlaygroundLayout>

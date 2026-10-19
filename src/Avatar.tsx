@@ -33,15 +33,23 @@ export const Avatar = withAs<AvatarProps, 'div'>(function Avatar({
   ref,
   ...props
 }) {
+  // The avatar is one picture of a person, named by `name`. Next to a
+  // visible name it should be hidden instead, with aria-hidden.
+  const hidden =
+    props['aria-hidden'] === true || props['aria-hidden'] === 'true';
+  const label = props['aria-label'] ?? (hidden ? undefined : name || undefined);
+
   return (
     <Component
       ref={ref}
+      role={label && !hidden ? 'img' : undefined}
       {...props}
+      aria-label={label}
       className={cx(styles.avatar, className)}
       style={{ ['--avatar-size' as any]: `${size}px`, ...style }}
     >
       {src ? (
-        <Image src={src} />
+        <Image src={src} alt="" />
       ) : name ? (
         <span className={styles.fallback}>{getInitials(name)}</span>
       ) : null}

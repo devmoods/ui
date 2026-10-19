@@ -128,7 +128,7 @@ export function FilterList() {
             {customers.map((customer) => (
               <ListGroupItem
                 key={customer.id}
-                start={<Avatar name={customer.name} />}
+                start={<Avatar name={customer.name} aria-hidden />}
                 title={customer.name}
                 description={`${customer.city} · ${customer.orders} orders`}
               >
