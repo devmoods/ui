@@ -494,7 +494,7 @@ export function Recipes() {
           title="Media object"
           description="An image next to text, centered on each other."
           code={`<Stack horizontal alignItems="center" spacing="m">
-  <Avatar name="Kari Nordmann" />
+  <Avatar name="Kari Nordmann" aria-hidden />
   <Stack spacing="none">
     <strong>Kari Nordmann</strong>
     <span>Designer in Oslo</span>
@@ -510,7 +510,7 @@ export function Recipes() {
                 spacing="m"
                 className={styles.surface}
               >
-                <Avatar name={name} />
+                <Avatar name={name} aria-hidden />
                 <Stack spacing="none">
                   <strong>{name}</strong>
                   <span className={styles.muted}>{role}</span>

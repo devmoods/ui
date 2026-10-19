@@ -161,7 +161,7 @@ function LoginForm() {
     return (
       <Stack spacing="m">
         <Stack horizontal alignItems="center">
-          <Avatar name={name} />
+          <Avatar name={name} aria-hidden />
           <div>
             Hello, <strong>{auth.currentUser?.name}!</strong>
           </div>
