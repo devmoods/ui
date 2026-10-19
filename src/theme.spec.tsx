@@ -14,6 +14,7 @@ import {
   createTheme,
   hexToHSLA,
   hexToRGBA,
+  isDarkTheme,
   useDarkMode,
   useBreakpoints,
   useTokens,
@@ -843,4 +844,16 @@ test.each([
 
 test('RGBAToHSLA keeps the hue positive', () => {
   expect(RGBAToHSLA(255, 0, 128, 1)).toEqual([330, 100, 50, 1]);
+});
+
+test('isDarkTheme tells dark themes from light ones by the surface', () => {
+  expect(isDarkTheme(createTheme({}))).toBe(false);
+  expect(isDarkTheme(createTheme({ colors: { surface: '#06131c' } }))).toBe(
+    true,
+  );
+  expect(isDarkTheme(convertToDarkTheme(createTheme({})))).toBe(true);
+  // A color that cannot be read counts as light.
+  expect(isDarkTheme(createTheme({ colors: { surface: 'var(--page)' } }))).toBe(
+    false,
+  );
 });

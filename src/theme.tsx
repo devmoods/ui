@@ -256,6 +256,14 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
   return darkTheme;
 }
 
+/**
+ * Whether a theme is dark, from the lightness of its surface color.
+ */
+export function isDarkTheme(theme: Pick<Theme, 'tokens'>) {
+  const surface = parseCssColor(String(theme.tokens.colors.surface));
+  return surface != null && relativeLuminance(surface) < 0.179;
+}
+
 export function createTheme<Definition extends ThemeDefinition>(
   theme: Definition,
 ): FullThemeDefinition<Definition> {
