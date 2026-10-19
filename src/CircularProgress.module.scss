@@ -1,11 +1,12 @@
 .root {
+  position: relative;
   line-height: 1;
   color: var(--CircularProgress-color, var(--colors-secondary));
   flex-shrink: 0;
 }
 
 .static {
-  transition: transform 0.1s;
+  transform: rotate(-90deg);
 }
 
 .circle {

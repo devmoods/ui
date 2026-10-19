@@ -20,7 +20,6 @@ test('<CircularProgress value /> shows how far it has come', () => {
   expect(progress).toHaveAttribute('aria-valuenow', '42');
   expect(progress).toHaveClass('custom');
   expect(progress.style.color).toBe('red');
-  expect(progress.style.transform).toBe('rotate(-90deg)');
 });
 
 test('<CircularProgress style /> keeps the size and color', () => {
@@ -42,4 +41,41 @@ test('<CircularProgress /> shows its children in the text color', () => {
   expect(screen.getByText('50%').parentElement!.style.color).toBe(
     'var(--colors-primary-text)',
   );
+});
+
+test('<CircularProgress /> keeps its children upright and still', () => {
+  const { rerender } = render(
+    <CircularProgress aria-label="Loading">
+      <strong>Wait</strong>
+    </CircularProgress>,
+  );
+
+  const isTurned = (element: HTMLElement) => {
+    for (
+      let node: HTMLElement | null = element;
+      node;
+      node = node.parentElement
+    ) {
+      if (node.style.transform || /indeterminate|static/.test(node.className)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const progress = screen.getByRole('progressbar');
+  expect(progress.querySelector('svg')!.getAttribute('class')).toMatch(
+    /indeterminate/,
+  );
+  expect(isTurned(screen.getByText('Wait'))).toBe(false);
+
+  rerender(
+    <CircularProgress value={50} aria-label="Goal">
+      <strong>Wait</strong>
+    </CircularProgress>,
+  );
+  expect(progress.querySelector('svg')!.getAttribute('class')).toMatch(
+    /static/,
+  );
+  expect(isTurned(screen.getByText('Wait'))).toBe(false);
 });
