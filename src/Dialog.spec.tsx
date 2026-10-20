@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { Dialog } from './Dialog';
@@ -147,6 +147,21 @@ describe('<Dialog />', () => {
     await user.click(document.body);
     expect(onCancel).toHaveBeenCalledTimes(2);
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  test('has no close button in the corner', async () => {
+    render(
+      <Dialog isOpen onCancel={() => {}}>
+        Are you sure?
+      </Dialog>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Cancel', 'Confirm']);
   });
 
   test('takes labels for the buttons', async () => {

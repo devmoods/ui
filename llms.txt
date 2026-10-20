@@ -480,7 +480,8 @@ export function Settings() {
 ### Overlays
 
 - `Modal`: `isOpen`, `onDismiss`, `title`. Without `onDismiss` it can only
-  be closed from inside. Use `useModal()` for the open state. `sheet` makes
+  be closed from inside. `hideCloseButton` hides the X in the corner, but
+  Escape and a click outside still close it. Use `useModal()` for the open state. `sheet` makes
   it a bottom sheet that slides up and can be swiped down to close.
   `sheet={[true, false, false]}` is a sheet on phones and a normal modal
   from tablets up. Good for filters, sorting and short forms on phones.
@@ -490,8 +491,8 @@ export function Settings() {
   `cancelLabel` set the button text; let the confirm button say what it
   does ("Delete project", not "OK"). When `onConfirm` returns a promise,
   the confirm button shows as pending until it settles; close the dialog
-  and handle errors inside `onConfirm`. Escape, a click outside and
-  the close button call `onCancel`.
+  and handle errors inside `onConfirm`. Escape and a click outside call
+  `onCancel`. It has no close button in the corner.
 - `Popover`: `content`, optional `title`; the child is the button that
   opens it.
 - `Tooltip`: `title`; the child is the element it describes. On touch
