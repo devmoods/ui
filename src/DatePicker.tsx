@@ -1,6 +1,6 @@
 import styles from './DatePicker.module.scss';
 
-import { format, isValid, parse, startOfDay } from 'date-fns';
+import { startOfDay } from 'date-fns';
 import {
   type ComponentProps,
   type KeyboardEvent,
@@ -14,33 +14,12 @@ import { IoIosCalendar } from 'react-icons/io';
 
 import { Button } from './Button';
 import { Calendar, type CalendarProps } from './Calendar';
+import { formatShortDate, localeCode, parseShortDate } from './dateLocale';
 import { canUseDOM } from './dom';
 import { Input } from './Input';
+import { useLocale } from './LocaleProvider';
 import { usePopoverPosition } from './usePopoverPosition';
 import { cx, useForkedRef } from './utils';
-
-function defaultFormatDate(
-  value: Date | null,
-  locale: CalendarProps['locale'],
-) {
-  if (!value) {
-    return '';
-  }
-  return format(value, 'yyyy-MM-dd', { locale });
-}
-
-function defaultParseInput(value: string, locale: CalendarProps['locale']) {
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return null;
-  }
-
-  const parsed = parse(trimmed, 'yyyy-MM-dd', new Date(), { locale });
-  if (!isValid(parsed)) {
-    return null;
-  }
-  return parsed;
-}
 
 export interface DatePickerProps
   extends
@@ -52,13 +31,13 @@ export interface DatePickerProps
   value?: Date | null;
   onChange?: (value: Date | null) => void;
   /**
-   * Custom formatter for the input value.
-   * Defaults to ISO-like `yyyy-MM-dd`.
+   * Custom formatter for the input value. Defaults to how the locale writes
+   * dates, like `20.10.2026` for `nb-NO`, or `2026-10-20` without a locale.
    */
   formatDate?: (value: Date | null) => string;
   /**
-   * Custom parser for the input value.
-   * Defaults to `yyyy-MM-dd`.
+   * Custom parser for the input value. The default reads the locale's
+   * format with any separator, and ISO dates like `2026-10-20`.
    */
   parseInput?: (value: string) => Date | null;
 }
@@ -69,7 +48,7 @@ export function DatePicker({
   minDate,
   maxDate,
   isDateDisabled,
-  locale,
+  locale: localeProp,
   weekStartsOn,
   formatDate,
   parseInput,
@@ -90,12 +69,15 @@ export function DatePicker({
     setFocusCalendar(moveFocus);
     setOpen(true);
   };
+  const contextLocale = useLocale();
+  const locale = localeProp ?? contextLocale;
+  const code = localeCode(locale);
   const formatter = useMemo(
     () =>
       formatDate
         ? formatDate
-        : (date: Date | null) => defaultFormatDate(date, locale),
-    [formatDate, locale],
+        : (date: Date | null) => (date ? formatShortDate(date, code) : ''),
+    [formatDate, code],
   );
   const formattedValue = useMemo(
     () => formatter(value ?? null),
@@ -160,7 +142,7 @@ export function DatePicker({
   const parseFromText = () => {
     const parser = parseInput
       ? parseInput
-      : (raw: string) => defaultParseInput(raw, locale);
+      : (raw: string) => parseShortDate(raw, code);
     return parser(textValue);
   };
 

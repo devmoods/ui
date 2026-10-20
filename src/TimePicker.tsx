@@ -14,8 +14,10 @@ import { createPortal } from 'react-dom';
 import { IoMdTime } from 'react-icons/io';
 
 import { Button } from './Button';
+import { uses12Hours } from './dateLocale';
 import { canUseDOM } from './dom';
 import { Input } from './Input';
+import { useLocale } from './LocaleProvider';
 import { usePopoverPosition } from './usePopoverPosition';
 import { cx, useForkedRef } from './utils';
 
@@ -197,7 +199,8 @@ export interface TimePickerProps extends Omit<
    */
   showSeconds?: boolean;
   /**
-   * Use 12-hour format with AM/PM. Defaults to false (24-hour format).
+   * Use 12-hour format with AM/PM. Defaults to what is normal in the locale
+   * from `LocaleProvider`, or 24 hours without a locale.
    */
   use12Hour?: boolean;
 }
@@ -216,7 +219,7 @@ export function TimePicker({
   min,
   max,
   showSeconds = false,
-  use12Hour = false,
+  use12Hour: use12HourProp,
   ref,
   onFocus,
   onClick,
@@ -224,6 +227,8 @@ export function TimePicker({
   inputClassName,
   ...inputProps
 }: TimePickerProps) {
+  const locale = useLocale();
+  const use12Hour = use12HourProp ?? uses12Hours(locale);
   const [open, setOpen] = useState(false);
   // Focus moves into the time columns only when the picker is opened on
   // purpose, with the button or the keyboard. When the input is clicked or

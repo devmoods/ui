@@ -5,7 +5,6 @@ import {
   addMonths,
   endOfMonth,
   endOfWeek,
-  format,
   isAfter,
   isBefore,
   isSameDay,
@@ -14,7 +13,6 @@ import {
   startOfDay,
   startOfMonth,
   startOfWeek,
-  type Locale,
 } from 'date-fns';
 import {
   useEffect,
@@ -28,6 +26,15 @@ import {
 } from 'react';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 
+import {
+  type DateLocale,
+  formatCalendarText,
+  formatWeekdays,
+  getWeekStart,
+  localeCode,
+  type WeekDay,
+} from './dateLocale';
+import { useLocale } from './LocaleProvider';
 import { VisuallyHidden } from './VisuallyHidden';
 
 export interface CalendarProps {
@@ -52,13 +59,16 @@ export interface CalendarProps {
    */
   isDateDisabled?: (date: Date) => boolean;
   /**
-   * Locale to use for month and weekday names.
+   * Locale for month and weekday names and the first day of the week. A
+   * language tag like `nb-NO`, or a date-fns locale. Defaults to the locale
+   * from `LocaleProvider`.
    */
-  locale?: Locale;
+  locale?: DateLocale;
   /**
-   * Day the week starts on. 0 = Sunday, 1 = Monday, ...
+   * Day the week starts on. 0 = Sunday, 1 = Monday, ... Defaults to what is
+   * normal in the locale, or Monday without a locale.
    */
-  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  weekStartsOn?: WeekDay;
   /**
    * Label for assistive technologies. Defaults to `"Calendar"`.
    */
@@ -151,12 +161,15 @@ export function Calendar({
   minDate,
   maxDate,
   isDateDisabled,
-  locale,
-  weekStartsOn = 1,
+  locale: localeProp,
+  weekStartsOn: weekStartsOnProp,
   'aria-label': ariaLabel = 'Calendar',
   caption,
   autoFocus = false,
 }: CalendarProps) {
+  const contextLocale = useLocale();
+  const locale = localeProp ?? contextLocale;
+  const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
   const selectedDate = value ?? null;
   // Compared by time, so a new Date object for the same moment, for example
   // from a parent re-render, does not count as a change.
@@ -180,11 +193,8 @@ export function Calendar({
   }
 
   const weeks = useMemo(() => {
-    const start = startOfWeek(startOfMonth(visibleMonth), {
-      weekStartsOn,
-      locale,
-    });
-    const end = endOfWeek(endOfMonth(visibleMonth), { weekStartsOn, locale });
+    const start = startOfWeek(startOfMonth(visibleMonth), { weekStartsOn });
+    const end = endOfWeek(endOfMonth(visibleMonth), { weekStartsOn });
 
     const days: DayCell[] = [];
     let current = start;
@@ -192,8 +202,8 @@ export function Calendar({
       days.push({
         date: current,
         isOutsideMonth: !isSameMonth(current, visibleMonth),
-        label: format(current, 'PPP', { locale }),
-        dayOfMonth: format(current, 'd', { locale }),
+        label: formatCalendarText(current, 'day', locale),
+        dayOfMonth: String(current.getDate()),
       });
       current = addDays(current, 1);
     }
@@ -206,13 +216,10 @@ export function Calendar({
     return weeksArray;
   }, [visibleMonth, weekStartsOn, locale]);
 
-  const weekdayLabels = useMemo(() => {
-    const start = startOfWeek(new Date(), { weekStartsOn, locale });
-    return Array.from({ length: 7 }).map((_, index) => {
-      const date = addDays(start, index);
-      return format(date, 'EEE', { locale });
-    });
-  }, [weekStartsOn, locale]);
+  const weekdayLabels = useMemo(
+    () => formatWeekdays(startOfWeek(new Date(), { weekStartsOn }), locale),
+    [weekStartsOn, locale],
+  );
 
   const labelId = useId();
 
@@ -274,12 +281,12 @@ export function Calendar({
         nextDate = addMonths(focusedDate, event.shiftKey ? 12 : 1);
         break;
       case 'Home': {
-        const start = startOfWeek(focusedDate, { weekStartsOn, locale });
+        const start = startOfWeek(focusedDate, { weekStartsOn });
         nextDate = start;
         break;
       }
       case 'End': {
-        const end = endOfWeek(focusedDate, { weekStartsOn, locale });
+        const end = endOfWeek(focusedDate, { weekStartsOn });
         nextDate = end;
         break;
       }
@@ -348,7 +355,7 @@ export function Calendar({
     });
   };
 
-  const monthLabel = format(visibleMonth, 'MMMM yyyy', { locale });
+  const monthLabel = formatCalendarText(visibleMonth, 'month', locale);
 
   return (
     <div
@@ -390,8 +397,9 @@ export function Calendar({
         tabIndex={0}
       >
         <div className={styles.weekdayRow} aria-hidden="true">
-          {weekdayLabels.map((label) => (
-            <div key={label} className={styles.weekdayCell}>
+          {weekdayLabels.map((label, index) => (
+            // Narrow names can repeat, like S for Saturday and Sunday.
+            <div key={index} className={styles.weekdayCell}>
               {label}
             </div>
           ))}
@@ -455,11 +463,14 @@ export function DateRangeCalendar({
   minDate,
   maxDate,
   isDateDisabled,
-  locale,
-  weekStartsOn = 1,
+  locale: localeProp,
+  weekStartsOn: weekStartsOnProp,
   'aria-label': ariaLabel = 'Date range',
   caption,
 }: DateRangeCalendarProps) {
+  const contextLocale = useLocale();
+  const locale = localeProp ?? contextLocale;
+  const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
   const range = value ?? { start: null, end: null };
   const { start, end } = range;
 
@@ -514,12 +525,8 @@ export function DateRangeCalendar({
   const weeks = useMemo(() => {
     const startOfVisible = startOfWeek(startOfMonth(visibleMonth), {
       weekStartsOn,
-      locale,
     });
-    const endOfVisible = endOfWeek(endOfMonth(visibleMonth), {
-      weekStartsOn,
-      locale,
-    });
+    const endOfVisible = endOfWeek(endOfMonth(visibleMonth), { weekStartsOn });
 
     const days: DayCell[] = [];
     let current = startOfVisible;
@@ -527,8 +534,8 @@ export function DateRangeCalendar({
       days.push({
         date: current,
         isOutsideMonth: !isSameMonth(current, visibleMonth),
-        label: format(current, 'PPP', { locale }),
-        dayOfMonth: format(current, 'd', { locale }),
+        label: formatCalendarText(current, 'day', locale),
+        dayOfMonth: String(current.getDate()),
       });
       current = addDays(current, 1);
     }
@@ -541,13 +548,10 @@ export function DateRangeCalendar({
     return weeksArray;
   }, [visibleMonth, weekStartsOn, locale]);
 
-  const weekdayLabels = useMemo(() => {
-    const startOfWeekDate = startOfWeek(new Date(), { weekStartsOn, locale });
-    return Array.from({ length: 7 }).map((_, index) => {
-      const date = addDays(startOfWeekDate, index);
-      return format(date, 'EEE', { locale });
-    });
-  }, [weekStartsOn, locale]);
+  const weekdayLabels = useMemo(
+    () => formatWeekdays(startOfWeek(new Date(), { weekStartsOn }), locale),
+    [weekStartsOn, locale],
+  );
 
   const labelId = useId();
   const gridRef = useRef<HTMLDivElement>(null);
@@ -622,15 +626,12 @@ export function DateRangeCalendar({
         nextDate = addMonths(focusedDate, event.shiftKey ? 12 : 1);
         break;
       case 'Home': {
-        const startOfWeekDate = startOfWeek(focusedDate, {
-          weekStartsOn,
-          locale,
-        });
+        const startOfWeekDate = startOfWeek(focusedDate, { weekStartsOn });
         nextDate = startOfWeekDate;
         break;
       }
       case 'End': {
-        const endOfWeekDate = endOfWeek(focusedDate, { weekStartsOn, locale });
+        const endOfWeekDate = endOfWeek(focusedDate, { weekStartsOn });
         nextDate = endOfWeekDate;
         break;
       }
@@ -703,7 +704,7 @@ export function DateRangeCalendar({
     });
   };
 
-  const monthLabel = format(visibleMonth, 'MMMM yyyy', { locale });
+  const monthLabel = formatCalendarText(visibleMonth, 'month', locale);
 
   return (
     <div
@@ -745,8 +746,9 @@ export function DateRangeCalendar({
         tabIndex={0}
       >
         <div className={styles.weekdayRow} aria-hidden="true">
-          {weekdayLabels.map((label) => (
-            <div key={label} className={styles.weekdayCell}>
+          {weekdayLabels.map((label, index) => (
+            // Narrow names can repeat, like S for Saturday and Sunday.
+            <div key={index} className={styles.weekdayCell}>
               {label}
             </div>
           ))}
