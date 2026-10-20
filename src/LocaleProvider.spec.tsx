@@ -60,6 +60,34 @@ test('parseShortDate rejects text that is not a whole date', () => {
   expect(parseShortDate('5-10-2026', undefined)).toBeNull();
 });
 
+test('parseShortDate reads years below 100 as written', () => {
+  expect(parseShortDate('05.10.0099', 'nb')?.getFullYear()).toBe(99);
+});
+
+test('parseShortDate reads back what formatShortDate writes', () => {
+  const locales = Intl.DateTimeFormat.supportedLocalesOf(
+    'af ar-EG bg bn cs da de-DE el en-US en-GB es fa-IR fi fr-FR he-IL hi-IN hu hy id it ja-JP ka kk ko-KR ky lt lv mk mn nb-NO nl pl pt-BR pt-PT ro ru sk sr sv sw th-TH tr uk uz vi zh-CN zh-TW'.split(
+      ' ',
+    ),
+  );
+  expect(locales.length).toBeGreaterThan(40);
+  for (const locale of locales) {
+    for (const day of [date, new Date(2026, 0, 31), new Date(1999, 11, 9)]) {
+      const text = formatShortDate(day, locale);
+      expect(parseShortDate(text, locale), `${locale}: ${text}`).toEqual(day);
+    }
+  }
+});
+
+test('formatShortDate leaves out words, so the date can be edited', () => {
+  expect(formatShortDate(date, 'bg')).toBe('05.10.2026');
+});
+
+test('parseShortDate reads year, day, month in ky, not as ISO', () => {
+  expect(formatShortDate(date, 'ky')).toBe('2026-05-10');
+  expect(parseShortDate('2026-05-10', 'ky')).toEqual(date);
+});
+
 test('getWeekStart follows the region', () => {
   expect(getWeekStart(undefined)).toBe(1);
   expect(getWeekStart('nb-NO')).toBe(1);
@@ -85,6 +113,20 @@ test('formatCalendarText uses Intl for a language tag and date-fns otherwise', (
   expect(formatCalendarText(date, 'day', enUS)).toBe('October 5th, 2026');
 });
 
+test('formatWeekdays keeps short names when one letter would repeat', () => {
+  const monday = new Date(2026, 9, 5);
+  expect(formatWeekdays(monday, 'da')).toEqual([
+    'man.',
+    'tirs.',
+    'ons.',
+    'tors.',
+    'fre.',
+    'lør.',
+    'søn.',
+  ]);
+  expect(formatWeekdays(monday, 'pl')[6]).toBe('niedz.');
+});
+
 test('formatWeekdays uses one letter when short names are long', () => {
   // A Monday.
   const monday = new Date(2026, 9, 5);
@@ -99,6 +141,30 @@ test('formatWeekdays uses one letter when short names are long', () => {
     'س',
     'ح',
   ]);
+});
+
+test('LocaleProvider reads en_US as en-US', () => {
+  render(
+    <LocaleProvider locale="en_US">
+      <DatePicker label="Date" value={date} />
+    </LocaleProvider>,
+  );
+  expect(screen.getByLabelText('Date')).toHaveValue('10/05/2026');
+});
+
+test('LocaleProvider gives the defaults for a tag that is not valid', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  render(
+    <LocaleProvider locale="nb-NO,nb;q=0.9">
+      <DatePicker label="Date" value={date} />
+      <Calendar value={date} />
+    </LocaleProvider>,
+  );
+  expect(screen.getByLabelText('Date')).toHaveValue('2026-10-05');
+  expect(warn).toHaveBeenCalledWith(
+    expect.stringContaining('"nb-NO,nb;q=0.9" is not a language tag'),
+  );
+  warn.mockRestore();
 });
 
 test('useLocale is undefined without a provider', () => {
@@ -203,6 +269,15 @@ test('<TimePicker /> uses AM and PM when the locale does', () => {
     </LocaleProvider>,
   );
   expect(screen.getByLabelText('Time')).toHaveValue('14:30');
+});
+
+test('<TimePicker locale /> wins over LocaleProvider', () => {
+  render(
+    <LocaleProvider locale="nb-NO">
+      <TimePicker label="Time" value="14:30" locale="en-US" />
+    </LocaleProvider>,
+  );
+  expect(screen.getByLabelText('Time')).toHaveValue('02:30 PM');
 });
 
 test('<Money /> uses the locale from LocaleProvider', () => {

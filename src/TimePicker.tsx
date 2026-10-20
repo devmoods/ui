@@ -199,10 +199,15 @@ export interface TimePickerProps extends Omit<
    */
   showSeconds?: boolean;
   /**
-   * Use 12-hour format with AM/PM. Defaults to what is normal in the locale
-   * from `LocaleProvider`, or 24 hours without a locale.
+   * Use 12-hour format with AM/PM. Defaults to what is normal in the locale,
+   * or 24 hours without a locale.
    */
   use12Hour?: boolean;
+  /**
+   * A language tag, like `en-US`. Defaults to the locale from
+   * `LocaleProvider`. Sets the default for `use12Hour`.
+   */
+  locale?: string;
 }
 
 /**
@@ -220,6 +225,7 @@ export function TimePicker({
   max,
   showSeconds = false,
   use12Hour: use12HourProp,
+  locale: localeProp,
   ref,
   onFocus,
   onClick,
@@ -227,7 +233,8 @@ export function TimePicker({
   inputClassName,
   ...inputProps
 }: TimePickerProps) {
-  const locale = useLocale();
+  const contextLocale = useLocale();
+  const locale = localeProp ?? contextLocale;
   const use12Hour = use12HourProp ?? uses12Hours(locale);
   const [open, setOpen] = useState(false);
   // Focus moves into the time columns only when the picker is opened on
