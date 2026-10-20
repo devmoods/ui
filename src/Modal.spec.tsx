@@ -67,6 +67,21 @@ describe('<Modal />', () => {
     expect(openButton).toHaveFocus();
   });
 
+  test('hideCloseButton hides the X, but Escape still closes', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    render(
+      <Modal onDismiss={onDismiss} hideCloseButton>
+        Content
+      </Modal>,
+    );
+
+    await screen.findByRole('dialog');
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    await user.keyboard('{Escape}');
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
   test('close on [esc]', async () => {
     const onDismiss = vi.fn();
 

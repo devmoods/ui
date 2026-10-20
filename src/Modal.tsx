@@ -26,6 +26,11 @@ export interface ModalProps {
   initialFocusRef?: RefObject<any>;
   hideOnInteractOutside?: boolean;
   /**
+   * Hide the close button in the corner, while Escape and a click outside
+   * still call `onDismiss`. Use it when the modal has its own buttons.
+   */
+  hideCloseButton?: boolean;
+  /**
    * Slide up from the bottom of the screen, as a bottom sheet. It can be
    * swiped down to close when `onDismiss` is set. Responsive, so
    * `[true, false, false]` is a sheet on phones and centered from tablets up.
@@ -42,6 +47,7 @@ export function Modal({
   style,
   children,
   hideOnInteractOutside: hideOnInteractOutsideProp,
+  hideCloseButton = false,
   sheet = false,
 }: ModalProps) {
   const hideOnInteractOutside = hideOnInteractOutsideProp ?? !!onDismiss;
@@ -92,7 +98,9 @@ export function Modal({
 
         <Ariakit.DialogDismiss
           className={styles.closeButton}
-          style={{ display: !onDismiss ? 'none' : undefined }}
+          style={{
+            display: !onDismiss || hideCloseButton ? 'none' : undefined,
+          }}
         >
           <IoIosClose />
         </Ariakit.DialogDismiss>

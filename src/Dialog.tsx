@@ -53,6 +53,7 @@ export function Dialog({
       className="tx-fade-in"
       isOpen={isOpen}
       onDismiss={onCancel}
+      hideCloseButton
     >
       {children}
 
