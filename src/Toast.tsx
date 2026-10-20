@@ -184,8 +184,6 @@ export function Toast({
   return (
     <div
       style={{
-        boxShadow: tokens.shadows.elevation1.valueOf(),
-        borderRadius: tokens.borderRadius.s,
         opacity: isExiting ? 0 : 1,
         transition: 'opacity 200ms ease-out',
       }}
@@ -194,6 +192,10 @@ export function Toast({
       <div
         ref={swipeRef}
         style={{
+          // The shadow is here and not on the fading element, so a border
+          // drawn with it moves with the finger.
+          boxShadow: tokens.shadows.elevation1.valueOf(),
+          borderRadius: tokens.borderRadius.s,
           touchAction: 'none',
           transition: 'transform 200ms ease-out, opacity 200ms ease-out',
         }}

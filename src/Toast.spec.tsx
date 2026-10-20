@@ -102,6 +102,15 @@ test('<Toast /> can be swiped away', () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
+test('<Toast /> moves its shadow along when swiped', () => {
+  const { swipeArea, fader } = renderToast();
+
+  // Some themes draw the border with the shadow, so it must be on the
+  // element that follows the finger.
+  expect(swipeArea.style.boxShadow).not.toBe('');
+  expect(fader.style.boxShadow).toBe('');
+});
+
 test('<ToastProvider /> shows toasts from useToast', async () => {
   const user = setup();
   function App() {
