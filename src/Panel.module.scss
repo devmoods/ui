@@ -24,11 +24,19 @@
   background: transparent;
 }
 
+// The title is in the flow, like the legend of a fieldset: its first line
+// sits on the top edge, and more lines push the content down instead of
+// covering it. With one line, the content starts where it would without a
+// title.
 .title {
-  position: absolute;
-  left: 20px;
-  top: 0;
-  transform: translateY(-50%);
+  --panel-title-half-line: 0.625em;
+  width: fit-content;
+  margin-inline: calc(20px - var(--panel-padding));
+  margin-top: calc(-1 * var(--panel-padding) - var(--panel-title-half-line));
+  margin-bottom: max(
+    0px,
+    calc(var(--panel-padding) - var(--panel-title-half-line))
+  );
   padding: 0 8px;
   line-height: 1.25;
   background: var(--colors-surface);
