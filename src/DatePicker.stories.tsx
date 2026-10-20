@@ -2,6 +2,11 @@ import { useState } from 'react';
 
 import { DatePicker } from './DatePicker';
 import { Stack } from './Layout';
+import { LocaleProvider } from './LocaleProvider';
+import { Money } from './Money';
+import { Select } from './Select';
+import { CodeBlock } from './storybook/StorySource';
+import { TimePicker } from './TimePicker';
 
 export const category = 'forms';
 
@@ -41,6 +46,44 @@ export function WithLimits() {
         maxDate={max}
       />
       <div>Selected: {value ? value.toDateString() : 'None'}</div>
+    </Stack>
+  );
+}
+
+const locales = ['nb-NO', 'en-US', 'en-GB', 'de-DE', 'fr-FR', 'ja-JP', 'ar-EG'];
+
+/**
+ * Put `LocaleProvider` at the root of the app and give it the user's
+ * language. The date format, month names, first day of the week, 12 or 24
+ * hours and money all follow it. Type a date in any separator, or as
+ * `2026-10-20`.
+ */
+export function Locales() {
+  const [locale, setLocale] = useState('nb-NO');
+  const [date, setDate] = useState<Date | null>(new Date());
+  const [time, setTime] = useState<string | null>('14:30');
+
+  return (
+    <Stack spacing="m" style={{ maxWidth: 260, paddingBottom: 320 }}>
+      <Select
+        label="Locale"
+        value={locale}
+        onChange={(event) => setLocale(event.target.value)}
+      >
+        {locales.map((code) => (
+          <option key={code} value={code}>
+            {code}
+          </option>
+        ))}
+      </Select>
+      <LocaleProvider locale={locale}>
+        <DatePicker label="Date" value={date} onChange={setDate} />
+        <TimePicker label="Time" value={time} onChange={setTime} />
+        <Money value={1234.5} currency="EUR" />
+      </LocaleProvider>
+      <CodeBlock
+        code={`<LocaleProvider locale="${locale}">\n  <App />\n</LocaleProvider>`}
+      />
     </Stack>
   );
 }

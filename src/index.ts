@@ -30,6 +30,7 @@ export * from './Input';
 export * from './Layout';
 export * from './LinkOverlay';
 export * from './ListGroup';
+export * from './LocaleProvider';
 export * from './Loader';
 export * from './Logo';
 export * from './Modal';

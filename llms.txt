@@ -14,7 +14,12 @@ and screen readers.
 ```tsx
 import '@devmoods/ui/global.css'; // reset, page background, text and spacing classes
 import '@devmoods/ui/styles.css'; // component styles
-import { ThemeProvider, ToastProvider, createTheme } from '@devmoods/ui';
+import {
+  LocaleProvider,
+  ThemeProvider,
+  ToastProvider,
+  createTheme,
+} from '@devmoods/ui';
 import { type ReactNode } from 'react';
 
 const theme = createTheme({
@@ -23,9 +28,11 @@ const theme = createTheme({
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <ThemeProvider theme={theme} allowDarkMode respectDefaultDarkMode>
-      <ToastProvider>{children}</ToastProvider>
-    </ThemeProvider>
+    <LocaleProvider locale="nb-NO">
+      <ThemeProvider theme={theme} allowDarkMode respectDefaultDarkMode>
+        <ToastProvider>{children}</ToastProvider>
+      </ThemeProvider>
+    </LocaleProvider>
   );
 }
 ```
@@ -33,6 +40,14 @@ export function Providers({ children }: { children: ReactNode }) {
 - Import both CSS files once, at the root of the app.
 - Put `ThemeProvider` at the root. It writes the theme as CSS variables.
 - `ToastProvider` is needed for `useToast`.
+- `LocaleProvider` sets the language and region, like `nb-NO` or `en-US`.
+  `DatePicker`, `Calendar`, `TimePicker` and `Money` follow it: date
+  format (`20.10.2026` or `10/20/2026`), month and weekday names, first day
+  of the week, 12 or 24 hours, and number format. In an app with many
+  languages, pass the user's current language, and the components update
+  when it changes. A `locale` prop on a component wins. Without
+  `LocaleProvider`, dates are `2026-10-20`, names are English, weeks start
+  on Monday and times use 24 hours. `useLocale()` reads the locale.
 - The default font is Inter. The library does not load fonts. Load the font
   yourself (for example from Google Fonts), or set `fonts.base` in the theme.
 
@@ -427,7 +442,10 @@ show it, and the field is marked invalid.
 - `Slider`, `Rating`, `FileInput` (drop area or file dialog, `accept`,
   `multiple`).
 - `DatePicker` (value is a `Date` or `null`), `TimePicker` (value is a
-  `"HH:mm"` string), `Calendar`, `DateRangeCalendar`.
+  `"HH:mm"` string), `Calendar`, `DateRangeCalendar`. They follow
+  `LocaleProvider` (see Setup). `DatePicker` reads typed dates in the
+  locale's order with any separator, and ISO dates like `2026-10-20`. For a
+  fixed format, pass both `formatDate` and `parseInput`.
 
 ```tsx
 import {
@@ -859,8 +877,11 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
   `formatCurrency` and `formatNumber` from `@devmoods/ui/format`.
   `formatNumber` takes all `Intl.NumberFormat` options, like
   `{ maximumFractionDigits: 1 }`, `{ style: 'percent' }` or
-  `{ notation: 'compact' }`. The locale defaults to `no`. Do not write your
-  own number formatting.
+  `{ notation: 'compact' }`. The locale defaults to `no`. These are plain
+  functions, so they do not read `LocaleProvider`. Pass
+  `{ locale: useLocale() }` to `formatNumber` and `formatCurrency`
+  yourself. `formatDate` and friends always use `yyyy-MM-dd`. Do not write your own number
+  formatting.
 
 ## Schema forms
 
