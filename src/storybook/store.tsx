@@ -44,6 +44,17 @@ export function createStore<T>(key: string, initialValue: T) {
 
 export const GroupByCategoryStore = createStore('groupByCategory', false);
 export const DefaultThemeStore = createStore('theme', 'default');
+// An empty string is no locale, so the library defaults are shown.
+export const LocaleStore = createStore('locale', '');
+export const locales = [
+  'nb-NO',
+  'en-US',
+  'en-GB',
+  'de-DE',
+  'fr-FR',
+  'ja-JP',
+  'ar-EG',
+];
 export const LayoutStore = createStore<
   'ResponsiveMobileAppLayout' | 'ResponsiveSidebarAppLayout'
 >('layout', 'ResponsiveSidebarAppLayout');

@@ -2,9 +2,10 @@ import { useState } from 'react';
 
 import { DatePicker } from './DatePicker';
 import { Stack } from './Layout';
-import { LocaleProvider } from './LocaleProvider';
+import { LocaleProvider, useLocale } from './LocaleProvider';
 import { Money } from './Money';
 import { Select } from './Select';
+import { locales } from './storybook/store';
 import { CodeBlock } from './storybook/StorySource';
 import { TimePicker } from './TimePicker';
 
@@ -50,8 +51,6 @@ export function WithLimits() {
   );
 }
 
-const locales = ['nb-NO', 'en-US', 'en-GB', 'de-DE', 'fr-FR', 'ja-JP', 'ar-EG'];
-
 /**
  * Put `LocaleProvider` at the root of the app and give it the user's
  * language. The date format, month names, first day of the week, 12 or 24
@@ -59,7 +58,9 @@ const locales = ['nb-NO', 'en-US', 'en-GB', 'de-DE', 'fr-FR', 'ja-JP', 'ar-EG'];
  * `2026-10-20`.
  */
 export function Locales() {
-  const [locale, setLocale] = useState('nb-NO');
+  // Starts at the locale picked in the header.
+  const headerLocale = useLocale();
+  const [locale, setLocale] = useState(headerLocale ?? 'nb-NO');
   const [date, setDate] = useState<Date | null>(new Date());
   const [time, setTime] = useState<string | null>('14:30');
 

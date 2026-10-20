@@ -43,7 +43,13 @@ import {
 
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
 import { FormsApp, FormsSidebar } from './form-examples';
-import { DefaultThemeStore, GroupByCategoryStore, LayoutStore } from './store';
+import {
+  DefaultThemeStore,
+  GroupByCategoryStore,
+  LayoutStore,
+  LocaleStore,
+  locales,
+} from './store';
 import { orderStories } from './storyOrder';
 import { StorySource } from './StorySource';
 import { ThemeGallery } from './ThemeGallery';
@@ -398,11 +404,38 @@ function ThemePicker() {
       <Select
         onChange={handleChange}
         value={selectedTheme}
-        style={{ maxWidth: 200 }}
+        style={{ maxWidth: 160 }}
       >
         {options.map(([value, label]) => (
           <option key={value} value={value}>
             {label}
+          </option>
+        ))}
+      </Select>
+    </Tooltip>
+  );
+}
+
+function LocalePicker() {
+  const locale = LocaleStore.useValue();
+  const setLocale = LocaleStore.useDispatch();
+
+  const handleChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
+    startTransition(() => setLocale(e.currentTarget.value));
+  };
+
+  return (
+    <Tooltip title="Change locale">
+      <Select
+        aria-label="Locale"
+        onChange={handleChange}
+        value={locales.includes(locale) ? locale : ''}
+        style={{ maxWidth: 110 }}
+      >
+        <option value="">Default</option>
+        {locales.map((code) => (
+          <option key={code} value={code}>
+            {code}
           </option>
         ))}
       </Select>
@@ -719,6 +752,7 @@ function WithLayout({
     <>
       <DarkModeSwitch />
       <ThemePicker />
+      <LocalePicker />
       <LayoutPicker />
       <ShareButton
         title="@devmoods/ui"
