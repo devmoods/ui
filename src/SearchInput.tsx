@@ -20,7 +20,7 @@ export function SearchInput({
   ref,
   wrapperRef,
   startAdornment = (
-    <IoIosSearch size={24} style={{ marginTop: 6 }} aria-hidden />
+    <IoIosSearch size={24} style={{ display: 'block' }} aria-hidden />
   ),
   ...props
 }: SearchInputProps) {
