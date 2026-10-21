@@ -2,6 +2,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
+  useEffect,
   useRef,
 } from 'react';
 
@@ -10,7 +11,19 @@ const START_DISTANCE = 10;
 // Close when the panel is dragged this far, or flicked this fast.
 const CLOSE_DISTANCE = 80;
 const CLOSE_VELOCITY = 0.5; // px per ms
+// Moving back faster than this when let go keeps the panel open.
+const RETURN_VELOCITY = 0.2; // px per ms
 const MIN_FLICK_DISTANCE = 20;
+// The speed at release is measured over this last part of the gesture.
+const VELOCITY_WINDOW = 100; // ms
+// The release animation. It starts at the speed of the finger and settles
+// slowly, like the sheets in iOS.
+const MIN_DURATION = 200;
+const MAX_DURATION = 500;
+const EASE_SLOPE = 2.25; // start slope of cubic-bezier(0.32, 0.72, 0, 1)
+// A rubber band never moves the panel further than this the wrong way.
+const RUBBER_BAND_LIMIT = 60;
+const RUBBER_BAND_STIFFNESS = 0.55;
 
 export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 
@@ -23,15 +36,33 @@ export interface UseSwipeToCloseOptions {
   overlayRef?: RefObject<HTMLElement | null>;
   /** The directions the panel can be swiped away in. Defaults to left. */
   directions?: SwipeDirection[];
+  /**
+   * Let the panel move a little the other way too, with more resistance the
+   * further it goes, like in iOS. The panel needs room for it, like a bottom
+   * sheet that has background below its edge.
+   */
+  rubberBand?: boolean;
 }
 
 interface Gesture {
   pointerId: number;
   startX: number;
   startY: number;
-  startTime: number;
+  target: Element;
+  root: Element;
+  /** True while the panel, and not the browser, takes the finger's moves. */
+  blocksScroll: boolean;
   axis: 'x' | 'y' | null;
+  /** Where the panel was when the drag started, if it was still moving. */
+  base: number;
   offset: number;
+  samples: { time: number; offset: number }[];
+}
+
+interface Release {
+  axis: 'x' | 'y';
+  closing: boolean;
+  timeout: ReturnType<typeof setTimeout>;
 }
 
 /**
@@ -41,6 +72,9 @@ interface Gesture {
  * Moves along an axis with no allowed direction are left alone, so the
  * panel can still scroll that way. Set `touch-action` on the panel to match,
  * for example `pan-y` when it is only swiped sideways.
+ *
+ * A swipe that starts in a scroll area moves the panel only when the area
+ * cannot scroll that way, for example a swipe down when it is at the top.
  */
 export function useSwipeToClose({
   enabled,
@@ -48,12 +82,30 @@ export function useSwipeToClose({
   panelRef,
   overlayRef,
   directions = ['left'],
+  rubberBand = false,
 }: UseSwipeToCloseOptions) {
   const gesture = useRef<Gesture | null>(null);
   const wasDragged = useRef(false);
+  const releasing = useRef<Release | null>(null);
+
+  // Stops the browser from scrolling while the panel follows the finger.
+  // React adds touch listeners as passive, so they cannot do this. It must be
+  // in place before the touch starts.
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+    const onTouchMove = (e: TouchEvent) => {
+      if (gesture.current?.blocksScroll && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
+    return () => document.removeEventListener('touchmove', onTouchMove);
+  }, [enabled]);
 
   // Moves the panel with inline styles, so dragging does not re-render.
-  // `null` removes them again, and the CSS transition takes over.
+  // `null` removes them again, and the CSS takes over.
   const setOffset = (axis: 'x' | 'y', offset: number | null) => {
     const panel = panelRef.current;
     const overlay = overlayRef?.current;
@@ -68,30 +120,118 @@ export function useSwipeToClose({
     }
 
     panel?.style.setProperty('transition', 'none');
-    panel?.style.setProperty(
-      'transform',
-      axis === 'x' ? `translateX(${offset}px)` : `translateY(${offset}px)`,
-    );
+    panel?.style.setProperty('transform', translate(axis, `${offset}px`));
     if (overlay) {
-      const size =
-        (axis === 'x' ? panel?.offsetWidth : panel?.offsetHeight) || 1;
+      // Pulling the wrong way does not fade it.
+      const distance = isAllowed(axis, offset) ? Math.abs(offset) : 0;
       overlay.style.transition = 'none';
-      overlay.style.opacity = `${1 - Math.min(1, Math.abs(offset) / size)}`;
+      overlay.style.opacity = `${1 - Math.min(1, distance / getSize(axis))}`;
     }
   };
 
-  // Keeps the offset to the allowed directions on the axis.
-  const clampOffset = (axis: 'x' | 'y', delta: number) => {
+  const getSize = (axis: 'x' | 'y') => {
+    const panel = panelRef.current;
+    return (axis === 'x' ? panel?.offsetWidth : panel?.offsetHeight) || 1;
+  };
+
+  // Ends the drag with an animation that starts at the speed of the finger,
+  // so the panel does not jump or stop when it is let go. When closing, the
+  // panel ends where its closed CSS puts it (`translate(±100%)`), so the
+  // inline styles can be removed after without a jump.
+  const release = (
+    axis: 'x' | 'y',
+    offset: number,
+    velocity: number,
+    closing: boolean,
+  ) => {
+    const panel = panelRef.current;
+    const overlay = overlayRef?.current;
+    const size = getSize(axis);
+    const direction = Math.sign(offset);
+
+    const distance = closing
+      ? Math.max(1, size - Math.abs(offset))
+      : Math.max(1, Math.abs(offset));
+    // The speed towards the end position, in px per ms.
+    const speed = Math.max(
+      0,
+      closing ? velocity * direction : -velocity * direction,
+    );
+    const duration = Math.round(
+      Math.min(
+        MAX_DURATION,
+        Math.max(MIN_DURATION, (EASE_SLOPE * distance) / speed),
+      ),
+    );
+    // Pick the first control point so the curve starts at that speed.
+    const slope = (speed * duration) / distance;
+    const x1 = Math.min(0.32, 1 / Math.max(slope, 1e-6));
+    const y1 = Math.min(1, slope * x1);
+    const easing = `${duration}ms cubic-bezier(${round(x1)}, ${round(y1)}, 0, 1)`;
+
+    panel?.style.setProperty('transition', `transform ${easing}`);
+    panel?.style.setProperty(
+      'transform',
+      translate(axis, closing ? `${direction * 100}%` : '0px'),
+    );
+    if (overlay) {
+      overlay.style.transition =
+        overlay === panel
+          ? `transform ${easing}, opacity ${easing}`
+          : `opacity ${easing}`;
+      overlay.style.opacity = closing ? '0' : '1';
+    }
+
+    releasing.current = {
+      axis,
+      closing,
+      timeout: setTimeout(() => {
+        releasing.current = null;
+        setOffset(axis, null);
+      }, duration),
+    };
+  };
+
+  // Where the panel is now, while a release animation runs.
+  const getCurrentOffset = (axis: 'x' | 'y') => {
+    const panel = panelRef.current;
+    if (!panel) {
+      return 0;
+    }
+    const transform = getComputedStyle(panel).transform;
+    const matrix = /matrix\(([^)]+)\)/.exec(transform);
+    if (matrix) {
+      const values = matrix[1].split(',').map(Number);
+      return axis === 'x' ? values[4] : values[5];
+    }
+    const px = /translate[XY]\((-?[\d.]+)px\)/.exec(transform);
+    return px ? Number(px[1]) : 0;
+  };
+
+  const isAllowed = (axis: 'x' | 'y', delta: number) => {
     const [negative, positive]: SwipeDirection[] =
       axis === 'x' ? ['left', 'right'] : ['up', 'down'];
-    if (delta < 0 && !directions.includes(negative)) {
-      return 0;
-    }
-    if (delta > 0 && !directions.includes(positive)) {
-      return 0;
-    }
-    return delta;
+    return delta < 0
+      ? directions.includes(negative)
+      : delta > 0
+        ? directions.includes(positive)
+        : true;
   };
+
+  // Keeps the offset to the allowed directions on the axis, or lets it go a
+  // little the other way with the rubber band.
+  const clampOffset = (axis: 'x' | 'y', delta: number) => {
+    if (isAllowed(axis, delta)) {
+      return delta;
+    }
+    return rubberBand ? Math.sign(delta) * resist(Math.abs(delta)) : 0;
+  };
+
+  // The finger's distance for an offset, the opposite of clampOffset.
+  const unclampOffset = (axis: 'x' | 'y', offset: number) =>
+    isAllowed(axis, offset)
+      ? offset
+      : Math.sign(offset) * unresist(Math.abs(offset));
 
   const canSwipeAlong = (axis: 'x' | 'y') =>
     axis === 'x'
@@ -99,17 +239,28 @@ export function useSwipeToClose({
       : directions.includes('up') || directions.includes('down');
 
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
-    if (!enabled || !e.isPrimary) {
+    // A panel on its way out cannot be caught.
+    if (
+      !enabled ||
+      !e.isPrimary ||
+      e.defaultPrevented ||
+      releasing.current?.closing
+    ) {
       return;
     }
     wasDragged.current = false;
+    const now = performance.now();
     gesture.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      startTime: performance.now(),
+      target: e.target as Element,
+      root: e.currentTarget,
+      blocksScroll: false,
       axis: null,
+      base: 0,
       offset: 0,
+      samples: [{ time: now, offset: 0 }],
     };
   };
 
@@ -123,22 +274,50 @@ export function useSwipeToClose({
     const dy = e.clientY - current.startY;
 
     if (current.axis == null) {
+      const axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      // No swipe that way, or a scroll area takes it, so the user is
+      // scrolling. Until the move is long enough to be sure, the touch
+      // listener above stops the browser only for moves the panel takes.
+      const isSwipe =
+        canSwipeAlong(axis) &&
+        !canScroll(current, axis, axis === 'x' ? dx : dy);
+      current.blocksScroll = isSwipe && (dx !== 0 || dy !== 0);
       if (Math.abs(dx) < START_DISTANCE && Math.abs(dy) < START_DISTANCE) {
         return;
       }
-      const axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-      // No swipe that way, so the user is scrolling.
-      if (!canSwipeAlong(axis)) {
+      if (!isSwipe) {
         gesture.current = null;
         return;
       }
       current.axis = axis;
       wasDragged.current = true;
       e.currentTarget.setPointerCapture?.(e.pointerId);
+
+      // The panel is still springing back. Catch it where it is, so it does
+      // not jump to the finger.
+      if (releasing.current?.axis === axis) {
+        clearTimeout(releasing.current.timeout);
+        releasing.current = null;
+        current.base =
+          unclampOffset(axis, getCurrentOffset(axis)) -
+          (axis === 'x' ? dx : dy);
+      }
     }
 
-    current.offset = clampOffset(current.axis, current.axis === 'x' ? dx : dy);
+    current.offset = clampOffset(
+      current.axis,
+      current.base + (current.axis === 'x' ? dx : dy),
+    );
     setOffset(current.axis, current.offset);
+
+    const now = performance.now();
+    current.samples.push({ time: now, offset: current.offset });
+    while (
+      current.samples.length > 2 &&
+      now - current.samples[1].time > VELOCITY_WINDOW
+    ) {
+      current.samples.shift();
+    }
   };
 
   const onPointerUp = (e: ReactPointerEvent<HTMLElement>) => {
@@ -152,23 +331,44 @@ export function useSwipeToClose({
       return;
     }
 
+    // The speed over the last moments of the gesture, so a drag that stops
+    // before it is let go is not a flick.
+    const now = performance.now();
+    const recent = current.samples.filter(
+      (sample) => now - sample.time <= VELOCITY_WINDOW,
+    );
+    const velocity = recent.length
+      ? (current.offset - recent[0].offset) / Math.max(1, now - recent[0].time)
+      : 0;
+
     const distance = Math.abs(current.offset);
-    const duration = Math.max(1, performance.now() - current.startTime);
-    const velocity = distance / duration;
+    // Positive when moving away from the start, negative when moving back.
+    const outwards = velocity * Math.sign(current.offset);
+    const shouldClose =
+      isAllowed(current.axis, current.offset) &&
+      outwards > -RETURN_VELOCITY &&
+      (distance >= CLOSE_DISTANCE ||
+        (distance >= MIN_FLICK_DISTANCE && outwards >= CLOSE_VELOCITY));
 
-    setOffset(current.axis, null);
+    if (distance === 0) {
+      setOffset(current.axis, null);
+      return;
+    }
 
-    if (
-      distance >= CLOSE_DISTANCE ||
-      (distance >= MIN_FLICK_DISTANCE && velocity >= CLOSE_VELOCITY)
-    ) {
+    release(current.axis, current.offset, velocity, shouldClose);
+    if (shouldClose) {
       onClose();
     }
   };
 
   const onPointerCancel = () => {
+    const current = gesture.current;
     gesture.current = null;
-    setOffset('x', null);
+    if (current?.axis && current.offset !== 0) {
+      release(current.axis, current.offset, 0, false);
+    } else if (!releasing.current) {
+      setOffset('x', null);
+    }
   };
 
   // A drag that ends on a link should not follow the link.
@@ -188,3 +388,45 @@ export function useSwipeToClose({
     onClickCapture,
   };
 }
+
+const translate = (axis: 'x' | 'y', value: string) =>
+  axis === 'x' ? `translateX(${value})` : `translateY(${value})`;
+
+const round = (value: number) => Math.round(value * 1000) / 1000;
+
+// True when a scroll area between the finger and the element with the
+// handlers can scroll for this move. Moving the finger down scrolls up.
+function canScroll({ target, root }: Gesture, axis: 'x' | 'y', delta: number) {
+  for (
+    let element: Element | null = target;
+    element;
+    element = element === root ? null : element.parentElement
+  ) {
+    const style = getComputedStyle(element);
+    const overflow = axis === 'x' ? style.overflowX : style.overflowY;
+    if (overflow !== 'auto' && overflow !== 'scroll') {
+      continue;
+    }
+    const position = axis === 'x' ? element.scrollLeft : element.scrollTop;
+    const max =
+      axis === 'x'
+        ? element.scrollWidth - element.clientWidth
+        : element.scrollHeight - element.clientHeight;
+    if (delta > 0 ? position > 0 : position < max - 1) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The distance a rubber band moves for a distance of the finger. It starts
+// at half the speed and never reaches the limit.
+const resist = (distance: number) =>
+  RUBBER_BAND_LIMIT *
+  (1 - 1 / ((RUBBER_BAND_STIFFNESS * distance) / RUBBER_BAND_LIMIT + 1));
+
+const unresist = (offset: number) =>
+  (RUBBER_BAND_LIMIT *
+    (1 / (1 - Math.min(offset, RUBBER_BAND_LIMIT - 1) / RUBBER_BAND_LIMIT) -
+      1)) /
+  RUBBER_BAND_STIFFNESS;

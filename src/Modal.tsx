@@ -5,6 +5,7 @@ import * as Ariakit from '@ariakit/react';
 import {
   type ReactNode,
   type CSSProperties,
+  type PointerEvent,
   type RefObject,
   useState,
   useCallback,
@@ -55,15 +56,26 @@ export function Modal({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
-  // Swipe down on the top of the sheet to close it. Only the header takes
-  // the swipe, so the content below can still scroll.
+  // Swipe the sheet down to close it. The content takes the swipe only when
+  // it is scrolled to the top, and only by touch, so a mouse can still
+  // select text in it.
+  const isSwipeable = isSheet && !!onDismiss;
   const swipe = useSwipeToClose({
-    enabled: isSheet && !!onDismiss,
+    enabled: isSwipeable && isOpen,
     onClose: () => onDismiss?.(),
     panelRef: dialogRef,
     overlayRef: backdropRef,
     directions: ['down'],
+    rubberBand: true,
   });
+  const contentSwipe = {
+    ...swipe,
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      if (e.pointerType === 'touch') {
+        swipe.onPointerDown(e);
+      }
+    },
+  };
 
   return (
     <Ariakit.Dialog
@@ -71,7 +83,12 @@ export function Modal({
       initialFocus={initialFocusRef}
       open={isOpen}
       onClose={() => onDismiss?.()}
-      backdrop={<div ref={backdropRef} className={styles.backdrop} />}
+      backdrop={
+        <div
+          ref={backdropRef}
+          className={cx(styles.backdrop, isSheet && styles.sheet)}
+        />
+      }
       modal
       hideOnInteractOutside={hideOnInteractOutside}
       hideOnEscape={!!onDismiss}
@@ -85,11 +102,9 @@ export function Modal({
     >
       <header
         className={cx(styles.header, styles.withTitle)}
-        {...(isSheet && onDismiss ? swipe : {})}
+        {...(isSwipeable ? swipe : {})}
       >
-        {isSheet && onDismiss && (
-          <div className={styles.handle} aria-hidden="true" />
-        )}
+        {isSwipeable && <div className={styles.handle} aria-hidden="true" />}
         {title && (
           <Ariakit.DialogHeading className={styles.title}>
             {title}
@@ -105,7 +120,10 @@ export function Modal({
           <IoIosClose />
         </Ariakit.DialogDismiss>
       </header>
-      <section className={cx(styles.content, styles.withTitle)}>
+      <section
+        className={cx(styles.content, styles.withTitle)}
+        {...(isSwipeable ? contentSwipe : {})}
+      >
         {children}
       </section>
     </Ariakit.Dialog>

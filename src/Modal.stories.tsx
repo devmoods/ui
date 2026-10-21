@@ -2,6 +2,8 @@ import { useRef } from 'react';
 
 import { Alert } from './Alert';
 import { Button } from './Button';
+import { Checkbox } from './Checkbox';
+import { CheckboxGroup, useCheckboxGroupState } from './CheckboxGroup';
 import { DropdownMenu } from './DropdownMenu';
 import { Input } from './Input';
 import { Stack } from './Layout';
@@ -72,12 +74,15 @@ export function Basic() {
 }
 
 /**
- * `sheet` slides the modal up from the bottom. Swipe the top of it down to
- * close it. Here it is a sheet on phones and a normal modal from tablets up.
+ * `sheet` slides the modal up from the bottom. Swipe it down to close it,
+ * from the top or from the content when that is scrolled to the top. Let go
+ * and it moves on at the speed of the finger. Here it is a sheet on phones
+ * and a normal modal from tablets up.
  */
 export function BottomSheet() {
   const [toggle, modalProps] = useModalState(false);
   const sort = useRadioGroupState('newest');
+  const brands = useCheckboxGroupState([]);
 
   return (
     <Stack horizontal>
@@ -94,6 +99,22 @@ export function BottomSheet() {
             <Radio value="price-high">Price, high to low</Radio>
           </RadioGroup>
           <Switch>Only show items for sale</Switch>
+          <CheckboxGroup name="brand" aria-label="Brand" {...brands}>
+            {[
+              'Acme',
+              'Globex',
+              'Initech',
+              'Hooli',
+              'Umbrella',
+              'Stark',
+              'Wayne',
+              'Wonka',
+            ].map((brand) => (
+              <Checkbox key={brand} value={brand.toLowerCase()}>
+                {brand}
+              </Checkbox>
+            ))}
+          </CheckboxGroup>
         </Stack>
         <Modal.Footer>
           <Button onClick={modalProps.onDismiss}>Show 24 results</Button>

@@ -538,7 +538,8 @@ export function Settings() {
 - `Modal`: `isOpen`, `onDismiss`, `title`. Without `onDismiss` it can only
   be closed from inside. `hideCloseButton` hides the X in the corner, but
   Escape and a click outside still close it. Use `useModal()` for the open state. `sheet` makes
-  it a bottom sheet that slides up and can be swiped down to close.
+  it a bottom sheet that slides up and can be swiped down to close, from
+  the top or from the content when that is scrolled to the top.
   `sheet={[true, false, false]}` is a sheet on phones and a normal modal
   from tablets up. Good for filters, sorting and short forms on phones.
   `Modal.Footer` keeps buttons at the bottom.

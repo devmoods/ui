@@ -1,3 +1,5 @@
+import styles from './Modal.module.scss';
+
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
@@ -213,6 +215,64 @@ describe('<Modal />', () => {
 
     fireEvent.pointerUp(header, { pointerId: 1 });
     expect(onDismiss).toHaveBeenCalledTimes(1);
+    // It slides on out from where it was let go, to where the closed sheet
+    // is, so the CSS can take over without a jump.
+    expect(dialog.style.transform).toBe('translateY(100%)');
+    expect(document.querySelector('[data-backdrop]')).toHaveClass(styles.sheet);
+  });
+
+  test('as a sheet, the content is swiped by touch but not by mouse', async () => {
+    const onDismiss = vi.fn();
+    render(
+      <Modal title="Filters" sheet onDismiss={onDismiss}>
+        Content
+      </Modal>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const content = screen.getByText('Content');
+
+    const drag = (pointerType: string) => {
+      fireEvent.pointerDown(content, {
+        pointerId: 1,
+        pointerType,
+        isPrimary: true,
+        clientX: 100,
+        clientY: 100,
+      });
+      fireEvent.pointerMove(content, {
+        pointerId: 1,
+        clientX: 100,
+        clientY: 250,
+      });
+      fireEvent.pointerUp(content, { pointerId: 1 });
+    };
+
+    // A mouse selects text.
+    drag('mouse');
+    expect(dialog.style.transform).toBe('');
+
+    drag('touch');
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('as a sheet, the header moves a little up with resistance', async () => {
+    render(
+      <Modal title="Filters" sheet onDismiss={vi.fn()}>
+        Content
+      </Modal>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const header = screen.getByText('Filters').closest('header')!;
+    fireEvent.pointerDown(header, {
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 100,
+      clientY: 200,
+    });
+    fireEvent.pointerMove(header, { pointerId: 1, clientX: 100, clientY: 100 });
+    expect(dialog.style.transform).toMatch(/^translateY\(-28\./);
   });
 
   test('as a sheet without onDismiss, has no handle and no swipe', async () => {
