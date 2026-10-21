@@ -425,7 +425,8 @@ show it, and the field is marked invalid.
   props, like `rows={5}` for the height), `startAdornment` and
   `endAdornment` for icons or units.
 - `NumberInput`: numbers as text, reads a comma as a decimal point, clamps
-  to `min`/`max` when leaving the field.
+  to `min`/`max` when leaving the field. Use `value` and `onChange`, or
+  `defaultValue` for a start value.
 - `Counter`: a number with − and + buttons. `min`, `max`, `step`.
 - `SearchInput`: an input with a search icon and a clear button ("Clear search"). Keep it controlled with `value`, so the clear button shows. Escape also clears it.
 - `Select`: a native select. Children are `<option>` elements.

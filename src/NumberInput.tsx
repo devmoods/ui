@@ -38,6 +38,7 @@ const parseNumber = (value: string) => {
 export const NumberInput = withAs<NumberInputProps, 'input'>(
   ({
     value,
+    defaultValue,
     onChange,
     onBlur,
     min: initialMinimum,
@@ -47,10 +48,17 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     const minimum = +(initialMinimum ?? 0);
     const maximum = +(initialMaximum ?? Number.MAX_SAFE_INTEGER);
 
-    const [inputValue, setInputValue] = useState<typeof value>(value ?? '');
-    const parsedValueRef = useRef<number | ''>(parseNumber(`${value ?? ''}`));
+    const initialValue = value ?? defaultValue ?? '';
+    const [inputValue, setInputValue] = useState<typeof value>(initialValue);
+    const parsedValueRef = useRef<number | ''>(parseNumber(`${initialValue}`));
+    const previousValueRef = useRef(value);
 
     useEffect(() => {
+      // Only follow `value` when it changes, so `defaultValue` is kept.
+      if (value === previousValueRef.current) {
+        return;
+      }
+      previousValueRef.current = value;
       // Keep partial input such as "-" and "-0." when the parent echoes its value.
       if (`${value ?? ''}` !== `${parsedValueRef.current}`) {
         setInputValue(`${value ?? ''}`);

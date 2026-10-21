@@ -217,3 +217,27 @@ test('NumberInput empties the field on blur when it holds no number', async () =
   expect(input).toHaveValue('');
   expect(onBlur).toHaveBeenCalledTimes(1);
 });
+
+test('NumberInput starts with defaultValue and lets the user change it', async () => {
+  const consoleError = vi.spyOn(console, 'error');
+  const onChange = vi.fn();
+  render(<NumberInput defaultValue="1,5" onChange={onChange} />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  expect(input).toHaveValue('1,5');
+
+  await user.click(input);
+  await user.tab();
+  expect(input).toHaveValue('1.5');
+
+  await user.type(input, '2');
+  expect(input).toHaveValue('1.52');
+  expect(onChange).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      target: expect.objectContaining({ value: '1.52' }),
+    }),
+  );
+  expect(consoleError).not.toHaveBeenCalled();
+  consoleError.mockRestore();
+});

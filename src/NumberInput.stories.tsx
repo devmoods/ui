@@ -13,6 +13,14 @@ export function Basic() {
   );
 }
 
+export function Uncontrolled() {
+  return (
+    <Stack>
+      <NumberInput label="Amount" defaultValue="1,5" />
+    </Stack>
+  );
+}
+
 export function Controlled() {
   const [value, setValue] = useState('0');
   return (
