@@ -1,29 +1,43 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { type FormProps } from './Form';
 import { type ObjectSchema, type SchemaValueType } from './types';
 
+import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
+
+const noValues = {};
+
 /**
  * Returns props you can add to a `<Form />` to automatically persist
  * values in `sessionStorage` and survive page refreshes.
+ *
+ * Saved values are read after the first render, so a server render and the
+ * first render in the browser are the same.
  */
 export function useFormStorage<T extends ObjectSchema>(
   key: string,
-  storage: Storage = window.sessionStorage,
+  storage?: Storage,
   debounceMs: number = 400,
 ) {
-  const initialValues: Partial<SchemaValueType<T>> = useMemo(() => {
+  const [initialValues, setInitialValues] =
+    useState<Partial<SchemaValueType<T>>>(noValues);
+
+  // A layout effect runs before the browser paints, so the saved values
+  // show without a flash of the empty form.
+  useSafeLayoutEffect(() => {
     try {
-      return JSON.parse(storage.getItem(key) || 'null') || {};
+      const store = storage ?? window.sessionStorage;
+      setInitialValues(JSON.parse(store.getItem(key) || 'null') || noValues);
     } catch {
-      return {};
+      setInitialValues(noValues);
     }
   }, [key, storage]);
 
   const onFormValuesChanged: FormProps<T>['onFormValuesChanged'] =
     useDebouncedCallback((values) => {
       try {
-        storage.setItem(key, JSON.stringify(values));
+        const store = storage ?? window.sessionStorage;
+        store.setItem(key, JSON.stringify(values));
       } catch {
         //
       }

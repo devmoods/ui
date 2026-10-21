@@ -5,13 +5,18 @@ import ifThenSchema from './fixtures/if-then.json';
 import loginFormSchema from './fixtures/login-form.json';
 import { TestFormRenderer, renderWithFormConfig } from './test-utils';
 
-import { useFormRenderer, useRevealErrors } from '../context';
+import {
+  FormConfigProvider,
+  useFormRenderer,
+  useRevealErrors,
+} from '../context';
 import { Form, type FormProps, SubmissionError } from '../Form';
 import {
   type FormRendererProps,
   type ObjectSchema,
   type SubmitHandler,
 } from '../types';
+import { widgets } from '../widgets-dom';
 
 const defaultProps: FormProps<ObjectSchema> = {
   onSubmit: async () => {},
@@ -330,4 +335,50 @@ test('<Form /> communicate reveal errors', async () => {
   expect(screen.queryByText('fill in a name')).not.toBeInTheDocument();
   await userEvent.click(screen.getByText('Reveal errors'));
   expect(screen.getByText('fill in a name')).toBeInTheDocument();
+});
+
+test('<Form /> takes new initialValues until a value is changed', async () => {
+  const user = userEvent.setup();
+  function EmailForm({ email }: { email: string }) {
+    return (
+      <Form
+        {...defaultProps}
+        schema={loginFormSchema[0] as ObjectSchema}
+        initialValues={{ email }}
+      />
+    );
+  }
+
+  const result = renderWithFormConfig(<EmailForm email="a@example.com" />);
+  const input = screen.getByLabelText('Email');
+  expect(input).toHaveValue('a@example.com');
+
+  result.rerender(
+    <FormConfigProvider widgets={widgets}>
+      <EmailForm email="b@example.com" />
+    </FormConfigProvider>,
+  );
+  expect(input).toHaveValue('b@example.com');
+
+  await user.type(input, '!');
+  result.rerender(
+    <FormConfigProvider widgets={widgets}>
+      <EmailForm email="c@example.com" />
+    </FormConfigProvider>,
+  );
+  expect(input).toHaveValue('b@example.com!');
+});
+
+test('<Form /> starts empty when initialValues change to null', () => {
+  const props = { ...defaultProps, schema: loginFormSchema[0] as ObjectSchema };
+  const result = renderWithFormConfig(
+    <Form {...props} initialValues={{ email: 'a@example.com' }} />,
+  );
+
+  result.rerender(
+    <FormConfigProvider widgets={widgets}>
+      <Form {...props} initialValues={null} />
+    </FormConfigProvider>,
+  );
+  expect(screen.getByLabelText('Email')).toHaveValue('');
 });

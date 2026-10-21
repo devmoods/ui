@@ -962,6 +962,12 @@ export function SignupForm() {
   the submit as failed.
 - Field options like the widget, placeholder and order go in a
   `$bitiforms` key on the schema.
+- To keep what the user typed across page reloads, call
+  `const storage = useFormStorage('signup')` and spread it on the form:
+  `<Form {...storage} … />`. It uses `sessionStorage` and works with server
+  rendering. Saved values are filled in right after the first render.
+- `initialValues` that change before the user changes a value fill the
+  form again. After that, the user's input is kept.
 
 ## Theming
 
