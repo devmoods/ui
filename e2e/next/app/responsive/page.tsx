@@ -1,7 +1,10 @@
 'use client';
 
 import {
+  Button,
   Card,
+  DescriptionItem,
+  DescriptionList,
   Grid,
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
@@ -30,6 +33,12 @@ export default function Page() {
           <span>First</span>
           <span>Second</span>
         </Stack>
+        <DescriptionList id="details" horizontal={[false, true, true]}>
+          <DescriptionItem label="Make">Volvo</DescriptionItem>
+        </DescriptionList>
+        <Button id="buy" size={['l', 'm', 'm']}>
+          Buy
+        </Button>
         <Grid minItemWidth={200}>
           {[1, 2, 3].map((i) => (
             <Card key={i} title={`Product ${i}`} />

@@ -1,4 +1,8 @@
-import { breakpointsCss, responsiveCss } from './responsiveCss';
+import {
+  breakpointsCss,
+  responsiveCss,
+  responsiveToggle,
+} from './responsiveCss';
 
 test('responsiveCss leaves a single value as it is', () => {
   expect(responsiveCss('m', (x) => `var(--spacing-${x})`)).toBe(
@@ -21,4 +25,13 @@ test('breakpointsCss makes only the last matching breakpoint initial', () => {
     ':root{--dmk-bp-0:initial;--dmk-bp-1: ;}' +
       '@media (min-width: 600px){:root{--dmk-bp-0: ;--dmk-bp-1:initial;}}',
   );
+});
+
+test('responsiveToggle makes the variable of the other value empty', () => {
+  expect(responsiveToggle('mobile', [true, false, false])).toEqual({
+    '--mobile-if-true':
+      'var(--dmk-bp-0, var(--dmk-invalid)) var(--dmk-bp-1,) var(--dmk-bp-2,)',
+    '--mobile-if-false':
+      'var(--dmk-bp-0,) var(--dmk-bp-1, var(--dmk-invalid)) var(--dmk-bp-2, var(--dmk-invalid))',
+  });
 });

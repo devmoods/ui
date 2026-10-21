@@ -2,7 +2,7 @@
 // with JavaScript turned off.
 import { expect, test, type Page } from '@playwright/test';
 
-import { knownBug, luminance } from './helpers';
+import { luminance } from './helpers';
 
 test.use({ javaScriptEnabled: false });
 
@@ -57,12 +57,20 @@ test.describe('phone', () => {
   });
 
   test('responsive props show the phone layout (#22)', async ({ page }) => {
-    knownBug(22);
     await page.goto('/responsive');
     await expect(page.locator('#row')).toHaveCSS('flex-direction', 'column');
     // The sidebar is closed, so the content has the full width.
     const content = await page.locator('#content').boundingBox();
     expect(content?.width).toBeGreaterThan(300);
+    await expect(page.getByRole('link', { name: 'Home' })).toBeHidden();
+    // The menu button in the header, not the one in the closed sidebar.
+    await expect(page.locator('button[data-open]')).toHaveCount(2);
+    await expect(page.locator('button[data-open]').first()).toBeVisible();
+    await expect(page.locator('#details')).toHaveCSS(
+      'grid-template-columns',
+      /^[\d.]+px$/,
+    );
+    await expect(page.locator('#buy')).toHaveCSS('height', '56px');
   });
 });
 
@@ -73,5 +81,13 @@ test.describe('desktop', () => {
     await page.goto('/responsive');
     await expect(page.locator('#row')).toHaveCSS('flex-direction', 'row');
     await expect(page.getByRole('link', { name: 'Home' })).toBeVisible();
+    for (const button of await page.locator('button[data-open]').all()) {
+      await expect(button).toBeHidden();
+    }
+    await expect(page.locator('#details')).toHaveCSS(
+      'grid-template-columns',
+      /^[\d.]+px [\d.]+px$/,
+    );
+    await expect(page.locator('#buy')).toHaveCSS('height', '48px');
   });
 });

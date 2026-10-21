@@ -1,6 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
 import {
   ResponsiveSidebarAppHeader,
@@ -284,6 +286,66 @@ describe('on a phone', () => {
     unmount();
 
     expect(document.body.style.overflow).toBe('');
+  });
+});
+
+describe('server rendering', () => {
+  test('leaves the layout to CSS, so it is right on every screen', () => {
+    mockScreenWidth(400);
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(<App />);
+    const sidebar = container.querySelector('aside')!;
+
+    // Without a menu state the CSS shows the sidebar on large screens
+    // only. Both menu buttons are there, and the CSS hides them on large
+    // screens.
+    expect(sidebar).not.toHaveAttribute('data-open');
+    expect(sidebar).not.toHaveAttribute('inert');
+    expect(
+      container.querySelectorAll('button[data-open="false"]'),
+    ).toHaveLength(2);
+    expect(
+      container
+        .querySelector<HTMLElement>('.app')!
+        .style.getPropertyValue('--mobile-if-true'),
+    ).toBe(
+      'var(--dmk-bp-0, var(--dmk-invalid)) var(--dmk-bp-1,) var(--dmk-bp-2,)',
+    );
+  });
+
+  test('hydrates on a phone with the menu closed', async () => {
+    mockScreenWidth(400);
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(<App />);
+    document.body.appendChild(container);
+    onTestFinished(() => container.remove());
+
+    const onRecoverableError = vi.fn();
+    await act(async () => {
+      hydrateRoot(container, <App />, { onRecoverableError });
+    });
+
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    expect(getSidebar()).toHaveAttribute('inert');
+    expect(document.body.style.overflow).toBe('');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test('hydrates on desktop with the sidebar open', async () => {
+    mockScreenWidth(1300);
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(<App />);
+    document.body.appendChild(container);
+    onTestFinished(() => container.remove());
+
+    await act(async () => {
+      hydrateRoot(container, <App />);
+    });
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
+    expect(getSidebar()).not.toHaveAttribute('inert');
+    expect(getMenuButtons()).toHaveLength(0);
   });
 });
 

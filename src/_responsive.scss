@@ -1,0 +1,8 @@
+// `$if-true` where the `responsiveToggle($name, …)` value is true for the
+// current screen size, else `$if-false`. Only one of the two variables is
+// invalid, so only that var() gives its fallback. The other gives nothing.
+// Wrap values with commas at the top level in parentheses.
+@function pick($name, $if-true, $if-false) {
+  @return var(--#{$name}-if-true, #{$if-true})
+    var(--#{$name}-if-false, #{$if-false});
+}

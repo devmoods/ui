@@ -2,7 +2,8 @@ import styles from './DescriptionList.module.scss';
 
 import { type ReactNode } from 'react';
 
-import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
+import { responsiveToggle } from './responsiveCss';
+import { type ResponsiveValue } from './useResponsiveValue';
 import { cx, withAs } from './utils';
 
 export interface DescriptionListProps {
@@ -25,14 +26,16 @@ export const DescriptionList = withAs<DescriptionListProps, 'dl'>(
     horizontal = true,
     divided = false,
     alignValues = 'start',
+    style,
     ...props
   }) {
-    const horizontalValue = useResponsiveValue(horizontal);
     return (
       <Component
         {...props}
         className={cx(styles.list, className)}
-        data-horizontal={horizontalValue}
+        // The CSS picks the layout for the screen size, so it is right in
+        // the server HTML too.
+        style={{ ...responsiveToggle('dl-horizontal', horizontal), ...style }}
         data-divided={divided}
         data-align={alignValues}
       />

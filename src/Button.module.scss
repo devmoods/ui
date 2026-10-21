@@ -130,19 +130,29 @@ body [data-dmk-focus='true']:focus {
   }
 }
 
+// A responsive size picks from these in the style attribute.
+.root {
+  --Button-padding-s: 8px;
+  --Button-height-s: var(--button-height-s, 32px);
+  --Button-padding-m: 16px;
+  --Button-height-m: var(--button-height-m, 48px);
+  --Button-padding-l: 20px;
+  --Button-height-l: var(--button-height-l, 56px);
+}
+
 .size-s {
-  --Button-padding: 8px;
-  --Button-height: var(--button-height-s, 32px);
+  --Button-padding: var(--Button-padding-s);
+  --Button-height: var(--Button-height-s);
 }
 
 .size-m {
-  --Button-padding: 16px;
-  --Button-height: var(--button-height-m, 48px);
+  --Button-padding: var(--Button-padding-m);
+  --Button-height: var(--Button-height-m);
 }
 
 .size-l {
-  --Button-padding: 20px;
-  --Button-height: var(--button-height-l, 56px);
+  --Button-padding: var(--Button-padding-l);
+  --Button-height: var(--Button-height-l);
 }
 
 .root > svg {
