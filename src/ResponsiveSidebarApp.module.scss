@@ -1,3 +1,8 @@
+@use 'responsive' as *;
+
+// `mobile` is set by `responsiveToggle` in ResponsiveSidebarApp.tsx. On
+// phones the sidebar is a menu that slides in over the page.
+
 .root {
   --header-height: 120px;
   --header-background: var(--colors-surface);
@@ -19,18 +24,30 @@
   display: flex;
   flex-direction: column;
   flex: 1 0 auto;
-  top: var(--header-height);
+  top: pick(mobile, 0, var(--header-height));
   left: 0;
+  right: pick(mobile, 0, auto);
   box-shadow: var(--sidebar-shadow);
   padding: var(--spacing-m);
-  transform: translateX(-100%);
-  transition: transform 250ms ease-out;
+  // Before hydration there is no data-open: closed on phones only.
+  transform: pick(mobile, translateX(-100%), none);
+  opacity: pick(mobile, 0, 1);
+  // Hidden content is not in the tab order, also before hydration. It
+  // stays visible while it slides out.
+  visibility: pick(mobile, hidden, visible);
+  transition:
+    transform 250ms ease-out,
+    visibility 250ms;
   background: var(--sidebar-background);
-  opacity: 0;
   overflow-y: scroll;
-  height: calc(100vh - var(--header-height));
-  z-index: var(--z-index-6);
-  width: var(--sidebar-width);
+  height: pick(mobile, 100vh, calc(100vh - var(--header-height)));
+  z-index: pick(mobile, var(--z-index-7), var(--z-index-6));
+  width: pick(mobile, 80vw, var(--sidebar-width));
+  // Vertical scrolling is left to the browser. Horizontal moves are used to
+  // swipe the menu closed.
+  touch-action: pick(mobile, pan-y, auto);
+  // Scrolling to the end of the menu should not scroll the page behind it.
+  overscroll-behavior: pick(mobile, contain, auto);
 
   &::before {
     content: '';
@@ -52,6 +69,13 @@
   &[data-open='true'] {
     transform: translateX(0);
     opacity: 1;
+    visibility: visible;
+  }
+
+  &[data-open='false'] {
+    transform: translateX(-100%);
+    opacity: 0;
+    visibility: hidden;
   }
 
   // Focus is moved here when the mobile menu opens.
@@ -60,19 +84,8 @@
   }
 }
 
-.sidebar.mobile {
-  --sidebar-width: 80vw;
-  // Vertical scrolling is left to the browser. Horizontal moves are used to
-  // swipe the menu closed.
-  touch-action: pan-y;
-  // Scrolling to the end of the menu should not scroll the page behind it.
-  overscroll-behavior: contain;
-  position: fixed;
-  top: 0;
-  z-index: var(--z-index-7);
-  right: 0;
-  left: 0;
-  height: 100vh;
+.root .mobileOnly {
+  display: pick(mobile, flex, none);
 }
 
 .overlay {
@@ -100,31 +113,21 @@
 
 .contentContainer {
   position: relative;
-  left: var(--sidebar-width);
+  left: pick(mobile, 0, var(--sidebar-width));
   top: calc(var(--header-height) + 32px);
-  width: calc(100% - var(--sidebar-width));
+  width: pick(mobile, auto, calc(100% - var(--sidebar-width)));
   padding-bottom: 120px;
 }
 
 .content {
   position: relative;
   max-width: var(--max-width);
-  margin-left: auto;
-  margin-right: auto;
+  margin-left: pick(mobile, 0, auto);
+  margin-right: pick(mobile, 0, auto);
   min-width: 0;
   width: 100%;
   padding-left: 20px;
   padding-right: 20px;
-}
-
-.contentContainer.mobile {
-  left: 0;
-  width: auto;
-  top: calc(var(--header-height) + 32px);
-
-  .content {
-    margin: 0;
-  }
 }
 
 .sidebarMenuItem {

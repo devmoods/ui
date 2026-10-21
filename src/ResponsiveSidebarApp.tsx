@@ -8,19 +8,24 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
 } from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
+import { useClientOnly } from './ClientOnly';
 import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
+import { responsiveToggle } from './responsiveCss';
 import { type UseBoolean, useBoolean } from './useBoolean';
-import { usePrevious } from './usePrevious';
 import { useResponsiveValue } from './useResponsiveValue';
-import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
 import { cx, toCssLength, withAs } from './utils';
 
 const GlobalMenuContext = createContext<UseBoolean | null>(null);
+
+// Phones get the menu that slides in. The CSS picks the layout with the
+// `mobile` toggle, so the server HTML is right on every screen.
+const MOBILE: [boolean, boolean, boolean] = [true, false, false];
 
 export function useResponsiveSidebarAppLayoutGlobalSidebar() {
   const context = use(GlobalMenuContext);
@@ -49,17 +54,23 @@ export function ResponsiveSidebarAppLayout({
   headerHeight,
   style,
 }: ResponsiveSidebarAppLayoutProps) {
-  const isMobile = useResponsiveValue([true, false, false]);
+  const isMobile = useResponsiveValue(MOBILE);
+  // Before hydration the screen size is not known. The menu state is left
+  // out, and the CSS shows the sidebar on large screens only.
+  const isClient = useClientOnly();
   const menu = useBoolean(!isMobile);
-  const prevMenu = usePrevious(menu.value);
 
-  useSafeLayoutEffect(() => {
-    if (!isMobile && !prevMenu) {
-      menu.enable();
-    } else if (isMobile && prevMenu) {
+  // Open on large screens and closed on phones, also after hydration. Set
+  // while rendering, so a phone never renders the menu open.
+  const [wasMobile, setWasMobile] = useState(isMobile);
+  if (isMobile !== wasMobile) {
+    setWasMobile(isMobile);
+    if (isMobile) {
       menu.disable();
+    } else {
+      menu.enable();
     }
-  }, [isMobile, menu, prevMenu]);
+  }
 
   const sidebarRef = useRef<HTMLElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -101,8 +112,9 @@ export function ResponsiveSidebarAppLayout({
   return (
     <GlobalMenuContext value={menu}>
       <div
-        className={cx(styles.root, className, isMobile && styles.mobile)}
+        className={cx(styles.root, className)}
         style={{
+          ...responsiveToggle('mobile', MOBILE),
           ['--max-width' as any]: toCssLength(maxWidth),
           ['--header-height' as any]: toCssLength(headerHeight),
           ...style,
@@ -120,18 +132,18 @@ export function ResponsiveSidebarAppLayout({
         )}
         <aside
           ref={sidebarRef}
-          className={cx(styles.sidebar, isMobile && styles.mobile)}
-          data-open={menu.value}
+          className={styles.sidebar}
+          data-open={isClient ? menu.value : undefined}
           // A closed menu is off screen. Keep it out of the tab order.
-          inert={!menu.value}
+          inert={isClient && !menu.value}
           tabIndex={-1}
           {...swipeHandlers}
         >
-          {isMobile && (
+          {(isMobile || !isClient) && (
             <Stack
               horizontal
               justifyContent="flex-end"
-              className="dmk-margin-bottom-l"
+              className={cx(styles.mobileOnly, 'dmk-margin-bottom-l')}
             >
               <MenuButton />
             </Stack>
@@ -140,9 +152,7 @@ export function ResponsiveSidebarAppLayout({
           {sidebar}
         </aside>
 
-        <main
-          className={cx(styles.contentContainer, isMobile && styles.mobile)}
-        >
+        <main className={styles.contentContainer}>
           <div className={styles.content}>{children}</div>
         </main>
       </div>
@@ -157,14 +167,18 @@ export interface ResponsiveSidebarAppHeaderProps {
   style?: CSSProperties;
 }
 
-function MenuButton() {
+function MenuButton({ className }: { className?: string }) {
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
+  // The server does not know the screen. The menu is closed on phones.
+  const isClient = useClientOnly();
+  const open = isClient && menu.value;
   return (
     <HamburgerButton
-      open={menu.value}
+      open={open}
       onClick={menu.toggle}
       aria-label="Menu"
-      aria-expanded={menu.value}
+      aria-expanded={open}
+      className={className}
     />
   );
 }
@@ -175,17 +189,20 @@ export function ResponsiveSidebarAppHeader({
   className,
   style,
 }: ResponsiveSidebarAppHeaderProps) {
-  const isMobile = useResponsiveValue([true, false, false]);
+  const isMobile = useResponsiveValue(MOBILE);
+  const isClient = useClientOnly();
   return (
     <Stack
       horizontal={[false, true, true]}
       justifyContent="space-between"
       alignItems="center"
-      className={cx(styles.header, isMobile && styles.mobile, className)}
+      className={cx(styles.header, className)}
       style={style}
     >
       <Stack horizontal alignItems="center" justifyContent="space-between">
-        {isMobile && <MenuButton />}
+        {(isMobile || !isClient) && (
+          <MenuButton className={styles.mobileOnly} />
+        )}
         {logo}
       </Stack>
       {children}
@@ -206,7 +223,7 @@ export const ResponsiveSidebarAppSidebarMenuItem = withAs<
   ...props
 }) {
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
-  const isMobile = useResponsiveValue([true, false, false]);
+  const isMobile = useResponsiveValue(MOBILE);
   return (
     <Component
       {...props}

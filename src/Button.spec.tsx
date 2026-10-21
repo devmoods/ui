@@ -107,3 +107,16 @@ test('<Button isPending /> shows a spinner and can not be clicked', async () => 
   await userEvent.click(button);
   expect(onClick).not.toHaveBeenCalled();
 });
+
+test('<Button size /> takes a responsive value', () => {
+  render(<Button size={['l', 'm', 'm']}>Save</Button>);
+  const button = screen.getByRole('button', { name: 'Save' });
+
+  expect(button.style.getPropertyValue('--Button-height')).toBe(
+    'var(--dmk-bp-0, var(--Button-height-l)) var(--dmk-bp-1, var(--Button-height-m)) var(--dmk-bp-2, var(--Button-height-m))',
+  );
+  expect(button.style.getPropertyValue('--Button-padding')).toBe(
+    'var(--dmk-bp-0, var(--Button-padding-l)) var(--dmk-bp-1, var(--Button-padding-m)) var(--dmk-bp-2, var(--Button-padding-m))',
+  );
+  expect(button.className).not.toContain('size');
+});

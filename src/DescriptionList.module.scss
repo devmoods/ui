@@ -1,13 +1,26 @@
+@use 'responsive' as *;
+
+// Set by `responsiveToggle` in DescriptionList.tsx.
+$horizontal: dl-horizontal;
+$border: var(--borders-width) var(--borders-style) var(--colors-border);
+
+// Horizontal: labels in one column, values in the other. The rows share
+// the columns, so all values start at the same place.
 .list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: pick(
+    $horizontal,
+    fit-content(40%) minmax(0, 1fr),
+    minmax(0, 1fr)
+  );
   gap: var(--spacing-s);
+  column-gap: pick($horizontal, var(--spacing-l), var(--spacing-s));
   width: 100%;
   margin: 0;
 }
 
 .item {
-  display: flex;
+  display: pick($horizontal, contents, flex);
   flex-direction: column;
   gap: var(--spacing-xxs);
   min-width: 0;
@@ -17,6 +30,8 @@
   color: var(--colors-gray-50);
   font-size: calc(15px * var(--typography-scale, 1));
   line-height: calc(20px * var(--typography-scale, 1));
+  // Line the label up with the first line of the value.
+  padding-top: pick($horizontal, 1px, 0);
 }
 
 .value {
@@ -25,63 +40,36 @@
   overflow-wrap: anywhere;
 }
 
-// Labels in one column, values in the other. The rows share the columns,
-// so all values start at the same place.
-.list[data-horizontal='true'] {
-  grid-template-columns: fit-content(40%) minmax(0, 1fr);
-  column-gap: var(--spacing-l);
-
-  .item {
-    display: contents;
-  }
-
-  .label {
-    // Line the label up with the first line of the value.
-    padding-top: 1px;
-  }
-}
-
 .list[data-align='end'] .value {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
+// Horizontal, the gap moves into the label, and the lines are on the
+// label and value, so the lines between rows are not broken.
 .list[data-divided='true'] {
   gap: 0;
 
-  .item:not(:first-child) {
-    border-top: var(--borders-width) var(--borders-style) var(--colors-border);
-  }
-
   .item {
-    padding: var(--spacing-s) 0;
-  }
-}
-
-.list[data-divided='true'][data-horizontal='true'] {
-  // The gap moves into the label, so the lines between rows are not broken.
-  column-gap: 0;
-
-  .item {
-    padding: 0;
+    padding: pick($horizontal, 0, var(--spacing-s) 0);
   }
 
   .label {
-    padding-right: var(--spacing-l);
+    padding-right: pick($horizontal, var(--spacing-l), 0);
   }
 
   .label,
   .value {
-    padding-top: var(--spacing-s);
-    padding-bottom: var(--spacing-s);
+    padding-top: pick($horizontal, var(--spacing-s), 0);
+    padding-bottom: pick($horizontal, var(--spacing-s), 0);
   }
 
   .item:not(:first-child) {
-    border-top: 0;
+    border-top: pick($horizontal, 0, $border);
 
     .label,
     .value {
-      border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+      border-top: pick($horizontal, $border, 0);
     }
   }
 }

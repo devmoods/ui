@@ -180,12 +180,11 @@ export function InvoicesApp() {
 6. Design for phones first. Pass arrays to responsive props:
    `horizontal={[false, true, true]}` is a column on phones and a row from
    tablets up. Breakpoints: phone from 0px, tablet from 600px, desktop from
-   1200px. The layout props (`Stack`, `Spacer`, `Grid`, `Panel` and
-   `Card` padding, spacing, margin, alignment, `horizontal` and `wrap`)
-   become CSS media queries, so server rendered HTML is right on every
-   screen. `useResponsiveValue` and the other responsive props run in
-   JavaScript: the server renders the desktop value, and the browser
-   switches after hydration. Prefer layout props for layout.
+   1200px. Responsive style props and `ResponsiveSidebarAppLayout` become
+   CSS media queries, so server rendered HTML is right on every screen.
+   `useResponsiveValue` and `Modal`'s `sheet` run in JavaScript: the server
+   renders the desktop value, and the browser switches after hydration.
+   Prefer props over the hook for layout.
 7. Show state: `isPending` on buttons that submit, `Loader` or `Skeleton`
    while loading, `Alert` for errors, toasts for results.
 8. Use the state hooks for simple controlled fields: `useInputState`,

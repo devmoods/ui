@@ -1,3 +1,5 @@
+import { type CSSProperties } from 'react';
+
 import { type ResponsiveValue } from './useResponsiveValue';
 
 /**
@@ -43,4 +45,34 @@ export function breakpointsCss(breakpoints: string[]) {
   return breakpoints
     .map((query, i) => (i === 0 ? select(0) : `@media ${query}{${select(i)}}`))
     .join('');
+}
+
+/**
+ * A responsive on/off switch for CSS with many rules, used with `pick()`
+ * from `_responsive.scss`. Put the result in the style attribute:
+ *
+ * ```scss
+ * left: pick(mobile, 0, var(--sidebar-width));
+ * ```
+ *
+ * `--{name}-if-true` is invalid where the value is true, so `var()` uses
+ * its fallback there, and it is empty elsewhere. `--{name}-if-false` is the
+ * other way round.
+ */
+export function responsiveToggle(
+  name: string,
+  value: ResponsiveValue<boolean>,
+) {
+  const toggle = (on: boolean) =>
+    [0, 1, 2]
+      .map((i) => {
+        const isOn = (Array.isArray(value) ? value[i] : value) === on;
+        return `var(--dmk-bp-${i},${isOn ? ' var(--dmk-invalid)' : ''})`;
+      })
+      .join(' ');
+
+  return {
+    [`--${name}-if-true`]: toggle(true),
+    [`--${name}-if-false`]: toggle(false),
+  } as CSSProperties;
 }

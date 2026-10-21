@@ -3,6 +3,7 @@ import styles from './Button.module.scss';
 import { type CSSProperties, type ComponentProps } from 'react';
 
 import { CircularProgress } from './CircularProgress';
+import { responsiveCss } from './responsiveCss';
 import { adjustColor } from './theme';
 import { type ResponsiveValue } from './useResponsiveValue';
 import { cx, withAs } from './utils';
@@ -81,13 +82,24 @@ export function useButtonStyles({
         ['--Button-color' as any]: color,
         ['--Button-hoverColor' as any]: adjustColor(color, 20),
       }),
+      // A responsive size is CSS, so it is right in the server HTML too.
+      ...(Array.isArray(size) && {
+        ['--Button-padding' as any]: responsiveCss(
+          size,
+          (x) => `var(--Button-padding-${x})`,
+        ),
+        ['--Button-height' as any]: responsiveCss(
+          size,
+          (x) => `var(--Button-height-${x})`,
+        ),
+      }),
       ...style,
     },
     className: cx(
       styles.root,
       styles[variant],
       styles[`intent-${intent}`],
-      styles[`size-${size}`],
+      !Array.isArray(size) && styles[`size-${size}`],
       className,
     ),
   };
