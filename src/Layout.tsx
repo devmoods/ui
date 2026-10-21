@@ -2,11 +2,9 @@ import styles from './Layout.module.scss';
 
 import { type CSSProperties, type HTMLProps } from 'react';
 
+import { responsiveCss } from './responsiveCss';
 import { type Spacing, useTokens } from './theme';
-import {
-  type ResponsiveValue,
-  useResponsiveValues,
-} from './useResponsiveValue';
+import { type ResponsiveValue } from './useResponsiveValue';
 import { cx, withAs } from './utils';
 
 export const FLEX_ALIGN = [
@@ -70,23 +68,35 @@ export interface SpacerProps extends Omit<HTMLProps<HTMLDivElement>, 'height'> {
 }
 
 export function Spacer({ height = 'm', horizontal = false }: SpacerProps) {
-  const [heightValue, horizontalValue] = useResponsiveValues([
-    height,
-    horizontal,
-  ]);
-
   const tokens = useTokens();
-  const property = horizontalValue ? 'width' : 'height';
+  const size = (value: number | Spacing) =>
+    typeof value === 'number' ? value : tokens.spacing[value].valueOf();
+
+  if (!Array.isArray(horizontal)) {
+    return (
+      <div
+        style={{
+          flexGrow: 0,
+          flexShrink: 0,
+          [horizontal ? 'width' : 'height']: responsiveCss(height, size),
+        }}
+      />
+    );
+  }
+
+  // The direction changes with the screen size, so both sizes do.
+  const sizes = horizontal.map((isHorizontal, i) => ({
+    isHorizontal,
+    size: size(Array.isArray(height) ? height[i] : height),
+  })) as ResponsiveValue<{ isHorizontal: boolean; size: string | number }>;
 
   return (
     <div
       style={{
         flexGrow: 0,
         flexShrink: 0,
-        [property]:
-          typeof heightValue === 'number'
-            ? heightValue
-            : tokens.spacing[heightValue].valueOf(),
+        width: responsiveCss(sizes, (s) => (s.isHorizontal ? s.size : 'auto')),
+        height: responsiveCss(sizes, (s) => (s.isHorizontal ? 'auto' : s.size)),
       }}
     />
   );
@@ -115,117 +125,110 @@ function useLayoutStyles(props: LayoutProps) {
     ...rest
   } = props;
 
-  const [justifyContentValue, alignItemsValue, alignSelfValue] =
-    useResponsiveValues([justifyContent, alignItems, alignSelf]);
+  // Responsive values become CSS, so they are right in the server HTML too.
+  const css = <T,>(
+    value: ResponsiveValue<T> | undefined,
+    toCss: (value: T) => string | number,
+  ) => (value == null ? undefined : responsiveCss(value, toCss));
+  const space = (value: ResponsiveSpacingValue | undefined) =>
+    css(value, (x) =>
+      typeof x === 'number' ? x : tokens.spacing[x].valueOf(),
+    );
+  const keyword = (value: ResponsiveValue<string> | undefined) =>
+    css(value, (x) => x);
 
-  const [
-    paddingLeftValue,
-    paddingRightValue,
-    paddingTopValue,
-    paddingBottomValue,
-    paddingXValue,
-    paddingYValue,
-    paddingValue,
-  ] = useResponsiveValues([
-    paddingLeft,
-    paddingRight,
-    paddingTop,
-    paddingBottom,
-    paddingX,
-    paddingY,
-    padding,
-  ]).map((x) => (typeof x === 'number' || x == null ? x : tokens.spacing[x]));
+  const justifyContentValue = keyword(justifyContent);
+  const alignItemsValue = keyword(alignItems);
+  const alignSelfValue = keyword(alignSelf);
 
-  const [
-    marginLeftValue,
-    marginRightValue,
-    marginTopValue,
-    marginBottomValue,
-    marginXValue,
-    marginYValue,
-    marginValue,
-  ] = useResponsiveValues([
-    marginLeft,
-    marginRight,
-    marginTop,
-    marginBottom,
-    marginX,
-    marginY,
-    margin,
-  ]).map((x) => (typeof x === 'number' || x == null ? x : tokens.spacing[x]));
+  const paddingLeftValue = space(paddingLeft);
+  const paddingRightValue = space(paddingRight);
+  const paddingTopValue = space(paddingTop);
+  const paddingBottomValue = space(paddingBottom);
+  const paddingXValue = space(paddingX);
+  const paddingYValue = space(paddingY);
+  const paddingValue = space(padding);
+
+  const marginLeftValue = space(marginLeft);
+  const marginRightValue = space(marginRight);
+  const marginTopValue = space(marginTop);
+  const marginBottomValue = space(marginBottom);
+  const marginXValue = space(marginX);
+  const marginYValue = space(marginY);
+  const marginValue = space(margin);
 
   const style: CSSProperties = {};
 
   if (paddingXValue != null) {
-    style.paddingLeft = paddingXValue.valueOf();
-    style.paddingRight = paddingXValue.valueOf();
+    style.paddingLeft = paddingXValue;
+    style.paddingRight = paddingXValue;
   }
 
   if (paddingYValue != null) {
-    style.paddingTop = paddingYValue.valueOf();
-    style.paddingBottom = paddingYValue.valueOf();
+    style.paddingTop = paddingYValue;
+    style.paddingBottom = paddingYValue;
   }
 
   if (paddingLeftValue != null) {
-    style.paddingLeft = paddingLeftValue.valueOf();
+    style.paddingLeft = paddingLeftValue;
   }
 
   if (paddingRightValue != null) {
-    style.paddingRight = paddingRightValue.valueOf();
+    style.paddingRight = paddingRightValue;
   }
 
   if (paddingTopValue != null) {
-    style.paddingTop = paddingTopValue.valueOf();
+    style.paddingTop = paddingTopValue;
   }
 
   if (paddingBottomValue != null) {
-    style.paddingBottom = paddingBottomValue.valueOf();
+    style.paddingBottom = paddingBottomValue;
   }
 
   if (paddingValue != null) {
-    style.padding = paddingValue.valueOf();
+    style.padding = paddingValue;
   }
 
   if (marginXValue != null) {
-    style.marginLeft = marginXValue.valueOf();
-    style.marginRight = marginXValue.valueOf();
+    style.marginLeft = marginXValue;
+    style.marginRight = marginXValue;
   }
 
   if (marginYValue != null) {
-    style.marginTop = marginYValue.valueOf();
-    style.marginBottom = marginYValue.valueOf();
+    style.marginTop = marginYValue;
+    style.marginBottom = marginYValue;
   }
 
   if (marginLeftValue != null) {
-    style.marginLeft = marginLeftValue.valueOf();
+    style.marginLeft = marginLeftValue;
   }
 
   if (marginRightValue != null) {
-    style.marginRight = marginRightValue.valueOf();
+    style.marginRight = marginRightValue;
   }
 
   if (marginTopValue != null) {
-    style.marginTop = marginTopValue.valueOf();
+    style.marginTop = marginTopValue;
   }
 
   if (marginBottomValue != null) {
-    style.marginBottom = marginBottomValue.valueOf();
+    style.marginBottom = marginBottomValue;
   }
 
   if (marginValue != null) {
-    style.margin = marginValue.valueOf();
+    style.margin = marginValue;
   }
 
   if (justifyContentValue != null) {
-    style.justifyContent = justifyContentValue;
+    style.justifyContent = justifyContentValue as string;
   }
 
   if (alignItemsValue != null) {
-    style.alignItems = alignItemsValue;
+    style.alignItems = alignItemsValue as string;
   }
 
   if (alignSelfValue != null) {
-    style.alignSelf = alignSelfValue;
+    style.alignSelf = alignSelfValue as string;
   }
 
   return [style, rest] as const;
@@ -248,30 +251,45 @@ export const Stack = withAs<StackProps, 'div'>(function Stack({
   wrap = false,
   ...props
 }) {
-  const [horizontalValue, spacingValue, wrapValue] = useResponsiveValues([
-    horizontal,
-    spacing,
-    wrap,
-  ]);
-
   const [layoutStyles, rest] = useLayoutStyles({
     alignItems,
     justifyContent,
     ...props,
   });
 
+  // A single value is a class. A responsive one is CSS that changes with
+  // the screen size, so it is right in the server HTML too.
+  const style: CSSProperties = { ...layoutStyles };
+
+  if (Array.isArray(horizontal)) {
+    style.flexDirection = responsiveCss(horizontal, (x) =>
+      x ? 'row' : 'column',
+    ) as CSSProperties['flexDirection'];
+  }
+
+  if (Array.isArray(wrap)) {
+    style.flexWrap = responsiveCss(wrap, (x) =>
+      x ? 'wrap' : 'nowrap',
+    ) as CSSProperties['flexWrap'];
+  }
+
+  if (Array.isArray(spacing)) {
+    style.gap = responsiveCss(spacing, (x) =>
+      typeof x === 'number' ? x : `var(--spacing-${x})`,
+    );
+  }
+
   return (
     <Component
       {...rest}
       className={cx(
-        horizontalValue ? styles.hstack : styles.vstack,
-        wrapValue && styles.wrap,
+        horizontal === true ? styles.hstack : styles.vstack,
+        wrap === true && styles.wrap,
         props.className,
-        typeof spacingValue !== 'number' &&
-          styles[`stack--spacing-${spacingValue}`],
+        typeof spacing === 'string' && styles[`stack--spacing-${spacing}`],
       )}
       style={{
-        ...layoutStyles,
+        ...style,
         ...props.style,
       }}
     />

@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
 import { FLEX_ALIGN, Spacer, Stack } from './Layout';
 import { type Spacing } from './theme';
@@ -125,20 +127,59 @@ test('<Stack alignItems="baseline" /> lines up text on the baseline', () => {
   );
 });
 
-test('<Stack /> picks the value for the current screen size', () => {
-  // Without a ThemeProvider the screen counts as desktop.
+test('<Stack /> lets CSS pick responsive values for the screen size', () => {
   const { container } = render(
     <Stack
       padding={[px(1), px(2), px(3)]}
       justifyContent={['center', 'center', 'flex-end']}
+      alignItems={['center', 'center', 'center']}
+      horizontal={[false, true, true]}
+      wrap={[true, false, false]}
+      spacing={['s', 'xl', px(4)]}
     >
       Content
     </Stack>,
   );
   const stack = container.firstChild as HTMLElement;
 
-  expect(stack.style.padding).toBe('3px');
-  expect(stack.style.justifyContent).toBe('flex-end');
+  expect(stack.style.padding).toBe(
+    'var(--dmk-bp-0, 1px) var(--dmk-bp-1, 2px) var(--dmk-bp-2, 3px)',
+  );
+  expect(stack.style.justifyContent).toBe(
+    'var(--dmk-bp-0, center) var(--dmk-bp-1, center) var(--dmk-bp-2, flex-end)',
+  );
+  // The same value everywhere needs no media queries.
+  expect(stack.style.alignItems).toBe('center');
+  expect(stack.style.flexDirection).toBe(
+    'var(--dmk-bp-0, column) var(--dmk-bp-1, row) var(--dmk-bp-2, row)',
+  );
+  expect(stack.style.flexWrap).toBe(
+    'var(--dmk-bp-0, wrap) var(--dmk-bp-1, nowrap) var(--dmk-bp-2, nowrap)',
+  );
+  expect(stack.style.gap).toBe(
+    'var(--dmk-bp-0, var(--spacing-s)) var(--dmk-bp-1, var(--spacing-xl)) var(--dmk-bp-2, 4px)',
+  );
+});
+
+test('<Stack /> renders the same server HTML at every screen size', async () => {
+  const stack = (
+    <Stack padding={['s', 'xl', 'xl']} horizontal={[false, true, true]}>
+      Content
+    </Stack>
+  );
+  const html = renderToString(stack);
+  expect(html).toContain('var(--dmk-bp-0, var(--spacing-s))');
+
+  // matchMedia is mocked to false, like a small screen.
+  const container = document.createElement('div');
+  container.innerHTML = html;
+  const onRecoverableError = vi.fn();
+  await act(async () => {
+    hydrateRoot(container, stack, { onRecoverableError });
+  });
+
+  expect(onRecoverableError).not.toHaveBeenCalled();
+  expect(container.innerHTML).toBe(html);
 });
 
 test('<Stack /> keeps the user style, class name and element', () => {
@@ -180,8 +221,35 @@ test('<Spacer horizontal /> sets the width', () => {
   const { container } = render(<Spacer horizontal height={[4, 8, 16]} />);
   const spacer = container.firstChild as HTMLElement;
 
-  expect(spacer.style.width).toBe('16px');
+  expect(spacer.style.width).toBe(
+    'var(--dmk-bp-0, 4px) var(--dmk-bp-1, 8px) var(--dmk-bp-2, 16px)',
+  );
   expect(spacer.style.height).toBe('');
+});
+
+test('<Spacer horizontal /> can change direction with the screen size', () => {
+  const { container } = render(
+    <Spacer horizontal={[false, true, true]} height={[4, 8, 16]} />,
+  );
+  const spacer = container.firstChild as HTMLElement;
+
+  expect(spacer.style.width).toBe(
+    'var(--dmk-bp-0, auto) var(--dmk-bp-1, 8px) var(--dmk-bp-2, 16px)',
+  );
+  expect(spacer.style.height).toBe(
+    'var(--dmk-bp-0, 4px) var(--dmk-bp-1, auto) var(--dmk-bp-2, auto)',
+  );
+});
+
+test('<Spacer horizontal /> takes one height for every screen size', () => {
+  const { container } = render(
+    <Spacer horizontal={[false, true, true]} height={10} />,
+  );
+  const spacer = container.firstChild as HTMLElement;
+
+  expect(spacer.style.width).toBe(
+    'var(--dmk-bp-0, auto) var(--dmk-bp-1, 10px) var(--dmk-bp-2, 10px)',
+  );
 });
 
 test('<Stack /> leaves out alignment set to null', () => {

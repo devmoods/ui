@@ -30,7 +30,7 @@ test('<Card /> shows title, text, media and actions', () => {
     'var(--spacing-m)',
   );
   expect(card).toHaveAttribute('data-elevation', '0');
-  expect(card).toHaveAttribute('data-horizontal', 'false');
+  expect(card.style.getPropertyValue('--card-direction')).toBe('column');
 });
 
 test('<Card /> leaves out the parts that are not given', () => {
@@ -64,7 +64,28 @@ test('<Card /> takes as, padding, elevation, horizontal, style and className', (
   expect(card.style.getPropertyValue('--card-elevation')).toBe(
     'var(--shadows-elevation2)',
   );
-  expect(card).toHaveAttribute('data-horizontal', 'true');
+  expect(card.style.getPropertyValue('--card-direction')).toBe('row');
+});
+
+test('<Card /> lets CSS pick responsive values for the screen size', () => {
+  const { container } = render(
+    <Card
+      title="Title"
+      padding={['s', 'l', 'l']}
+      horizontal={[false, true, true]}
+    />,
+  );
+  const card = container.firstChild as HTMLElement;
+
+  expect(card.style.getPropertyValue('--card-padding')).toBe(
+    'var(--dmk-bp-0, var(--spacing-s)) var(--dmk-bp-1, var(--spacing-l)) var(--dmk-bp-2, var(--spacing-l))',
+  );
+  expect(card.style.getPropertyValue('--card-direction')).toBe(
+    'var(--dmk-bp-0, column) var(--dmk-bp-1, row) var(--dmk-bp-2, row)',
+  );
+  expect(card.style.getPropertyValue('--card-media-flex')).toBe(
+    'var(--dmk-bp-0, 0 1 auto) var(--dmk-bp-1, 0 0 min(40%, 240px)) var(--dmk-bp-2, 0 0 min(40%, 240px))',
+  );
 });
 
 test('<Card /> with a LinkOverlay keeps its other buttons working', async () => {

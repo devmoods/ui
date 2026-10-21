@@ -18,6 +18,18 @@ test('<Grid /> sets the item width and spacing', () => {
   );
 });
 
+test('<Grid spacing /> takes a responsive value', () => {
+  const { container } = render(<Grid spacing={['s', 'm', 'l']} />);
+
+  expect(
+    (container.firstChild as HTMLElement).style.getPropertyValue(
+      '--grid-spacing',
+    ),
+  ).toBe(
+    'var(--dmk-bp-0, var(--spacing-s)) var(--dmk-bp-1, var(--spacing-m)) var(--dmk-bp-2, var(--spacing-l))',
+  );
+});
+
 test('<Grid as="ul" minItemWidth spacing /> takes a string width', () => {
   const { container } = render(
     <Grid as="ul" minItemWidth="12rem" spacing="l" />,
