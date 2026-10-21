@@ -2,7 +2,7 @@
   --link-overlay-radius: var(--border-radius-m);
   position: relative;
   display: flex;
-  flex-direction: column;
+  flex-direction: var(--card-direction);
   width: 100%;
   min-width: 0;
   overflow: hidden;
@@ -17,14 +17,6 @@
 
 .card[data-elevation='0'] {
   border: var(--borders-width) var(--borders-style) var(--colors-border);
-}
-
-.card[data-horizontal='true'] {
-  flex-direction: row;
-
-  .media {
-    flex: 0 0 min(40%, 240px);
-  }
 }
 
 // Only the overlay link covers the card. Other links and buttons sit above it.
@@ -48,6 +40,7 @@
 
 .media {
   display: flex;
+  flex: var(--card-media-flex);
   overflow: hidden;
   background: color-mix(
     in srgb,

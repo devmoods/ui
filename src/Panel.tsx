@@ -3,6 +3,7 @@ import styles from './Panel.module.scss';
 import { type ReactNode } from 'react';
 
 import { type StackProps } from './Layout';
+import { responsiveCss } from './responsiveCss';
 import { type Theme } from './theme';
 import { useResponsiveValue } from './useResponsiveValue';
 import { withAs, cx } from './utils';
@@ -27,7 +28,6 @@ export const Panel = withAs<PanelProps, 'div'>(function Panel({
   transparent = false,
   ...props
 }) {
-  const paddingValue = useResponsiveValue(padding);
   const elevationValue = useResponsiveValue(elevation);
 
   return (
@@ -35,7 +35,10 @@ export const Panel = withAs<PanelProps, 'div'>(function Panel({
       {...props}
       className={cx(styles.panel, className)}
       style={{
-        ['--panel-padding' as any]: `var(--spacing-${paddingValue})`,
+        ['--panel-padding' as any]: responsiveCss(
+          padding,
+          (x) => `var(--spacing-${x})`,
+        ),
         ['--panel-elevation' as any]: `var(--shadows-elevation${elevationValue})`,
         ...style,
       }}

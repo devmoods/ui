@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import { useClientOnly } from './ClientOnly';
+import { breakpointsCss } from './responsiveCss';
 import { useMedia } from './useMedia';
 import { useStorageState } from './useStorageState';
 import {
@@ -718,7 +719,12 @@ function BreakpointsProvider({
   children: ReactNode;
 }) {
   const value = useMedia(breakpoints);
-  return <BreakpointsContext value={value}>{children}</BreakpointsContext>;
+  return (
+    <BreakpointsContext value={value}>
+      <style data-dmk-breakpoints="">{breakpointsCss(breakpoints)}</style>
+      {children}
+    </BreakpointsContext>
+  );
 }
 
 interface GlobalThemeState {

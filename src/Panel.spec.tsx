@@ -39,3 +39,15 @@ test('<Panel /> takes padding, elevation, style and className', () => {
   expect(panel).toHaveAttribute('data-elevation', '2');
   expect(panel).toHaveAttribute('data-transparent', 'true');
 });
+
+test('<Panel padding /> takes a responsive value', () => {
+  const { container } = render(<Panel padding={['s', 'xl', 'xl']} />);
+
+  expect(
+    (container.firstChild as HTMLElement).style.getPropertyValue(
+      '--panel-padding',
+    ),
+  ).toBe(
+    'var(--dmk-bp-0, var(--spacing-s)) var(--dmk-bp-1, var(--spacing-xl)) var(--dmk-bp-2, var(--spacing-xl))',
+  );
+});

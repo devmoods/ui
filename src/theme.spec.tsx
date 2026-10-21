@@ -797,7 +797,11 @@ describe('<ThemeProvider />', () => {
       </ThemeProvider>,
     );
 
-    expect(container.querySelector('style')).toBeNull();
+    expect(container.querySelector('style[data-dmk-theme]')).toBeNull();
+    // Responsive props still need the breakpoints.
+    expect(
+      container.querySelector('style[data-dmk-breakpoints]'),
+    ).toBeInTheDocument();
     expect(
       document.documentElement.style.getPropertyValue('--colors-primary'),
     ).toBe('');

@@ -1,7 +1,7 @@
 import styles from './Grid.module.scss';
 
 import { type ResponsiveSpacingValue } from './Layout';
-import { useResponsiveValues } from './useResponsiveValue';
+import { responsiveCss } from './responsiveCss';
 import { cx, toCssLength, withAs } from './utils';
 
 export interface GridProps {
@@ -21,15 +21,16 @@ export const Grid = withAs<GridProps, 'div'>(function Grid({
   spacing = 'm',
   ...props
 }) {
-  const [spacingValue] = useResponsiveValues([spacing]);
-
   return (
     <Component
       {...props}
       className={cx(styles.grid, className)}
       style={{
         ['--grid-min-item-width' as string]: toCssLength(minItemWidth),
-        ['--grid-spacing' as string]: `var(--spacing-${spacingValue})`,
+        ['--grid-spacing' as string]: responsiveCss(
+          spacing,
+          (x) => `var(--spacing-${x})`,
+        ),
         ...style,
       }}
     />
