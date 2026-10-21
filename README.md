@@ -90,6 +90,10 @@ Subpaths: `@devmoods/ui/forms` and `@devmoods/ui/forms/widgets` for
 schema-driven forms, `@devmoods/ui/format` for date and currency helpers,
 and `@devmoods/ui/helmet` for document head tags.
 
+The components can be rendered from React Server Components (Next.js App
+Router). See "Server Components" in the [guide](llms.txt) for what works
+where.
+
 The Storybook in this repo (`pnpm start`) shows every component in about 30
 themes, with the source code of each example and interactive playgrounds.
 

@@ -12,6 +12,8 @@ and screen readers.
 ## Setup
 
 ```tsx
+'use client'; // needed in Next.js, harmless elsewhere
+
 import '@devmoods/ui/global.css'; // reset, page background, text and spacing classes
 import '@devmoods/ui/styles.css'; // component styles
 import {
@@ -52,6 +54,39 @@ export function Providers({ children }: { children: ReactNode }) {
   `useLocale()` reads the locale.
 - The default font is Inter. The library does not load fonts. Load the font
   yourself (for example from Google Fonts), or set `fonts.base` in the theme.
+
+### Server Components (Next.js App Router)
+
+The components are client components (`'use client'` is set in the
+package). A Server Component can import and render them:
+
+```tsx
+import { Button, Stack } from '@devmoods/ui';
+import { formatCurrency } from '@devmoods/ui/format';
+
+export default function Page() {
+  return (
+    <Stack spacing="m" padding="l">
+      <p className="dmk-text-body">From {formatCurrency(249)} a month</p>
+      <Button as="a" href="/signup">
+        Sign up
+      </Button>
+    </Stack>
+  );
+}
+```
+
+- In a Server Component, pass only data as props: strings, numbers, plain
+  objects and elements. Event handlers like `onClick` need a `'use client'`
+  file.
+- Functions and hooks from `@devmoods/ui`, `@devmoods/ui/forms` and
+  `@devmoods/ui/helmet` only work in `'use client'` files. This includes
+  `createTheme`, `convertToDarkTheme`, `isDarkTheme` and `getThemeStyle`.
+  That is why the `Providers` file in Setup starts with `'use client'`.
+  Wrap the app in it in `app/layout.tsx`.
+- Dot names like `Modal.Footer` and `Wizard.Step` do not work in a Server
+  Component. Use them in a `'use client'` file.
+- `@devmoods/ui/format` does not use React. Its functions work anywhere.
 
 ## Rules
 
