@@ -35,6 +35,19 @@ const modernSassLoader = {
   },
 };
 
+// Marks the built chunks as client code, so React Server Components can
+// import the library. Only the helpers in src/format/ do not use React, and
+// stay usable on the server. Runs after esbuild, so minify keeps it.
+const useClient = {
+  name: 'use-client',
+  renderChunk(code, chunk) {
+    const serverSafe = chunk.moduleIds.every((id) =>
+      id.includes(`${path.sep}src${path.sep}format${path.sep}`),
+    );
+    return serverSafe ? null : { code: `'use client';\n${code}`, map: null };
+  },
+};
+
 const external = [
   ...Object.keys(pkg.dependencies),
   ...Object.keys(pkg.peerDependencies || {}),
@@ -82,6 +95,7 @@ export default [
         use: ['sass'],
         loaders: [modernSassLoader],
       }),
+      useClient,
     ],
     output: [
       {
