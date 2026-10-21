@@ -1,11 +1,16 @@
-// The clear button looks 32px, but its hit area is 44px. The extra area is
-// drawn with ::before, so the field keeps its height.
+// Takes 24px in the layout like the search icon, so it does not make dense
+// themes taller. The 32px icon overflows it, and the hit area is 44px. The
+// extra area is drawn with ::before, so the field keeps its height.
 .clear {
   position: relative;
   display: flex;
-  margin-top: 6px;
   padding: 0;
   border-radius: var(--border-radius-s);
+
+  > svg {
+    flex: none;
+    margin: -4px;
+  }
 
   &::before {
     content: '';
