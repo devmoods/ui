@@ -53,6 +53,11 @@ interface State<T extends FormBaseSchema> {
   steps: ObjectSchema[];
   submissionErrors: { [key: string]: ErrorMessage };
   revealAllErrors: boolean;
+  // The last `initialValues` prop, to notice when it changes.
+  initialValues: FormProps<T>['initialValues'];
+  // True after the first value change. From then on, new `initialValues`
+  // are not applied, so the user's input is kept.
+  dirty: boolean;
 }
 
 export interface FormProps<T extends FormBaseSchema> {
@@ -64,6 +69,10 @@ export interface FormProps<T extends FormBaseSchema> {
   /**
    * An object containing initial values for the form.
    * This may for example be data from sessionStorage.
+   *
+   * If it changes before any value in the form is changed, the form starts
+   * over with the new values. This lets values that load after the first
+   * render, like data from storage, fill the form.
    */
   initialValues?: Partial<SchemaValueType<T>> | null | undefined;
   /**
@@ -134,6 +143,7 @@ const SubmitDone = 5;
 const SubmitFailed = 6;
 const SetRevealAllErrors = 7;
 const UpdateValues = 8;
+const InitialValuesChanged = 9;
 
 type Action<T extends FormBaseSchema> =
   | { type: typeof ClearSubmissionState }
@@ -146,6 +156,10 @@ type Action<T extends FormBaseSchema> =
       type: typeof UpdateValues;
       path: JsonPointerOrString;
       updater: UpdateFn<SchemaValueType<T>>;
+    }
+  | {
+      type: typeof InitialValuesChanged;
+      initialValues: FormProps<T>['initialValues'];
     };
 
 const defaultInitialValues = {};
@@ -244,9 +258,20 @@ export function useForm<T extends FormBaseSchema>({
           revealAllErrors: action.value,
         };
       }
+      case InitialValuesChanged: {
+        if (state.dirty) {
+          return { ...state, initialValues: action.initialValues };
+        }
+        return recompute({
+          ...state,
+          initialValues: action.initialValues,
+          values: (action.initialValues ?? {}) as SchemaValueType<T>,
+        });
+      }
       case UpdateValues: {
         return recompute({
           ...state,
+          dirty: true,
           values: updateObjectValueAtPath(
             state.values,
             action.path,
@@ -285,8 +310,15 @@ export function useForm<T extends FormBaseSchema>({
       submissionState: 'not-submitted',
       submissionErrors: {},
       revealAllErrors: false,
+      initialValues,
+      dirty: false,
     } as State<T>;
   });
+
+  // Adjust the state during render, so new values show without a flash.
+  if (!isDeepEqual(initialValues, state.initialValues)) {
+    dispatch({ type: InitialValuesChanged, initialValues });
+  }
 
   useEffect(() => {
     onFormValuesChanged?.(state.values);
