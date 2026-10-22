@@ -1,0 +1,70 @@
+# Next.js and server rendering tests
+
+A small Next.js app that uses `@devmoods/ui` the way an app does, and
+Playwright tests that check server rendering (SSR) and hydration in
+Chromium. Background: issue #16.
+
+```sh
+pnpm test:e2e:next            # from the repo root: everything, in one command
+pnpm test:e2e:next -g Image   # arguments go to `playwright test`
+```
+
+`scripts/test.sh`:
+
+1. builds the library (`pnpm build`) and packs it (`pnpm pack`) into
+   `.pack/`, so the app uses the real `exports`, `dist/` and the
+   `'use client'` banners, not `src/`
+2. installs the app (its own pnpm project, not part of the library)
+3. makes one page per ` ```tsx ` example in `llms.txt`
+   (`scripts/gen-docs.mjs`)
+4. runs `next build`, then the tests against `next start`
+
+Run it when you change something that can behave differently on the server:
+rendering during the first render, effects, `useMedia`, storage, dates,
+images, the theme `<style>`, exports or the build.
+
+To run again without building the library: `cd e2e/next && pnpm build && pnpm test`
+(with `TZ=Pacific/Kiritimati`, see below).
+
+## What is tested
+
+- `next build` passes, so every page prerenders. A Server Component page
+  renders library components and calls `@devmoods/ui/format` (#17). The
+  root layout is a Server Component that renders `ThemeProvider`.
+- `tests/hydration.spec.ts`: each page hydrates with no console error or
+  warning, and no uncaught error (like React error #418). This covers all
+  `llms.txt` examples, a page with most components (`/kitchen`), a Suspense
+  streaming page and a Pages Router page.
+- `tests/no-js.spec.ts`: what the user sees before JavaScript, with
+  JavaScript turned off: the theme in light and dark mode (#18), images
+  (#30) and the phone layout at 390px (#22).
+- `tests/storage.spec.ts`: values saved in `localStorage` (#19) and
+  `useFormStorage` (#21).
+- `tests/dates.spec.ts`: `Calendar` and `DateRangeCalendar` with the server
+  in another time zone, and a prerendered page opened on a later day (#20).
+- `tests/images.spec.ts`: `Image` with a broken `src` (#31).
+
+The server runs with `TZ=Pacific/Kiritimati` (UTC+14), at build time too.
+The browser uses the same time zone, except in the date tests.
+
+React in production does not report attributes that differ between server
+and browser. So some tests check behavior instead, like arrow keys in the
+calendar.
+
+## Open bugs
+
+Tests for bugs that are not fixed yet call `knownBug(<issue>)`, which marks
+them as expected to fail. CI stays green. When you fix the bug, the test
+passes, Playwright reports "Expected to fail, but passed", and you remove
+the `knownBug` call in the same commit.
+
+See how the open bugs fail: `SHOW_KNOWN_BUGS=1 pnpm test:e2e:next`.
+
+## Adding things
+
+- A new page: add it under `app/` and to the list in `app/page.tsx`, and
+  write a test.
+- A new `llms.txt` example with props: add the props to `docs-props.tsx`.
+  `next build` fails with a type error until you do.
+- The lockfile has the dependencies of the library. If it changes after
+  `pnpm test:e2e:next`, commit it.

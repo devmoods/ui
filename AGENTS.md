@@ -15,6 +15,7 @@ and how to ship the work safely.
 | Storybook and demo app | `pnpm start`            |
 | Tests (watch)          | `pnpm test`             |
 | Tests (once)           | `pnpm test --run`       |
+| Next.js tests (SSR)    | `pnpm test:e2e:next`    |
 | Type check             | `npx tsc --noEmit -p .` |
 | Lint                   | `pnpm lint` (oxlint)    |
 | Format                 | `pnpm format` (oxfmt)   |
@@ -45,6 +46,9 @@ worktree's own port. Components are at `/components/<Name>`, for example
 - `llms.txt`: the usage guide for app builders, shipped in the package.
 - `scripts/check-docs.mjs`: type-checks the examples in `llms.txt`.
 - `rollup.config.*` and `postbuild.sh`: library build and package check.
+- `e2e/`: apps that use the built library, with Playwright tests. One folder
+  per framework, each its own pnpm project. `e2e/next/` tests server
+  rendering in Next.js. Not published. See `e2e/README.md`.
 
 Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
 `/forms`, `/forms/widgets`, `/helmet`. Check all of them when you change
@@ -179,6 +183,12 @@ exports or the build.
 - When the machine is busy, tests can time out (often
   `ThemeGallery.spec.tsx`). Run them again before you assume a real
   failure.
+- Server rendering: run `pnpm test:e2e:next` when a change can behave
+  differently on the server or during hydration (first render, effects,
+  `useMedia`, storage, dates, images, the theme `<style>`, exports or the
+  build). It packs the library, builds a Next.js app with it and checks
+  hydration in Chromium. Tests for open bugs are marked with `knownBug(…)`.
+  When your fix makes one pass, remove the mark. CI runs it in its own job.
 
 ## Check it in a real browser
 
@@ -214,7 +224,7 @@ Commits:
   revert work you did not make.
 
 CI (`.github/workflows/Main.yml`) runs lint, test, check:docs and build on
-every push.
+every push, and `pnpm test:e2e:next` in a separate job.
 `postbuild.sh` checks the package types with `attw`. Publishing is
 `npm publish`, which runs the build first (`prepublishOnly`). Never edit
 `dist/`.

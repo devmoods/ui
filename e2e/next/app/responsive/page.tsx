@@ -1,0 +1,41 @@
+'use client';
+
+import {
+  Card,
+  Grid,
+  ResponsiveSidebarAppHeader,
+  ResponsiveSidebarAppLayout,
+  ResponsiveSidebarAppSidebarMenuItem,
+  Stack,
+} from '@devmoods/ui';
+
+// Responsive props. At phone width the server HTML should already have the
+// phone layout (#22).
+export default function Page() {
+  return (
+    <ResponsiveSidebarAppLayout
+      header={
+        <ResponsiveSidebarAppHeader logo={<strong>Acme</strong>}>
+          <span>Menu</span>
+        </ResponsiveSidebarAppHeader>
+      }
+      sidebar={
+        <ResponsiveSidebarAppSidebarMenuItem href="/responsive">
+          Home
+        </ResponsiveSidebarAppSidebarMenuItem>
+      }
+    >
+      <Stack id="content" padding="m" spacing="m">
+        <Stack id="row" horizontal={[false, true, true]} spacing="s">
+          <span>First</span>
+          <span>Second</span>
+        </Stack>
+        <Grid minItemWidth={200}>
+          {[1, 2, 3].map((i) => (
+            <Card key={i} title={`Product ${i}`} />
+          ))}
+        </Grid>
+      </Stack>
+    </ResponsiveSidebarAppLayout>
+  );
+}

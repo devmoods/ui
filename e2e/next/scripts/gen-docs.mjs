@@ -1,0 +1,87 @@
+// Makes one page per ```tsx example in llms.txt, so every example is built,
+// server rendered and hydrated by the tests. Reads the blocks the same way as
+// scripts/check-docs.mjs in the library.
+//
+// - examples/exN.tsx: the example as written. The CSS imports are removed,
+//   since app/layout.tsx imports the CSS.
+// - app/docs/N/page.tsx: renders every exported component. A block with a
+//   default export is a page itself, and is used as it is.
+// - examples/manifest.json: the list of pages, read by the tests.
+//
+// Props for components that need them are in docs-props.tsx.
+
+/* eslint-disable no-console -- a command line script that prints results */
+
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(import.meta.dirname, '..');
+const guide = path.join(root, '..', '..', 'llms.txt');
+const examplesDir = path.join(root, 'examples');
+const pagesDir = path.join(root, 'app', 'docs');
+
+fs.rmSync(examplesDir, { recursive: true, force: true });
+fs.rmSync(pagesDir, { recursive: true, force: true });
+fs.mkdirSync(examplesDir, { recursive: true });
+
+const blocks = [
+  ...fs.readFileSync(guide, 'utf8').matchAll(/```tsx\n([\s\S]*?)```/g),
+].map(([, code]) => code);
+
+const manifest = [];
+blocks.forEach((code, n) => {
+  const source = code.replace(/^import '@devmoods\/ui\/[^']*\.css';.*\n/gm, '');
+  fs.writeFileSync(path.join(examplesDir, `ex${n}.tsx`), source);
+
+  const modulePath = `../../../examples/ex${n}`;
+  let page;
+  if (/^export default /m.test(source)) {
+    page = `export { default } from '${modulePath}';\n`;
+  } else {
+    // Components with no parameters are rendered without props.
+    const exported = [
+      ...source.matchAll(/^export function ([A-Z]\w*)\((.)/gm),
+    ].map(([, name, next]) => ({ name, hasProps: next !== ')' }));
+    const components = exported.map(({ name, hasProps }) =>
+      hasProps ? `<${name} {...props.${name}} />` : `<${name} />`,
+    );
+    page = [
+      `'use client';`,
+      ``,
+      `import * as example from '${modulePath}';`,
+      exported.length > 0
+        ? `import { ${exported.map((e) => e.name).join(', ')} } from '${modulePath}';`
+        : null,
+      exported.some((e) => e.hasProps)
+        ? `import { props } from '../../../docs-props';`
+        : null,
+      ``,
+      `export default function Page() {`,
+      `  return (`,
+      `    <>`,
+      `      <p id="exports">{Object.keys(example).join(', ')}</p>`,
+      ...components.map((c) => `      ${c}`),
+      `    </>`,
+      `  );`,
+      `}`,
+      ``,
+    ]
+      .filter((line) => line !== null)
+      .join('\n');
+  }
+
+  fs.mkdirSync(path.join(pagesDir, String(n)), { recursive: true });
+  fs.writeFileSync(path.join(pagesDir, String(n), 'page.tsx'), page);
+  const names = [
+    ...source.matchAll(
+      /^export (?:default )?(?:async )?(?:function|const) (\w+)/gm,
+    ),
+  ].map(([, name]) => name);
+  manifest.push({ path: `/docs/${n}`, names });
+});
+
+fs.writeFileSync(
+  path.join(examplesDir, 'manifest.json'),
+  `${JSON.stringify(manifest, null, 2)}\n`,
+);
+console.log(`Made ${blocks.length} pages from the examples in llms.txt.`);

@@ -1,0 +1,31 @@
+// Props for the components in the llms.txt examples (see scripts/gen-docs.mjs).
+// When a new example has a component with props, add them here. `next build`
+// fails with a type error until you do.
+
+const products = [1, 2, 3].map((i) => ({
+  id: String(i),
+  name: `Product ${i}`,
+  city: 'Oslo',
+  price: `${i * 100} kr`,
+  imageUrl: '/test.png',
+}));
+
+const noop = () => {};
+
+export const props = {
+  Providers: { children: <p>Inside Providers</p> },
+  ProductGrid: { products, onClear: noop },
+  Members: { onRemove: noop },
+  AppShell: { children: <p>Inside AppShell</p> },
+  Actions: { onDelete: noop },
+  KeyNumbers: { prices: [1, 3, 2, 5, 4, 6, 8, 7, 9, 12, 10, 11] },
+  Profile: { loading: false },
+  Todos: { userId: 1 },
+  Invoices: {
+    invoices: [
+      { id: 1, customer: 'Acme', amount: 100 },
+      { id: 2, customer: 'Bolt', amount: 50 },
+    ],
+  },
+  App: { children: <p>Inside App</p> },
+};

@@ -44,7 +44,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/setupTests.ts'],
-    exclude: [...configDefaults.exclude, '.worktrees/**'],
+    // e2e/ has its own Playwright tests (pnpm test:e2e:next).
+    exclude: [...configDefaults.exclude, '.worktrees/**', 'e2e/**'],
     coverage: {
       thresholds: { 100: true },
       exclude: [
@@ -52,6 +53,7 @@ export default defineConfig({
         'src/storybook',
         'src/__mocks__',
         'src/forms/benchmarks',
+        'e2e',
         '*.config.*',
       ],
     },

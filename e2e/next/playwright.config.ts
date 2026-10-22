@@ -1,0 +1,31 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// The server runs far from the browser's default time zone, so date bugs
+// show up (#20). scripts/test.sh builds with the same TZ, since static
+// pages are rendered by `next build`.
+export const serverTimeZone = 'Pacific/Kiritimati';
+
+const port = Number(process.env.SSR_PORT ?? 4310);
+const baseURL = `http://localhost:${port}`;
+
+export default defineConfig({
+  testDir: 'tests',
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  reporter: process.env.CI
+    ? [['list'], ['github'], ['html', { open: 'never' }]]
+    : 'list',
+  use: {
+    ...devices['Desktop Chrome'],
+    baseURL,
+    // The same time zone as the server, except in the tests about time zones.
+    timezoneId: serverTimeZone,
+    locale: 'nb-NO',
+    colorScheme: 'light',
+  },
+  webServer: {
+    command: `pnpm exec next start -p ${port}`,
+    url: baseURL,
+    env: { TZ: serverTimeZone, NEXT_TELEMETRY_DISABLED: '1' },
+  },
+});
