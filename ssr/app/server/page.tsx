@@ -1,0 +1,65 @@
+// A Server Component (no 'use client') that renders library components
+// with plain props, and calls the format functions on the server (#17).
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  DescriptionItem,
+  DescriptionList,
+  Footer,
+  FooterColumn,
+  Grid,
+  Hero,
+  Money,
+  Panel,
+  Stack,
+} from '@devmoods/ui';
+import { formatCurrency, formatDate, formatNumber } from '@devmoods/ui/format';
+
+export default async function Page() {
+  const items = await Promise.resolve([1, 2, 3]);
+  return (
+    <Stack spacing="l" padding="m">
+      <Hero
+        title="Server page"
+        description="Rendered by a Server Component"
+        actions={
+          <Button as="a" href="/kitchen">
+            Go
+          </Button>
+        }
+      />
+      <p id="format">
+        {formatCurrency(1234.5)} | {formatDate('2026-10-20')} |{' '}
+        {formatNumber(1234.5)}
+      </p>
+      <Alert intent="info" title="Hello">
+        From the server
+      </Alert>
+      <Grid minItemWidth={200}>
+        {items.map((i) => (
+          <Card
+            key={i}
+            title={`Card ${i}`}
+            description={formatNumber(i * 1000)}
+            actions={<Badge>New</Badge>}
+          />
+        ))}
+      </Grid>
+      <Panel title="Panel">
+        <DescriptionList>
+          <DescriptionItem label="Total">
+            <Money value={2500} />
+          </DescriptionItem>
+        </DescriptionList>
+      </Panel>
+      <Button id="server-button">Server button</Button>
+      <Footer brand={<strong>Acme</strong>}>
+        <FooterColumn title="Help">
+          <a href="/">Home</a>
+        </FooterColumn>
+      </Footer>
+    </Stack>
+  );
+}

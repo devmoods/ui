@@ -29,7 +29,8 @@
     "lint": "oxlint .",
     "check:docs": "node scripts/check-docs.mjs",
     "bench:forms": "vitest bench --run --config vitest.forms-bench.config.ts",
-    "test": "NODE_ENV=test vitest"
+    "test": "NODE_ENV=test vitest",
+    "test:ssr": "./ssr/scripts/test-ssr.sh"
   },
   "main": "./dist/index.js",
   "module": "./dist/index.js",

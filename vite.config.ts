@@ -44,7 +44,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/setupTests.ts'],
-    exclude: [...configDefaults.exclude, '.worktrees/**'],
+    // ssr/ has its own Playwright tests (pnpm test:ssr).
+    exclude: [...configDefaults.exclude, '.worktrees/**', 'ssr/**'],
     coverage: {
       thresholds: { 100: true },
       exclude: [
@@ -52,6 +53,7 @@ export default defineConfig({
         'src/storybook',
         'src/__mocks__',
         'src/forms/benchmarks',
+        'ssr',
         '*.config.*',
       ],
     },

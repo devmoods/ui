@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Builds the library, installs it in the test app the way it is published
+# (from `pnpm pack`), builds the app with `next build` and runs the
+# Playwright tests. Arguments go to `playwright test`.
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+
+# The server time zone for the tests (see playwright.config.ts). Static
+# pages are rendered by `next build`, so it is set for the build too.
+export TZ=Pacific/Kiritimati
+export NEXT_TELEMETRY_DISABLED=1
+
+pnpm build
+
+rm -rf ssr/.pack
+mkdir -p ssr/.pack
+pnpm pack --out ssr/.pack/devmoods-ui.tgz >/dev/null
+tar -xzf ssr/.pack/devmoods-ui.tgz -C ssr/.pack
+
+cd ssr
+# Not frozen: the lockfile has the dependencies of the library, which change
+# with the library. Commit the lockfile if it changes.
+pnpm install --no-frozen-lockfile
+if [ -n "${CI:-}" ]; then
+  pnpm exec playwright install --with-deps --only-shell chromium
+else
+  pnpm exec playwright install --only-shell chromium
+fi
+pnpm run build
+pnpm exec playwright test "$@"

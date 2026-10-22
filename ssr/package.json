@@ -1,0 +1,26 @@
+{
+  "name": "devmoods-ui-ssr",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "gen": "node scripts/gen-docs.mjs",
+    "build": "node scripts/gen-docs.mjs && next build",
+    "start": "next start",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@devmoods/ui": "file:.pack/package",
+    "next": "16.4.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-icons": "^5.7.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^6.0.3"
+  }
+}
