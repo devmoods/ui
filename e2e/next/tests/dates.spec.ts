@@ -8,6 +8,8 @@ import { expect, test } from '@playwright/test';
 
 import { expectCleanHydration, knownBug } from './helpers';
 
+import { serverTimeZone } from '../playwright.config';
+
 test('calendars hydrate in the time zone of the server', async ({ page }) => {
   await expectCleanHydration(page, '/dates');
 });
@@ -19,6 +21,14 @@ test.describe('in Europe/Oslo', () => {
     page,
   }) => {
     knownBug(20);
+    // Put the browser on the same day as the server. On another day the
+    // "today" text differs, React throws #418 and renders again on the
+    // client, which hides the bug.
+    const serverDay = new Intl.DateTimeFormat('en-CA', {
+      timeZone: serverTimeZone,
+    }).format(new Date());
+    // 10:00 UTC is 11:00 or 12:00 in Oslo.
+    await page.clock.setFixedTime(`${serverDay}T10:00:00Z`);
     await page.goto('/dates');
     await page.waitForFunction(
       () => document.documentElement.dataset.hydrated === 'true',
