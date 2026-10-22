@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // The server runs far from the browser's default time zone, so date bugs
-// show up (#20). scripts/test-ssr.sh builds with the same TZ, since static
+// show up (#20). scripts/test.sh builds with the same TZ, since static
 // pages are rendered by `next build`.
 export const serverTimeZone = 'Pacific/Kiritimati';
 

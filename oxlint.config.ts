@@ -7,7 +7,7 @@ export default defineConfig({
     ...(oxlintConfig.overrides ?? []),
     {
       // Next.js needs default exports for pages and layouts.
-      files: ['ssr/app/**/*.tsx', 'ssr/pages/**/*.tsx'],
+      files: ['e2e/next/app/**/*.tsx', 'e2e/next/pages/**/*.tsx'],
       rules: { 'import/no-default-export': 'off' },
       plugins: ['import'],
     },

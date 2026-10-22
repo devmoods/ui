@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const guide = path.join(root, '..', 'llms.txt');
+const guide = path.join(root, '..', '..', 'llms.txt');
 const examplesDir = path.join(root, 'examples');
 const pagesDir = path.join(root, 'app', 'docs');
 

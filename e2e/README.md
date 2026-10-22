@@ -1,0 +1,13 @@
+# End-to-end tests
+
+Each folder is a small app in one framework that uses `@devmoods/ui` the
+way users do: built with `pnpm build` and installed from `pnpm pack`, not
+from `src/`. Playwright drives the app in a real browser.
+
+| Folder  | What                                       | Command              |
+| ------- | ------------------------------------------ | -------------------- |
+| `next/` | Next.js: Server Components, SSR, hydration | `pnpm test:e2e:next` |
+
+Each app is its own pnpm project with its own lockfile, so its
+dependencies stay out of the library. Keep it that way when you add a
+framework, and add a script `test:e2e:<name>` and a CI job for it.

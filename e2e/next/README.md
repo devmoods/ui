@@ -1,15 +1,15 @@
-# Server rendering tests
+# Next.js and server rendering tests
 
 A small Next.js app that uses `@devmoods/ui` the way an app does, and
 Playwright tests that check server rendering (SSR) and hydration in
 Chromium. Background: issue #16.
 
 ```sh
-pnpm test:ssr            # from the repo root: everything, in one command
-pnpm test:ssr -g Image   # arguments go to `playwright test`
+pnpm test:e2e:next            # from the repo root: everything, in one command
+pnpm test:e2e:next -g Image   # arguments go to `playwright test`
 ```
 
-`scripts/test-ssr.sh`:
+`scripts/test.sh`:
 
 1. builds the library (`pnpm build`) and packs it (`pnpm pack`) into
    `.pack/`, so the app uses the real `exports`, `dist/` and the
@@ -23,7 +23,7 @@ Run it when you change something that can behave differently on the server:
 rendering during the first render, effects, `useMedia`, storage, dates,
 images, the theme `<style>`, exports or the build.
 
-To run again without building the library: `cd ssr && pnpm build && pnpm test`
+To run again without building the library: `cd e2e/next && pnpm build && pnpm test`
 (with `TZ=Pacific/Kiritimati`, see below).
 
 ## What is tested
@@ -58,7 +58,7 @@ them as expected to fail. CI stays green. When you fix the bug, the test
 passes, Playwright reports "Expected to fail, but passed", and you remove
 the `knownBug` call in the same commit.
 
-See how the open bugs fail: `SHOW_KNOWN_BUGS=1 pnpm test:ssr`.
+See how the open bugs fail: `SHOW_KNOWN_BUGS=1 pnpm test:e2e:next`.
 
 ## Adding things
 
@@ -67,4 +67,4 @@ See how the open bugs fail: `SHOW_KNOWN_BUGS=1 pnpm test:ssr`.
 - A new `llms.txt` example with props: add the props to `docs-props.tsx`.
   `next build` fails with a type error until you do.
 - The lockfile has the dependencies of the library. If it changes after
-  `pnpm test:ssr`, commit it.
+  `pnpm test:e2e:next`, commit it.

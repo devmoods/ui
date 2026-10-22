@@ -4,7 +4,7 @@
 # Playwright tests. Arguments go to `playwright test`.
 set -euo pipefail
 
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."
 
 # The server time zone for the tests (see playwright.config.ts). Static
 # pages are rendered by `next build`, so it is set for the build too.
@@ -13,12 +13,12 @@ export NEXT_TELEMETRY_DISABLED=1
 
 pnpm build
 
-rm -rf ssr/.pack
-mkdir -p ssr/.pack
-pnpm pack --out ssr/.pack/devmoods-ui.tgz >/dev/null
-tar -xzf ssr/.pack/devmoods-ui.tgz -C ssr/.pack
+rm -rf e2e/next/.pack
+mkdir -p e2e/next/.pack
+pnpm pack --out e2e/next/.pack/devmoods-ui.tgz >/dev/null
+tar -xzf e2e/next/.pack/devmoods-ui.tgz -C e2e/next/.pack
 
-cd ssr
+cd e2e/next
 # Not frozen: the lockfile has the dependencies of the library, which change
 # with the library. Commit the lockfile if it changes.
 pnpm install --no-frozen-lockfile

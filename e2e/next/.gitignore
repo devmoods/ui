@@ -1,4 +1,4 @@
-# The packed library (scripts/test-ssr.sh)
+# The packed library (scripts/test.sh)
 .pack
 # Made from llms.txt by scripts/gen-docs.mjs
 examples

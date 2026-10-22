@@ -1,5 +1,5 @@
 {
-  "name": "devmoods-ui-ssr",
+  "name": "devmoods-ui-e2e-next",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.25.0",

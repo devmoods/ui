@@ -30,7 +30,7 @@
     "check:docs": "node scripts/check-docs.mjs",
     "bench:forms": "vitest bench --run --config vitest.forms-bench.config.ts",
     "test": "NODE_ENV=test vitest",
-    "test:ssr": "./ssr/scripts/test-ssr.sh"
+    "test:e2e:next": "./e2e/next/scripts/test.sh"
   },
   "main": "./dist/index.js",
   "module": "./dist/index.js",
