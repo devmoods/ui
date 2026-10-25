@@ -32,6 +32,16 @@ test('<ListGroup flush padding /> sets flush and padding', () => {
   );
 });
 
+test('<ListGroup padding /> takes a responsive value', () => {
+  render(<ListGroup padding={['xs', 'm', 'm']} />);
+
+  expect(
+    screen.getByRole('list').style.getPropertyValue('--list-group-padding'),
+  ).toBe(
+    'var(--dmk-bp-0, var(--spacing-xs)) var(--dmk-bp-1, var(--spacing-m)) var(--dmk-bp-2, var(--spacing-m))',
+  );
+});
+
 test('<ListGroupItem /> lays out start, title, description and end', () => {
   render(
     <ListGroup>

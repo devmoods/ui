@@ -3,6 +3,7 @@ import styles from './ListGroup.module.scss';
 import { type ReactNode } from 'react';
 
 import { type ResponsiveSpacingValue } from './Layout';
+import { responsiveCss } from './responsiveCss';
 import { withAs, cx } from './utils';
 
 export interface ListGroupProps {
@@ -28,7 +29,10 @@ export const ListGroup = withAs<ListGroupProps, 'ul'>(function ListGroup({
       className={cx(styles.listGroup, className)}
       style={{
         ...style,
-        ['--list-group-padding' as string]: `var(--spacing-${padding})`,
+        ['--list-group-padding' as string]: responsiveCss(
+          padding,
+          (x) => `var(--spacing-${x})`,
+        ),
       }}
       data-flush={flush}
     />
