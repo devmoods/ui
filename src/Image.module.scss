@@ -19,7 +19,6 @@
 }
 
 .image {
-  opacity: 0;
   transition:
     opacity 0.15s,
     transform 0.15s;
@@ -45,7 +44,9 @@
   object-fit: scale-down;
 }
 
-.image[data-state='loaded'],
-.image[data-state='error'] {
-  opacity: 1;
+// Set from JavaScript only when the image is not loaded yet. Hide it at
+// once, without a transition, and fade it in when it loads.
+.image[data-state='loading'] {
+  opacity: 0;
+  transition: none;
 }

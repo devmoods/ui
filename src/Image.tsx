@@ -54,10 +54,13 @@ export function Image({
   };
 
   // The image can load or fail before hydration, and then React misses the
-  // event. A failed image is also `complete`, but has no size.
+  // event. A failed image is also `complete`, but has no size. The image is
+  // visible by default, so server HTML shows it. Only hide it to fade it in
+  // when it is still loading.
   useSafeLayoutEffect(() => {
-    const image = ref.current;
-    if (!image?.complete) {
+    const image = ref.current!;
+    if (!image.complete) {
+      image.setAttribute('data-state', 'loading');
       return;
     }
     if (image.naturalWidth > 0) {

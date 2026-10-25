@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
+import { renderToString } from 'react-dom/server';
 
 import { Image, ImageContainer } from './Image';
 
@@ -67,12 +68,18 @@ test('<Image /> is marked as failed when it failed before hydration', () => {
   expect(image).toHaveAttribute('data-state', 'error');
 });
 
-test('<Image /> is marked as loaded on load', () => {
+test('<Image /> is not hidden in the server HTML', () => {
+  const html = renderToString(<Image src="kari.jpg" alt="Kari" />);
+
+  expect(html).not.toContain('data-state');
+});
+
+test('<Image /> is marked as loading on the client until it loads', () => {
   mockComplete(false);
   const onLoad = vi.fn();
   render(<Image src="kari.jpg" alt="Kari" onLoad={onLoad} />);
   const image = screen.getByRole('img');
-  expect(image).not.toHaveAttribute('data-state');
+  expect(image).toHaveAttribute('data-state', 'loading');
 
   fireEvent.load(image);
 

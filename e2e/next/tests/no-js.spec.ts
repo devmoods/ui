@@ -43,7 +43,6 @@ test('a Server Component page shows its content', async ({ page }) => {
 });
 
 test('images are visible (#30)', async ({ page }) => {
-  knownBug(30);
   await page.goto('/images');
   for (const image of [page.locator('#ok'), page.locator('#avatar img')]) {
     await expect(image).toHaveJSProperty('complete', true);
