@@ -4,7 +4,7 @@ import { type ReactNode } from 'react';
 
 import { type PanelProps } from './Panel';
 import { responsiveCss } from './responsiveCss';
-import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
+import { type ResponsiveValue } from './useResponsiveValue';
 import { cx, withAs } from './utils';
 
 export interface CardProps {
@@ -38,8 +38,6 @@ export const Card = withAs<CardProps, 'div'>(function Card({
   children,
   ...props
 }) {
-  const elevationValue = useResponsiveValue(elevation);
-
   return (
     <Component
       {...props}
@@ -55,10 +53,10 @@ export const Card = withAs<CardProps, 'div'>(function Card({
         ['--card-media-flex' as string]: responsiveCss(horizontal, (x) =>
           x ? '0 0 min(40%, 240px)' : '0 1 auto',
         ),
-        ['--card-elevation' as string]: `var(--shadows-elevation${elevationValue})`,
+        ['--card-elevation' as string]: `var(--shadows-elevation${elevation})`,
         ...style,
       }}
-      data-elevation={elevationValue}
+      data-elevation={elevation}
     >
       {media != null && <div className={styles.media}>{media}</div>}
       <div className={styles.body} data-list-group-bleed>

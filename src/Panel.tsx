@@ -5,7 +5,6 @@ import { type ReactNode } from 'react';
 import { type StackProps } from './Layout';
 import { responsiveCss } from './responsiveCss';
 import { type Theme } from './theme';
-import { useResponsiveValue } from './useResponsiveValue';
 import { withAs, cx } from './utils';
 
 export interface PanelProps {
@@ -28,8 +27,6 @@ export const Panel = withAs<PanelProps, 'div'>(function Panel({
   transparent = false,
   ...props
 }) {
-  const elevationValue = useResponsiveValue(elevation);
-
   return (
     <Component
       {...props}
@@ -39,7 +36,7 @@ export const Panel = withAs<PanelProps, 'div'>(function Panel({
           padding,
           (x) => `var(--spacing-${x})`,
         ),
-        ['--panel-elevation' as any]: `var(--shadows-elevation${elevationValue})`,
+        ['--panel-elevation' as any]: `var(--shadows-elevation${elevation})`,
         ...style,
       }}
       data-title={title}
