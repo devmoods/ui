@@ -1,32 +1,79 @@
 import {
   type SetStateAction,
   useCallback,
-  useEffect,
+  useMemo,
   useRef,
-  useState,
+  useSyncExternalStore,
 } from 'react';
 
 import { canUseDOM } from './dom';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
-// `null` means nothing is stored, so the default value is used.
-type Entry<T> = { value: T } | null;
+// Values that could not be written to storage, because it is full or
+// blocked. They still work in memory for this tab.
+const memory = new Map<string, string | null>();
 
-interface State<T> {
-  key: string;
-  entry: Entry<T>;
-  // Only values set by the user are written to storage. A value read from
-  // storage, or the default, is not.
-  setByUser: boolean;
+// The `storage` event only fires in other tabs, so changes in this tab are
+// sent to the hooks here.
+const listeners = new Set<() => void>();
+
+function subscribe(onChange: () => void) {
+  const handleStorage = (e: StorageEvent) => {
+    if (e.storageArea === window.localStorage) {
+      onChange();
+    }
+  };
+  listeners.add(onChange);
+  window.addEventListener('storage', handleStorage);
+  return () => {
+    listeners.delete(onChange);
+    window.removeEventListener('storage', handleStorage);
+  };
 }
 
-function readEntry<T>(key: string): Entry<T> {
+// The raw JSON string is the snapshot. Strings are compared by value, so
+// the snapshot stays the same until the stored value changes.
+function readRaw(key: string): string | null {
   if (!canUseDOM) {
     return null;
   }
+  if (memory.has(key)) {
+    return memory.get(key)!;
+  }
   try {
-    const value = JSON.parse(window.localStorage.getItem(key) || 'null');
-    return value == null ? null : { value };
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeRaw(key: string, raw: string | null) {
+  try {
+    if (raw == null) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, raw);
+    }
+    memory.delete(key);
+  } catch {
+    memory.set(key, raw);
+  }
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+// The server cannot know what is stored, so it renders the default. During
+// hydration the browser starts from the same, and reads storage right after.
+const getServerSnapshot = () => null;
+
+// `null` means nothing is stored, so the default value is used.
+function parse<T>(raw: string | null): { value: T } | null {
+  if (raw == null) {
+    return null;
+  }
+  try {
+    return { value: JSON.parse(raw) as T };
   } catch {
     return null;
   }
@@ -36,78 +83,45 @@ function readEntry<T>(key: string): Entry<T> {
  * Like `useState`, but the value is kept in localStorage and synced between
  * tabs. Until the user sets a value, the current `defaultValue` is used, so a
  * default that changes over time is followed.
+ *
+ * The server does not know the stored value. It renders the default, and the
+ * stored value is used right after hydration.
  */
 export function useStorageState<T>(key: string, defaultValue: T) {
-  const [state, setState] = useState<State<T>>(() => ({
-    key,
-    entry: readEntry(key),
-    setByUser: false,
-  }));
-
-  // A new key has its own stored value. Read it instead of keeping the old
-  // one, which would otherwise be written to the new key.
-  let entry = state.entry;
-  if (state.key !== key) {
-    entry = readEntry(key);
-    setState({ key, entry, setByUser: false });
-  }
-
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => readRaw(key),
+    getServerSnapshot,
+  );
+  const entry = useMemo(() => parse<T>(raw), [raw]);
   const value = entry ? entry.value : defaultValue;
 
   // Like the setter from useState, `setValue` keeps the same identity. It
-  // reads the latest default from a ref.
-  const defaultValueRef = useRef(defaultValue);
+  // reads the latest key and default from refs.
+  const latest = useRef({ key, defaultValue });
   useSafeLayoutEffect(() => {
-    defaultValueRef.current = defaultValue;
-  }, [defaultValue]);
+    latest.current = { key, defaultValue };
+  }, [key, defaultValue]);
 
   const setValue = useCallback((action: SetStateAction<T>) => {
-    setState((prev) => {
-      const prevValue = prev.entry ? prev.entry.value : defaultValueRef.current;
-      const nextValue =
-        typeof action === 'function'
-          ? (action as (prevState: T) => T)(prevValue)
-          : action;
-      return { key: prev.key, entry: { value: nextValue }, setByUser: true };
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!canUseDOM || !state.setByUser) {
+    // Only values set by the user are stored. Outside the browser there is
+    // no storage, and memory would be shared between requests.
+    if (!canUseDOM) {
       return;
     }
-
-    try {
-      const storedValue = state.entry?.value;
-      if (storedValue !== undefined) {
-        window.localStorage.setItem(state.key, JSON.stringify(storedValue));
-      } else {
-        window.localStorage.removeItem(state.key);
-      }
-    } catch {
-      // Storage can be full or blocked. The value still works in memory.
-    }
-  }, [state]);
-
-  useEffect(() => {
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key !== key || e.storageArea !== window.localStorage) {
-        return;
-      }
-
-      try {
-        // Removed in another tab: go back to the default.
-        const nextEntry: Entry<T> =
-          e.newValue == null ? null : { value: JSON.parse(e.newValue) as T };
-        setState({ key, entry: nextEntry, setByUser: false });
-      } catch {}
-    };
-
-    window.addEventListener('storage', handleStorage);
-    return () => {
-      window.removeEventListener('storage', handleStorage);
-    };
-  }, [key]);
+    const current = latest.current;
+    const prev = parse<T>(readRaw(current.key));
+    const prevValue = prev ? prev.value : current.defaultValue;
+    const nextValue =
+      typeof action === 'function'
+        ? (action as (prevState: T) => T)(prevValue)
+        : action;
+    // `undefined` is not JSON. It removes the stored value.
+    writeRaw(
+      current.key,
+      nextValue === undefined ? null : JSON.stringify(nextValue),
+    );
+  }, []);
 
   return [value, setValue] as const;
 }

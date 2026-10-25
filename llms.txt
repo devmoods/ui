@@ -869,7 +869,9 @@ export function Todos({ userId }: { userId: number }) {
   `refetch`.
 - `useMutation(fn)` gives `mutate`, `isPending`, `error` and `reset`.
 - `useStorageState(key, default)` is like `useState`, but saved in
-  `localStorage` and synced between tabs.
+  `localStorage` and synced between tabs. The server does not know the
+  saved value, so with server rendering the first render uses `default`,
+  and the saved value shows right after hydration.
 
 ## Tables
 
