@@ -33,9 +33,8 @@ $mobile: sidebar-mobile;
   padding: var(--spacing-m);
   // Before hydration there is no data-open: closed on phones only.
   transform: pick($mobile, translateX(-100%), none);
-  opacity: pick($mobile, 0, 1);
-  // Hidden content is not in the tab order, also before hydration. It
-  // stays visible while it slides out.
+  // Hidden content is not in the tab order, also before hydration. The
+  // transition keeps it visible while it slides out.
   visibility: pick($mobile, hidden, visible);
   transition:
     transform 250ms ease-out,
@@ -70,13 +69,11 @@ $mobile: sidebar-mobile;
 
   &[data-open='true'] {
     transform: translateX(0);
-    opacity: 1;
     visibility: visible;
   }
 
   &[data-open='false'] {
     transform: translateX(-100%);
-    opacity: 0;
     visibility: hidden;
   }
 
