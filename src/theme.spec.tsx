@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Profiler, StrictMode, act, type ReactElement } from 'react';
@@ -6,6 +9,7 @@ import { renderToString } from 'react-dom/server';
 
 import { DarkModeSwitch } from '.';
 
+import { breakpointsCss } from './responsiveCss';
 import {
   RGBAToHex,
   RGBAToHSLA,
@@ -798,13 +802,40 @@ describe('<ThemeProvider />', () => {
     );
 
     expect(container.querySelector('style[data-dmk-theme]')).toBeNull();
-    // Responsive props still need the breakpoints.
-    expect(
-      container.querySelector('style[data-dmk-breakpoints]'),
-    ).toBeInTheDocument();
     expect(
       document.documentElement.style.getPropertyValue('--colors-primary'),
     ).toBe('');
+  });
+
+  test('leaves the default breakpoints to styles.css', () => {
+    const { container } = render(
+      <ThemeProvider theme={createTheme({})}>
+        <div />
+      </ThemeProvider>,
+    );
+
+    expect(container.querySelector('style[data-dmk-breakpoints]')).toBeNull();
+    // Without whitespace and comments, the CSS file is the same CSS.
+    const scss = readFileSync(join(__dirname, '_breakpoints.scss'), 'utf8');
+    expect(scss.replace(/\/\/.*/g, '').replace(/\s/g, '')).toBe(
+      breakpointsCss(createTheme({}).breakpoints).replace(/\s/g, ''),
+    );
+  });
+
+  test('renders the CSS for other breakpoints', () => {
+    const breakpoints = ['all', 'screen and (min-width: 400px)'];
+    const { container } = render(
+      <ThemeProvider
+        theme={createTheme({ breakpoints })}
+        injectCssCustomProperties={false}
+      >
+        <div />
+      </ThemeProvider>,
+    );
+
+    expect(
+      container.querySelector('style[data-dmk-breakpoints]'),
+    ).toHaveTextContent(breakpointsCss(breakpoints));
   });
 
   test('works in strict mode', () => {

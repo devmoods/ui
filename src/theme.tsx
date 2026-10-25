@@ -109,6 +109,10 @@ export interface ThemeDefinition {
     };
   };
   zIndex?: number[];
+  /**
+   * Media queries for phone, tablet and desktop. The CSS for responsive
+   * props is global, so give nested ThemeProviders the same breakpoints.
+   */
   breakpoints?: string[];
   [key: string]: unknown;
 }
@@ -719,9 +723,17 @@ function BreakpointsProvider({
   children: ReactNode;
 }) {
   const value = useMedia(breakpoints);
+  // styles.css has the CSS for the default breakpoints.
+  const css = useMemo(
+    () =>
+      breakpoints.join() === defaultBreakpoints.join()
+        ? null
+        : breakpointsCss(breakpoints),
+    [breakpoints],
+  );
   return (
     <BreakpointsContext value={value}>
-      <style data-dmk-breakpoints="">{breakpointsCss(breakpoints)}</style>
+      {css != null && <style data-dmk-breakpoints="">{css}</style>}
       {children}
     </BreakpointsContext>
   );

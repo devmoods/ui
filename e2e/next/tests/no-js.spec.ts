@@ -72,6 +72,12 @@ test.describe('phone', () => {
     );
     await expect(page.locator('#buy')).toHaveCSS('height', '56px');
   });
+
+  test('printing uses the desktop layout', async ({ page }) => {
+    await page.emulateMedia({ media: 'print' });
+    await page.goto('/responsive');
+    await expect(page.locator('#row')).toHaveCSS('flex-direction', 'row');
+  });
 });
 
 test.describe('desktop', () => {

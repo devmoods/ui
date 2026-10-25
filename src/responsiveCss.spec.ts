@@ -8,7 +8,11 @@ test('responsiveCss leaves a single value as it is', () => {
   expect(responsiveCss('m', (x) => `var(--spacing-${x})`)).toBe(
     'var(--spacing-m)',
   );
-  expect(responsiveCss(8, (x) => x)).toBe(8);
+});
+
+test('responsiveCss turns numbers into px, also for a single value', () => {
+  expect(responsiveCss(8, (x) => x)).toBe('8px');
+  expect(responsiveCss([8, 8, 8], (x) => x)).toBe('8px');
 });
 
 test('responsiveCss picks one part per breakpoint', () => {
@@ -21,9 +25,25 @@ test('responsiveCss picks one part per breakpoint', () => {
 });
 
 test('breakpointsCss makes only the last matching breakpoint initial', () => {
-  expect(breakpointsCss(['all', '(min-width: 600px)'])).toBe(
-    ':root{--dmk-bp-0:initial;--dmk-bp-1: ;}' +
-      '@media (min-width: 600px){:root{--dmk-bp-0: ;--dmk-bp-1:initial;}}',
+  expect(breakpointsCss(['a', 'b', 'c'])).toBe(
+    ':root{--dmk-bp-0:initial;--dmk-bp-1: ;--dmk-bp-2: ;}' +
+      '@media b{:root{--dmk-bp-0: ;--dmk-bp-1:initial;--dmk-bp-2: ;}}' +
+      '@media c{:root{--dmk-bp-0: ;--dmk-bp-1: ;--dmk-bp-2:initial;}}' +
+      '@media print{:root{--dmk-bp-0: ;--dmk-bp-1: ;--dmk-bp-2:initial;}}',
+  );
+});
+
+test('breakpointsCss always sets three variables', () => {
+  // With two breakpoints, the desktop part is never used, like in
+  // useResponsiveValue.
+  expect(breakpointsCss(['a', 'b'])).toBe(
+    ':root{--dmk-bp-0:initial;--dmk-bp-1: ;--dmk-bp-2: ;}' +
+      '@media b{:root{--dmk-bp-0: ;--dmk-bp-1:initial;--dmk-bp-2: ;}}' +
+      '@media print{:root{--dmk-bp-0: ;--dmk-bp-1:initial;--dmk-bp-2: ;}}',
+  );
+  // From the third breakpoint on, the desktop part is used.
+  expect(breakpointsCss(['a', 'b', 'c', 'd'])).toContain(
+    '@media d{:root{--dmk-bp-0: ;--dmk-bp-1: ;--dmk-bp-2:initial;}}',
   );
 });
 
