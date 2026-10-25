@@ -161,6 +161,22 @@ test('<Stack /> lets CSS pick responsive values for the screen size', () => {
   );
 });
 
+test('<Stack display /> sets the display, not an HTML attribute', () => {
+  const { container } = render(
+    <>
+      <Stack display="none" />
+      <Stack display={['none', 'flex', 'flex']} />
+    </>,
+  );
+  const [hidden, responsive] = container.children as unknown as HTMLElement[];
+
+  expect(hidden.style.display).toBe('none');
+  expect(hidden).not.toHaveAttribute('display');
+  expect(responsive.style.display).toBe(
+    'var(--dmk-bp-0, none) var(--dmk-bp-1, flex) var(--dmk-bp-2, flex)',
+  );
+});
+
 test('<Stack /> renders the same server HTML at every screen size', async () => {
   const stack = (
     <ThemeProvider theme={createTheme({})}>

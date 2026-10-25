@@ -105,6 +105,7 @@ export function Spacer({ height = 'm', horizontal = false }: SpacerProps) {
 function useLayoutStyles(props: LayoutProps) {
   const tokens = useTokens();
   const {
+    display,
     alignItems,
     alignSelf,
     justifyContent,
@@ -137,6 +138,7 @@ function useLayoutStyles(props: LayoutProps) {
   const keyword = (value: ResponsiveValue<string> | undefined) =>
     css(value, (x) => x);
 
+  const displayValue = keyword(display);
   const justifyContentValue = keyword(justifyContent);
   const alignItemsValue = keyword(alignItems);
   const alignSelfValue = keyword(alignSelf);
@@ -219,16 +221,20 @@ function useLayoutStyles(props: LayoutProps) {
     style.margin = marginValue;
   }
 
+  if (displayValue != null) {
+    style.display = displayValue;
+  }
+
   if (justifyContentValue != null) {
-    style.justifyContent = justifyContentValue as string;
+    style.justifyContent = justifyContentValue;
   }
 
   if (alignItemsValue != null) {
-    style.alignItems = alignItemsValue as string;
+    style.alignItems = alignItemsValue;
   }
 
   if (alignSelfValue != null) {
-    style.alignSelf = alignSelfValue as string;
+    style.alignSelf = alignSelfValue;
   }
 
   return [style, rest] as const;
