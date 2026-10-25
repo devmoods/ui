@@ -307,7 +307,7 @@ describe('server rendering', () => {
     expect(
       container
         .querySelector<HTMLElement>('.app')!
-        .style.getPropertyValue('--mobile-if-true'),
+        .style.getPropertyValue('--dmk-sidebar-mobile-if-true'),
     ).toBe(
       'var(--dmk-bp-0, var(--dmk-invalid)) var(--dmk-bp-1,) var(--dmk-bp-2,)',
     );

@@ -1,8 +1,17 @@
 @use 'responsive' as *;
 
-// Set by `responsiveToggle` in DescriptionList.tsx.
+// Set here for a single value, or by `responsiveToggle` in
+// DescriptionList.tsx.
 $horizontal: dl-horizontal;
 $border: var(--borders-width) var(--borders-style) var(--colors-border);
+
+.list[data-horizontal='true'] {
+  @include toggle($horizontal, true);
+}
+
+.list[data-horizontal='false'] {
+  @include toggle($horizontal, false);
+}
 
 // Horizontal: labels in one column, values in the other. The rows share
 // the columns, so all values start at the same place.

@@ -47,15 +47,19 @@ export const Card = withAs<CardProps, 'div'>(function Card({
           padding,
           (x) => `var(--spacing-${x})`,
         ),
-        ['--card-direction' as string]: responsiveCss(horizontal, (x) =>
-          x ? 'row' : 'column',
-        ),
-        ['--card-media-flex' as string]: responsiveCss(horizontal, (x) =>
-          x ? '0 0 min(40%, 240px)' : '0 1 auto',
-        ),
+        // A single value is set by the CSS from data-horizontal.
+        ...(Array.isArray(horizontal) && {
+          ['--card-direction' as string]: responsiveCss(horizontal, (x) =>
+            x ? 'row' : 'column',
+          ),
+          ['--card-media-flex' as string]: responsiveCss(horizontal, (x) =>
+            x ? '0 0 min(40%, 240px)' : '0 1 auto',
+          ),
+        }),
         ['--card-elevation' as string]: `var(--shadows-elevation${elevation})`,
         ...style,
       }}
+      data-horizontal={Array.isArray(horizontal) ? undefined : horizontal}
       data-elevation={elevation}
     >
       {media != null && <div className={styles.media}>{media}</div>}

@@ -30,7 +30,7 @@ test('<Card /> shows title, text, media and actions', () => {
     'var(--spacing-m)',
   );
   expect(card).toHaveAttribute('data-elevation', '0');
-  expect(card.style.getPropertyValue('--card-direction')).toBe('column');
+  expect(card).toHaveAttribute('data-horizontal', 'false');
 });
 
 test('<Card /> leaves out the parts that are not given', () => {
@@ -64,7 +64,8 @@ test('<Card /> takes as, padding, elevation, horizontal, style and className', (
   expect(card.style.getPropertyValue('--card-elevation')).toBe(
     'var(--shadows-elevation2)',
   );
-  expect(card.style.getPropertyValue('--card-direction')).toBe('row');
+  expect(card).toHaveAttribute('data-horizontal', 'true');
+  expect(card.style.getPropertyValue('--card-direction')).toBe('');
 });
 
 test('<Card /> lets CSS pick responsive values for the screen size', () => {
@@ -77,6 +78,7 @@ test('<Card /> lets CSS pick responsive values for the screen size', () => {
   );
   const card = container.firstChild as HTMLElement;
 
+  expect(card).not.toHaveAttribute('data-horizontal');
   expect(card.style.getPropertyValue('--card-padding')).toBe(
     'var(--dmk-bp-0, var(--spacing-s)) var(--dmk-bp-1, var(--spacing-l)) var(--dmk-bp-2, var(--spacing-l))',
   );

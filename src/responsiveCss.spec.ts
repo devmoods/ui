@@ -49,9 +49,9 @@ test('breakpointsCss always sets three variables', () => {
 
 test('responsiveToggle makes the variable of the other value empty', () => {
   expect(responsiveToggle('mobile', [true, false, false])).toEqual({
-    '--mobile-if-true':
+    '--dmk-mobile-if-true':
       'var(--dmk-bp-0, var(--dmk-invalid)) var(--dmk-bp-1,) var(--dmk-bp-2,)',
-    '--mobile-if-false':
+    '--dmk-mobile-if-false':
       'var(--dmk-bp-0,) var(--dmk-bp-1, var(--dmk-invalid)) var(--dmk-bp-2, var(--dmk-invalid))',
   });
 });
