@@ -1,5 +1,8 @@
 .card {
   --link-overlay-radius: var(--border-radius-m);
+  // Set in the style attribute for a responsive `horizontal`.
+  --card-direction: column;
+  --card-media-flex: 0 1 auto;
   position: relative;
   display: flex;
   flex-direction: var(--card-direction);
@@ -13,6 +16,11 @@
   transition:
     box-shadow 0.15s,
     border-color 0.15s;
+}
+
+.card[data-horizontal='true'] {
+  --card-direction: row;
+  --card-media-flex: 0 0 min(40%, 240px);
 }
 
 .card[data-elevation='0'] {

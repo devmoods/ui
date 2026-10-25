@@ -63,27 +63,28 @@ export function breakpointsCss(breakpoints: string[]) {
  * from `_responsive.scss`. Put the result in the style attribute:
  *
  * ```scss
- * left: pick(mobile, 0, var(--sidebar-width));
+ * left: pick(sidebar-mobile, 0, var(--sidebar-width));
  * ```
  *
- * `--{name}-if-true` is invalid where the value is true, so `var()` uses
- * its fallback there, and it is empty elsewhere. `--{name}-if-false` is the
- * other way round.
+ * `--dmk-{name}-if-true` is invalid where the value is true, so `var()`
+ * uses its fallback there, and it is empty elsewhere. `--dmk-{name}-if-false`
+ * is the other way round. For a single boolean, use the `toggle()` mixin in
+ * the CSS instead.
  */
 export function responsiveToggle(
   name: string,
-  value: boolean | [boolean, boolean, boolean],
+  value: [boolean, boolean, boolean],
 ) {
   const toggle = (on: boolean) =>
-    [0, 1, 2]
-      .map((i) => {
-        const isOn = (Array.isArray(value) ? value[i] : value) === on;
-        return `var(--dmk-bp-${i},${isOn ? ' var(--dmk-invalid)' : ''})`;
-      })
+    value
+      .map(
+        (item, i) =>
+          `var(--dmk-bp-${i},${item === on ? ' var(--dmk-invalid)' : ''})`,
+      )
       .join(' ');
 
   return {
-    [`--${name}-if-true`]: toggle(true),
-    [`--${name}-if-false`]: toggle(false),
+    [`--dmk-${name}-if-true`]: toggle(true),
+    [`--dmk-${name}-if-false`]: toggle(false),
   } as CSSProperties;
 }

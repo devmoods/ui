@@ -20,10 +20,9 @@ test('<DescriptionList /> pairs labels with values', () => {
 
   const list = terms[0].closest('dl')!;
   expect(list).toHaveClass('custom');
-  // Horizontal on every screen size.
-  expect(list.style.getPropertyValue('--dl-horizontal-if-true')).toBe(
-    'var(--dmk-bp-0, var(--dmk-invalid)) var(--dmk-bp-1, var(--dmk-invalid)) var(--dmk-bp-2, var(--dmk-invalid))',
-  );
+  // Horizontal on every screen size, set by the CSS.
+  expect(list).toHaveAttribute('data-horizontal', 'true');
+  expect(list).not.toHaveAttribute('style');
   expect(list).toHaveAttribute('data-divided', 'false');
   expect(list).toHaveAttribute('data-align', 'start');
 });
@@ -39,9 +38,7 @@ test('<DescriptionList /> takes horizontal, divided and alignValues', () => {
   );
   const list = container.firstChild as HTMLElement;
 
-  expect(list.style.getPropertyValue('--dl-horizontal-if-false')).toBe(
-    'var(--dmk-bp-0, var(--dmk-invalid)) var(--dmk-bp-1, var(--dmk-invalid)) var(--dmk-bp-2, var(--dmk-invalid))',
-  );
+  expect(list).toHaveAttribute('data-horizontal', 'false');
   expect(list.style.color).toBe('red');
   expect(list).toHaveAttribute('data-divided', 'true');
   expect(list).toHaveAttribute('data-align', 'end');
@@ -49,14 +46,19 @@ test('<DescriptionList /> takes horizontal, divided and alignValues', () => {
 
 test('<DescriptionList horizontal /> lets CSS pick the layout for the screen size', () => {
   const { container } = render(
-    <DescriptionList horizontal={[false, true, true]} />,
+    <DescriptionList
+      horizontal={[false, true, true]}
+      style={{ color: 'red' }}
+    />,
   );
   const list = container.firstChild as HTMLElement;
 
-  expect(list.style.getPropertyValue('--dl-horizontal-if-true')).toBe(
+  expect(list).not.toHaveAttribute('data-horizontal');
+  expect(list.style.getPropertyValue('--dmk-dl-horizontal-if-true')).toBe(
     'var(--dmk-bp-0,) var(--dmk-bp-1, var(--dmk-invalid)) var(--dmk-bp-2, var(--dmk-invalid))',
   );
-  expect(list.style.getPropertyValue('--dl-horizontal-if-false')).toBe(
+  expect(list.style.getPropertyValue('--dmk-dl-horizontal-if-false')).toBe(
     'var(--dmk-bp-0, var(--dmk-invalid)) var(--dmk-bp-1,) var(--dmk-bp-2,)',
   );
+  expect(list.style.color).toBe('red');
 });

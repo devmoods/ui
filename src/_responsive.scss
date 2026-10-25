@@ -1,8 +1,20 @@
-// `$if-true` where the `responsiveToggle($name, …)` value is true for the
-// current screen size, else `$if-false`. Only one of the two variables is
-// invalid, so only that var() gives its fallback. The other gives nothing.
-// Wrap values with commas at the top level in parentheses.
+// `$if-true` where the `$name` toggle is true for the current screen size,
+// else `$if-false`. Only one of the two variables is invalid, so only that
+// var() gives its fallback. The other gives nothing. Wrap values with commas
+// at the top level in parentheses.
 @function pick($name, $if-true, $if-false) {
-  @return var(--#{$name}-if-true, #{$if-true})
-    var(--#{$name}-if-false, #{$if-false});
+  @return var(--dmk-#{$name}-if-true, #{$if-true})
+    var(--dmk-#{$name}-if-false, #{$if-false});
+}
+
+// Sets the `$name` toggle to one value for all screen sizes. A responsive
+// value is set in the style attribute with `responsiveToggle`.
+@mixin toggle($name, $value) {
+  @if $value {
+    --dmk-#{$name}-if-true: var(--dmk-invalid);
+    --dmk-#{$name}-if-false: ;
+  } @else {
+    --dmk-#{$name}-if-true: ;
+    --dmk-#{$name}-if-false: var(--dmk-invalid);
+  }
 }

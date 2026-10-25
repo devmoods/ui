@@ -24,8 +24,9 @@ import { cx, toCssLength, withAs } from './utils';
 const GlobalMenuContext = createContext<UseBoolean | null>(null);
 
 // Phones get the menu that slides in. The CSS picks the layout with the
-// `mobile` toggle, so the server HTML is right on every screen.
+// `sidebar-mobile` toggle, so the server HTML is right on every screen.
 const MOBILE: [boolean, boolean, boolean] = [true, false, false];
+const MOBILE_TOGGLE = responsiveToggle('sidebar-mobile', MOBILE);
 
 export function useResponsiveSidebarAppLayoutGlobalSidebar() {
   const context = use(GlobalMenuContext);
@@ -114,7 +115,7 @@ export function ResponsiveSidebarAppLayout({
       <div
         className={cx(styles.root, className)}
         style={{
-          ...responsiveToggle('mobile', MOBILE),
+          ...MOBILE_TOGGLE,
           ['--max-width' as any]: toCssLength(maxWidth),
           ['--header-height' as any]: toCssLength(headerHeight),
           ...style,

@@ -33,9 +33,14 @@ export const DescriptionList = withAs<DescriptionListProps, 'dl'>(
       <Component
         {...props}
         className={cx(styles.list, className)}
-        // The CSS picks the layout for the screen size, so it is right in
-        // the server HTML too.
-        style={{ ...responsiveToggle('dl-horizontal', horizontal), ...style }}
+        // For a responsive value the CSS picks the layout for the screen
+        // size, so it is right in the server HTML too.
+        style={
+          Array.isArray(horizontal)
+            ? { ...responsiveToggle('dl-horizontal', horizontal), ...style }
+            : style
+        }
+        data-horizontal={Array.isArray(horizontal) ? undefined : horizontal}
         data-divided={divided}
         data-align={alignValues}
       />
