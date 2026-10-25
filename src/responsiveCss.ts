@@ -1,50 +1,61 @@
 import { type CSSProperties } from 'react';
 
-import { type ResponsiveValue } from './useResponsiveValue';
-
 /**
  * Turns a responsive value into one CSS value. The browser picks the part
  * for the screen size with the `--dmk-bp-N` variables from
  * `breakpointsCss`, so the server HTML is right at every screen size, and
- * the client renders the same value during hydration.
+ * the client renders the same value during hydration. Numbers become `px`.
  *
  * Only the variable of the current breakpoint is `initial`, which makes
  * `var()` use its fallback. The others are empty.
  */
 export function responsiveCss<T>(
-  value: ResponsiveValue<T>,
+  // `ResponsiveValue<T>`, written out: an import of useResponsiveValue.ts
+  // would make an import cycle through theme.tsx.
+  value: T | [T, T, T],
   toCss: (value: T) => string | number,
-): string | number {
+): string {
+  const css = (item: T) => {
+    const result = toCss(item);
+    return typeof result === 'number' ? `${result}px` : result;
+  };
+
   if (!Array.isArray(value)) {
-    return toCss(value);
+    return css(value);
   }
 
-  const values = value.map((item) => {
-    const css = toCss(item);
-    return typeof css === 'number' ? `${css}px` : css;
-  });
+  const values = value.map(css);
 
-  if (values.every((css) => css === values[0])) {
+  if (values.every((item) => item === values[0])) {
     return values[0];
   }
 
-  return values.map((css, i) => `var(--dmk-bp-${i}, ${css})`).join(' ');
+  return values.map((item, i) => `var(--dmk-bp-${i}, ${item})`).join(' ');
 }
 
 /**
- * Sets `--dmk-bp-N` for the theme breakpoints. Like `useResponsiveValue`,
- * the last breakpoint that matches wins, and the first one is used when
- * none match.
+ * Sets `--dmk-bp-0` to `--dmk-bp-2` for the theme breakpoints. The first
+ * breakpoint is the base, and the last one that matches wins. A responsive
+ * value has three parts, so breakpoints after the third use the last part.
+ * Print uses the last breakpoint, like a desktop screen.
+ *
+ * `_breakpoints.scss` has the same CSS for the default breakpoints.
  */
 export function breakpointsCss(breakpoints: string[]) {
   const select = (active: number) =>
-    `:root{${breakpoints
-      .map((_, i) => `--dmk-bp-${i}:${i === active ? 'initial' : ' '};`)
+    `:root{${[0, 1, 2]
+      .map(
+        (i) => `--dmk-bp-${i}:${i === Math.min(active, 2) ? 'initial' : ' '};`,
+      )
       .join('')}}`;
 
-  return breakpoints
-    .map((query, i) => (i === 0 ? select(0) : `@media ${query}{${select(i)}}`))
-    .join('');
+  return [
+    select(0),
+    ...breakpoints
+      .slice(1)
+      .map((query, i) => `@media ${query}{${select(i + 1)}}`),
+    `@media print{${select(breakpoints.length - 1)}}`,
+  ].join('');
 }
 
 /**
@@ -61,7 +72,7 @@ export function breakpointsCss(breakpoints: string[]) {
  */
 export function responsiveToggle(
   name: string,
-  value: ResponsiveValue<boolean>,
+  value: boolean | [boolean, boolean, boolean],
 ) {
   const toggle = (on: boolean) =>
     [0, 1, 2]

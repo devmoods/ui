@@ -1,0 +1,36 @@
+// `breakpointsCss` for the default breakpoints, so responsive props work
+// without a <style> from ThemeProvider: with no provider, and with a Content
+// Security Policy that blocks inline styles. ThemeProvider only adds the
+// <style> for a theme with other breakpoints. theme.spec.tsx checks that
+// this matches `defaultBreakpoints` in theme.tsx.
+//
+// Used once, by Layout.module.scss, so it is in styles.css one time.
+:root {
+  --dmk-bp-0: initial;
+  --dmk-bp-1: ;
+  --dmk-bp-2: ;
+}
+
+@media screen and (min-width: 600px) {
+  :root {
+    --dmk-bp-0: ;
+    --dmk-bp-1: initial;
+    --dmk-bp-2: ;
+  }
+}
+
+@media screen and (min-width: 1200px) {
+  :root {
+    --dmk-bp-0: ;
+    --dmk-bp-1: ;
+    --dmk-bp-2: initial;
+  }
+}
+
+@media print {
+  :root {
+    --dmk-bp-0: ;
+    --dmk-bp-1: ;
+    --dmk-bp-2: initial;
+  }
+}

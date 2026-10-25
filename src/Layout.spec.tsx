@@ -3,7 +3,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
 import { FLEX_ALIGN, Spacer, Stack } from './Layout';
-import { type Spacing } from './theme';
+import { type Spacing, ThemeProvider, createTheme } from './theme';
 
 // The types only allow spacing tokens, but numbers in pixels work too.
 const px = (value: number) => value as unknown as Spacing;
@@ -163,14 +163,27 @@ test('<Stack /> lets CSS pick responsive values for the screen size', () => {
 
 test('<Stack /> renders the same server HTML at every screen size', async () => {
   const stack = (
-    <Stack padding={['s', 'xl', 'xl']} horizontal={[false, true, true]}>
-      Content
-    </Stack>
+    <ThemeProvider theme={createTheme({})}>
+      <Stack padding={['s', 'xl', 'xl']} horizontal={[false, true, true]}>
+        Content
+      </Stack>
+    </ThemeProvider>
   );
   const html = renderToString(stack);
   expect(html).toContain('var(--dmk-bp-0, var(--spacing-s))');
 
-  // matchMedia is mocked to false, like a small screen.
+  // The browser is a phone: only the first breakpoint matches.
+  const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: query.endsWith('(min-width: 0px)'),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }) as unknown as MediaQueryList,
+  );
+  onTestFinished(() => matchMedia.mockRestore());
+
   const container = document.createElement('div');
   container.innerHTML = html;
   const onRecoverableError = vi.fn();
@@ -178,6 +191,7 @@ test('<Stack /> renders the same server HTML at every screen size', async () => 
     hydrateRoot(container, stack, { onRecoverableError });
   });
 
+  expect(matchMedia).toHaveBeenCalled();
   expect(onRecoverableError).not.toHaveBeenCalled();
   expect(container.innerHTML).toBe(html);
 });
