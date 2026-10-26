@@ -85,6 +85,10 @@
   }
 }
 
+.placeholderDay {
+  aspect-ratio: 1 / 1;
+}
+
 .dayCellButton[data-selected='true'] {
   background-color: var(--colors-primary);
   color: var(--colors-on-primary);

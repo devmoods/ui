@@ -2,11 +2,11 @@
 // (see playwright.config.ts).
 //
 // React in production does not report attributes that differ between the
-// server and the browser, and does not fix them. So a wrong `data-date` is
-// found by using the calendar, not by a hydration error.
+// server and the browser, and does not fix them. So `data-date` is checked by
+// using the calendar, not by looking for a hydration error.
 import { expect, test } from '@playwright/test';
 
-import { expectCleanHydration, knownBug } from './helpers';
+import { expectCleanHydration } from './helpers';
 
 import { serverTimeZone } from '../playwright.config';
 
@@ -20,10 +20,9 @@ test.describe('in Europe/Oslo', () => {
   test('arrow keys move between days after hydration (#20)', async ({
     page,
   }) => {
-    knownBug(20);
-    // Put the browser on the same day as the server. On another day the
-    // "today" text differs, React throws #418 and renders again on the
-    // client, which hides the bug.
+    // Put the browser on the same day as the server. If "today" differed,
+    // React would throw #418 and render again on the client, which would
+    // hide a wrong `data-date`.
     const serverDay = new Intl.DateTimeFormat('en-CA', {
       timeZone: serverTimeZone,
     }).format(new Date());
@@ -50,7 +49,6 @@ test.describe('in Pacific/Pago_Pago', () => {
   test('calendars hydrate when the browser is on another day (#20)', async ({
     page,
   }) => {
-    knownBug(20);
     await expectCleanHydration(page, '/dates');
   });
 });
@@ -58,7 +56,6 @@ test.describe('in Pacific/Pago_Pago', () => {
 test('a prerendered calendar hydrates on a later day (#20)', async ({
   page,
 }) => {
-  knownBug(20);
   // The page was rendered by `next build`. Open it two days later.
   await page.clock.setFixedTime(Date.now() + 2 * 24 * 60 * 60 * 1000);
   await expectCleanHydration(page, '/dates-static');
