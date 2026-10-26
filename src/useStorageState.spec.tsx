@@ -1,5 +1,8 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { type ReactElement } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
 import { ThemeProvider, useDarkMode } from './theme';
 import { useStorageState } from './useStorageState';
@@ -88,7 +91,79 @@ test('falls back to the default on invalid JSON', () => {
 
 test('syncs changes and removals from other tabs', () => {
   const { result } = renderHook(() => useStorageState('color', 'blue'));
-  const fireStorage = (key: string, newValue: string | null) =>
+  // Another tab changes storage, and this tab gets a `storage` event.
+  const changeInOtherTab = (
+    key: string,
+    newValue: string | null,
+    storageArea = window.localStorage,
+  ) =>
+    act(() => {
+      if (newValue == null) {
+        storageArea.removeItem(key);
+      } else {
+        storageArea.setItem(key, newValue);
+      }
+      window.dispatchEvent(
+        new StorageEvent('storage', { key, newValue, storageArea }),
+      );
+    });
+
+  changeInOtherTab('color', '"red"');
+  expect(result.current[0]).toBe('red');
+
+  changeInOtherTab('other', '"green"');
+  changeInOtherTab('color', '"green"', window.sessionStorage);
+  expect(result.current[0]).toBe('red');
+
+  changeInOtherTab('color', null);
+  expect(result.current[0]).toBe('blue');
+});
+
+test('hooks with the same key in one tab stay in sync', () => {
+  const { result } = renderHook(() => [
+    useStorageState('color', 'blue'),
+    useStorageState('color', 'blue'),
+  ]);
+
+  act(() => result.current[0][1]('red'));
+
+  expect(result.current[1][0]).toBe('red');
+});
+
+test('works in memory when storage is full or blocked', () => {
+  const setItem = vi
+    .spyOn(Storage.prototype, 'setItem')
+    .mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+  try {
+    const { result } = renderHook(() => useStorageState('color', 'blue'));
+
+    act(() => result.current[1]('red'));
+    expect(result.current[0]).toBe('red');
+
+    setItem.mockRestore();
+    act(() => result.current[1]((prev) => `${prev}!`));
+    expect(result.current[0]).toBe('red!');
+    expect(window.localStorage.getItem('color')).toBe('"red!"');
+  } finally {
+    setItem.mockRestore();
+  }
+});
+
+test('changes from other tabs win over a value kept in memory', () => {
+  const { result } = renderHook(() => useStorageState('color', 'blue'));
+  const setInMemory = (value: string) => {
+    const setItem = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+    act(() => result.current[1](value));
+    setItem.mockRestore();
+    expect(result.current[0]).toBe(value);
+  };
+  const sendStorageEvent = (key: string | null, newValue: string | null) =>
     act(() => {
       window.dispatchEvent(
         new StorageEvent('storage', {
@@ -99,15 +174,30 @@ test('syncs changes and removals from other tabs', () => {
       );
     });
 
-  fireStorage('color', '"red"');
-  expect(result.current[0]).toBe('red');
+  setInMemory('red');
+  window.localStorage.setItem('color', '"green"');
+  sendStorageEvent('color', '"green"');
+  expect(result.current[0]).toBe('green');
 
-  fireStorage('other', '"green"');
-  fireStorage('color', '{not json');
-  expect(result.current[0]).toBe('red');
-
-  fireStorage('color', null);
+  setInMemory('red');
+  window.localStorage.clear();
+  sendStorageEvent(null, null);
   expect(result.current[0]).toBe('blue');
+});
+
+test('uses the default when storage cannot be read', () => {
+  window.localStorage.setItem('color', '"red"');
+  const getItem = vi
+    .spyOn(Storage.prototype, 'getItem')
+    .mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+  try {
+    const { result } = renderHook(() => useStorageState('color', 'blue'));
+    expect(result.current[0]).toBe('blue');
+  } finally {
+    getItem.mockRestore();
+  }
 });
 
 test('uses the default and does not store values outside the browser', async () => {
@@ -121,11 +211,72 @@ test('uses the default and does not store values outside the browser', async () 
     expect(result.current[0]).toBe('blue');
 
     act(() => result.current[1]('green'));
-    expect(result.current[0]).toBe('green');
+    expect(result.current[0]).toBe('blue');
     expect(window.localStorage.getItem('color')).toBe('"red"');
   } finally {
     vi.doUnmock('./dom');
   }
+});
+
+describe('hydration', () => {
+  // The server does not know what the browser has stored. To act like it,
+  // the value is stored after the server render.
+  async function serverRenderThenHydrate(
+    element: ReactElement,
+    stored: Record<string, string>,
+  ) {
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(element);
+    document.body.appendChild(container);
+    for (const [key, value] of Object.entries(stored)) {
+      window.localStorage.setItem(key, value);
+    }
+    const onRecoverableError = vi.fn();
+    const root = await act(async () =>
+      hydrateRoot(container, element, { onRecoverableError }),
+    );
+    const cleanup = () => {
+      act(() => root.unmount());
+      container.remove();
+    };
+    return { container, onRecoverableError, cleanup };
+  }
+
+  test('renders the default first, then the stored value', async () => {
+    function Count() {
+      const [count] = useStorageState('count', 0);
+      return <p>{count}</p>;
+    }
+
+    const { container, onRecoverableError, cleanup } =
+      await serverRenderThenHydrate(<Count />, { count: '5' });
+
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(container).toHaveTextContent('5');
+    cleanup();
+  });
+
+  test('a stored dark mode choice does not render the app again', async () => {
+    function Mode() {
+      const [darkMode] = useDarkMode();
+      return <p>{darkMode ? 'dark' : 'light'}</p>;
+    }
+
+    for (const stored of ['true', 'false']) {
+      window.localStorage.clear();
+      const { container, onRecoverableError, cleanup } =
+        await serverRenderThenHydrate(
+          <ThemeProvider allowDarkMode respectDefaultDarkMode>
+            <Mode />
+          </ThemeProvider>,
+          { 'dmk-dark-mode': stored },
+        );
+
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(container).toHaveTextContent(stored === 'true' ? 'dark' : 'light');
+      cleanup();
+    }
+  });
 });
 
 describe('dark mode', () => {

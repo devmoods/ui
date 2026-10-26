@@ -131,6 +131,8 @@ exports or the build.
 - `useStorageState(key, default)`: only values set by the user are saved.
   Until then the current default is used, so a changing default (like the
   system dark mode setting) is followed.
+  Storage is read after hydration (`useSyncExternalStore` with a server
+  snapshot of "nothing saved"), so server and browser render the same.
 
 ## Stories
 

@@ -2,12 +2,11 @@
 // in the browser must still match the server HTML.
 import { expect, test } from '@playwright/test';
 
-import { expectCleanHydration, knownBug } from './helpers';
+import { expectCleanHydration, luminance } from './helpers';
 
-// Which value fails depends on what the server guesses (#18), so both are
+// The server guesses one of the two values (#18), so both are
 // checked in one test.
 test('a saved dark mode choice hydrates (#19)', async ({ browser }) => {
-  knownBug(19);
   for (const saved of ['true', 'false']) {
     const page = await browser.newPage();
     await page.addInitScript((value) => {
@@ -15,13 +14,24 @@ test('a saved dark mode choice hydrates (#19)', async ({ browser }) => {
     }, saved);
     await test.step(`saved ${saved}`, async () => {
       await expectCleanHydration(page, '/storage');
+      // The saved choice is used after hydration, in the theme colors too.
+      const bodyLuminance = async () =>
+        luminance(
+          await page.evaluate(
+            () => getComputedStyle(document.body).backgroundColor,
+          ),
+        );
+      if (saved === 'true') {
+        await expect.poll(bodyLuminance).toBeLessThan(0.5);
+      } else {
+        await expect.poll(bodyLuminance).toBeGreaterThan(0.5);
+      }
     });
     await page.close();
   }
 });
 
 test('a saved useStorageState value hydrates (#19)', async ({ page }) => {
-  knownBug(19);
   await page.addInitScript(() => {
     window.localStorage.setItem('ssr-count', '5');
   });
