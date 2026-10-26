@@ -31,6 +31,45 @@ test('a saved dark mode choice hydrates (#19)', async ({ browser }) => {
   }
 });
 
+// The app's JavaScript is blocked, so the page shows what the user sees
+// before hydration. Inline scripts still run.
+test('a saved dark mode choice shows before hydration (#38)', async ({
+  browser,
+}) => {
+  const cases = [
+    { saved: 'true', colorScheme: 'light', dark: true },
+    { saved: 'false', colorScheme: 'dark', dark: false },
+    // With respectDefaultDarkMode the server guesses dark (#18)
+    { saved: null, colorScheme: 'light', dark: false },
+  ] as const;
+  for (const { saved, colorScheme, dark } of cases) {
+    const page = await browser.newPage({ colorScheme });
+    await page.addInitScript((value) => {
+      if (value != null) {
+        window.localStorage.setItem('dmk-dark-mode', value);
+      }
+    }, saved);
+    await page.route(/\/_next\/static\/.*\.js(\?.*)?$/, (route) =>
+      route.abort(),
+    );
+    await test.step(`saved ${saved}, system ${colorScheme}`, async () => {
+      await page.goto('/storage');
+      const color = await page.evaluate(
+        () => getComputedStyle(document.body).backgroundColor,
+      );
+      if (dark) {
+        expect(luminance(color)).toBeLessThan(0.5);
+      } else {
+        expect(luminance(color)).toBeGreaterThan(0.5);
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.dataset.hydrated),
+      ).toBeUndefined();
+    });
+    await page.close();
+  }
+});
+
 test('a saved useStorageState value hydrates (#19)', async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem('ssr-count', '5');

@@ -38,7 +38,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/no-js.spec.ts`: what the user sees before JavaScript, with
   JavaScript turned off: the theme in light and dark mode (#18), images
   (#30) and the phone layout at 390px (#22).
-- `tests/storage.spec.ts`: values saved in `localStorage` (#19) and
+- `tests/storage.spec.ts`: values saved in `localStorage` (#19), a saved
+  dark mode choice before hydration (#38) and
   `useFormStorage` (#21).
 - `tests/dates.spec.ts`: `Calendar` and `DateRangeCalendar` with the server
   in another time zone, and a prerendered page opened on a later day (#20).
