@@ -11,6 +11,7 @@ import {
   use,
 } from 'react';
 
+import { useClientOnly } from './ClientOnly';
 import { useMedia } from './useMedia';
 import { useStorageState } from './useStorageState';
 import {
@@ -542,6 +543,9 @@ const ThemeContext = createContext<ThemeContextValue>({
 });
 const ThemeDepthContext = createContext(0);
 
+const darkModeKey = 'dmk-dark-mode';
+const darkModeQuery = '(prefers-color-scheme: dark)';
+
 export interface ThemeProviderProps {
   theme?: Theme;
   darkTheme?: Theme;
@@ -577,29 +581,39 @@ export function ThemeProvider({
     [currentThemeDefinition, darkTheme],
   );
 
-  const defaultDarkMode = useMedia('(prefers-color-scheme: dark)');
+  const defaultDarkMode = useMedia(darkModeQuery);
   const [darkModePreference, setDarkMode] = useStorageState(
-    'dmk-dark-mode',
+    darkModeKey,
     respectDefaultDarkMode ? defaultDarkMode : false,
   );
   const darkMode = allowDarkMode && darkModePreference;
   const currentTheme = darkMode ? darkThemeDefinition : currentThemeDefinition;
-  const themeVariables = Object.fromEntries(
-    Object.entries(flatten(currentTheme.tokens as any)).filter(
-      ([, token]) => token != null,
-    ),
-  );
+  const themeVariables = getThemeVariables(currentTheme);
 
   const themeColor = currentTheme.tokens.colors.base;
 
+  // The server and hydration render the default mode. Until the browser has
+  // rendered with the saved choice, the script below sets the colors.
+  const hydrated = useClientOnly();
+  const otherModeCss =
+    !hydrated && allowDarkMode && injectCssCustomProperties
+      ? getRootCss(
+          darkMode ? currentThemeDefinition : darkThemeDefinition,
+          !darkMode,
+        )
+      : null;
+
   useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
     const div = document.createElement('div');
     div.style.background = themeColor;
     document.body.appendChild(div);
     const color = window.getComputedStyle(div).backgroundColor;
     document.body.removeChild(div);
     updateGlobalTheme(providerId.current, { metaColor: RGBAToHex(color) });
-  }, [themeColor, darkMode]);
+  }, [themeColor, darkMode, hydrated]);
 
   useInsertionEffect(() => {
     registerGlobalTheme(providerId.current, depth);
@@ -607,13 +621,17 @@ export function ThemeProvider({
   }, [depth]);
 
   useInsertionEffect(() => {
+    // Inline variables would hide the colors set by the script
+    if (!hydrated) {
+      return;
+    }
     updateGlobalTheme(providerId.current, {
       variables: injectCssCustomProperties ? themeVariables : {},
       mode: darkMode ? 'dark' : 'light',
       themeColor,
       metaColor: themeColor.startsWith('#') ? themeColor : undefined,
     });
-  }, [currentTheme, injectCssCustomProperties, darkMode]);
+  }, [currentTheme, injectCssCustomProperties, darkMode, hydrated]);
 
   const value = useMemo(
     () => ({
@@ -630,13 +648,18 @@ export function ThemeProvider({
     <ThemeDepthContext value={depth}>
       <ThemeContext value={value}>
         {injectCssCustomProperties && (
-          <style data-dmk-theme="">
-            {`:root{${Object.entries(themeVariables)
-              .map(([key, token]) => `--${key}:${token};`)
-              .join(
-                '',
-              )}--theme-color:${themeColor};color-scheme:${darkMode ? 'dark' : 'light'};}`}
-          </style>
+          <style data-dmk-theme="">{getRootCss(currentTheme, darkMode)}</style>
+        )}
+        {otherModeCss != null && (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: getDarkModeScript(
+                darkMode,
+                respectDefaultDarkMode,
+                otherModeCss,
+              ),
+            }}
+          />
         )}
         <BreakpointsProvider breakpoints={currentTheme.breakpoints}>
           {children}
@@ -644,6 +667,40 @@ export function ThemeProvider({
       </ThemeContext>
     </ThemeDepthContext>
   );
+}
+
+function getThemeVariables(theme: Theme) {
+  return Object.fromEntries(
+    Object.entries(flatten(theme.tokens as any)).filter(
+      ([, token]) => token != null,
+    ),
+  );
+}
+
+function getRootCss(theme: Theme, darkMode: boolean) {
+  const variables = Object.entries(getThemeVariables(theme))
+    .map(([key, token]) => `--${key}:${token};`)
+    .join('');
+  return `:root{${variables}--theme-color:${theme.tokens.colors.base};color-scheme:${darkMode ? 'dark' : 'light'};}`;
+}
+
+/**
+ * Runs before the first paint, right after the theme `<style>`. When the
+ * browser will use the other mode than the server rendered, it adds that
+ * mode's CSS to the style sheet. The HTML is not changed, so hydration
+ * still matches, and the rule is gone when React updates the style.
+ */
+function getDarkModeScript(
+  serverDarkMode: boolean,
+  respectDefaultDarkMode: boolean,
+  otherModeCss: string,
+) {
+  const defaultDarkMode = respectDefaultDarkMode
+    ? `matchMedia(${JSON.stringify(darkModeQuery)}).matches`
+    : 'false';
+  // `<` is escaped, so the CSS can never end the script
+  const css = JSON.stringify(otherModeCss).replace(/</g, '\\u003c');
+  return `(function(){try{var d=${defaultDarkMode};try{var v=localStorage.getItem(${JSON.stringify(darkModeKey)});if(v!=null)d=!!JSON.parse(v)}catch(e){}if(d!==${serverDarkMode}){var s=document.currentScript.previousElementSibling.sheet;s.insertRule(${css},s.cssRules.length)}}catch(e){}})()`;
 }
 
 export function useTheme<ThemeType extends Theme = Theme>() {
