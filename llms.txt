@@ -55,10 +55,10 @@ export function Providers({ children }: { children: ReactNode }) {
 - The default font is Inter. The library does not load fonts. Load the font
   yourself (for example from Google Fonts), or set `fonts.base` in the theme.
 
-### Server Components (Next.js App Router)
+### Next.js and Server Components
 
 The components are client components (`'use client'` is set in the
-package). A Server Component can import and render them:
+package). A Server Component in the App Router can import and render them:
 
 ```tsx
 import { Button, Stack } from '@devmoods/ui';
@@ -87,6 +87,80 @@ export default function Page() {
 - Dot names like `Modal.Footer` and `Wizard.Step` do not work in a Server
   Component. Use them in a `'use client'` file.
 - `@devmoods/ui/format` does not use React. Its functions work anywhere.
+- `as={Link}` does not work in a Server Component. A component is a
+  function too, and Next.js stops with "Functions cannot be passed directly
+  to Client Components". Make a small `'use client'` file with the link,
+  and use it from Server Components:
+
+```tsx
+'use client';
+
+import { Button } from '@devmoods/ui';
+import Link from 'next/link';
+import { type ReactNode } from 'react';
+
+export function LinkButton({
+  href,
+  children,
+}: {
+  href: string;
+  children: ReactNode;
+}) {
+  return (
+    <Button as={Link} href={href}>
+      {children}
+    </Button>
+  );
+}
+```
+
+- Then `<LinkButton href="/invoices">Invoices</LinkButton>` works in a
+  Server Component. Do the same for `ResponsiveSidebarAppSidebarMenuItem`
+  and any other `as={Link}`. Name the props you need, like `href` above. A
+  wrapper that spreads all `Link` props into `Button` does not type-check.
+- Pages Router: wrap the app in `Providers` in `pages/_app.tsx`. There are
+  no Server Components there, so `as={Link}` works directly.
+- Page title and meta tags: use what Next.js has, the `metadata` export in
+  the App Router and `next/head` in the Pages Router. They are in the HTML
+  from the server, so search engines and link previews see them. Do not use
+  `@devmoods/ui/helmet` in Next.js (see "Page title and head tags").
+
+### Page title and head tags
+
+`@devmoods/ui/helmet` sets the page title and meta tags from any component.
+It is [`@dr.pogodin/react-helmet`](https://www.npmjs.com/package/@dr.pogodin/react-helmet).
+Put `HelmetProvider` once at the root of the app. Without it, `Helmet`
+crashes ("must be within a <HelmetProvider> children tree").
+
+```tsx
+import { Stack } from '@devmoods/ui';
+import { Helmet, HelmetProvider } from '@devmoods/ui/helmet';
+
+function InvoicesPage() {
+  return (
+    <Stack spacing="m" padding="l">
+      <Helmet>
+        <title>Invoices | Acme</title>
+        <meta name="description" content="All invoices for Acme" />
+      </Helmet>
+      <h1 className="dmk-text-title1">Invoices</h1>
+    </Stack>
+  );
+}
+
+export function InvoicesApp() {
+  return (
+    <HelmetProvider>
+      <InvoicesPage />
+    </HelmetProvider>
+  );
+}
+```
+
+- The tags are set in the browser, after the page has loaded. With server
+  rendering they are not in the HTML from the server. To get them there,
+  pass a `context` object to `HelmetProvider` and write the tags into the
+  HTML yourself. In Next.js, use `metadata` or `next/head` instead.
 
 ## Rules
 
@@ -334,7 +408,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 ```
 
 With a router, pass its link component:
-`<ResponsiveSidebarAppSidebarMenuItem as={NavLink} to="/">`.
+`<ResponsiveSidebarAppSidebarMenuItem as={NavLink} to="/">`. In a Next.js
+Server Component, put it in a `'use client'` file first (see "Next.js and
+Server Components").
 
 `ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
 layout with only a header, made for phone-style apps.

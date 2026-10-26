@@ -4,7 +4,7 @@ import { type AppProps } from 'next/app';
 
 import { HydrationMarker } from '../components/HydrationMarker';
 // The Setup example from llms.txt.
-import { Providers } from '../examples/ex0';
+import { Providers } from '../examples/Providers';
 
 export default function App({ Component, pageProps }: AppProps) {
   return (

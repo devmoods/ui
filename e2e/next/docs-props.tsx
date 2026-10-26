@@ -28,4 +28,5 @@ export const props = {
     ],
   },
   App: { children: <p>Inside App</p> },
+  LinkButton: { href: '/server', children: 'Link button' },
 };

@@ -34,7 +34,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/hydration.spec.ts`: each page hydrates with no console error or
   warning, and no uncaught error (like React error #418). This covers all
   `llms.txt` examples, a page with most components (`/kitchen`), a Suspense
-  streaming page and a Pages Router page.
+  streaming page and a Pages Router page. `/links` is a Server Component
+  that uses the `LinkButton` example (`as={Link}` in a `'use client'`
+  file), and the Helmet example sets the title in the browser (#23).
 - `tests/no-js.spec.ts`: what the user sees before JavaScript, with
   JavaScript turned off: the theme in light and dark mode (#18), images
   (#30) and the phone layout at 390px (#22).
@@ -65,6 +67,8 @@ See how the open bugs fail: `SHOW_KNOWN_BUGS=1 pnpm test:e2e:next`.
 
 - A new page: add it under `app/` and to the list in `app/page.tsx`, and
   write a test.
+- To use an `llms.txt` example in a page, import it by name:
+  `import { LinkButton } from '../../examples/LinkButton'`.
 - A new `llms.txt` example with props: add the props to `docs-props.tsx`.
   `next build` fails with a type error until you do.
 - The lockfile has the dependencies of the library. If it changes after

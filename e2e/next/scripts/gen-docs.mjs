@@ -6,6 +6,8 @@
 //   since app/layout.tsx imports the CSS.
 // - app/docs/N/page.tsx: renders every exported component. A block with a
 //   default export is a page itself, and is used as it is.
+// - examples/<Name>.ts: re-exports each exported component, so other pages
+//   can import an example by name, like `../../examples/LinkButton`.
 // - examples/manifest.json: the list of pages, read by the tests.
 //
 // Props for components that need them are in docs-props.tsx.
@@ -34,14 +36,14 @@ blocks.forEach((code, n) => {
   fs.writeFileSync(path.join(examplesDir, `ex${n}.tsx`), source);
 
   const modulePath = `../../../examples/ex${n}`;
+  const exported = [
+    ...source.matchAll(/^export function ([A-Z]\w*)\((.)/gm),
+  ].map(([, name, next]) => ({ name, hasProps: next !== ')' }));
   let page;
   if (/^export default /m.test(source)) {
     page = `export { default } from '${modulePath}';\n`;
   } else {
     // Components with no parameters are rendered without props.
-    const exported = [
-      ...source.matchAll(/^export function ([A-Z]\w*)\((.)/gm),
-    ].map(([, name, next]) => ({ name, hasProps: next !== ')' }));
     const components = exported.map(({ name, hasProps }) =>
       hasProps ? `<${name} {...props.${name}} />` : `<${name} />`,
     );
@@ -68,6 +70,14 @@ blocks.forEach((code, n) => {
     ]
       .filter((line) => line !== null)
       .join('\n');
+  }
+
+  for (const { name } of exported) {
+    const file = path.join(examplesDir, `${name}.ts`);
+    if (fs.existsSync(file)) {
+      throw new Error(`Two examples in llms.txt export ${name}.`);
+    }
+    fs.writeFileSync(file, `export { ${name} } from './ex${n}';\n`);
   }
 
   fs.mkdirSync(path.join(pagesDir, String(n)), { recursive: true });
