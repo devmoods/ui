@@ -116,7 +116,22 @@ function dayKey(date: Date) {
   return format(date, 'yyyy-MM-dd');
 }
 
-const subscribeToToday = () => () => {};
+// Tells React when the day changes, so a calendar that is open at midnight
+// moves the today mark.
+function subscribeToToday(onChange: () => void) {
+  let timer: ReturnType<typeof setTimeout>;
+  const waitForNextDay = () => {
+    const now = new Date();
+    const nextDay = addDays(normalizeDay(now), 1);
+    timer = setTimeout(() => {
+      onChange();
+      waitForNextDay();
+    }, nextDay.getTime() - now.getTime());
+  };
+  waitForNextDay();
+  return () => clearTimeout(timer);
+}
+
 // A number, so the snapshot stays the same all day.
 const getToday = () => normalizeDay(new Date()).getTime();
 const getServerToday = () => null;

@@ -674,6 +674,28 @@ describe('<DateRangeCalendar />', () => {
   });
 });
 
+test.each([
+  ['<Calendar />', <Calendar key="calendar" value={value} />],
+  [
+    '<DateRangeCalendar />',
+    <DateRangeCalendar key="range" value={{ start: value, end: null }} />,
+  ],
+])('%s moves the today mark at midnight', (_, element) => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  vi.setSystemTime(new Date(2026, 9, 20, 23, 59));
+  try {
+    render(element);
+    expect(day('October 20th, 2026')).toHaveAttribute('data-today', 'true');
+
+    act(() => vi.advanceTimersByTime(2 * 60 * 1000));
+
+    expect(day('October 20th, 2026')).not.toHaveAttribute('data-today');
+    expect(day('October 21st, 2026')).toHaveAttribute('data-today', 'true');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 describe('server rendering', () => {
   afterEach(() => {
     vi.useRealTimers();
