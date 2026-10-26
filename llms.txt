@@ -484,6 +484,10 @@ show it, and the field is marked invalid.
   `LocaleProvider` (see Setup). `DatePicker` reads typed dates in the
   locale's order with any separator, and ISO dates like `2026-10-20`. For a
   fixed format, pass both `formatDate` and `parseInput`.
+  With server rendering, "today" is marked after hydration, since the
+  server can be in another time zone or render the page on another day.
+  Without a `value`, `Calendar` and `DateRangeCalendar` also show the month
+  only after hydration.
 
 ```tsx
 import {

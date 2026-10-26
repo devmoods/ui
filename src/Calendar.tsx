@@ -5,11 +5,11 @@ import {
   addMonths,
   endOfMonth,
   endOfWeek,
+  format,
   isAfter,
   isBefore,
   isSameDay,
   isSameMonth,
-  isToday,
   startOfDay,
   startOfMonth,
   startOfWeek,
@@ -23,6 +23,7 @@ import {
   type ReactNode,
   useId,
   useCallback,
+  useSyncExternalStore,
 } from 'react';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 
@@ -87,6 +88,7 @@ export interface CalendarProps {
 
 interface DayCell {
   date: Date;
+  key: string;
   isOutsideMonth: boolean;
   label: string;
   dayOfMonth: string;
@@ -107,6 +109,39 @@ export interface DateRangeCalendarProps extends Omit<
 
 function normalizeDay(date: Date) {
   return startOfDay(date);
+}
+
+// The same in every time zone, unlike `getTime()` of a local midnight.
+function dayKey(date: Date) {
+  return format(date, 'yyyy-MM-dd');
+}
+
+// Tells React when the day changes, so a calendar that is open at midnight
+// moves the today mark.
+function subscribeToToday(onChange: () => void) {
+  let timer: ReturnType<typeof setTimeout>;
+  const waitForNextDay = () => {
+    const now = new Date();
+    const nextDay = addDays(normalizeDay(now), 1);
+    timer = setTimeout(() => {
+      onChange();
+      waitForNextDay();
+    }, nextDay.getTime() - now.getTime());
+  };
+  waitForNextDay();
+  return () => clearTimeout(timer);
+}
+
+// A number, so the snapshot stays the same all day.
+const getToday = () => normalizeDay(new Date()).getTime();
+const getServerToday = () => null;
+
+// Today is `null` on the server and during hydration. The server can be in
+// another time zone than the browser, and a page rendered at build time is
+// shown on later days.
+function useToday() {
+  const time = useSyncExternalStore(subscribeToToday, getToday, getServerToday);
+  return useMemo(() => (time === null ? null : new Date(time)), [time]);
 }
 
 function clampToBounds(date: Date, minDate?: Date, maxDate?: Date) {
@@ -148,14 +183,87 @@ function isDisabled(
 // Day buttons are found when needed, instead of keeping a ref to each one.
 function focusDay(grid: HTMLElement, date: Date) {
   const node = grid.querySelector<HTMLButtonElement>(
-    `[data-date="${normalizeDay(date).getTime()}"]`,
+    `[data-date="${dayKey(date)}"]`,
   );
   if (node && node !== document.activeElement) {
     node.focus();
   }
 }
 
-export function Calendar({
+// Without a value, the month to show depends on today. Until today is known,
+// only the frame of the calendar is shown, so the server and the first render
+// in the browser are the same.
+function CalendarPlaceholder({
+  'aria-label': ariaLabel,
+  caption,
+  locale: localeProp,
+  weekStartsOn: weekStartsOnProp,
+}: Pick<CalendarProps, 'aria-label' | 'caption' | 'locale' | 'weekStartsOn'>) {
+  const contextLocale = useLocale();
+  const locale = localeProp ?? contextLocale;
+  const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
+  const weekdayLabels = useMemo(
+    () => formatWeekdays(startOfWeek(new Date(), { weekStartsOn }), locale),
+    [weekStartsOn, locale],
+  );
+
+  return (
+    <div
+      className={styles.calendar}
+      aria-label={ariaLabel}
+      aria-busy="true"
+      role="group"
+    >
+      <div className={styles.header}>
+        <div className={styles.monthLabel} />
+        <div className={styles.navButtons} aria-hidden="true">
+          <button type="button" className={styles.navButton} disabled>
+            <IoIosArrowBack aria-hidden />
+          </button>
+          <button type="button" className={styles.navButton} disabled>
+            <IoIosArrowForward aria-hidden />
+          </button>
+        </div>
+      </div>
+
+      <div aria-hidden="true">
+        <div className={styles.weekdayRow}>
+          {weekdayLabels.map((label, index) => (
+            <div key={index} className={styles.weekdayCell}>
+              {label}
+            </div>
+          ))}
+        </div>
+        {/* Most months have five weeks. */}
+        {Array.from({ length: 5 }, (_, index) => (
+          <div key={index} className={styles.gridRow}>
+            <div className={styles.placeholderDay} />
+          </div>
+        ))}
+      </div>
+
+      {caption && <div className={styles.caption}>{caption}</div>}
+    </div>
+  );
+}
+
+export function Calendar(props: CalendarProps) {
+  const today = useToday();
+  const initialDate = props.value ?? today;
+  if (!initialDate) {
+    return (
+      <CalendarPlaceholder
+        aria-label={props['aria-label'] ?? 'Calendar'}
+        caption={props.caption}
+        locale={props.locale}
+        weekStartsOn={props.weekStartsOn}
+      />
+    );
+  }
+  return <SingleCalendar {...props} today={today} initialDate={initialDate} />;
+}
+
+function SingleCalendar({
   value,
   onChange,
   minDate,
@@ -166,7 +274,9 @@ export function Calendar({
   'aria-label': ariaLabel = 'Calendar',
   caption,
   autoFocus = false,
-}: CalendarProps) {
+  today,
+  initialDate,
+}: CalendarProps & { today: Date | null; initialDate: Date }) {
   const contextLocale = useLocale();
   const locale = localeProp ?? contextLocale;
   const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
@@ -176,13 +286,12 @@ export function Calendar({
   const selectedTime = selectedDate?.getTime() ?? null;
   const [prevSelectedTime, setPrevSelectedTime] = useState<number | null>(null);
 
-  const [visibleMonth, setVisibleMonth] = useState<Date>(() => {
-    const base = selectedDate ?? new Date();
-    return startOfMonth(base);
-  });
+  const [visibleMonth, setVisibleMonth] = useState<Date>(() =>
+    startOfMonth(initialDate),
+  );
 
   const [focusedDate, setFocusedDate] = useState<Date>(() =>
-    selectedDate ? normalizeDay(selectedDate) : normalizeDay(new Date()),
+    normalizeDay(initialDate),
   );
 
   if (selectedDate && selectedTime !== prevSelectedTime) {
@@ -201,6 +310,7 @@ export function Calendar({
     while (current <= end) {
       days.push({
         date: current,
+        key: dayKey(current),
         isOutsideMonth: !isSameMonth(current, visibleMonth),
         label: formatCalendarText(current, 'day', locale),
         dayOfMonth: String(current.getDate()),
@@ -407,8 +517,8 @@ export function Calendar({
 
         {weeks.map((week, weekIndex) => (
           <div key={weekIndex} className={styles.gridRow} role="row">
-            {week.map(({ date, isOutsideMonth, label, dayOfMonth }) => {
-              const today = isToday(date);
+            {week.map(({ date, key, isOutsideMonth, label, dayOfMonth }) => {
+              const isToday = today !== null && isSameDay(date, today);
               const selected = selectedDate && isSameDay(date, selectedDate);
               const disabled = isDisabled(
                 date,
@@ -421,11 +531,11 @@ export function Calendar({
 
               return (
                 <button
-                  key={date.toISOString()}
+                  key={key}
                   type="button"
                   role="gridcell"
                   className={styles.dayCellButton}
-                  data-date={date.getTime()}
+                  data-date={key}
                   onClick={() => {
                     onChange?.(date);
                     setFocusedDate(date);
@@ -436,13 +546,13 @@ export function Calendar({
                   tabIndex={isFocused ? 0 : -1}
                   data-selected={selected ? 'true' : undefined}
                   data-outside={isOutsideMonth ? 'true' : undefined}
-                  data-today={today ? 'true' : undefined}
+                  data-today={isToday ? 'true' : undefined}
                   data-disabled={disabled ? 'true' : undefined}
                 >
                   {dayOfMonth}
                   <VisuallyHidden as="span">
                     {selected ? ' selected' : ''}
-                    {today ? ' today' : ''}
+                    {isToday ? ' today' : ''}
                     {isOutsideMonth ? ' outside current month' : ''}
                   </VisuallyHidden>
                 </button>
@@ -457,7 +567,23 @@ export function Calendar({
   );
 }
 
-export function DateRangeCalendar({
+export function DateRangeCalendar(props: DateRangeCalendarProps) {
+  const today = useToday();
+  const fallbackDate = today ?? props.value?.start ?? props.value?.end;
+  if (!fallbackDate) {
+    return (
+      <CalendarPlaceholder
+        aria-label={props['aria-label'] ?? 'Date range'}
+        caption={props.caption}
+        locale={props.locale}
+        weekStartsOn={props.weekStartsOn}
+      />
+    );
+  }
+  return <RangeCalendar {...props} today={today} fallbackDate={fallbackDate} />;
+}
+
+function RangeCalendar({
   value,
   onChange,
   minDate,
@@ -467,7 +593,9 @@ export function DateRangeCalendar({
   weekStartsOn: weekStartsOnProp,
   'aria-label': ariaLabel = 'Date range',
   caption,
-}: DateRangeCalendarProps) {
+  today,
+  fallbackDate,
+}: DateRangeCalendarProps & { today: Date | null; fallbackDate: Date }) {
   const contextLocale = useLocale();
   const locale = localeProp ?? contextLocale;
   const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
@@ -475,8 +603,8 @@ export function DateRangeCalendar({
   const { start, end } = range;
 
   const selectionBase = useMemo(
-    () => normalizeDay(start ?? end ?? new Date()),
-    [start, end],
+    () => normalizeDay(start ?? end ?? fallbackDate),
+    [start, end, fallbackDate],
   );
   const derivedVisibleMonth = useMemo(
     () => startOfMonth(selectionBase),
@@ -533,6 +661,7 @@ export function DateRangeCalendar({
     while (current <= endOfVisible) {
       days.push({
         date: current,
+        key: dayKey(current),
         isOutsideMonth: !isSameMonth(current, visibleMonth),
         label: formatCalendarText(current, 'day', locale),
         dayOfMonth: String(current.getDate()),
@@ -756,8 +885,8 @@ export function DateRangeCalendar({
 
         {weeks.map((week, weekIndex) => (
           <div key={weekIndex} className={styles.gridRow} role="row">
-            {week.map(({ date, isOutsideMonth, label, dayOfMonth }) => {
-              const today = isToday(date);
+            {week.map(({ date, key, isOutsideMonth, label, dayOfMonth }) => {
+              const isToday = today !== null && isSameDay(date, today);
               const disabled = isDisabled(
                 date,
                 minDate,
@@ -778,18 +907,18 @@ export function DateRangeCalendar({
 
               return (
                 <button
-                  key={date.toISOString()}
+                  key={key}
                   type="button"
                   role="gridcell"
                   className={styles.dayCellButton}
-                  data-date={date.getTime()}
+                  data-date={key}
                   onClick={() => commitRangeChange(date)}
                   disabled={disabled}
                   aria-selected={inRange || isStart || isEnd || undefined}
                   aria-label={label}
                   tabIndex={isFocused ? 0 : -1}
                   data-outside={isOutsideMonth ? 'true' : undefined}
-                  data-today={today ? 'true' : undefined}
+                  data-today={isToday ? 'true' : undefined}
                   data-disabled={disabled ? 'true' : undefined}
                   data-range-start={isStart ? 'true' : undefined}
                   data-range-end={isEnd ? 'true' : undefined}
@@ -800,7 +929,7 @@ export function DateRangeCalendar({
                     {isStart ? ' range start' : ''}
                     {isEnd ? ' range end' : ''}
                     {inRange && !isStart && !isEnd ? ' in range' : ''}
-                    {today ? ' today' : ''}
+                    {isToday ? ' today' : ''}
                     {isOutsideMonth ? ' outside current month' : ''}
                   </VisuallyHidden>
                 </button>

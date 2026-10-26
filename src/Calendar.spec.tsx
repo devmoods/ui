@@ -3,6 +3,9 @@ import type * as DateFns from 'date-fns';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { format } from 'date-fns';
+import { type ReactElement } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
 import { Calendar, DateRangeCalendar } from './Calendar';
 
@@ -668,5 +671,113 @@ describe('<DateRangeCalendar />', () => {
     await userEvent.click(navButtons().previous);
     expect(screen.getByText('May 2027')).toBeInTheDocument();
     expect(day('May 10th, 2027')).toHaveFocus();
+  });
+});
+
+test.each([
+  ['<Calendar />', <Calendar key="calendar" value={value} />],
+  [
+    '<DateRangeCalendar />',
+    <DateRangeCalendar key="range" value={{ start: value, end: null }} />,
+  ],
+])('%s moves the today mark at midnight', (_, element) => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  vi.setSystemTime(new Date(2026, 9, 20, 23, 59));
+  try {
+    render(element);
+    expect(day('October 20th, 2026')).toHaveAttribute('data-today', 'true');
+
+    act(() => vi.advanceTimersByTime(2 * 60 * 1000));
+
+    expect(day('October 20th, 2026')).not.toHaveAttribute('data-today');
+    expect(day('October 21st, 2026')).toHaveAttribute('data-today', 'true');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+describe('server rendering', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  // The server renders on one day, and the browser hydrates on another. That
+  // happens with a page rendered at build time, or a server in another time
+  // zone.
+  async function hydrateLater(element: ReactElement, browserDay: Date) {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 20, 12));
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(element);
+    const serverHtml = container.innerHTML;
+
+    vi.setSystemTime(browserDay);
+    const consoleError = vi.spyOn(console, 'error');
+    const onRecoverableError = vi.fn();
+    await act(async () => {
+      hydrateRoot(container, element, { onRecoverableError });
+    });
+
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
+    return { container, serverHtml };
+  }
+
+  test.each([
+    ['<Calendar />', <Calendar key="calendar" />],
+    ['<DateRangeCalendar />', <DateRangeCalendar key="range" />],
+  ])(
+    '%s without a value shows the month of today after hydration',
+    async (_, element) => {
+      const { container, serverHtml } = await hydrateLater(
+        element,
+        new Date(2026, 10, 2, 12),
+      );
+
+      expect(serverHtml).not.toContain('October');
+      expect(container).toHaveTextContent('November 2026');
+      const today = container.querySelector('[data-today="true"]');
+      expect(today).toHaveAccessibleName('November 2nd, 2026');
+      expect(today).toHaveAttribute('tabindex', '0');
+    },
+  );
+
+  test.each([
+    ['<Calendar />', <Calendar key="calendar" value={value} />],
+    [
+      '<DateRangeCalendar />',
+      <DateRangeCalendar key="range" value={{ start: value, end: null }} />,
+    ],
+  ])('%s with a value marks today after hydration', async (_, element) => {
+    const { container, serverHtml } = await hydrateLater(
+      element,
+      new Date(2026, 9, 21, 12),
+    );
+
+    expect(serverHtml).not.toContain('data-today');
+    expect(container).toHaveTextContent('October 2026');
+    // Day keys are the same in every time zone.
+    expect(
+      container.querySelector('[data-date="2026-10-17"]'),
+    ).toHaveAccessibleName('October 17th, 2026');
+    expect(container.querySelector('[data-today="true"]')).toHaveAccessibleName(
+      'October 21st, 2026',
+    );
+  });
+
+  test('keeps the label and caption before today is known', () => {
+    const html = renderToString(
+      <Calendar aria-label="Pick a day" caption="Choose wisely" />,
+    );
+    const container = document.createElement('div');
+    container.innerHTML = html;
+
+    expect(container.firstElementChild).toHaveAttribute(
+      'aria-label',
+      'Pick a day',
+    );
+    expect(container.firstElementChild).toHaveAttribute('aria-busy', 'true');
+    expect(container).toHaveTextContent('Choose wisely');
   });
 });
