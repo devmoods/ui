@@ -871,7 +871,9 @@ export function Todos({ userId }: { userId: number }) {
 - `useStorageState(key, default)` is like `useState`, but saved in
   `localStorage` and synced between tabs. The server does not know the
   saved value, so with server rendering the first render uses `default`,
-  and the saved value shows right after hydration.
+  and the saved value shows right after hydration. Values must be JSON:
+  a `Date` comes back as a string, and a `BigInt` or a circular object
+  throws.
 
 ## Tables
 
@@ -1040,7 +1042,10 @@ export const theme = createTheme({
 - Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you
   with `convertToDarkTheme`. A theme that is dark already stays as it is.
   Pass `darkTheme={createTheme({...})}` to design it yourself.
-  `useDarkMode()` returns `[darkMode, setDarkMode]`.
+  `useDarkMode()` returns `[darkMode, setDarkMode]`. The choice is saved
+  in `localStorage`. With server rendering it is applied right after
+  hydration, so a saved dark choice shows light (or the system setting)
+  first.
 - `ThemeScope theme={theme}` shows its children in another theme than the
   page, for example a preview. It sets `color-scheme` too, so scroll bars
   and native inputs match a dark theme. `getThemeStyle(theme)` gives the

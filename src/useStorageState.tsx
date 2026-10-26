@@ -19,9 +19,17 @@ const listeners = new Set<() => void>();
 
 function subscribe(onChange: () => void) {
   const handleStorage = (e: StorageEvent) => {
-    if (e.storageArea === window.localStorage) {
-      onChange();
+    if (e.storageArea !== window.localStorage) {
+      return;
     }
+    // A change from another tab is newer than a value kept in memory. A
+    // `null` key means the whole storage was cleared.
+    if (e.key == null) {
+      memory.clear();
+    } else {
+      memory.delete(e.key);
+    }
+    onChange();
   };
   listeners.add(onChange);
   window.addEventListener('storage', handleStorage);
@@ -83,6 +91,10 @@ function parse<T>(raw: string | null): { value: T } | null {
  * Like `useState`, but the value is kept in localStorage and synced between
  * tabs. Until the user sets a value, the current `defaultValue` is used, so a
  * default that changes over time is followed.
+ *
+ * Values must be JSON: a `Date` comes back as a string, and a value that
+ * cannot be turned into JSON (a `BigInt` or a circular object) throws.
+ * Updates are applied at once, also inside `startTransition`.
  *
  * The server does not know the stored value. It renders the default, and the
  * stored value is used right after hydration.

@@ -151,6 +151,40 @@ test('works in memory when storage is full or blocked', () => {
   }
 });
 
+test('changes from other tabs win over a value kept in memory', () => {
+  const { result } = renderHook(() => useStorageState('color', 'blue'));
+  const setInMemory = (value: string) => {
+    const setItem = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+    act(() => result.current[1](value));
+    setItem.mockRestore();
+    expect(result.current[0]).toBe(value);
+  };
+  const sendStorageEvent = (key: string | null, newValue: string | null) =>
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key,
+          newValue,
+          storageArea: window.localStorage,
+        }),
+      );
+    });
+
+  setInMemory('red');
+  window.localStorage.setItem('color', '"green"');
+  sendStorageEvent('color', '"green"');
+  expect(result.current[0]).toBe('green');
+
+  setInMemory('red');
+  window.localStorage.clear();
+  sendStorageEvent(null, null);
+  expect(result.current[0]).toBe('blue');
+});
+
 test('uses the default when storage cannot be read', () => {
   window.localStorage.setItem('color', '"red"');
   const getItem = vi
