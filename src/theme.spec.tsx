@@ -871,6 +871,9 @@ test('isDarkTheme tells dark themes from light ones by the surface', () => {
 
 describe('server rendering with dark mode', () => {
   const originalMatchMedia = window.matchMedia;
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
   afterEach(() => {
     window.localStorage.clear();
     window.matchMedia = originalMatchMedia;
@@ -889,15 +892,44 @@ describe('server rendering with dark mode', () => {
       serverScript.replaceWith(script);
     }
     const style = container.querySelector('style')!;
-    const rules = () =>
-      Array.from(style.sheet!.cssRules, (rule) => rule.cssText);
-    return { container, rules };
+    const sheet = () => style.sheet!;
+    const rules = () => Array.from(sheet().cssRules, (rule) => rule.cssText);
+    return { container, rules, sheet };
   }
 
   const surface = (css: string) =>
     css.match(/--colors-surface: ?([^;]+);/)?.[1];
   const light = createTheme({});
   const dark = convertToDarkTheme(light);
+
+  const media = (rule: CSSRule) => (rule as CSSMediaRule).media.mediaText;
+
+  test('has the dark colors in a media query with respectDefaultDarkMode', () => {
+    const { container, rules, sheet } = loadServerHtml(
+      <ThemeProvider theme={light} allowDarkMode respectDefaultDarkMode>
+        <div />
+      </ThemeProvider>,
+    );
+    // Light by default, and dark when the system is in dark mode
+    expect(rules().map(surface)).toEqual([
+      light.tokens.colors.surface,
+      dark.tokens.colors.surface,
+    ]);
+    expect(rules()[0]).toContain('color-scheme: light');
+    expect(media(sheet().cssRules[1])).toBe('(prefers-color-scheme: dark)');
+    expect(rules()[1]).toContain('color-scheme: dark');
+    container.remove();
+  });
+
+  test('never uses the dark colors by itself without respectDefaultDarkMode', () => {
+    const { container, sheet } = loadServerHtml(
+      <ThemeProvider theme={light} allowDarkMode>
+        <div />
+      </ThemeProvider>,
+    );
+    expect(media(sheet().cssRules[1])).toBe('not all');
+    container.remove();
+  });
 
   test('shows a saved dark choice before hydration, and hydrates', async () => {
     window.localStorage.setItem('dmk-dark-mode', 'true');
@@ -909,12 +941,14 @@ describe('server rendering with dark mode', () => {
     );
     const { container, rules } = loadServerHtml(element);
 
-    // The server rendered light, the script added the dark colors after it
+    // The script added a copy of the dark rule after the others
     expect(rules().map(surface)).toEqual([
       light.tokens.colors.surface,
       dark.tokens.colors.surface,
+      dark.tokens.colors.surface,
     ]);
-    expect(rules()[1]).toContain('color-scheme: dark');
+    expect(rules()[2]).toMatch(/^:root/);
+    expect(rules()[2]).toContain('color-scheme: dark');
 
     const onRecoverableError = vi.fn();
     const root = await act(async () =>
@@ -931,70 +965,87 @@ describe('server rendering with dark mode', () => {
     container.remove();
   });
 
-  test('does not apply the server guess to the page while hydrating', async () => {
-    window.localStorage.setItem('dmk-dark-mode', 'true');
-    const element = (
-      <ThemeProvider theme={light} allowDarkMode>
-        <div />
-      </ThemeProvider>
-    );
-    const { container } = loadServerHtml(element);
-    const colorSchemes: string[] = [];
-    const setProperty = CSSStyleDeclaration.prototype.setProperty;
-    vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty').mockImplementation(
-      function (this: CSSStyleDeclaration, property, value, priority) {
-        if (
-          this === document.documentElement.style &&
-          property === 'color-scheme'
-        ) {
-          colorSchemes.push(value!);
-        }
-        setProperty.call(this, property, value, priority);
-      },
-    );
-
-    const root = await act(async () => hydrateRoot(container, element));
-    expect(colorSchemes).toContain('dark');
-    expect(colorSchemes).not.toContain('light');
-
-    act(() => root.unmount());
-    container.remove();
-  });
-
-  test.each([
-    ['a saved choice that the server rendered', 'false', false],
-    ['no saved choice', null, false],
-    ['no saved choice and the system in dark mode', null, true],
-  ])('adds nothing for %s', (_, saved, systemDark) => {
-    if (saved != null) {
-      window.localStorage.setItem('dmk-dark-mode', saved);
-    }
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: systemDark,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
-    const { container, rules } = loadServerHtml(
-      <ThemeProvider theme={light} allowDarkMode>
-        <div />
-      </ThemeProvider>,
-    );
-    expect(rules().map(surface)).toEqual([light.tokens.colors.surface]);
-    container.remove();
-  });
-
-  test('follows the system setting when nothing is saved', () => {
-    // The server guesses dark with respectDefaultDarkMode
+  test('shows a saved light choice before hydration', () => {
+    window.localStorage.setItem('dmk-dark-mode', 'false');
     const { container, rules } = loadServerHtml(
       <ThemeProvider theme={light} allowDarkMode respectDefaultDarkMode>
         <div />
       </ThemeProvider>,
     );
+    // The copy of the light rule comes after the media query, so it wins
+    // when the system is in dark mode
     expect(rules().map(surface)).toEqual([
+      light.tokens.colors.surface,
       dark.tokens.colors.surface,
       light.tokens.colors.surface,
     ]);
+    expect(rules()[2]).toContain('color-scheme: light');
+    container.remove();
+  });
+
+  test.each([
+    ['a saved dark choice', 'true', false, 'dark', 'light'],
+    // matchMedia is false in the tests, so the system is in light mode
+    ['the system setting', null, true, 'light', 'dark'],
+  ])(
+    'does not apply the server guess to the page while hydrating, with %s',
+    async (_, saved, respectDefaultDarkMode, mode, otherMode) => {
+      if (saved != null) {
+        window.localStorage.setItem('dmk-dark-mode', saved);
+      }
+      const element = (
+        <ThemeProvider
+          theme={light}
+          allowDarkMode
+          respectDefaultDarkMode={respectDefaultDarkMode}
+        >
+          <div />
+        </ThemeProvider>
+      );
+      const { container } = loadServerHtml(element);
+      const colorSchemes: string[] = [];
+      const setProperty = CSSStyleDeclaration.prototype.setProperty;
+      vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty').mockImplementation(
+        function (this: CSSStyleDeclaration, property, value, priority) {
+          if (
+            this === document.documentElement.style &&
+            property === 'color-scheme'
+          ) {
+            colorSchemes.push(value!);
+          }
+          setProperty.call(this, property, value, priority);
+        },
+      );
+
+      const root = await act(async () => hydrateRoot(container, element));
+      expect(colorSchemes).toContain(mode);
+      expect(colorSchemes).not.toContain(otherMode);
+
+      act(() => root.unmount());
+      container.remove();
+    },
+  );
+
+  test('hydrates without a saved choice', async () => {
+    const consoleError = vi.spyOn(console, 'error');
+    const element = (
+      <ThemeProvider theme={light} allowDarkMode respectDefaultDarkMode>
+        <div />
+      </ThemeProvider>
+    );
+    const { container, rules } = loadServerHtml(element);
+    expect(rules()).toHaveLength(2);
+
+    const onRecoverableError = vi.fn();
+    const root = await act(async () =>
+      hydrateRoot(container, element, { onRecoverableError }),
+    );
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
+    // matchMedia is false in the tests, so the system is in light mode
+    expect(rules().map(surface)).toEqual([light.tokens.colors.surface]);
+
+    act(() => root.unmount());
     container.remove();
   });
 
@@ -1019,8 +1070,10 @@ describe('server rendering with dark mode', () => {
     ).not.toContain('<script');
   });
 
-  test('a script tag in the CSS cannot end the script', () => {
-    const theme = createTheme({ fonts: { base: "'</script><b>x</b>'" } });
+  test('a closing tag in the CSS cannot break the server HTML', () => {
+    const theme = createTheme({
+      fonts: { base: "'</style></script><b>x</b>'" },
+    });
     window.localStorage.setItem('dmk-dark-mode', 'true');
     const { container, rules } = loadServerHtml(
       <ThemeProvider theme={theme} allowDarkMode>
@@ -1028,7 +1081,7 @@ describe('server rendering with dark mode', () => {
       </ThemeProvider>,
     );
     expect(container.querySelector('b')).toBeNull();
-    expect(rules()).toHaveLength(2);
+    expect(rules()).toHaveLength(3);
     container.remove();
   });
 });

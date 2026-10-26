@@ -19,7 +19,6 @@ test.describe('light mode', () => {
   test('the page is light with respectDefaultDarkMode (#18)', async ({
     page,
   }) => {
-    knownBug(18);
     await page.goto('/server');
     expect(await bodyLuminance(page)).toBeGreaterThan(0.5);
   });
