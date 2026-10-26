@@ -44,9 +44,26 @@ export function Image({
     setFallbackInUse(false);
   };
 
+  const setFailed = (image: HTMLImageElement) => {
+    if (!isFallbackInUse && !!fallback) {
+      image.src = fallback;
+      setFallbackInUse(true);
+    }
+
+    image.setAttribute('data-state', 'error');
+  };
+
+  // The image can load or fail before hydration, and then React misses the
+  // event. A failed image is also `complete`, but has no size.
   useSafeLayoutEffect(() => {
-    if (ref.current?.complete) {
+    const image = ref.current;
+    if (!image?.complete) {
+      return;
+    }
+    if (image.naturalWidth > 0) {
       setLoaded();
+    } else {
+      setFailed(image);
     }
   }, []);
 
@@ -57,13 +74,7 @@ export function Image({
 
   const handleError: UIEventHandler<HTMLImageElement> = (event) => {
     onError?.(event);
-
-    if (!isFallbackInUse && !!fallback) {
-      event.currentTarget.src = fallback;
-      setFallbackInUse(true);
-    }
-
-    ref.current?.setAttribute('data-state', 'error');
+    setFailed(event.currentTarget);
   };
 
   return (

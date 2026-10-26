@@ -3,7 +3,10 @@ import { createRef } from 'react';
 
 import { Image, ImageContainer } from './Image';
 
-function mockComplete(complete: boolean) {
+function mockComplete(complete: boolean, naturalWidth = complete ? 100 : 0) {
+  vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(
+    naturalWidth,
+  );
   return vi
     .spyOn(HTMLImageElement.prototype, 'complete', 'get')
     .mockReturnValue(complete);
@@ -33,6 +36,35 @@ test('<Image /> is marked as loaded when it is already loaded', () => {
   render(<Image src="kari.jpg" alt="Kari" />);
 
   expect(screen.getByRole('img')).toHaveAttribute('data-state', 'loaded');
+});
+
+test('<Image fallback /> shows the fallback when the image failed before hydration', () => {
+  // A failed image is also `complete`, but has no size.
+  mockComplete(true, 0);
+  const onError = vi.fn();
+  render(
+    <Image
+      src="missing.jpg"
+      fallback="fallback.jpg"
+      alt="Kari"
+      onError={onError}
+    />,
+  );
+  const image = screen.getByRole('img');
+
+  expect(image).toHaveAttribute('src', 'fallback.jpg');
+  expect(image).toHaveAttribute('data-state', 'error');
+  // The error event was missed, so there is no event to pass on.
+  expect(onError).not.toHaveBeenCalled();
+});
+
+test('<Image /> is marked as failed when it failed before hydration', () => {
+  mockComplete(true, 0);
+  render(<Image src="missing.jpg" alt="Kari" />);
+  const image = screen.getByRole('img');
+
+  expect(image).toHaveAttribute('src', 'missing.jpg');
+  expect(image).toHaveAttribute('data-state', 'error');
 });
 
 test('<Image /> is marked as loaded on load', () => {

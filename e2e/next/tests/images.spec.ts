@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { expectCleanHydration, knownBug } from './helpers';
+import { expectCleanHydration } from './helpers';
 
 const allowFailedRequests = ['/missing.png'];
 
@@ -11,7 +11,6 @@ test('the images page hydrates', async ({ page }) => {
 test('Image shows its fallback when it fails before hydration (#31)', async ({
   page,
 }) => {
-  knownBug(31);
   // Hold back the JavaScript, so the image fails before React is there.
   await page.route('**/_next/static/chunks/**', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 500));
