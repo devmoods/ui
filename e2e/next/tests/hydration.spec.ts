@@ -48,3 +48,32 @@ test('a Pages Router page hydrates', async ({ page }) => {
   await expect(page.locator('#legacy')).toContainText('count=1');
   await expect(page).toHaveTitle('Pages Router');
 });
+
+test('a Server Component uses a client LinkButton with as={Link} (#23)', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/links');
+  const link = page.getByRole('link', { name: 'To the server page' });
+  await expect(link).toHaveAttribute('href', '/server');
+  // The same classes as a Button rendered as a plain <a>.
+  const plainClass = await page.locator('#plain-link').getAttribute('class');
+  expect(plainClass).toBeTruthy();
+  await expect(link).toHaveAttribute('class', plainClass!);
+  await link.click();
+  await expect(page).toHaveURL('/server');
+  await expect(
+    page.getByRole('heading', { name: 'Server page' }),
+  ).toBeVisible();
+});
+
+test('the Helmet example sets the title in the browser (#23)', async ({
+  page,
+}) => {
+  const example = manifest.find((e) => e.names.includes('InvoicesApp'));
+  await expectCleanHydration(page, example!.path);
+  await expect(page).toHaveTitle('Invoices | Acme');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    'All invoices for Acme',
+  );
+});

@@ -13,6 +13,7 @@ const pages = [
   '/dates-static',
   '/stream',
   '/legacy',
+  '/links',
 ];
 
 export default function Home() {

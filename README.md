@@ -88,11 +88,12 @@ export function App() {
 
 Subpaths: `@devmoods/ui/forms` and `@devmoods/ui/forms/widgets` for
 schema-driven forms, `@devmoods/ui/format` for date and currency helpers,
-and `@devmoods/ui/helmet` for document head tags.
+and `@devmoods/ui/helmet` for document head tags (needs a `HelmetProvider`
+at the root).
 
 The components can be rendered from React Server Components (Next.js App
-Router). See "Server Components" in the [guide](llms.txt) for what works
-where.
+Router). See "Next.js and Server Components" in the [guide](llms.txt) for
+what works where, links with `as={Link}`, and page titles.
 
 The Storybook in this repo (`pnpm start`) shows every component in about 30
 themes, with the source code of each example and interactive playgrounds.

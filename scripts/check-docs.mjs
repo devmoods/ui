@@ -20,6 +20,18 @@ const dir = path.join('src', '__docs_check__');
 fs.rmSync(dir, { recursive: true, force: true });
 fs.mkdirSync(dir);
 
+// Next.js is not installed here. The examples are also built with the real
+// Next.js in e2e/next.
+fs.writeFileSync(
+  path.join(dir, 'next-link.tsx'),
+  `import { type ComponentProps } from 'react';
+
+export default function Link(props: ComponentProps<'a'> & { href: string }) {
+  return <a {...props} />;
+}
+`,
+);
+
 let count = 0;
 for (const file of files) {
   const blocks = fs
@@ -32,6 +44,8 @@ for (const file of files) {
       .replaceAll("'@devmoods/ui/forms/widgets'", "'../forms/widgets-ui'")
       .replaceAll("'@devmoods/ui/forms'", "'../forms'")
       .replaceAll("'@devmoods/ui/format'", "'../format'")
+      .replaceAll("'@devmoods/ui/helmet'", "'../helmet'")
+      .replaceAll("'next/link'", "'./next-link'")
       .replaceAll("'@devmoods/ui'", "'../index'");
     const name = `${path.basename(file).replace(/\W/g, '_')}_${count}.tsx`;
     fs.writeFileSync(path.join(dir, name), source);
