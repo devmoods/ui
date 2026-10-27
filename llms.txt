@@ -1047,8 +1047,11 @@ export const theme = createTheme({
   with `convertToDarkTheme`. A theme that is dark already stays as it is.
   Pass `darkTheme={createTheme({...})}` to design it yourself.
   `useDarkMode()` returns `[darkMode, setDarkMode]`. The choice is saved
-  in `localStorage`. With server rendering, `ThemeProvider` adds a small
-  inline script that shows the saved choice before the page has hydrated.
+  in `localStorage`. `respectDefaultDarkMode` follows the system setting
+  until the user picks a mode. With server rendering, the server HTML
+  follows the system setting with CSS alone, and `ThemeProvider` adds a
+  small inline script that shows the saved choice before the page has
+  hydrated.
   With a Content Security Policy that blocks inline scripts, the saved
   choice shows right after hydration instead.
 - `ThemeScope theme={theme}` shows its children in another theme than the

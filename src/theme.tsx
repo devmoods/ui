@@ -592,15 +592,14 @@ export function ThemeProvider({
 
   const themeColor = currentTheme.tokens.colors.base;
 
-  // The server and hydration render the default mode. Until the browser has
-  // rendered with the saved choice, the script below sets the colors.
+  // The server cannot know the system setting or the saved choice. Until
+  // hydration is done, the CSS has both modes and picks one with a media
+  // query, and the script below applies a saved choice.
   const hydrated = useClientOnly();
-  const otherModeCss =
+  const darkModeMedia = respectDefaultDarkMode ? darkModeQuery : 'not all';
+  const serverCss =
     !hydrated && allowDarkMode && injectCssCustomProperties
-      ? getRootCss(
-          darkMode ? currentThemeDefinition : darkThemeDefinition,
-          !darkMode,
-        )
+      ? `${getRootCss(currentThemeDefinition, false)}@media ${darkModeMedia}{${getRootCss(darkThemeDefinition, true)}}`
       : null;
 
   useEffect(() => {
@@ -621,7 +620,7 @@ export function ThemeProvider({
   }, [depth]);
 
   useInsertionEffect(() => {
-    // Inline variables would hide the colors set by the script
+    // Inline variables would hide the server CSS and the script
     if (!hydrated) {
       return;
     }
@@ -648,18 +647,12 @@ export function ThemeProvider({
     <ThemeDepthContext value={depth}>
       <ThemeContext value={value}>
         {injectCssCustomProperties && (
-          <style data-dmk-theme="">{getRootCss(currentTheme, darkMode)}</style>
+          <style data-dmk-theme="">
+            {serverCss ?? getRootCss(currentTheme, darkMode)}
+          </style>
         )}
-        {otherModeCss != null && (
-          <script
-            dangerouslySetInnerHTML={{
-              __html: getDarkModeScript(
-                darkMode,
-                respectDefaultDarkMode,
-                otherModeCss,
-              ),
-            }}
-          />
+        {serverCss != null && (
+          <script dangerouslySetInnerHTML={{ __html: darkModeScript }} />
         )}
         <BreakpointsProvider breakpoints={currentTheme.breakpoints}>
           {children}
@@ -685,23 +678,13 @@ function getRootCss(theme: Theme, darkMode: boolean) {
 }
 
 /**
- * Runs before the first paint, right after the theme `<style>`. When the
- * browser will use the other mode than the server rendered, it adds that
- * mode's CSS to the style sheet. The HTML is not changed, so hydration
- * still matches, and the rule is gone when React updates the style.
+ * Runs before the first paint, right after the theme `<style>`. The style
+ * has the light rule first and the dark rule in a media query. When the user
+ * has saved a choice, the script adds a copy of that rule at the end. The
+ * HTML is not changed, so hydration still matches, and the rule is gone when
+ * React updates the style.
  */
-function getDarkModeScript(
-  serverDarkMode: boolean,
-  respectDefaultDarkMode: boolean,
-  otherModeCss: string,
-) {
-  const defaultDarkMode = respectDefaultDarkMode
-    ? `matchMedia(${JSON.stringify(darkModeQuery)}).matches`
-    : 'false';
-  // `<` is escaped, so the CSS can never end the script
-  const css = JSON.stringify(otherModeCss).replace(/</g, '\\u003c');
-  return `(function(){try{var d=${defaultDarkMode};try{var v=localStorage.getItem(${JSON.stringify(darkModeKey)});if(v!=null)d=!!JSON.parse(v)}catch(e){}if(d!==${serverDarkMode}){var s=document.currentScript.previousElementSibling.sheet;s.insertRule(${css},s.cssRules.length)}}catch(e){}})()`;
-}
+const darkModeScript = `(function(){try{var v=localStorage.getItem(${JSON.stringify(darkModeKey)});if(v==null)return;var s=document.currentScript.previousElementSibling.sheet,r=s.cssRules;s.insertRule((JSON.parse(v)?r[1].cssRules[0]:r[0]).cssText,r.length)}catch(e){}})()`;
 
 export function useTheme<ThemeType extends Theme = Theme>() {
   return use(ThemeContext) as unknown as ThemeContextValue<ThemeType>;

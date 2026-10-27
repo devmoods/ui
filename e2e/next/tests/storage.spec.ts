@@ -4,8 +4,7 @@ import { expect, test } from '@playwright/test';
 
 import { expectCleanHydration, luminance } from './helpers';
 
-// The server guesses one of the two values (#18), so both are
-// checked in one test.
+// The server does not know the saved value, so both are checked in one test.
 test('a saved dark mode choice hydrates (#19)', async ({ browser }) => {
   for (const saved of ['true', 'false']) {
     const page = await browser.newPage();
@@ -39,8 +38,9 @@ test('a saved dark mode choice shows before hydration (#38)', async ({
   const cases = [
     { saved: 'true', colorScheme: 'light', dark: true },
     { saved: 'false', colorScheme: 'dark', dark: false },
-    // With respectDefaultDarkMode the server guesses dark (#18)
+    // With respectDefaultDarkMode and nothing saved, the system setting is used
     { saved: null, colorScheme: 'light', dark: false },
+    { saved: null, colorScheme: 'dark', dark: true },
   ] as const;
   for (const { saved, colorScheme, dark } of cases) {
     const page = await browser.newPage({ colorScheme });
