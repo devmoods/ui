@@ -633,11 +633,17 @@ function StoryComponent({
         style={{ borderBottom: '1px solid var(--colors-gray-20)' }}
       >
         {name}
-        <Button onClick={setVersion} size="s" variant="text" tabIndex={-1}>
-          <Tooltip title="Reset state">
-            <IoIosRefresh />
-          </Tooltip>
-        </Button>
+        <Tooltip title="Reset state">
+          <Button
+            onClick={setVersion}
+            size="s"
+            variant="text"
+            tabIndex={-1}
+            aria-label="Reset state"
+          >
+            <IoIosRefresh aria-hidden />
+          </Button>
+        </Tooltip>
       </Stack>
 
       <div className="dmk-margin-top-m">
