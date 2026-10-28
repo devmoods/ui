@@ -72,6 +72,12 @@ test('<PaginationControls /> shows which rows are on the page', () => {
   expect(screen.getByRole('spinbutton')).toHaveAttribute('max', '3');
 });
 
+test('<PaginationControls /> names the page field for screen readers', () => {
+  render(<Pagination total={25} />);
+
+  expect(screen.getByRole('spinbutton', { name: 'Page' })).toHaveValue('1');
+});
+
 test('<PaginationControls /> moves between pages', async () => {
   render(<Pagination total={25} />);
   const range = screen.getByText(/to/).parentElement!;
