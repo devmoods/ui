@@ -188,11 +188,22 @@ export function LoginForm() {
       style={{ maxWidth: 400, margin: '0 auto' }}
     >
       {mutation.error && (
-        <Alert intent="error" title="Failed to login" onClose={mutation.reset}>
-          Make sure the email and password is correct
+        <Alert
+          intent="error"
+          title="Could not sign in"
+          onClose={mutation.reset}
+        >
+          Check that the email and password are correct.
         </Alert>
       )}
-      <Input ref={emailRef} id="email" name="email" label="Email" />
+      <Input
+        ref={emailRef}
+        id="email"
+        name="email"
+        label="Email"
+        type="email"
+        autoComplete="email"
+      />
 
       <Input
         ref={passwordRef}
@@ -200,6 +211,7 @@ export function LoginForm() {
         name="password"
         label="Password"
         type={showPassword.value ? 'text' : 'password'}
+        autoComplete="current-password"
         endAdornment={
           <Button
             variant="text"
@@ -223,7 +235,7 @@ export function LoginForm() {
         disabled={mutation.loading}
         isPending={mutation.loading}
       >
-        Login
+        Sign in
       </Button>
     </Stack>
   );

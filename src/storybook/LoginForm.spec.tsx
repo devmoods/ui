@@ -25,3 +25,23 @@ test('the password toggle has a name and can be reached with Tab', async () => {
   expect(toggle).toHaveAttribute('aria-pressed', 'true');
   expect(password).toHaveAttribute('type', 'text');
 });
+
+test('the fields tell the browser what to fill in', async () => {
+  render(
+    <AuthProvider>
+      <LoginForm />
+    </AuthProvider>,
+  );
+
+  const email = await screen.findByLabelText('Email');
+  expect(email).toHaveAttribute('type', 'email');
+  expect(email).toHaveAttribute('autocomplete', 'email');
+  expect(screen.getByLabelText('Password')).toHaveAttribute(
+    'autocomplete',
+    'current-password',
+  );
+  expect(screen.getByRole('button', { name: 'Sign in' })).toHaveAttribute(
+    'type',
+    'submit',
+  );
+});
