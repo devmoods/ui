@@ -107,6 +107,7 @@ export function PaginationControls({
     <Stack horizontal wrap alignItems="center">
       <Counter
         name="page"
+        aria-label="Page"
         value={hasNoNumber ? '' : page}
         onChange={(e) => {
           const value = e.currentTarget.value;
