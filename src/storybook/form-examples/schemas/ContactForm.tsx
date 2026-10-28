@@ -13,10 +13,11 @@ export const schema: ObjectSchema = {
         birthday: {
           type: 'string',
           format: 'date',
-          title: 'When are you born?',
+          title: 'When were you born?',
         },
         email: {
           type: 'string',
+          format: 'email',
           title: "What's the best email address for you?",
           description:
             "I'll use this to get back to you. No spam or unexpected newsletters here.",
