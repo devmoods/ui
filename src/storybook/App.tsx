@@ -414,9 +414,10 @@ function ThemePicker() {
   return (
     <Tooltip title="Change color theme">
       <Select
+        aria-label="Theme"
         onChange={handleChange}
         value={selectedTheme}
-        style={{ maxWidth: 160 }}
+        style={{ width: 150 }}
       >
         {options.map(([value, label]) => (
           <option key={value} value={value}>
