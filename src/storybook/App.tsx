@@ -175,7 +175,7 @@ export function LoginForm() {
         </Stack>
         <div>
           <Button onClick={auth.logout} variant="outlined">
-            Logout
+            Sign out
           </Button>
         </div>
       </Stack>
@@ -672,7 +672,7 @@ function InitialContent() {
         </Paper>
         <Paper>
           <span className="dmk-text-title2 dmk-text-600">
-            {__STORYBOOK_STATS__.linesOfCode}
+            {__STORYBOOK_STATS__.linesOfCode.toLocaleString('en')}
           </span>
           <p className="dmk-text-caption1 dmk-text-muted">lines of code</p>
         </Paper>
@@ -692,8 +692,8 @@ function InitialContent() {
         component library. It serves as a full display of its capabilities.
         Everything you see here is available in the npm package.
         <br />
-        <br /> Use <strong>any</strong> email and password combo to login to see
-        the authenticated pages.
+        <br /> Sign in with <strong>any</strong> email and password to see the
+        pages for signed in users.
       </Alert>
 
       <div className="dmk-margin-top-xxl">
@@ -872,7 +872,9 @@ function HeaderAuthBar() {
         { label: 'Settings', action: () => navigate('/settings/appearance') },
         { label: null, separator: true },
         {
-          label: <span style={{ color: 'var(--colors-red-60)' }}>Log out</span>,
+          label: (
+            <span style={{ color: 'var(--colors-red-60)' }}>Sign out</span>
+          ),
           action: auth.logout,
         },
       ]}
