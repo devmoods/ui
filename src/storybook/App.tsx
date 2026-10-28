@@ -63,6 +63,7 @@ import { Divider } from '../Divider';
 import { DropdownMenu } from '../DropdownMenu';
 import { Input, useInputState } from '../Input';
 import { Spacer, Stack } from '../Layout';
+import { Loader } from '../Loader';
 import { Logo } from '../Logo';
 import { Panel as Paper } from '../Panel';
 import { Radio, RadioGroup } from '../RadioGroup';
@@ -710,8 +711,13 @@ function useStories() {
   return use(StoriesContext);
 }
 
-const ProtectedRoute = ({ children }: { children: ReactNode }) => {
+export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   const auth = useAuth();
+
+  // Wait for the saved user to load, or a reload sends a signed in user away.
+  if (auth.isPending) {
+    return <Loader delay={300} />;
+  }
 
   if (!auth.currentUser) {
     return <Navigate to="/" replace />;
