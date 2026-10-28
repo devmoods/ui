@@ -524,10 +524,20 @@ function BreakpointTester() {
 }
 
 function Viewport(props: HTMLProps<HTMLDivElement> & { className?: string }) {
+  // A phone has no room for the resize handle, and nothing to gain from it.
+  const resizable = useResponsiveValue([false, true, true]);
+  const content = (
+    <div {...props} className={cx(styles.viewport, props.className)} />
+  );
+
+  if (!resizable) {
+    return <div style={{ padding: 16, overflowX: 'auto' }}>{content}</div>;
+  }
+
   return (
     <Group orientation="horizontal">
       <Panel defaultSize="100%" style={{ padding: 16, overflowX: 'scroll' }}>
-        <div {...props} className={cx(styles.viewport, props.className)} />
+        {content}
       </Panel>
       <Separator>
         <div
