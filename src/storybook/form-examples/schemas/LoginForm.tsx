@@ -13,10 +13,12 @@ export const schema = modifySchema(
   withOptions({
     $bitiforms: { propertyOrder: ['username', 'password'] },
     'username.title': 'Username',
+    'username.$bitiforms': { autoComplete: 'username' },
     'password.title': 'Password',
     'password.description': 'Password must be at least 8 characters',
     'password.$bitiforms': {
       widget: 'PasswordWidget',
+      autoComplete: 'current-password',
     },
   }),
 );
