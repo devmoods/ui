@@ -73,16 +73,16 @@ export function WithPaginationControls() {
               data-sticky
               {...getThProps('name', 'Name')}
             />
-            <th {...getThProps('quantity', 'Quantity')} />
-            <th {...getThProps('price', 'Price')} />
+            <th data-align="right" {...getThProps('quantity', 'Quantity')} />
+            <th data-align="right" {...getThProps('price', 'Price')} />
             <th data-align="right">Actions</th>
           </tr>
         )}
         renderRow={(row) => (
           <tr key={row.id}>
             <td data-sticky>{row.name}</td>
-            <td>{row.quantity}</td>
-            <td>{row.price}</td>
+            <td data-align="right">{row.quantity}</td>
+            <td data-align="right">{formatCurrency(row.price)}</td>
             <td data-align="right">
               <Button size="s" intent="danger">
                 Delete
@@ -231,8 +231,8 @@ export function RowSelection() {
               />
             </th>
             <th {...getThProps('name', 'Name')} />
-            <th {...getThProps('quantity', 'Quantity')} />
-            <th {...getThProps('price', 'Price')} />
+            <th data-align="right" {...getThProps('quantity', 'Quantity')} />
+            <th data-align="right" {...getThProps('price', 'Price')} />
           </tr>
         )}
         renderRow={(row) => (
@@ -246,8 +246,8 @@ export function RowSelection() {
               />
             </td>
             <td>{row.name}</td>
-            <td>{row.quantity}</td>
-            <td>{row.price}</td>
+            <td data-align="right">{row.quantity}</td>
+            <td data-align="right">{formatCurrency(row.price)}</td>
           </tr>
         )}
         renderFooter={({ numColumns }) => (
