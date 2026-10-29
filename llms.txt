@@ -1028,8 +1028,18 @@ const schema: ObjectSchema = {
   type: 'object',
   required: ['email', 'name'],
   properties: {
-    name: { type: 'string', title: 'Name', minLength: 2 },
-    email: { type: 'string', title: 'Email', format: 'email' },
+    name: {
+      type: 'string',
+      title: 'Name',
+      minLength: 2,
+      $bitiforms: { autoComplete: 'name' },
+    },
+    email: {
+      type: 'string',
+      title: 'Email',
+      format: 'email',
+      $bitiforms: { autoComplete: 'email' },
+    },
   },
 };
 
@@ -1082,7 +1092,10 @@ export function SignupForm() {
 - `onSubmit` returns `true` when it worked. Return `false` or throw to mark
   the submit as failed.
 - Field options like the widget, placeholder and order go in a
-  `$bitiforms` key on the schema.
+  `$bitiforms` key on the schema. Set `autoComplete` on fields for names,
+  emails, addresses and passwords (`'current-password'` to sign in,
+  `'new-password'` to sign up), so the browser and password managers can
+  fill them in.
 - To keep what the user typed across page reloads, call
   `const storage = useFormStorage('signup')` and spread it on the form:
   `<Form {...storage} … />`. It uses `sessionStorage` and works with server

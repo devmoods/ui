@@ -18,6 +18,7 @@ export const schema = [
         type: 'string',
         title: 'Username',
         minLength: 3,
+        $bitiforms: { autoComplete: 'username' },
       },
       _usernameIsAvailable: {
         type: 'boolean',
@@ -30,6 +31,7 @@ export const schema = [
         type: 'string',
         title: 'Email address',
         format: 'email',
+        $bitiforms: { autoComplete: 'email' },
       },
       password: {
         type: 'string',
@@ -37,6 +39,7 @@ export const schema = [
         minLength: 8,
         $bitiforms: {
           widget: 'PasswordWidget',
+          autoComplete: 'new-password',
         },
         description:
           "Make sure it's at least 15 characters OR at least 8 characters including a number and a lowercase letter.",
