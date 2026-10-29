@@ -42,6 +42,7 @@ export const Basic = () => {
         placeholder="Write something..."
       />
       <Select
+        aria-label="Option"
         error={error.value ? 'error' : undefined}
         disabled={disabled.value}
       >
@@ -96,6 +97,8 @@ export function Login() {
         endAdornment={
           <Button
             tabIndex={-1}
+            aria-label="Show password"
+            aria-pressed={showPassword.value}
             variant="text"
             style={{ fontSize: 32, lineHeight: 1, padding: 0 }}
             onClick={showPassword.toggle}
