@@ -466,6 +466,7 @@ function LayoutPicker() {
     <HiOutlineDevicePhoneMobile />,
     <HiOutlineComputerDesktop />,
   ] as const;
+  const labels = ['Phone layout', 'Desktop layout'];
 
   const selectedLayout = options.includes(layout) ? layout : options[0];
 
@@ -479,13 +480,15 @@ function LayoutPicker() {
         as={Stack}
         variant="toggleGroup"
         horizontal
+        name="layout"
+        aria-label="Layout"
         value={selectedLayout}
         onChange={handleChange}
         style={{ flex: 0, minWidth: 120 }}
         wrap={false}
       >
         {options.map((option, i) => (
-          <Radio key={option} value={option}>
+          <Radio key={option} value={option} aria-label={labels[i]}>
             {icons[i]}
           </Radio>
         ))}
