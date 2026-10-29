@@ -1119,6 +1119,7 @@ export function TimePicker({
         endAdornment={
           <Button
             tabIndex={-1}
+            aria-label="Choose time"
             variant="text"
             style={{ fontSize: 24, lineHeight: 1, padding: 0 }}
             onClick={() => (open ? setOpen(false) : openPicker(true))}

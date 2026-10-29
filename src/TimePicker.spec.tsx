@@ -142,9 +142,7 @@ const option = (
   text: string,
 ) => within(column(name)).getByRole('option', { name: text });
 
-// The clock button in the input has no text, and it is the only button
-// before the picker opens.
-const clockButton = () => screen.getAllByRole('button')[0];
+const clockButton = () => screen.getByRole('button', { name: 'Choose time' });
 
 describe('<TimePicker /> display', () => {
   test('shows the value in 24-hour format', () => {
