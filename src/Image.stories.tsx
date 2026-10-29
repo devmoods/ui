@@ -12,13 +12,13 @@ import image from './storybook/test.png';
 import { useBoolean } from './useBoolean';
 
 export function Basic() {
-  return <Image src={image} />;
+  return <Image src={image} alt="Mountains and a yellow sun" />;
 }
 
 export function InContainer() {
   return (
     <ImageContainer>
-      <Image src={image} />
+      <Image src={image} alt="Mountains and a yellow sun" />
     </ImageContainer>
   );
 }
@@ -42,11 +42,11 @@ export function Lightbox() {
 }
 
 export function Fallback() {
-  return <Image src="" fallback={fallback} />;
+  return <Image src="" fallback={fallback} alt="Mountains and a yellow sun" />;
 }
 
 export function NoFallback() {
-  return <Image src="" />;
+  return <Image src="" alt="Mountains and a yellow sun" />;
 }
 
 export function Fit() {
@@ -64,11 +64,15 @@ export function Fit() {
         style={{
           width: 200,
           height: 300,
-          backgroundColor: '#f0f0f0',
+          backgroundColor: 'var(--colors-gray-10)',
           display: 'flex',
         }}
       >
-        <Image src={image} fit={fit.value as any} />
+        <Image
+          src={image}
+          alt="Mountains and a yellow sun"
+          fit={fit.value as any}
+        />
       </div>
     </Stack>
   );
