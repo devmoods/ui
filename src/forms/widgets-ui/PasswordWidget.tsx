@@ -19,6 +19,8 @@ export function PasswordWidget(props: PasswordWidgetProps) {
       endAdornment={
         <Button
           tabIndex={-1}
+          aria-label="Show password"
+          aria-pressed={reveal.value}
           variant="text"
           style={{ fontSize: 32, lineHeight: 1, padding: 0 }}
           onClick={reveal.toggle}

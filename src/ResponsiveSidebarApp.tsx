@@ -159,7 +159,14 @@ export interface ResponsiveSidebarAppHeaderProps {
 
 function MenuButton() {
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
-  return <HamburgerButton open={menu.value} onClick={menu.toggle} />;
+  return (
+    <HamburgerButton
+      open={menu.value}
+      onClick={menu.toggle}
+      aria-label="Menu"
+      aria-expanded={menu.value}
+    />
+  );
 }
 
 export function ResponsiveSidebarAppHeader({

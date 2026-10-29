@@ -265,6 +265,7 @@ export function DatePicker({
         endAdornment={
           <Button
             tabIndex={-1}
+            aria-label="Choose date"
             variant="text"
             style={{ fontSize: 24, lineHeight: 1, padding: 0 }}
             onClick={() => (open ? setOpen(false) : openPicker(true))}

@@ -79,10 +79,7 @@ function getSidebar() {
 }
 
 function getMenuButtons() {
-  // The hamburger buttons have no accessible name.
-  return screen
-    .queryAllByRole('button', { hidden: true })
-    .filter((button) => button.hasAttribute('data-open'));
+  return screen.queryAllByRole('button', { name: 'Menu', hidden: true });
 }
 
 async function openMobileMenu(user: ReturnType<typeof userEvent.setup>) {
@@ -181,9 +178,11 @@ describe('on a phone', () => {
     const user = userEvent.setup();
     render(<App />);
     const opener = getMenuButtons()[0];
+    expect(opener).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(opener);
 
+    expect(opener).toHaveAttribute('aria-expanded', 'true');
     expect(getSidebar()).toHaveAttribute('data-open', 'true');
     expect(getSidebar()).toHaveFocus();
     expect(document.body.style.overflow).toBe('hidden');

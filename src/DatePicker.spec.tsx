@@ -257,7 +257,7 @@ test('<DatePicker /> opens on click and calls onClick', async () => {
 test('<DatePicker /> toggles the calendar with the button', async () => {
   const user = userEvent.setup();
   render(<DatePicker label="Date" value={new Date(2026, 9, 17)} />);
-  const button = screen.getByRole('button');
+  const button = screen.getByRole('button', { name: 'Choose date' });
 
   await user.click(button);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
