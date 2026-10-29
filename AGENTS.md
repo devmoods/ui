@@ -190,7 +190,8 @@ exports or the build.
   `useMedia`, storage, dates, images, the theme `<style>`, exports or the
   build). It packs the library, builds a Next.js app with it and checks
   hydration in Chromium. Tests for open bugs are marked with `knownBug(…)`.
-  When your fix makes one pass, remove the mark. CI runs it in its own job.
+  When your fix makes one pass, remove the mark. CI runs it only on pushes
+  to `main`, so run it yourself on a branch.
 
 ## Check it in a real browser
 
@@ -226,7 +227,7 @@ Commits:
   revert work you did not make.
 
 CI (`.github/workflows/Main.yml`) runs lint, test, check:docs and build on
-every push, and `pnpm test:e2e:next` in a separate job.
+every push, and `pnpm test:e2e:next` in a separate job on pushes to `main`.
 `postbuild.sh` checks the package types with `attw`. Publishing is
 `npm publish`, which runs the build first (`prepublishOnly`). Never edit
 `dist/`.

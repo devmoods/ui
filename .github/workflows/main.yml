@@ -26,7 +26,9 @@ jobs:
       - run: pnpm run build
 
   # The library in real apps, with Playwright. See e2e/README.md.
+  # Only on pushes to main.
   e2e-next:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       CI: true
