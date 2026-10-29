@@ -22,6 +22,10 @@ test('<PasswordWidget />', async () => {
   const input = container.querySelector('input') as HTMLInputElement;
   expect(input.type).toEqual('password');
 
-  await userEvent.click(screen.getByRole('button'));
+  const button = screen.getByRole('button', { name: 'Show password' });
+  expect(button).toHaveAttribute('aria-pressed', 'false');
+
+  await userEvent.click(button);
   expect(input.type).toEqual('text');
+  expect(button).toHaveAttribute('aria-pressed', 'true');
 });
