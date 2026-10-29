@@ -91,6 +91,7 @@ export const schema: ObjectSchema = {
       properties: {
         areasOfInterest: {
           type: 'string',
+          title: 'Areas of interest',
         },
       },
     },
@@ -99,6 +100,7 @@ export const schema: ObjectSchema = {
       properties: {
         location: {
           type: 'string',
+          title: 'Location',
         },
       },
     },
