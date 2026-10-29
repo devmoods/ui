@@ -29,6 +29,7 @@ export const schema: ObjectSchema = {
             properties: {
               displayName: {
                 type: 'string',
+                title: 'Display name',
                 default: column,
               },
               visible: { type: 'boolean', title: 'Visible' },
