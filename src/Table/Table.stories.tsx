@@ -148,7 +148,7 @@ export function MultiSort() {
   return (
     <>
       <Stack horizontal>
-        <SearchInput {...search} />
+        <SearchInput {...search} placeholder="Search products" />
         <TableFilterPanel filterCount={filterCount}>
           <Switch
             checked={expensive}
@@ -224,6 +224,7 @@ export function RowSelection() {
           <tr>
             <th>
               <Checkbox
+                aria-label="Select all rows"
                 checked={selection.length > 0}
                 onChange={selection.toggleAll}
                 indeterminate={selection.indeterminate}
@@ -238,6 +239,7 @@ export function RowSelection() {
           <tr key={row.id}>
             <td>
               <Checkbox
+                aria-label={`Select ${row.name}`}
                 value={row.id}
                 checked={selection.has(row.id)}
                 onChange={(e) => selection.toggle(e.currentTarget.value)}
