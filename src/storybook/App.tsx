@@ -51,7 +51,11 @@ import {
   locales,
 } from './store';
 import { orderStories } from './storyOrder';
-import { StorySource } from './StorySource';
+import {
+  getStoryDescription,
+  StoryDescription,
+  StorySource,
+} from './StorySource';
 import { ThemeGallery } from './ThemeGallery';
 import { themes } from './themes';
 
@@ -627,6 +631,7 @@ function StoryComponent({
   children: ReactNode;
 }) {
   const [version, setVersion] = useReducer((s: number) => s + 1, 0);
+  const description = source && getStoryDescription(source);
   return (
     <div key={version}>
       <Stack
@@ -649,6 +654,8 @@ function StoryComponent({
           </Button>
         </Tooltip>
       </Stack>
+
+      {description && <StoryDescription text={description} />}
 
       <div className="dmk-margin-top-m">
         <Viewport>{children}</Viewport>
