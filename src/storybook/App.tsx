@@ -192,6 +192,13 @@ export function LoginForm() {
       onSubmit={handleSubmit}
       style={{ maxWidth: 400, margin: '0 auto' }}
     >
+      <div>
+        <h1 className="dmk-text-title2 dmk-text-semibold">Sign in</h1>
+        <p className="dmk-margin-top-xs dmk-text-muted">
+          This is a demo. Use any email and a password with at least 4
+          characters.
+        </p>
+      </div>
       {mutation.error && (
         <Alert
           intent="error"
