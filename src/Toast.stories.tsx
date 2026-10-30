@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { type AlertIntent } from './Alert';
 import { Button } from './Button';
@@ -8,12 +8,40 @@ import { ListGroup, ListGroupItem } from './ListGroup';
 import { Slider, useSliderState } from './Slider';
 import { ToastProvider, useToast } from './Toast';
 
-const intents: AlertIntent[] = ['success', 'error', 'warning', 'info', 'none'];
+const messages: { intent: AlertIntent; title: string; description: string }[] =
+  [
+    {
+      intent: 'success',
+      title: 'Changes saved',
+      description: 'Your shop page is updated.',
+    },
+    {
+      intent: 'error',
+      title: 'Could not save',
+      description: 'Check your connection and try again.',
+    },
+    {
+      intent: 'warning',
+      title: 'Your card expires soon',
+      description: 'Add a new card before 1 December.',
+    },
+    {
+      intent: 'info',
+      title: 'New version',
+      description: 'Reload the page to get the latest changes.',
+    },
+    {
+      intent: 'none',
+      title: 'Link copied',
+      description: 'Paste it anywhere to share the product.',
+    },
+  ];
 
 function App() {
   const toast = useToast();
   const sliderId = useId();
   const slider = useSliderState(2000);
+  const count = useRef(0);
   return (
     <Stack>
       <div>
@@ -22,16 +50,13 @@ function App() {
       </div>
 
       <Button
-        onClick={() =>
-          toast({
-            title: 'Toast',
-            description: `Hello ${new Date()}`,
-            duration: slider.value,
-            intent: intents[(Math.random() * intents.length) | 0],
-          })
-        }
+        onClick={() => {
+          // One intent after the other, so each one is shown.
+          const message = messages[count.current++ % messages.length];
+          toast({ ...message, duration: slider.value });
+        }}
       >
-        Toast
+        Show a toast
       </Button>
     </Stack>
   );
