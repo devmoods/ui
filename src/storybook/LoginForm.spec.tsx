@@ -45,3 +45,18 @@ test('the fields tell the browser what to fill in', async () => {
     'submit',
   );
 });
+
+test('the form says which email and password work in the demo', async () => {
+  render(
+    <AuthProvider>
+      <LoginForm />
+    </AuthProvider>,
+  );
+
+  expect(
+    await screen.findByRole('heading', { name: 'Sign in' }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(/any email and a password with at least 4/),
+  ).toBeInTheDocument();
+});
