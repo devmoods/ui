@@ -85,3 +85,11 @@
     );
   }
 }
+
+// Same look as `Intro` in Playground.module.scss, lined up with the story.
+.description {
+  max-width: 60ch;
+  margin: var(--spacing-m) 16px 0;
+  color: var(--colors-gray-60);
+  line-height: 1.6;
+}

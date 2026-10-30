@@ -22,6 +22,39 @@ export function StorySource({ source }: StorySourceProps) {
   );
 }
 
+/**
+ * The JSDoc comment at the start of a story's source, as one line of text.
+ * It says what the story shows, so it goes under the story title.
+ */
+export function getStoryDescription(source: string) {
+  const comment = /^\/\*\*([\s\S]*?)\*\//.exec(source)?.[1];
+  if (!comment) {
+    return undefined;
+  }
+
+  const text = comment
+    .split('\n')
+    .map((line) => line.replace(/^\s*\*?/, ''))
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return text || undefined;
+}
+
+/** A story description. Text in `backticks` is shown as code. */
+export function StoryDescription({ text }: { text: string }) {
+  return (
+    <p className={styles.description}>
+      {text
+        .split('`')
+        .map((part, i) =>
+          i % 2 === 1 ? <code key={i}>{part}</code> : part || null,
+        )}
+    </p>
+  );
+}
+
 /** TSX code with syntax highlighting in the theme colors. */
 export function CodeBlock({
   code,
