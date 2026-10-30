@@ -253,6 +253,17 @@ export function LoginForm() {
   );
 }
 
+function LanguageSelect() {
+  return (
+    <Select label="Preferred language" placeholder="Select language">
+      <option value="en">English</option>
+      <option value="nb">Norsk bokmål</option>
+      <option value="sv">Svenska</option>
+      <option value="da">Dansk</option>
+    </Select>
+  );
+}
+
 function AccountSettings() {
   const auth = useAuth();
   return (
@@ -269,7 +280,7 @@ function AccountSettings() {
           label="Date of birth"
           type="date"
         />
-        <Select label="Preferred language" placeholder="Select language" />
+        <LanguageSelect />
 
         <div className="dmk-margin-top-l">
           <Button>Save changes</Button>
@@ -298,7 +309,7 @@ export function AppearanceSettings() {
       <Switch name="cursorPointer">
         Use <code>pointer</code> cursor
       </Switch>
-      <Select label="Preferred language" placeholder="Select language" />
+      <LanguageSelect />
 
       <div className="dmk-margin-top-l">
         <Button type="submit">Save changes</Button>
