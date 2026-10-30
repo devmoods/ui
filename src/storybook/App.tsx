@@ -264,11 +264,24 @@ function LanguageSelect() {
   );
 }
 
+function useSaveSettings(): FormEventHandler<HTMLFormElement> {
+  const toast = useToast();
+  return (e) => {
+    e.preventDefault();
+    toast({
+      intent: 'success',
+      title: 'Changes saved',
+      description: 'Your settings are updated.',
+    });
+  };
+}
+
 function AccountSettings() {
   const auth = useAuth();
+  const handleSubmit = useSaveSettings();
   return (
     <Stack>
-      <Stack as="form" spacing="l">
+      <Stack as="form" spacing="l" onSubmit={handleSubmit}>
         <Input
           label="Username"
           hint="This cannot be changed"
@@ -283,7 +296,7 @@ function AccountSettings() {
         <LanguageSelect />
 
         <div className="dmk-margin-top-l">
-          <Button>Save changes</Button>
+          <Button type="submit">Save changes</Button>
         </div>
       </Stack>
     </Stack>
@@ -291,9 +304,7 @@ function AccountSettings() {
 }
 
 export function AppearanceSettings() {
-  const handleSubmit: FormEventHandler<HTMLFormElement> = (e) => {
-    e.preventDefault();
-  };
+  const handleSubmit = useSaveSettings();
 
   const groupByCategory = GroupByCategoryStore.useValue();
   const setGroupByCategory = GroupByCategoryStore.useDispatch();
