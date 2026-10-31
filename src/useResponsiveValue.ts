@@ -39,13 +39,11 @@ export function useResponsiveValues<T>(values: ResponsiveValue<T>[]): T[] {
 }
 
 function getBreakpointValue<T>(breakpoints: boolean[], value: T[]) {
-  for (let i = breakpoints.length - 1; i >= 0; i -= 1) {
-    if (breakpoints[i]) {
-      return value[i];
-    }
-  }
-
-  throw new Error(
-    'Invalid breakpoint config. At least one of them should have min-width: 0px',
-  );
+  // Like the CSS: the last breakpoint that matches wins, and breakpoints
+  // after the last value use the last value. When none match, like in
+  // print, where the default queries are for screens, desktop is used.
+  const index = breakpoints.lastIndexOf(true);
+  return value[
+    Math.min(index === -1 ? breakpoints.length - 1 : index, value.length - 1)
+  ];
 }
