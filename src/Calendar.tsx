@@ -479,10 +479,11 @@ function SingleCalendar({
         <div className={styles.monthLabel} id={labelId}>
           {monthLabel}
         </div>
-        <div className={styles.navButtons} aria-hidden="true">
+        <div className={styles.navButtons}>
           <button
             type="button"
             className={styles.navButton}
+            aria-label="Previous month"
             onClick={goToPreviousMonth}
           >
             <IoIosArrowBack aria-hidden />
@@ -490,6 +491,7 @@ function SingleCalendar({
           <button
             type="button"
             className={styles.navButton}
+            aria-label="Next month"
             onClick={goToNextMonth}
           >
             <IoIosArrowForward aria-hidden />
@@ -847,10 +849,11 @@ function RangeCalendar({
         <div className={styles.monthLabel} id={labelId}>
           {monthLabel}
         </div>
-        <div className={styles.navButtons} aria-hidden="true">
+        <div className={styles.navButtons}>
           <button
             type="button"
             className={styles.navButton}
+            aria-label="Previous month"
             onClick={goToPreviousMonth}
           >
             <IoIosArrowBack aria-hidden />
@@ -858,6 +861,7 @@ function RangeCalendar({
           <button
             type="button"
             className={styles.navButton}
+            aria-label="Next month"
             onClick={goToNextMonth}
           >
             <IoIosArrowForward aria-hidden />

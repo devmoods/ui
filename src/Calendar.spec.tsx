@@ -128,12 +128,10 @@ function day(name: string) {
 }
 
 function navButtons() {
-  const grid = screen.getByRole('grid');
-  const group = grid.parentElement!;
-  const [previous, next] = group.querySelectorAll<HTMLButtonElement>(
-    'button:not([role="gridcell"])',
-  );
-  return { previous, next };
+  return {
+    previous: screen.getByRole('button', { name: 'Previous month' }),
+    next: screen.getByRole('button', { name: 'Next month' }),
+  };
 }
 
 describe('<Calendar />', () => {
