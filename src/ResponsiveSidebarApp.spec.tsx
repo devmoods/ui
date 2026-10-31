@@ -396,7 +396,7 @@ test('useResponsiveSidebarAppLayoutGlobalSidebar() can not hide the sidebar on d
     const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
     return (
       <button type="button" onClick={menu.disable}>
-        Close
+        {menu.value ? 'Close' : 'Closed'}
       </button>
     );
   }
@@ -411,6 +411,8 @@ test('useResponsiveSidebarAppLayoutGlobalSidebar() can not hide the sidebar on d
   // There is no menu button on desktop to open it again.
   expect(getSidebar()).toHaveAttribute('data-open', 'true');
   expect(getSidebar()).not.toHaveAttribute('inert');
+  // Content reads the state the sidebar shows.
+  expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
 });
 
 test('useResponsiveSidebarAppLayoutGlobalSidebar() throws outside the layout', () => {
