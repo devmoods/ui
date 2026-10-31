@@ -35,14 +35,22 @@ export const Basic = () => {
   };
 
   return (
-    <Stack as="form" horizontal alignItems="center" onSubmit={handleSubmit}>
+    <Stack
+      as="form"
+      horizontal
+      wrap
+      alignItems="center"
+      onSubmit={handleSubmit}
+    >
       <Input
         error={error.value ? 'error' : undefined}
         disabled={disabled.value}
         placeholder="Write something..."
+        style={{ flex: '1 1 12rem' }}
       />
       <Select
         aria-label="Option"
+        style={{ width: 'auto' }}
         error={error.value ? 'error' : undefined}
         disabled={disabled.value}
       >
