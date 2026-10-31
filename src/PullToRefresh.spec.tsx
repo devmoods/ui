@@ -61,9 +61,11 @@ test('pulling down far enough and letting go refreshes', async () => {
   expect(indicator().className).toMatch(/refreshing/);
   expect(indicator()).not.toHaveAttribute('data-pulling');
 
-  // A new pull while refreshing does nothing.
-  pull(screen.getByText('Item'), [20, 95]);
+  // A new pull while refreshing does nothing, but the browser still does
+  // not take it and reload the page.
+  expect(pull(screen.getByText('Item'), [20, 95])).toEqual([false, false]);
   expect(onRefresh).toHaveBeenCalledTimes(1);
+  expect(indicator()).not.toHaveAttribute('data-pulling');
 
   // The spinner stays until the promise is done.
   await act(() => vi.advanceTimersByTimeAsync(1000));
@@ -195,6 +197,12 @@ test('does not pull when a scroll area under the finger is scrolled down', () =>
   expect(onRefresh).not.toHaveBeenCalled();
 });
 
+// jsdom has no layout, so give the box a size that can scroll.
+function setScrollSize(element: HTMLElement, scroll: number, client: number) {
+  Object.defineProperty(element, 'scrollHeight', { value: scroll });
+  Object.defineProperty(element, 'clientHeight', { value: client });
+}
+
 test('pulls when the scroll area around it is at the top', () => {
   const onRefresh = vi.fn();
   render(
@@ -202,11 +210,26 @@ test('pulls when the scroll area around it is at the top', () => {
       <List onRefresh={onRefresh} />
     </div>,
   );
+  setScrollSize(screen.getByTestId('outer'), 1000, 500);
 
   // The page around the scroll area does not matter.
   window.scrollY = 50;
   pull(screen.getByText('Item'), [20, 100]);
   expect(onRefresh).toHaveBeenCalledTimes(1);
+});
+
+test('a box with overflow auto that does not scroll is not the scroll area', () => {
+  const onRefresh = vi.fn();
+  render(
+    <main data-testid="outer" style={{ overflowY: 'auto' }}>
+      <List onRefresh={onRefresh} />
+    </main>,
+  );
+  setScrollSize(screen.getByTestId('outer'), 500, 500);
+
+  window.scrollY = 500;
+  expect(pull(screen.getByText('Item'), [20, 100])).toEqual([true, true]);
+  expect(onRefresh).not.toHaveBeenCalled();
 });
 
 test('does not pull when the scroll area around it is scrolled down', () => {
@@ -275,6 +298,35 @@ test('refreshing shows the spinner', () => {
   expect(root).not.toHaveAttribute('aria-busy');
 });
 
+test('a pull that refreshes does not follow the link', async () => {
+  const onClick = vi.fn((e: MouseEvent) => e.preventDefault());
+  render(<List />);
+  const item = screen.getByText('Item');
+  item.addEventListener('click', onClick);
+
+  fireEvent.pointerDown(item);
+  await act(async () => pull(item, [20, 100]));
+  fireEvent.click(item);
+  expect(onClick).not.toHaveBeenCalled();
+});
+
+test('a pull stops when a refresh starts from outside', () => {
+  const onRefresh = vi.fn();
+  const { rerender } = render(<List onRefresh={onRefresh} />);
+  const item = screen.getByText('Item');
+
+  fireEvent.touchStart(item, touch(100, 100));
+  fireEvent.touchMove(item, touch(100, 150));
+  expect(indicator()).toHaveAttribute('data-pulling');
+
+  rerender(<List onRefresh={onRefresh} refreshing />);
+  expect(fireEvent.touchMove(item, touch(100, 200))).toBe(false);
+  expect(indicator()).not.toHaveAttribute('data-pulling');
+  fireEvent.touchEnd(item, { touches: [] });
+
+  expect(onRefresh).not.toHaveBeenCalled();
+});
+
 test('a pull that ends on a link does not follow it', () => {
   const onClick = vi.fn((e: MouseEvent) => e.preventDefault());
   render(<List />);
@@ -295,20 +347,40 @@ test('a pull that ends on a link does not follow it', () => {
 test('ticks with a switch where vibrate is missing', async () => {
   // @ts-expect-error iOS has no vibrate
   delete navigator.vibrate;
-  const onClick = vi.fn();
-  document.addEventListener('click', onClick);
+  const onEvent = vi.fn();
+  for (const type of ['click', 'input', 'change']) {
+    document.addEventListener(type, onEvent);
+  }
   render(<List />);
 
   pull(screen.getByText('Item'), [20, 100]);
+  const toggle = document.querySelector<HTMLInputElement>('input[switch]');
+  expect(toggle?.checked).toBe(true);
+
   await act(() => vi.advanceTimersByTimeAsync(500));
   pull(screen.getByText('Item'), [20, 100]);
-
-  const ticks = onClick.mock.calls.filter(([e]) =>
-    (e.target as Element).matches('label, input[type="checkbox"]'),
-  );
-  expect(ticks.length).toBeGreaterThan(0);
+  expect(toggle?.checked).toBe(false);
   expect(document.querySelectorAll('input[switch]')).toHaveLength(1);
-  document.removeEventListener('click', onClick);
+
+  // The app does not see the switch, for example as a click outside.
+  expect(onEvent).not.toHaveBeenCalled();
+  for (const type of ['click', 'input', 'change']) {
+    document.removeEventListener(type, onEvent);
+  }
+});
+
+test('does not vibrate before the user has tapped the page', () => {
+  Object.defineProperty(navigator, 'userActivation', {
+    value: { hasBeenActive: false },
+    configurable: true,
+  });
+  render(<List />);
+
+  pull(screen.getByText('Item'), [20, 100]);
+
+  expect(navigator.vibrate).not.toHaveBeenCalled();
+  // @ts-expect-error clean up the stub
+  delete navigator.userActivation;
 });
 
 test('keeps the user ref, className and style', () => {

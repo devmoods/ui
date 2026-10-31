@@ -59,9 +59,13 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
     const spinning = (refreshing ?? pending) || minSpin;
 
     const onRefreshRef = useRef(onRefresh);
+    const spinningRef = useRef(spinning);
     useEffect(() => {
       onRefreshRef.current = onRefresh;
+      spinningRef.current = spinning;
     });
+    // Set when a pull starts, so the click at the end of it can be stopped.
+    const wasPulledRef = useRef(false);
 
     useEffect(() => {
       if (!minSpin) {
@@ -74,12 +78,11 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
     useEffect(() => {
       const root = rootRef.current;
       const indicator = indicatorRef.current;
-      if (disabled || spinning || !root || !indicator) {
+      if (disabled || !root || !indicator) {
         return;
       }
 
       let gesture: Gesture | null = null;
-      let wasPulled = false;
 
       // Moves the indicator with a CSS variable, so pulling does not
       // re-render. `null` removes it again, and the CSS takes over.
@@ -94,6 +97,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
       };
 
       const refresh = () => {
+        spinningRef.current = true;
         setMinSpin(true);
         const result = onRefreshRef.current();
         if (result instanceof Promise) {
@@ -146,11 +150,18 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
             return;
           }
           gesture.pulling = true;
-          wasPulled = true;
+          wasPulledRef.current = true;
         }
 
         if (e.cancelable) {
           e.preventDefault();
+        }
+        // While refreshing, a new pull only stops the browser from taking
+        // it, so it does not reload the page.
+        if (spinningRef.current) {
+          gesture.armed = false;
+          setProgress(null);
+          return;
         }
         const progress = Math.min(1, Math.max(0, dy) / PULL_DISTANCE);
         setProgress(progress);
@@ -175,35 +186,43 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
       const onTouchEnd = () => end(true);
       const onTouchCancel = () => end(false);
 
-      // A pull that ends on a link should not follow the link.
-      const onPointerDown = () => {
-        wasPulled = false;
-      };
-      const onClick = (e: MouseEvent) => {
-        if (wasPulled) {
-          wasPulled = false;
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      };
-
       root.addEventListener('touchstart', onTouchStart, { passive: true });
       // Not passive, so it can stop the browser from scrolling.
       root.addEventListener('touchmove', onTouchMove, { passive: false });
       root.addEventListener('touchend', onTouchEnd);
       root.addEventListener('touchcancel', onTouchCancel);
-      root.addEventListener('pointerdown', onPointerDown, true);
-      root.addEventListener('click', onClick, true);
       return () => {
         setProgress(null);
         root.removeEventListener('touchstart', onTouchStart);
         root.removeEventListener('touchmove', onTouchMove);
         root.removeEventListener('touchend', onTouchEnd);
         root.removeEventListener('touchcancel', onTouchCancel);
+      };
+    }, [disabled, Component]);
+
+    // A pull that ends on a link should not follow the link. This is its own
+    // effect, so it is still there when a refresh starts at the end of the
+    // pull and the click comes after.
+    useEffect(() => {
+      // The root is always rendered, so the ref is set here.
+      const root = rootRef.current!;
+      const onPointerDown = () => {
+        wasPulledRef.current = false;
+      };
+      const onClick = (e: MouseEvent) => {
+        if (wasPulledRef.current) {
+          wasPulledRef.current = false;
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      };
+      root.addEventListener('pointerdown', onPointerDown, true);
+      root.addEventListener('click', onClick, true);
+      return () => {
         root.removeEventListener('pointerdown', onPointerDown, true);
         root.removeEventListener('click', onClick, true);
       };
-    }, [disabled, spinning]);
+    }, [Component]);
 
     return (
       <Component
@@ -230,6 +249,8 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
 // True when nothing between the finger and the scroll area around the
 // component is scrolled down, so a pull down cannot scroll anything. Scroll
 // areas further out, like the page around a scrolling list, do not matter.
+// A box with `overflow: auto` that is as tall as its content is not a scroll
+// area, and neither is one that only scrolls sideways.
 function isAtTop(target: Element, root: Element) {
   let insideRoot = true;
   for (let element: Element | null = target; element;) {
@@ -241,6 +262,7 @@ function isAtTop(target: Element, root: Element) {
     }
     if (
       !insideRoot &&
+      element.scrollHeight > element.clientHeight &&
       /auto|scroll/.test(getComputedStyle(element).overflowY)
     ) {
       return true;
@@ -255,13 +277,21 @@ function isAtTop(target: Element, root: Element) {
 let iosSwitch: HTMLLabelElement | null = null;
 function haptic() {
   if (typeof navigator.vibrate === 'function') {
-    navigator.vibrate(8);
+    // Chrome blocks it, with a warning, until the user has tapped the page.
+    if (navigator.userActivation?.hasBeenActive ?? true) {
+      navigator.vibrate(8);
+    }
     return;
   }
   if (!iosSwitch?.isConnected) {
     iosSwitch = document.createElement('label');
     iosSwitch.hidden = true;
     iosSwitch.innerHTML = '<input type="checkbox" switch tabindex="-1">';
+    // The app should not see these events, like a "click outside" that
+    // closes a popover.
+    for (const type of ['click', 'input', 'change']) {
+      iosSwitch.addEventListener(type, (e) => e.stopPropagation());
+    }
     document.body.append(iosSwitch);
   }
   iosSwitch.click();
