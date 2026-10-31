@@ -52,27 +52,33 @@ afterEach(() => {
 function App({ children }: { children?: ReactNode }) {
   return (
     <ThemeProvider injectCssCustomProperties={false}>
-      <ResponsiveSidebarAppLayout
-        header={
-          <ResponsiveSidebarAppHeader logo="Logo">
-            Search
-          </ResponsiveSidebarAppHeader>
-        }
-        sidebar={
-          <nav>
-            <ResponsiveSidebarAppSidebarMenuItem href="#home">
-              Home
-            </ResponsiveSidebarAppSidebarMenuItem>
-          </nav>
-        }
-        maxWidth="900px"
-        headerHeight="80px"
-        className="app"
-        style={{ color: 'red' }}
-      >
-        {children ?? 'Content'}
-      </ResponsiveSidebarAppLayout>
+      <Layout>{children}</Layout>
     </ThemeProvider>
+  );
+}
+
+function Layout({ children }: { children?: ReactNode }) {
+  return (
+    <ResponsiveSidebarAppLayout
+      header={
+        <ResponsiveSidebarAppHeader logo="Logo">
+          Search
+        </ResponsiveSidebarAppHeader>
+      }
+      sidebar={
+        <nav>
+          <ResponsiveSidebarAppSidebarMenuItem href="#home">
+            Home
+          </ResponsiveSidebarAppSidebarMenuItem>
+        </nav>
+      }
+      maxWidth="900px"
+      headerHeight="80px"
+      className="app"
+      style={{ color: 'red' }}
+    >
+      {children ?? 'Content'}
+    </ResponsiveSidebarAppLayout>
   );
 }
 
@@ -287,6 +293,18 @@ describe('on a phone', () => {
 
     expect(document.body.style.overflow).toBe('');
   });
+});
+
+test('<ResponsiveSidebarAppLayout /> works on a phone without a ThemeProvider', async () => {
+  mockScreenWidth(400);
+  const user = userEvent.setup();
+  render(<Layout />);
+
+  // The JavaScript agrees with the CSS in styles.css: this is a phone.
+  expect(getSidebar()).toHaveAttribute('data-open', 'false');
+  expect(getMenuButtons()).toHaveLength(2);
+  await openMobileMenu(user);
+  expect(getSidebar()).toHaveAttribute('data-open', 'true');
 });
 
 describe('server rendering', () => {
