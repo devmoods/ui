@@ -17,12 +17,20 @@
 
 .navButtons {
   display: inline-flex;
-  gap: 2px;
 }
 
+// 44px tap targets. The negative margin keeps the header as low as the
+// month label, and `position: relative` keeps the overlap with the weekday
+// row tappable.
 .navButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-block: -9px;
   border-radius: 9999px;
-  padding: 4px 6px;
   line-height: 1;
   color: var(--colors-forms-text);
 
