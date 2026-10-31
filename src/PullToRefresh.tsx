@@ -111,6 +111,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
       };
 
       const onTouchStart = (e: TouchEvent) => {
+        wasPulledRef.current = false;
         gesture =
           e.touches.length === 1 && isAtTop(e.target as Element, root)
             ? {
@@ -209,8 +210,10 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
       const onPointerDown = () => {
         wasPulledRef.current = false;
       };
+      // Only clicks from the pointer. A click from the keyboard, a screen
+      // reader or `element.click()` has `detail` 0, and must still work.
       const onClick = (e: MouseEvent) => {
-        if (wasPulledRef.current) {
+        if (wasPulledRef.current && e.detail > 0) {
           wasPulledRef.current = false;
           e.preventDefault();
           e.stopPropagation();

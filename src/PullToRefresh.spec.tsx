@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 
 import { PullToRefresh } from './PullToRefresh';
@@ -306,7 +307,7 @@ test('a pull that refreshes does not follow the link', async () => {
 
   fireEvent.pointerDown(item);
   await act(async () => pull(item, [20, 100]));
-  fireEvent.click(item);
+  fireEvent.click(item, { detail: 1 });
   expect(onClick).not.toHaveBeenCalled();
 });
 
@@ -335,12 +336,45 @@ test('a pull that ends on a link does not follow it', () => {
 
   fireEvent.pointerDown(item);
   pull(item, [20, 50]);
-  fireEvent.click(item);
+  fireEvent.click(item, { detail: 1 });
   expect(onClick).not.toHaveBeenCalled();
 
   // The next tap works.
   fireEvent.pointerDown(item);
-  fireEvent.click(item);
+  fireEvent.click(item, { detail: 1 });
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+
+test('a keyboard click after a pull is not stopped', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const onClick = vi.fn();
+  render(
+    <PullToRefresh onRefresh={() => {}}>
+      <button onClick={onClick}>Open</button>
+    </PullToRefresh>,
+  );
+  const button = screen.getByText('Open');
+  fireEvent.pointerDown(button);
+  pull(button, [20, 40]);
+
+  // The browser sends no click after a moved touch. Then the keyboard:
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  button.focus();
+  await user.keyboard('{Enter}');
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+
+test('a new touch clears the guard from the last pull', () => {
+  const onClick = vi.fn((e: MouseEvent) => e.preventDefault());
+  render(<List />);
+  const item = screen.getByText('Item');
+  item.addEventListener('click', onClick);
+
+  pull(item, [20, 40]);
+  // A tap: a touch that does not move, and then a click.
+  fireEvent.touchStart(item, touch(100, 100));
+  fireEvent.touchEnd(item, { touches: [] });
+  fireEvent.click(item, { detail: 1 });
   expect(onClick).toHaveBeenCalledTimes(1);
 });
 
