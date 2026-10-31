@@ -11,3 +11,5 @@ auto_review = true
 auto_ship = true
 # agentctl watch removes worktrees whose PR merged or closed, every hour.
 auto_gc = true
+# Hand new PR comments from others to the agent (in agentctl watch, every 5 minutes).
+pr_feedback = true
