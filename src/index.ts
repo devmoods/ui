@@ -39,6 +39,7 @@ export * from './NumberInput';
 export * from './Panel';
 export * from './Popover';
 export * from './ProgressBar';
+export * from './PullToRefresh';
 export * from './RadioGroup';
 export * from './Rating';
 export * from './ResponsiveSidebarApp';
