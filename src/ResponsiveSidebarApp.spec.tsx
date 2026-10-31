@@ -389,6 +389,30 @@ test('useResponsiveSidebarAppLayoutGlobalSidebar() lets content open and close t
   expect(getSidebar()).toHaveAttribute('data-open', 'true');
 });
 
+test('useResponsiveSidebarAppLayoutGlobalSidebar() can not hide the sidebar on desktop', async () => {
+  const user = userEvent.setup();
+  mockScreenWidth(1300);
+  function Close() {
+    const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
+    return (
+      <button type="button" onClick={menu.disable}>
+        Close
+      </button>
+    );
+  }
+  render(
+    <App>
+      <Close />
+    </App>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+
+  // There is no menu button on desktop to open it again.
+  expect(getSidebar()).toHaveAttribute('data-open', 'true');
+  expect(getSidebar()).not.toHaveAttribute('inert');
+});
+
 test('useResponsiveSidebarAppLayoutGlobalSidebar() throws outside the layout', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   function Broken() {

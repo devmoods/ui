@@ -76,6 +76,9 @@ export function ResponsiveSidebarAppLayout({
   const sidebarRef = useRef<HTMLElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const isMobileMenuOpen = isMobile && menu.value;
+  // Only phones have a menu button, so on larger screens the sidebar stays
+  // open, also when content closes the menu.
+  const isOpen = !isMobile || menu.value;
   const closeMenu = menu.disable;
   const swipeHandlers = useSwipeToClose({
     enabled: isMobileMenuOpen,
@@ -134,9 +137,9 @@ export function ResponsiveSidebarAppLayout({
         <aside
           ref={sidebarRef}
           className={styles.sidebar}
-          data-open={isClient ? menu.value : undefined}
+          data-open={isClient ? isOpen : undefined}
           // A closed menu is off screen. Keep it out of the tab order.
-          inert={isClient && !menu.value}
+          inert={isClient && !isOpen}
           tabIndex={-1}
           {...swipeHandlers}
         >
