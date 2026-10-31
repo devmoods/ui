@@ -232,6 +232,7 @@ test('<Stack /> keeps the user style, class name and element', () => {
   expect(stack).toHaveClass('mine');
   expect(stack.style.color).toBe('red');
   expect(stack.style.padding).toBe('2px');
+  expect(stack.style.gap).toBe('4px');
 });
 
 test('<Spacer /> takes a height from the spacing tokens', () => {

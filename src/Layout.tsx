@@ -279,7 +279,8 @@ export const Stack = withAs<StackProps, 'div'>(function Stack({
     ) as CSSProperties['flexWrap'];
   }
 
-  if (Array.isArray(spacing)) {
+  // A spacing token is a class. Numbers and responsive values are CSS.
+  if (spacing != null && typeof spacing !== 'string') {
     style.gap = responsiveCss(spacing, (x) =>
       typeof x === 'number' ? x : `var(--spacing-${x})`,
     );
