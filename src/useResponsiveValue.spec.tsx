@@ -54,3 +54,11 @@ test('useResponsiveValue uses the last value for breakpoints after it', () => {
 
   expect(result.current).toBe('l');
 });
+
+test('useResponsiveValue follows the default breakpoints without a ThemeProvider', () => {
+  mockMatches((query) => query.endsWith('(min-width: 0px)'));
+
+  const { result } = renderHook(() => useResponsiveValue(['s', 'm', 'l']));
+
+  expect(result.current).toBe('s');
+});

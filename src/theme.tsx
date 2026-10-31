@@ -695,8 +695,16 @@ export function useTheme<ThemeType extends Theme = Theme>() {
   return use(ThemeContext) as unknown as ThemeContextValue<ThemeType>;
 }
 
+const NO_QUERIES: string[] = [];
+
 export function useBreakpoints() {
-  return use(BreakpointsContext);
+  const breakpoints = use(BreakpointsContext);
+  // Without a ThemeProvider, follow the default breakpoints, like the CSS
+  // for responsive props in styles.css does.
+  const fallback = useMedia(
+    breakpoints == null ? defaultBreakpoints : NO_QUERIES,
+  );
+  return breakpoints ?? fallback;
 }
 
 export function useTokens<ThemeType extends Theme = Theme>() {
@@ -709,11 +717,10 @@ export function useDarkMode() {
   return [darkMode, setDarkMode] as const;
 }
 
-const BreakpointsContext = createNamedContext<boolean[]>('BreakpointsContext', [
-  false,
-  false,
-  true,
-]);
+const BreakpointsContext = createNamedContext<boolean[] | null>(
+  'BreakpointsContext',
+  null,
+);
 
 function BreakpointsProvider({
   breakpoints,
