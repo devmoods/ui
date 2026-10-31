@@ -1,0 +1,23 @@
+// A small phone screen with its own scroll area.
+.phone {
+  display: flex;
+  flex-direction: column;
+  max-width: 390px;
+  height: 520px;
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+  background: var(--colors-surface);
+  overflow: hidden;
+}
+
+.header {
+  padding: var(--spacing-s) var(--spacing-m);
+  border-bottom: var(--borders-width) var(--borders-style) var(--colors-border);
+}
+
+.scroller {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--spacing-m);
+}

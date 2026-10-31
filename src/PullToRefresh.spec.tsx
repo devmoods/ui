@@ -1,0 +1,344 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
+
+import { PullToRefresh } from './PullToRefresh';
+
+function List(props: Partial<Parameters<typeof PullToRefresh>[0]>) {
+  return (
+    <PullToRefresh data-testid="root" onRefresh={() => {}} {...props}>
+      <div data-testid="scroller" style={{ overflow: 'auto' }}>
+        <a href="#item">Item</a>
+      </div>
+    </PullToRefresh>
+  );
+}
+
+const touch = (x: number, y: number) => ({
+  touches: [{ clientX: x, clientY: y }],
+});
+
+// Returns false when a move was stopped with preventDefault.
+function pull(element: Element, distances: number[], end = 'touchEnd') {
+  fireEvent.touchStart(element, touch(100, 100));
+  const results = distances.map((distance) =>
+    fireEvent.touchMove(element, touch(100, 100 + distance)),
+  );
+  if (end === 'touchEnd') {
+    fireEvent.touchEnd(element, { touches: [] });
+  } else {
+    fireEvent.touchCancel(element, { touches: [] });
+  }
+  return results;
+}
+
+const indicator = () =>
+  screen.getByTestId('root').querySelector('[aria-hidden]') as HTMLElement;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  navigator.vibrate = vi.fn();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  window.scrollY = 0;
+});
+
+test('pulling down far enough and letting go refreshes', async () => {
+  let resolve!: () => void;
+  const onRefresh = vi.fn(() => new Promise<void>((done) => (resolve = done)));
+  render(<List onRefresh={onRefresh} />);
+
+  const results = pull(screen.getByText('Item'), [5, 30, 60, 95]);
+
+  // The browser does not scroll or reload the page while pulling.
+  expect(results).toEqual([false, false, false, false]);
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+  expect(navigator.vibrate).toHaveBeenCalledTimes(1);
+
+  const root = screen.getByTestId('root');
+  expect(root).toHaveAttribute('aria-busy', 'true');
+  expect(indicator().className).toMatch(/refreshing/);
+  expect(indicator()).not.toHaveAttribute('data-pulling');
+
+  // A new pull while refreshing does nothing.
+  pull(screen.getByText('Item'), [20, 95]);
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+
+  // The spinner stays until the promise is done.
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(root).toHaveAttribute('aria-busy', 'true');
+  await act(async () => resolve());
+  expect(root).not.toHaveAttribute('aria-busy');
+  expect(indicator().className).not.toMatch(/refreshing/);
+});
+
+test('the indicator follows the finger', () => {
+  render(<List />);
+  const item = screen.getByText('Item');
+
+  fireEvent.touchStart(item, touch(100, 100));
+  fireEvent.touchMove(item, touch(100, 145));
+  expect(indicator()).toHaveAttribute('data-pulling');
+  expect(indicator().style.getPropertyValue('--pull')).toBe('0.5');
+
+  // Pulling back up past the start does not go below 0.
+  fireEvent.touchMove(item, touch(100, 80));
+  expect(indicator().style.getPropertyValue('--pull')).toBe('0');
+
+  fireEvent.touchEnd(item, { touches: [] });
+  expect(indicator()).not.toHaveAttribute('data-pulling');
+  expect(indicator().style.getPropertyValue('--pull')).toBe('');
+});
+
+test('a short pull does not refresh', () => {
+  const onRefresh = vi.fn();
+  render(<List onRefresh={onRefresh} />);
+
+  pull(screen.getByText('Item'), [20, 60]);
+
+  expect(onRefresh).not.toHaveBeenCalled();
+  expect(navigator.vibrate).not.toHaveBeenCalled();
+});
+
+test('pulling back up before letting go does not refresh', () => {
+  const onRefresh = vi.fn();
+  render(<List onRefresh={onRefresh} />);
+
+  pull(screen.getByText('Item'), [20, 95, 100, 40]);
+
+  expect(onRefresh).not.toHaveBeenCalled();
+  // One tick for reaching the limit, not one for each move past it.
+  expect(navigator.vibrate).toHaveBeenCalledTimes(1);
+});
+
+test('a cancelled touch does not refresh', () => {
+  const onRefresh = vi.fn();
+  render(<List onRefresh={onRefresh} />);
+
+  pull(screen.getByText('Item'), [20, 95], 'touchCancel');
+
+  expect(onRefresh).not.toHaveBeenCalled();
+  expect(indicator()).not.toHaveAttribute('data-pulling');
+});
+
+test('a second finger stops the pull', () => {
+  const onRefresh = vi.fn();
+  render(<List onRefresh={onRefresh} />);
+  const item = screen.getByText('Item');
+
+  fireEvent.touchStart(item, touch(100, 100));
+  fireEvent.touchMove(item, touch(100, 200));
+  fireEvent.touchMove(item, {
+    touches: [
+      { clientX: 100, clientY: 200 },
+      { clientX: 200, clientY: 200 },
+    ],
+  });
+  fireEvent.touchEnd(item, { touches: [] });
+
+  expect(onRefresh).not.toHaveBeenCalled();
+  expect(indicator()).not.toHaveAttribute('data-pulling');
+});
+
+test('a touch with two fingers does not pull', () => {
+  const onRefresh = vi.fn();
+  render(<List onRefresh={onRefresh} />);
+  const item = screen.getByText('Item');
+
+  fireEvent.touchStart(item, {
+    touches: [
+      { clientX: 100, clientY: 100 },
+      { clientX: 200, clientY: 100 },
+    ],
+  });
+  fireEvent.touchMove(item, touch(100, 200));
+  fireEvent.touchEnd(item, { touches: [] });
+
+  expect(onRefresh).not.toHaveBeenCalled();
+});
+
+test('moving up or sideways scrolls as normal', () => {
+  const onRefresh = vi.fn();
+  render(<List onRefresh={onRefresh} />);
+  const item = screen.getByText('Item');
+
+  // Up
+  expect(pull(item, [-5, -20, 100])).toEqual([true, true, true]);
+  // Sideways
+  fireEvent.touchStart(item, touch(100, 100));
+  expect(fireEvent.touchMove(item, touch(105, 102))).toBe(true);
+  expect(fireEvent.touchMove(item, touch(130, 110))).toBe(true);
+  expect(fireEvent.touchMove(item, touch(130, 300))).toBe(true);
+  fireEvent.touchEnd(item, { touches: [] });
+
+  expect(onRefresh).not.toHaveBeenCalled();
+});
+
+test('does not pull when the page is scrolled down', () => {
+  const onRefresh = vi.fn();
+  render(<List onRefresh={onRefresh} />);
+
+  window.scrollY = 50;
+  expect(pull(screen.getByText('Item'), [20, 100])).toEqual([true, true]);
+
+  expect(onRefresh).not.toHaveBeenCalled();
+});
+
+test('does not pull when a scroll area under the finger is scrolled down', () => {
+  const onRefresh = vi.fn();
+  render(<List onRefresh={onRefresh} />);
+
+  screen.getByTestId('scroller').scrollTop = 50;
+  pull(screen.getByText('Item'), [20, 100]);
+
+  expect(onRefresh).not.toHaveBeenCalled();
+});
+
+test('pulls when the scroll area around it is at the top', () => {
+  const onRefresh = vi.fn();
+  render(
+    <div data-testid="outer" style={{ overflowY: 'auto' }}>
+      <List onRefresh={onRefresh} />
+    </div>,
+  );
+
+  // The page around the scroll area does not matter.
+  window.scrollY = 50;
+  pull(screen.getByText('Item'), [20, 100]);
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+});
+
+test('does not pull when the scroll area around it is scrolled down', () => {
+  const onRefresh = vi.fn();
+  render(
+    <div data-testid="outer" style={{ overflowY: 'auto' }}>
+      <List onRefresh={onRefresh} />
+    </div>,
+  );
+
+  screen.getByTestId('outer').scrollTop = 50;
+  pull(screen.getByText('Item'), [20, 100]);
+  expect(onRefresh).not.toHaveBeenCalled();
+});
+
+test('disabled does not pull', () => {
+  const onRefresh = vi.fn();
+  render(<List onRefresh={onRefresh} disabled />);
+
+  expect(pull(screen.getByText('Item'), [20, 100])).toEqual([true, true]);
+
+  expect(onRefresh).not.toHaveBeenCalled();
+});
+
+test('a refresh that does not return a promise spins for a moment', async () => {
+  render(<List />);
+
+  pull(screen.getByText('Item'), [20, 100]);
+  const root = screen.getByTestId('root');
+  expect(root).toHaveAttribute('aria-busy', 'true');
+
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  expect(root).not.toHaveAttribute('aria-busy');
+});
+
+test('a fast refresh still spins for a moment', async () => {
+  render(<List onRefresh={() => Promise.resolve()} />);
+
+  pull(screen.getByText('Item'), [20, 100]);
+  const root = screen.getByTestId('root');
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(root).toHaveAttribute('aria-busy', 'true');
+
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  expect(root).not.toHaveAttribute('aria-busy');
+});
+
+test('a failed refresh stops the spinner', async () => {
+  render(<List onRefresh={() => Promise.reject(new Error('Offline'))} />);
+
+  pull(screen.getByText('Item'), [20, 100]);
+  await act(() => vi.advanceTimersByTimeAsync(500));
+
+  expect(screen.getByTestId('root')).not.toHaveAttribute('aria-busy');
+});
+
+test('refreshing shows the spinner', () => {
+  const onRefresh = vi.fn();
+  const { rerender } = render(<List onRefresh={onRefresh} refreshing />);
+
+  const root = screen.getByTestId('root');
+  expect(root).toHaveAttribute('aria-busy', 'true');
+  expect(indicator().className).toMatch(/refreshing/);
+
+  rerender(<List onRefresh={onRefresh} refreshing={false} />);
+  expect(root).not.toHaveAttribute('aria-busy');
+});
+
+test('a pull that ends on a link does not follow it', () => {
+  const onClick = vi.fn((e: MouseEvent) => e.preventDefault());
+  render(<List />);
+  const item = screen.getByText('Item');
+  item.addEventListener('click', onClick);
+
+  fireEvent.pointerDown(item);
+  pull(item, [20, 50]);
+  fireEvent.click(item);
+  expect(onClick).not.toHaveBeenCalled();
+
+  // The next tap works.
+  fireEvent.pointerDown(item);
+  fireEvent.click(item);
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+
+test('ticks with a switch where vibrate is missing', async () => {
+  // @ts-expect-error iOS has no vibrate
+  delete navigator.vibrate;
+  const onClick = vi.fn();
+  document.addEventListener('click', onClick);
+  render(<List />);
+
+  pull(screen.getByText('Item'), [20, 100]);
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  pull(screen.getByText('Item'), [20, 100]);
+
+  const ticks = onClick.mock.calls.filter(([e]) =>
+    (e.target as Element).matches('label, input[type="checkbox"]'),
+  );
+  expect(ticks.length).toBeGreaterThan(0);
+  expect(document.querySelectorAll('input[switch]')).toHaveLength(1);
+  document.removeEventListener('click', onClick);
+});
+
+test('keeps the user ref, className and style', () => {
+  const ref = createRef<HTMLElement>();
+  render(
+    <PullToRefresh
+      as="section"
+      ref={ref}
+      className="custom"
+      style={{ color: 'red' }}
+      onRefresh={() => {}}
+    >
+      Content
+    </PullToRefresh>,
+  );
+
+  expect(ref.current?.tagName).toBe('SECTION');
+  expect(ref.current).toHaveClass('custom');
+  expect(ref.current?.style.color).toBe('red');
+});
+
+test('still pulls when the browser does not let the move be cancelled', () => {
+  const onRefresh = vi.fn();
+  render(<List onRefresh={onRefresh} />);
+  const item = screen.getByText('Item');
+
+  fireEvent.touchStart(item, touch(100, 100));
+  fireEvent.touchMove(item, { ...touch(100, 105), cancelable: false });
+  fireEvent.touchMove(item, { ...touch(100, 200), cancelable: false });
+  fireEvent.touchEnd(item, { touches: [] });
+
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+});

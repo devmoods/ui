@@ -955,6 +955,54 @@ export function Todos({ userId }: { userId: number }) {
   a `Date` comes back as a string, and a `BigInt` or a circular object
   throws.
 
+### Pull to refresh
+
+`PullToRefresh` lets the user pull down at the top of a list and let go to
+load it again, like in phone apps. Wrap the content that scrolls. It works
+when the page scrolls, and when the `PullToRefresh` itself, or a box around
+it, is the scroll area.
+
+```tsx
+import {
+  Button,
+  PullToRefresh,
+  Stack,
+  useQuery,
+} from '@devmoods/ui';
+
+export function Inbox() {
+  const messages = useQuery(async (signal) => {
+    const response = await fetch('/api/messages', { signal });
+    return (await response.json()) as { id: number; text: string }[];
+  }, []);
+
+  return (
+    <Stack spacing="s">
+      <Button variant="outlined" onClick={messages.refetch}>
+        Refresh
+      </Button>
+      <PullToRefresh
+        onRefresh={messages.refetch}
+        refreshing={messages.loading && messages.data != null}
+      >
+        {messages.data?.map((message) => (
+          <p key={message.id}>{message.text}</p>
+        ))}
+      </PullToRefresh>
+    </Stack>
+  );
+}
+```
+
+- `onRefresh` runs when the user lets go after pulling far enough. If it
+  returns a promise, the spinner shows until the promise is done.
+- `refreshing` shows the spinner while it is `true`. With `useQuery`, pass
+  `loading && data != null`, so the first load shows your `Loader` and not
+  the spinner.
+- `disabled` turns pulling off.
+- Pulling only works with touch. Also give mouse and keyboard users a
+  refresh button.
+
 ## Tables
 
 `SmartTable` sorts and paginates for you. Use `Table` for full control.
