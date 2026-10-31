@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { expectCleanHydration } from './helpers';
+import { expectCleanHydration, waitForHydration, watchErrors } from './helpers';
 
 import manifest from '../examples/manifest.json' with { type: 'json' };
 
@@ -76,4 +76,15 @@ test('the Helmet example sets the title in the browser (#23)', async ({
     'content',
     'All invoices for Acme',
   );
+});
+
+test('printing after hydration keeps the page working', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/responsive');
+  await waitForHydration(page);
+  // No breakpoint matches in print, and useResponsiveValue used to throw.
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#row')).toHaveCSS('flex-direction', 'row');
+  await expect(page.locator('#content')).toBeVisible();
+  expect(errors).toEqual([]);
 });
