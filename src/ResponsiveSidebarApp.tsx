@@ -61,24 +61,24 @@ export function ResponsiveSidebarAppLayout({
   const isClient = useClientOnly();
   const menu = useBoolean(!isMobile);
 
-  // Open on large screens and closed on phones, also after hydration. Set
-  // while rendering, so a phone never renders the menu open.
+  // Closed on phones when the screen size changes, also after hydration.
+  // Always open on larger screens: only phones have a menu button, so it
+  // could not be opened again there. Set while rendering, so the wrong
+  // state is never shown, and content reads the state the sidebar shows.
   const [wasMobile, setWasMobile] = useState(isMobile);
   if (isMobile !== wasMobile) {
     setWasMobile(isMobile);
     if (isMobile) {
       menu.disable();
-    } else {
-      menu.enable();
     }
+  }
+  if (!isMobile && !menu.value) {
+    menu.enable();
   }
 
   const sidebarRef = useRef<HTMLElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const isMobileMenuOpen = isMobile && menu.value;
-  // Only phones have a menu button, so on larger screens the sidebar stays
-  // open, also when content closes the menu.
-  const isOpen = !isMobile || menu.value;
   const closeMenu = menu.disable;
   const swipeHandlers = useSwipeToClose({
     enabled: isMobileMenuOpen,
@@ -137,9 +137,9 @@ export function ResponsiveSidebarAppLayout({
         <aside
           ref={sidebarRef}
           className={styles.sidebar}
-          data-open={isClient ? isOpen : undefined}
+          data-open={isClient ? menu.value : undefined}
           // A closed menu is off screen. Keep it out of the tab order.
-          inert={isClient && !isOpen}
+          inert={isClient && !menu.value}
           tabIndex={-1}
           {...swipeHandlers}
         >
