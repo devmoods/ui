@@ -5,3 +5,9 @@ dev = "pnpm start"
 web_port = "PORT"
 # vite.config.ts lets in only localhost, 127.0.0.1 and devmoods.test, so other Host headers like <name>.ui.local get blocked.
 proxy_localhost = true
+# Review each new commit (in agentctl watch); findings go to the author.
+auto_review = true
+# The agent runs agentctl ship when it is done.
+auto_ship = true
+# agentctl watch removes worktrees whose PR merged or closed, every hour.
+auto_gc = true
