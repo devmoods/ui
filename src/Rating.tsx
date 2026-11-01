@@ -43,6 +43,16 @@ export function Rating({
 
   const label = typeof value === 'number' && value > 0 ? labels[value - 1] : '';
 
+  // The visible label is a star, so screen readers need a name that says
+  // which star it is.
+  const starName = (i: number) => {
+    if (i === 0) {
+      return 'No rating';
+    }
+    const stars = i === 1 ? '1 star' : `${i} stars`;
+    return labels[i - 1] ? `${stars}, ${labels[i - 1]}` : stars;
+  };
+
   return (
     <div className={styles.container}>
       <div className={styles.rating} role="group" aria-disabled={disabled}>
@@ -56,6 +66,7 @@ export function Rating({
               checked={value === i}
               id={`${id}-${i}`}
               name={groupName}
+              aria-label={starName(i)}
               value={i}
               onChange={handleChange}
               disabled={disabled}

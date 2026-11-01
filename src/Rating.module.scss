@@ -28,6 +28,13 @@
   transition: transform 0.1s;
 }
 
+// The radio is off screen, so its star shows the keyboard focus.
+.rating label:has(+ input:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+  border-radius: var(--border-radius-s);
+}
+
 .rating[aria-disabled='true'] label {
   cursor: not-allowed;
 }
