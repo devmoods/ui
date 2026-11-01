@@ -2,6 +2,12 @@ import { useBreakpoints } from './theme';
 
 export type ResponsiveValue<Value> = Value | [Value, Value, Value];
 
+/**
+ * The value for the current screen size. The server does not know the
+ * screen and renders the desktop value, so phones switch after hydration.
+ * Use it only for behavior. For sizes, spacing and layout, use responsive
+ * props or CSS, which are right in the server HTML.
+ */
 export function useResponsiveValue<Value>(
   value: ResponsiveValue<Value>,
 ): Value {

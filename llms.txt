@@ -183,8 +183,11 @@ export function InvoicesApp() {
    1200px. Responsive style props and `ResponsiveSidebarAppLayout` become
    CSS media queries, so server rendered HTML is right on every screen.
    `useResponsiveValue` and `Modal`'s `sheet` run in JavaScript: the server
-   renders the desktop value, and the browser switches after hydration.
-   Prefer props over the hook for layout.
+   renders the desktop value, and phones switch after hydration, so the
+   page jumps. Use the hook only for behavior CSS can not do, like
+   rendering another component. For anything you see, use responsive
+   props, `display={['flex', 'none', 'none']}` on a `Stack` to show a part
+   on phones only, or a media query in your own CSS.
 7. Show state: `isPending` on buttons that submit, `Loader` or `Skeleton`
    while loading, `Alert` for errors, toasts for results.
 8. Use the state hooks for simple controlled fields: `useInputState`,
