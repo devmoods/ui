@@ -71,5 +71,9 @@ See how the open bugs fail: `SHOW_KNOWN_BUGS=1 pnpm test:e2e:next`.
   `import { LinkButton } from '../../examples/LinkButton'`.
 - A new `llms.txt` example with props: add the props to `docs-props.tsx`.
   `next build` fails with a type error until you do.
+- A new `llms.txt` example that fetches on mount: add a route under
+  `app/api/` that returns data of the right shape, like
+  `app/api/messages/route.ts`. Without it the page logs a 404 and the
+  hydration test fails.
 - The lockfile has the dependencies of the library. If it changes after
   `pnpm test:e2e:next`, commit it.

@@ -247,6 +247,9 @@ so they are part of the product:
 - Every ` ```tsx ` block in `llms.txt` must be a complete module with
   its imports. `pnpm check:docs` type-checks them all against the source,
   and CI runs it. Never leave an example that does not compile.
+- `pnpm test:e2e:next` renders every example as a page. An example that
+  fetches on mount needs a route in `e2e/next/app/api/`, or the 404 fails
+  the test. CI runs it only on `main`, so run it yourself.
 - Write the guide for a reader who has never seen the library: what to
   use, when, and the one way to do it. Keep the language plain.
 - Keep the README short. It points to the guide.
