@@ -556,6 +556,8 @@ show it, and the field is marked invalid.
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an
   async function `(search) => Promise<string[]>`. It shows at most 50
   matches, and the user types to narrow the list.
+  `label`, `hint` and `error` go on the default input. With your own input
+  as `children`, set them on that input.
 - `Checkbox`, `Switch`: the label is the children.
 - `Switch` in a settings list: `labelPosition="start"` puts the toggle at
   the end of the row, and `description` adds a second line of muted text.

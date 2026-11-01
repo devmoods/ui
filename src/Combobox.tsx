@@ -2,7 +2,13 @@ import styles from './Combobox.module.scss';
 
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { startTransition, useEffect, useRef, type ReactElement } from 'react';
+import {
+  startTransition,
+  useEffect,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 
 import { SearchInput } from './SearchInput';
 import { useQuery } from './useQuery';
@@ -12,6 +18,10 @@ export interface ComboboxProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  /** Label, hint and error of the default input. With `children`, set them on your own input. */
+  label?: ReactNode;
+  hint?: ReactNode;
+  error?: ReactNode;
   suggestions: string[] | ((searchValue: string) => Promise<string[]>);
   children?: ReactElement;
   renderCreateOption?: (value: string) => ReactElement;
@@ -72,6 +82,9 @@ export function Combobox({
   onChange,
   suggestions,
   placeholder,
+  label,
+  hint,
+  error,
   children,
   renderCreateOption = defaultRenderCreateOption,
 }: ComboboxProps) {
@@ -90,10 +103,25 @@ export function Combobox({
         placeholder={placeholder}
         render={
           children ||
-          (({ ref, ...props }) => <SearchInput wrapperRef={ref} {...props} />)
+          (({ ref, ...props }) => (
+            <SearchInput
+              wrapperRef={ref}
+              label={label}
+              hint={hint}
+              error={error}
+              {...props}
+            />
+          ))
         }
       />
       <Ariakit.ComboboxPopover
+        // The anchor is the whole field. Place the list at the input box, not
+        // at the label above it or the error below it.
+        getAnchorRect={(anchor) =>
+          anchor
+            ?.querySelector('input')
+            ?.parentElement?.getBoundingClientRect() ?? null
+        }
         sameWidth
         className={styles.combobox}
         unmountOnHide
