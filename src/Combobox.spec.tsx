@@ -113,3 +113,23 @@ test('<Combobox /> uses your own input from children', async () => {
 
   expect(await screen.findByRole('option', { name: 'Oslo' })).toBeVisible();
 });
+
+test('<Combobox /> places the list at the input box, not at the label', async () => {
+  const user = userEvent.setup();
+  render(
+    <Combobox
+      suggestions={['Oslo']}
+      onChange={() => {}}
+      value=""
+      label="City"
+      error="Choose a city"
+    />,
+  );
+  const combobox = screen.getByRole('combobox', { name: 'City' });
+  const inputBox = vi.spyOn(combobox.parentElement!, 'getBoundingClientRect');
+
+  await user.click(combobox);
+  await screen.findByRole('option', { name: 'Oslo' });
+
+  expect(inputBox).toHaveBeenCalled();
+});
