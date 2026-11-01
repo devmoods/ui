@@ -35,6 +35,7 @@ async function getUsers(searchValue: string) {
   );
 }
 
+/** Suggestions from an async search. The user can also pick the text they typed. */
 export function Basic() {
   const [selectedValue, setSelectedValue] = useState('');
   return (
@@ -43,7 +44,8 @@ export function Basic() {
         suggestions={getUsers}
         onChange={setSelectedValue}
         value={selectedValue}
-        placeholder="e.g a marathon or 1500 m"
+        label="Band member"
+        placeholder="For example Keith"
       />
       <pre className="dmk-margin-top-m">
         {JSON.stringify({ selectedValue })}
@@ -52,6 +54,7 @@ export function Basic() {
   );
 }
 
+/** With `children`, your own input is used. Set the label on it. */
 export function RegularInput() {
   const [selectedValue, setSelectedValue] = useState('');
   return (
@@ -60,9 +63,9 @@ export function RegularInput() {
         suggestions={users}
         onChange={setSelectedValue}
         value={selectedValue}
-        placeholder="e.g a marathon or 1500 m"
+        placeholder="For example Keith"
       >
-        <Input autoCapitalize="none" type="text" />
+        <Input label="Band member" autoCapitalize="none" type="text" />
       </Combobox>
       <pre className="dmk-margin-top-m">
         {JSON.stringify({ selectedValue })}

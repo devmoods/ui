@@ -83,3 +83,33 @@ test('<Combobox /> shows at most 50 suggestions', async () => {
     screen.getByText('2950 more. Type to narrow the list.'),
   ).toBeInTheDocument();
 });
+
+test('<Combobox /> takes a label, hint and error like other fields', async () => {
+  render(
+    <Combobox
+      suggestions={['Oslo']}
+      onChange={() => {}}
+      value=""
+      label="City"
+      hint="Where you live"
+      error="Choose a city"
+    />,
+  );
+
+  const combobox = await screen.findByRole('combobox', { name: 'City' });
+  expect(combobox).toHaveAccessibleDescription('Where you live Choose a city');
+  expect(combobox).toBeInvalid();
+});
+
+test('<Combobox /> uses your own input from children', async () => {
+  const user = userEvent.setup();
+  render(
+    <Combobox suggestions={['Oslo']} onChange={() => {}} value="">
+      <input aria-label="City" />
+    </Combobox>,
+  );
+
+  await user.click(screen.getByRole('combobox', { name: 'City' }));
+
+  expect(await screen.findByRole('option', { name: 'Oslo' })).toBeVisible();
+});
