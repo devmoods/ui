@@ -15,9 +15,9 @@ import { IoIosArrowDown } from 'react-icons/io';
 import { useClientOnly } from './ClientOnly';
 import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
-import { responsiveToggle } from './responsiveCss';
+import { responsiveCss, responsiveToggle } from './responsiveCss';
 import { type UseBoolean, useBoolean } from './useBoolean';
-import { useResponsiveValue } from './useResponsiveValue';
+import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSwipeToClose } from './useSwipeToClose';
 import { cx, toCssLength, withAs } from './utils';
 
@@ -42,7 +42,8 @@ export interface ResponsiveSidebarAppLayoutProps {
   children: ReactNode;
   className?: string;
   maxWidth?: CSSProperties['maxWidth'];
-  headerHeight?: CSSProperties['height'];
+  /** The header height. Takes one value per screen size, like `['260px', '120px', '120px']`. */
+  headerHeight?: ResponsiveValue<NonNullable<CSSProperties['height']>>;
   style?: CSSProperties;
 }
 
@@ -120,7 +121,10 @@ export function ResponsiveSidebarAppLayout({
         style={{
           ...MOBILE_TOGGLE,
           ['--max-width' as any]: toCssLength(maxWidth),
-          ['--header-height' as any]: toCssLength(headerHeight),
+          ['--header-height' as any]:
+            headerHeight == null
+              ? undefined
+              : responsiveCss(headerHeight, (height) => height),
           ...style,
         }}
       >

@@ -129,6 +129,24 @@ describe('on desktop', () => {
     expect(root.style.getPropertyValue('--header-height')).toBe('80px');
   });
 
+  test('<ResponsiveSidebarAppLayout headerHeight /> takes a height per screen size', () => {
+    const { container } = render(
+      <ResponsiveSidebarAppLayout
+        header={<header>Header</header>}
+        sidebar={<nav>Nav</nav>}
+        headerHeight={[260, '120px', '120px']}
+        className="app"
+      >
+        Content
+      </ResponsiveSidebarAppLayout>,
+    );
+    const root = container.querySelector('.app') as HTMLElement;
+
+    expect(root.style.getPropertyValue('--header-height')).toBe(
+      'var(--dmk-bp-0, 260px) var(--dmk-bp-1, 120px) var(--dmk-bp-2, 120px)',
+    );
+  });
+
   test('<ResponsiveSidebarAppLayout /> keeps the sidebar open and has no menu button', () => {
     render(<App />);
 
