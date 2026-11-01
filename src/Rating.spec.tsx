@@ -56,3 +56,18 @@ test('<Rating showLabel /> shows the label for the value', () => {
 
   expect(screen.getByText('Okay')).toBeInTheDocument();
 });
+
+test('<Rating /> names each star for screen readers', () => {
+  render(
+    <Rating value={0} labels={['Bad', 'Okay']} max={3} onChange={() => {}} />,
+  );
+
+  expect(
+    screen
+      .getAllByRole('radio')
+      .map((radio) => radio.getAttribute('aria-label')),
+  ).toEqual(['No rating', '1 star, Bad', '2 stars, Okay', '3 stars']);
+  expect(
+    screen.getByRole('radio', { name: '2 stars, Okay' }),
+  ).toBeInTheDocument();
+});
