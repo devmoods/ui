@@ -416,6 +416,10 @@ With a router, pass its link component:
 Server Component, put it in a `'use client'` file first (see "Next.js and
 Server Components").
 
+`headerHeight` sets the header height (default `120px`), and `maxWidth` the
+width of the content. A header that wraps on phones can be taller there:
+`headerHeight={['200px', '120px', '120px']}`.
+
 `ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
 layout with only a header, made for phone-style apps.
 

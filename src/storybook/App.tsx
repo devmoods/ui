@@ -820,8 +820,6 @@ function WithLayout({
       <Divider />
     );
 
-  const headerHeight = useResponsiveValue(['260px', '120px', '120px']);
-
   const buttons = (
     <>
       <DarkModeSwitch />
@@ -856,7 +854,7 @@ function WithLayout({
   if (layout === 'ResponsiveSidebarAppLayout') {
     return (
       <ResponsiveSidebarAppLayout
-        headerHeight={headerHeight}
+        headerHeight={['260px', '120px', '120px']}
         header={
           <ResponsiveSidebarAppHeader
             logo={
