@@ -74,7 +74,11 @@ exports or the build.
 - Group context must not override an option's own props. For example a
   disabled `Checkbox` inside an enabled `CheckboxGroup` stays disabled.
 - Props can be responsive: `ResponsiveValue<T>` takes a value or an array
-  for phone, tablet and desktop. Read them with `useResponsiveValue`.
+  for phone, tablet and desktop. Turn them into CSS with `responsiveCss`
+  or `responsiveToggle` from `src/responsiveCss.ts`, so the server HTML is
+  right on every screen. Use `useResponsiveValue` only for behavior CSS
+  can not do: the server renders the desktop value, and phones switch
+  after hydration.
 
 ### Styling and theming
 
