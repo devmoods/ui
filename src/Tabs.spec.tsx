@@ -133,3 +133,25 @@ test('<TabPanel /> outside Tabs throws', () => {
   );
   vi.restoreAllMocks();
 });
+
+test('<TabPanel /> does not take a tabId, so id always picks the tab', async () => {
+  render(
+    <Tabs active="one">
+      <TabList aria-label="Pages">
+        <Tab to="one">One</Tab>
+        <Tab to="two">Two</Tab>
+      </TabList>
+      {/* @ts-expect-error the `id` is the tab's `to`; a tabId would bypass it */}
+      <TabPanel id="one" tabId="one">
+        First
+      </TabPanel>
+    </Tabs>,
+  );
+
+  const panel = await screen.findByRole('tabpanel');
+  expect(panel).toHaveTextContent('First');
+  expect(panel).toHaveAttribute(
+    'aria-labelledby',
+    screen.getByRole('tab', { name: 'One' }).id,
+  );
+});

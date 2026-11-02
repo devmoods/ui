@@ -745,8 +745,8 @@ export function Overlays() {
   it already says that it loads.
 - `Tabs` with `TabList`, `Tab` and `TabPanel`. `active` is the `to` of
   the selected tab, `setSelectedId` gets the `to` of the clicked tab, and a
-  `TabPanel` with `id` equal to a `to` belongs to that tab. The `to` is only
-  a key; the DOM ids are made with `useId()`. `Accordion` with
+  `TabPanel` with `id` equal to a `to` belongs to that tab. It has no
+  `tabId`. The `to` is only a key; the DOM ids are made with `useId()`. `Accordion` with
   `AccordionRow`.
 - `Image` with `fallback`, `ErrorBoundary` with `fallback`.
 - `Money`: an amount, like `1 234,50 kr`. `value`, `currency` (default

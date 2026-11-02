@@ -86,7 +86,8 @@ export const Tab = withAs<TabProps, 'button'>(function Tab({
   );
 });
 
-export interface TabPanelProps extends AriakitTabPanelProps {
+// No tabId: it is made from `id`, and the app does not know the DOM ids.
+export interface TabPanelProps extends Omit<AriakitTabPanelProps, 'tabId'> {
   /** The `to` of the tab this panel belongs to. Without it, the panel shows
    * the content of the selected tab. */
   id?: string;
@@ -105,8 +106,8 @@ export function TabPanel({ id, ...props }: TabPanelProps) {
 
   return (
     <Ariakit.TabPanel
-      tabId={tabId}
       {...props}
+      tabId={tabId}
       className={cx(styles.panel, props.className)}
     />
   );
