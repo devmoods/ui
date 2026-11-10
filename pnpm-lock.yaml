@@ -11,18 +11,9 @@ importers:
       '@ariakit/react':
         specifier: ^0.4.42
         version: 0.4.42(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@devmoods/fetch':
-        specifier: ^4.3.1
-        version: 4.3.1
-      '@devmoods/oxc':
-        specifier: ^0.4.0
-        version: 0.4.0(oxfmt@0.76.0)(oxlint@1.91.0)
       '@dr.pogodin/react-helmet':
         specifier: ^3.3.2
         version: 3.3.2(react@19.3.1)
-      '@types/prismjs':
-        specifier: ^1.26.6
-        version: 1.26.6
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.0
@@ -38,9 +29,6 @@ importers:
       react-fast-compare:
         specifier: ^3.2.2
         version: 3.2.2
-      react-is:
-        specifier: ^19.3.1
-        version: 19.3.1
       use-abortable-promise:
         specifier: ^3.5.0
         version: 3.5.0(react@19.3.1)
@@ -48,6 +36,9 @@ importers:
       '@arethetypeswrong/cli':
         specifier: ^0.18.5
         version: 0.18.5
+      '@devmoods/oxc':
+        specifier: ^0.4.0
+        version: 0.4.0(oxfmt@0.76.0)(oxlint@1.91.0)
       '@testing-library/jest-dom':
         specifier: ^7.0.1
         version: 7.0.1(@testing-library/dom@10.4.0)(vitest@5.1.0)
@@ -60,6 +51,9 @@ importers:
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
+      '@types/prismjs':
+        specifier: ^1.26.6
+        version: 1.26.6
       '@vitejs/plugin-react':
         specifier: ^6.2.1
         version: 6.2.1(babel-plugin-react-compiler@1.0.0)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.27.3)(sass@1.107.1))
@@ -618,10 +612,6 @@ packages:
     engines: {node: '>=20.19.0'}
     peerDependencies:
       postcss: ^8.4
-
-  '@devmoods/fetch@4.3.1':
-    resolution: {integrity: sha512-3O19lig5LTUFwAmu8L4IG2BGBhp9ZmlWreOPiDJje+UwoZtH6Vz/TkpqmCZ7I6hxpZfW0xPuk/Mjoapze+H6hw==}
-    engines: {node: '>=22.0.0'}
 
   '@devmoods/oxc@0.4.0':
     resolution: {integrity: sha512-1p5BM+PVAQEswsuAIEnDs8hvcxPKXAy/Melu00jzUkdxs8EJ2uM5dW72orZKVj+b3adKFBbnECfAhlIPlhYEDg==}
@@ -1404,9 +1394,6 @@ packages:
   '@sindresorhus/is@4.6.0':
     resolution: {integrity: sha512-t09vSN3MdfsyCHoFcTRCH/iUtG7OJ0CsjzB8cjAmKc/va/kIgeDI/TxsigdncE/4be734m0cvIYwNaV4i2XqAw==}
     engines: {node: '>=10'}
-
-  '@standard-schema/spec@1.1.0':
-    resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
   '@testing-library/dom@10.4.0':
     resolution: {integrity: sha512-pemlzrSESWbdAloYml3bAJMEfNh1Z7EduzqPKprCH5S341frlpYnUEW0H72dLxa6IsYr+mPno20GiSm+h9dEdQ==}
@@ -2596,9 +2583,6 @@ packages:
   react-is@17.0.2:
     resolution: {integrity: sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==}
 
-  react-is@19.3.1:
-    resolution: {integrity: sha512-RRieF6IyxQBkcK6pP8xOHprLTPW6QjRkbGdImtqNme+/hYVwCZkLQLdlZGOhUqXwkS9IEynaGvPJtv6XB/cz0Q==}
-
   react-resizable-panels@4.18.0:
     resolution: {integrity: sha512-ACofxw/KAyxYa+3uCT9FAFR38HeoDhnSP5Lw9Jgm8u3fDcrDlQxArgW67P6ohd/SUVKMv4Lw4u37aV/G76Sp3Q==}
     peerDependencies:
@@ -3500,10 +3484,6 @@ snapshots:
     dependencies:
       postcss: 8.5.32
 
-  '@devmoods/fetch@4.3.1':
-    dependencies:
-      '@standard-schema/spec': 1.1.0
-
   '@devmoods/oxc@0.4.0(oxfmt@0.76.0)(oxlint@1.91.0)':
     dependencies:
       oxfmt: 0.76.0
@@ -3928,8 +3908,6 @@ snapshots:
     optional: true
 
   '@sindresorhus/is@4.6.0': {}
-
-  '@standard-schema/spec@1.1.0': {}
 
   '@testing-library/dom@10.4.0':
     dependencies:
@@ -5150,8 +5128,6 @@ snapshots:
       react: 19.3.1
 
   react-is@17.0.2: {}
-
-  react-is@19.3.1: {}
 
   react-resizable-panels@4.18.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
