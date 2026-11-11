@@ -10,7 +10,6 @@
     "type": "git",
     "url": "https://github.com/devmoods/ui.git"
   },
-  "packageManager": "pnpm@11.25.0",
   "type": "module",
   "files": [
     "dist",
