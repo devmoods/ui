@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { Button } from './Button';
 import { Stack } from './Layout';
 import { NumberInput } from './NumberInput';
 
@@ -8,7 +9,7 @@ export const category = 'forms';
 export function Basic() {
   return (
     <Stack>
-      <NumberInput />
+      <NumberInput label="Price" hint="In kroner" />
     </Stack>
   );
 }
@@ -25,10 +26,16 @@ export function Controlled() {
   const [value, setValue] = useState('0');
   return (
     <Stack>
-      <NumberInput value={value} onChange={(e) => setValue(e.target.value)} />
+      <NumberInput
+        label="Quantity"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
       <p>Value: {value}</p>
 
-      <button onClick={() => setValue('3')}>Set external</button>
+      <Button style={{ alignSelf: 'start' }} onClick={() => setValue('3')}>
+        Set to 3
+      </Button>
     </Stack>
   );
 }
