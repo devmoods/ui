@@ -2298,6 +2298,26 @@ export function getDarkTheme(themeKey: ThemeKey): Theme | undefined {
 }
 
 /**
+ * Names that are not just the key with a capital letter.
+ */
+const themeLabels: Partial<Record<ThemeKey, string>> = {
+  github: 'GitHub',
+  openai: 'OpenAI',
+  'retro-os': 'Retro OS',
+};
+
+export function themeLabel(key: ThemeKey) {
+  const label = themeLabels[key];
+  if (label) {
+    return label;
+  }
+  return key
+    .split('-')
+    .map((word) => word[0].toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
+/**
  * Short taglines for the theme gallery on the front page. Themes without a
  * tagline are only listed in the theme select.
  */

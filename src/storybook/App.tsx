@@ -57,7 +57,7 @@ import {
   StorySource,
 } from './StorySource';
 import { ThemeGallery } from './ThemeGallery';
-import { themes } from './themes';
+import { themeLabel, themes, type ThemeKey } from './themes';
 
 import { Alert } from '../Alert';
 import { Avatar } from '../Avatar';
@@ -439,7 +439,9 @@ function ThemePicker() {
 
   const selectedTheme = themeKeys.includes(theme) ? theme : themeKeys[0];
 
-  const options = themeKeys.map((themeKey) => [themeKey, themeKey] as const);
+  const options = themeKeys.map(
+    (themeKey) => [themeKey, themeLabel(themeKey as ThemeKey)] as const,
+  );
 
   const handleChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
     startTransition(() => setTheme(e.currentTarget.value));
