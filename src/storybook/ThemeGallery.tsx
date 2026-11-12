@@ -4,7 +4,13 @@ import { startTransition, type CSSProperties } from 'react';
 import { IoIosCheckmarkCircle } from 'react-icons/io';
 
 import { DefaultThemeStore } from './store';
-import { getDarkTheme, themes, themeTaglines, type ThemeKey } from './themes';
+import {
+  getDarkTheme,
+  themeLabel,
+  themes,
+  themeTaglines,
+  type ThemeKey,
+} from './themes';
 
 import { Badge } from '../Badge';
 import { Button } from '../Button';
@@ -22,25 +28,6 @@ const swatches = [
   'success',
   'info',
 ] as const;
-
-/**
- * Names that are not just the key with a capital letter.
- */
-const themeLabels: Partial<Record<ThemeKey, string>> = {
-  github: 'GitHub',
-  openai: 'OpenAI',
-};
-
-function themeLabel(key: ThemeKey) {
-  const label = themeLabels[key];
-  if (label) {
-    return label;
-  }
-  return key
-    .split('-')
-    .map((word) => word[0].toUpperCase() + word.slice(1))
-    .join(' ');
-}
 
 /**
  * Theme variables normally live on `:root`. Setting them on an element
