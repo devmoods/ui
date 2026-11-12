@@ -142,9 +142,6 @@ export function Counter({
   return (
     <div
       className={cx(styles.root, className)}
-      aria-valuenow={Number(value || 0)}
-      aria-valuemin={min === -Infinity ? undefined : min}
-      aria-valuemax={max === Infinity ? undefined : max}
       tabIndex={-1}
       style={style}
       aria-invalid={!!error}
@@ -166,6 +163,13 @@ export function Counter({
         ref={forkedRef}
         id={id}
         role="spinbutton"
+        // Screen readers read the number and the limits from these.
+        aria-valuenow={
+          isNaN(toNumber(inputValue)) ? undefined : toNumber(inputValue)
+        }
+        aria-valuemin={min === -Infinity ? undefined : min}
+        aria-valuemax={max === Infinity ? undefined : max}
+        aria-invalid={error || props['aria-invalid']}
         type="tel"
         // Phones show a keyboard with a decimal key when it is needed. The
         // pattern would make form validation reject decimals and negatives.
