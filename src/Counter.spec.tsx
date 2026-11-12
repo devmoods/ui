@@ -186,3 +186,29 @@ test('<Counter /> stays empty when the step is not a number', async () => {
 
   expect(input()).toHaveValue('');
 });
+
+test('<Counter /> tells screen readers the number, the limits and errors', async () => {
+  const user = userEvent.setup();
+  render(
+    <Counter aria-label="Tickets" defaultValue={2} min={1} max={4} error />,
+  );
+
+  expect(input()).toHaveAttribute('aria-valuenow', '2');
+  expect(input()).toHaveAttribute('aria-valuemin', '1');
+  expect(input()).toHaveAttribute('aria-valuemax', '4');
+  expect(input()).toBeInvalid();
+
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
+  expect(input()).toHaveAttribute('aria-valuenow', '3');
+
+  await user.clear(input());
+  expect(input()).not.toHaveAttribute('aria-valuenow');
+});
+
+test('<Counter /> leaves out limits it does not have', () => {
+  render(<Counter aria-label="Amount" />);
+
+  expect(input()).not.toHaveAttribute('aria-valuemin');
+  expect(input()).not.toHaveAttribute('aria-valuemax');
+  expect(input()).not.toBeInvalid();
+});
