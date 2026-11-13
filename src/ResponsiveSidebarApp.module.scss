@@ -184,9 +184,6 @@ $mobile: sidebar-mobile;
   position: relative;
   color: var(--colors-gray-90);
   font-size: calc(16px * var(--typography-scale, 1));
-  transition:
-    background-color 150ms ease-out,
-    color 150ms ease-out;
 
   // Long names end with an ellipsis instead of being cut.
   > span {
@@ -208,7 +205,6 @@ $mobile: sidebar-mobile;
   // Feedback while pressed, also on touch where there is no hover.
   &:active {
     background: var(--sidebar-menu-active-background);
-    transition: none;
   }
 
   &:focus-visible {
