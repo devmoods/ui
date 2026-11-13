@@ -1,0 +1,1 @@
+Fix new errors in pnpm run lin When you finish a piece of work, commit it with a clear message. Each commit gets an automatic code review, and the findings come back to you.

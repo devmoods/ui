@@ -1,0 +1,46 @@
+{
+  "cli_version": "0.11.4",
+  "checkpoint_id": "01M79Y03EWC6VV2WRF1PK2HPGX",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/Combobox.tsx",
+    "src/Counter.spec.tsx",
+    "src/FileInput.stories.tsx",
+    "src/Forms.stories.tsx",
+    "src/Input.stories.tsx",
+    "src/LinkOverlay.spec.tsx",
+    "src/ShareButton.tsx",
+    "src/dom.ts",
+    "src/forms/Form.tsx",
+    "src/forms/Wizard.tsx",
+    "src/forms/__tests__/types.spec.tsx",
+    "src/forms/__tests__/useForm.spec.tsx",
+    "src/forms/jsonschema/__tests__/validator.spec.ts",
+    "src/forms/jsonschema/formats.ts",
+    "src/forms/types.ts",
+    "src/storybook/App.tsx",
+    "src/storybook/form-examples/StandardFormRenderer.tsx",
+    "src/useCopyableText.spec.ts",
+    "src/useCopyableText.ts",
+    "src/utils.spec.tsx",
+    "vitest.forms-bench.config.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 46,
+    "cache_creation_tokens": 49888,
+    "cache_read_tokens": 1482486,
+    "output_tokens": 11121,
+    "api_call_count": 23
+  }
+}
