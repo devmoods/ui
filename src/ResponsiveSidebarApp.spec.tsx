@@ -250,6 +250,8 @@ describe('on a phone', () => {
     await user.click(overlay);
 
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    // Kept in the page, so it can fade out with the menu.
+    expect(overlay).toHaveAttribute('data-open', 'false');
   });
 
   test('<ResponsiveSidebarAppSidebarMenuItem /> closes the menu on click', async () => {
