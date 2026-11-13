@@ -149,12 +149,8 @@ test('<Counter /> syncs a new value from the parent', () => {
 });
 
 test('<Counter /> buttons move focus to the input on devices without touch', async () => {
-  const createEvent = document.createEvent.bind(document);
-  const spy = vi.spyOn(document, 'createEvent').mockImplementation((type) => {
-    if (type === 'TouchEvent') {
-      throw new Error('Not supported');
-    }
-    return createEvent(type);
+  const spy = vi.spyOn(document, 'createEvent').mockImplementation(() => {
+    throw new Error('Not supported');
   });
 
   render(<Controlled />);

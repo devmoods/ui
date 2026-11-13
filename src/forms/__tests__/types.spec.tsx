@@ -106,7 +106,7 @@ test('defineSchema: if/then/else', () => {
   type Value = SchemaValueType<typeof schema>;
 
   expectTypeOf<Value['topic']>().toEqualTypeOf<string | null>();
-  expectTypeOf<Value['salary']>().toMatchTypeOf<number | null>();
+  expectTypeOf<Value['salary']>().toExtend<number | null>();
 
   assertType<Value>({
     topic: 'A',

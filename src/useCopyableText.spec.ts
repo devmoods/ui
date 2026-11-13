@@ -1,3 +1,5 @@
+// These tests cover the execCommand fallback, which is deprecated on purpose.
+// oxlint-disable typescript/no-deprecated
 import { act, renderHook } from '@testing-library/react';
 
 import { useCopyableText } from './useCopyableText';

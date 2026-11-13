@@ -38,7 +38,7 @@ export function validateEmail(value: string | null | undefined) {
     return false;
   }
 
-  if (parts[0].substr(-1) === '.') {
+  if (parts[0].endsWith('.')) {
     return false;
   }
 

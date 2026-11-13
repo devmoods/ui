@@ -480,7 +480,7 @@ test('validateSchema: invalid schema', () => {
   // @ts-expect-error invalid schema
   const schema: Schema = { type: 'invalidType' };
 
-  expect(() => validateSchema(schema, null)).toThrowError(
+  expect(() => validateSchema(schema, null)).toThrow(
     `validateSchema() got invalid schema ${JSON.stringify(schema)}`,
   );
 });

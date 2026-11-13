@@ -1,4 +1,4 @@
-import { useRef, type FormEventHandler } from 'react';
+import { useRef, type SubmitEventHandler } from 'react';
 
 import { Button } from './Button';
 import { Input } from './Input';
@@ -34,7 +34,7 @@ export function ShareButton({ title, url }: ShareButtonProps) {
     }
   };
 
-  const handleCopy: FormEventHandler<HTMLFormElement> = (e) => {
+  const handleCopy: SubmitEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     inputRef.current?.select();
     onCopy();

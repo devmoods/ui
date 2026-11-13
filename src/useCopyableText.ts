@@ -22,6 +22,7 @@ async function copyText(value: string): Promise<boolean> {
   document.body.appendChild(textarea);
   textarea.select();
   try {
+    // oxlint-disable-next-line typescript/no-deprecated -- the fallback for old browsers
     return document.execCommand('copy');
   } catch {
     return false;

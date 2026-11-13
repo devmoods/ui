@@ -1,6 +1,6 @@
 import styles from './Input.stories.module.scss';
 
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { HiOutlineEye, HiOutlineEyeSlash } from 'react-icons/hi2';
 
 import { Button } from './Button';
@@ -274,7 +274,7 @@ export function Message() {
   );
   const [sent, setSent] = useState(false);
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = (e: SubmitEvent) => {
     e.preventDefault();
     setSent(true);
   };

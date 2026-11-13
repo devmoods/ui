@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { type FormEvent } from 'react';
+import { type SyntheticEvent } from 'react';
 
 import { renderWithFormConfig } from './test-utils';
 
@@ -28,7 +28,7 @@ test('useForm applies zero limits to conditional branches and submission', async
 
   const event = {
     preventDefault: vi.fn(),
-  } as unknown as FormEvent<HTMLFormElement>;
+  } as unknown as SyntheticEvent<HTMLFormElement>;
   act(() => result.current[1].updateValues('/previousClaims', () => -1));
   await act(async () => result.current[0].onSubmit(event));
   expect(onSubmit).toHaveBeenLastCalledWith(
@@ -62,7 +62,7 @@ test('useForm revalidates conditional required fields before submission', async 
   );
   const event = {
     preventDefault: vi.fn(),
-  } as unknown as FormEvent<HTMLFormElement>;
+  } as unknown as SyntheticEvent<HTMLFormElement>;
 
   expect(result.current[0].errors.companyName).toEqual([]);
 

@@ -6,10 +6,11 @@ import {
   useMemo,
   useState,
   type Dispatch,
-  type FormEventHandler,
+  type EventHandler,
   type ReactElement,
   type ReactNode,
   type SetStateAction,
+  type SyntheticEvent,
 } from 'react';
 
 import { useFormConfig, type Texts } from './context';
@@ -34,7 +35,7 @@ export interface WizardStepProps {
 }
 
 interface StepRouteProps extends Omit<WizardStepProps, 'onNext'> {
-  onNext: FormEventHandler<HTMLFormElement>;
+  onNext: EventHandler<SyntheticEvent<HTMLFormElement>>;
   texts: Texts;
   path: string;
   renderNavigation?: RenderNavigation;
@@ -99,7 +100,7 @@ function StepRoute({
 
   useScrollToTop();
 
-  const handleNext: FormEventHandler<HTMLFormElement> = (e) => {
+  const handleNext: EventHandler<SyntheticEvent<HTMLFormElement>> = (e) => {
     e.preventDefault();
 
     if (submitCount === 0) {
@@ -137,7 +138,7 @@ function getStepPath(index: number) {
 type RenderNavigation = (props: WizardNavigationProps) => ReactNode;
 
 export interface BaseWizardProps {
-  onSubmit: FormEventHandler<HTMLFormElement>;
+  onSubmit: EventHandler<SyntheticEvent<HTMLFormElement>>;
   onNext?: OnNext;
   onPrev?: OnPrev;
   children?: ReactNode;

@@ -1,5 +1,7 @@
 function checkIsBrowser() {
-  return typeof window !== 'undefined' && !!window.document?.createElement;
+  return (
+    typeof window !== 'undefined' && typeof window.document !== 'undefined'
+  );
 }
 
 export const canUseDOM = checkIsBrowser();

@@ -5,8 +5,8 @@ import {
   useReducer,
   useRef,
   type ComponentType,
-  type FormEvent,
   type ReactNode,
+  type SyntheticEvent,
 } from 'react';
 
 import { computeWorkingValues } from './computeWorkingValues';
@@ -352,7 +352,7 @@ export function useForm<T extends FormBaseSchema>({
     [disabled, updateValues],
   );
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     /* v8 ignore next 3 */
     if (!mounted.current) {
       return;

@@ -1,4 +1,4 @@
-import { useId, type FormEventHandler } from 'react';
+import { useId, type SubmitEventHandler } from 'react';
 import { IoIosEye, IoIosEyeOff } from 'react-icons/io';
 
 import { Button } from './Button';
@@ -28,7 +28,7 @@ export const Basic = () => {
   const counterState = useCounterState();
   const radioState = useRadioGroupState();
 
-  const handleSubmit: FormEventHandler<HTMLFormElement> = (e) => {
+  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     // eslint-disable-next-line no-console
     console.log(new FormData(e.currentTarget));
@@ -81,7 +81,7 @@ export function Login() {
   const submitted = useBoolean();
   const error = submitted.value;
 
-  const onSubmit: FormEventHandler<HTMLFormElement> = (e) => {
+  const onSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     submitted.enable();
   };
@@ -143,7 +143,7 @@ export function Survey() {
   const errorMessage = errorState.checked ? 'Unknown error occured' : undefined;
   const disabled = disabledState.checked;
 
-  const handleSubmit: FormEventHandler<HTMLFormElement> = (e) => {
+  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     // eslint-disable-next-line no-console
     console.log(new FormData(e.currentTarget));

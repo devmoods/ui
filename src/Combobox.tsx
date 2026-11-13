@@ -94,8 +94,8 @@ export function Combobox({
 
   return (
     <Ariakit.ComboboxProvider
-      value={value}
-      setValue={(nextValue: string) =>
+      inputValue={value}
+      setInputValue={(nextValue: string) =>
         startTransition(() => onChange(nextValue))
       }
     >

@@ -17,7 +17,7 @@ export default defineConfig(async () => {
       write: false,
       minify: false,
       lib: { entry, formats: ['es'] },
-      rollupOptions: { external: ['react', 'react-fast-compare'] },
+      rolldownOptions: { external: ['react', 'react-fast-compare'] },
     },
   });
   const output = Array.isArray(bundle) ? bundle[0] : bundle;

@@ -1,4 +1,4 @@
-import { type FormEventHandler } from 'react';
+import { type EventHandler, type SyntheticEvent } from 'react';
 
 import { type Texts } from './context';
 import {
@@ -52,7 +52,7 @@ export interface FormRendererProps<T extends FormBaseSchema> {
   clearSubmission: () => void;
   submissionErrors: { [key: string]: ErrorMessage };
   steps: FormStep<T>[];
-  onSubmit: FormEventHandler<HTMLFormElement>;
+  onSubmit: EventHandler<SyntheticEvent<HTMLFormElement>>;
   revealAllErrors: (value: boolean) => void;
 }
 

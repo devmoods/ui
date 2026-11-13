@@ -1,6 +1,6 @@
 import styles from './FileInput.stories.module.scss';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import {
   HiOutlineCloudArrowUp,
   HiOutlineDocumentText,
@@ -168,7 +168,7 @@ export function ExpenseReceipt() {
   const [receipt, setReceipt] = useState<File>();
   const [error, setError] = useState<string>();
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = (e: SubmitEvent) => {
     e.preventDefault();
     setError(receipt ? undefined : 'Add a receipt for the expense');
   };

@@ -33,7 +33,7 @@ test('requiredProp', () => {
 
     // oxlint-disable-next-line no-unused-vars
     type Assertions = [Expect<Equal<typeof value, string>>];
-  }).toThrowError(new Error('The prop "value" is required'));
+  }).toThrow(new Error('The prop "value" is required'));
 
   expect(() => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -41,7 +41,7 @@ test('requiredProp', () => {
 
     // oxlint-disable-next-line no-unused-vars
     type Assertions = [Expect<Equal<typeof value, string>>];
-  }).toThrowError(new Error('The prop "undefined" is required'));
+  }).toThrow(new Error('The prop "undefined" is required'));
 });
 
 test('flatten', () => {

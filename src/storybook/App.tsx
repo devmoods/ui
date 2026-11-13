@@ -6,7 +6,7 @@ import {
   useRef,
   type ComponentType,
   createContext,
-  type FormEventHandler,
+  type SubmitEventHandler,
   type ChangeEventHandler,
   type HTMLProps,
   type ReactNode,
@@ -159,7 +159,7 @@ export function LoginForm() {
   const passwordRef = useRef<HTMLInputElement>(null);
   const mutation = useEmailPasswordLoginMutation();
 
-  const handleSubmit: FormEventHandler = async (e) => {
+  const handleSubmit: SubmitEventHandler = async (e) => {
     e.preventDefault();
     await mutation.mutate({
       email: emailRef.current?.value || '',
@@ -264,7 +264,7 @@ function LanguageSelect() {
   );
 }
 
-function useSaveSettings(): FormEventHandler<HTMLFormElement> {
+function useSaveSettings(): SubmitEventHandler<HTMLFormElement> {
   const toast = useToast();
   return (e) => {
     e.preventDefault();

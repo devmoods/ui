@@ -1,4 +1,4 @@
-import { type FormEventHandler } from 'react';
+import { type SubmitEventHandler } from 'react';
 
 import { Field, type FormRendererProps, type ObjectSchema } from '../../forms';
 import { SubmissionErrors } from '../../forms/widgets-ui';
@@ -11,7 +11,7 @@ export function StandardFormRenderer<T extends ObjectSchema>({
   submissionState,
   clearSubmission,
 }: FormRendererProps<T>) {
-  const handleSubmit: FormEventHandler<HTMLFormElement> = (e) => {
+  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     onSubmit(e);
   };
