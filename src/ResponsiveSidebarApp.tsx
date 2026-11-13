@@ -129,11 +129,14 @@ export function ResponsiveSidebarAppLayout({
         }}
       >
         {header}
-        {isMobile && menu.value && (
+        {isMobile && (
+          // Stays in the page while closed, so it can fade in and out with
+          // the menu.
           // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
           <div
             ref={overlayRef}
             className={styles.overlay}
+            data-open={menu.value}
             onClick={menu.disable}
             {...swipeHandlers}
           />

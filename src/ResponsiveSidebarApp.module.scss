@@ -18,6 +18,15 @@ $mobile: sidebar-mobile;
     var(--colors-border) 0px -1px 0px 0px inset;
   --sidebar-width: 300px;
   --sidebar-menu-active-background: var(--colors-gray-20);
+  --sidebar-menu-hover-background: color-mix(
+    in srgb,
+    var(--sidebar-menu-active-background) 55%,
+    var(--sidebar-background)
+  );
+  // The same curve as a swipe that is let go (useSwipeToClose): fast at the
+  // start, then it settles slowly.
+  --sidebar-easing: cubic-bezier(0.32, 0.72, 0, 1);
+  --sidebar-duration: 300ms;
   --hamburger-color: var(--header-color);
 }
 
@@ -37,11 +46,17 @@ $mobile: sidebar-mobile;
   // transition keeps it visible while it slides out.
   visibility: pick($mobile, hidden, visible);
   transition:
-    transform 250ms ease-out,
-    visibility 250ms;
+    transform var(--sidebar-duration) var(--sidebar-easing),
+    visibility var(--sidebar-duration);
   background: var(--sidebar-background);
-  overflow-y: scroll;
-  height: pick($mobile, 100vh, calc(100vh - var(--header-height)));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  // Room for the scrollbar is kept, so the items do not move sideways when
+  // a section is opened or the list is filtered.
+  scrollbar-gutter: stable;
+  // dvh follows the browser bars on phones, so the end of the menu is not
+  // hidden behind them.
+  height: pick($mobile, 100dvh, calc(100dvh - var(--header-height)));
   z-index: pick($mobile, var(--z-index-7), var(--z-index-6));
   width: pick($mobile, 80vw, var(--sidebar-width));
   // Vertical scrolling is left to the browser. Horizontal moves are used to
@@ -50,21 +65,35 @@ $mobile: sidebar-mobile;
   // Scrolling to the end of the menu should not scroll the page behind it.
   overscroll-behavior: pick($mobile, contain, auto);
 
+  // A fade at the top edge, so items do not end in a hard line when they
+  // scroll under it. It sticks to the top and shows once the menu is
+  // scrolled. Browsers without scroll-driven animations do not show it.
   &::before {
     content: '';
     display: block;
-    position: absolute;
+    flex: none;
+    position: sticky;
     top: 0;
-    left: 0;
-    right: 0;
-    height: 32px;
+    height: 24px;
+    // Starts at the top edge, over the padding, and takes no room.
+    margin: calc(-1 * var(--spacing-m)) calc(-1 * var(--spacing-m))
+      calc(var(--spacing-m) - 24px);
     pointer-events: none;
     background: linear-gradient(
       to bottom,
-      var(--colors-surface) 0%,
+      var(--sidebar-background) 0%,
       transparent 100%
     );
+    opacity: 0;
     z-index: 1;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    &::before {
+      animation: fade-in linear both;
+      animation-timeline: scroll();
+      animation-range: 0 24px;
+    }
   }
 
   &[data-open='true'] {
@@ -87,13 +116,31 @@ $mobile: sidebar-mobile;
   display: pick($mobile, flex, none);
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .overlay {
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(0, 0, 0, 0.5);
   position: fixed;
   inset: 0;
   z-index: var(--z-index-7);
   touch-action: none;
-  transition: opacity 250ms ease-out;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--sidebar-duration) var(--sidebar-easing),
+    visibility var(--sidebar-duration);
+
+  &[data-open='true'] {
+    opacity: 1;
+    visibility: visible;
+  }
 }
 
 .header {
@@ -130,27 +177,47 @@ $mobile: sidebar-mobile;
 }
 
 .sidebarMenuItem {
-  display: block;
+  display: flex;
+  align-items: center;
+  // Big enough for a finger on phones.
+  min-height: pick($mobile, 44px, 0px);
   border-radius: var(--border-radius-s);
   text-decoration: none;
-  padding: var(--spacing-xs) 0;
+  padding: var(--spacing-xs) var(--spacing-m);
   user-select: none;
-  overflow: hidden;
   position: relative;
-  white-space: nowrap;
-  --shadow-color: var(--sidebar-background);
-  border-right: var(--spacing-m) solid var(--shadow-color);
-  border-left: var(--spacing-m) solid var(--shadow-color);
   color: var(--colors-gray-90);
   font-size: calc(16px * var(--typography-scale, 1));
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
 
+  // Long names end with an ellipsis instead of being cut.
+  > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Hover only changes the background. Bold text is wider, so the name
+  // would jump.
   @media (hover: hover) {
     &:hover {
-      background: var(--sidebar-menu-active-background);
+      background: var(--sidebar-menu-hover-background);
       text-decoration: none;
-      font-weight: 600;
-      --shadow-color: var(--sidebar-menu-active-background);
     }
+  }
+
+  // Feedback while pressed, also on touch where there is no hover.
+  &:active {
+    background: var(--sidebar-menu-active-background);
+    transition: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--colors-primary);
+    outline-offset: -2px;
   }
 
   &[aria-current='page'] {
@@ -158,7 +225,6 @@ $mobile: sidebar-mobile;
     color: var(--colors-primary);
     text-decoration: none;
     font-weight: 600;
-    --shadow-color: var(--sidebar-menu-active-background);
   }
 }
 
@@ -183,6 +249,7 @@ $mobile: sidebar-mobile;
   padding: 0;
   font: inherit;
   color: inherit;
+  min-height: pick($mobile, 44px, 0px);
   text-align: left;
   letter-spacing: 0.8px;
   text-transform: inherit;
@@ -202,6 +269,7 @@ $mobile: sidebar-mobile;
   .arrow {
     font-size: 16px;
     flex-shrink: 0; /* Prevent arrow from shrinking */
+    transition: transform 200ms var(--sidebar-easing);
 
     &.open {
       transform: rotate(-180deg);
