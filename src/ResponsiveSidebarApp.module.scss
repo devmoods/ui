@@ -18,11 +18,7 @@ $mobile: sidebar-mobile;
     var(--colors-border) 0px -1px 0px 0px inset;
   --sidebar-width: 300px;
   --sidebar-menu-active-background: var(--colors-gray-20);
-  --sidebar-menu-hover-background: color-mix(
-    in srgb,
-    var(--sidebar-menu-active-background) 55%,
-    var(--sidebar-background)
-  );
+  --sidebar-menu-hover-background: var(--sidebar-menu-active-background);
   // The same curve as a swipe that is let go (useSwipeToClose): fast at the
   // start, then it settles slowly.
   --sidebar-easing: cubic-bezier(0.32, 0.72, 0, 1);
