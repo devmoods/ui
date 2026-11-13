@@ -84,8 +84,27 @@ test('formatShortDate leaves out words, so the date can be edited', () => {
 });
 
 test('parseShortDate reads year, day, month in ky, not as ISO', () => {
-  expect(formatShortDate(date, 'ky')).toBe('2026-05-10');
-  expect(parseShortDate('2026-05-10', 'ky')).toEqual(date);
+  // Kyrgyz wrote year, day, month until ICU 79 (Node 26). Fake that order,
+  // so the test does not depend on the ICU version.
+  const formatToParts = Intl.DateTimeFormat.prototype.formatToParts;
+  const spy = vi
+    .spyOn(Intl.DateTimeFormat.prototype, 'formatToParts')
+    .mockImplementation(function (this: Intl.DateTimeFormat, value) {
+      const parts = formatToParts.call(this, value);
+      if (this.resolvedOptions().locale !== 'ky') {
+        return parts;
+      }
+      const part = (type: Intl.DateTimeFormatPartTypes) =>
+        parts.find((p) => p.type === type)!;
+      const dash = { type: 'literal', value: '-' } as const;
+      return [part('year'), dash, part('day'), dash, part('month')];
+    });
+  try {
+    expect(formatShortDate(date, 'ky')).toBe('2026-05-10');
+    expect(parseShortDate('2026-05-10', 'ky')).toEqual(date);
+  } finally {
+    spy.mockRestore();
+  }
 });
 
 test('getWeekStart follows the region', () => {
