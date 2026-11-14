@@ -6,7 +6,7 @@ import {
   type CSSProperties,
   type UIEventHandler,
   type DetailedHTMLProps,
-  type HTMLAttributes,
+  type ImgHTMLAttributes,
 } from 'react';
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -15,7 +15,7 @@ import { cx, useForkedRef, withAs } from './utils';
 export type ImageFit = CSSProperties['objectFit'];
 
 export interface ImageProps extends DetailedHTMLProps<
-  HTMLAttributes<HTMLImageElement>,
+  ImgHTMLAttributes<HTMLImageElement>,
   HTMLImageElement
 > {
   src: string;

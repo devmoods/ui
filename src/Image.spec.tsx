@@ -128,6 +128,31 @@ test('<Image /> passes the ref to the img and still sets the state', () => {
   expect(image).toHaveAttribute('data-state', 'error');
 });
 
+test('<Image /> passes img props like loading and fetchPriority to the img', () => {
+  render(
+    <Image
+      src="kari.jpg"
+      alt="Kari"
+      loading="lazy"
+      fetchPriority="high"
+      decoding="async"
+      width={200}
+      height={100}
+      srcSet="kari-2x.jpg 2x"
+      sizes="100vw"
+    />,
+  );
+  const image = screen.getByRole('img');
+
+  expect(image).toHaveAttribute('loading', 'lazy');
+  expect(image).toHaveAttribute('fetchpriority', 'high');
+  expect(image).toHaveAttribute('decoding', 'async');
+  expect(image).toHaveAttribute('width', '200');
+  expect(image).toHaveAttribute('height', '100');
+  expect(image).toHaveAttribute('srcset', 'kari-2x.jpg 2x');
+  expect(image).toHaveAttribute('sizes', '100vw');
+});
+
 test('<ImageContainer /> renders a div and keeps the className', () => {
   render(<ImageContainer className="custom">Content</ImageContainer>);
 
