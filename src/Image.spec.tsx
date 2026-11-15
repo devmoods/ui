@@ -138,6 +138,55 @@ test('<Image fallback srcSet /> drops srcset and sizes so the fallback shows', (
   expect(img.getAttribute('src')).toMatch(/fallback\.jpg$/);
 });
 
+test('<Image fallback srcSet /> puts srcset and sizes back for a new src', () => {
+  mockComplete(false);
+  const image = (name: string, srcSet = `${name}-800.jpg 800w`) => (
+    <Image
+      src={`${name}.jpg`}
+      srcSet={srcSet}
+      sizes="50vw"
+      fallback="fallback.jpg"
+      alt="Kari"
+    />
+  );
+  const { rerender } = render(image('missing'));
+  const img = screen.getByRole('img');
+  fireEvent.error(img);
+
+  // A new src and srcSet, but the same sizes.
+  rerender(image('kari'));
+  expect(img).toHaveAttribute('src', 'kari.jpg');
+  expect(img).toHaveAttribute('srcset', 'kari-800.jpg 800w');
+  expect(img).toHaveAttribute('sizes', '50vw');
+
+  // The new image can fall back too.
+  fireEvent.error(img);
+  expect(img).not.toHaveAttribute('srcset');
+  expect(img.getAttribute('src')).toMatch(/fallback\.jpg$/);
+
+  // A new src, but the same srcSet.
+  rerender(image('ola', 'kari-800.jpg 800w'));
+  expect(img).toHaveAttribute('src', 'ola.jpg');
+  expect(img).toHaveAttribute('srcset', 'kari-800.jpg 800w');
+  expect(img).toHaveAttribute('sizes', '50vw');
+});
+
+test('<Image fallback /> keeps the fallback until src changes', () => {
+  mockComplete(false);
+  const { rerender } = render(
+    <Image src="missing.jpg" fallback="fallback.jpg" alt="Kari" />,
+  );
+  const img = screen.getByRole('img');
+  fireEvent.error(img);
+
+  rerender(<Image src="missing.jpg" fallback="fallback.jpg" alt="Ola" />);
+  expect(img).toHaveAttribute('src', 'fallback.jpg');
+
+  rerender(<Image src="ola.jpg" fallback="fallback.jpg" alt="Ola" />);
+  expect(img).toHaveAttribute('src', 'ola.jpg');
+  expect(img).not.toHaveAttribute('srcset');
+});
+
 test('<Image /> passes the ref to the img and still sets the state', () => {
   mockComplete(true);
   const ref = createRef<HTMLImageElement>();

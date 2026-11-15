@@ -2,7 +2,6 @@ import styles from './Image.module.scss';
 
 import {
   useRef,
-  useState,
   type CSSProperties,
   type UIEventHandler,
   type DetailedHTMLProps,
@@ -37,25 +36,41 @@ export function Image({
   const ref = useRef<HTMLImageElement>(null);
   const forkedRef = useForkedRef(userRef, ref);
 
-  const [isFallbackInUse, setFallbackInUse] = useState(false);
+  // Set while the fallback replaces the image from the props.
+  const isFallbackInUse = useRef(false);
 
   const setLoaded = () => {
     ref.current?.setAttribute('data-state', 'loaded');
-    setFallbackInUse(false);
   };
 
   const setFailed = (image: HTMLImageElement) => {
-    if (!isFallbackInUse && !!fallback) {
+    if (!isFallbackInUse.current && !!fallback) {
       // With srcset the browser ignores src and tries the failed candidate
-      // again. React does not put these back, as the props do not change.
+      // again, so remove srcset and sizes.
       image.removeAttribute('srcset');
       image.removeAttribute('sizes');
       image.src = fallback;
-      setFallbackInUse(true);
+      isFallbackInUse.current = true;
     }
 
     image.setAttribute('data-state', 'error');
   };
+
+  // React only writes the props that changed. For a new image, put back
+  // what the fallback removed, so it does not keep the fallback or load
+  // the wrong size. This runs before the check below, so on mount the
+  // fallback is not in use yet.
+  const { src, srcSet, sizes } = props;
+  useSafeLayoutEffect(() => {
+    const image = ref.current!;
+    if (!isFallbackInUse.current) {
+      return;
+    }
+    isFallbackInUse.current = false;
+    setAttribute(image, 'srcset', srcSet);
+    setAttribute(image, 'sizes', sizes);
+    image.src = src;
+  }, [src, srcSet, sizes]);
 
   // The image can load or fail before hydration, and then React misses the
   // event. A failed image is also `complete`, but has no size. The image is
@@ -95,6 +110,14 @@ export function Image({
       data-fit={fit}
     />
   );
+}
+
+function setAttribute(element: Element, name: string, value?: string) {
+  if (value === undefined) {
+    element.removeAttribute(name);
+  } else {
+    element.setAttribute(name, value);
+  }
 }
 
 export interface ImageContainerProps {}
