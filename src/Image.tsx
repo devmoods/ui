@@ -46,6 +46,10 @@ export function Image({
 
   const setFailed = (image: HTMLImageElement) => {
     if (!isFallbackInUse && !!fallback) {
+      // With srcset the browser ignores src and tries the failed candidate
+      // again. React does not put these back, as the props do not change.
+      image.removeAttribute('srcset');
+      image.removeAttribute('sizes');
       image.src = fallback;
       setFallbackInUse(true);
     }

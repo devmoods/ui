@@ -115,6 +115,29 @@ test('<Image fallback /> shows the fallback once when the image fails', () => {
   expect(image).toHaveAttribute('data-state', 'error');
 });
 
+test('<Image fallback srcSet /> drops srcset and sizes so the fallback shows', () => {
+  // With srcset, the browser picks from it and ignores src.
+  mockComplete(false);
+  const image = () => (
+    <Image
+      src="missing.jpg"
+      srcSet="missing-2x.jpg 2x"
+      sizes="100vw"
+      fallback="fallback.jpg"
+      alt="Kari"
+    />
+  );
+  const { rerender } = render(image());
+  const img = screen.getByRole('img');
+
+  fireEvent.error(img);
+  rerender(image());
+
+  expect(img).not.toHaveAttribute('srcset');
+  expect(img).not.toHaveAttribute('sizes');
+  expect(img.getAttribute('src')).toMatch(/fallback\.jpg$/);
+});
+
 test('<Image /> passes the ref to the img and still sets the state', () => {
   mockComplete(true);
   const ref = createRef<HTMLImageElement>();
