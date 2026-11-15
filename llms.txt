@@ -748,7 +748,10 @@ export function Overlays() {
   `TabPanel` with `id` equal to a `to` belongs to that tab. It has no
   `tabId`. The `to` is only a key; the DOM ids are made with `useId()`. `Accordion` with
   `AccordionRow`.
-- `Image` with `fallback`, `ErrorBoundary` with `fallback`.
+- `Image` with `fallback`, `ErrorBoundary` with `fallback`. `Image` takes
+  the normal `<img>` props too, like `loading="lazy"` for images below the
+  fold, `fetchPriority="high"` for the main image at the top, `width`,
+  `height`, `srcSet` and `sizes`.
 - `Money`: an amount, like `1 234,50 kr`. `value`, `currency` (default
   `NOK`), `locale`, `fractionDigits`, `signDisplay="exceptZero"` for a `+`
   on changes, and `minorUnits` when the value is in øre or cents. Digits
