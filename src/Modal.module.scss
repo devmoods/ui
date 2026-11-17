@@ -45,6 +45,9 @@
 
 .header {
   height: 16px;
+  // Tall content must not squeeze the header. The scroll shadow and the
+  // close button are placed from its full height.
+  flex-shrink: 0;
   width: 100%;
   display: flex;
   justify-content: space-between;
