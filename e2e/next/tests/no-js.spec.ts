@@ -121,38 +121,62 @@ test.describe('desktop', () => {
   });
 
   // The fade once stuck below the padding of the sidebar. That left a gap
-  // under the header, where items showed at full strength.
-  test('the sidebar fade starts at the top edge of the sidebar', async ({
-    page,
-  }) => {
-    await page.goto('/responsive');
-    const sidebar = page.locator('aside');
-    await sidebar.evaluate((el) => el.scrollTo(0, 200));
+  // under the header, where items showed at full strength. Themes can set
+  // the spacing in percent, so that is checked too.
+  for (const spacing of [undefined, '2%']) {
+    test(`the sidebar fade starts at the top edge of the sidebar (spacing ${spacing ?? 'from the theme'})`, async ({
+      page,
+    }) => {
+      await page.goto('/responsive');
+      const sidebar = page.locator('aside');
+      if (spacing != null) {
+        await sidebar.evaluate(
+          (el, value) => el.style.setProperty('--spacing-m', value),
+          spacing,
+        );
+      }
 
-    // What is at this distance from the top edge of the sidebar: the
-    // sidebar itself (its fade), or a menu item.
-    const tagAt = (offset: number) =>
-      sidebar.evaluate((el, y) => {
-        const rect = el.getBoundingClientRect();
-        return document.elementFromPoint(
-          rect.left + rect.width / 2,
-          rect.top + y,
-        )?.tagName;
-      }, offset);
+      // The fade takes no room of its own: the first item has the same
+      // space above it as on its side. Not with percent: the space above
+      // is then a percent of the sidebar width, the sides of the page width.
+      if (spacing == null) {
+        const firstItem = await sidebar.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const item = el.querySelector('a')!.getBoundingClientRect();
+          return { top: item.top - rect.top, left: item.left - rect.left };
+        });
+        expect(firstItem.top).toBeGreaterThan(0);
+        expect(firstItem.top).toBeCloseTo(firstItem.left, 1);
+      }
 
-    // Menu items scroll under the whole top of the sidebar.
-    expect(await tagAt(1)).not.toBe('ASIDE');
-    expect(await tagAt(23)).not.toBe('ASIDE');
+      await sidebar.evaluate((el) => el.scrollTo(0, 200));
 
-    // The fade does not take clicks. With clicks turned on, it shows where
-    // it is: over the first 24px.
-    await sidebar.evaluate((el) => {
-      const style = document.createElement('style');
-      style.textContent = 'aside::before { pointer-events: auto !important; }';
-      el.append(style);
+      // What is at this distance from the top edge of the sidebar: the
+      // sidebar itself (its fade), or a menu item.
+      const tagAt = (offset: number) =>
+        sidebar.evaluate((el, y) => {
+          const rect = el.getBoundingClientRect();
+          return document.elementFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + y,
+          )?.tagName;
+        }, offset);
+
+      // Menu items scroll under the whole top of the sidebar.
+      expect(await tagAt(1)).not.toBe('ASIDE');
+      expect(await tagAt(23)).not.toBe('ASIDE');
+
+      // The fade does not take clicks. With clicks turned on, it shows
+      // where it is: over the first 24px.
+      await sidebar.evaluate((el) => {
+        const style = document.createElement('style');
+        style.textContent =
+          'aside::before { pointer-events: auto !important; }';
+        el.append(style);
+      });
+      expect(await tagAt(1)).toBe('ASIDE');
+      expect(await tagAt(23)).toBe('ASIDE');
+      expect(await tagAt(25)).not.toBe('ASIDE');
     });
-    expect(await tagAt(1)).toBe('ASIDE');
-    expect(await tagAt(23)).toBe('ASIDE');
-    expect(await tagAt(25)).not.toBe('ASIDE');
-  });
+  }
 });
