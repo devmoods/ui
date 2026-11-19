@@ -23,9 +23,19 @@ export default function Page() {
         </ResponsiveSidebarAppHeader>
       }
       sidebar={
-        <ResponsiveSidebarAppSidebarMenuItem href="/responsive">
-          Home
-        </ResponsiveSidebarAppSidebarMenuItem>
+        <>
+          <ResponsiveSidebarAppSidebarMenuItem href="/responsive">
+            Home
+          </ResponsiveSidebarAppSidebarMenuItem>
+          {/* Enough items to make the sidebar scroll. */}
+          <div>
+            {Array.from({ length: 40 }, (_, i) => (
+              <ResponsiveSidebarAppSidebarMenuItem key={i} href="/responsive">
+                Item {i + 1}
+              </ResponsiveSidebarAppSidebarMenuItem>
+            ))}
+          </div>
+        </>
       }
     >
       <Stack id="content" padding="m" spacing="m">

@@ -96,4 +96,27 @@ test.describe('desktop', () => {
     );
     await expect(page.locator('#buy')).toHaveCSS('height', '48px');
   });
+
+  // The fade is driven by the scroll position in CSS. The CSS minifier once
+  // moved the `animation` shorthand after `animation-timeline`, which reset
+  // the timeline, and the fade showed all the time in the published CSS.
+  test('the sidebar fade shows only when the menu is scrolled', async ({
+    page,
+  }) => {
+    await page.goto('/responsive');
+    const sidebar = page.locator('aside');
+    const fadeOpacity = () =>
+      sidebar.evaluate((el) => getComputedStyle(el, '::before').opacity);
+
+    expect(
+      await sidebar.evaluate((el) => el.scrollHeight - el.clientHeight),
+    ).toBeGreaterThan(24);
+    await expect.poll(fadeOpacity).toBe('0');
+
+    await sidebar.evaluate((el) => el.scrollTo(0, 24));
+    await expect.poll(fadeOpacity).toBe('1');
+
+    await sidebar.evaluate((el) => el.scrollTo(0, 0));
+    await expect.poll(fadeOpacity).toBe('0');
+  });
 });
