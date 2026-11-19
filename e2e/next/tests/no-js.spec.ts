@@ -119,4 +119,40 @@ test.describe('desktop', () => {
     await sidebar.evaluate((el) => el.scrollTo(0, 0));
     await expect.poll(fadeOpacity).toBe('0');
   });
+
+  // The fade once stuck below the padding of the sidebar. That left a gap
+  // under the header, where items showed at full strength.
+  test('the sidebar fade starts at the top edge of the sidebar', async ({
+    page,
+  }) => {
+    await page.goto('/responsive');
+    const sidebar = page.locator('aside');
+    await sidebar.evaluate((el) => el.scrollTo(0, 200));
+
+    // What is at this distance from the top edge of the sidebar: the
+    // sidebar itself (its fade), or a menu item.
+    const tagAt = (offset: number) =>
+      sidebar.evaluate((el, y) => {
+        const rect = el.getBoundingClientRect();
+        return document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + y,
+        )?.tagName;
+      }, offset);
+
+    // Menu items scroll under the whole top of the sidebar.
+    expect(await tagAt(1)).not.toBe('ASIDE');
+    expect(await tagAt(23)).not.toBe('ASIDE');
+
+    // The fade does not take clicks. With clicks turned on, it shows where
+    // it is: over the first 24px.
+    await sidebar.evaluate((el) => {
+      const style = document.createElement('style');
+      style.textContent = 'aside::before { pointer-events: auto !important; }';
+      el.append(style);
+    });
+    expect(await tagAt(1)).toBe('ASIDE');
+    expect(await tagAt(23)).toBe('ASIDE');
+    expect(await tagAt(25)).not.toBe('ASIDE');
+  });
 });

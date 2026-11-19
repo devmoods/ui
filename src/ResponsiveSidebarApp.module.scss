@@ -71,9 +71,12 @@ $mobile: sidebar-mobile;
     position: sticky;
     top: 0;
     height: 24px;
-    // Starts at the top edge, over the padding, and takes no room.
-    margin: calc(-1 * var(--spacing-m)) calc(-1 * var(--spacing-m))
-      calc(var(--spacing-m) - 24px);
+    // Takes no room, and is as wide as the sidebar.
+    margin: 0 calc(-1 * var(--spacing-m)) -24px;
+    // Sticky stops below the padding of the sidebar, not at its top edge.
+    // Moved up over the padding, so there is no gap under the header where
+    // items show at full strength.
+    transform: translateY(calc(-1 * var(--spacing-m)));
     pointer-events: none;
     background: linear-gradient(
       to bottom,
