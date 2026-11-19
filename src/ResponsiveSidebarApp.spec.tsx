@@ -496,3 +496,19 @@ test('<ResponsiveSidebarAppSidebarSection defaultOpen={false} /> starts closed',
 
   expect(screen.getByText('Profile')).toBeInTheDocument();
 });
+
+// The CSS minifier sorts declarations, and moves the `animation` shorthand
+// after `animation-timeline`. The shorthand resets the timeline, so the
+// scroll fade at the top of the sidebar would show all the time.
+it('does not mix the animation shorthand with animation-timeline', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const scss = await readFile('src/ResponsiveSidebarApp.module.scss', 'utf8');
+  const blocks = scss
+    .split('}')
+    .filter((block) => block.includes('animation-timeline:'));
+
+  expect(blocks.length).toBeGreaterThan(0);
+  for (const block of blocks) {
+    expect(block).not.toMatch(/\banimation:/);
+  }
+});

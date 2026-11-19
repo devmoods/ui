@@ -86,7 +86,12 @@ $mobile: sidebar-mobile;
 
   @supports (animation-timeline: scroll()) {
     &::before {
-      animation: fade-in linear both;
+      // Longhands only. The CSS minifier moves the `animation` shorthand
+      // after `animation-timeline`, and the shorthand resets the timeline.
+      // Then the fade shows all the time.
+      animation-name: fade-in;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: scroll();
       animation-range: 0 24px;
     }
