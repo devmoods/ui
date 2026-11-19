@@ -36,6 +36,10 @@ $mobile: sidebar-mobile;
   right: pick($mobile, 0, auto);
   box-shadow: var(--sidebar-shadow);
   padding: var(--spacing-m);
+  // The room at the top comes from the fade (::before) instead. Sticky
+  // stops below the padding, so with padding here the fade would leave a
+  // gap under the header, where items show at full strength.
+  padding-top: 0;
   // Before hydration there is no data-open: closed on phones only.
   transform: pick($mobile, translateX(-100%), none);
   // Hidden content is not in the tab order, also before hydration. The
@@ -71,9 +75,9 @@ $mobile: sidebar-mobile;
     position: sticky;
     top: 0;
     height: 24px;
-    // Starts at the top edge, over the padding, and takes no room.
-    margin: calc(-1 * var(--spacing-m)) calc(-1 * var(--spacing-m))
-      calc(var(--spacing-m) - 24px);
+    // As wide as the sidebar. The bottom margin is the top padding of the
+    // sidebar (see above), less the height of the fade.
+    margin: 0 calc(-1 * var(--spacing-m)) calc(var(--spacing-m) - 24px);
     pointer-events: none;
     background: linear-gradient(
       to bottom,
