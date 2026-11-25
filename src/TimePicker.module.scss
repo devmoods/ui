@@ -76,9 +76,13 @@
   cursor: pointer;
 
   @media (hover: hover) {
-    &:hover:not([data-disabled='true']) {
+    &:hover:not([data-disabled='true'], [data-selected='true']) {
       background-color: var(--colors-gray-10);
     }
+  }
+
+  &:active:not([data-disabled='true'], [data-selected='true']) {
+    background-color: var(--colors-gray-20);
   }
 
   &:focus-visible {
@@ -126,6 +130,10 @@
     }
   }
 
+  &:active {
+    background-color: var(--colors-gray-30);
+  }
+
   &:focus-visible {
     outline: none;
     box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
@@ -145,6 +153,10 @@
     &:hover {
       background-color: var(--colors-gray-10);
     }
+  }
+
+  &:active {
+    background-color: var(--colors-gray-20);
   }
 
   &:focus-visible {

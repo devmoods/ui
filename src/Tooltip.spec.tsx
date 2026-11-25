@@ -1,3 +1,5 @@
+import styles from './Tooltip.module.scss';
+
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
@@ -211,4 +213,16 @@ describe('on touch screens', () => {
 
     expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
   });
+});
+
+test('keeps the className of the child', () => {
+  render(
+    <Tooltip title="Opens the invoice">
+      <a href="/invoice" className="link">
+        Invoice
+      </a>
+    </Tooltip>,
+  );
+
+  expect(screen.getByRole('link')).toHaveClass('link', styles.anchor);
 });

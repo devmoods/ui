@@ -57,6 +57,12 @@ a {
       text-decoration: underline;
     }
   }
+
+  // Feedback while pressed, also on touch where there is no hover. `:where`
+  // keeps it weaker than any class.
+  &:where(:active) {
+    text-decoration: underline;
+  }
 }
 
 abbr {
@@ -256,6 +262,21 @@ button,
 [role='button'],
 [tabindex]:not([tabindex='-1']) {
   -webkit-tap-highlight-color: transparent;
+}
+
+// Tapping fast, like on "next month", must not zoom in on iOS. `:where`
+// keeps it weaker than any class, so components can set their own.
+:where(
+  a,
+  button,
+  label,
+  select,
+  summary,
+  [role='button'],
+  [role='tab'],
+  [role='menuitem']
+) {
+  touch-action: manipulation;
 }
 
 ::selection {

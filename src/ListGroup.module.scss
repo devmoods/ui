@@ -102,10 +102,22 @@
     z-index: 1;
   }
 
-  &:hover {
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(
+        in srgb,
+        var(--colors-primary) 6%,
+        var(--colors-surface)
+      );
+    }
+  }
+
+  // Feedback while pressed, also on touch where there is no hover. Not when
+  // another button or link in the row is pressed.
+  &:has([data-link-overlay]:active) {
     background: color-mix(
       in srgb,
-      var(--colors-primary) 6%,
+      var(--colors-primary) 12%,
       var(--colors-surface)
     );
   }

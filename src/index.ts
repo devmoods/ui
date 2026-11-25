@@ -9,6 +9,7 @@ export * from './CheckboxGroup';
 export * from './CircularProgress';
 export * from './ClientOnly';
 export * from './Combobox';
+export * from './Confirm';
 export * from './Counter';
 export * from './Dialog';
 export * from './DescriptionList';

@@ -54,9 +54,27 @@
   color: var(--colors-forms-text);
 }
 
+// iOS zooms in on a field with smaller text when it gets focus.
+@media (pointer: coarse) {
+  .input {
+    font-size: max(16px, 16px * var(--typography-scale, 1));
+  }
+}
+
 textarea.input {
   height: auto;
   padding: var(--input-padding, var(--colors-forms-padding, 12px));
+}
+
+// The browser does not use `rows` when the size follows the content.
+textarea.autoGrow {
+  field-sizing: content;
+  min-height: calc(
+    var(--Input-rows, 2) * 1lh + 2 *
+      var(--input-padding, var(--colors-forms-padding, 12px))
+  );
+  max-height: 50vh;
+  max-height: 50dvh;
 }
 
 .input::-moz-focus-inner {

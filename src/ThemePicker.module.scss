@@ -45,12 +45,14 @@
     box-shadow 0.15s;
 }
 
-.option:hover .card {
-  border-color: color-mix(
-    in srgb,
-    var(--colors-primary) 50%,
-    var(--colors-border)
-  );
+@media (hover: hover) {
+  .option:hover .card {
+    border-color: color-mix(
+      in srgb,
+      var(--colors-primary) 50%,
+      var(--colors-border)
+    );
+  }
 }
 
 .input:checked + .card {

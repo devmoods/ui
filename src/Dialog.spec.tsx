@@ -1,4 +1,12 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import modalStyles from './Modal.module.scss';
+
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { Dialog } from './Dialog';
@@ -214,6 +222,38 @@ describe('<Dialog />', () => {
       expect(confirm).toHaveAttribute('data-state', 'initial'),
     );
     expect(onConfirm).toHaveBeenCalledTimes(2);
+  });
+
+  test('as a sheet, can be swiped away and has wide buttons', async () => {
+    const onCancel = vi.fn();
+    render(
+      <Dialog isOpen sheet title="Delete file" onCancel={onCancel}>
+        Are you sure?
+      </Dialog>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveClass(modalStyles.sheet);
+    expect(dialog).not.toHaveClass('tx-fade-in');
+    const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+    expect(cancel.parentElement).toHaveStyle({
+      flexDirection: 'column-reverse',
+    });
+
+    const header = dialog.querySelector('header')!;
+    for (const [type, clientY] of [
+      ['pointerDown', 0],
+      ['pointerMove', 200],
+      ['pointerUp', 200],
+    ] as const) {
+      fireEvent[type](header, {
+        pointerId: 1,
+        isPrimary: true,
+        clientX: 0,
+        clientY,
+      });
+    }
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   test('is hidden when isOpen is false', () => {

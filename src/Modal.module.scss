@@ -52,17 +52,28 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  padding-left: var(--modal-padding);
+  padding-inline: var(--modal-padding);
   padding-bottom: 12px;
+  position: relative;
 }
 
 .header.withTitle {
-  height: var(--modal-header-height);
+  // Grows with a title on more than one line.
+  height: auto;
+  min-height: var(--modal-header-height);
+  padding-top: 24px;
+}
+
+// The title must not go under the close button.
+.header.hasCloseButton {
+  padding-right: 56px;
 }
 
 .title {
   font-weight: 600;
   font-size: calc(24px * var(--typography-scale, 1));
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .content {
@@ -76,13 +87,13 @@
 /**
  * Shadow-on-scroll effect
  */
-.dialog.withTitle::before {
+.header.withTitle::after {
   height: 12px;
   background: linear-gradient(180deg, var(--colors-gray-20), transparent 60%);
   position: absolute;
   right: var(--modal-scrollbar-gap);
   left: 0;
-  top: var(--modal-header-height);
+  top: 100%;
   content: ' ';
   z-index: 1;
 }
@@ -95,7 +106,7 @@
   border-bottom: 0;
 }
 
-[data-mode='dark'] .dialog.withTitle::before {
+[data-mode='dark'] .header.withTitle::after {
   background: linear-gradient(180deg, var(--colors-gray-10), transparent 60%);
 }
 

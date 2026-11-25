@@ -36,13 +36,25 @@
     z-index: 1;
   }
 
-  &:hover {
-    border-color: color-mix(
+  @media (hover: hover) {
+    &:hover {
+      border-color: color-mix(
+        in srgb,
+        var(--colors-primary) 40%,
+        var(--colors-border)
+      );
+      box-shadow: var(--shadows-elevation1);
+    }
+  }
+
+  // Feedback while pressed, also on touch where there is no hover. Not when
+  // another button or link in the card is pressed.
+  &:has([data-link-overlay]:active) {
+    background: color-mix(
       in srgb,
-      var(--colors-primary) 40%,
-      var(--colors-border)
+      var(--colors-primary) 10%,
+      var(--colors-surface)
     );
-    box-shadow: var(--shadows-elevation1);
   }
 }
 

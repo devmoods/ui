@@ -10,6 +10,7 @@
   font-family: inherit;
   text-transform: var(--button-text-transform, none);
   letter-spacing: var(--button-letter-spacing, normal);
+  text-decoration: none;
   cursor: var(--cursor-pointer);
   padding: calc(var(--Button-padding) - var(--colors-forms-border-width))
     var(--Button-padding);

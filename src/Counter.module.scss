@@ -76,6 +76,13 @@
   box-shadow: var(--colors-forms-shadow);
 }
 
+// iOS zooms in on a field with smaller text when it gets focus.
+@media (pointer: coarse) {
+  .value {
+    font-size: max(16px, 1em);
+  }
+}
+
 .root[aria-invalid='true'] .value {
   border-color: var(--colors-forms-border-error);
   background: var(--colors-forms-background-error);

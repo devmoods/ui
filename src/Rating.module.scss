@@ -45,18 +45,22 @@
   color: var(--colors-gray-50);
 }
 
-.rating:hover input ~ label {
-  color: var(--Rating-color, var(--colors-warning));
+@media (hover: hover) {
+  .rating:hover input ~ label {
+    color: var(--Rating-color, var(--colors-warning));
+  }
 }
 
 .rating label[data-none='true'] {
   color: transparent;
 }
 
-.rating label:hover ~ label {
-  color: var(--colors-gray-50);
-}
+@media (hover: hover) {
+  .rating label:hover ~ label {
+    color: var(--colors-gray-50);
+  }
 
-.rating label:hover {
-  transform: scale(1.2);
+  .rating label:hover {
+    transform: scale(1.2);
+  }
 }

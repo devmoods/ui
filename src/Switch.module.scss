@@ -71,8 +71,10 @@
   }
 }
 
-.root > input:hover ~ .input {
-  border-color: var(--colors-forms-border-hover);
+@media (hover: hover) {
+  .root > input:hover ~ .input {
+    border-color: var(--colors-forms-border-hover);
+  }
 }
 
 .root > input:disabled ~ .input {

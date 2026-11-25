@@ -18,6 +18,11 @@ export interface InputProps {
   label?: ReactNode;
   size?: string | number;
   multiline?: boolean;
+  /**
+   * With `multiline`: grows with the text, from `rows` to half the screen.
+   * In browsers without `field-sizing` it stays at `rows`.
+   */
+  autoGrow?: boolean;
   startAdornment?: ReactNode;
   endAdornment?: ReactNode;
   inputClassName?: string;
@@ -44,6 +49,7 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
   hint,
   size,
   multiline,
+  autoGrow,
   startAdornment,
   endAdornment,
   id,
@@ -54,6 +60,8 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
   wrapperRef,
   ...props
 }) {
+  // Only a textarea has rows.
+  const { rows } = props as { rows?: number };
   const InputComponent: any =
     Component === 'input' ? (multiline ? 'textarea' : 'input') : Component;
 
@@ -87,7 +95,12 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
             !!error && `${inputId}_error`,
           )}
           aria-invalid={!!error}
-          className={cx(styles.input, inputClassName)}
+          className={cx(
+            styles.input,
+            autoGrow && styles.autoGrow,
+            inputClassName,
+          )}
+          style={autoGrow ? { ['--Input-rows' as string]: rows } : undefined}
         />
         {endAdornment && (
           <div className={styles.endAdornment}>{endAdornment}</div>
