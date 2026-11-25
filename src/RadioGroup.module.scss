@@ -111,6 +111,12 @@
       color: var(--Radio-color, var(--colors-primary));
     }
 
+    // The group clips what is outside, so the ring is drawn inside.
+    &:has(.input:focus-visible) {
+      outline: solid var(--focus-ring-width) var(--focus-ring-color);
+      outline-offset: calc(-1 * var(--focus-ring-width));
+    }
+
     .radio {
       display: none;
     }

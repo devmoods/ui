@@ -1,3 +1,5 @@
+import chipStyles from './Chip.module.scss';
+
 import {
   useMemo,
   type ReactNode,
@@ -6,7 +8,7 @@ import {
 } from 'react';
 
 import { Stack } from './Layout';
-import { createNamedContext, withAs } from './utils';
+import { createNamedContext, cx, withAs } from './utils';
 
 export interface CheckboxGroupProps {
   name: string;
@@ -15,12 +17,19 @@ export interface CheckboxGroupProps {
   children: ReactNode;
   error?: boolean;
   disabled?: boolean;
+  /**
+   * `'chips'` shows the options as separate pills that wrap over several
+   * lines, for filters.
+   */
+  variant?: 'normal' | 'chips';
 }
 
 interface ContextValue {
   name: string;
   onChange: ChangeEventHandler<HTMLInputElement>;
   disabled?: boolean;
+  error?: boolean;
+  variant?: CheckboxGroupProps['variant'];
   isChecked: (value: string) => boolean;
 }
 
@@ -31,7 +40,8 @@ export const CheckboxGroupContext = createNamedContext<ContextValue | null>(
 
 export const CheckboxGroup = withAs<CheckboxGroupProps, 'div'>(
   function CheckboxGroup({
-    as: Component = StandardCheckboxGroupLayout,
+    variant = 'normal',
+    as: Component = variant === 'chips' ? 'div' : StandardCheckboxGroupLayout,
     name,
     value: values,
     children,
@@ -44,6 +54,8 @@ export const CheckboxGroup = withAs<CheckboxGroupProps, 'div'>(
       () => ({
         name,
         disabled,
+        error,
+        variant,
         onChange: (e) => {
           const { checked, value } = e.target;
           const valueSet = new Set(values);
@@ -60,7 +72,7 @@ export const CheckboxGroup = withAs<CheckboxGroupProps, 'div'>(
           return values.includes(checkboxValue);
         },
       }),
-      [values, onChange, disabled, name],
+      [values, onChange, disabled, error, name, variant],
     );
 
     return (
@@ -68,9 +80,14 @@ export const CheckboxGroup = withAs<CheckboxGroupProps, 'div'>(
         <Component
           role="group"
           data-checkbox-group={name}
+          data-variant={variant}
           data-error={!!error}
           aria-disabled={!!disabled}
           {...props}
+          className={cx(
+            variant === 'chips' && chipStyles.group,
+            props.className,
+          )}
         >
           {children}
         </Component>

@@ -1,8 +1,9 @@
 import styles from './Switch.module.scss';
 
-import { type HTMLProps, type ReactNode, useId } from 'react';
+import { type HTMLProps, type ReactNode, use, useId } from 'react';
 
 import { useCheckboxGroupContext, useCheckboxState } from './Checkbox';
+import { CheckboxGroupContext } from './CheckboxGroup';
 import { cx } from './utils';
 import { VisuallyHidden } from './VisuallyHidden';
 
@@ -27,6 +28,9 @@ export function Switch({
   ...props
 }: SwitchProps) {
   const inputProps = useSwitchContext(props);
+  const group = use(CheckboxGroupContext);
+  // The option's own error wins over the group's.
+  const isInvalid = error ?? group?.error;
   const id = useId();
   const labelId = `${id}-label`;
   const descriptionId = `${id}-description`;
@@ -48,14 +52,14 @@ export function Switch({
       style={style}
       aria-disabled={inputProps.disabled}
       data-checked={inputProps.checked}
-      data-error={!!error}
+      data-error={!!isInvalid}
       data-label-position={labelPosition}
     >
       <VisuallyHidden
         as={'input' as any}
         type="checkbox"
         {...props}
-        aria-invalid={error ? 'true' : 'false'}
+        aria-invalid={isInvalid ? 'true' : 'false'}
         {...inputProps}
         {...describedProps}
       />

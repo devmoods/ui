@@ -564,14 +564,22 @@ show it, and the field is marked invalid.
   matches, and the user types to narrow the list.
   `label`, `hint` and `error` go on the default input. With your own input
   as `children`, set them on that input.
-- `Checkbox`, `Switch`: the label is the children.
+- `Checkbox`, `Switch`: the label is the children. For "Select all" when
+  only some are selected, set `checked` and `indeterminate` on `Checkbox`.
 - `Switch` in a settings list: `labelPosition="start"` puts the toggle at
   the end of the row, and `description` adds a second line of muted text.
   Screen readers read the description after the label.
   `<Switch labelPosition="start" description="Every Sunday">Weekly summary</Switch>`
 - `CheckboxGroup` with `Checkbox`, and `RadioGroup` with `Radio`: `name`,
   `value`, `onChange`. `RadioGroup variant="toggleGroup"` shows the options
-  as joined buttons.
+  as joined buttons. `error` on the group marks all its options as invalid,
+  and an option's own `error` wins.
+- Filter chips: `variant="chips"` on `RadioGroup` (pick one) or
+  `CheckboxGroup` (pick many). Separate pills that wrap over several lines,
+  so do not set `as`. Use it instead of a row of `Button`s with
+  `aria-pressed`. Put a count in the label. A radio can not be turned off by
+  pressing it again, so add an "All" chip with `value=""` to clear the
+  choice. Name the group with `aria-label`.
 - `Slider`, `Rating`, `FileInput` (drop area or file dialog, `accept`,
   `multiple`).
 - `DatePicker` (value is a `Date` or `null`), `TimePicker` (value is a
@@ -627,6 +635,54 @@ export function Settings() {
       <Checkbox {...newsletter}>Send me the newsletter</Checkbox>
       <Switch {...notifications}>Notifications</Switch>
       <DatePicker label="Birthday" value={birthday} onChange={setBirthday} />
+    </Stack>
+  );
+}
+```
+
+Filter chips:
+
+```tsx
+import {
+  Checkbox,
+  CheckboxGroup,
+  Radio,
+  RadioGroup,
+  Stack,
+  useCheckboxGroupState,
+  useRadioGroupState,
+} from '@devmoods/ui';
+
+const orders = [
+  { id: 1, status: 'new', tags: ['gift'] },
+  { id: 2, status: 'sent', tags: ['gift', 'express'] },
+  { id: 3, status: 'sent', tags: [] },
+];
+
+const count = (status: string) =>
+  orders.filter((order) => order.status === status).length;
+
+export function OrderFilters() {
+  const status = useRadioGroupState('');
+  const tags = useCheckboxGroupState();
+  const shown = orders.filter(
+    (order) =>
+      (!status.value || order.status === status.value) &&
+      tags.value.every((tag) => order.tags.includes(tag)),
+  );
+
+  return (
+    <Stack>
+      <RadioGroup variant="chips" name="status" aria-label="Status" {...status}>
+        <Radio value="">All ({orders.length})</Radio>
+        <Radio value="new">New ({count('new')})</Radio>
+        <Radio value="sent">Sent ({count('sent')})</Radio>
+      </RadioGroup>
+      <CheckboxGroup variant="chips" name="tags" aria-label="Tags" {...tags}>
+        <Checkbox value="gift">Gift</Checkbox>
+        <Checkbox value="express">Express</Checkbox>
+      </CheckboxGroup>
+      <p>{shown.length} orders</p>
     </Stack>
   );
 }

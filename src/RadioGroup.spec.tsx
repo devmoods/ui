@@ -159,3 +159,54 @@ test('<Radio disabled /> stays disabled inside an enabled group', () => {
   expect(screen.getByLabelText('Pizza')).toBeEnabled();
   expect(screen.getByLabelText('Spaghetti')).toBeDisabled();
 });
+
+function StatusFilter() {
+  const state = useRadioGroupState('');
+  return (
+    <>
+      <RadioGroup
+        variant="chips"
+        name="status"
+        aria-label="Status"
+        className="filter"
+        {...state}
+      >
+        <Radio value="">All</Radio>
+        <Radio value="sent">Sent ({12})</Radio>
+        <Radio value="lost" disabled>
+          Lost
+        </Radio>
+      </RadioGroup>
+      <output>{state.value}</output>
+    </>
+  );
+}
+
+test('<RadioGroup variant="chips" /> picks one, and the All chip clears it', async () => {
+  const user = userEvent.setup();
+  render(<StatusFilter />);
+
+  const group = screen.getByRole('radiogroup', { name: 'Status' });
+  expect(group).toHaveAttribute('data-variant', 'chips');
+  expect(group).toHaveClass('filter');
+  expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
+
+  await user.click(screen.getByText('Sent (12)'));
+  expect(screen.getByRole('radio', { name: 'Sent (12)' })).toBeChecked();
+  expect(screen.getByRole('status')).toHaveTextContent('sent');
+
+  await user.click(screen.getByText('Lost'));
+  expect(screen.getByRole('status')).toHaveTextContent('sent');
+
+  await user.click(screen.getByText('All'));
+  expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
+});
+
+test('chips have no radio dot and are not in a Stack', () => {
+  render(<StatusFilter />);
+
+  const label = screen.getByText('All').closest('label')!;
+  expect(label.querySelector('[aria-hidden]')).toBeNull();
+  expect(screen.getByRole('radiogroup')).not.toHaveAttribute('style');
+});
