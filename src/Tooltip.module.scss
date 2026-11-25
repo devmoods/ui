@@ -1,3 +1,14 @@
+// A long press shows the tooltip. On iOS it must not also show the link
+// preview or select the text. Other content shows the tooltip on tap, and its
+// text can be selected.
+@media (pointer: coarse) {
+  .anchor:is(a[href], button, summary, [role='button'], [role='link']) {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
 .tooltip {
   z-index: var(--z-index-8);
   cursor: default;

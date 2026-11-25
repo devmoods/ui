@@ -140,6 +140,7 @@ export function Tooltip({ title, children }: TooltipProps) {
     <>
       <Ariakit.TooltipAnchor
         store={store}
+        className={styles.anchor}
         render={isValidElement(children) ? children : <span>{children}</span>}
         showOnHover={() => lastPointerType.current !== 'touch'}
         onPointerDown={onPointerDown}
