@@ -1348,6 +1348,9 @@ export const theme = createTheme({
   `spacing.page` become `--spacing-page`.
 - In components, `useTokens()` gives typed references to the variables, for
   example `tokens.colors.primary`.
+- `colors.dangerText` is the danger color as text on the surface. It is made
+  from `colors.danger`, with a contrast of at least 4.5:1. Use it for error
+  text in your own CSS: `var(--colors-danger-text)`.
 - `colors.surface` is the page and component background, `colors.base` is
   the header and browser theme color.
 - Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you

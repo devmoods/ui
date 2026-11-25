@@ -66,6 +66,10 @@ test('every variant, weight and color has a class in text.scss', () => {
   for (const name of [...TEXT_VARIANTS, ...TEXT_WEIGHTS, 'muted', 'danger']) {
     expect(css).toMatch(new RegExp(`\\.dmk-text-${name}\\b(?!-)`));
   }
+  // The color that themes.spec.ts checks the contrast of.
+  expect(css).toMatch(
+    /\.dmk-text-danger {\s+color: var\(--colors-danger-text\)/,
+  );
 });
 
 // Only for the types, never rendered.

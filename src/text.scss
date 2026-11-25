@@ -95,14 +95,8 @@
     color: var(--colors-gray-50);
   }
 
-  // Some of the text color, as the danger color alone is hard to read as
-  // text in many themes.
   &-danger {
-    color: color-mix(
-      in srgb,
-      var(--colors-danger) 75%,
-      var(--colors-primary-text)
-    );
+    color: var(--colors-danger-text);
   }
 
   &-uppercase {
