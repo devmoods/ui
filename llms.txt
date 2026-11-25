@@ -571,7 +571,8 @@ show it, and the field is marked invalid.
   `<Switch labelPosition="start" description="Every Sunday">Weekly summary</Switch>`
 - `CheckboxGroup` with `Checkbox`, and `RadioGroup` with `Radio`: `name`,
   `value`, `onChange`. `RadioGroup variant="toggleGroup"` shows the options
-  as joined buttons.
+  as joined buttons. `error` on the group marks all its options as invalid,
+  and an option's own `error` wins.
 - Filter chips: `variant="chips"` on `RadioGroup` (pick one) or
   `CheckboxGroup` (pick many). Separate pills that wrap over several lines,
   so do not set `as`. Use it instead of a row of `Button`s with

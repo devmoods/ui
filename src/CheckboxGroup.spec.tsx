@@ -148,27 +148,37 @@ test('the group keeps the className in the normal variant', () => {
   expect(screen.getByRole('group')).toHaveClass('toppings');
 });
 
-test('chips are invalid when the group has an error', () => {
-  const group = (error: boolean) => (
-    <CheckboxGroup
-      variant="chips"
-      name="tags"
-      value={[]}
-      onChange={() => {}}
-      error={error}
-    >
-      <Checkbox value="vegan">Vegan</Checkbox>
-      <Checkbox value="cheap" error={false}>
-        Cheap
-      </Checkbox>
-    </CheckboxGroup>
-  );
-  const { rerender } = render(group(true));
+test.each(['normal', 'chips'] as const)(
+  'options are invalid when the group has an error (%s)',
+  (variant) => {
+    const group = (error: boolean) => (
+      <CheckboxGroup
+        variant={variant}
+        name="toppings"
+        value={[]}
+        onChange={() => {}}
+        error={error}
+      >
+        <Checkbox value="cheese">Cheese</Checkbox>
+        <Checkbox value="ham" error={false}>
+          Ham
+        </Checkbox>
+        <Switch value="extra">Extra</Switch>
+        <Switch value="large" error={false}>
+          Large
+        </Switch>
+      </CheckboxGroup>
+    );
+    const { rerender } = render(group(true));
 
-  expect(screen.getByLabelText('Vegan')).toBeInvalid();
-  // The option's own prop wins over the group.
-  expect(screen.getByLabelText('Cheap')).toBeValid();
+    expect(screen.getByLabelText('Cheese')).toBeInvalid();
+    expect(screen.getByLabelText('Extra')).toBeInvalid();
+    // The option's own prop wins over the group.
+    expect(screen.getByLabelText('Ham')).toBeValid();
+    expect(screen.getByLabelText('Large')).toBeValid();
 
-  rerender(group(false));
-  expect(screen.getByLabelText('Vegan')).toBeValid();
-});
+    rerender(group(false));
+    expect(screen.getByLabelText('Cheese')).toBeValid();
+    expect(screen.getByLabelText('Extra')).toBeValid();
+  },
+);

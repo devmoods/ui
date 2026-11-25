@@ -31,8 +31,8 @@ export function Checkbox({
   const inputProps = useCheckboxGroupContext(props);
   const group = use(CheckboxGroupContext);
   const isChip = group?.variant === 'chips';
-  // Chips show the error of the group. The option's own error wins.
-  const isInvalid = error ?? (isChip ? group?.error : undefined);
+  // The option's own error wins over the group's.
+  const isInvalid = error ?? group?.error;
 
   return (
     <label
