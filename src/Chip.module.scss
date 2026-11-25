@@ -102,6 +102,41 @@
   }
 }
 
+// The system colors replace ours, also the background of a checked chip.
+@media (forced-colors: active) {
+  .chip {
+    border-width: max(1px, var(--colors-forms-border-width));
+  }
+
+  .group .chip[aria-disabled='true'] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .group .chip:has(input:checked) {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    outline-color: CanvasText;
+
+    &[aria-disabled='true'] {
+      opacity: 1;
+      filter: none;
+      border-color: GrayText;
+      background: GrayText;
+      color: Canvas;
+    }
+  }
+
+  @media (hover: hover) {
+    .group .chip:hover:has(input:checked):not([aria-disabled='true']) {
+      border-color: Highlight;
+      background: Highlight;
+    }
+  }
+}
+
 .content {
   display: inline-flex;
   align-items: center;

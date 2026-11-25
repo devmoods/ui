@@ -54,6 +54,33 @@ test('a chip keeps its error look on hover', async ({ page }) => {
   }
 });
 
+test.describe('forced colors', () => {
+  test.use({ contextOptions: { forcedColors: 'active' } });
+
+  for (const group of ['pick-one', 'pick-many']) {
+    test(`${group}: the background shows what is checked`, async ({ page }) => {
+      const background = async (label: string) => {
+        const element = chip(page, group, label);
+        await settled(element);
+        return (await look(element))[0];
+      };
+      const checked = await background('A');
+      const open = await background('B');
+      expect(checked).not.toEqual(open);
+
+      await chip(page, group, 'B').click();
+      if (group === 'pick-many') {
+        await chip(page, group, 'A').click();
+      }
+      // Move the mouse and focus away.
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      expect(await background('A')).toEqual(open);
+      expect(await background('B')).toEqual(checked);
+    });
+  }
+});
+
 /** Waits for the CSS transitions of the hover style. */
 function settled(locator: Locator) {
   return locator.evaluate(async (element) => {
