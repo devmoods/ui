@@ -2,7 +2,8 @@ import { useRef, useState, type ReactNode } from 'react';
 
 import { Button } from './Button';
 import { Stack } from './Layout';
-import { Modal } from './Modal';
+import { Modal, type ModalProps } from './Modal';
+import { useResponsiveValue } from './useResponsiveValue';
 
 export type DialogIntent = 'none' | 'danger';
 
@@ -22,6 +23,12 @@ export interface DialogProps {
   /** Text on the cancel button. */
   cancelLabel?: ReactNode;
   isOpen: boolean;
+  /**
+   * Slide up from the bottom of the screen, with wide buttons that are easy
+   * to reach. Responsive, so `[true, false, false]` is a sheet on phones and
+   * centered from tablets up.
+   */
+  sheet?: ModalProps['sheet'];
 }
 
 export function Dialog({
@@ -33,7 +40,9 @@ export function Dialog({
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   children,
+  sheet = false,
 }: DialogProps) {
+  const isSheet = useResponsiveValue(sheet);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [isPending, setPending] = useState(false);
 
@@ -50,7 +59,8 @@ export function Dialog({
     <Modal
       initialFocusRef={cancelRef}
       title={title}
-      className="tx-fade-in"
+      className={isSheet ? undefined : 'tx-fade-in'}
+      sheet={sheet}
       isOpen={isOpen}
       onDismiss={onCancel}
       hideCloseButton
@@ -61,7 +71,7 @@ export function Dialog({
         horizontal
         spacing="s"
         marginTop="l"
-        style={{ flexDirection: 'row-reverse' }}
+        style={{ flexDirection: isSheet ? 'column-reverse' : 'row-reverse' }}
         justifyContent="flex-end"
       >
         <Button ref={cancelRef} variant="text" onClick={onCancel}>

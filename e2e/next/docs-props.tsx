@@ -18,6 +18,7 @@ export const props = {
   Members: { onRemove: noop },
   AppShell: { children: <p>Inside AppShell</p> },
   Actions: { onDelete: noop },
+  DeleteButton: { onDelete: noop },
   KeyNumbers: { prices: [1, 3, 2, 5, 4, 6, 8, 7, 9, 12, 10, 11] },
   Profile: { loading: false },
   Todos: { userId: 1 },

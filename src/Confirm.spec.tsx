@@ -1,0 +1,175 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
+
+import { type ConfirmOptions, ConfirmProvider, useConfirm } from './Confirm';
+import { Modal } from './Modal';
+
+const answers: boolean[] = [];
+
+beforeEach(() => {
+  answers.length = 0;
+  // jsdom has no layout, and Ariakit only moves focus to what is visible.
+  vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+    {},
+  ] as unknown as DOMRectList);
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function Ask({
+  label = 'Ask',
+  ...options
+}: ConfirmOptions & { label?: string }) {
+  const confirm = useConfirm();
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        answers.push(await confirm(options));
+      }}
+    >
+      {label}
+    </button>
+  );
+}
+
+test('resolves to true when the user confirms', async () => {
+  const user = userEvent.setup();
+  render(
+    <ConfirmProvider>
+      <Ask
+        intent="danger"
+        title="Delete the file?"
+        description="It can not be brought back."
+        confirmLabel="Delete file"
+        cancelLabel="Keep"
+      />
+    </ConfirmProvider>,
+  );
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Delete the file?',
+  });
+  await waitFor(() =>
+    expect(dialog).toHaveAccessibleDescription('It can not be brought back.'),
+  );
+  // The safe answer has focus.
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Keep' })).toHaveFocus(),
+  );
+  expect(answers).toEqual([]);
+
+  await user.click(screen.getByRole('button', { name: 'Delete file' }));
+  await waitFor(() => expect(answers).toEqual([true]));
+  await waitFor(() => expect(dialog).not.toBeVisible());
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Ask' })).toHaveFocus(),
+  );
+});
+
+test('resolves to false on Cancel and Escape', async () => {
+  const user = userEvent.setup();
+  render(
+    <ConfirmProvider>
+      <Ask title="Leave the page?" />
+    </ConfirmProvider>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(answers).toEqual([false]));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await screen.findByRole('dialog');
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(answers).toEqual([false, false]));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+});
+
+test('a new question answers the open one with false', async () => {
+  const user = userEvent.setup();
+  function AskTwice() {
+    const confirm = useConfirm();
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          void confirm({ title: 'First?' }).then((x) => answers.push(x));
+          void confirm({ title: 'Second?' }).then((x) => answers.push(x));
+        }}
+      >
+        Ask
+      </button>
+    );
+  }
+  render(
+    <ConfirmProvider>
+      <AskTwice />
+    </ConfirmProvider>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await screen.findByRole('dialog', { name: 'Second?' });
+  await waitFor(() => expect(answers).toEqual([false]));
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([false, true]));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+});
+
+test('can ask before a Modal closes, and keep it open', async () => {
+  const user = userEvent.setup();
+  function Edit() {
+    const confirm = useConfirm();
+    const [isOpen, setOpen] = useState(true);
+    return (
+      <Modal
+        title="Edit"
+        isOpen={isOpen}
+        onDismiss={async () => {
+          if (await confirm({ title: 'Close without saving?' })) {
+            setOpen(false);
+          }
+        }}
+      >
+        <input aria-label="Name" />
+      </Modal>
+    );
+  }
+  render(
+    <ConfirmProvider>
+      <Edit />
+    </ConfirmProvider>,
+  );
+  const name = await screen.findByRole('textbox', { name: 'Name' });
+  await user.click(name);
+
+  for (let i = 0; i < 2; i++) {
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(name).toHaveFocus());
+  }
+
+  await user.keyboard('{Escape}');
+  await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+});
+
+test('useConfirm throws outside <ConfirmProvider />', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect(() => render(<Ask title="Sure?" />)).toThrow('<ConfirmProvider>');
+});

@@ -17,6 +17,7 @@ and screen readers.
 import '@devmoods/ui/global.css'; // reset, page background, text and spacing classes
 import '@devmoods/ui/styles.css'; // component styles
 import {
+  ConfirmProvider,
   LocaleProvider,
   ThemeProvider,
   ToastProvider,
@@ -32,7 +33,9 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <LocaleProvider locale="nb-NO">
       <ThemeProvider theme={theme} allowDarkMode respectDefaultDarkMode>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <ConfirmProvider>{children}</ConfirmProvider>
+        </ToastProvider>
       </ThemeProvider>
     </LocaleProvider>
   );
@@ -41,7 +44,8 @@ export function Providers({ children }: { children: ReactNode }) {
 
 - Import both CSS files once, at the root of the app.
 - Put `ThemeProvider` at the root. It writes the theme as CSS variables.
-- `ToastProvider` is needed for `useToast`.
+- `ToastProvider` is needed for `useToast`, and `ConfirmProvider` for
+  `useConfirm`.
 - `LocaleProvider` sets the language and region, like `nb-NO` or `en-US`.
   `DatePicker`, `Calendar`, `TimePicker` and `Money` follow it: date
   format (`20.10.2026` or `10/20/2026`), month and weekday names, first day
@@ -643,7 +647,13 @@ export function Settings() {
   does ("Delete project", not "OK"). When `onConfirm` returns a promise,
   the confirm button shows as pending until it settles; close the dialog
   and handle errors inside `onConfirm`. Escape and a click outside call
-  `onCancel`. It has no close button in the corner.
+  `onCancel`. It has no close button in the corner. `sheet` works as on
+  `Modal`.
+- `useConfirm()`: asks in one line, in place of `window.confirm()`.
+  `await confirm({ title, description, intent, confirmLabel, cancelLabel })`
+  is `true` when the user confirms and `false` when they cancel. It is a
+  sheet on phones. Use it for simple questions, also from menus and from a
+  `Modal`'s `onDismiss`. Use `Dialog` when it must wait for the server.
 - `Popover`: `content`, optional `title`; the child is the button that
   opens it.
 - `Tooltip`: `title`; the child is the element it describes. On touch
@@ -716,6 +726,35 @@ export function Overlays() {
         </Button>
       </Tooltip>
     </Stack>
+  );
+}
+```
+
+Ask before something is lost:
+
+```tsx
+import { Button, useConfirm } from '@devmoods/ui';
+
+export function DeleteButton({ onDelete }: { onDelete: () => void }) {
+  const confirm = useConfirm();
+
+  return (
+    <Button
+      intent="danger"
+      onClick={async () => {
+        const confirmed = await confirm({
+          intent: 'danger',
+          title: 'Delete the recipe?',
+          description: 'The recipe and its photos will be deleted.',
+          confirmLabel: 'Delete recipe',
+        });
+        if (confirmed) {
+          onDelete();
+        }
+      }}
+    >
+      Delete
+    </Button>
   );
 }
 ```

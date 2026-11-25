@@ -1,6 +1,11 @@
 import '@devmoods/ui/global.css';
 import '@devmoods/ui/styles.css';
-import { LocaleProvider, ThemeProvider, ToastProvider } from '@devmoods/ui';
+import {
+  ConfirmProvider,
+  LocaleProvider,
+  ThemeProvider,
+  ToastProvider,
+} from '@devmoods/ui';
 import { type ReactNode } from 'react';
 
 import { HydrationMarker } from '../components/HydrationMarker';
@@ -14,7 +19,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <LocaleProvider locale="nb-NO">
           <ThemeProvider allowDarkMode respectDefaultDarkMode>
-            <ToastProvider>{children}</ToastProvider>
+            <ToastProvider>
+              <ConfirmProvider>{children}</ConfirmProvider>
+            </ToastProvider>
           </ThemeProvider>
         </LocaleProvider>
         <HydrationMarker />
