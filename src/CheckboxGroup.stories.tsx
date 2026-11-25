@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Checkbox } from './Checkbox';
 import { CheckboxGroup } from './CheckboxGroup';
+import { TextErrorMessage } from './Form';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { useTokens } from './theme';
@@ -45,6 +46,47 @@ export function Basic() {
 
       {JSON.stringify(value, null, 2)}
     </div>
+  );
+}
+
+/**
+ * The user must pick at least one. `error` on the group marks all options, and
+ * the message says what to do. "All channels" is `indeterminate` when only
+ * some are picked.
+ */
+export function SelectAll() {
+  const channels = ['Email', 'Text message', 'Push'];
+  const [value, setValue] = useState(['Email']);
+  const error = value.length === 0;
+
+  return (
+    <Stack spacing="s">
+      <Checkbox
+        checked={value.length > 0}
+        indeterminate={value.length > 0 && value.length < channels.length}
+        onChange={() =>
+          setValue(value.length === channels.length ? [] : channels)
+        }
+      >
+        All channels
+      </Checkbox>
+      <div style={{ paddingLeft: 'var(--spacing-l)' }}>
+        <CheckboxGroup
+          name="channels"
+          aria-label="Channels"
+          value={value}
+          onChange={setValue}
+          error={error}
+        >
+          {channels.map((channel) => (
+            <Checkbox key={channel} value={channel}>
+              {channel}
+            </Checkbox>
+          ))}
+        </CheckboxGroup>
+      </div>
+      {error && <TextErrorMessage>Pick at least one channel</TextErrorMessage>}
+    </Stack>
   );
 }
 

@@ -68,6 +68,59 @@ test('a chip keeps its error look on hover', async ({ page }) => {
   }
 });
 
+for (const forcedColors of ['none', 'active'] as const) {
+  test(`a partly checked chip has a mark (forced colors: ${forcedColors})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors });
+    const some = chip(page, 'partly', 'Some');
+    const input = page.getByRole('checkbox', { name: 'Some' });
+    const background = async (label: string) =>
+      (await look(chip(page, 'partly', label)))[0];
+    const mark = () =>
+      some.evaluate((element) => getComputedStyle(element, '::after').content);
+
+    await expect(input).toBeChecked({ indeterminate: true });
+    expect(await mark()).toBe('""');
+    expect(await background('Some')).not.toEqual(await background('All'));
+
+    await page.getByRole('button', { name: 'Pick the rest' }).click();
+    await expect(input).toBeChecked();
+    await expect(input).toHaveJSProperty('indeterminate', false);
+    await settled(some);
+    expect(await mark()).toBe('none');
+    expect(await background('Some')).toEqual(await background('All'));
+  });
+}
+
+test('a normal checkbox that is partly checked is not drawn empty', async ({
+  page,
+}) => {
+  // Mounted in the browser. Chrome can keep the checked style of server HTML.
+  await page.getByRole('button', { name: 'Show the normal checkbox' }).click();
+  const input = page.getByRole('checkbox', { name: 'Normal' });
+  const box = input.locator('+ span');
+  const draw = () =>
+    box.evaluate((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      border: getComputedStyle(element).borderTopColor,
+      mark: getComputedStyle(element, '::after').borderLeftColor,
+    }));
+
+  await expect(input).toBeChecked({ indeterminate: true });
+  await settled(box);
+  const partly = await draw();
+  expect(partly.mark).toBe(partly.border);
+  expect(partly.mark).not.toBe('rgba(0, 0, 0, 0)');
+  expect(partly.mark).not.toBe(partly.background);
+
+  await page.getByRole('button', { name: 'Pick the rest' }).click();
+  await settled(box);
+  const all = await draw();
+  expect(all.border).toBe(partly.border);
+  expect(all.background).not.toBe(partly.background);
+});
+
 test.describe('forced colors', () => {
   test.use({ contextOptions: { forcedColors: 'active' } });
 

@@ -9,6 +9,7 @@ import {
   useCheckboxGroupState,
   useRadioGroupState,
 } from '@devmoods/ui';
+import { useState } from 'react';
 
 const noop = () => {};
 
@@ -60,6 +61,8 @@ function Checkboxes({ id, error }: { id: string; error?: boolean }) {
 export default function Page() {
   const one = useRadioGroupState('a');
   const many = useCheckboxGroupState(['a']);
+  const [some, setSome] = useState(true);
+  const [shown, setShown] = useState(false);
 
   return (
     <Stack padding="m" spacing="l">
@@ -87,6 +90,31 @@ export default function Page() {
         <Checkbox value="a">A</Checkbox>
         <Checkbox value="b">B</Checkbox>
       </CheckboxGroup>
+      <CheckboxGroup
+        id="partly"
+        name="partly"
+        aria-label="Partly"
+        variant="chips"
+        value={['some', 'all']}
+        onChange={noop}
+      >
+        <Checkbox value="none">None</Checkbox>
+        <Checkbox value="some" indeterminate={some}>
+          Some
+        </Checkbox>
+        <Checkbox value="all">All</Checkbox>
+      </CheckboxGroup>
+      {shown && (
+        <Checkbox checked indeterminate={some} onChange={noop}>
+          Normal
+        </Checkbox>
+      )}
+      <button type="button" onClick={() => setShown(true)}>
+        Show the normal checkbox
+      </button>
+      <button type="button" onClick={() => setSome(false)}>
+        Pick the rest
+      </button>
     </Stack>
   );
 }

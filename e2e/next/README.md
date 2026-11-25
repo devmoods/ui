@@ -47,7 +47,7 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   in another time zone, and a prerendered page opened on a later day (#20).
 - `tests/images.spec.ts`: `Image` with a broken `src` (#31).
 - `tests/chips.spec.ts`: the colors of chips with an error and in forced
-  colors, which jsdom can not see.
+  colors, and of partly checked chips, which jsdom can not see.
 
 The server runs with `TZ=Pacific/Kiritimati` (UTC+14), at build time too.
 The browser uses the same time zone, except in the date tests.

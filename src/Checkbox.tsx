@@ -6,17 +6,23 @@ import {
   type HTMLProps,
   useState,
   useCallback,
+  useEffect,
+  useRef,
   type ChangeEvent,
   use,
 } from 'react';
 
 import { CheckboxGroupContext } from './CheckboxGroup';
-import { cx } from './utils';
+import { cx, useForkedRef } from './utils';
 
 export type CheckboxProps = {
   error?: boolean;
   onChange?: ChangeEventHandler<HTMLInputElement>;
-  /** Has no look of its own in chips, which are on or off. */
+  /**
+   * Some, but not all, of what the checkbox stands for is selected. Use it
+   * with `checked`, for example on "Select all". Screen readers say it is
+   * partly checked.
+   */
   indeterminate?: boolean;
 } & Omit<HTMLProps<HTMLInputElement>, 'onChange' | 'label'>;
 
@@ -26,6 +32,7 @@ export function Checkbox({
   style,
   className,
   indeterminate,
+  ref: userRef,
   ...props
 }: CheckboxProps) {
   const inputProps = useCheckboxGroupContext(props);
@@ -33,6 +40,31 @@ export function Checkbox({
   const isChip = group?.variant === 'chips';
   // The option's own error wins over the group's.
   const isInvalid = error ?? group?.error;
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const ref = useForkedRef(userRef, inputRef);
+
+  // There is no HTML attribute for this, and the browser turns it off on every
+  // click, so it is set after every render. Without the prop the input is left
+  // alone, as the app can set it with a ref.
+  useEffect(() => {
+    if (!indeterminate) {
+      return;
+    }
+    const input = inputRef.current!;
+    input.indeterminate = true;
+    return () => {
+      input.indeterminate = false;
+    };
+  });
+
+  const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
+    inputProps.onChange?.(e);
+    // The click may not lead to a new render.
+    if (indeterminate) {
+      e.currentTarget.indeterminate = true;
+    }
+  };
 
   return (
     <label
@@ -45,10 +77,12 @@ export function Checkbox({
         type="checkbox"
         {...props}
         className={cx('dmk-visually-hidden', styles.hiddenCheckbox)}
-        aria-checked={inputProps.checked}
+        aria-checked={indeterminate ? 'mixed' : inputProps.checked}
         aria-invalid={isInvalid ? 'true' : 'false'}
         data-indeterminate={indeterminate}
         {...inputProps}
+        ref={ref}
+        onChange={handleChange}
       />
       {!isChip && <span className={styles.checkbox} />}
       <span className={isChip ? chipStyles.content : undefined}>

@@ -95,6 +95,33 @@
   }
 }
 
+// Partly checked: a tint and a dash.
+.group .chip:has(input[data-indeterminate='true']) {
+  border-color: var(--colors-primary);
+  background: color-mix(
+    in srgb,
+    var(--colors-primary) 15%,
+    var(--colors-surface)
+  );
+  color: var(--colors-primary-text);
+  box-shadow: none;
+
+  &::after {
+    content: '';
+    order: -1;
+    flex-shrink: 0;
+    width: 10px;
+    margin-right: var(--spacing-xs);
+    // A border, as forced colors remove backgrounds.
+    border-top: 2px solid currentColor;
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.6;
+    filter: grayscale(100%);
+  }
+}
+
 // Only the border, as the text is picked for the background of a checked chip.
 @media (hover: hover) {
   .group .chip:hover:has(input:checked):not([aria-disabled='true']) {
@@ -126,6 +153,20 @@
       border-color: GrayText;
       background: GrayText;
       color: Canvas;
+    }
+  }
+
+  .group .chip:has(input[data-indeterminate='true']) {
+    border-color: Highlight;
+    background: Canvas;
+    color: CanvasText;
+
+    &[aria-disabled='true'] {
+      opacity: 1;
+      filter: none;
+      border-color: GrayText;
+      background: Canvas;
+      color: GrayText;
     }
   }
 
