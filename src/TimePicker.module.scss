@@ -76,7 +76,7 @@
   cursor: pointer;
 
   @media (hover: hover) {
-    &:hover:not([data-disabled='true']) {
+    &:hover:not([data-disabled='true'], [data-selected='true']) {
       background-color: var(--colors-gray-10);
     }
   }
