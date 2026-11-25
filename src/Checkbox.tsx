@@ -16,6 +16,7 @@ import { cx } from './utils';
 export type CheckboxProps = {
   error?: boolean;
   onChange?: ChangeEventHandler<HTMLInputElement>;
+  /** Has no look of its own in chips, which are on or off. */
   indeterminate?: boolean;
 } & Omit<HTMLProps<HTMLInputElement>, 'onChange' | 'label'>;
 

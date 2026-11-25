@@ -40,6 +40,20 @@ for (const group of ['radios', 'checkboxes']) {
   });
 }
 
+test('a checked chip keeps its text and background on hover', async ({
+  page,
+}) => {
+  // Another background could make the text hard to read.
+  for (const group of ['radios', 'checkboxes']) {
+    const element = chip(page, group, 'Checked');
+    const [background, , text] = await look(element);
+    await element.hover();
+    await settled(element);
+    const hovered = await look(element);
+    expect([hovered[0], hovered[2]]).toEqual([background, text]);
+  }
+});
+
 test('a chip keeps its error look on hover', async ({ page }) => {
   for (const [group, label] of [
     ['radios-error', 'Open'],
