@@ -92,8 +92,8 @@ export interface ThemeDefinition {
      * badges, tooltips, sidebar labels and form fields. Icon sizes do not
      * scale, and button text uses `button.fontSize`.
      *
-     * Note: a scale below 1 makes form field text smaller than 16px, which
-     * makes iOS Safari zoom in on focus.
+     * On touch screens form field text is never smaller than 16px, as iOS
+     * zooms in on such fields on focus.
      */
     scale?: number;
   };

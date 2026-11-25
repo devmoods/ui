@@ -54,6 +54,13 @@
   color: var(--colors-forms-text);
 }
 
+// iOS zooms in on a field with smaller text when it gets focus.
+@media (pointer: coarse) {
+  .input {
+    font-size: max(16px, 16px * var(--typography-scale, 1));
+  }
+}
+
 textarea.input {
   height: auto;
   padding: var(--input-padding, var(--colors-forms-padding, 12px));
