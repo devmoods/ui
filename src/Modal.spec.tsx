@@ -1,6 +1,12 @@
 import styles from './Modal.module.scss';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 
@@ -190,6 +196,29 @@ describe('<Modal />', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
+  });
+
+  test('stays open, with focus, when onDismiss does not close it', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    render(
+      <Modal title="Edit" onDismiss={onDismiss}>
+        <input aria-label="Name" />
+      </Modal>,
+    );
+    const dialog = await screen.findByRole('dialog');
+    const name = screen.getByRole('textbox');
+    await user.click(name);
+    const onBlur = vi.fn();
+    name.addEventListener('blur', onBlur);
+
+    await user.keyboard('{Escape}');
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    // Closing and opening again would move the focus.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(dialog).toBeVisible();
+    expect(name).toHaveFocus();
+    expect(onBlur).not.toHaveBeenCalled();
   });
 
   test('as a sheet, closes when the header is swiped down', async () => {

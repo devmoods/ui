@@ -629,7 +629,8 @@ export function Settings() {
 ### Overlays
 
 - `Modal`: `isOpen`, `onDismiss`, `title`. Without `onDismiss` it can only
-  be closed from inside. `hideCloseButton` hides the X in the corner, but
+  be closed from inside. It stays open when `onDismiss` does not change
+  `isOpen`. `hideCloseButton` hides the X in the corner, but
   Escape and a click outside still close it. Use `useModal()` for the open state. `sheet` makes
   it a bottom sheet that slides up and can be swiped down to close, from
   the top or from the content when that is scrolled to the top.

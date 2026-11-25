@@ -82,7 +82,13 @@ export function Modal({
       ref={dialogRef}
       initialFocus={initialFocusRef}
       open={isOpen}
-      onClose={() => onDismiss?.()}
+      onClose={(e) => {
+        // Only `isOpen` closes the modal. Without this it closes and opens
+        // again when onDismiss keeps it open, and lands on top of a dialog
+        // that onDismiss opened.
+        e.preventDefault();
+        onDismiss?.();
+      }}
       backdrop={
         <div
           ref={backdropRef}
