@@ -251,9 +251,9 @@ Do not edit the version in `package.json` or run `npm publish` by hand.
    and the GitHub release. The notes are made from merged PRs. Bump PRs and
    PRs with the label `dependencies` are left out.
 
-If `npm publish` fails because of the code, merge a fix and run Publish by
-hand on `main`. If only the GitHub release fails, re-run the failed run, so
-the tag points to the published commit. Both are safe to run again.
+If Publish fails, merge a fix if the code needs one, and run Publish by hand
+on `main`. It does not publish the same version twice, and it always tags the
+published commit. Running Release again updates the open bump PR.
 
 Publish has no npm token. It uses npm trusted publishing, which is set up
 for the file name `publish.yml`, so do not rename that file. Release pushes
