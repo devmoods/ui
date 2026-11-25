@@ -4,3 +4,5 @@ changelog:
   exclude:
     labels:
       - dependencies
+    authors:
+      - github-actions[bot] # The version bump PRs
