@@ -653,9 +653,12 @@ export function Settings() {
   `Modal`.
 - `useConfirm()`: asks in one line, in place of `window.confirm()`.
   `await confirm({ title, description, intent, confirmLabel, cancelLabel })`
-  is `true` when the user confirms and `false` when they cancel. It is a
-  sheet on phones. Use it for simple questions, also from menus and from a
-  `Modal`'s `onDismiss`. Use `Dialog` when it must wait for the server.
+  is `true` when the user confirms, and `false` when they cancel, press
+  Escape or click outside. Only one question shows at a time: a new one takes
+  the place of the open one, which gives `false`. It is also `false` when the
+  provider unmounts, so the promise always settles. It is a sheet on phones.
+  Use it for simple questions, also from menus and from a `Modal`'s
+  `onDismiss`. Use `Dialog` when it must wait for the server.
 - `Popover`: `content`, optional `title`; the child is the button that
   opens it.
 - `Tooltip`: `title`; the child is the element it describes. On touch

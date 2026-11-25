@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { Activity, StrictMode, useEffect, useRef, useState } from 'react';
 
 import { type ConfirmOptions, ConfirmProvider, useConfirm } from './Confirm';
 import { Modal } from './Modal';
@@ -220,6 +220,158 @@ test('asks again over a Modal that opened after the last question', async () => 
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Ask over' })).toHaveFocus(),
   );
+});
+
+test('resolves to false on a click outside', async () => {
+  const user = userEvent.setup();
+  render(
+    <ConfirmProvider>
+      <Ask title="Leave the page?" />
+    </ConfirmProvider>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  const dialog = await screen.findByRole('dialog');
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus(),
+  );
+
+  await user.click(document.querySelector('[data-backdrop]')!);
+  await waitFor(() => expect(answers).toEqual([false]));
+  await waitFor(() => expect(dialog).not.toBeVisible());
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Ask' })).toHaveFocus(),
+  );
+});
+
+test('gives focus back after a question that follows another', async () => {
+  const user = userEvent.setup();
+  function AskInTurn() {
+    const confirm = useConfirm();
+    return (
+      <button
+        type="button"
+        onClick={async () => {
+          answers.push(await confirm({ title: 'First?' }));
+          answers.push(await confirm({ title: 'Second?' }));
+        }}
+      >
+        Ask
+      </button>
+    );
+  }
+  render(
+    <ConfirmProvider>
+      <AskInTurn />
+    </ConfirmProvider>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await screen.findByRole('dialog', { name: 'First?' });
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus(),
+  );
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+
+  await screen.findByRole('dialog', { name: 'Second?' });
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus(),
+  );
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([true, true]));
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Ask' })).toHaveFocus(),
+  );
+});
+
+test('resolves to false when the provider unmounts, and after', async () => {
+  const user = userEvent.setup();
+  let confirmLater: ReturnType<typeof useConfirm>;
+  function Keep() {
+    const confirm = useConfirm();
+    useEffect(() => {
+      confirmLater = confirm;
+    }, [confirm]);
+    return null;
+  }
+  const { unmount } = render(
+    <ConfirmProvider>
+      <Keep />
+      <Ask title="Leave the page?" />
+    </ConfirmProvider>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await screen.findByRole('dialog');
+  unmount();
+  await waitFor(() => expect(answers).toEqual([false]));
+
+  expect(await confirmLater!({ title: 'Still there?' })).toBe(false);
+});
+
+test('can ask on mount, also in StrictMode', async () => {
+  const user = userEvent.setup();
+  function AskOnMount() {
+    const confirm = useConfirm();
+    const hasAsked = useRef(false);
+    useEffect(() => {
+      if (!hasAsked.current) {
+        hasAsked.current = true;
+        void confirm({ title: 'Continue?' }).then((x) => answers.push(x));
+      }
+    }, [confirm]);
+    return null;
+  }
+  const { unmount } = render(
+    <ConfirmProvider>
+      <AskOnMount />
+    </ConfirmProvider>,
+  );
+  await screen.findByRole('dialog', { name: 'Continue?' });
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([true]));
+  unmount();
+
+  answers.length = 0;
+  render(
+    <StrictMode>
+      <ConfirmProvider>
+        <AskOnMount />
+      </ConfirmProvider>
+    </StrictMode>,
+  );
+  // StrictMode unmounts and mounts at once. The question is still there.
+  await screen.findByRole('dialog', { name: 'Continue?' });
+  expect(answers).toEqual([]);
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([true]));
+});
+
+test('closes the question when an Activity hides the provider', async () => {
+  const user = userEvent.setup();
+  const app = (mode: 'visible' | 'hidden') => (
+    <Activity mode={mode}>
+      <ConfirmProvider>
+        <Ask title="Leave the page?" />
+      </ConfirmProvider>
+    </Activity>
+  );
+  const { rerender } = render(app('visible'));
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await screen.findByRole('dialog');
+
+  rerender(app('hidden'));
+  await waitFor(() => expect(answers).toEqual([false]));
+  rerender(app('visible'));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+
+  // It can ask again.
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await screen.findByRole('dialog', { name: 'Leave the page?' });
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([false, true]));
 });
 
 test('useConfirm throws outside <ConfirmProvider />', () => {

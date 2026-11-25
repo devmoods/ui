@@ -1,6 +1,13 @@
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { type ReactNode, use, useCallback, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { Dialog, type DialogProps } from './Dialog';
 import { createNamedContext } from './utils';
@@ -29,6 +36,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false);
   const [dialogId, setDialogId] = useState(0);
   const resolveRef = useRef<((confirmed: boolean) => void) | null>(null);
+  const isUnmountedRef = useRef(false);
 
   const answer = useCallback((confirmed: boolean) => {
     resolveRef.current?.(confirmed);
@@ -38,6 +46,10 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const confirm = useCallback<Confirm>(
     (nextOptions) =>
       new Promise((resolve) => {
+        if (isUnmountedRef.current) {
+          resolve(false);
+          return;
+        }
         // A Modal that opened after the last question made the closed dialog
         // inert, and can be above it. A new dialog is always on top. A
         // question that is still open already is, so there the new question
@@ -54,10 +66,26 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     [answer],
   );
 
-  const close = (confirmed: boolean) => {
-    setOpen(false);
-    answer(confirmed);
-  };
+  const close = useCallback(
+    (confirmed: boolean) => {
+      setOpen(false);
+      answer(confirmed);
+    },
+    [answer],
+  );
+
+  useEffect(() => {
+    isUnmountedRef.current = false;
+    return () => {
+      isUnmountedRef.current = true;
+      // StrictMode mounts again at once. The question stays open then.
+      queueMicrotask(() => {
+        if (isUnmountedRef.current) {
+          close(false);
+        }
+      });
+    };
+  }, [close]);
 
   const { description, ...dialogProps } = options ?? {};
 
@@ -88,7 +116,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
 /**
  * Asks the user to confirm, in place of `window.confirm()`. Resolves to
- * `true` when the user confirms, and `false` when they cancel.
+ * `true` when the user confirms, and `false` when they cancel. It is also
+ * `false` when a new question takes its place, or the provider unmounts.
  */
 export function useConfirm(): Confirm {
   const confirm = use(ConfirmContext);
