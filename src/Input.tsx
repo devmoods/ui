@@ -100,7 +100,7 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
             autoGrow && styles.autoGrow,
             inputClassName,
           )}
-          style={autoGrow && { ['--Input-rows' as string]: rows }}
+          style={autoGrow ? { ['--Input-rows' as string]: rows } : undefined}
         />
         {endAdornment && (
           <div className={styles.endAdornment}>{endAdornment}</div>

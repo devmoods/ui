@@ -96,6 +96,14 @@ describe('<Input />', () => {
     expect(element).not.toHaveAttribute('autoGrow');
   });
 
+  test('autoGrow can be turned off', () => {
+    render(<Input label="Message" multiline autoGrow={false} rows={3} />);
+
+    const element = screen.getByRole('textbox', { name: 'Message' });
+    expect(element).not.toHaveClass(styles.autoGrow);
+    expect(element).not.toHaveAttribute('style');
+  });
+
   test('id={} names the field and its container', () => {
     const { container } = render(<Input label="Name" id="name" />);
 
