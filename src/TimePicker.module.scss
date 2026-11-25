@@ -81,7 +81,7 @@
     }
   }
 
-  &:active:not([data-disabled='true']) {
+  &:active:not([data-disabled='true'], [data-selected='true']) {
     background-color: var(--colors-gray-20);
   }
 
@@ -130,6 +130,10 @@
     }
   }
 
+  &:active {
+    background-color: var(--colors-gray-30);
+  }
+
   &:focus-visible {
     outline: none;
     box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
@@ -149,6 +153,10 @@
     &:hover {
       background-color: var(--colors-gray-10);
     }
+  }
+
+  &:active {
+    background-color: var(--colors-gray-20);
   }
 
   &:focus-visible {
