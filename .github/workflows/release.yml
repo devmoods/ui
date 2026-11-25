@@ -73,8 +73,16 @@ jobs:
           git commit -am "$VERSION"
           git push --force origin "$branch"
 
-          # Needs the repo setting "Allow GitHub Actions to create and approve
-          # pull requests"
-          gh pr create --base main --head "$branch" --title "$VERSION" --body "$(printf '%s\n\n%s' \
+          body=$(printf '%s\n\n%s' \
             'Merge this PR to publish the new version. The release notes below go into the GitHub release.' \
-            "$notes")"
+            "$notes")
+
+          # A new run updates the PR that is already open
+          pr=$(gh pr list --head "$branch" --base main --state open --json number --jq '.[].number')
+          if [ -n "$pr" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -f body="$body" --jq .html_url
+          else
+            # Needs the repo setting "Allow GitHub Actions to create and approve
+            # pull requests"
+            gh pr create --base main --head "$branch" --title "$VERSION" --body "$body"
+          fi
