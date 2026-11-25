@@ -1,3 +1,4 @@
+import chipStyles from './Chip.module.scss';
 import styles from './RadioGroup.module.scss';
 
 import {
@@ -22,18 +23,22 @@ export interface RadioGroupProps {
   error?: boolean;
   value?: RadioValue;
   disabled?: boolean;
-  variant?: 'normal' | 'toggleGroup';
+  /**
+   * `'toggleGroup'` joins the options in one box. `'chips'` shows separate
+   * pills that wrap over several lines, for filters.
+   */
+  variant?: 'normal' | 'toggleGroup' | 'chips';
 }
 
 export const RadioGroup = withAs<RadioGroupProps, 'div'>(function RadioGroup({
-  as: Component = StandardRadioGroupLayout,
+  variant = 'normal',
+  as: Component = variant === 'chips' ? 'div' : StandardRadioGroupLayout,
   name,
   value,
   onChange,
   disabled,
   children,
   error,
-  variant = 'normal',
   ...props
 }) {
   const contextValue = useMemo(
@@ -41,10 +46,11 @@ export const RadioGroup = withAs<RadioGroupProps, 'div'>(function RadioGroup({
       name,
       disabled,
       error,
+      variant,
       isChecked: (radioValue: RadioValue) => value === radioValue,
       onChange,
     }),
-    [name, value, onChange, disabled, error],
+    [name, value, onChange, disabled, error, variant],
   );
 
   return (
@@ -56,7 +62,11 @@ export const RadioGroup = withAs<RadioGroupProps, 'div'>(function RadioGroup({
         {...props}
         data-error={!!error}
         aria-disabled={!!disabled}
-        className={cx(styles.radioGroup, props.className)}
+        className={cx(
+          styles.radioGroup,
+          variant === 'chips' && chipStyles.group,
+          props.className,
+        )}
       >
         {children}
       </Component>
@@ -70,6 +80,7 @@ export const RadioGroupContext = createNamedContext<{
   name?: string;
   disabled?: boolean;
   error?: boolean;
+  variant?: RadioGroupProps['variant'];
 } | null>('RadioGroupContext', null);
 
 export function useRadioGroupState(
@@ -118,9 +129,11 @@ export function Radio({
     ...props,
     error,
   });
+  const isChip = use(RadioGroupContext)?.variant === 'chips';
+
   return (
     <label
-      className={cx(styles.root, className)}
+      className={cx(isChip ? chipStyles.chip : styles.root, className)}
       data-checked={inputProps.checked}
       data-error={isInvalid}
       aria-disabled={inputProps.disabled}
@@ -136,8 +149,8 @@ export function Radio({
         type="radio"
         {...inputProps}
       />
-      <span className={styles.radio} aria-hidden="true" />
-      <span className={styles.content}>
+      {!isChip && <span className={styles.radio} aria-hidden="true" />}
+      <span className={isChip ? chipStyles.content : styles.content}>
         {typeof children === 'function'
           ? (children as any)(inputProps.checked)
           : children}

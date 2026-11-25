@@ -88,3 +88,62 @@ test('an error marks the group', () => {
 
   expect(screen.getByRole('group')).toHaveAttribute('data-error', 'true');
 });
+
+function TagFilter() {
+  const state = useCheckboxGroupState();
+  return (
+    <>
+      <CheckboxGroup
+        variant="chips"
+        name="tags"
+        aria-label="Tags"
+        className="filter"
+        {...state}
+      >
+        <Checkbox value="vegan">Vegan (3)</Checkbox>
+        <Checkbox value="cheap">Cheap</Checkbox>
+      </CheckboxGroup>
+      <output>{state.value.join(',')}</output>
+    </>
+  );
+}
+
+test('chips pick many, and pressing one again turns it off', async () => {
+  const user = userEvent.setup();
+  render(<TagFilter />);
+
+  const group = screen.getByRole('group', { name: 'Tags' });
+  expect(group).toHaveAttribute('data-variant', 'chips');
+  expect(group).toHaveClass('filter');
+
+  await user.click(screen.getByText('Vegan (3)'));
+  await user.click(screen.getByText('Cheap'));
+  expect(screen.getByRole('checkbox', { name: 'Vegan (3)' })).toBeChecked();
+  expect(screen.getByRole('status')).toHaveTextContent('vegan,cheap');
+
+  await user.click(screen.getByText('Vegan (3)'));
+  expect(screen.getByRole('checkbox', { name: 'Vegan (3)' })).not.toBeChecked();
+  expect(screen.getByRole('status')).toHaveTextContent(/^cheap$/);
+});
+
+test('chips have no check box', () => {
+  render(<TagFilter />);
+
+  const label = screen.getByText('Cheap').closest('label')!;
+  expect(label.querySelectorAll('span')).toHaveLength(1);
+});
+
+test('the group keeps the className in the normal variant', () => {
+  render(
+    <CheckboxGroup
+      name="toppings"
+      value={[]}
+      onChange={() => {}}
+      className="toppings"
+    >
+      <Checkbox value="cheese">Cheese</Checkbox>
+    </CheckboxGroup>,
+  );
+
+  expect(screen.getByRole('group')).toHaveClass('toppings');
+});

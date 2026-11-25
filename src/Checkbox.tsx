@@ -1,4 +1,5 @@
 import styles from './Checkbox.module.scss';
+import chipStyles from './Chip.module.scss';
 
 import {
   type ChangeEventHandler,
@@ -27,12 +28,13 @@ export function Checkbox({
   ...props
 }: CheckboxProps) {
   const inputProps = useCheckboxGroupContext(props);
+  const isChip = use(CheckboxGroupContext)?.variant === 'chips';
 
   return (
     <label
       aria-disabled={inputProps.disabled}
       data-error={error}
-      className={cx(styles.root, className)}
+      className={cx(isChip ? chipStyles.chip : styles.root, className)}
       style={style}
     >
       <input
@@ -44,8 +46,10 @@ export function Checkbox({
         data-indeterminate={indeterminate}
         {...inputProps}
       />
-      <span className={styles.checkbox} />
-      <span>{children}</span>
+      {!isChip && <span className={styles.checkbox} />}
+      <span className={isChip ? chipStyles.content : undefined}>
+        {children}
+      </span>
     </label>
   );
 }
