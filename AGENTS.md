@@ -232,12 +232,29 @@ Commits:
 
 CI (`.github/workflows/Main.yml`) runs lint, test, check:docs and build on
 every push, and `pnpm test:e2e:next` in a separate job on pushes to `main`.
-`postbuild.sh` checks the package types with `attw`. Publishing is
-`npm publish`, which runs the build first (`prepublishOnly`). Never edit
-`dist/`.
+`postbuild.sh` checks the package types with `attw`. Never edit `dist/`.
 
 When you change public behavior, say so in the commit message, and update
 the docs that ship in the npm package (see below).
+
+### Releases
+
+Do not edit the version in `package.json` or run `npm publish` by hand.
+
+1. Run the Release workflow (`release.yml`) on `main` and pick `patch` (bug
+   fixes) or `minor` (new features). Major versions are left out on purpose.
+   Make that bump PR by hand, only when the user asks for it.
+2. It opens a PR that bumps the version and shows the release notes.
+3. Merge the PR when CI passes. The Publish workflow (`publish.yml`) runs
+   when `package.json` changes on `main` and the version has no tag yet. It
+   publishes to npm (`prepublishOnly` runs the build) and creates the tag
+   and the GitHub release. The notes are made from merged PRs. PRs with the
+   label `dependencies` are left out.
+
+Publish has no npm token. It uses npm trusted publishing, which is set up
+for the file name `publish.yml`, so do not rename that file. Release pushes
+with the deploy key in the secret `RELEASE_DEPLOY_KEY`, so CI runs on the
+bump PR.
 
 ## Docs for app builders
 
