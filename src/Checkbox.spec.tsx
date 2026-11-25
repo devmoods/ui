@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { createRef } from 'react';
 
 import { Checkbox, useCheckboxState } from './Checkbox';
 import { CheckboxGroup } from './CheckboxGroup';
@@ -53,4 +54,68 @@ test('<Checkbox /> inside a group gets name and checked from the group', () => {
   expect(screen.getByLabelText('Apple')).toBeChecked();
   expect(screen.getByLabelText('Apple')).toHaveAttribute('name', 'fruits');
   expect(screen.getByLabelText('Pear')).not.toBeChecked();
+});
+
+test.each(['normal', 'chips'] as const)(
+  '<Checkbox indeterminate /> is partly checked (%s)',
+  (variant) => {
+    const group = (indeterminate: boolean) => (
+      <CheckboxGroup
+        variant={variant}
+        name="fruits"
+        value={['citrus', 'apple']}
+        onChange={() => {}}
+      >
+        <Checkbox value="citrus" indeterminate={indeterminate}>
+          Citrus
+        </Checkbox>
+        <Checkbox value="apple">Apple</Checkbox>
+      </CheckboxGroup>
+    );
+    const { rerender } = render(group(true));
+    const citrus = screen.getByLabelText('Citrus');
+
+    expect(citrus).toBePartiallyChecked();
+    expect(citrus).toHaveProperty('indeterminate', true);
+    expect(screen.getByLabelText('Apple')).not.toBePartiallyChecked();
+    expect(screen.getByLabelText('Apple')).toBeChecked();
+
+    rerender(group(false));
+    expect(citrus).not.toBePartiallyChecked();
+    expect(citrus).toHaveProperty('indeterminate', false);
+    expect(citrus).toBeChecked();
+  },
+);
+
+test('<Checkbox indeterminate /> stays partly checked after a click', async () => {
+  const user = userEvent.setup();
+  render(
+    <Checkbox defaultChecked indeterminate>
+      All
+    </Checkbox>,
+  );
+
+  await user.click(screen.getByLabelText('All'));
+  expect(screen.getByLabelText('All')).toHaveProperty('indeterminate', true);
+});
+
+test('<Checkbox /> without indeterminate leaves the input alone', async () => {
+  const user = userEvent.setup();
+  const ref = createRef<HTMLInputElement>();
+  const { rerender } = render(<Checkbox ref={ref}>All</Checkbox>);
+
+  ref.current!.indeterminate = true;
+  rerender(<Checkbox ref={ref}>All of it</Checkbox>);
+  expect(ref.current).toBePartiallyChecked();
+
+  // The browser turns it off on a click.
+  await user.click(ref.current!);
+  expect(ref.current).not.toBePartiallyChecked();
+});
+
+test('<Checkbox /> gives its input to the ref', () => {
+  const ref = createRef<HTMLInputElement>();
+  render(<Checkbox ref={ref}>Accept</Checkbox>);
+
+  expect(ref.current).toBe(screen.getByLabelText('Accept'));
 });

@@ -45,12 +45,13 @@
   border-color: var(--colors-forms-error);
 }
 
-.hiddenCheckbox:checked ~ .checkbox {
+// `:checked` does not match an indeterminate checkbox in Chrome.
+.hiddenCheckbox:is(:checked, [data-indeterminate='true']) ~ .checkbox {
   background: var(--Checkbox-color, var(--colors-primary));
   border-color: var(--Checkbox-color, var(--colors-primary));
 }
 
-.hiddenCheckbox:checked:disabled ~ .checkbox {
+.hiddenCheckbox:is(:checked, [data-indeterminate='true']):disabled ~ .checkbox {
   background: var(--Checkbox-color, var(--colors-primary));
   border-color: var(--Checkbox-color, var(--colors-primary));
   opacity: 0.3;
@@ -95,7 +96,7 @@
   transition: transform 0.1s;
 }
 
-.hiddenCheckbox:checked ~ .checkbox::after {
+.hiddenCheckbox:is(:checked, [data-indeterminate='true']) ~ .checkbox::after {
   border-color: var(--Checkbox-checkColor, var(--colors-on-primary));
   transform: rotate(-45deg) scale(1);
 }

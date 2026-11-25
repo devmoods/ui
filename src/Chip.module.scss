@@ -1,0 +1,185 @@
+// The look of `variant="chips"` in RadioGroup and CheckboxGroup.
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  // The tap targets below fill the gap, so it can not be smaller.
+  gap: max(8px, var(--spacing-s));
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px var(--spacing-m);
+  border: var(--colors-forms-border-width) solid var(--colors-forms-border);
+  // A pill, but square in themes with square fields.
+  border-radius: calc(var(--colors-forms-border-radius) * 100);
+  background: var(--colors-forms-background);
+  color: var(--colors-forms-text);
+  box-shadow: var(--colors-forms-shadow);
+  cursor: var(--cursor-pointer);
+  // Counts in the label change without moving the other chips.
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  position: relative;
+  isolation: isolate;
+  transition-property: background, border-color, color;
+  transition-duration: 0.1s;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+
+  // A 44px tap target without changing the look.
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: max(100%, 44px);
+    transform: translateY(-50%);
+  }
+
+  &:active:not([aria-disabled='true']) {
+    transform: scale(0.97);
+  }
+
+  &:has(input:focus-visible) {
+    outline: solid var(--focus-ring-width) var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+}
+
+// Checked and disabled chips keep their look, or the user can not see what is
+// selected. Their rules below are stronger.
+.chip[data-error='true'] {
+  border-color: var(--colors-forms-border-error);
+  background: var(--colors-forms-background-error);
+  color: var(--colors-forms-text-error);
+}
+
+@media (hover: hover) {
+  .chip:hover:not(
+      [aria-disabled='true'],
+      [data-error='true'],
+      :has(input:checked)
+    ) {
+    border-color: var(--colors-forms-border-hover);
+    background: var(--colors-forms-background-hover);
+  }
+}
+
+.group .chip[aria-disabled='true'] {
+  cursor: not-allowed;
+  border-color: var(--colors-forms-border-disabled);
+  background: var(--colors-forms-background-disabled);
+  color: var(--colors-forms-text-disabled);
+}
+
+.group .chip:has(input:checked) {
+  border-color: var(--colors-primary);
+  background: var(--colors-primary);
+  color: var(--colors-on-primary);
+  // Themes with an inset shadow would draw it on top of the color.
+  box-shadow: none;
+
+  &[aria-disabled='true'] {
+    opacity: 0.6;
+    filter: grayscale(100%);
+  }
+}
+
+// Partly checked: a tint and a dash.
+.group .chip:has(input[data-indeterminate='true']) {
+  border-color: var(--colors-primary);
+  background: color-mix(
+    in srgb,
+    var(--colors-primary) 15%,
+    var(--colors-surface)
+  );
+  color: var(--colors-primary-text);
+  box-shadow: none;
+
+  &::after {
+    content: '';
+    order: -1;
+    flex-shrink: 0;
+    width: 10px;
+    margin-right: var(--spacing-xs);
+    // A border, as forced colors remove backgrounds.
+    border-top: 2px solid currentColor;
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.6;
+    filter: grayscale(100%);
+  }
+}
+
+// Only the border, as the text is picked for the background of a checked chip.
+@media (hover: hover) {
+  .group .chip:hover:has(input:checked):not([aria-disabled='true']) {
+    border-color: var(--colors-primary-dark);
+  }
+}
+
+// The system colors replace ours, also the background of a checked chip.
+@media (forced-colors: active) {
+  .chip {
+    border-width: max(1px, var(--colors-forms-border-width));
+  }
+
+  .group .chip[aria-disabled='true'] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .group .chip:has(input:checked) {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    outline-color: CanvasText;
+
+    &[aria-disabled='true'] {
+      opacity: 1;
+      filter: none;
+      border-color: GrayText;
+      background: GrayText;
+      color: Canvas;
+    }
+  }
+
+  .group .chip:has(input[data-indeterminate='true']) {
+    border-color: Highlight;
+    background: Canvas;
+    color: CanvasText;
+
+    &[aria-disabled='true'] {
+      opacity: 1;
+      filter: none;
+      border-color: GrayText;
+      background: Canvas;
+      color: GrayText;
+    }
+  }
+
+  @media (hover: hover) {
+    .group .chip:hover:has(input:checked):not([aria-disabled='true']) {
+      border-color: Highlight;
+    }
+  }
+}
+
+.content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
