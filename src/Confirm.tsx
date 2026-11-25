@@ -44,13 +44,28 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     resolveRef.current = null;
   }, []);
 
+  const close = useCallback(
+    (confirmed: boolean) => {
+      setOpen(false);
+      answer(confirmed);
+    },
+    [answer],
+  );
+
+  // Waits until React is done, as StrictMode mounts again at once. And when
+  // an Activity shows again, the layout effects of the children run before
+  // the one here, and can ask.
+  const closeIfStillUnmounted = useCallback(() => {
+    queueMicrotask(() => {
+      if (isUnmountedRef.current) {
+        close(false);
+      }
+    });
+  }, [close]);
+
   const confirm = useCallback<Confirm>(
     (nextOptions) =>
       new Promise((resolve) => {
-        if (isUnmountedRef.current) {
-          resolve(false);
-          return;
-        }
         // A Modal that opened after the last question made the closed dialog
         // inert, and can be above it. A new dialog is always on top. A
         // question that is still open already is, so there the new question
@@ -63,20 +78,13 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         resolveRef.current = resolve;
         setOptions(nextOptions);
         setOpen(true);
+        if (isUnmountedRef.current) {
+          closeIfStillUnmounted();
+        }
       }),
-    [answer],
+    [answer, closeIfStillUnmounted],
   );
 
-  const close = useCallback(
-    (confirmed: boolean) => {
-      setOpen(false);
-      answer(confirmed);
-    },
-    [answer],
-  );
-
-  // Runs before the effects of the children, so they can ask when StrictMode
-  // or an Activity mounts again.
   useSafeLayoutEffect(() => {
     isUnmountedRef.current = false;
   }, []);
@@ -86,14 +94,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   useEffect(
     () => () => {
       isUnmountedRef.current = true;
-      // StrictMode mounts again at once. The question stays open then.
-      queueMicrotask(() => {
-        if (isUnmountedRef.current) {
-          close(false);
-        }
-      });
+      closeIfStillUnmounted();
     },
-    [close],
+    [closeIfStillUnmounted],
   );
 
   const { description, ...dialogProps } = options ?? {};
