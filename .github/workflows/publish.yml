@@ -7,6 +7,8 @@ on:
   push:
     branches: [main]
     paths: [package.json]
+  # Publish by hand when a build failed and the fix did not change package.json
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -17,6 +19,7 @@ concurrency:
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -49,7 +52,15 @@ jobs:
       # this file name (publish.yml).
       - name: Publish to npm
         if: steps.version.outputs.new == 'true'
-        run: npm publish
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # A new run after a failed GitHub release must not publish again
+          if npm view "@devmoods/ui@$VERSION" version > /dev/null 2>&1; then
+            echo "$VERSION is already on npm"
+          else
+            npm publish
+          fi
 
       - name: Create GitHub release
         if: steps.version.outputs.new == 'true'

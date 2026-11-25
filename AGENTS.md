@@ -248,13 +248,18 @@ Do not edit the version in `package.json` or run `npm publish` by hand.
 3. Merge the PR when CI passes. The Publish workflow (`publish.yml`) runs
    when `package.json` changes on `main` and the version has no tag yet. It
    publishes to npm (`prepublishOnly` runs the build) and creates the tag
-   and the GitHub release. The notes are made from merged PRs. PRs with the
-   label `dependencies` are left out.
+   and the GitHub release. The notes are made from merged PRs. Bump PRs and
+   PRs with the label `dependencies` are left out.
+
+If `npm publish` fails because of the code, merge a fix and run Publish by
+hand on `main`. If only the GitHub release fails, re-run the failed run, so
+the tag points to the published commit. Both are safe to run again.
 
 Publish has no npm token. It uses npm trusted publishing, which is set up
 for the file name `publish.yml`, so do not rename that file. Release pushes
 with the deploy key in the secret `RELEASE_DEPLOY_KEY`, so CI runs on the
-bump PR.
+bump PR. It also needs the repo setting "Allow GitHub Actions to create and
+approve pull requests".
 
 ## Docs for app builders
 
