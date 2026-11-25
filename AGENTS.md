@@ -115,6 +115,9 @@ exports or the build.
   - Hover-only behavior does not exist on touch. Tooltip shows on long
     press for buttons and links, and on tap for other content.
   - Tap targets should be at least 44px.
+  - Put hover styles in `@media (hover: hover)`, or they stay after a tap.
+    Give what can be tapped an `:active` style, as `global.scss` turns off
+    the browser's own tap color.
 - Keyboard: follow the WAI-ARIA patterns. Escape closes things. Arrow keys
   move inside lists, grids and pickers.
 - Focus:

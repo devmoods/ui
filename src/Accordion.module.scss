@@ -43,6 +43,10 @@
   border-color: transparent;
 }
 
+.accordionHeader:active {
+  background: var(--colors-gray-10);
+}
+
 .accordionHeader::-moz-focus-inner {
   border: 0;
 }

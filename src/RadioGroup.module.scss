@@ -30,9 +30,11 @@
   box-shadow: var(--colors-forms-shadow);
 }
 
-.root:hover > .radio {
-  border-color: var(--colors-forms-border-hover);
-  background: var(--colors-forms-background-hover);
+@media (hover: hover) {
+  .root:hover > .radio {
+    border-color: var(--colors-forms-border-hover);
+    background: var(--colors-forms-background-hover);
+  }
 }
 
 .root:focus-within > .radio {

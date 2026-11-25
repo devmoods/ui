@@ -34,9 +34,11 @@
   transition-duration: 0.2s;
 }
 
-.root:hover > .checkbox {
-  background: var(--colors-forms-background-hover);
-  border-color: var(--colors-forms-border-hover);
+@media (hover: hover) {
+  .root:hover > .checkbox {
+    background: var(--colors-forms-background-hover);
+    border-color: var(--colors-forms-border-hover);
+  }
 }
 
 .hiddenCheckbox[aria-invalid='true'] ~ .checkbox {
