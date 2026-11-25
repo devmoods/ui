@@ -119,7 +119,10 @@ export function FormConfigProvider({
       },
       texts: {
         ...defaults.texts,
-        ...texts,
+        // A text that is undefined keeps its default.
+        ...Object.fromEntries(
+          Object.entries(texts).filter(([, text]) => text !== undefined),
+        ),
       },
       formats: {
         ...defaults.formats,
