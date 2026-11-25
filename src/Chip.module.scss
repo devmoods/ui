@@ -56,16 +56,22 @@
   }
 }
 
-// The option's own `error={false}` wins over the group.
+// The option's own `error={false}` wins over the group. Checked and disabled
+// chips keep their look, or the user can not see what is selected.
 .chip[data-error='true'],
-.group[data-error='true'] .chip:not([data-error='false']) {
+.group[data-error='true']
+  .chip:not([data-error='false'], [aria-disabled='true'], :has(input:checked)) {
   border-color: var(--colors-forms-border-error);
   background: var(--colors-forms-background-error);
   color: var(--colors-forms-text-error);
 }
 
 @media (hover: hover) {
-  .chip:hover:not([aria-disabled='true'], :has(input:checked)) {
+  .chip:hover:not(
+      [aria-disabled='true'],
+      [data-error='true'],
+      :has(input:checked)
+    ) {
     border-color: var(--colors-forms-border-hover);
     background: var(--colors-forms-background-hover);
   }
