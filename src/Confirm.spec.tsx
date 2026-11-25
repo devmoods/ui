@@ -127,6 +127,9 @@ test('a new question answers the open one with false', async () => {
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Ask' })).toHaveFocus(),
+  );
 });
 
 test('can ask before a Modal closes, and keep it open', async () => {
@@ -166,6 +169,56 @@ test('can ask before a Modal closes, and keep it open', async () => {
   await user.click(await screen.findByRole('button', { name: 'Confirm' }));
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+});
+
+test('asks again over a Modal that opened after the last question', async () => {
+  const user = userEvent.setup();
+  function Edit() {
+    const [isOpen, setOpen] = useState(false);
+    return (
+      <>
+        <Ask title="Sure?" />
+        <button type="button" onClick={() => setOpen(true)}>
+          Edit
+        </button>
+        {isOpen && (
+          <Modal title="Edit">
+            <Ask label="Ask over" title="Sure?" />
+          </Modal>
+        )}
+      </>
+    );
+  }
+  render(
+    <ConfirmProvider>
+      <Edit />
+    </ConfirmProvider>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  const modal = await screen.findByRole('dialog', { name: 'Edit' });
+  await user.click(screen.getByRole('button', { name: 'Ask over' }));
+  const question = await screen.findByRole('dialog', { name: 'Sure?' });
+
+  // It can be used, and is drawn above the modal, which has the same z-index.
+  expect(question.closest('[inert]')).toBeNull();
+  expect(
+    modal.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus(),
+  );
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([false, true]));
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Ask over' })).toHaveFocus(),
   );
 });
 

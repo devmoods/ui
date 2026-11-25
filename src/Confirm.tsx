@@ -27,6 +27,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   // The options stay while the dialog closes, so its text does not vanish.
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
   const [isOpen, setOpen] = useState(false);
+  const [dialogId, setDialogId] = useState(0);
   const resolveRef = useRef<((confirmed: boolean) => void) | null>(null);
 
   const answer = useCallback((confirmed: boolean) => {
@@ -37,8 +38,15 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const confirm = useCallback<Confirm>(
     (nextOptions) =>
       new Promise((resolve) => {
-        // A new question takes the place of one that is still open.
-        answer(false);
+        // A Modal that opened after the last question made the closed dialog
+        // inert, and can be above it. A new dialog is always on top. A
+        // question that is still open already is, so there the new question
+        // takes its place in the same dialog.
+        if (resolveRef.current) {
+          answer(false);
+        } else {
+          setDialogId((id) => id + 1);
+        }
         resolveRef.current = resolve;
         setOptions(nextOptions);
         setOpen(true);
@@ -59,6 +67,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
       {options && (
         <Dialog
+          key={dialogId}
           {...dialogProps}
           sheet={[true, false, false]}
           isOpen={isOpen}
