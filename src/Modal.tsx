@@ -53,6 +53,7 @@ export function Modal({
 }: ModalProps) {
   const hideOnInteractOutside = hideOnInteractOutsideProp ?? !!onDismiss;
   const isSheet = useResponsiveValue(sheet);
+  const hasCloseButton = !!onDismiss && !hideCloseButton;
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -107,7 +108,11 @@ export function Modal({
       style={{ ['--transition-opacity' as any]: 1, ...style }}
     >
       <header
-        className={cx(styles.header, styles.withTitle)}
+        className={cx(
+          styles.header,
+          styles.withTitle,
+          hasCloseButton && styles.hasCloseButton,
+        )}
         {...(isSwipeable ? swipe : {})}
       >
         {isSwipeable && <div className={styles.handle} aria-hidden="true" />}
@@ -119,9 +124,7 @@ export function Modal({
 
         <Ariakit.DialogDismiss
           className={styles.closeButton}
-          style={{
-            display: !onDismiss || hideCloseButton ? 'none' : undefined,
-          }}
+          style={{ display: hasCloseButton ? undefined : 'none' }}
         >
           <IoIosClose />
         </Ariakit.DialogDismiss>
