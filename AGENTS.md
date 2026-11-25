@@ -297,9 +297,9 @@ so they are part of the product:
 - Missing accessibility work: Toast and Alert are not announced, some icon
   buttons have no name, sortable table headers do not work with the
   keyboard.
-- Planned features: GitHub issues #71 (filter chips), #72 (`useConfirm`), #73
-  (`Text`) and #74 (translatable texts). The closed issue #9 says what we
-  chose not to add.
+- Planned features: GitHub issues #71 (filter chips), #72 (`useConfirm`) and
+  #74 (translatable texts). The closed issue #9 says what we chose not to
+  add.
 
 ## Avoid
 
