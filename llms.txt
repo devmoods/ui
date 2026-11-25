@@ -56,8 +56,74 @@ export function Providers({ children }: { children: ReactNode }) {
   locale (`undefined`, or a tag that is not valid), dates are `2026-10-20`,
   names are English, weeks start on Monday and times use 24 hours.
   `useLocale()` reads the locale.
+- The words in the components are English until you set `texts` on
+  `LocaleProvider` (see "Language of the components").
 - The default font is Inter. The library does not load fonts. Load the font
   yourself (for example from Google Fonts), or set `fonts.base` in the theme.
+
+### Language of the components
+
+Some components have words of their own, like "Close", "1 to 10 of 50" and
+"Choose date". Many are only for screen readers. Set them once for the whole
+app with `texts`. `locale` does not change them.
+
+```tsx
+'use client';
+
+import {
+  LocaleProvider,
+  enTexts,
+  nbTexts,
+  type ComponentTexts,
+} from '@devmoods/ui';
+import { type ReactNode } from 'react';
+
+// Outside the component, so the objects are the same on every render.
+const texts: Record<'nb' | 'en', ComponentTexts> = {
+  nb: {
+    ...nbTexts,
+    'shareButton.copy': 'Kopier lenken til siden',
+    'pagination.rows': { one: '{count} vare', other: '{count} varer' },
+  },
+  en: enTexts,
+};
+
+export function Language({
+  language,
+  children,
+}: {
+  language: 'nb' | 'en';
+  children: ReactNode;
+}) {
+  return (
+    <LocaleProvider
+      locale={language === 'nb' ? 'nb-NO' : 'en-GB'}
+      texts={texts[language]}
+    >
+      {children}
+    </LocaleProvider>
+  );
+}
+```
+
+- The library has `enTexts` (the default) and `nbTexts` (Norwegian bokmål).
+  For another language, make an object of the type `ComponentTexts`. Its keys
+  are named after the component, like `'dialog.confirm'`, and its type lists
+  them all.
+- A prop on a component wins, like `confirmLabel` on `Dialog` or `aria-label`
+  on `Loader`.
+- Give only some texts to change only those. The rest come from the
+  `LocaleProvider` around it, or are English. So a part of the app can have
+  its own words.
+- Names in braces, like `{count}`, are replaced with values. A text with a
+  `{count}` can have one form per plural category of the language: `zero`,
+  `one`, `two`, `few`, `many` and `other`. Only `other` must be there. The
+  form follows the `locale` next to the `texts`.
+- Texts are strings and plain objects, so they can come from a JSON file. A
+  Server Component can give `nbTexts` or its own object to `LocaleProvider`,
+  but can not read or spread `nbTexts`. Do that in a `'use client'` file.
+- Schema forms have their own texts, in `FormConfigProvider` (see "Schema
+  forms").
 
 ### Next.js and Server Components
 
@@ -1206,6 +1272,9 @@ export function SignupForm() {
   `const storage = useFormStorage('signup')` and spread it on the form:
   `<Form {...storage} … />`. It uses `sessionStorage` and works with server
   rendering. Saved values are filled in right after the first render.
+- The words in the forms, like "Must be filled in", "Yes" and "Show
+  password", are English. Change them with `texts` on `FormConfigProvider`:
+  `texts={{ 'errors.required': 'Må fylles ut', 'boolean.yes': 'Ja' }}`.
 - `initialValues` that change before the user changes a value fill the
   form again. After that, the user's input is kept.
 

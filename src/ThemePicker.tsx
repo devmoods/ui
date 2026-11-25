@@ -6,6 +6,7 @@ import { IoIosCheckmarkCircle } from 'react-icons/io';
 import { Button } from './Button';
 import { convertToDarkTheme, type Theme, useDarkMode } from './theme';
 import { ThemeScope } from './ThemeScope';
+import { useText } from './useText';
 import { cx } from './utils';
 
 export interface ThemePickerOption {
@@ -40,6 +41,7 @@ export function ThemePicker({
   name,
   className,
 }: ThemePickerProps) {
+  const t = useText();
   const [darkMode] = useDarkMode();
   const generatedName = useId();
 
@@ -83,7 +85,7 @@ export function ThemePicker({
                     ))}
                   </span>
                   <Button as="span" size="s" tabIndex={-1}>
-                    Button
+                    {t('themePicker.button')}
                   </Button>
                 </ThemeScope>
                 <span className={styles.label}>

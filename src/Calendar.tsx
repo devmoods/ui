@@ -36,6 +36,7 @@ import {
   type WeekDay,
 } from './dateLocale';
 import { useLocale } from './LocaleProvider';
+import { useText } from './useText';
 import { VisuallyHidden } from './VisuallyHidden';
 
 export interface CalendarProps {
@@ -248,19 +249,28 @@ function CalendarPlaceholder({
 }
 
 export function Calendar(props: CalendarProps) {
+  const t = useText();
+  const ariaLabel = props['aria-label'] ?? t('calendar.label');
   const today = useToday();
   const initialDate = props.value ?? today;
   if (!initialDate) {
     return (
       <CalendarPlaceholder
-        aria-label={props['aria-label'] ?? 'Calendar'}
+        aria-label={ariaLabel}
         caption={props.caption}
         locale={props.locale}
         weekStartsOn={props.weekStartsOn}
       />
     );
   }
-  return <SingleCalendar {...props} today={today} initialDate={initialDate} />;
+  return (
+    <SingleCalendar
+      {...props}
+      aria-label={ariaLabel}
+      today={today}
+      initialDate={initialDate}
+    />
+  );
 }
 
 function SingleCalendar({
@@ -271,12 +281,13 @@ function SingleCalendar({
   isDateDisabled,
   locale: localeProp,
   weekStartsOn: weekStartsOnProp,
-  'aria-label': ariaLabel = 'Calendar',
+  'aria-label': ariaLabel,
   caption,
   autoFocus = false,
   today,
   initialDate,
 }: CalendarProps & { today: Date | null; initialDate: Date }) {
+  const t = useText();
   const contextLocale = useLocale();
   const locale = localeProp ?? contextLocale;
   const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
@@ -483,7 +494,7 @@ function SingleCalendar({
           <button
             type="button"
             className={styles.navButton}
-            aria-label="Previous month"
+            aria-label={t('calendar.previousMonth')}
             onClick={goToPreviousMonth}
           >
             <IoIosArrowBack aria-hidden />
@@ -491,7 +502,7 @@ function SingleCalendar({
           <button
             type="button"
             className={styles.navButton}
-            aria-label="Next month"
+            aria-label={t('calendar.nextMonth')}
             onClick={goToNextMonth}
           >
             <IoIosArrowForward aria-hidden />
@@ -553,9 +564,9 @@ function SingleCalendar({
                 >
                   {dayOfMonth}
                   <VisuallyHidden as="span">
-                    {selected ? ' selected' : ''}
-                    {isToday ? ' today' : ''}
-                    {isOutsideMonth ? ' outside current month' : ''}
+                    {selected ? ` ${t('calendar.selected')}` : ''}
+                    {isToday ? ` ${t('calendar.today')}` : ''}
+                    {isOutsideMonth ? ` ${t('calendar.outsideMonth')}` : ''}
                   </VisuallyHidden>
                 </button>
               );
@@ -570,19 +581,28 @@ function SingleCalendar({
 }
 
 export function DateRangeCalendar(props: DateRangeCalendarProps) {
+  const t = useText();
+  const ariaLabel = props['aria-label'] ?? t('calendar.rangeLabel');
   const today = useToday();
   const fallbackDate = today ?? props.value?.start ?? props.value?.end;
   if (!fallbackDate) {
     return (
       <CalendarPlaceholder
-        aria-label={props['aria-label'] ?? 'Date range'}
+        aria-label={ariaLabel}
         caption={props.caption}
         locale={props.locale}
         weekStartsOn={props.weekStartsOn}
       />
     );
   }
-  return <RangeCalendar {...props} today={today} fallbackDate={fallbackDate} />;
+  return (
+    <RangeCalendar
+      {...props}
+      aria-label={ariaLabel}
+      today={today}
+      fallbackDate={fallbackDate}
+    />
+  );
 }
 
 function RangeCalendar({
@@ -593,11 +613,12 @@ function RangeCalendar({
   isDateDisabled,
   locale: localeProp,
   weekStartsOn: weekStartsOnProp,
-  'aria-label': ariaLabel = 'Date range',
+  'aria-label': ariaLabel,
   caption,
   today,
   fallbackDate,
 }: DateRangeCalendarProps & { today: Date | null; fallbackDate: Date }) {
+  const t = useText();
   const contextLocale = useLocale();
   const locale = localeProp ?? contextLocale;
   const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
@@ -853,7 +874,7 @@ function RangeCalendar({
           <button
             type="button"
             className={styles.navButton}
-            aria-label="Previous month"
+            aria-label={t('calendar.previousMonth')}
             onClick={goToPreviousMonth}
           >
             <IoIosArrowBack aria-hidden />
@@ -861,7 +882,7 @@ function RangeCalendar({
           <button
             type="button"
             className={styles.navButton}
-            aria-label="Next month"
+            aria-label={t('calendar.nextMonth')}
             onClick={goToNextMonth}
           >
             <IoIosArrowForward aria-hidden />
@@ -930,11 +951,13 @@ function RangeCalendar({
                 >
                   {dayOfMonth}
                   <VisuallyHidden as="span">
-                    {isStart ? ' range start' : ''}
-                    {isEnd ? ' range end' : ''}
-                    {inRange && !isStart && !isEnd ? ' in range' : ''}
-                    {isToday ? ' today' : ''}
-                    {isOutsideMonth ? ' outside current month' : ''}
+                    {isStart ? ` ${t('calendar.rangeStart')}` : ''}
+                    {isEnd ? ` ${t('calendar.rangeEnd')}` : ''}
+                    {inRange && !isStart && !isEnd
+                      ? ` ${t('calendar.inRange')}`
+                      : ''}
+                    {isToday ? ` ${t('calendar.today')}` : ''}
+                    {isOutsideMonth ? ` ${t('calendar.outsideMonth')}` : ''}
                   </VisuallyHidden>
                 </button>
               );

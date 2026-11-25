@@ -28,6 +28,7 @@ export const props = {
       { id: 2, customer: 'Bolt', amount: 50 },
     ],
   },
+  Language: { language: 'nb' as const, children: <p>Innhold</p> },
   App: { children: <p>Inside App</p> },
   LinkButton: { href: '/server', children: 'Link button' },
 };

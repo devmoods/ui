@@ -29,6 +29,14 @@ test('a Server Component renders library components and format (#17)', async ({
   ).toBeVisible();
 });
 
+test('a Server Component sets the texts (#74)', async ({ page }) => {
+  await expectCleanHydration(page, '/server');
+  await expect(page.getByRole('button', { name: 'Meny' })).toBeVisible();
+  for (const name of ['Ingen vurdering', '1 fisk', '2 fisker']) {
+    await expect(page.getByRole('radio', { name, exact: true })).toBeAttached();
+  }
+});
+
 test('the page with most components hydrates', async ({ page }) => {
   await expectCleanHydration(page, '/kitchen');
   await expect(page.locator('#hooks')).toContainText('locale=nb-NO');

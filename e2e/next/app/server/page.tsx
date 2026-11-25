@@ -7,12 +7,16 @@ import {
   Card,
   DescriptionItem,
   DescriptionList,
+  DropdownMenu,
   Footer,
   FooterColumn,
   Grid,
   Hero,
+  LocaleProvider,
   Money,
+  nbTexts,
   Panel,
+  Rating,
   Stack,
 } from '@devmoods/ui';
 import { formatCurrency, formatDate, formatNumber } from '@devmoods/ui/format';
@@ -55,6 +59,17 @@ export default async function Page() {
         </DescriptionList>
       </Panel>
       <Button id="server-button">Server button</Button>
+      <LocaleProvider locale="nb-NO" texts={nbTexts}>
+        <DropdownMenu items={[]} />
+        <LocaleProvider
+          locale="nb-NO"
+          texts={{
+            'rating.stars': { one: '{count} fisk', other: '{count} fisker' },
+          }}
+        >
+          <Rating value={1} max={2} />
+        </LocaleProvider>
+      </LocaleProvider>
       <Footer brand={<strong>Acme</strong>}>
         <FooterColumn title="Help">
           <a href="/">Home</a>

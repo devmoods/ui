@@ -8,6 +8,8 @@ import {
   useId,
 } from 'react';
 
+import { useText } from './useText';
+
 export interface RatingProps {
   value?: number;
   onChange?: (e: { target: { name?: string; value: number } }) => void;
@@ -27,6 +29,7 @@ export function Rating({
   showLabel = false,
   disabled,
 }: RatingProps) {
+  const t = useText();
   // Ids from useId, so two ratings with the same or no name do not share
   // labels. The radios need a shared name to work as one group.
   const id = useId();
@@ -47,9 +50,9 @@ export function Rating({
   // which star it is.
   const starName = (i: number) => {
     if (i === 0) {
-      return 'No rating';
+      return t('rating.none');
     }
-    const stars = i === 1 ? '1 star' : `${i} stars`;
+    const stars = t('rating.stars', { count: i });
     return labels[i - 1] ? `${stars}, ${labels[i - 1]}` : stars;
   };
 

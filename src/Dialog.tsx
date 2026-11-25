@@ -4,6 +4,7 @@ import { Button } from './Button';
 import { Stack } from './Layout';
 import { Modal, type ModalProps } from './Modal';
 import { useResponsiveValue } from './useResponsiveValue';
+import { useText } from './useText';
 
 export type DialogIntent = 'none' | 'danger';
 
@@ -37,11 +38,12 @@ export function Dialog({
   isOpen,
   onCancel,
   onConfirm,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   children,
   sheet = false,
 }: DialogProps) {
+  const t = useText();
   const isSheet = useResponsiveValue(sheet);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [isPending, setPending] = useState(false);
@@ -75,10 +77,10 @@ export function Dialog({
         justifyContent="flex-end"
       >
         <Button ref={cancelRef} variant="text" onClick={onCancel}>
-          {cancelLabel}
+          {cancelLabel === undefined ? t('dialog.cancel') : cancelLabel}
         </Button>
         <Button onClick={confirm} intent={intent} isPending={isPending}>
-          {confirmLabel}
+          {confirmLabel === undefined ? t('dialog.confirm') : confirmLabel}
         </Button>
       </Stack>
     </Modal>

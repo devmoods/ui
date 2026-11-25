@@ -5,6 +5,7 @@ import { Counter } from '../Counter';
 import { DropdownMenu } from '../DropdownMenu';
 import { Stack } from '../Layout';
 import { Select, type SelectProps } from '../Select';
+import { RichText, useText } from '../useText';
 
 export type UsePaginationControls = ReturnType<typeof usePaginationControls>;
 
@@ -97,6 +98,7 @@ export function PaginationControls({
   total,
   limits = defaultLimits,
 }: PaginationControlsProps) {
+  const t = useText();
   const maxPage = Math.ceil(total / Math.max(1, limit));
   const offset = limit * (Math.max(1, page) - 1);
   // A field with no number, like an empty one, keeps the page, so the user
@@ -107,7 +109,7 @@ export function PaginationControls({
     <Stack horizontal wrap alignItems="center">
       <Counter
         name="page"
-        aria-label="Page"
+        aria-label={t('pagination.page')}
         value={hasNoNumber ? '' : page}
         onChange={(e) => {
           const value = e.currentTarget.value;
@@ -123,18 +125,25 @@ export function PaginationControls({
         increaseIcon={<IoIosArrowForward />}
       />
       <span style={{ whiteSpace: 'nowrap' }}>
-        <span className="dmk-text-semibold">{offset + 1}</span> to{' '}
-        <span className="dmk-text-semibold">
-          {Math.min(offset + limit, total)}
-        </span>{' '}
-        of <span className="dmk-text-semibold">{total}</span>
+        <RichText
+          id="pagination.range"
+          values={{
+            from: <span className="dmk-text-semibold">{offset + 1}</span>,
+            to: (
+              <span className="dmk-text-semibold">
+                {Math.min(offset + limit, total)}
+              </span>
+            ),
+            total: <span className="dmk-text-semibold">{total}</span>,
+          }}
+        />
       </span>
 
       <div className="dmk-margin-left-auto">
         <DropdownMenu
-          label={`${limit} per page`}
+          label={t('pagination.perPage', { count: limit })}
           items={limits.map((value) => ({
-            label: `${value} per page`,
+            label: t('pagination.perPage', { count: value }),
             action: () => onLimitChange(value),
             selected: value === limit,
           }))}
@@ -159,6 +168,7 @@ export function PaginationControlsRowLimitSelect({
   onChange,
   options,
 }: PaginationControlsRowLimitSelectProps) {
+  const t = useText();
   return (
     <Select
       value={typeof value === 'number' ? value.toString() : value}
@@ -166,7 +176,7 @@ export function PaginationControlsRowLimitSelect({
     >
       {options.map((rows) => (
         <option key={rows} value={`${rows}`}>
-          {rows} rows
+          {t('pagination.rows', { count: rows })}
         </option>
       ))}
     </Select>

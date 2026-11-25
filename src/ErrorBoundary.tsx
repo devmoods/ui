@@ -1,6 +1,7 @@
 import { Component, useState, type ReactNode } from 'react';
 
 import { Alert } from './Alert';
+import { useText } from './useText';
 
 export interface ErrorBoundaryProps {
   fallback?: ReactNode | ((props: ErrorBoundaryFallbackProps) => ReactNode);
@@ -18,19 +19,24 @@ interface State {
   error: Error | null;
 }
 
+function DefaultFallback() {
+  const t = useText();
+  return (
+    <div className="dmk-padding-m">
+      <Alert intent="error" title={t('errorBoundary.title')}>
+        <p>{t('errorBoundary.message')}</p>
+      </Alert>
+    </div>
+  );
+}
+
 export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
   state: State = {
     error: null,
   };
 
   static defaultProps = {
-    fallback: (
-      <div className="dmk-padding-m">
-        <Alert intent="error" title="Error">
-          <p>An error occurred</p>
-        </Alert>
-      </div>
-    ),
+    fallback: <DefaultFallback />,
     // eslint-disable-next-line no-console
     onError: (error: Error, info: any) => console.error(error, info),
   };

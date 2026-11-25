@@ -19,6 +19,7 @@ import { canUseDOM } from './dom';
 import { Input } from './Input';
 import { useLocale } from './LocaleProvider';
 import { usePopoverPosition } from './usePopoverPosition';
+import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
 
 export interface DatePickerProps
@@ -60,6 +61,7 @@ export function DatePicker({
   inputClassName,
   ...inputProps
 }: DatePickerProps) {
+  const t = useText();
   const [open, setOpen] = useState(false);
   // Focus moves into the calendar only when it is opened on purpose, with the
   // button or the keyboard. When the input is clicked or focused, focus stays
@@ -218,7 +220,7 @@ export function DatePicker({
             isDateDisabled={isDateDisabled}
             locale={locale}
             weekStartsOn={weekStartsOn}
-            aria-label={inputProps['aria-label'] ?? 'Choose date'}
+            aria-label={inputProps['aria-label'] ?? t('datePicker.choose')}
           />
         </div>
       </div>,
@@ -265,7 +267,7 @@ export function DatePicker({
         endAdornment={
           <Button
             tabIndex={-1}
-            aria-label="Choose date"
+            aria-label={t('datePicker.choose')}
             variant="text"
             style={{ fontSize: 24, lineHeight: 1, padding: 0 }}
             onClick={() => (open ? setOpen(false) : openPicker(true))}

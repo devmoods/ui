@@ -1,0 +1,258 @@
+/**
+ * A text with one form per plural category, like
+ * `{ one: '{count} star', other: '{count} stars' }`. The form is picked from
+ * `count` with the plural rules of the locale. A category that is left out
+ * uses `other`.
+ */
+export interface PluralText extends Partial<
+  Record<'zero' | 'one' | 'two' | 'few' | 'many', string>
+> {
+  other: string;
+}
+
+/**
+ * The texts in the components. Names in `{}`, like `{count}`, are replaced
+ * with values. Texts with a count also take a `PluralText`.
+ *
+ * The texts are only strings and plain objects, so they can come from a JSON
+ * file or a Server Component.
+ */
+export interface ComponentTexts {
+  /** The close button in `Alert`, `Toast` and `ImageLightbox`. */
+  close: string;
+  /** The name of `Loader` and of `CircularProgress` without a value. */
+  loading: string;
+
+  'calendar.label': string;
+  'calendar.rangeLabel': string;
+  'calendar.previousMonth': string;
+  'calendar.nextMonth': string;
+  /** Hidden text on the selected day. */
+  'calendar.selected': string;
+  /** Hidden text on the days of a range. */
+  'calendar.rangeStart': string;
+  'calendar.rangeEnd': string;
+  'calendar.inRange': string;
+  /** Hidden text on today. */
+  'calendar.today': string;
+  /** Hidden text on a day in the month before or after. */
+  'calendar.outsideMonth': string;
+
+  /** The option that uses what the user typed. Takes `{value}`. */
+  'combobox.create': string;
+  /** Shown when the list is long. Takes `{count}`. */
+  'combobox.more': string | PluralText;
+
+  'counter.decrease': string;
+  'counter.increase': string;
+
+  'darkMode.label': string;
+  'darkMode.toLight': string;
+  'darkMode.toDark': string;
+
+  'datePicker.choose': string;
+
+  'dialog.confirm': string;
+  'dialog.cancel': string;
+
+  'dropdownMenu.label': string;
+
+  'errorBoundary.title': string;
+  'errorBoundary.message': string;
+
+  /** The alt text of an image without one. Takes `{number}` and `{total}`. */
+  'imageLightbox.image': string;
+  'imageLightbox.previous': string;
+  'imageLightbox.next': string;
+
+  'pagination.page': string;
+  /** The rows that are shown. Takes `{from}`, `{to}` and `{total}`. */
+  'pagination.range': string;
+  /** Takes `{count}`. */
+  'pagination.perPage': string | PluralText;
+  /** The options in `PaginationControlsRowLimitSelect`. Takes `{count}`. */
+  'pagination.rows': string | PluralText;
+
+  'rating.none': string;
+  /** Takes `{count}`. */
+  'rating.stars': string | PluralText;
+
+  'searchInput.clear': string;
+
+  'shareButton.share': string;
+  /** The title of the dialog. Takes `{title}`. */
+  'shareButton.title': string;
+  'shareButton.link': string;
+  'shareButton.copy': string;
+  'shareButton.copied': string;
+
+  /** The menu button in `ResponsiveSidebarAppLayout`. */
+  'sidebar.menu': string;
+
+  'tableFilter.title': string;
+
+  /** The button in the preview of a theme. */
+  'themePicker.button': string;
+
+  'timePicker.choose': string;
+  'timePicker.label': string;
+  /** Above the hours in a 12-hour picker. */
+  'timePicker.hour': string;
+  /** Above the hours in a 24-hour picker. */
+  'timePicker.hours': string;
+  'timePicker.minutes': string;
+  'timePicker.seconds': string;
+  /** The name of the list with AM and PM. */
+  'timePicker.period': string;
+  'timePicker.clear': string;
+  'timePicker.now': string;
+  'timePicker.ok': string;
+}
+
+/** The English texts. They are the default. */
+export const enTexts: ComponentTexts = {
+  close: 'Close',
+  loading: 'Loading',
+
+  'calendar.label': 'Calendar',
+  'calendar.rangeLabel': 'Date range',
+  'calendar.previousMonth': 'Previous month',
+  'calendar.nextMonth': 'Next month',
+  'calendar.selected': 'selected',
+  'calendar.rangeStart': 'range start',
+  'calendar.rangeEnd': 'range end',
+  'calendar.inRange': 'in range',
+  'calendar.today': 'today',
+  'calendar.outsideMonth': 'outside current month',
+
+  'combobox.create': 'Use {value}',
+  'combobox.more': '{count} more. Type to narrow the list.',
+
+  'counter.decrease': 'Decrease',
+  'counter.increase': 'Increase',
+
+  'darkMode.label': 'Dark mode',
+  'darkMode.toLight': 'Switch to light mode',
+  'darkMode.toDark': 'Switch to dark mode',
+
+  'datePicker.choose': 'Choose date',
+
+  'dialog.confirm': 'Confirm',
+  'dialog.cancel': 'Cancel',
+
+  'dropdownMenu.label': 'Menu',
+
+  'errorBoundary.title': 'Error',
+  'errorBoundary.message': 'An error occurred',
+
+  'imageLightbox.image': 'Image {number} of {total}',
+  'imageLightbox.previous': 'Previous image',
+  'imageLightbox.next': 'Next image',
+
+  'pagination.page': 'Page',
+  'pagination.range': '{from} to {to} of {total}',
+  'pagination.perPage': '{count} per page',
+  'pagination.rows': { one: '{count} row', other: '{count} rows' },
+
+  'rating.none': 'No rating',
+  'rating.stars': { one: '{count} star', other: '{count} stars' },
+
+  'searchInput.clear': 'Clear search',
+
+  'shareButton.share': 'Share',
+  'shareButton.title': 'Share {title}',
+  'shareButton.link': 'Link',
+  'shareButton.copy': 'Copy URL',
+  'shareButton.copied': 'Copied!',
+
+  'sidebar.menu': 'Menu',
+
+  'tableFilter.title': 'Filters',
+
+  'themePicker.button': 'Button',
+
+  'timePicker.choose': 'Choose time',
+  'timePicker.label': 'Time picker',
+  'timePicker.hour': 'Hour',
+  'timePicker.hours': 'HH',
+  'timePicker.minutes': 'MM',
+  'timePicker.seconds': 'SS',
+  'timePicker.period': 'Period',
+  'timePicker.clear': 'Clear',
+  'timePicker.now': 'Now',
+  'timePicker.ok': 'OK',
+};
+
+/** The texts in Norwegian (bokmål). */
+export const nbTexts: ComponentTexts = {
+  close: 'Lukk',
+  loading: 'Laster',
+
+  'calendar.label': 'Kalender',
+  'calendar.rangeLabel': 'Datoperiode',
+  'calendar.previousMonth': 'Forrige måned',
+  'calendar.nextMonth': 'Neste måned',
+  'calendar.selected': 'valgt',
+  'calendar.rangeStart': 'start på perioden',
+  'calendar.rangeEnd': 'slutt på perioden',
+  'calendar.inRange': 'i perioden',
+  'calendar.today': 'i dag',
+  'calendar.outsideMonth': 'utenfor denne måneden',
+
+  'combobox.create': 'Bruk {value}',
+  'combobox.more': '{count} til. Skriv for å begrense listen.',
+
+  'counter.decrease': 'Reduser',
+  'counter.increase': 'Øk',
+
+  'darkMode.label': 'Mørk modus',
+  'darkMode.toLight': 'Bytt til lys modus',
+  'darkMode.toDark': 'Bytt til mørk modus',
+
+  'datePicker.choose': 'Velg dato',
+
+  'dialog.confirm': 'Bekreft',
+  'dialog.cancel': 'Avbryt',
+
+  'dropdownMenu.label': 'Meny',
+
+  'errorBoundary.title': 'Feil',
+  'errorBoundary.message': 'Det oppstod en feil',
+
+  'imageLightbox.image': 'Bilde {number} av {total}',
+  'imageLightbox.previous': 'Forrige bilde',
+  'imageLightbox.next': 'Neste bilde',
+
+  'pagination.page': 'Side',
+  'pagination.range': '{from} til {to} av {total}',
+  'pagination.perPage': '{count} per side',
+  'pagination.rows': { one: '{count} rad', other: '{count} rader' },
+
+  'rating.none': 'Ingen vurdering',
+  'rating.stars': { one: '{count} stjerne', other: '{count} stjerner' },
+
+  'searchInput.clear': 'Tøm søket',
+
+  'shareButton.share': 'Del',
+  'shareButton.title': 'Del {title}',
+  'shareButton.link': 'Lenke',
+  'shareButton.copy': 'Kopier lenken',
+  'shareButton.copied': 'Kopiert!',
+
+  'sidebar.menu': 'Meny',
+
+  'tableFilter.title': 'Filtre',
+
+  'themePicker.button': 'Knapp',
+
+  'timePicker.choose': 'Velg klokkeslett',
+  'timePicker.label': 'Klokkeslett',
+  'timePicker.hour': 'Time',
+  'timePicker.hours': 'TT',
+  'timePicker.minutes': 'MM',
+  'timePicker.seconds': 'SS',
+  'timePicker.period': 'Del av døgnet',
+  'timePicker.clear': 'Tøm',
+  'timePicker.now': 'Nå',
+  'timePicker.ok': 'OK',
+};

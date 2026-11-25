@@ -12,6 +12,7 @@ import {
 
 import { SearchInput } from './SearchInput';
 import { useQuery } from './useQuery';
+import { RichText, useText } from './useText';
 import { useThrottle } from './useThrottle';
 
 export interface ComboboxProps {
@@ -72,9 +73,10 @@ function useComboboxSuggestions(
 }
 
 const defaultRenderCreateOption = (value: string) => (
-  <>
-    Use <span className="dmk-text-semibold">{value}</span>
-  </>
+  <RichText
+    id="combobox.create"
+    values={{ value: <span className="dmk-text-semibold">{value}</span> }}
+  />
 );
 
 export function Combobox({
@@ -88,6 +90,7 @@ export function Combobox({
   children,
   renderCreateOption = defaultRenderCreateOption,
 }: ComboboxProps) {
+  const t = useText();
   const matches = useComboboxSuggestions(value, suggestions);
   const shownMatches = matches.slice(0, maxShownSuggestions);
   const hiddenCount = matches.length - shownMatches.length;
@@ -134,7 +137,7 @@ export function Combobox({
 
         {hiddenCount > 0 && (
           <div className={styles.more} aria-hidden="true">
-            {hiddenCount} more. Type to narrow the list.
+            {t('combobox.more', { count: hiddenCount })}
           </div>
         )}
 

@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 
+import { FormConfigProvider } from '../context';
 import { type Schema } from '../types';
 import { getEnumValueAndLabel, useEnumeration } from '../useEnumeration';
 
@@ -142,6 +143,20 @@ test('useEnumeration boolean', () => {
   expect(container.innerHTML).toMatchInlineSnapshot(
     `"{"from":[null,"yes","no"],"toSchemaValue":[null,true,false],"values":[["yes","Yes"],["no","No"]]}"`,
   );
+});
+
+test('useEnumeration boolean with other texts', () => {
+  const notify = vi.fn();
+  render(
+    <FormConfigProvider texts={{ 'boolean.yes': 'Ja', 'boolean.no': 'Nei' }}>
+      <TestComponent schema={{ type: 'boolean' }} notify={notify} />
+    </FormConfigProvider>,
+  );
+
+  expect(notify).toHaveBeenCalledWith([
+    ['yes', 'Ja', true],
+    ['no', 'Nei', false],
+  ]);
 });
 
 test('useEnumeration number', () => {

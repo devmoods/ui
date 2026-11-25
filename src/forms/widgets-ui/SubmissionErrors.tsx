@@ -10,14 +10,18 @@ export interface SubmissionErrorsProps {
 export function SubmissionErrors({
   errors,
   onClose,
-  title = 'Failed to submit',
+  title,
 }: SubmissionErrorsProps) {
   const { texts } = useFormConfig();
 
   const errorMessages = Object.values(errors);
 
   return (
-    <Alert intent="error" title={title} onClose={onClose}>
+    <Alert
+      intent="error"
+      title={title ?? texts['submissionErrors.title']}
+      onClose={onClose}
+    >
       <ul>
         {errorMessages.map((errorMessage, index) => (
           <li key={index}>{joinErrors([errorMessage], texts)}</li>

@@ -66,6 +66,10 @@ const defaultTexts = {
   'errors.invalidFormat.email': 'Not a valid email address',
   'arrayfield.remove': 'Remove item',
   'arrayfield.add': 'Add item',
+  'boolean.yes': 'Yes',
+  'boolean.no': 'No',
+  'password.show': 'Show password',
+  'submissionErrors.title': 'Failed to submit',
 };
 
 type DefaultTexts = typeof defaultTexts;

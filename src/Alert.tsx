@@ -10,6 +10,7 @@ import {
   IoIosWarning,
 } from 'react-icons/io';
 
+import { useText } from './useText';
 import { cx } from './utils';
 
 export const ALERT_INTENTS = [
@@ -44,6 +45,7 @@ export function Alert({
   children,
   ...props
 }: AlertProps) {
+  const t = useText();
   const Icon = ICONS[intent];
   return (
     <div
@@ -60,7 +62,7 @@ export function Alert({
           type="button"
           onClick={onClose}
           className={styles.closeButton}
-          aria-label="Close"
+          aria-label={t('close')}
         >
           <IoIosClose />
         </button>
