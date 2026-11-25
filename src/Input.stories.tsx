@@ -24,6 +24,7 @@ export function Playground() {
   const [hint, setHint] = useState(true);
   const [error, setError] = useState(false);
   const [multiline, setMultiline] = useState(false);
+  const [autoGrow, setAutoGrow] = useState(true);
   const [disabled, setDisabled] = useState(false);
 
   const code = jsx('Input', [
@@ -37,6 +38,7 @@ export function Playground() {
     !multiline && adornment === 'end' && 'endAdornment="kg"',
     !multiline && 'inputMode="decimal"',
     multiline && 'multiline',
+    multiline && autoGrow && 'autoGrow',
     disabled && 'disabled',
   ]);
 
@@ -45,7 +47,9 @@ export function Playground() {
       <Intro>
         Input is a text field with its label, hint and error message. Give it a{' '}
         <code>label</code> so it has a name, put units like kr or kg in an
-        adornment, and set <code>multiline</code> for longer text.
+        adornment, and set <code>multiline</code> for longer text. With{' '}
+        <code>autoGrow</code> the field grows with the text, which is good on
+        phones.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -81,6 +85,14 @@ export function Playground() {
             >
               Multiline
             </Switch>
+            {multiline && (
+              <Switch
+                checked={autoGrow}
+                onChange={(e) => setAutoGrow(e.currentTarget.checked)}
+              >
+                Grow with the text
+              </Switch>
+            )}
             <Switch
               checked={disabled}
               onChange={(e) => setDisabled(e.currentTarget.checked)}
@@ -98,6 +110,7 @@ export function Playground() {
               hint={hint ? 'Where to leave the parcel' : undefined}
               error={error ? 'Must be 30 kg or less' : undefined}
               multiline
+              autoGrow={autoGrow}
               defaultValue="Leave it by the back door, please."
               disabled={disabled}
             />

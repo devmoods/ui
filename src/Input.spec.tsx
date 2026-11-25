@@ -1,3 +1,5 @@
+import styles from './Input.module.scss';
+
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
@@ -83,6 +85,15 @@ describe('<Input />', () => {
 
     await user.type(element, 'Hi');
     expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  test('autoGrow gives the number of rows to the CSS', () => {
+    render(<Input label="Message" multiline autoGrow rows={3} />);
+
+    const element = screen.getByRole('textbox', { name: 'Message' });
+    expect(element).toHaveClass(styles.autoGrow);
+    expect(element).toHaveStyle({ '--Input-rows': '3' });
+    expect(element).not.toHaveAttribute('autoGrow');
   });
 
   test('id={} names the field and its container', () => {

@@ -549,7 +549,9 @@ show it, and the field is marked invalid.
 
 - `Input`: text fields. `multiline` for a textarea (then it takes textarea
   props, like `rows={5}` for the height), `startAdornment` and
-  `endAdornment` for icons or units.
+  `endAdornment` for icons or units. `multiline autoGrow` grows with the
+  text, from `rows` to half the screen. Good on phones, where a textarea
+  can not be dragged larger.
 - `NumberInput`: numbers as text, reads a comma as a decimal point, clamps
   to `min`/`max` when leaving the field. Use `value` and `onChange`, or
   `defaultValue` for a start value.
