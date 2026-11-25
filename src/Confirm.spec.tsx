@@ -1,9 +1,16 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import {
   Activity,
   StrictMode,
   Suspense,
+  startTransition,
   use,
   useEffect,
   useLayoutEffect,
@@ -138,6 +145,69 @@ test('a new question answers the open one with false', async () => {
   );
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Ask' })).toHaveFocus(),
+  );
+});
+
+test('a question still on screen does not answer the one replacing it', async () => {
+  const user = userEvent.setup();
+  let load = () => {};
+  const data = new Promise<string>((resolve) => {
+    load = () => resolve('All your data.');
+  });
+  function Description() {
+    return use(data);
+  }
+  let ask: ReturnType<typeof useConfirm>;
+  function Keep() {
+    const confirm = useConfirm();
+    useEffect(() => {
+      ask = confirm;
+    }, [confirm]);
+    return null;
+  }
+  render(
+    <Suspense fallback="Loading">
+      <ConfirmProvider>
+        <Keep />
+        <Ask title="Leave the page?" />
+      </ConfirmProvider>
+    </Suspense>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await screen.findByRole('dialog', { name: 'Leave the page?' });
+
+  // The new question waits for its description. React shows the old one.
+  const deleted: boolean[] = [];
+  await act(async () => {
+    startTransition(() => {
+      void ask({
+        title: 'Delete the account?',
+        description: <Description />,
+      }).then((x) => deleted.push(x));
+    });
+  });
+  await waitFor(() => expect(answers).toEqual([false]));
+
+  for (const name of ['Confirm', 'Cancel']) {
+    // The click makes React try the new question again, which still waits.
+    // That needs an async act, which userEvent does not work in.
+    const button = screen.getByRole('button', { name });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(
+      screen.getByRole('dialog', { name: 'Leave the page?' }),
+    ).toBeVisible();
+    expect(deleted).toEqual([]);
+  }
+
+  await act(async () => load());
+  await screen.findByRole('dialog', { name: 'Delete the account?' });
+  expect(deleted).toEqual([]);
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(deleted).toEqual([true]));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
 });
 
