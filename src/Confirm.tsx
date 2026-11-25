@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { Dialog, type DialogProps } from './Dialog';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { createNamedContext } from './utils';
 
 export interface ConfirmOptions extends Pick<
@@ -74,9 +75,16 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     [answer],
   );
 
-  useEffect(() => {
+  // Runs before the effects of the children, so they can ask when StrictMode
+  // or an Activity mounts again.
+  useSafeLayoutEffect(() => {
     isUnmountedRef.current = false;
-    return () => {
+  }, []);
+
+  // Not in the layout effect. Suspense cleans that up when it shows its
+  // fallback, and the question must stay then.
+  useEffect(
+    () => () => {
       isUnmountedRef.current = true;
       // StrictMode mounts again at once. The question stays open then.
       queueMicrotask(() => {
@@ -84,8 +92,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           close(false);
         }
       });
-    };
-  }, [close]);
+    },
+    [close],
+  );
 
   const { description, ...dialogProps } = options ?? {};
 

@@ -1,6 +1,14 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Activity, StrictMode, useEffect, useRef, useState } from 'react';
+import {
+  Activity,
+  StrictMode,
+  Suspense,
+  use,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { type ConfirmOptions, ConfirmProvider, useConfirm } from './Confirm';
 import { Modal } from './Modal';
@@ -372,6 +380,97 @@ test('closes the question when an Activity hides the provider', async () => {
   await screen.findByRole('dialog', { name: 'Leave the page?' });
   await user.click(screen.getByRole('button', { name: 'Confirm' }));
   await waitFor(() => expect(answers).toEqual([false, true]));
+});
+
+// Asks each time its effect runs, and only cares about the last answer.
+function AskInEffect() {
+  const confirm = useConfirm();
+  useEffect(() => {
+    let ignore = false;
+    void confirm({ title: 'Continue?' }).then((x) => {
+      if (!ignore) {
+        answers.push(x);
+      }
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [confirm]);
+  return null;
+}
+
+test('gives the answer of the dialog when StrictMode asks twice', async () => {
+  const user = userEvent.setup();
+  render(
+    <StrictMode>
+      <ConfirmProvider>
+        <AskInEffect />
+      </ConfirmProvider>
+    </StrictMode>,
+  );
+
+  await screen.findByRole('dialog', { name: 'Continue?' });
+  expect(answers).toEqual([]);
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([true]));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+});
+
+test('can ask in an effect when an Activity shows the provider again', async () => {
+  const user = userEvent.setup();
+  const app = (mode: 'visible' | 'hidden') => (
+    <Activity mode={mode}>
+      <ConfirmProvider>
+        <AskInEffect />
+      </ConfirmProvider>
+    </Activity>
+  );
+  const { rerender } = render(app('visible'));
+  await screen.findByRole('dialog', { name: 'Continue?' });
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([true]));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+
+  rerender(app('hidden'));
+  rerender(app('visible'));
+  await screen.findByRole('dialog', { name: 'Continue?' });
+  expect(answers).toEqual([true]);
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([true, true]));
+});
+
+test('keeps the question when Suspense shows its fallback', async () => {
+  const user = userEvent.setup();
+  let load = () => {};
+  const data = new Promise<string>((resolve) => {
+    load = () => resolve('Loaded');
+  });
+  function Data() {
+    return use(data);
+  }
+  const app = (isLoading: boolean) => (
+    <Suspense fallback="Loading">
+      <ConfirmProvider>
+        <Ask title="Sure?" />
+        {isLoading && <Data />}
+      </ConfirmProvider>
+    </Suspense>
+  );
+  const { rerender } = render(app(false));
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await screen.findByRole('dialog', { name: 'Sure?' });
+
+  await act(async () => rerender(app(true)));
+  await screen.findByText('Loading');
+  await act(async () => load());
+  await screen.findByText(/Loaded/);
+  expect(answers).toEqual([]);
+  await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([true]));
 });
 
 test('useConfirm throws outside <ConfirmProvider />', () => {
