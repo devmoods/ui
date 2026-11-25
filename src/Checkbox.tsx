@@ -28,12 +28,15 @@ export function Checkbox({
   ...props
 }: CheckboxProps) {
   const inputProps = useCheckboxGroupContext(props);
-  const isChip = use(CheckboxGroupContext)?.variant === 'chips';
+  const group = use(CheckboxGroupContext);
+  const isChip = group?.variant === 'chips';
+  // Chips show the error of the group. The option's own error wins.
+  const isInvalid = error ?? (isChip ? group?.error : undefined);
 
   return (
     <label
       aria-disabled={inputProps.disabled}
-      data-error={error}
+      data-error={isInvalid}
       className={cx(isChip ? chipStyles.chip : styles.root, className)}
       style={style}
     >
@@ -42,7 +45,7 @@ export function Checkbox({
         {...props}
         className={cx('dmk-visually-hidden', styles.hiddenCheckbox)}
         aria-checked={inputProps.checked}
-        aria-invalid={error ? 'true' : 'false'}
+        aria-invalid={isInvalid ? 'true' : 'false'}
         data-indeterminate={indeterminate}
         {...inputProps}
       />

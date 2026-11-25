@@ -28,6 +28,7 @@ interface ContextValue {
   name: string;
   onChange: ChangeEventHandler<HTMLInputElement>;
   disabled?: boolean;
+  error?: boolean;
   variant?: CheckboxGroupProps['variant'];
   isChecked: (value: string) => boolean;
 }
@@ -53,6 +54,7 @@ export const CheckboxGroup = withAs<CheckboxGroupProps, 'div'>(
       () => ({
         name,
         disabled,
+        error,
         variant,
         onChange: (e) => {
           const { checked, value } = e.target;
@@ -70,7 +72,7 @@ export const CheckboxGroup = withAs<CheckboxGroupProps, 'div'>(
           return values.includes(checkboxValue);
         },
       }),
-      [values, onChange, disabled, name, variant],
+      [values, onChange, disabled, error, name, variant],
     );
 
     return (

@@ -56,11 +56,9 @@
   }
 }
 
-// The option's own `error={false}` wins over the group. Checked and disabled
-// chips keep their look, or the user can not see what is selected.
-.chip[data-error='true'],
-.group[data-error='true']
-  .chip:not([data-error='false'], [aria-disabled='true'], :has(input:checked)) {
+// Checked and disabled chips keep their look, or the user can not see what is
+// selected. Their rules below are stronger.
+.chip[data-error='true'] {
   border-color: var(--colors-forms-border-error);
   background: var(--colors-forms-background-error);
   color: var(--colors-forms-text-error);

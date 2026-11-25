@@ -147,3 +147,28 @@ test('the group keeps the className in the normal variant', () => {
 
   expect(screen.getByRole('group')).toHaveClass('toppings');
 });
+
+test('chips are invalid when the group has an error', () => {
+  const group = (error: boolean) => (
+    <CheckboxGroup
+      variant="chips"
+      name="tags"
+      value={[]}
+      onChange={() => {}}
+      error={error}
+    >
+      <Checkbox value="vegan">Vegan</Checkbox>
+      <Checkbox value="cheap" error={false}>
+        Cheap
+      </Checkbox>
+    </CheckboxGroup>
+  );
+  const { rerender } = render(group(true));
+
+  expect(screen.getByLabelText('Vegan')).toBeInvalid();
+  // The option's own prop wins over the group.
+  expect(screen.getByLabelText('Cheap')).toBeValid();
+
+  rerender(group(false));
+  expect(screen.getByLabelText('Vegan')).toBeValid();
+});
