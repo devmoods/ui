@@ -1169,3 +1169,15 @@ describe('dangerText', () => {
     expect(dark.dangerText).not.toBe(dark.danger);
   });
 });
+
+test('a zero radius or spacing gets a unit, so the tokens work in calc() and max()', () => {
+  const theme = createTheme({
+    id: 'zero',
+    borderRadius: { s: '0', m: 0 },
+    spacing: { s: '0', m: '12px' },
+  });
+  expect(theme.tokens.borderRadius.s).toBe('0px');
+  expect(theme.tokens.borderRadius.m).toBe('0px');
+  expect(theme.tokens.spacing.s).toBe('0px');
+  expect(theme.tokens.spacing.m).toBe('12px');
+});

@@ -288,6 +288,21 @@ export function isDarkTheme(theme: Pick<Theme, 'tokens'>) {
   return surface != null && relativeLuminance(surface) < 0.179;
 }
 
+// `0` is fine for `border-radius` and `padding`, but in `calc()` and `max()`
+// it is a number, not a length, and the whole expression breaks. Components
+// do math with radius and spacing tokens, so give a zero a unit.
+function withZeroUnit<T extends ThemeScale | undefined>(scale: T): T {
+  if (scale == null) {
+    return scale;
+  }
+  return Object.fromEntries(
+    Object.entries(scale).map(([key, value]) => [
+      key,
+      value === 0 || value === '0' ? '0px' : value,
+    ]),
+  ) as T;
+}
+
 export function createTheme<Definition extends ThemeDefinition>(
   theme: Definition,
 ): FullThemeDefinition<Definition> {
@@ -382,7 +397,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         l: '24px',
         xl: '32px',
         xxl: '64px',
-        ...spacing,
+        ...withZeroUnit(spacing),
       },
       fonts: {
         base: 'Inter',
@@ -473,7 +488,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
       borderRadius: {
         s: '4px',
         m: '6px',
-        ...borderRadius,
+        ...withZeroUnit(borderRadius),
       },
       focusRing: {
         width: '2px',
