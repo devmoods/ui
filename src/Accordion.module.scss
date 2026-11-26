@@ -39,7 +39,9 @@
 .accordionHeader:focus {
   outline: none !important;
   background: var(--colors-gray-05);
-  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  // Inset, so a parent that clips its content (like a Panel without
+  // padding) does not cut the ring at the edges.
+  box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
   border-color: transparent;
 }
 
