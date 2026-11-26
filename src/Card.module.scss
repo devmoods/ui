@@ -88,7 +88,23 @@
   padding: var(--card-padding);
   --list-group-bleed: var(--card-padding);
   // See Panel.module.scss.
-  --edge-radius: max(0px, var(--border-radius-m) - var(--card-padding));
+  --card-edge-radius: max(0px, var(--border-radius-m) - var(--card-padding));
+}
+
+.body > * {
+  --edge-radius-top: 0px;
+  --edge-radius-bottom: 0px;
+}
+
+// With media, the body is not at the top (or left) corners of the card.
+.card:not(:has(> .media)) > .body {
+  > :first-child {
+    --edge-radius-top: var(--card-edge-radius);
+  }
+
+  > :last-child {
+    --edge-radius-bottom: var(--card-edge-radius);
+  }
 }
 
 .eyebrow {

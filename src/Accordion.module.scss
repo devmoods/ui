@@ -36,21 +36,30 @@
   border-radius: var(--border-radius-s);
 }
 
-// In a Panel or Card without padding, the outer corners follow the rounded
-// corners of the box, so the box does not cut the focus ring there.
+// At the top or bottom edge of a Panel or Card without padding, the outer
+// corners follow the rounded corners of the box, so the box does not cut
+// the focus ring there. Panel and Card set the variables on their first and
+// last child. When that child is a wrapper with other content before the
+// Accordion, the corners are rounder than needed, but the ring stays whole.
 .accordionRow:first-child .accordionHeader {
-  border-top-left-radius: max(var(--border-radius-s), var(--edge-radius, 0px));
-  border-top-right-radius: max(var(--border-radius-s), var(--edge-radius, 0px));
+  border-top-left-radius: max(
+    var(--border-radius-s),
+    var(--edge-radius-top, 0px)
+  );
+  border-top-right-radius: max(
+    var(--border-radius-s),
+    var(--edge-radius-top, 0px)
+  );
 }
 
 .accordionRow:last-child[data-expanded='false'] .accordionHeader {
   border-bottom-left-radius: max(
     var(--border-radius-s),
-    var(--edge-radius, 0px)
+    var(--edge-radius-bottom, 0px)
   );
   border-bottom-right-radius: max(
     var(--border-radius-s),
-    var(--edge-radius, 0px)
+    var(--edge-radius-bottom, 0px)
   );
 }
 
@@ -72,5 +81,8 @@
 }
 
 .accordionContent {
+  // An Accordion in here is not at the edge of the box.
+  --edge-radius-top: 0px;
+  --edge-radius-bottom: 0px;
   padding: 8px 16px 16px 24px;
 }
