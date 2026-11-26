@@ -3,10 +3,28 @@
   box-shadow: var(--panel-elevation);
   padding: var(--panel-padding);
   --list-group-bleed: var(--panel-padding);
+  // The corner radius that content at the padding edge needs to stay inside
+  // the rounded corners. Only the first and last child are at the top and
+  // bottom edge, so only they get it. The Accordion uses it for its focus
+  // ring.
+  --panel-edge-radius: max(0px, var(--border-radius-m) - var(--panel-padding));
   background: var(--colors-surface);
   border-radius: var(--border-radius-m);
   position: relative;
   overflow: hidden;
+}
+
+.panel > * {
+  --edge-radius-top: 0px;
+  --edge-radius-bottom: 0px;
+}
+
+.panel > :first-child {
+  --edge-radius-top: var(--panel-edge-radius);
+}
+
+.panel > :last-child {
+  --edge-radius-bottom: var(--panel-edge-radius);
 }
 
 // The title sits on the top edge, outside the box, so a panel with a title
