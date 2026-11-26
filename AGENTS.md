@@ -86,7 +86,9 @@ exports or the build.
   - Page and component backgrounds: `var(--colors-surface)`.
     Do not use `--colors-white` for backgrounds. Some themes map it to a
     dark color, and in others it is not the surface color.
-  - Text: `--colors-primary-text`, muted text `--colors-gray-50`.
+  - Text: `--colors-primary-text`, muted text `--colors-gray-50`, error text
+    `--colors-danger-text` (`--colors-danger` is hard to read as text in some
+    themes).
   - Tints and borders: mix with the surface, for example
     `color-mix(in srgb, var(--colors-primary) 15%, var(--colors-surface))`.
     This works in light and dark themes.
@@ -297,8 +299,8 @@ so they are part of the product:
 - Missing accessibility work: Toast and Alert are not announced, some icon
   buttons have no name, sortable table headers do not work with the
   keyboard.
-- Planned features: GitHub issues #73 (`Text`) and #74 (translatable texts).
-  The closed issue #9 says what we chose not to add.
+- Planned features: GitHub issue #74 (translatable texts). The closed issue #9
+  says what we chose not to add.
 
 ## Avoid
 
