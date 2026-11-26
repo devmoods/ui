@@ -87,6 +87,8 @@
   min-width: 0;
   padding: var(--card-padding);
   --list-group-bleed: var(--card-padding);
+  // See Panel.module.scss.
+  --edge-radius: max(0px, var(--border-radius-m) - var(--card-padding));
 }
 
 .eyebrow {

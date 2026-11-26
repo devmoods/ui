@@ -36,6 +36,24 @@
   border-radius: var(--border-radius-s);
 }
 
+// In a Panel or Card without padding, the outer corners follow the rounded
+// corners of the box, so the box does not cut the focus ring there.
+.accordionRow:first-child .accordionHeader {
+  border-top-left-radius: max(var(--border-radius-s), var(--edge-radius, 0px));
+  border-top-right-radius: max(var(--border-radius-s), var(--edge-radius, 0px));
+}
+
+.accordionRow:last-child[data-expanded='false'] .accordionHeader {
+  border-bottom-left-radius: max(
+    var(--border-radius-s),
+    var(--edge-radius, 0px)
+  );
+  border-bottom-right-radius: max(
+    var(--border-radius-s),
+    var(--edge-radius, 0px)
+  );
+}
+
 .accordionHeader:focus {
   outline: none !important;
   background: var(--colors-gray-05);

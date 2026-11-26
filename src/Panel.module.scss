@@ -3,6 +3,9 @@
   box-shadow: var(--panel-elevation);
   padding: var(--panel-padding);
   --list-group-bleed: var(--panel-padding);
+  // The corner radius that content at the padding edge needs to stay inside
+  // the rounded corners. The Accordion uses it for its focus ring.
+  --edge-radius: max(0px, var(--border-radius-m) - var(--panel-padding));
   background: var(--colors-surface);
   border-radius: var(--border-radius-m);
   position: relative;
