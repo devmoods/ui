@@ -12,6 +12,7 @@ import {
 import { IoIosArrowBack, IoIosArrowForward, IoIosClose } from 'react-icons/io';
 
 import { Image } from './Image';
+import { useText } from './useText';
 
 // How far the finger must move before we decide on the swipe direction.
 const START_DISTANCE = 10;
@@ -54,6 +55,7 @@ export function ImageLightbox({
   currentImage,
   onImageChange,
 }: ImageLightboxProps) {
+  const t = useText();
   const hasMany = images.length > 1;
   const stageRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -206,7 +208,13 @@ export function ImageLightbox({
         <Image
           className={styles.image}
           src={src}
-          alt={alt ?? `Image ${currentImage + 1} of ${images.length}`}
+          alt={
+            alt ??
+            t('imageLightbox.image', {
+              number: currentImage + 1,
+              total: images.length,
+            })
+          }
           fit="contain"
           draggable={false}
         />
@@ -221,7 +229,7 @@ export function ImageLightbox({
           <button
             type="button"
             className={styles.previousButton}
-            aria-label="Previous image"
+            aria-label={t('imageLightbox.previous')}
             onClick={() => go(-1)}
           >
             <IoIosArrowBack aria-hidden="true" />
@@ -229,7 +237,7 @@ export function ImageLightbox({
           <button
             type="button"
             className={styles.nextButton}
-            aria-label="Next image"
+            aria-label={t('imageLightbox.next')}
             onClick={() => go(1)}
           >
             <IoIosArrowForward aria-hidden="true" />
@@ -237,7 +245,10 @@ export function ImageLightbox({
         </>
       )}
 
-      <Ariakit.DialogDismiss className={styles.closeButton} aria-label="Close">
+      <Ariakit.DialogDismiss
+        className={styles.closeButton}
+        aria-label={t('close')}
+      >
         <IoIosClose aria-hidden="true" />
       </Ariakit.DialogDismiss>
     </Ariakit.Dialog>

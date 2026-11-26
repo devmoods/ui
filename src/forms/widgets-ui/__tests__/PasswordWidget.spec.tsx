@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
+import { FormConfigProvider } from '../../index.js';
 import { PasswordWidget, type PasswordWidgetProps } from '../PasswordWidget';
 
 const defaultProps: PasswordWidgetProps = {
@@ -28,4 +29,15 @@ test('<PasswordWidget />', async () => {
   await userEvent.click(button);
   expect(input.type).toEqual('text');
   expect(button).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('<PasswordWidget /> with other texts', () => {
+  render(
+    <FormConfigProvider texts={{ 'password.show': 'Vis passordet' }}>
+      <PasswordWidget {...defaultProps} />
+    </FormConfigProvider>,
+  );
+  expect(
+    screen.getByRole('button', { name: 'Vis passordet' }),
+  ).toBeInTheDocument();
 });

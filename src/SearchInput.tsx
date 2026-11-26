@@ -4,6 +4,7 @@ import { type ComponentProps, useRef, type KeyboardEventHandler } from 'react';
 import { IoIosClose, IoIosSearch } from 'react-icons/io';
 
 import { Input } from './Input';
+import { useText } from './useText';
 import { useForkedRef } from './utils';
 
 export interface SearchInputProps extends ComponentProps<typeof Input> {
@@ -24,6 +25,7 @@ export function SearchInput({
   ),
   ...props
 }: SearchInputProps) {
+  const t = useText();
   const internalRef = useRef<HTMLInputElement | undefined>(undefined);
   const forkedRef = useForkedRef(ref, internalRef);
 
@@ -68,7 +70,7 @@ export function SearchInput({
           className={styles.clear}
           onClick={onClearClick}
           disabled={props.disabled}
-          aria-label="Clear search"
+          aria-label={t('searchInput.clear')}
           style={{
             visibility: isClearButtonVisible ? undefined : 'hidden',
           }}

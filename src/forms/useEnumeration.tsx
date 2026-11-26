@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { useFormConfig } from './context';
 import {
   type Schema,
   type StringSchema,
@@ -37,6 +38,8 @@ export function getEnumValueAndLabel(schema: StringSchema) {
  * values such as Select and Radio Groups.
  */
 export function useEnumeration(schema: Schema): EnumerationOptions {
+  const { texts } = useFormConfig();
+
   return useMemo(() => {
     if (isStringSchema(schema)) {
       const toSchemaValue = (x: string | null) => x;
@@ -94,8 +97,8 @@ export function useEnumeration(schema: Schema): EnumerationOptions {
       };
 
       const values: SelectOption[] = [
-        ['yes', 'Yes'],
-        ['no', 'No'],
+        ['yes', texts['boolean.yes']!],
+        ['no', texts['boolean.no']!],
       ];
 
       return { values, fromSchemaValue, toSchemaValue };
@@ -115,5 +118,5 @@ export function useEnumeration(schema: Schema): EnumerationOptions {
     }
 
     throw new Error('Invalid schema given to SelectWidget');
-  }, [schema]);
+  }, [schema, texts]);
 }

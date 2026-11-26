@@ -6,6 +6,7 @@ import { type ComponentProps, type ReactNode } from 'react';
 import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io';
 
 import { type ButtonProps, useButtonStyles } from './Button';
+import { useText } from './useText';
 import { cx } from './utils';
 
 export interface DropdownMenuItem {
@@ -33,10 +34,11 @@ export interface DropdownMenuProps {
 
 export function DropdownMenu({
   items,
-  label = 'Menu',
+  label,
   buttonProps = {},
   arrow = true,
 }: DropdownMenuProps) {
+  const t = useText();
   const {
     variant,
     intent,
@@ -64,7 +66,7 @@ export function DropdownMenu({
         style={buttonStyle}
       >
         <span className="dmk-text-with-icon">
-          {label}
+          {label === undefined ? t('dropdownMenu.label') : label}
           {arrow && <IoIosArrowDown className="dmk-margin-left-xxs" />}
         </span>
       </Ariakit.MenuButton>

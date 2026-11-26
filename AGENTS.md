@@ -32,6 +32,7 @@ worktree's own port. Components are at `/components/<Name>`, for example
 
 - `src/*.tsx` with `*.module.scss`: components. Hooks are `src/use*.ts(x)`.
 - `src/index.ts`: the main export. Anything public must be exported here.
+- `src/texts.ts`: the words in the components, in English and Norwegian.
 - `src/theme.tsx`: `createTheme`, `ThemeProvider`, tokens, dark mode.
 - `src/global.scss`, `src/text.scss`: reset, text classes and `dmk-` utility
   classes. Published as `global.css`.
@@ -79,6 +80,11 @@ exports or the build.
   right on every screen. Use `useResponsiveValue` only for behavior CSS
   can not do: the server renders the desktop value, and phones switch
   after hydration.
+- No fixed words in a component. Add the text to `src/texts.ts` (English and
+  Norwegian) and read it with `useText`, or `RichText` when a value is an
+  element. Texts are strings and plain objects, never functions, so a Server
+  Component can pass them. A prop on the component wins. Words in schema
+  forms are in `defaultTexts` in `src/forms/context.tsx`.
 
 ### Styling and theming
 
@@ -299,8 +305,7 @@ so they are part of the product:
 - Missing accessibility work: Toast and Alert are not announced, some icon
   buttons have no name, sortable table headers do not work with the
   keyboard.
-- Planned features: GitHub issue #74 (translatable texts). The closed issue #9
-  says what we chose not to add.
+- The closed issue #9 says which features we chose not to add.
 
 ## Avoid
 

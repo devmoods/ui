@@ -2,7 +2,12 @@ import { render } from '@testing-library/react';
 
 import { renderWithFormConfig } from './test-utils';
 
-import { useFormValues, useUpdateValues, FormConfigProvider } from '../context';
+import {
+  useFormConfig,
+  useFormValues,
+  useUpdateValues,
+  FormConfigProvider,
+} from '../context';
 import { Field } from '../Field';
 import { Form } from '../Form';
 import { type ObjectSchema } from '../types';
@@ -71,6 +76,27 @@ test('<FormConfigProvider /> custom resolveWidget', () => {
       </button>
     </form>
   `);
+});
+
+test('<FormConfigProvider /> keeps the default of a text that is undefined', () => {
+  function Texts() {
+    const { texts } = useFormConfig();
+    return (
+      <>
+        {texts['boolean.yes']}, {texts['boolean.no']}
+      </>
+    );
+  }
+
+  const { container } = render(
+    <FormConfigProvider
+      texts={{ 'boolean.yes': undefined, 'boolean.no': 'Nei' }}
+    >
+      <Texts />
+    </FormConfigProvider>,
+  );
+
+  expect(container).toHaveTextContent('Yes, Nei');
 });
 
 test('useFormValues', () => {

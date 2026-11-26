@@ -19,6 +19,7 @@ import { canUseDOM } from './dom';
 import { Input } from './Input';
 import { useLocale } from './LocaleProvider';
 import { usePopoverPosition } from './usePopoverPosition';
+import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
 
 /**
@@ -233,6 +234,7 @@ export function TimePicker({
   inputClassName,
   ...inputProps
 }: TimePickerProps) {
+  const t = useText();
   const contextLocale = useLocale();
   const locale = localeProp ?? contextLocale;
   const use12Hour = use12HourProp ?? uses12Hours(locale);
@@ -865,14 +867,14 @@ export function TimePicker({
         className={styles.popover}
         role="dialog"
         aria-modal="false"
-        aria-label="Time picker"
+        aria-label={t('timePicker.label')}
       >
         <div className={styles.popoverInner}>
           <div className={styles.timeColumns}>
             {/* Hours Column */}
             <div className={styles.timeColumn}>
               <div className={styles.columnLabel} id={`${labelId}-hours`}>
-                {use12Hour ? 'Hour' : 'HH'}
+                {t(use12Hour ? 'timePicker.hour' : 'timePicker.hours')}
               </div>
               <div
                 ref={hourListRef}
@@ -919,7 +921,7 @@ export function TimePicker({
             {/* Minutes Column */}
             <div className={styles.timeColumn}>
               <div className={styles.columnLabel} id={`${labelId}-minutes`}>
-                MM
+                {t('timePicker.minutes')}
               </div>
               <div
                 ref={minuteListRef}
@@ -967,7 +969,7 @@ export function TimePicker({
                 <div className={styles.divider} />
                 <div className={styles.timeColumn}>
                   <div className={styles.columnLabel} id={`${labelId}-seconds`}>
-                    SS
+                    {t('timePicker.seconds')}
                   </div>
                   <div
                     ref={secondListRef}
@@ -1014,7 +1016,9 @@ export function TimePicker({
                 <div className={styles.timeColumn}>
                   <div className={styles.columnLabel} id={`${labelId}-period`}>
                     <span aria-hidden="true">&nbsp;</span>
-                    <span className={styles.visuallyHidden}>Period</span>
+                    <span className={styles.visuallyHidden}>
+                      {t('timePicker.period')}
+                    </span>
                   </div>
                   <div
                     ref={periodListRef}
@@ -1065,17 +1069,17 @@ export function TimePicker({
               className={styles.clearButton}
               onClick={clearValue}
             >
-              Clear
+              {t('timePicker.clear')}
             </button>
             <button
               type="button"
               className={styles.nowButton}
               onClick={setToNow}
             >
-              Now
+              {t('timePicker.now')}
             </button>
             <Button type="button" size="s" onClick={commitSelection}>
-              OK
+              {t('timePicker.ok')}
             </Button>
           </div>
         </div>
@@ -1119,7 +1123,7 @@ export function TimePicker({
         endAdornment={
           <Button
             tabIndex={-1}
-            aria-label="Choose time"
+            aria-label={t('timePicker.choose')}
             variant="text"
             style={{ fontSize: 24, lineHeight: 1, padding: 0 }}
             onClick={() => (open ? setOpen(false) : openPicker(true))}

@@ -2,6 +2,7 @@ import styles from './CircularProgress.module.scss';
 
 import { type CSSProperties, type HTMLProps, type ReactNode } from 'react';
 
+import { useText } from './useText';
 import { cx } from './utils';
 
 export interface CircularProgressProps extends HTMLProps<HTMLDivElement> {
@@ -23,6 +24,7 @@ export function CircularProgress({
   style,
   ...props
 }: CircularProgressProps) {
+  const t = useText();
   const circleStyle: CSSProperties = {};
   const rootProps: HTMLProps<HTMLDivElement> = {};
 
@@ -32,7 +34,7 @@ export function CircularProgress({
     props['aria-labelledby'] == null
   ) {
     // A spinner needs a name. Give your own when you know what loads.
-    rootProps['aria-label'] = 'Loading';
+    rootProps['aria-label'] = t('loading');
   }
 
   if (typeof value === 'number') {

@@ -6,6 +6,7 @@ import { Stack } from './Layout';
 import { Modal, useModal } from './Modal';
 import { Tooltip } from './Tooltip';
 import { useCopyableText } from './useCopyableText';
+import { useText } from './useText';
 
 export interface ShareButtonProps {
   title: string;
@@ -13,6 +14,7 @@ export interface ShareButtonProps {
 }
 
 export function ShareButton({ title, url }: ShareButtonProps) {
+  const t = useText();
   const modal = useModal();
   const inputRef = useRef<HTMLInputElement>(null);
   const { isCopied, onCopy } = useCopyableText(url);
@@ -42,8 +44,12 @@ export function ShareButton({ title, url }: ShareButtonProps) {
 
   return (
     <>
-      <Tooltip title="Share">
-        <Button variant="text" onClick={handleShare} aria-label="Share">
+      <Tooltip title={t('shareButton.share')}>
+        <Button
+          variant="text"
+          onClick={handleShare}
+          aria-label={t('shareButton.share')}
+        >
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 512 512"
@@ -66,20 +72,20 @@ export function ShareButton({ title, url }: ShareButtonProps) {
 
       {modal.isOpen && (
         <Modal
-          title={`Share ${title}`}
+          title={t('shareButton.title', { title })}
           initialFocusRef={inputRef}
           onDismiss={modal.dismiss}
         >
           <Stack as="form" onSubmit={handleCopy} className="dmk-margin-top-s">
             <Input
               ref={inputRef}
-              label="Link"
+              label={t('shareButton.link')}
               value={url}
               onFocus={() => inputRef.current?.select()}
               readOnly
             />
             <Button variant="outlined" type="submit">
-              {isCopied ? 'Copied!' : 'Copy URL'}
+              {t(isCopied ? 'shareButton.copied' : 'shareButton.copy')}
             </Button>
           </Stack>
         </Modal>

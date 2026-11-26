@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
+import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
 
 export interface CounterProps extends Omit<
@@ -62,6 +63,7 @@ export function Counter({
   increaseIcon,
   ...props
 }: CounterProps) {
+  const t = useText();
   const isControlled = value !== undefined;
   const inputRef = useRef<HTMLInputElement>(null);
   const forkedRef = useForkedRef(inputRef, ref);
@@ -153,7 +155,7 @@ export function Counter({
         onClick={handleButtonClick(-step)}
         className={cx(styles.button)}
         disabled={disabled || currentNumber() <= min}
-        aria-label="Decrease"
+        aria-label={t('counter.decrease')}
         tabIndex={-1}
       >
         {decreaseIcon ?? <IoIosRemove />}
@@ -193,7 +195,7 @@ export function Counter({
         onClick={handleButtonClick(step)}
         className={styles.button}
         disabled={disabled || currentNumber() >= max}
-        aria-label="Increase"
+        aria-label={t('counter.increase')}
         tabIndex={-1}
       >
         {increaseIcon ?? <IoIosAdd />}

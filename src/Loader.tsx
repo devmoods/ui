@@ -1,5 +1,6 @@
 import styles from './Loader.module.scss';
 
+import { useText } from './useText';
 import { cx, withAs } from './utils';
 
 export interface LoaderProps {
@@ -13,11 +14,12 @@ export const Loader = withAs<LoaderProps, 'div'>(function Loader({
   inline = false,
   ...props
 }) {
+  const t = useText();
   return (
     <Component
       role="alert"
       aria-busy
-      aria-label="Loading"
+      aria-label={t('loading')}
       {...props}
       className={cx(styles.root, props.className, !inline && styles.container)}
       style={{ ...props.style, ['--loader-delay' as any]: `${delay}ms` }}

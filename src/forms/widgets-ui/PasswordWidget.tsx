@@ -7,10 +7,12 @@ import {
 
 import { Button } from '../../Button';
 import { useBoolean } from '../../useBoolean';
+import { useFormConfig } from '../index.js';
 
 export interface PasswordWidgetProps extends TextInputWidgetProps {}
 
 export function PasswordWidget(props: PasswordWidgetProps) {
+  const { texts } = useFormConfig();
   const reveal = useBoolean(false);
   return (
     <TextInputWidget
@@ -19,7 +21,7 @@ export function PasswordWidget(props: PasswordWidgetProps) {
       endAdornment={
         <Button
           tabIndex={-1}
-          aria-label="Show password"
+          aria-label={texts['password.show']}
           aria-pressed={reveal.value}
           variant="text"
           style={{ fontSize: 32, lineHeight: 1, padding: 0 }}
