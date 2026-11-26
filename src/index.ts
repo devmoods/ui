@@ -55,6 +55,7 @@ export * from './Stat';
 export * from './Switch';
 export * from './Table';
 export * from './Tabs';
+export * from './Text';
 export * from './texts';
 export * from './Toast';
 export * from './Tooltip';

@@ -131,13 +131,13 @@ The components are client components (`'use client'` is set in the
 package). A Server Component in the App Router can import and render them:
 
 ```tsx
-import { Button, Stack } from '@devmoods/ui';
+import { Button, Stack, Text } from '@devmoods/ui';
 import { formatCurrency } from '@devmoods/ui/format';
 
 export default function Page() {
   return (
     <Stack spacing="m" padding="l">
-      <p className="dmk-text-body">From {formatCurrency(249)} a month</p>
+      <Text variant="body">From {formatCurrency(249)} a month</Text>
       <Button as="a" href="/signup">
         Sign up
       </Button>
@@ -203,7 +203,7 @@ Put `HelmetProvider` once at the root of the app. Without it, `Helmet`
 crashes ("must be within a <HelmetProvider> children tree").
 
 ```tsx
-import { Stack } from '@devmoods/ui';
+import { Stack, Text } from '@devmoods/ui';
 import { Helmet, HelmetProvider } from '@devmoods/ui/helmet';
 
 function InvoicesPage() {
@@ -213,7 +213,9 @@ function InvoicesPage() {
         <title>Invoices | Acme</title>
         <meta name="description" content="All invoices for Acme" />
       </Helmet>
-      <h1 className="dmk-text-title1">Invoices</h1>
+      <Text as="h1" variant="title1">
+        Invoices
+      </Text>
     </Stack>
   );
 }
@@ -240,8 +242,9 @@ export function InvoicesApp() {
    theme: `var(--colors-primary)`, `var(--spacing-m)`,
    `var(--border-radius-m)`.
 3. Backgrounds use `var(--colors-surface)`. Text uses
-   `var(--colors-primary-text)`, muted text `var(--colors-gray-50)`. Make
-   tints with `color-mix(in srgb, var(--colors-primary) 15%, var(--colors-surface))`.
+   `var(--colors-primary-text)`, muted text `<Text muted>` or
+   `var(--colors-gray-50)`. Make tints with
+   `color-mix(in srgb, var(--colors-primary) 15%, var(--colors-surface))`.
    This keeps dark mode and dark themes working.
 4. Use the library component when one exists. Popover, Modal, Dialog,
    DropdownMenu, Tabs and Tooltip already handle focus, Escape and ARIA.
@@ -294,12 +297,14 @@ Spacing tokens are 0, 2, 4, 8, 16, 24, 32 and 64px in the default theme.
 Themes can change them.
 
 ```tsx
-import { Button, Stack } from '@devmoods/ui';
+import { Button, Stack, Text } from '@devmoods/ui';
 
 export function Toolbar() {
   return (
     <Stack horizontal alignItems="center" justifyContent="space-between">
-      <h2 className="dmk-text-title3">Invoices</h2>
+      <Text as="h2" variant="title3">
+        Invoices
+      </Text>
       <Stack horizontal spacing="s" style={{ width: 'auto' }}>
         <Button variant="outlined" size="s">
           Export
@@ -312,7 +317,7 @@ export function Toolbar() {
 ```
 
 ```tsx
-import { Stack } from '@devmoods/ui';
+import { Stack, Text } from '@devmoods/ui';
 
 const features = ['Fast', 'Themed', 'Responsive'];
 
@@ -322,7 +327,7 @@ export function Features() {
       {features.map((feature) => (
         <Stack key={feature} spacing="xs" padding="m">
           <strong>{feature}</strong>
-          <span className="dmk-text-muted">A short description.</span>
+          <Text muted>A short description.</Text>
         </Stack>
       ))}
     </Stack>
@@ -543,16 +548,63 @@ export function FrontPage() {
 }
 ```
 
-## Text and utility classes
+## Text
+
+`Text` shows text in the theme's sizes. `variant` is how it looks, and `as`
+is what it is. Pick the heading level (`h1`, `h2`, …) from the page, and the
+size with `variant`. The names are typed, so a wrong name does not compile.
+
+| Prop      | Values                                                                                                                                    | Default         |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| `variant` | `large-title` `title1` `title2` `title3` `headline` `body` `callout` `subhead` `footnote` `caption1` `caption2`, from 34px down to 11px | from the parent |
+| `weight`  | `thin` `normal` `semibold` `bold`, or `300` `400` `500` `600` `700` `900`                                                                 | `headline` is 600, `large-title` is 400, else from the element or parent |
+| `muted`   | `boolean`, gray text for what matters less                                                                                                | `false`         |
+| `danger`  | `boolean`, red text for errors and problems. Wins over `muted`                                                                                         | `false`         |
+| `as`      | any element, for example `h1`, `span`, `strong`                                                                                           | `p`             |
+
+```tsx
+import { Stack, Text } from '@devmoods/ui';
+
+export function OrdersHeader({ error }: { error?: string }) {
+  return (
+    <Stack spacing="xs">
+      <Text as="h2" variant="title2">
+        Orders
+      </Text>
+      <Text variant="footnote" muted>
+        Updated today by{' '}
+        <Text as="span" weight="semibold">
+          Kari
+        </Text>
+      </Text>
+      <div role="alert">
+        {error && (
+          <Text variant="footnote" danger>
+            {error}
+          </Text>
+        )}
+      </div>
+    </Stack>
+  );
+}
+```
+
+- A `p` can not hold another `p`, a `div` or a list. Use `as="span"` inside a
+  line, a button or a label, and `as="div"` around other blocks.
+- `danger` is for a short error next to what failed. Use `Alert` when the
+  error needs a box, and the `error` prop for a field.
+- There is no `Heading` component.
+
+## Utility classes
 
 From `global.css`:
 
-- Text: `dmk-text-large-title`, `dmk-text-title1`, `dmk-text-title2`,
-  `dmk-text-title3`, `dmk-text-headline`, `dmk-text-body`,
-  `dmk-text-callout`, `dmk-text-subhead`, `dmk-text-footnote`,
-  `dmk-text-caption1`, `dmk-text-caption2`.
-- Text style: `dmk-text-muted`, `dmk-text-semibold`, `dmk-text-bold`,
-  `dmk-text-uppercase`, `dmk-text-with-icon`.
+- Text: every `variant` and `weight` of `Text`, `muted` and `danger` are also
+  classes, like `dmk-text-title1`, `dmk-text-semibold` and
+  `dmk-text-muted`. Use `Text` when you can, as a wrong class name does
+  nothing. The classes are for components that take a `className`.
+- `dmk-text-uppercase` for capitals, `dmk-text-with-icon` for text with an
+  icon.
 - `<abbr>` gets a dotted underline. Wrap it in `Tooltip` to show the full
   term.
 - Spacing: `dmk-margin-{side}-{token}` and `dmk-padding-{side}-{token}`,
@@ -1018,6 +1070,7 @@ import {
   TabList,
   TabPanel,
   Tabs,
+  Text,
 } from '@devmoods/ui';
 import { useState } from 'react';
 
@@ -1031,7 +1084,7 @@ export function Profile({ loading }: { loading: boolean }) {
           <Avatar name="Kari Nordmann" size={48} aria-hidden />
           <Stack spacing="none">
             <strong>Kari Nordmann</strong>
-            <span className="dmk-text-muted">Designer in Oslo</span>
+            <Text muted>Designer in Oslo</Text>
           </Stack>
           <Badge intent="success" pill>
             Active
@@ -1364,6 +1417,9 @@ export const theme = createTheme({
   `spacing.page` become `--spacing-page`.
 - In components, `useTokens()` gives typed references to the variables, for
   example `tokens.colors.primary`.
+- `colors.dangerText` is the danger color as text on the surface. It is made
+  from `colors.danger`, with a contrast of at least 4.5:1. Use it for error
+  text in your own CSS: `var(--colors-danger-text)`.
 - `colors.surface` is the page and component background, `colors.base` is
   the header and browser theme color.
 - Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you

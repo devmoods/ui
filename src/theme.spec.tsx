@@ -13,6 +13,7 @@ import { breakpointsCss } from './responsiveCss';
 import {
   RGBAToHex,
   RGBAToHSLA,
+  type Theme,
   ThemeProvider,
   adjustColor,
   convertToDarkTheme,
@@ -66,6 +67,7 @@ test('theme', () => {
           "danger": "#d2322d",
           "dangerDark": "#be1e19",
           "dangerLight": "#e64641",
+          "dangerText": "#d2322d",
           "formsBackground": "#f9fafb",
           "formsBackgroundDisabled": "#f3f4f6",
           "formsBackgroundError": "#fef2f2",
@@ -1118,5 +1120,52 @@ describe('server rendering with dark mode', () => {
     expect(container.querySelector('b')).toBeNull();
     expect(rules()).toHaveLength(3);
     container.remove();
+  });
+});
+
+describe('dangerText', () => {
+  const colors = (theme: Theme) => theme.tokens.colors;
+
+  test('is the danger color when that is readable', () => {
+    expect(colors(createTheme({})).dangerText).toBe('#d2322d');
+  });
+
+  test('is mixed with the text color until it is readable', () => {
+    const light = createTheme({
+      colors: { danger: '#f25f5c', surface: '#e0e5ec', primaryText: '#3d4756' },
+    });
+
+    expect(colors(light).dangerText).toBe('#8e5259');
+  });
+
+  test('is the text color when nothing else is readable', () => {
+    const theme = createTheme({
+      colors: { danger: '#808080', surface: '#777777', primaryText: '#888888' },
+    });
+
+    expect(colors(theme).dangerText).toBe('#888888');
+  });
+
+  test('is the danger color when a color cannot be read', () => {
+    const theme = createTheme({ colors: { danger: 'var(--red)' } });
+
+    expect(colors(theme).dangerText).toBe('var(--red)');
+  });
+
+  test('follows the dark danger color in automatic dark mode', () => {
+    const light = createTheme({
+      colors: { danger: '#f25f5c', surface: '#e0e5ec', primaryText: '#3d4756' },
+    });
+    const dark = colors(convertToDarkTheme(light));
+
+    expect(dark.dangerText).toBe(dark.danger);
+  });
+
+  test('can be set, and is only adjusted in automatic dark mode', () => {
+    const light = createTheme({ colors: { dangerText: '#aa0055' } });
+    const dark = colors(convertToDarkTheme(light));
+
+    expect(colors(light).dangerText).toBe('#aa0055');
+    expect(dark.dangerText).not.toBe(dark.danger);
   });
 });

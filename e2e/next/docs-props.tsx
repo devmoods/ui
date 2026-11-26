@@ -14,6 +14,7 @@ const noop = () => {};
 
 export const props = {
   Providers: { children: <p>Inside Providers</p> },
+  OrdersHeader: { error: 'Could not load the orders.' },
   ProductGrid: { products, onClear: noop },
   Members: { onRemove: noop },
   AppShell: { children: <p>Inside AppShell</p> },

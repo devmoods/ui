@@ -256,6 +256,20 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
       );
     }
   }
+
+  // Same for danger text, but a color set by the theme is only adjusted.
+  const isDerived =
+    lightColors.dangerText ===
+    readableColor(
+      lightColors.danger,
+      lightColors.surface,
+      lightColors.primaryText,
+    );
+  colors.dangerText = readableColor(
+    isDerived ? colors.danger : colors.dangerText,
+    colors.surface,
+    colors.primaryText,
+  );
   colors.selection.text = contrastTextColor(
     colors.selection.background,
     '#111827',
@@ -314,6 +328,10 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   } = colors;
 
   const restColors = restColorsWithBase;
+  const primaryText =
+    typeof restColors.primaryText === 'string'
+      ? restColors.primaryText
+      : contrastTextColor(surface);
 
   const white = '#fff';
   const black = '#000';
@@ -380,7 +398,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         gray,
         red,
         linkText: primary,
-        primaryText: contrastTextColor(surface),
+        primaryText,
         baseText: base === '#ffffff' ? gray[70] : contrastTextColor(base),
         primary,
         onPrimary: contrastTextColor(primary, '#111827', white, white),
@@ -391,6 +409,8 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         secondaryDark: adjustColor(secondary, -20),
         danger,
         onDanger: contrastTextColor(danger, '#111827', white, white),
+        // Danger as text on the surface
+        dangerText: readableColor(danger, surface, primaryText),
         dangerLight: adjustColor(danger, 20),
         dangerDark: adjustColor(danger, -20),
         warning,
@@ -909,19 +929,45 @@ function contrastTextColor(
   if (rgba == null) {
     return unknown;
   }
-  const background = relativeLuminance(rgba);
-  const darkLuminance = relativeLuminance(hexToRGBA(dark));
-  const lightLuminance = relativeLuminance(hexToRGBA(light));
-  const darkContrast =
-    (Math.max(background, darkLuminance) + 0.05) /
-    (Math.min(background, darkLuminance) + 0.05);
-  const lightContrast =
-    (Math.max(background, lightLuminance) + 0.05) /
-    (Math.min(background, lightLuminance) + 0.05);
+  const darkContrast = contrastRatio(rgba, hexToRGBA(dark));
+  const lightContrast = contrastRatio(rgba, hexToRGBA(light));
   if (Math.max(darkContrast, lightContrast) < 4.5) {
-    return background > 0.179 ? '#000' : '#fff';
+    return relativeLuminance(rgba) > 0.179 ? '#000' : '#fff';
   }
   return darkContrast >= lightContrast ? dark : light;
+}
+
+/**
+ * The color as text on `background`. Mixed with `text` until the contrast
+ * is 4.5:1, as little as possible.
+ */
+function readableColor(color: string, background: string, text: string) {
+  const colorRgba = parseCssColor(color);
+  const backgroundRgba = parseCssColor(background);
+  const textRgba = parseCssColor(text);
+  if (colorRgba == null || backgroundRgba == null || textRgba == null) {
+    return color;
+  }
+  if (contrastRatio(colorRgba, backgroundRgba) >= 4.5) {
+    return color;
+  }
+
+  for (let percent = 5; percent < 100; percent += 5) {
+    const mixed = [0, 1, 2].map((i) =>
+      Math.round(
+        (colorRgba[i] * (100 - percent) + textRgba[i] * percent) / 100,
+      ),
+    );
+    if (contrastRatio(mixed, backgroundRgba) >= 4.5) {
+      return RGBAArrayToHex([...mixed, 1]);
+    }
+  }
+  return text;
+}
+
+function contrastRatio(a: readonly number[], b: readonly number[]) {
+  const [x, y] = [relativeLuminance(a), relativeLuminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
 function relativeLuminance(channels: readonly number[]) {

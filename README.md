@@ -35,6 +35,7 @@ import {
   Button,
   Input,
   Stack,
+  Text,
   ThemeProvider,
   ToastProvider,
   createTheme,
@@ -47,7 +48,9 @@ function Signup() {
   const toast = useToast();
   return (
     <Stack as="form" spacing="m" padding="l">
-      <h1 className="dmk-text-title1">Join us</h1>
+      <Text as="h1" variant="title1">
+        Join us
+      </Text>
       <Input label="Email" type="email" />
       <Stack horizontal justifyContent="flex-end" spacing="s">
         <Button variant="text">Cancel</Button>
@@ -75,16 +78,16 @@ export function App() {
 
 ## What is in the box
 
-| Area     | Components and hooks                                                                                                                                                 |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Layout   | `Stack`, `Spacer`, `Panel`, `Divider`, `ResponsiveSidebarAppLayout`, `ResponsiveMobileAppLayout`                                                                     |
-| Actions  | `Button`, `DropdownMenu`, `ShareButton`, `DarkModeSwitch`, `HamburgerButton`                                                                                         |
-| Inputs   | `Input`, `NumberInput`, `Counter`, `SearchInput`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `RadioGroup`, `Switch`, `Slider`, `Rating`, `FileInput`         |
-| Dates    | `Calendar`, `DateRangeCalendar`, `DatePicker`, `TimePicker`                                                                                                          |
-| Overlays | `Modal`, `Dialog`, `Popover`, `Tooltip`, `ToastProvider` with `useToast`, `ImageLightbox`                                                                            |
-| Display  | `Alert`, `Badge`, `NotificationBadge`, `Avatar`, `Image`, `Skeleton`, `ProgressBar`, `CircularProgress`, `Loader`, `PullToRefresh`, `Tabs`, `Accordion`, `ListGroup` |
-| Data     | `Table`, `SmartTable`, `useSorting`, `usePaginationControls`, `useTableRowSelection`, `TableFilterPanel`                                                             |
-| Other    | `ErrorBoundary`, `ClientOnly`, `VisuallyHidden`, `useQuery`, `useMutation`, `useStorageState`, `useMedia`, `useResponsiveValue`, `useCopyableText`                   |
+| Area     | Components and hooks                                                                                                                                                         |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Layout   | `Stack`, `Spacer`, `Panel`, `Divider`, `ResponsiveSidebarAppLayout`, `ResponsiveMobileAppLayout`                                                                             |
+| Actions  | `Button`, `DropdownMenu`, `ShareButton`, `DarkModeSwitch`, `HamburgerButton`                                                                                                 |
+| Inputs   | `Input`, `NumberInput`, `Counter`, `SearchInput`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `RadioGroup`, `Switch`, `Slider`, `Rating`, `FileInput`                 |
+| Dates    | `Calendar`, `DateRangeCalendar`, `DatePicker`, `TimePicker`                                                                                                                  |
+| Overlays | `Modal`, `Dialog`, `Popover`, `Tooltip`, `ToastProvider` with `useToast`, `ImageLightbox`                                                                                    |
+| Display  | `Text`, `Alert`, `Badge`, `NotificationBadge`, `Avatar`, `Image`, `Skeleton`, `ProgressBar`, `CircularProgress`, `Loader`, `PullToRefresh`, `Tabs`, `Accordion`, `ListGroup` |
+| Data     | `Table`, `SmartTable`, `useSorting`, `usePaginationControls`, `useTableRowSelection`, `TableFilterPanel`                                                                     |
+| Other    | `ErrorBoundary`, `ClientOnly`, `VisuallyHidden`, `useQuery`, `useMutation`, `useStorageState`, `useMedia`, `useResponsiveValue`, `useCopyableText`                           |
 
 Subpaths: `@devmoods/ui/forms` and `@devmoods/ui/forms/widgets` for
 schema-driven forms, `@devmoods/ui/format` for date and currency helpers,
@@ -112,9 +115,15 @@ desktop:
 </Stack>
 ```
 
-`global.css` also has classes for text (`dmk-text-title1`, `dmk-text-body`,
-`dmk-text-caption1`, `dmk-text-muted`, `dmk-text-semibold`, …) and spacing
-(`dmk-margin-top-m`, `dmk-padding-l`, …).
+Use `Text` for headings and text in the theme's sizes:
+
+```tsx
+<Text as="h2" variant="title2">Orders</Text>
+<Text variant="footnote" muted>Updated today</Text>
+```
+
+`global.css` also has classes for text (`dmk-text-title1`, `dmk-text-muted`,
+…) and spacing (`dmk-margin-top-m`, `dmk-padding-l`, …).
 
 ## Tips for great results
 

@@ -95,6 +95,10 @@
     color: var(--colors-gray-50);
   }
 
+  &-danger {
+    color: var(--colors-danger-text);
+  }
+
   &-uppercase {
     text-transform: uppercase;
   }
