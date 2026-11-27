@@ -217,10 +217,12 @@ test.each(presetThemeKeys)(
         }
       }
 
-      const mediumButtonHeight = parseInt(String(tokens.button.height.m), 10);
-      if (mediumButtonHeight < 44) {
+      const mediumButtonHeight = String(tokens.button.height.m).match(
+        /^(\d+)px$/,
+      );
+      if (mediumButtonHeight == null || Number(mediumButtonHeight[1]) < 44) {
         failures.push(
-          `${key} (${mode}): button.height.m (${tokens.button.height.m}) < 44px`,
+          `${key} (${mode}): button.height.m (${tokens.button.height.m}) must be >= 44px`,
         );
       }
     }
