@@ -8,6 +8,7 @@ import {
   LayoutStore,
   LocaleStore,
 } from './store';
+import { useThemeFonts } from './themeFonts';
 import { getDarkTheme, themes, type ThemeKey } from './themes';
 
 import { ErrorBoundary } from '../ErrorBoundary';
@@ -20,6 +21,8 @@ function Inner() {
   const themeKey = DefaultThemeStore.useValue() as ThemeKey;
   const theme = themes[themeKey];
   const locale = LocaleStore.useValue();
+
+  useThemeFonts(themeKey);
 
   return (
     <LocaleProvider

@@ -1,3 +1,4 @@
+import { presetThemeKeys } from './theme-presets';
 import { getDarkTheme, themeLabel, themes, type ThemeKey } from './themes';
 
 import {
@@ -18,18 +19,58 @@ test('themeLabel turns a theme key into a name', () => {
   expect(themeLabel('ukiyo-e')).toBe('Ukiyo-e');
 });
 
+type RGB = readonly [number, number, number];
+type RGBA = readonly [number, number, number, number];
+
+function parseColor(color: string): RGBA {
+  const trimmed = color.trim();
+  if (trimmed.startsWith('#')) {
+    return hexToRGBA(trimmed);
+  }
+  const match = trimmed.match(
+    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i,
+  );
+  if (match) {
+    return [
+      Number(match[1]),
+      Number(match[2]),
+      Number(match[3]),
+      match[4] == null ? 1 : Number(match[4]),
+    ];
+  }
+  throw new Error(`Unsupported color: ${color}`);
+}
+
+function compositeOver(fg: string, bg: string): RGB {
+  const [fr, fgG, fb, fa] = parseColor(fg);
+  const [br, bgG, bb] = parseColor(bg);
+  return [
+    Math.round(fr * fa + br * (1 - fa)),
+    Math.round(fgG * fa + bgG * (1 - fa)),
+    Math.round(fb * fa + bb * (1 - fa)),
+  ];
+}
+
+function luminance([red, green, blue]: RGB) {
+  const [r, g, b] = [red, green, blue].map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 function contrast(a: string, b: string) {
   const [x, y] = [a, b].map((color) => {
-    const [red, green, blue] = hexToRGBA(color)
-      .slice(0, 3)
-      .map((channel) => {
-        const value = channel / 255;
-        return value <= 0.04045
-          ? value / 12.92
-          : ((value + 0.055) / 1.055) ** 2.4;
-      });
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    const [r, g, bl] = parseColor(color);
+    return luminance([r, g, bl]);
   });
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+function compositedContrast(fg: string, bg: string) {
+  const [br, bgG, bb] = parseColor(bg);
+  const x = luminance(compositeOver(fg, bg));
+  const y = luminance([br, bgG, bb]);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
@@ -46,32 +87,8 @@ test.each(Object.keys(themes) as ThemeKey[])(
   },
 );
 
-const newThemeKeys: ThemeKey[] = [
-  'lcars',
-  'gameboy',
-  'arcade',
-  'vaporwave',
-  'frutiger-aero',
-  'seventies',
-  'memphis',
-  'risograph',
-  'bauhaus',
-  'art-deco',
-  'ukiyo-e',
-  'broadsheet',
-  'grimoire',
-  'herbarium',
-  'dieter',
-  'notebook',
-  'chalkboard',
-  'acid',
-  'abyss',
-  'magma',
-  'solarized',
-];
-
-test.each(newThemeKeys)(
-  '%s has readable contrast across UI surfaces in light and dark',
+test.each(presetThemeKeys)(
+  '%s has readable contrast, focus ring, and touch targets in light and dark',
   (key) => {
     const light: Theme = themes[key];
     const pairedDark = getDarkTheme(key);
@@ -79,7 +96,12 @@ test.each(newThemeKeys)(
     if (pairedDark) {
       expect(isDarkTheme(pairedDark)).toBe(true);
       variants.push(['paired-dark', pairedDark]);
+    } else {
+      // Every new preset without a paired dark theme must already be dark.
+      expect(isDarkTheme(light)).toBe(true);
     }
+
+    const failures: string[] = [];
 
     for (const [mode, { tokens }] of variants) {
       const c = tokens.colors;
@@ -87,11 +109,26 @@ test.each(newThemeKeys)(
         ['primaryText on surface', c.primaryText, c.surface, 4.5],
         ['baseText on base', c.baseText, c.base, 4.5],
         ['onPrimary on primary', c.onPrimary, c.primary, 4.5],
+        ['onPrimary on primaryLight', c.onPrimary, c.primaryLight, 4.5],
+        ['onPrimary on primaryDark', c.onPrimary, c.primaryDark, 4.5],
         ['primary on surface', c.primary, c.surface, 4.5],
+        ['primary on gray[20] (sidebar active)', c.primary, c.gray[20], 4.5],
         ['onDanger on danger', c.onDanger, c.danger, 4.5],
         ['onSuccess on success', c.onSuccess, c.success, 4.5],
         ['onWarning on warning', c.onWarning, c.warning, 4.5],
         ['formsText on formsBackground', c.formsText, c.formsBackground, 4.5],
+        [
+          'formsText on formsBackgroundHover',
+          c.formsText,
+          c.formsBackgroundHover,
+          4.5,
+        ],
+        [
+          'formsText on formsBackgroundFocus',
+          c.formsText,
+          c.formsBackgroundFocus,
+          4.5,
+        ],
         [
           'primaryText on formsBackground',
           c.primaryText,
@@ -99,10 +136,58 @@ test.each(newThemeKeys)(
           4.5,
         ],
         [
+          'primaryText on formsBackgroundHover',
+          c.primaryText,
+          c.formsBackgroundHover,
+          4.5,
+        ],
+        [
+          'primaryText on formsBackgroundFocus',
+          c.primaryText,
+          c.formsBackgroundFocus,
+          4.5,
+        ],
+        [
           'formsTextPlaceholder on formsBackground',
           c.formsTextPlaceholder,
           c.formsBackground,
-          4.0,
+          4.5,
+        ],
+        [
+          'formsTextPlaceholder on formsBackgroundHover',
+          c.formsTextPlaceholder,
+          c.formsBackgroundHover,
+          4.5,
+        ],
+        [
+          'formsTextPlaceholder on formsBackgroundFocus',
+          c.formsTextPlaceholder,
+          c.formsBackgroundFocus,
+          4.5,
+        ],
+        [
+          'formsBorder on surface (control outline)',
+          c.formsBorder,
+          c.surface,
+          3.0,
+        ],
+        [
+          'formsBorder on formsBackground (switch thumb)',
+          c.formsBorder,
+          c.formsBackground,
+          3.0,
+        ],
+        [
+          'formsBorderHover on formsBackgroundHover',
+          c.formsBorderHover,
+          c.formsBackgroundHover,
+          3.0,
+        ],
+        [
+          'formsBorderFocus on formsBackgroundFocus',
+          c.formsBorderFocus,
+          c.formsBackgroundFocus,
+          3.0,
         ],
         ['gray[50] on surface', c.gray[50], c.surface, 4.5],
         ['linkText on surface', c.linkText, c.surface, 4.5],
@@ -118,14 +203,26 @@ test.each(newThemeKeys)(
           c.selection.background,
           4.5,
         ],
+        ['focusRing.color on surface', tokens.focusRing.color, c.surface, 3.0],
       ];
 
       for (const [label, fg, bg, min] of checks) {
-        expect(
-          contrast(fg, bg),
-          `${key} (${mode}): ${label} (${fg} on ${bg})`,
-        ).toBeGreaterThanOrEqual(min);
+        const ratio = compositedContrast(fg, bg);
+        if (ratio < min) {
+          failures.push(
+            `${key} (${mode}): ${label} (${fg} on ${bg}) = ${ratio.toFixed(2)} < ${min}`,
+          );
+        }
+      }
+
+      const mediumButtonHeight = parseInt(String(tokens.button.height.m), 10);
+      if (mediumButtonHeight < 44) {
+        failures.push(
+          `${key} (${mode}): button.height.m (${tokens.button.height.m}) < 44px`,
+        );
       }
     }
+
+    expect(failures).toEqual([]);
   },
 );
