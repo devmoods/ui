@@ -12,6 +12,9 @@
 .header {
   color: var(--header-color);
   background: var(--header-background);
+  // Header controls sit on --header-background (base), not surface, so derive
+  // the focus ring from --header-color instead of the surface focus ring.
+  --focus-ring-color: color-mix(in srgb, var(--header-color) 85%, transparent);
   padding-bottom: 20px;
 }
 

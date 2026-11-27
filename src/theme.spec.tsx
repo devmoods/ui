@@ -575,6 +575,35 @@ describe('<ThemeProvider />', () => {
     expect(document.documentElement).toHaveStyle({ colorScheme: 'light' });
   });
 
+  test('derives color-scheme from the displayed theme surface', () => {
+    const darkPreset = createTheme({ colors: { surface: '#000000' } });
+    const lightPreset = createTheme({ colors: { surface: '#ffffff' } });
+
+    const { rerender } = render(
+      <ThemeProvider theme={darkPreset} allowDarkMode>
+        <div />
+      </ThemeProvider>,
+    );
+
+    expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
+
+    rerender(
+      <ThemeProvider theme={lightPreset} allowDarkMode>
+        <div />
+      </ThemeProvider>,
+    );
+
+    expect(document.documentElement).toHaveStyle({ colorScheme: 'light' });
+
+    const darkServerHtml = renderToString(
+      <ThemeProvider theme={darkPreset} allowDarkMode>
+        <div />
+      </ThemeProvider>,
+    );
+    expect(darkServerHtml).toContain('color-scheme:dark;');
+    expect(darkServerHtml).not.toContain('color-scheme:light;');
+  });
+
   test('uses an explicitly supplied dark theme', async () => {
     const lightTheme = createTheme({ colors: { primary: '#111111' } });
     const darkTheme = createTheme({ colors: { primary: '#eeeeee' } });

@@ -639,7 +639,7 @@ export function ThemeProvider({
   const darkModeMedia = respectDefaultDarkMode ? darkModeQuery : 'not all';
   const serverCss =
     !hydrated && allowDarkMode && injectCssCustomProperties
-      ? `${getRootCss(currentThemeDefinition, false)}@media ${darkModeMedia}{${getRootCss(darkThemeDefinition, true)}}`
+      ? `${getRootCss(currentThemeDefinition)}@media ${darkModeMedia}{${getRootCss(darkThemeDefinition)}}`
       : null;
 
   useEffect(() => {
@@ -667,6 +667,7 @@ export function ThemeProvider({
     updateGlobalTheme(providerId.current, {
       variables: injectCssCustomProperties ? themeVariables : {},
       mode: darkMode ? 'dark' : 'light',
+      colorScheme: isDarkTheme(currentTheme) ? 'dark' : 'light',
       themeColor,
       metaColor: themeColor.startsWith('#') ? themeColor : undefined,
     });
@@ -688,7 +689,7 @@ export function ThemeProvider({
       <ThemeContext value={value}>
         {injectCssCustomProperties && (
           <style data-dmk-theme="">
-            {serverCss ?? getRootCss(currentTheme, darkMode)}
+            {serverCss ?? getRootCss(currentTheme)}
           </style>
         )}
         {serverCss != null && (
@@ -710,11 +711,12 @@ function getThemeVariables(theme: Theme) {
   );
 }
 
-function getRootCss(theme: Theme, darkMode: boolean) {
+function getRootCss(theme: Theme) {
   const variables = Object.entries(getThemeVariables(theme))
     .map(([key, token]) => `--${key}:${token};`)
     .join('');
-  return `:root{${variables}--theme-color:${theme.tokens.colors.base};color-scheme:${darkMode ? 'dark' : 'light'};}`;
+  const colorScheme = isDarkTheme(theme) ? 'dark' : 'light';
+  return `:root{${variables}--theme-color:${theme.tokens.colors.base};color-scheme:${colorScheme};}`;
 }
 
 /**
@@ -785,6 +787,7 @@ interface GlobalThemeState {
   depth: number;
   variables?: Record<string, string | number | boolean>;
   mode?: 'light' | 'dark';
+  colorScheme?: 'light' | 'dark';
   themeColor?: string;
   metaColor?: string;
 }
@@ -847,7 +850,9 @@ function applyGlobalTheme() {
     ...(active?.themeColor == null
       ? {}
       : { '--theme-color': active.themeColor }),
-    ...(active?.mode == null ? {} : { 'color-scheme': active.mode }),
+    ...(active?.colorScheme == null
+      ? {}
+      : { 'color-scheme': active.colorScheme }),
   };
 
   for (const property of Object.keys(properties)) {

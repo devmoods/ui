@@ -101,6 +101,7 @@
       var(--spacing-s);
     justify-content: center;
     background: var(--colors-surface);
+    color: var(--colors-primary-text);
     flex: 1;
     white-space: nowrap;
     user-select: none;
@@ -111,9 +112,12 @@
       color: var(--Radio-color, var(--colors-primary));
     }
 
-    // The group clips what is outside, so the ring is drawn inside.
+    // The group clips what is outside, so the ring is drawn inside. Each option
+    // paints surface/formsBackground, so use primary instead of an inherited
+    // header focus ring color.
     &:has(.input:focus-visible) {
-      outline: solid var(--focus-ring-width) var(--focus-ring-color);
+      outline: solid var(--focus-ring-width)
+        var(--Radio-color, var(--colors-primary));
       outline-offset: calc(-1 * var(--focus-ring-width));
     }
 
@@ -126,6 +130,19 @@
       display: inline-flex;
       align-items: center;
       min-height: calc(22px * var(--typography-scale, 1));
+    }
+  }
+}
+
+@media (pointer: coarse) {
+  .radioGroup[data-variant='toggleGroup'] .root {
+    padding-block: calc(
+      max(11px, var(--colors-forms-padding)) +
+        var(--colors-forms-border-width) - 1px
+    );
+
+    .content {
+      min-height: max(22px, calc(22px * var(--typography-scale, 1)));
     }
   }
 }

@@ -106,6 +106,30 @@ describe('themeFonts', () => {
     ).toHaveLength(1);
   });
 
+  test('removes a failed font stylesheet so reselection retries it', () => {
+    loadThemeFonts('arcade');
+    const firstLinks = document.head.querySelectorAll(
+      'link[data-storybook-fonts]',
+    );
+    expect(firstLinks).toHaveLength(1);
+    const firstLink = firstLinks[0];
+
+    firstLink.dispatchEvent(new Event('error'));
+    expect(
+      document.head.querySelectorAll('link[data-storybook-fonts]'),
+    ).toHaveLength(0);
+
+    loadThemeFonts('arcade');
+    const retriedLinks = document.head.querySelectorAll(
+      'link[data-storybook-fonts]',
+    );
+    expect(retriedLinks).toHaveLength(1);
+    expect(retriedLinks[0]).not.toBe(firstLink);
+    expect(retriedLinks[0].getAttribute('href')).toBe(
+      'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap',
+    );
+  });
+
   test('every font used by presetThemes is loaded by index.html or themeFontSpecs', () => {
     const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
     const htmlFamilies = new Set(

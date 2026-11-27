@@ -74,6 +74,9 @@ export function loadThemeFonts(themeKeys: ThemeKey | readonly ThemeKey[]) {
     link.rel = 'stylesheet';
     link.href = `https://fonts.googleapis.com/css2?${query}&display=swap`;
     link.setAttribute('data-storybook-fonts', batch.join('|'));
+    link.addEventListener('error', () => {
+      link.remove();
+    });
     document.head.appendChild(link);
   }
 }

@@ -116,6 +116,19 @@ test.each(presetThemeKeys)(
         ['gray[05] vs surface (subtle tint)', c.gray['05'], c.surface, 1.05],
         ['gray[20] vs surface (badge/active row)', c.gray[20], c.surface, 1.25],
         ['onDanger on danger', c.onDanger, c.danger, 4.5],
+        ['onPrimary on danger (danger button)', c.onPrimary, c.danger, 4.5],
+        [
+          'onPrimary on dangerLight (danger button active)',
+          c.onPrimary,
+          c.dangerLight,
+          4.5,
+        ],
+        [
+          'onPrimary on dangerDark (danger button hover)',
+          c.onPrimary,
+          c.dangerDark,
+          4.5,
+        ],
         ['onSuccess on success', c.onSuccess, c.success, 4.5],
         ['onWarning on warning', c.onWarning, c.warning, 4.5],
         ['formsText on formsBackground', c.formsText, c.formsBackground, 4.5],
@@ -206,6 +219,15 @@ test.each(presetThemeKeys)(
           4.5,
         ],
         ['focusRing.color on surface', tokens.focusRing.color, c.surface, 3.0],
+        [
+          'mobile header focus ring (baseText@85% on base)',
+          (() => {
+            const [r, g, b] = parseColor(c.baseText);
+            return `rgba(${r}, ${g}, ${b}, 0.85)`;
+          })(),
+          c.base,
+          3.0,
+        ],
       ];
 
       for (const [label, fg, bg, min] of checks) {
