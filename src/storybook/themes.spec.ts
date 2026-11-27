@@ -113,6 +113,8 @@ test.each(presetThemeKeys)(
         ['onPrimary on primaryDark', c.onPrimary, c.primaryDark, 4.5],
         ['primary on surface', c.primary, c.surface, 4.5],
         ['primary on gray[20] (sidebar active)', c.primary, c.gray[20], 4.5],
+        ['gray[05] vs surface (subtle tint)', c.gray['05'], c.surface, 1.05],
+        ['gray[20] vs surface (badge/active row)', c.gray[20], c.surface, 1.25],
         ['onDanger on danger', c.onDanger, c.danger, 4.5],
         ['onSuccess on success', c.onSuccess, c.success, 4.5],
         ['onWarning on warning', c.onWarning, c.warning, 4.5],
