@@ -90,7 +90,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={addToast}>
       {children}
 
+      {/* A live region that is always there, so screen readers read the
+          toasts that are added to it. Errors and warnings use role="alert"
+          on the toast itself, which interrupts. */}
       <div
+        aria-live="polite"
+        aria-relevant="additions text"
         style={{
           position: 'fixed',
           top: 0,
@@ -130,7 +135,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export function useToast() {
   const context = use(ToastContext);
   if (context == null) {
-    throw new Error();
+    throw new Error(
+      'useToast() was called outside of <ToastProvider>. Wrap your app (or ' +
+        'the part that shows toasts) in <ToastProvider> from @devmoods/ui.',
+    );
   }
   return context;
 }

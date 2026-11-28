@@ -38,6 +38,19 @@ const ICONS: { [key in AlertIntent]: IconType } = {
   none: IoIosInformationCircle,
 };
 
+/**
+ * The live region role for each intent. Errors and warnings interrupt the
+ * screen reader (`alert`), success and info are read when it is idle
+ * (`status`). A plain alert (`none`) is not announced.
+ */
+const ROLES: { [key in AlertIntent]: string | undefined } = {
+  success: 'status',
+  error: 'alert',
+  warning: 'alert',
+  info: 'status',
+  none: undefined,
+};
+
 export function Alert({
   intent = 'none',
   title,
@@ -49,6 +62,7 @@ export function Alert({
   const Icon = ICONS[intent];
   return (
     <div
+      role={ROLES[intent]}
       {...props}
       className={cx(
         styles.alert,

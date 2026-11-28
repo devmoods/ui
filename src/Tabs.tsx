@@ -11,8 +11,17 @@ import { createContext, type ReactNode, useContext, useId } from 'react';
 
 import { cx, withAs } from './utils';
 
-export interface TabsProps extends TabProviderProps {
-  active: string | null | undefined;
+export interface TabsProps extends Omit<TabProviderProps, 'setSelectedId'> {
+  /**
+   * The `to` of the selected tab, for controlled tabs. Leave it out, and
+   * use `defaultSelectedId`, to let the tabs keep their own state.
+   */
+  active?: string | null;
+  /**
+   * Called with the `to` of the tab the user selects. It takes a state
+   * setter as is: `setSelectedId={setTab}`.
+   */
+  setSelectedId?: (to: string) => void;
 }
 
 // The DOM ids of the tabs come from useId(), so two Tabs on one page, or a
@@ -43,13 +52,14 @@ export function Tabs({
         {...props}
         selectedId={toId(selectedId)}
         defaultSelectedId={toId(defaultSelectedId)}
-        setSelectedId={(id) =>
-          setSelectedId?.(
-            // Ariakit does not set null itself, but the type allows it.
-            /* c8 ignore next */
-            id == null ? id : id.slice(prefix.length),
-          )
-        }
+        setSelectedId={(id) => {
+          // Ariakit does not set null itself, but the type allows it.
+          /* c8 ignore next 3 */
+          if (id == null) {
+            return;
+          }
+          setSelectedId?.(id.slice(prefix.length));
+        }}
       />
     </TabsIdContext.Provider>
   );

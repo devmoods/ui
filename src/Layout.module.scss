@@ -27,3 +27,9 @@ $stack-spacing: none xxs xs s m l xl xxl;
 .wrap {
   flex-wrap: wrap;
 }
+
+.inline {
+  // Not `auto`: a flex box with auto width fills a block parent, and a
+  // column parent stretches it.
+  width: fit-content;
+}

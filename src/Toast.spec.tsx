@@ -284,3 +284,22 @@ test('<Toast action /> runs the action and closes', async () => {
   fireEvent.transitionEnd(fader);
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+test('<ToastProvider /> puts toasts in a live region', async () => {
+  const user = setup();
+  renderProvider();
+  await showToast(user, 'Fail');
+
+  const alert = screen.getByRole('alert');
+  expect(alert).toHaveTextContent('Oops');
+  expect(alert.closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
+});
+
+test('useToast() says what is missing without a ToastProvider', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  function App() {
+    useToast();
+    return null;
+  }
+  expect(() => render(<App />)).toThrow(/<ToastProvider>/);
+});

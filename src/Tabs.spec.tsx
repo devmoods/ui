@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from './Tabs';
 
 function Example() {
-  const [active, setActive] = useState<string | null | undefined>('one');
+  // A plain state setter is enough, no onClick on each Tab.
+  const [active, setActive] = useState('one');
   return (
     <Tabs active={active} setSelectedId={setActive}>
       <TabList aria-label="Pages" className="custom">
@@ -105,7 +106,7 @@ test('setSelectedId gets the to of the tab', async () => {
 test('defaultSelectedId takes a to', async () => {
   const user = userEvent.setup();
   render(
-    <Tabs active={undefined} defaultSelectedId="two">
+    <Tabs defaultSelectedId="two">
       <TabList aria-label="Pages">
         <Tab to="one">One</Tab>
         <Tab to="two">Two</Tab>
@@ -154,4 +155,20 @@ test('<TabPanel /> does not take a tabId, so id always picks the tab', async () 
     'aria-labelledby',
     screen.getByRole('tab', { name: 'One' }).id,
   );
+});
+
+test('an inline setSelectedId gets the to as a string', async () => {
+  const user = userEvent.setup();
+  const seen: string[] = [];
+  render(
+    <Tabs defaultSelectedId="one" setSelectedId={(to) => seen.push(to)}>
+      <TabList aria-label="Pages">
+        <Tab to="one">One</Tab>
+        <Tab to="two">Two</Tab>
+      </TabList>
+    </Tabs>,
+  );
+
+  await user.click(screen.getByRole('tab', { name: 'Two' }));
+  expect(seen).toContain('two');
 });
