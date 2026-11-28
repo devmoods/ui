@@ -974,9 +974,12 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   unless you give it an `aria-label`. Use `aria-hidden` when text next to
   it already says that it loads.
 - `Tabs` with `TabList`, `Tab` and `TabPanel`. `active` is the `to` of
-  the selected tab, `setSelectedId` gets the `to` of the clicked tab, and a
+  the selected tab, `setSelectedId` gets the `to` of the clicked tab (pass
+  your state setter: `setSelectedId={setTab}`), and a
   `TabPanel` with `id` equal to a `to` belongs to that tab. It has no
-  `tabId`. The `to` is only a key; the DOM ids are made with `useId()`. `Accordion` with
+  `tabId`. The `to` is only a key; the DOM ids are made with `useId()`.
+  Leave out `active` and pass `defaultSelectedId="about"` when the app does
+  not need to know the tab. `Accordion` with
   `AccordionRow`.
 - `Image` with `fallback`, `ErrorBoundary` with `fallback`. `Image` takes
   the normal `<img>` props too, like `loading="lazy"` for images below the
@@ -1102,14 +1105,10 @@ export function Profile({ loading }: { loading: boolean }) {
           </Badge>
         </Stack>
 
-        <Tabs active={tab}>
-          <TabList>
-            <Tab to="about" onClick={() => setTab('about')}>
-              About
-            </Tab>
-            <Tab to="activity" onClick={() => setTab('activity')}>
-              Activity
-            </Tab>
+        <Tabs active={tab} setSelectedId={setTab}>
+          <TabList aria-label="Profile">
+            <Tab to="about">About</Tab>
+            <Tab to="activity">Activity</Tab>
           </TabList>
           <TabPanel id="about">
             {loading ? <SkeletonText lines={3} /> : 'Kari designs things.'}
