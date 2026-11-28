@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 
 import { Counter } from '../Counter';
@@ -69,11 +69,23 @@ export function usePaginationControls(
   const { onPageChange: onPageChangeProp, onLimitChange: onLimitChangeProp } =
     options;
 
+  // The last page `onPageChange` got. When the hook moves its own page to
+  // one that exists, it tells the app after render, so an app that loads
+  // pages from `onPageChange` loads the page the controls show.
+  const reportedPage = useRef(page);
+  useEffect(() => {
+    if (!isPageControlled && page !== reportedPage.current) {
+      reportedPage.current = page;
+      onPageChangeProp?.(page);
+    }
+  }, [isPageControlled, page, onPageChangeProp]);
+
   const onPageChange = useCallback(
     (nextPage: number) => {
       if (!isPageControlled) {
         setOwnPage(nextPage);
       }
+      reportedPage.current = nextPage;
       onPageChangeProp?.(nextPage);
     },
     [isPageControlled, onPageChangeProp],

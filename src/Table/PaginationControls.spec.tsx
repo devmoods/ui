@@ -229,9 +229,11 @@ test('keeps the page while the total is not known', () => {
   rerender({ total: 120 });
   expect(result.current.props).toMatchObject({ page: 3, total: 120 });
 
-  // A known smaller total still moves the page.
+  // A known smaller total still moves the page, and says so.
   rerender({ total: 20 });
   expect(result.current.props.page).toBe(1);
+  expect(onPageChange).toHaveBeenLastCalledWith(1);
+  expect(onPageChange).toHaveBeenCalledTimes(2);
 });
 
 test('<PaginationControls /> shows the current page again when left empty', async () => {

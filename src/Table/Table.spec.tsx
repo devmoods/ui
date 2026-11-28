@@ -532,6 +532,36 @@ test('<SmartTable manual /> counts the items when no total is given', () => {
   expect(screen.getByText(/to/).parentElement).toHaveTextContent('1 to 3 of 3');
 });
 
+test('<SmartTable manual /> reports the page when a smaller total moves it', async () => {
+  const user = userEvent.setup();
+  const onPageChange = vi.fn();
+  const table = (total: number) => (
+    <SmartTable
+      manual
+      items={fruits}
+      total={total}
+      columns={fruitColumns}
+      onPageChange={onPageChange}
+    />
+  );
+  const { rerender } = render(table(100));
+  const input = screen.getByRole('spinbutton');
+  await user.clear(input);
+  await user.type(input, '5');
+  expect(onPageChange).toHaveBeenLastCalledWith(5);
+  onPageChange.mockClear();
+
+  // A new filter gives fewer rows. The table moves to the last page and
+  // tells the app, so it loads that page.
+  rerender(table(15));
+  expect(input).toHaveValue('2');
+  expect(onPageChange).toHaveBeenCalledTimes(1);
+  expect(onPageChange).toHaveBeenLastCalledWith(2);
+
+  rerender(table(15));
+  expect(onPageChange).toHaveBeenCalledTimes(1);
+});
+
 test('<SmartTable manual /> starts at 0 of 0 before anything loads', () => {
   render(<SmartTable manual items={null} columns={fruitColumns} />);
 
