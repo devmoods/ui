@@ -286,7 +286,7 @@ export const Stack = withAs<StackProps, 'div'>(function Stack({
   }
 
   if (Array.isArray(inline)) {
-    style.width = responsiveCss(inline, (x) => (x ? 'auto' : '100%'));
+    style.width = responsiveCss(inline, (x) => (x ? 'fit-content' : '100%'));
   }
 
   // A spacing token is a class. Numbers and responsive values are CSS.

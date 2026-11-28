@@ -175,7 +175,7 @@ test('<Stack inline /> is only as wide as its content', () => {
   expect(inline.className).toMatch(/inline/);
   expect(responsive.className).not.toMatch(/inline/);
   expect(responsive.style.width).toBe(
-    'var(--dmk-bp-0, 100%) var(--dmk-bp-1, auto) var(--dmk-bp-2, auto)',
+    'var(--dmk-bp-0, 100%) var(--dmk-bp-1, fit-content) var(--dmk-bp-2, fit-content)',
   );
   // The caller's style still wins.
   expect(styled.style.width).toBe('200px');
