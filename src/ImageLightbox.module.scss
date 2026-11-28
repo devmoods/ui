@@ -26,6 +26,17 @@
   position: relative;
   flex: 1;
   min-height: 0;
+  // Hides the images next to the current one. Only sideways, so an image
+  // pulled down can still fly over the thumbnails.
+  overflow-x: clip;
+}
+
+// The current image with the ones before and after it. Moves sideways
+// with the finger, and slides the new image into place.
+.track {
+  position: absolute;
+  inset: 0;
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 // Moves with the finger while swiping, and springs back when let go.
@@ -36,6 +47,15 @@
   align-items: center;
   justify-content: center;
   transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+// 16px apart, see SLIDE_GAP in ImageLightbox.tsx.
+.previousSlide {
+  transform: translateX(calc(-100% - 16px));
+}
+
+.nextSlide {
+  transform: translateX(calc(100% + 16px));
 }
 
 // Flies out after a pull to close.

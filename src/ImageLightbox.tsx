@@ -35,6 +35,8 @@ const DISMISS_DURATION = 200;
 // lightbox is still open. Long enough for a parent that closes it after a
 // route change.
 const RESTORE_DELAY = 500;
+// The space between the image and the ones next to it. Matches the CSS.
+const SLIDE_GAP = 16;
 
 export interface ImageLightboxImage {
   src: string;
@@ -94,19 +96,27 @@ export function ImageLightbox({
   // Only while open, so a closed lightbox does not render every thumbnail.
   const showThumbnails = open && thumbnails && hasMany;
   const containerRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const wasDragged = useRef(false);
   const dismissTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Where the new image was on screen when a swipe changed to it.
+  const slideFrom = useRef<{ index: number; offset: number } | null>(null);
 
   const imageAlt = (image: ImageLightboxImage, index: number) =>
     image.alt ??
     t('imageLightbox.image', { number: index + 1, total: images.length });
 
-  const go = (delta: number) => {
-    onImageChange((currentImage + delta + images.length) % images.length);
+  const indexFrom = (delta: number) =>
+    (currentImage + delta + images.length) % images.length;
+
+  // Buttons, keys and thumbnails change the image without a slide.
+  const changeImage = (index: number) => {
+    slideFrom.current = null;
+    onImageChange(index);
   };
 
   const handleKeyDown: KeyboardEventHandler<HTMLDivElement> = (e) => {
@@ -125,15 +135,15 @@ export function ImageLightbox({
       return;
     }
     const index = {
-      ArrowLeft: (currentImage - 1 + images.length) % images.length,
-      ArrowRight: (currentImage + 1) % images.length,
+      ArrowLeft: indexFrom(-1),
+      ArrowRight: indexFrom(1),
       Home: 0,
       End: images.length - 1,
     }[e.key];
     if (index != null) {
       // Stops the browser from also scrolling the thumbnail strip.
       e.preventDefault();
-      onImageChange(index);
+      changeImage(index);
     }
   };
 
@@ -157,8 +167,8 @@ export function ImageLightbox({
     const target = event.target as HTMLElement;
     if (
       target === event.currentTarget ||
-      target === stageRef.current ||
-      target === stageRef.current?.parentElement
+      target === trackRef.current ||
+      target === stageRef.current
     ) {
       onClose();
     }
@@ -211,28 +221,50 @@ export function ImageLightbox({
 
   useEffect(() => () => clearTimeout(dismissTimeout.current), []);
 
-  // Moves the image with inline styles while dragging, so it does not
-  // re-render. Pulling up or down also shrinks the image, fades the
-  // backdrop and hides the buttons.
+  // After a swipe, the new image is now in the middle of the row. Move the
+  // row so it is still where it was on screen, then let it slide to the
+  // middle. This runs before the browser paints, so nothing jumps.
+  useSafeLayoutEffect(() => {
+    const from = slideFrom.current;
+    slideFrom.current = null;
+    const track = trackRef.current;
+    if (from == null || from.index !== currentImage || track == null) {
+      return;
+    }
+    track.style.setProperty('transition', 'none');
+    track.style.setProperty('transform', `translateX(${from.offset}px)`);
+    // Makes the browser use this position before the transition starts.
+    void track.offsetWidth;
+    track.style.removeProperty('transition');
+    track.style.removeProperty('transform');
+  }, [currentImage]);
+
+  // Moves the images with inline styles while dragging, so it does not
+  // re-render. A sideways swipe moves the row of images, so the next one
+  // comes in. Pulling up or down moves only the image, shrinks it, fades
+  // the backdrop and hides the buttons.
   const setDrag = (dx: number, dy: number, pulling: boolean) => {
+    if (!pulling) {
+      trackRef.current?.style.setProperty('transition', 'none');
+      trackRef.current?.style.setProperty('transform', `translateX(${dx}px)`);
+      return;
+    }
     const stage = stageRef.current?.style;
     const backdrop = backdropRef.current?.style;
     const progress = Math.min(1, Math.abs(dy) / PULL_DISTANCE);
     stage?.setProperty('transition', 'none');
     stage?.setProperty(
       'transform',
-      pulling
-        ? `translate(${dx}px, ${dy}px) scale(${1 - progress * PULL_SCALE})`
-        : `translate(${dx}px, 0px)`,
+      `translate(${dx}px, ${dy}px) scale(${1 - progress * PULL_SCALE})`,
     );
-    if (pulling) {
-      backdrop?.setProperty('transition', 'none');
-      backdrop?.setProperty('opacity', `${1 - progress * PULL_FADE}`);
-      containerRef.current?.setAttribute('data-pulling', '');
-    }
+    backdrop?.setProperty('transition', 'none');
+    backdrop?.setProperty('opacity', `${1 - progress * PULL_FADE}`);
+    containerRef.current?.setAttribute('data-pulling', '');
   };
 
   const resetDrag = () => {
+    trackRef.current?.style.removeProperty('transition');
+    trackRef.current?.style.removeProperty('transform');
     stageRef.current?.style.removeProperty('transition');
     stageRef.current?.style.removeProperty('transform');
     backdropRef.current?.style.removeProperty('transition');
@@ -349,9 +381,17 @@ export function ImageLightbox({
       Math.abs(distance) / duration >= FLICK_VELOCITY;
 
     if (current.axis === 'x') {
+      // Springs back, unless the image changes. Then the effect below
+      // lets the new image slide in from where it is.
       resetDrag();
       if (Math.abs(distance) >= CHANGE_DISTANCE || isFlick) {
-        go(distance < 0 ? 1 : -1);
+        const delta = distance < 0 ? 1 : -1;
+        const width = trackRef.current!.offsetWidth + SLIDE_GAP;
+        slideFrom.current = {
+          index: indexFrom(delta),
+          offset: dx + delta * width,
+        };
+        onImageChange(indexFrom(delta));
       }
     } else if (Math.abs(distance) >= CLOSE_DISTANCE || isFlick) {
       dismiss(dx, dy);
@@ -386,16 +426,30 @@ export function ImageLightbox({
       onPointerCancel={onPointerCancel}
     >
       <div className={styles.viewport}>
-        <div ref={stageRef} className={styles.stage}>
-          <Image
-            className={styles.image}
-            src={image.src}
-            alt={imageAlt(image, currentImage)}
-            fit="contain"
-            draggable={false}
-          />
-          {image.caption != null && (
-            <div className={styles.caption}>{image.caption}</div>
+        <div ref={trackRef} className={styles.track}>
+          {hasMany && (
+            <Neighbor
+              className={styles.previousSlide}
+              image={toImage(images[indexFrom(-1)])}
+            />
+          )}
+          <div ref={stageRef} className={styles.stage}>
+            <Image
+              className={styles.image}
+              src={image.src}
+              alt={imageAlt(image, currentImage)}
+              fit="contain"
+              draggable={false}
+            />
+            {image.caption != null && (
+              <div className={styles.caption}>{image.caption}</div>
+            )}
+          </div>
+          {hasMany && (
+            <Neighbor
+              className={styles.nextSlide}
+              image={toImage(images[indexFrom(1)])}
+            />
           )}
         </div>
 
@@ -405,7 +459,7 @@ export function ImageLightbox({
               type="button"
               className={styles.previousButton}
               aria-label={t('imageLightbox.previous')}
-              onClick={() => go(-1)}
+              onClick={() => changeImage(indexFrom(-1))}
             >
               <IoIosArrowBack aria-hidden="true" />
             </button>
@@ -413,7 +467,7 @@ export function ImageLightbox({
               type="button"
               className={styles.nextButton}
               aria-label={t('imageLightbox.next')}
-              onClick={() => go(1)}
+              onClick={() => changeImage(indexFrom(1))}
             >
               <IoIosArrowForward aria-hidden="true" />
             </button>
@@ -445,7 +499,7 @@ export function ImageLightbox({
                 // Only the current thumbnail is in the tab order. Arrow keys
                 // move between them.
                 tabIndex={isCurrent ? 0 : -1}
-                onClick={() => onImageChange(index)}
+                onClick={() => changeImage(index)}
               >
                 <img
                   src={thumbnail.thumbnail ?? thumbnail.src}
@@ -472,5 +526,27 @@ export function ImageLightbox({
         <IoIosClose aria-hidden="true" />
       </Ariakit.DialogDismiss>
     </Ariakit.Dialog>
+  );
+}
+
+// The image before or after the current one, off screen until a swipe
+// brings it in. It also loads the image early.
+function Neighbor({
+  image,
+  className,
+}: {
+  image: ImageLightboxImage;
+  className: string;
+}) {
+  return (
+    <div className={`${styles.stage} ${className}`} aria-hidden="true" inert>
+      <Image
+        className={styles.image}
+        src={image.src}
+        alt=""
+        fit="contain"
+        draggable={false}
+      />
+    </div>
   );
 }

@@ -212,9 +212,10 @@ describe('<ImageLightbox />', () => {
     expect(onImageChange).toHaveBeenLastCalledWith(2);
   });
 
-  test('the image follows the finger while swiping', async () => {
+  test('the images follow the finger while swiping', async () => {
     const { dialog } = await renderLightbox();
     const stage = screen.getByRole('img').parentElement!;
+    const track = stage.parentElement!;
 
     fireEvent.pointerDown(dialog, {
       pointerId: 1,
@@ -223,21 +224,60 @@ describe('<ImageLightbox />', () => {
       clientY: 200,
     });
     fireEvent.pointerMove(dialog, { pointerId: 1, clientX: 202, clientY: 202 });
-    expect(stage.style.transform).toBe('');
+    expect(track.style.transform).toBe('');
 
     fireEvent.pointerMove(dialog, { pointerId: 1, clientX: 300, clientY: 220 });
-    // A sideways swipe stays on its line.
-    // jsdom versions write the zero y offset differently.
-    expect(stage.style.transform).toMatch(/^translate\(100px(, 0px)?\)$/);
+    // A sideways swipe moves the row of images, and stays on its line.
+    expect(track.style.transform).toBe('translateX(100px)');
+    expect(stage.style.transform).toBe('');
     expect(dialog).not.toHaveAttribute('data-pulling');
 
     // Other pointers are ignored.
     fireEvent.pointerMove(dialog, { pointerId: 2, clientX: 0, clientY: 0 });
     fireEvent.pointerUp(dialog, { pointerId: 2 });
-    expect(stage.style.transform).toMatch(/^translate\(100px(, 0px)?\)$/);
+    expect(track.style.transform).toBe('translateX(100px)');
 
     fireEvent.pointerCancel(dialog, { pointerId: 1 });
-    expect(stage.style.transform).toBe('');
+    expect(track.style.transform).toBe('');
+  });
+
+  test('shows the images before and after, hidden from screen readers', async () => {
+    await renderLightbox({ images: ['a.jpg', 'b.jpg', 'c.jpg'] });
+    const track = screen.getByRole('img').parentElement!.parentElement!;
+    const sources = [...track.querySelectorAll('img')].map((img) =>
+      img.getAttribute('src'),
+    );
+    expect(sources).toEqual(['a.jpg', 'b.jpg', 'c.jpg']);
+    expect(screen.getAllByRole('img')).toHaveLength(1);
+  });
+
+  test('after a swipe the new image slides in from where it was', async () => {
+    const { dialog, rerender, onImageChange } = await renderLightbox();
+    const track = screen.getByRole('img').parentElement!.parentElement!;
+    const setProperty = vi.spyOn(track.style, 'setProperty');
+    const transforms = () =>
+      setProperty.mock.calls
+        .filter(([name]) => name === 'transform')
+        .map(([, value]) => value);
+
+    // jsdom has no layout, so the next image is only the 16px gap away.
+    swipe(dialog, { x: -100 });
+    expect(onImageChange).toHaveBeenLastCalledWith(2);
+    rerender({ currentImage: 2 });
+    expect(transforms()).toContain('translateX(-84px)');
+    expect(track.style.transform).toBe('');
+
+    setProperty.mockClear();
+    swipe(dialog, { x: 100 });
+    rerender({ currentImage: 1 });
+    expect(transforms()).toContain('translateX(84px)');
+
+    // A swipe the parent did not follow does not slide a later change.
+    swipe(dialog, { x: -100 });
+    setProperty.mockClear();
+    await userEvent.keyboard('{ArrowRight}');
+    rerender({ currentImage: 2 });
+    expect(transforms()).toEqual([]);
   });
 
   test('pulling down moves the image freely, shrinks it and hides the buttons', async () => {
