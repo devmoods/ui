@@ -154,9 +154,11 @@ export function PaginationControls({
   const t = useText();
   const maxPage = pageCount(total, limit);
   const offset = limit * (Math.max(1, page) - 1);
-  // With no rows, show "0 to 0 of 0", not "1 to 0 of 0".
-  const from = Math.min(offset + 1, total);
-  const to = Math.min(offset + limit, total);
+  // A page with no rows, like page 3 of 15 rows, or any page of 0 rows,
+  // shows "0 to 0 of 15".
+  const isEmptyPage = offset >= total;
+  const from = isEmptyPage ? 0 : offset + 1;
+  const to = isEmptyPage ? 0 : Math.min(offset + limit, total);
   // Text that is not a page, like an empty field or `1.5`, keeps the page,
   // so the user can fix it. On blur the field shows the page again.
   const [draft, setDraft] = useState<string | number | null>(null);

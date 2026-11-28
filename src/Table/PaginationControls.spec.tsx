@@ -127,6 +127,39 @@ test('<PaginationControls /> shows 0 to 0 of 0 without rows', () => {
   expect(screen.getByRole('spinbutton')).toHaveAttribute('max', '1');
 });
 
+test('<PaginationControls /> shows an empty range on a page after the last', () => {
+  render(
+    <PaginationControls
+      page={3}
+      onPageChange={() => {}}
+      limit={10}
+      onLimitChange={() => {}}
+      total={15}
+    />,
+  );
+
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent(
+    '0 to 0 of 15',
+  );
+  expect(screen.getByRole('spinbutton')).toHaveValue('3');
+});
+
+test('<PaginationControls /> shows the rows on the last page', () => {
+  render(
+    <PaginationControls
+      page={2}
+      onPageChange={() => {}}
+      limit={10}
+      onLimitChange={() => {}}
+      total={15}
+    />,
+  );
+
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent(
+    '11 to 15 of 15',
+  );
+});
+
 function Pagination({ total }: { total: number }) {
   const pagination = usePaginationControls(total);
   return <PaginationControls {...pagination.props} />;

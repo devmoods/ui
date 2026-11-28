@@ -437,6 +437,40 @@ test('useSorting applies two toggles in one event in order', () => {
   expect(result.current.sortColumns).toEqual(['-name', 'amount']);
 });
 
+test('useSorting applies two toggles in one event when controlled', () => {
+  const sorting = createTableSorting<{ name: string; amount: number }>();
+  const onSortChange = vi.fn();
+  const { result } = renderHook(() =>
+    useSorting(sorting, { sortColumns: [], onSortChange }),
+  );
+
+  act(() => {
+    result.current.toggleSortColumn({ column: 'name', shiftKey: false });
+    result.current.toggleSortColumn({ column: 'amount', shiftKey: true });
+  });
+
+  expect(onSortChange).toHaveBeenLastCalledWith(['name', 'amount']);
+  // The parent kept [], so it stays.
+  expect(result.current.sortColumns).toEqual([]);
+});
+
+test('useSorting applies toggles in order across awaits in one batch', async () => {
+  const sorting = createTableSorting<{ name: string; amount: number }>();
+  const onSortChange = vi.fn();
+  const { result } = renderHook(() => useSorting(sorting, { onSortChange }));
+
+  // React renders when act ends, after the await.
+  await act(async () => {
+    const { toggleSortColumn } = result.current;
+    toggleSortColumn({ column: 'name', shiftKey: false });
+    await Promise.resolve();
+    toggleSortColumn({ column: 'amount', shiftKey: true });
+  });
+
+  expect(result.current.sortColumns).toEqual(['name', 'amount']);
+  expect(onSortChange).toHaveBeenLastCalledWith(['name', 'amount']);
+});
+
 test('useSorting tells screen readers the direction of later sort columns', async () => {
   const user = userEvent.setup();
   render(<SortableTable initial={['age']} />);

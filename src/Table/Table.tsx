@@ -150,7 +150,8 @@ export interface SmartTableProps<T extends object> extends Omit<
   manual?: boolean;
   /**
    * With `manual`: the number of items on all pages. Leave it out while it
-   * is not known, so the table keeps the page the user picked.
+   * is not known (`items={null}` or `isPending`), so the table keeps the
+   * page the user picked.
    */
   total?: number;
   /** The current page, from 1, when you hold the state yourself. */
@@ -228,6 +229,7 @@ export function SmartTable<T extends object>({
   defaultSortColumns,
   onSortChange,
   renderFooter,
+  isPending,
   ...tableProps
 }: SmartTableProps<T>) {
   const columns = useColumns(columnsProp, items?.[0]);
@@ -241,7 +243,8 @@ export function SmartTable<T extends object>({
             }
             return acc;
           },
-          {} as Record<string, (value: T) => unknown>,
+          // No prototype, so an id like `constructor` is not taken from it.
+          Object.create(null) as Record<string, (value: T) => unknown>,
         ),
       }),
     [columns],
@@ -260,24 +263,27 @@ export function SmartTable<T extends object>({
     [manual, sorted, items],
   );
 
-  // `items={null}` without a `total` means the count is not known yet, so
-  // the page the user picked is kept while the items load.
+  // Without a `total`, the count is not known while the items load
+  // (`items={null}`, or `isPending` with the last rows still shown). Then
+  // the page the user picked is kept.
   const itemCount = items == null ? null : items.length;
-  const pagination = usePaginationControls(
-    manual ? (total ?? itemCount) : itemCount,
-    {
-      page,
-      onPageChange,
-      limit,
-      onLimitChange,
-      defaultLimit: limits?.[0],
-    },
-  );
+  let knownTotal = itemCount;
+  if (manual) {
+    knownTotal = total ?? (isPending ? null : itemCount);
+  }
+  const pagination = usePaginationControls(knownTotal, {
+    page,
+    onPageChange,
+    limit,
+    onLimitChange,
+    defaultLimit: limits?.[0],
+  });
   const pageItems = manual ? sortedItems : pagination.paginate(sortedItems);
 
   return (
     <Table
       {...tableProps}
+      isPending={isPending}
       items={items == null ? null : pageItems}
       numColumns={columns.length}
       renderHeaderRow={() => (

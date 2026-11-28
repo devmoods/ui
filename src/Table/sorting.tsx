@@ -144,7 +144,7 @@ export function createSorter<T>(
 
     if (typeof key === 'string' && typeof value === 'object' && value != null) {
       const actualKey = (key.at(0) === '-' ? key.slice(1) : key) as keyof T;
-      if (actualKey in getters) {
+      if (Object.hasOwn(getters, actualKey)) {
         return [getters[actualKey]?.(value, sortingContext)];
       }
       return [value[actualKey]];
@@ -302,23 +302,28 @@ export function useSorting<T extends Record<string, any>, SortingContext = any>(
   const { sortReducer } = config;
   const { onSortChange } = options;
 
-  // Changes made in the current event, before React renders again, so two
-  // toggles in one event both count.
-  const pendingSortColumns = useRef<SortKey<T>[] | null>(null);
+  // The hook's own sort columns, also the ones React has not rendered yet,
+  // so toggles right after each other all count. Only toggleSortColumn
+  // changes them, so this is always the latest value.
+  const queuedOwnSortColumns = useRef(ownSortColumns);
+  // In controlled mode, the parent decides. Changes in the current event
+  // count until it has rendered, but a change it ignores is dropped.
+  const pendingControlled = useRef<SortKey<T>[] | null>(null);
 
   const toggleSortColumn = useCallback(
     (action: SortAction<T>) => {
-      const next = sortReducer(
-        pendingSortColumns.current ?? sortColumns,
-        action,
-      );
-      if (pendingSortColumns.current == null) {
-        queueMicrotask(() => {
-          pendingSortColumns.current = null;
-        });
-      }
-      pendingSortColumns.current = next;
-      if (!isControlled) {
+      let next: SortKey<T>[];
+      if (isControlled) {
+        next = sortReducer(pendingControlled.current ?? sortColumns, action);
+        if (pendingControlled.current == null) {
+          queueMicrotask(() => {
+            pendingControlled.current = null;
+          });
+        }
+        pendingControlled.current = next;
+      } else {
+        next = sortReducer(queuedOwnSortColumns.current, action);
+        queuedOwnSortColumns.current = next;
         setOwnSortColumns(next);
       }
       onSortChange?.(next);

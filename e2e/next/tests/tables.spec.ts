@@ -43,6 +43,35 @@ async function clickCenter(page: Page, locator: Locator) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
+test('a focused sort button shows an outline in forced colors', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expectCleanHydration(page, '/tables');
+
+  // Tab from the button before the table, so focus-visible applies.
+  const name = page.locator('#plain-name button');
+  await page.locator('#nb tfoot input').focus();
+  for (let i = 0; i < 10; i++) {
+    if (await name.evaluate((el) => el === document.activeElement)) {
+      break;
+    }
+    await page.keyboard.press('Tab');
+  }
+  await expect(name).toBeFocused();
+
+  const ring = await name.evaluate((el) => {
+    const style = getComputedStyle(el, '::after');
+    return {
+      focusVisible: el.matches(':focus-visible'),
+      style: style.outlineStyle,
+      width: parseFloat(style.outlineWidth),
+    };
+  });
+  expect(ring).toMatchObject({ focusVisible: true, style: 'solid' });
+  expect(ring.width).toBeGreaterThan(0);
+});
+
 test('a sort button in a plain table only covers its own header', async ({
   page,
 }) => {

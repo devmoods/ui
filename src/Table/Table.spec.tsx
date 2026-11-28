@@ -616,3 +616,73 @@ test('<SmartTable manual /> keeps the page while the next one loads', async () =
   await user.click(screen.getByRole('button', { name: 'Increase' }));
   expect(onPageChange).toHaveBeenLastCalledWith(3);
 });
+
+function PendingServerTable({
+  onPageChange,
+}: {
+  onPageChange: (page: number) => void;
+}) {
+  // The app keeps the last rows while the next page loads, and passes no
+  // total until it has one.
+  const [pending, setPending] = useState(false);
+  const rows = Array.from({ length: 10 }, (_, i) => ({
+    id: i,
+    name: `Item ${i}`,
+    price: i,
+  }));
+  return (
+    <>
+      <button onClick={() => setPending(false)}>Load</button>
+      <SmartTable
+        manual
+        isPending={pending}
+        items={rows}
+        total={pending ? undefined : 42}
+        columns={fruitColumns}
+        onPageChange={(page) => {
+          setPending(true);
+          onPageChange(page);
+        }}
+      />
+    </>
+  );
+}
+
+test('<SmartTable manual /> keeps the page while pending with the last rows', async () => {
+  const user = userEvent.setup();
+  const onPageChange = vi.fn();
+  const { container } = render(
+    <PendingServerTable onPageChange={onPageChange} />,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
+  expect(container.querySelector('td[data-align="center"]')).not.toBeNull();
+  expect(screen.getByRole('spinbutton')).toHaveValue('2');
+
+  await user.click(screen.getByRole('button', { name: 'Load' }));
+  expect(screen.getByRole('spinbutton')).toHaveValue('2');
+
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
+  expect(onPageChange.mock.calls.map(([page]) => page)).toEqual([2, 3]);
+});
+
+test('<SmartTable /> sorts a column named like an Object method by its field', () => {
+  render(
+    <SmartTable
+      items={[
+        { id: 1, constructor: 'Zoe' },
+        { id: 2, constructor: 'Amy' },
+      ]}
+      columns={[
+        {
+          id: 'constructor',
+          header: 'Name',
+          renderCell: (person) => person.constructor,
+        },
+      ]}
+      defaultSortColumns={['constructor']}
+    />,
+  );
+
+  expect(cellsInColumn(0)).toEqual(['Amy', 'Zoe']);
+});
