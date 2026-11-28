@@ -27,11 +27,11 @@ const pageCount = (total: number, limit: number) =>
 
 /**
  * State for `PaginationControls`. `total` is the number of rows on all
- * pages. Pass `page` and `limit` to hold the state yourself, for example
- * when the server paginates.
+ * pages, or `null` while it is not known, for example while the server
+ * loads the next page. Pass `page` and `limit` to hold the state yourself.
  */
 export function usePaginationControls(
-  total: number,
+  totalArg: number | null,
   options: UsePaginationControlsOptions = {},
 ) {
   const [ownLimit, setOwnLimit] = useState(options.defaultLimit ?? 10);
@@ -39,6 +39,14 @@ export function usePaginationControls(
   const limit = options.limit ?? ownLimit;
   const isPageControlled = options.page !== undefined;
   const isLimitControlled = options.limit !== undefined;
+
+  // While the total is not known, show the last one.
+  const [lastTotal, setLastTotal] = useState(totalArg ?? 0);
+  if (totalArg != null && totalArg !== lastTotal) {
+    setLastTotal(totalArg);
+  }
+  const isTotalKnown = totalArg != null;
+  const total = totalArg ?? lastTotal;
   const maxPage = pageCount(total, limit);
 
   let page: number;
@@ -46,6 +54,9 @@ export function usePaginationControls(
     // The app owns the page. Do not move it, as the total can be out of date
     // while the next page loads.
     page = options.page!;
+  } else if (!isTotalKnown) {
+    // Keep the page the user picked until the total is known.
+    page = Math.max(1, ownPage);
   } else {
     // When there are fewer items, for example after filtering, stay within
     // the pages that exist instead of showing an empty page.
@@ -76,11 +87,18 @@ export function usePaginationControls(
       onLimitChangeProp?.(nextLimit);
       // Fewer pages with a bigger limit: stay on a page that exists.
       const nextMaxPage = pageCount(total, nextLimit);
-      if (page > nextMaxPage) {
+      if (isTotalKnown && page > nextMaxPage) {
         onPageChange(nextMaxPage);
       }
     },
-    [isLimitControlled, onLimitChangeProp, total, page, onPageChange],
+    [
+      isLimitControlled,
+      onLimitChangeProp,
+      isTotalKnown,
+      total,
+      page,
+      onPageChange,
+    ],
   );
 
   const props = useMemo(
@@ -127,24 +145,26 @@ export function PaginationControls({
   // With no rows, show "0 to 0 of 0", not "1 to 0 of 0".
   const from = Math.min(offset + 1, total);
   const to = Math.min(offset + limit, total);
-  // A field with no number, like an empty one, keeps the page, so the user
-  // can clear it and type a new one. On blur it shows the page again.
-  const [hasNoNumber, setHasNoNumber] = useState(false);
+  // Text that is not a page, like an empty field or `1.5`, keeps the page,
+  // so the user can fix it. On blur the field shows the page again.
+  const [draft, setDraft] = useState<string | number | null>(null);
 
   return (
     <Stack horizontal wrap alignItems="center">
       <Counter
         name="page"
         aria-label={t('pagination.page')}
-        value={hasNoNumber ? '' : page}
+        value={draft ?? page}
         onChange={(e) => {
           const value = e.currentTarget.value;
-          setHasNoNumber(typeof value !== 'number');
-          if (typeof value === 'number') {
+          if (typeof value === 'number' && Number.isInteger(value)) {
+            setDraft(null);
             onPageChange(value);
+          } else {
+            setDraft(value);
           }
         }}
-        onBlur={() => setHasNoNumber(false)}
+        onBlur={() => setDraft(null)}
         min={1}
         max={maxPage}
         decreaseIcon={<IoIosArrowBack />}

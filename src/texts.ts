@@ -93,6 +93,13 @@ export interface ComponentTexts {
 
   'tableFilter.title': string;
 
+  /**
+   * Read by screen readers on a sort column after the first. Takes
+   * `{priority}`.
+   */
+  'tableSort.ascending': string;
+  'tableSort.descending': string;
+
   /** The button in the preview of a theme. */
   'themePicker.button': string;
 
@@ -172,6 +179,9 @@ export const enTexts: ComponentTexts = {
 
   'tableFilter.title': 'Filters',
 
+  'tableSort.ascending': 'sorted ascending, priority {priority}',
+  'tableSort.descending': 'sorted descending, priority {priority}',
+
   'themePicker.button': 'Button',
 
   'timePicker.choose': 'Choose time',
@@ -246,6 +256,9 @@ export const nbTexts: ComponentTexts = {
   'sidebar.menu': 'Meny',
 
   'tableFilter.title': 'Filtre',
+
+  'tableSort.ascending': 'sortert stigende, prioritet {priority}',
+  'tableSort.descending': 'sortert synkende, prioritet {priority}',
 
   'themePicker.button': 'Knapp',
 

@@ -527,6 +527,62 @@ test('<SmartTable manual /> counts the items when no total is given', () => {
 
   expect(screen.getByText(/to/).parentElement).toHaveTextContent('1 to 3 of 3');
 
+  // While loading, it shows the last count.
   rerender(<SmartTable manual items={null} columns={fruitColumns} />);
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent('1 to 3 of 3');
+});
+
+test('<SmartTable manual /> starts at 0 of 0 before anything loads', () => {
+  render(<SmartTable manual items={null} columns={fruitColumns} />);
+
   expect(screen.getByText(/to/).parentElement).toHaveTextContent('0 to 0 of 0');
+});
+
+function LoadingServerTable({
+  onPageChange,
+}: {
+  onPageChange: (page: number) => void;
+}) {
+  // The app clears the rows while the next page loads, and holds no page
+  // state of its own.
+  const [loaded, setLoaded] = useState<number | null>(1);
+  const many = Array.from({ length: 10 }, (_, i) => ({
+    id: i,
+    name: `Item ${i}`,
+    price: i,
+  }));
+  return (
+    <>
+      <button onClick={() => setLoaded(2)}>Load</button>
+      <SmartTable
+        manual
+        items={loaded == null ? null : many}
+        total={loaded == null ? undefined : 42}
+        columns={fruitColumns}
+        onPageChange={(page) => {
+          setLoaded(null);
+          onPageChange(page);
+        }}
+      />
+    </>
+  );
+}
+
+test('<SmartTable manual /> keeps the page while the next one loads', async () => {
+  const user = userEvent.setup();
+  const onPageChange = vi.fn();
+  render(<LoadingServerTable onPageChange={onPageChange} />);
+
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
+  expect(onPageChange).toHaveBeenLastCalledWith(2);
+  expect(screen.getByRole('spinbutton')).toHaveValue('2');
+
+  await user.click(screen.getByRole('button', { name: 'Load' }));
+  expect(screen.getByRole('spinbutton')).toHaveValue('2');
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent(
+    '11 to 20 of 42',
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
+  expect(onPageChange).toHaveBeenLastCalledWith(3);
 });

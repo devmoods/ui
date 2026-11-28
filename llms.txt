@@ -1296,6 +1296,9 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
 - `defaultSortColumns={['-createdAt']}` sorts from the start. A column id
   sorts ascending, `-` before it sorts descending. `limits={[25, 50]}`
   sets the page sizes. The first one is the default.
+- Text sorts in the language from `LocaleProvider`, like `nb`, where Å
+  comes after Z. Without one it sorts as English, so the server and the
+  browser give the same order.
 - Sortable headers are buttons, so they work with the keyboard and screen
   readers. Shift and click sorts by more columns. Keep the header text
   plain: no `Tooltip`, links or buttons inside it.
@@ -1335,6 +1338,10 @@ export function Orders() {
         limit: String(limit),
       });
       const response = await fetch(`/api/orders?${params}`, { signal });
+      // fetch does not throw on 404 or 500, so check the status.
+      if (!response.ok) {
+        throw new Error(`Could not load the orders (${response.status})`);
+      }
       return (await response.json()) as OrderPage;
     },
     [sortColumns, page, limit],
@@ -1350,7 +1357,7 @@ export function Orders() {
         manual
         caption="Orders"
         items={orders.data?.results ?? null}
-        total={orders.data?.count ?? 0}
+        total={orders.data?.count}
         isPending={orders.loading}
         sortColumns={sortColumns}
         onSortChange={(next) => {
@@ -1391,7 +1398,10 @@ export function Orders() {
   not jump. `isPending` shows a spinner below them.
 - A page that is too high is not changed by the table, since `total` can
   be out of date while loading. When the page size grows, it calls
-  `onPageChange` with the last page that exists.
+  `onPageChange` with the last page that exists. Leave `total` out while it
+  is not known, like above.
+- `onPageChange` only gets whole page numbers from 1 and up, so it is safe
+  to send to the API.
 - To keep the state in the URL, read `sortColumns`, `page` and `limit`
   from it, and write them in the `on…Change` callbacks.
 - Without `manual`, you can still pass `sortColumns`, `page` and `limit`

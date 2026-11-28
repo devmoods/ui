@@ -1,13 +1,17 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { type ReactNode } from 'react';
 
 import {
+  createCompare,
   createSorter,
   createTableSorting,
   sortSelf,
   sorted,
   useSorting,
 } from './sorting';
+
+import { LocaleProvider } from '../LocaleProvider';
 
 interface User {
   id: number;
@@ -398,4 +402,92 @@ test('useSorting follows controlled sort columns', async () => {
   rerender(<SortableTable sortColumns={['age']} onSortChange={onSortChange} />);
   expect(names()).toEqual(['Bob', 'Cid', 'Ann']);
   expect(header(/age/)).toHaveAttribute('aria-sort', 'ascending');
+});
+
+test('useSorting keeps a change the parent did not take', async () => {
+  const user = userEvent.setup();
+  const onSortChange = vi.fn();
+  render(<SortableTable sortColumns={['-name']} onSortChange={onSortChange} />);
+
+  await user.click(sortButton(/Name/));
+  expect(onSortChange).toHaveBeenLastCalledWith([]);
+
+  // The parent kept ['-name'], so the next click starts from that.
+  await user.click(sortButton(/Name/));
+  expect(onSortChange).toHaveBeenLastCalledWith([]);
+});
+
+test('useSorting applies two toggles in one event in order', () => {
+  const sorting = createTableSorting<{ name: string; amount: number }>();
+  const onSortChange = vi.fn();
+  const { result } = renderHook(() => useSorting(sorting, { onSortChange }));
+
+  act(() => {
+    result.current.toggleSortColumn({ column: 'name', shiftKey: false });
+    result.current.toggleSortColumn({ column: 'amount', shiftKey: true });
+  });
+
+  expect(result.current.sortColumns).toEqual(['name', 'amount']);
+  expect(onSortChange).toHaveBeenLastCalledWith(['name', 'amount']);
+
+  // Later events start from the new state.
+  act(() => {
+    result.current.toggleSortColumn({ column: 'name', shiftKey: false });
+  });
+  expect(result.current.sortColumns).toEqual(['-name', 'amount']);
+});
+
+test('useSorting tells screen readers the direction of later sort columns', async () => {
+  const user = userEvent.setup();
+  render(<SortableTable initial={['age']} />);
+
+  await user.keyboard('{Shift>}');
+  await user.click(sortButton(/Name/));
+  await user.keyboard('{/Shift}');
+  expect(sortButton(/Name/)).toHaveAccessibleName(
+    'Name sorted ascending, priority 2',
+  );
+  expect(sortButton(/age/)).toHaveAccessibleName('age');
+
+  await user.click(sortButton(/Name/));
+  expect(sortButton(/Name/)).toHaveAccessibleName(
+    'Name sorted descending, priority 2',
+  );
+  expect(document.querySelectorAll('[aria-sort]')).toHaveLength(1);
+});
+
+const people = [{ name: 'Zoe' }, { name: 'Åse' }];
+
+function namesIn(locale?: string) {
+  const sorting = createTableSorting<{ name: string }>();
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    locale ? (
+      <LocaleProvider locale={locale}>{children}</LocaleProvider>
+    ) : (
+      children
+    );
+  const { result } = renderHook(
+    () => useSorting(sorting, { initialSortingColumns: ['name'] }),
+    { wrapper },
+  );
+  return result.current.sorted(people).map((person) => person.name);
+}
+
+test('useSorting sorts text in the language of the LocaleProvider', () => {
+  expect(namesIn('nb-NO')).toEqual(['Zoe', 'Åse']);
+  expect(namesIn('en')).toEqual(['Åse', 'Zoe']);
+});
+
+test('useSorting sorts as English without a LocaleProvider', () => {
+  // Not the runtime's language, which can differ on the server and in the
+  // browser.
+  const Collator = vi.spyOn(Intl, 'Collator');
+  expect(namesIn()).toEqual(['Åse', 'Zoe']);
+  expect(Collator).toHaveBeenCalledWith('en');
+  Collator.mockRestore();
+});
+
+test('createCompare orders text with the given collator', () => {
+  const compare = createCompare(new Intl.Collator('nb'));
+  expect(['Åse', 'Zoe'].sort(compare)).toEqual(['Zoe', 'Åse']);
 });

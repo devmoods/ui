@@ -148,7 +148,10 @@ export interface SmartTableProps<T extends object> extends Omit<
    * with `onSortChange`, `onPageChange` and `onLimitChange`.
    */
   manual?: boolean;
-  /** With `manual`: the number of items on all pages. */
+  /**
+   * With `manual`: the number of items on all pages. Leave it out while it
+   * is not known, so the table keeps the page the user picked.
+   */
   total?: number;
   /** The current page, from 1, when you hold the state yourself. */
   page?: number;
@@ -257,8 +260,11 @@ export function SmartTable<T extends object>({
     [manual, sorted, items],
   );
 
+  // `items={null}` without a `total` means the count is not known yet, so
+  // the page the user picked is kept while the items load.
+  const itemCount = items == null ? null : items.length;
   const pagination = usePaginationControls(
-    manual ? (total ?? items?.length ?? 0) : (items?.length ?? 0),
+    manual ? (total ?? itemCount) : itemCount,
     {
       page,
       onPageChange,

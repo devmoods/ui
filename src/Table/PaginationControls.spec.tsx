@@ -176,6 +176,64 @@ test('<PaginationControls /> lets the user clear the field and type a page', asy
   expect(range).toHaveTextContent('11 to 20 of 25');
 });
 
+test('<PaginationControls /> only changes to whole pages', async () => {
+  const user = userEvent.setup();
+  const onPageChange = vi.fn();
+  function Pages() {
+    const pagination = usePaginationControls(50, { onPageChange });
+    return <PaginationControls {...pagination.props} />;
+  }
+  render(<Pages />);
+  const input = screen.getByRole('spinbutton');
+
+  const pages = () => onPageChange.mock.calls.map(([page]) => page);
+
+  await user.clear(input);
+  await user.type(input, '2.5');
+  // The field keeps the text, so the user can fix it. "2" and "2." are
+  // page 2, "2.5" is not a page.
+  expect(input).toHaveValue('2.5');
+  expect(pages()).toEqual([2, 2]);
+
+  await user.type(input, '{Backspace}{Backspace}');
+  expect(input).toHaveValue('2');
+  expect(pages()).toEqual([2, 2, 2, 2]);
+
+  await user.clear(input);
+  await user.paste('3.5');
+  expect(input).toHaveValue('3.5');
+  expect(pages()).toEqual([2, 2, 2, 2]);
+
+  // On blur the field shows the page again.
+  await user.tab();
+  expect(input).toHaveValue('2');
+});
+
+test('keeps the page while the total is not known', () => {
+  const onPageChange = vi.fn();
+  const { result, rerender } = renderHook(
+    ({ total }: { total: number | null }) =>
+      usePaginationControls(total, { onPageChange }),
+    { initialProps: { total: 42 as number | null } },
+  );
+  act(() => result.current.props.onPageChange(3));
+
+  rerender({ total: null });
+  expect(result.current.props).toMatchObject({ page: 3, total: 42 });
+
+  // Changing the limit does not move the page either.
+  act(() => result.current.props.onLimitChange(50));
+  expect(result.current.props.page).toBe(3);
+  expect(onPageChange).toHaveBeenCalledTimes(1);
+
+  rerender({ total: 120 });
+  expect(result.current.props).toMatchObject({ page: 3, total: 120 });
+
+  // A known smaller total still moves the page.
+  rerender({ total: 20 });
+  expect(result.current.props.page).toBe(1);
+});
+
 test('<PaginationControls /> shows the current page again when left empty', async () => {
   const user = userEvent.setup();
   render(<Pagination total={25} />);

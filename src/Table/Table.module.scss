@@ -59,8 +59,10 @@
 }
 
 // The button's ::after covers the cell, so the whole header can be clicked.
-// Sticky headers are already positioned.
-.root th[data-sortable='true']:not([data-sticky='true']) {
+// The header must hold it, also in a plain <table> without `.root`, or the
+// overlay covers the page. `:where` has no specificity, so `sticky` and the
+// app's own position win, and those hold the overlay too.
+:where(th[data-sortable='true']) {
   position: relative;
 }
 

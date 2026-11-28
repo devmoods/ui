@@ -354,7 +354,7 @@ export function ServerSide() {
         caption="List of products"
         columns={definition}
         items={query.data?.results ?? null}
-        total={query.data?.count ?? 0}
+        total={query.data?.count}
         isPending={query.loading}
         sortColumns={ordering}
         onSortChange={(next) => {
