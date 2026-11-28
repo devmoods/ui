@@ -216,13 +216,14 @@ describe('<ImageLightbox />', () => {
 
     fireEvent.pointerMove(dialog, { pointerId: 1, clientX: 300, clientY: 220 });
     // A sideways swipe stays on its line.
-    expect(stage.style.transform).toBe('translate(100px)');
+    // jsdom versions write the zero y offset differently.
+    expect(stage.style.transform).toMatch(/^translate\(100px(, 0px)?\)$/);
     expect(dialog).not.toHaveAttribute('data-pulling');
 
     // Other pointers are ignored.
     fireEvent.pointerMove(dialog, { pointerId: 2, clientX: 0, clientY: 0 });
     fireEvent.pointerUp(dialog, { pointerId: 2 });
-    expect(stage.style.transform).toBe('translate(100px)');
+    expect(stage.style.transform).toMatch(/^translate\(100px(, 0px)?\)$/);
 
     fireEvent.pointerCancel(dialog, { pointerId: 1 });
     expect(stage.style.transform).toBe('');
