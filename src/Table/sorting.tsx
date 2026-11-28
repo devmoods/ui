@@ -1,7 +1,14 @@
 import styles from './Table.module.scss';
 
 import { compareAsc, isDate } from 'date-fns';
-import { useMemo, useReducer, type ReactNode, type MouseEvent } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useState,
+  type AriaAttributes,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { HiChevronUpDown, HiArrowDown, HiArrowUp } from 'react-icons/hi2';
 
 import { toArray } from '../utils';
@@ -247,7 +254,15 @@ interface UseSortingOptions<
   T extends Record<string, any>,
   SortingContext = any,
 > {
+  /** The sort columns to start with, when the hook holds the state. */
   initialSortingColumns?: SortKey<T>[];
+  /**
+   * The sort columns, when you hold the state yourself (controlled). For
+   * example in the URL, or to send to an API that sorts on the server.
+   */
+  sortColumns?: SortKey<T>[];
+  /** Runs with the new sort columns when the user sorts. */
+  onSortChange?: (sortColumns: SortKey<T>[]) => void;
   context?: SortingContext | undefined;
 }
 
@@ -257,40 +272,51 @@ export function useSorting<T extends Record<string, any>, SortingContext = any>(
   config: TableSortingConfig<T, SortingContext>,
   options: UseSortingOptions<T, SortingContext> = {},
 ) {
-  const [sortColumns, toggleSortColumn] = useReducer(
-    config.sortReducer,
+  const [ownSortColumns, setOwnSortColumns] = useState(
     options.initialSortingColumns ?? noColumns,
+  );
+  const isControlled = options.sortColumns !== undefined;
+  const sortColumns = options.sortColumns ?? ownSortColumns;
+  const { sortReducer } = config;
+  const { onSortChange } = options;
+
+  const toggleSortColumn = useCallback(
+    (action: SortAction<T>) => {
+      const next = sortReducer(sortColumns, action);
+      if (!isControlled) {
+        setOwnSortColumns(next);
+      }
+      onSortChange?.(next);
+    },
+    [sortReducer, sortColumns, isControlled, onSortChange],
   );
 
   const _sorted = useMemo(() => {
     return createSorter<T>(sortColumns, config.keys, options.context);
   }, [sortColumns, config.keys, options.context]);
 
-  function renderSortingColumnArrow(column: keyof T) {
-    const showPrio = sortColumns.length > 1;
+  function getDirection(column: keyof T) {
     let index;
-
     if ((index = sortColumns.indexOf(column as SortKey<T>)) > -1) {
-      return (
-        <TableSortingArrow
-          direction="asc"
-          priority={showPrio ? index + 1 : null}
-        />
-      );
+      return { direction: 'asc' as const, index };
     }
-
     if (
       (index = sortColumns.indexOf(`-${String(column)}` as SortKey<T>)) > -1
     ) {
-      return (
-        <TableSortingArrow
-          direction="desc"
-          priority={showPrio ? index + 1 : null}
-        />
-      );
+      return { direction: 'desc' as const, index };
     }
+    return { direction: null, index: -1 };
+  }
 
-    return <TableSortingArrow />;
+  function renderSortingColumnArrow(column: keyof T) {
+    const { direction, index } = getDirection(column);
+    const showPrio = sortColumns.length > 1;
+    return (
+      <TableSortingArrow
+        direction={direction}
+        priority={direction != null && showPrio ? index + 1 : null}
+      />
+    );
   }
 
   function renderSortColumnLabel(
@@ -304,13 +330,30 @@ export function useSorting<T extends Record<string, any>, SortingContext = any>(
     );
   }
 
+  // The header holds a button, so sorting works with the keyboard and
+  // screen readers. The button covers the whole cell, so a click anywhere
+  // in the header sorts, like before.
   function getThProps(column: Exclude<keyof T, symbol>, label?: ReactNode) {
+    const { direction, index } = getDirection(column);
+    // Only the first sort column gets aria-sort, as ARIA wants one at a time.
+    let ariaSort: AriaAttributes['aria-sort'];
+    if (index === 0) {
+      ariaSort = direction === 'asc' ? 'ascending' : 'descending';
+    }
     return {
       ['data-sortable']: true,
-      onClick: (e: MouseEvent<HTMLTableCellElement>) => {
-        toggleSortColumn({ column, shiftKey: e.shiftKey });
-      },
-      children: renderSortColumnLabel(column, label),
+      'aria-sort': ariaSort,
+      children: (
+        <button
+          type="button"
+          className={styles.sortButton}
+          onClick={(e: MouseEvent<HTMLButtonElement>) => {
+            toggleSortColumn({ column, shiftKey: e.shiftKey });
+          }}
+        >
+          {renderSortColumnLabel(column, label)}
+        </button>
+      ),
     };
   }
 
@@ -329,12 +372,16 @@ interface TableSortingArrowProps {
 
 function TableSortingArrow({ direction, priority }: TableSortingArrowProps) {
   if (direction == null) {
-    return <HiChevronUpDown className="dmk-text-muted" />;
+    return <HiChevronUpDown className="dmk-text-muted" aria-hidden />;
   }
 
   return (
     <>
-      {direction === 'asc' ? <HiArrowUp /> : <HiArrowDown />}{' '}
+      {direction === 'asc' ? (
+        <HiArrowUp aria-hidden />
+      ) : (
+        <HiArrowDown aria-hidden />
+      )}{' '}
       {priority != null && (
         <sup className={styles.sortPrioIndicator}>{priority}</sup>
       )}

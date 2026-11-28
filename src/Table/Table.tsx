@@ -3,8 +3,8 @@ import styles from './Table.module.scss';
 import {
   type HTMLProps,
   type ReactNode,
+  type RefObject,
   useRef,
-  useLayoutEffect,
   useState,
   useMemo,
 } from 'react';
@@ -13,10 +13,11 @@ import {
   PaginationControls,
   usePaginationControls,
 } from './PaginationControls';
-import { createTableSorting, useSorting } from './sorting';
+import { createTableSorting, type SortKey, useSorting } from './sorting';
 
 import { CircularProgress } from '../CircularProgress';
 import { Stack } from '../Layout';
+import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
 import { cx, useForkedRef } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 
@@ -29,7 +30,7 @@ export function TableContainer(props: HTMLProps<HTMLDivElement>) {
   );
 }
 
-interface TableProps<T> extends HTMLProps<HTMLTableElement> {
+export interface TableProps<T> extends HTMLProps<HTMLTableElement> {
   children?: ReactNode;
   isPending?: boolean;
   renderHeaderRow: () => ReactNode;
@@ -38,6 +39,33 @@ interface TableProps<T> extends HTMLProps<HTMLTableElement> {
   renderFooter?: ({ numColumns }: { numColumns: number }) => ReactNode;
   items: T[] | null;
   caption?: ReactNode;
+  /**
+   * The number of columns. When not given, the table counts the header
+   * cells in the browser. Pass it to get `colSpan` right in the server HTML.
+   */
+  numColumns?: number;
+}
+
+// Counts the header cells, and again when the header changes.
+function useHeaderCellCount(
+  tableRef: RefObject<HTMLTableElement | null>,
+  enabled: boolean,
+) {
+  const [count, setCount] = useState(0);
+
+  useSafeLayoutEffect(() => {
+    const thead = tableRef.current?.tHead;
+    if (!enabled || !thead) {
+      return;
+    }
+    const update = () => setCount(thead.querySelectorAll('th').length);
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(thead, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [tableRef, enabled]);
+
+  return count;
 }
 
 export function Table<T>({
@@ -49,18 +77,14 @@ export function Table<T>({
   renderFooter,
   items,
   caption,
+  numColumns: numColumnsProp,
   ...props
 }: TableProps<T>) {
   const tableRef = useRef<HTMLTableElement>(null);
   const forkedRef = useForkedRef(ref, tableRef);
 
-  const [numColumns, setNumColumns] = useState(0);
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => {
-    const headings = tableRef.current!.querySelectorAll('thead th');
-    setNumColumns(headings.length);
-  });
+  const headerCellCount = useHeaderCellCount(tableRef, numColumnsProp == null);
+  const numColumns = numColumnsProp ?? headerCellCount;
 
   return (
     <table
@@ -74,7 +98,6 @@ export function Table<T>({
       <tfoot>
         {isPending && (
           <tr>
-            {}
             <td data-align="center" colSpan={numColumns}>
               <Stack
                 horizontal
@@ -102,16 +125,48 @@ export interface SmartTableDefinition<T extends object> {
   id: string;
   header: ReactNode;
   renderCell: (obj: T) => ReactNode;
-  sort: (obj: T) => unknown;
+  /**
+   * The value to sort by. Without it, the column sorts by the field with
+   * the same name as `id`. `false` makes the column not sortable.
+   */
+  sort?: ((obj: T) => unknown) | false;
+  /** Width in percent of the table. */
   width?: number;
+  /** Text alignment of the header and the cells. Use `right` for numbers. */
+  align?: 'left' | 'center' | 'right';
 }
 
-interface SmartTableProps<T extends object> extends Omit<
+export interface SmartTableProps<T extends object> extends Omit<
   TableProps<T>,
-  'renderHeaderRow' | 'renderRow'
+  'renderHeaderRow' | 'renderRow' | 'numColumns'
 > {
   getRowId?: (row: T) => number | string;
   columns?: SmartTableDefinition<T>[];
+  /**
+   * The items are sorted and paginated already, for example by an API.
+   * The table shows them as they are, and only reports what the user picks
+   * with `onSortChange`, `onPageChange` and `onLimitChange`.
+   */
+  manual?: boolean;
+  /** With `manual`: the number of items on all pages. */
+  total?: number;
+  /** The current page, from 1, when you hold the state yourself. */
+  page?: number;
+  onPageChange?: (page: number) => void;
+  /** Rows per page, when you hold the state yourself. */
+  limit?: number;
+  onLimitChange?: (limit: number) => void;
+  /** The page sizes to pick from. The first one is the default. */
+  limits?: number[];
+  /**
+   * The sort columns, when you hold the state yourself. A column id sorts
+   * ascending, `-` before the id sorts descending, like `['-createdAt']`.
+   * The first one sorts first. Shift and click to sort by more columns.
+   */
+  sortColumns?: string[];
+  /** The sort columns to start with, when the table holds the state. */
+  defaultSortColumns?: string[];
+  onSortChange?: (sortColumns: string[]) => void;
 }
 
 function useColumns<T extends object>(
@@ -152,10 +207,25 @@ const defaultGetRowId = <T extends object>(row: T) => {
   return id;
 };
 
+const columnWidth = (column: SmartTableDefinition<any>) =>
+  column.width != null ? `${column.width}%` : undefined;
+
 export function SmartTable<T extends object>({
   items,
   columns: columnsProp,
   getRowId = defaultGetRowId,
+  manual = false,
+  total,
+  page,
+  onPageChange,
+  limit,
+  onLimitChange,
+  limits,
+  sortColumns,
+  defaultSortColumns,
+  onSortChange,
+  renderFooter,
+  ...tableProps
 }: SmartTableProps<T>) {
   const columns = useColumns(columnsProp, items?.[0]);
   const tableSorting = useMemo(
@@ -163,7 +233,7 @@ export function SmartTable<T extends object>({
       createTableSorting<T>({
         keys: columns.reduce(
           (acc, column) => {
-            if (column.sort) {
+            if (typeof column.sort === 'function') {
               acc[column.id] = column.sort;
             }
             return acc;
@@ -174,24 +244,58 @@ export function SmartTable<T extends object>({
     [columns],
   );
 
-  const { getThProps, sorted } = useSorting(tableSorting);
+  const { getThProps, sorted } = useSorting(tableSorting, {
+    sortColumns: sortColumns as SortKey<T>[] | undefined,
+    initialSortingColumns: defaultSortColumns as SortKey<T>[] | undefined,
+    onSortChange: onSortChange as
+      | ((sortColumns: SortKey<T>[]) => void)
+      | undefined,
+  });
   // Sort only when the items or the sorting change, not on every page change.
-  const sortedItems = useMemo(() => sorted(items ?? []), [sorted, items]);
+  const sortedItems = useMemo(
+    () => (manual ? (items ?? []) : sorted(items ?? [])),
+    [manual, sorted, items],
+  );
 
-  const pagination = usePaginationControls(items?.length ?? 0);
-  const paginatedItems = pagination.paginate(sortedItems);
+  const pagination = usePaginationControls(
+    manual ? (total ?? items?.length ?? 0) : (items?.length ?? 0),
+    {
+      page,
+      onPageChange,
+      limit,
+      onLimitChange,
+      defaultLimit: limits?.[0],
+    },
+  );
+  const pageItems = manual ? sortedItems : pagination.paginate(sortedItems);
 
   return (
     <Table
-      items={paginatedItems}
+      {...tableProps}
+      items={items == null ? null : pageItems}
+      numColumns={columns.length}
       renderHeaderRow={() => (
         <tr>
-          {columns.map((column) => (
-            <th
-              key={column.id}
-              {...getThProps(column.id as any, column.header)}
-            />
-          ))}
+          {columns.map((column) => {
+            const thProps = {
+              'data-align': column.align,
+              style: { width: columnWidth(column) },
+            };
+            if (column.sort === false) {
+              return (
+                <th key={column.id} {...thProps}>
+                  {column.header}
+                </th>
+              );
+            }
+            return (
+              <th
+                key={column.id}
+                {...thProps}
+                {...getThProps(column.id as any, column.header)}
+              />
+            );
+          })}
         </tr>
       )}
       renderRow={(row) => (
@@ -199,9 +303,8 @@ export function SmartTable<T extends object>({
           {columns.map((column) => (
             <td
               key={column.id}
-              style={{
-                width: column.width != null ? `${column.width}%` : undefined,
-              }}
+              data-align={column.align}
+              style={{ width: columnWidth(column) }}
             >
               {column.renderCell(row)}
             </td>
@@ -209,11 +312,14 @@ export function SmartTable<T extends object>({
         </tr>
       )}
       renderFooter={({ numColumns }) => (
-        <tr>
-          <td colSpan={numColumns}>
-            <PaginationControls {...pagination.props} />
-          </td>
-        </tr>
+        <>
+          {renderFooter?.({ numColumns })}
+          <tr>
+            <td colSpan={numColumns}>
+              <PaginationControls {...pagination.props} limits={limits} />
+            </td>
+          </tr>
+        </>
       )}
     />
   );

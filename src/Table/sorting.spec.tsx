@@ -245,13 +245,23 @@ const rows: Row[] = [
 
 const tableSorting = createTableSorting<Row>();
 
-function SortableTable({ initial }: { initial?: ('name' | 'age')[] }) {
+function SortableTable({
+  initial,
+  sortColumns,
+  onSortChange,
+}: {
+  initial?: ('name' | 'age')[];
+  sortColumns?: ('name' | '-name' | 'age' | '-age')[];
+  onSortChange?: (sortColumns: string[]) => void;
+}) {
   const {
     getThProps,
     sorted: sortRows,
     toggleSortColumn,
   } = useSorting(tableSorting, {
     initialSortingColumns: initial,
+    sortColumns,
+    onSortChange,
   });
   return (
     <table>
@@ -291,43 +301,101 @@ const names = () =>
     .slice(0, 3)
     .map((cell) => cell.textContent);
 
+const header = (name: RegExp) => screen.getByRole('columnheader', { name });
+const sortButton = (name: RegExp) => screen.getByRole('button', { name });
+
 test('useSorting sorts when a header is clicked', async () => {
   const user = userEvent.setup();
   render(<SortableTable />);
-  const name = screen.getByRole('columnheader', { name: /Name/ });
+  const name = header(/Name/);
 
   expect(name).toHaveAttribute('data-sortable', 'true');
+  expect(name).not.toHaveAttribute('aria-sort');
   expect(names()).toEqual(['Bob', 'Ann', 'Cid']);
 
-  await user.click(name);
+  await user.click(sortButton(/Name/));
   expect(names()).toEqual(['Ann', 'Bob', 'Cid']);
+  expect(name).toHaveAttribute('aria-sort', 'ascending');
   expect(name.querySelector('sup')).toBeNull();
 
-  await user.click(name);
+  await user.click(sortButton(/Name/));
   expect(names()).toEqual(['Cid', 'Bob', 'Ann']);
+  expect(name).toHaveAttribute('aria-sort', 'descending');
 
-  await user.click(name);
+  await user.click(sortButton(/Name/));
   expect(names()).toEqual(['Bob', 'Ann', 'Cid']);
+  expect(name).not.toHaveAttribute('aria-sort');
+});
+
+test('useSorting sorts with the keyboard', async () => {
+  const user = userEvent.setup();
+  render(<SortableTable />);
+
+  await user.tab();
+  expect(sortButton(/Name/)).toHaveFocus();
+  expect(sortButton(/Name/)).toHaveAttribute('type', 'button');
+
+  await user.keyboard('{Enter}');
+  expect(names()).toEqual(['Ann', 'Bob', 'Cid']);
+
+  await user.keyboard(' ');
+  expect(names()).toEqual(['Cid', 'Bob', 'Ann']);
 });
 
 test('useSorting shows the priority when sorting by many columns', async () => {
   const user = userEvent.setup();
   render(<SortableTable initial={['age']} />);
-  const name = screen.getByRole('columnheader', { name: /Name/ });
-  const age = screen.getByRole('columnheader', { name: /age/ });
+  const name = header(/Name/);
+  const age = header(/age/);
 
   await user.keyboard('{Shift>}');
-  await user.click(name);
+  await user.click(sortButton(/Name/));
   await user.keyboard('{/Shift}');
   expect(names()).toEqual(['Bob', 'Cid', 'Ann']);
   expect(age.querySelector('sup')).toHaveTextContent('1');
   expect(name.querySelector('sup')).toHaveTextContent('2');
+  // Only the first sort column has aria-sort.
+  expect(age).toHaveAttribute('aria-sort', 'ascending');
+  expect(name).not.toHaveAttribute('aria-sort');
 
-  await user.click(age);
+  await user.click(sortButton(/age/));
   expect(names()).toEqual(['Ann', 'Bob', 'Cid']);
   expect(age.querySelector('sup')).toHaveTextContent('1');
+  expect(age).toHaveAttribute('aria-sort', 'descending');
 
   await user.click(screen.getByRole('button', { name: 'Reset' }));
   expect(names()).toEqual(['Bob', 'Ann', 'Cid']);
   expect(age.querySelector('sup')).toBeNull();
+});
+
+test('useSorting reports changes and keeps its own state', async () => {
+  const user = userEvent.setup();
+  const onSortChange = vi.fn();
+  render(<SortableTable onSortChange={onSortChange} />);
+
+  await user.click(sortButton(/Name/));
+
+  expect(onSortChange).toHaveBeenLastCalledWith(['name']);
+  expect(names()).toEqual(['Ann', 'Bob', 'Cid']);
+});
+
+test('useSorting follows controlled sort columns', async () => {
+  const user = userEvent.setup();
+  const onSortChange = vi.fn();
+  const { rerender } = render(
+    <SortableTable sortColumns={['-name']} onSortChange={onSortChange} />,
+  );
+  expect(names()).toEqual(['Cid', 'Bob', 'Ann']);
+
+  // The parent decides, so a click alone does not change the order.
+  await user.click(sortButton(/Name/));
+  expect(onSortChange).toHaveBeenLastCalledWith([]);
+  expect(names()).toEqual(['Cid', 'Bob', 'Ann']);
+
+  await user.click(sortButton(/age/));
+  expect(onSortChange).toHaveBeenLastCalledWith(['age']);
+
+  rerender(<SortableTable sortColumns={['age']} onSortChange={onSortChange} />);
+  expect(names()).toEqual(['Bob', 'Cid', 'Ann']);
+  expect(header(/age/)).toHaveAttribute('aria-sort', 'ascending');
 });

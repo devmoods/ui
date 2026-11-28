@@ -304,8 +304,7 @@ so they are part of the product:
   - The wizard reports the wrong step from step 10.
   - Some error keys have no default text.
 - Missing accessibility work: Toast and Alert are not announced, some icon
-  buttons have no name, sortable table headers do not work with the
-  keyboard.
+  buttons have no name.
 - The closed issue #9 says which features we chose not to add.
 
 ## Avoid

@@ -1,7 +1,12 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 
 import { PaginationControls } from './PaginationControls';
-import { createTableSorting, useSorting } from './sorting';
+import {
+  createTableSorting,
+  sorted as sortItems,
+  type SortKey,
+  useSorting,
+} from './sorting';
 import {
   SmartTable,
   Table,
@@ -18,7 +23,7 @@ import { useInputState } from '../Input';
 import { Stack } from '../Layout';
 import { SearchInput } from '../SearchInput';
 import { Switch } from '../Switch';
-import { Tooltip } from '../Tooltip';
+import { useQuery } from '../useQuery';
 import { useToggle } from '../useToggle';
 
 interface Product {
@@ -183,12 +188,7 @@ export function MultiSort() {
               <th
                 style={{ width: '20%' }}
                 data-align="right"
-                {...getThProps(
-                  'publishedAt',
-                  <Tooltip title="The date it was published">
-                    Published
-                  </Tooltip>,
-                )}
+                {...getThProps('publishedAt', 'Published')}
               />
             </tr>
           )}
@@ -273,7 +273,8 @@ const definition: SmartTableDefinition<Product>[] = [
     header: 'Quantity',
     renderCell: (row) => row.quantity,
     sort: (row) => row.quantity,
-    width: 25,
+    width: 15,
+    align: 'right',
   },
   {
     id: 'publishedAt',
@@ -281,15 +282,95 @@ const definition: SmartTableDefinition<Product>[] = [
     renderCell: (row) => formatDateTime(row.publishedAt),
     sort: (row) => row.publishedAt,
     width: 25,
+    align: 'right',
+  },
+  {
+    id: 'actions',
+    header: 'Actions',
+    renderCell: () => (
+      <Button size="s" variant="outlined">
+        Edit
+      </Button>
+    ),
+    sort: false,
+    width: 10,
+    align: 'right',
   },
 ];
 
+/**
+ * SmartTable sorts and paginates the items in the browser. `align` lines
+ * up numbers on the right, and `sort: false` turns sorting off for a
+ * column.
+ */
 export const DataTable = () => {
   return (
-    <SmartTable
-      //
-      columns={definition}
-      items={products}
-    />
+    <TableContainer>
+      <SmartTable
+        caption="List of products"
+        columns={definition}
+        items={products}
+        defaultSortColumns={['-publishedAt']}
+      />
+    </TableContainer>
   );
 };
+
+// A fake API that sorts and paginates on the "server", and takes a while.
+async function fetchProducts(
+  query: { ordering: string[]; page: number; limit: number },
+  signal: AbortSignal | undefined,
+) {
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, 600);
+    signal?.addEventListener('abort', () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    });
+  });
+  const ordered = sortItems(products, query.ordering as SortKey<Product>[]);
+  return paginated(ordered, query.limit, query.page);
+}
+
+/**
+ * Data from an API that sorts and paginates for you. `manual` makes the
+ * table show the items as they are. It reports what the user picks, and
+ * you load the next page. Go back to page 1 when the sorting changes.
+ */
+export function ServerSide() {
+  const [ordering, setOrdering] = useState<string[]>(['name']);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
+  const query = useQuery(
+    (signal) => fetchProducts({ ordering, page, limit }, signal),
+    [ordering, page, limit],
+  );
+
+  return (
+    <TableContainer>
+      <SmartTable
+        manual
+        caption="List of products"
+        columns={definition}
+        items={query.data?.results ?? null}
+        total={query.data?.count ?? 0}
+        isPending={query.loading}
+        sortColumns={ordering}
+        onSortChange={(next) => {
+          setOrdering(next);
+          setPage(1);
+        }}
+        page={page}
+        onPageChange={setPage}
+        limit={limit}
+        onLimitChange={setLimit}
+        renderEmpty={({ numColumns }) => (
+          <tr>
+            <td colSpan={numColumns}>No products</td>
+          </tr>
+        )}
+      />
+    </TableContainer>
+  );
+}

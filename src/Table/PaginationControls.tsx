@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useReducer, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 
 import { Counter } from '../Counter';
@@ -9,71 +9,94 @@ import { RichText, useText } from '../useText';
 
 export type UsePaginationControls = ReturnType<typeof usePaginationControls>;
 
-interface PaginationState {
-  limit: number;
-  page: number;
+export interface UsePaginationControlsOptions {
+  /** The current page, from 1, when you hold the state yourself. */
+  page?: number;
+  /** Runs with the new page when the user changes it. */
+  onPageChange?: (page: number) => void;
+  /** Rows per page, when you hold the state yourself. */
+  limit?: number;
+  /** Runs with the new limit when the user changes it. */
+  onLimitChange?: (limit: number) => void;
+  /** Rows per page to start with, when the hook holds the state. */
+  defaultLimit?: number;
 }
 
-type PaginationAction =
-  | { type: 'SET_LIMIT'; limit: number; total: number }
-  | { type: 'SET_PAGE'; page: number };
+const pageCount = (total: number, limit: number) =>
+  Math.max(1, Math.ceil(total / Math.max(1, limit)));
 
-function paginationReducer(
-  state: PaginationState,
-  action: PaginationAction,
-): PaginationState {
-  switch (action.type) {
-    case 'SET_LIMIT': {
-      const maxPage = Math.ceil(action.total / Math.max(1, action.limit));
-      return {
-        limit: action.limit,
-        page: Math.min(state.page, Math.max(1, maxPage)),
-      };
+/**
+ * State for `PaginationControls`. `total` is the number of rows on all
+ * pages. Pass `page` and `limit` to hold the state yourself, for example
+ * when the server paginates.
+ */
+export function usePaginationControls(
+  total: number,
+  options: UsePaginationControlsOptions = {},
+) {
+  const [ownLimit, setOwnLimit] = useState(options.defaultLimit ?? 10);
+  const [ownPage, setOwnPage] = useState(1);
+  const limit = options.limit ?? ownLimit;
+  const isPageControlled = options.page !== undefined;
+  const isLimitControlled = options.limit !== undefined;
+  const maxPage = pageCount(total, limit);
+
+  let page: number;
+  if (isPageControlled) {
+    // The app owns the page. Do not move it, as the total can be out of date
+    // while the next page loads.
+    page = options.page!;
+  } else {
+    // When there are fewer items, for example after filtering, stay within
+    // the pages that exist instead of showing an empty page.
+    page = Math.min(Math.max(1, ownPage), maxPage);
+    if (page !== ownPage) {
+      setOwnPage(page);
     }
-    case 'SET_PAGE':
-      return { ...state, page: action.page };
   }
-}
 
-export function usePaginationControls(total: number) {
-  const [state, dispatch] = useReducer(paginationReducer, {
-    limit: 10,
-    page: 1,
-  });
-
-  const onLimitChange = useCallback(
-    (limit: number) => dispatch({ type: 'SET_LIMIT', limit, total }),
-    [total],
-  );
+  const { onPageChange: onPageChangeProp, onLimitChange: onLimitChangeProp } =
+    options;
 
   const onPageChange = useCallback(
-    (page: number) => dispatch({ type: 'SET_PAGE', page }),
-    [],
+    (nextPage: number) => {
+      if (!isPageControlled) {
+        setOwnPage(nextPage);
+      }
+      onPageChangeProp?.(nextPage);
+    },
+    [isPageControlled, onPageChangeProp],
   );
 
-  // When there are fewer items, for example after filtering, stay within the
-  // pages that exist instead of showing an empty page.
-  const maxPage = Math.max(1, Math.ceil(total / Math.max(1, state.limit)));
-  const page = Math.min(Math.max(1, state.page), maxPage);
-  if (page !== state.page) {
-    dispatch({ type: 'SET_PAGE', page });
-  }
+  const onLimitChange = useCallback(
+    (nextLimit: number) => {
+      if (!isLimitControlled) {
+        setOwnLimit(nextLimit);
+      }
+      onLimitChangeProp?.(nextLimit);
+      // Fewer pages with a bigger limit: stay on a page that exists.
+      const nextMaxPage = pageCount(total, nextLimit);
+      if (page > nextMaxPage) {
+        onPageChange(nextMaxPage);
+      }
+    },
+    [isLimitControlled, onLimitChangeProp, total, page, onPageChange],
+  );
 
   const props = useMemo(
     () => ({
-      limit: state.limit,
+      limit,
       onLimitChange,
       page,
       onPageChange,
       total,
     }),
-    [state.limit, page, onLimitChange, onPageChange, total],
+    [limit, page, onLimitChange, onPageChange, total],
   );
 
   const paginate = useCallback(
-    <T,>(items: T[]) =>
-      items.slice((page - 1) * state.limit, page * state.limit),
-    [state.limit, page],
+    <T,>(items: T[]) => items.slice((page - 1) * limit, page * limit),
+    [limit, page],
   );
 
   return { props, paginate };
@@ -99,8 +122,11 @@ export function PaginationControls({
   limits = defaultLimits,
 }: PaginationControlsProps) {
   const t = useText();
-  const maxPage = Math.ceil(total / Math.max(1, limit));
+  const maxPage = pageCount(total, limit);
   const offset = limit * (Math.max(1, page) - 1);
+  // With no rows, show "0 to 0 of 0", not "1 to 0 of 0".
+  const from = Math.min(offset + 1, total);
+  const to = Math.min(offset + limit, total);
   // A field with no number, like an empty one, keeps the page, so the user
   // can clear it and type a new one. On blur it shows the page again.
   const [hasNoNumber, setHasNoNumber] = useState(false);
@@ -128,12 +154,8 @@ export function PaginationControls({
         <RichText
           id="pagination.range"
           values={{
-            from: <span className="dmk-text-semibold">{offset + 1}</span>,
-            to: (
-              <span className="dmk-text-semibold">
-                {Math.min(offset + limit, total)}
-              </span>
-            ),
+            from: <span className="dmk-text-semibold">{from}</span>,
+            to: <span className="dmk-text-semibold">{to}</span>,
             total: <span className="dmk-text-semibold">{total}</span>,
           }}
         />
