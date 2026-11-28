@@ -60,6 +60,20 @@ export function Providers({ children }: { children: ReactNode }) {
   `LocaleProvider` (see "Language of the components").
 - The default font is Inter. The library does not load fonts. Load the font
   yourself (for example from Google Fonts), or set `fonts.base` in the theme.
+- The reset and the defaults for `html`, `body`, `a`, `button`, tables and
+  so on in `global.css` are in the CSS layer `dmk` (`dmk.reset` and
+  `dmk.base`). Your own CSS without a layer always wins over them, so a
+  plain `a { color: … }` or a widget's own styles work without `!important`.
+  The `dmk-` classes are not in a layer, and win over these defaults. If
+  your CSS uses layers too (Tailwind 4 does), put `dmk` after Tailwind's
+  reset (`base`) and before its classes: `@layer theme, base, dmk,
+  components, utilities;`, before you import any CSS. Then the theme
+  defaults, like the link color, win over Tailwind's reset, and Tailwind
+  classes win over `dmk`.
+- The library needs a browser from 2023 or later: Safari 16.2, Chrome 111,
+  Firefox 113. The component styles use `color-mix()`, and a browser
+  without CSS layers (before Safari 15.4) skips the reset and the page
+  defaults in `global.css`.
 
 ### Language of the components
 

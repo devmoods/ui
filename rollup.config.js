@@ -48,6 +48,16 @@ const useClient = {
   },
 };
 
+// PostCSS plugins for global.css. Exported for src/global.spec.mjs.
+export const globalCssPlugins = () => [
+  postcssPresetEnv({
+    stage: 2,
+    // Keep `@layer` as is. The polyfill turns layered rules into selectors
+    // with `:not(#\#)`, which are stronger than app CSS.
+    features: { 'cascade-layers': false },
+  }),
+];
+
 const external = [
   ...Object.keys(pkg.dependencies),
   ...Object.keys(pkg.peerDependencies || {}),
@@ -121,11 +131,7 @@ export default [
     plugins: [
       postcss({
         extract: true,
-        plugins: [
-          postcssPresetEnv({
-            stage: 2,
-          }),
-        ],
+        plugins: globalCssPlugins(),
         minimize: true,
         use: ['sass'],
         loaders: [modernSassLoader],
