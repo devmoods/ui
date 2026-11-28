@@ -282,8 +282,15 @@ describe('<ImageLightbox />', () => {
     swipe(dialog, { y: 150 });
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 
-    // The image is back in place for the next time it opens.
+    // The dialog stays visible for a moment while it closes. The image
+    // must stay out there, not spring back first.
+    const flownOut = stage.style.transform;
     rerender({ open: false });
+    expect(dialog).toHaveAttribute('data-dismissing');
+    expect(stage.style.transform).toBe(flownOut);
+
+    // It is back in place the next time it opens.
+    rerender({ open: true });
     expect(dialog).not.toHaveAttribute('data-dismissing');
     expect(stage.style.transform).toBe('');
   });

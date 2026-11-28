@@ -269,16 +269,16 @@ export function ImageLightbox({
     }, DISMISS_DURATION);
   };
 
-  // When the lightbox closes, put the image back without animation, so it
-  // is in place the next time it opens.
+  // The dialog stays visible for a moment while it closes, so the image
+  // stays where it flew to. Put it back when the lightbox opens again.
   useSafeLayoutEffect(() => {
     if (open) {
+      resetDrag();
+      containerRef.current?.removeAttribute('data-dismissing');
       return;
     }
     clearTimeout(dismissTimeout.current);
     gesture.current = null;
-    resetDrag();
-    containerRef.current?.removeAttribute('data-dismissing');
   }, [open]);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
