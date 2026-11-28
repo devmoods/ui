@@ -97,6 +97,34 @@ test('keeps utility classes and reduced motion out of layers', () => {
   }
 });
 
+// In a layer, the override would lose to animations set by components.
+test('turns off animations for reduced motion, outside any layer', () => {
+  const media = [];
+  root.walkAtRules('media', (rule) => {
+    if (rule.params.includes('prefers-reduced-motion: reduce')) {
+      media.push(rule);
+    }
+  });
+
+  expect(media).toHaveLength(1);
+  expect(layerOf(media[0])).toBeNull();
+
+  const overrides = {};
+  media[0].walkDecls((decl) => {
+    const selector = decl.parent.selector.replace(/\s+/g, '');
+    overrides[`${selector} ${decl.prop}`] =
+      `${decl.value}${decl.important ? ' !important' : ''}`;
+  });
+  const all = '*,*::before,*::after';
+  expect(overrides).toMatchObject({
+    [`${all} animation-duration`]: '0.01ms !important',
+    [`${all} animation-iteration-count`]: '1 !important',
+    [`${all} transition-duration`]: '0.01ms !important',
+    [`${all} scroll-behavior`]: 'auto !important',
+    'html:focus-within scroll-behavior': 'auto',
+  });
+});
+
 test('is not rewritten by the cascade layers polyfill', () => {
   expect(root.toString()).not.toContain(':not(#\\#)');
 });
