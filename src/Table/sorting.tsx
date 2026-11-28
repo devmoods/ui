@@ -367,7 +367,13 @@ export function useSorting<T extends Record<string, any>, SortingContext = any>(
     return (
       <>
         {label == null ? column : label}
-        {hiddenText && <VisuallyHidden>{hiddenText}</VisuallyHidden>}{' '}
+        {/* A span: a button may only hold inline content. */}
+        {hiddenText && (
+          <>
+            {' '}
+            <VisuallyHidden as="span">{hiddenText}</VisuallyHidden>
+          </>
+        )}{' '}
         {renderSortingColumnArrow(column)}
       </>
     );

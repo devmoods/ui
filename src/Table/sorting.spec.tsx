@@ -481,6 +481,8 @@ test('useSorting tells screen readers the direction of later sort columns', asyn
   expect(sortButton(/Name/)).toHaveAccessibleName(
     'Name sorted ascending, priority 2',
   );
+  // A button may only hold inline content.
+  expect(sortButton(/Name/).querySelector('div')).toBeNull();
   expect(sortButton(/age/)).toHaveAccessibleName('age');
 
   await user.click(sortButton(/Name/));
