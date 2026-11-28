@@ -184,8 +184,6 @@ $mobile: sidebar-mobile;
 .sidebarMenuItem {
   display: flex;
   align-items: center;
-  // Big enough for a finger on phones.
-  min-height: pick($mobile, 44px, 0px);
   border-radius: var(--border-radius-s);
   text-decoration: none;
   padding: var(--spacing-xs) var(--spacing-m);
