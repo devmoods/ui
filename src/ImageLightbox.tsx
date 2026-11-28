@@ -101,8 +101,17 @@ export function ImageLightbox({
 }: ImageLightboxProps) {
   const t = useText();
   const hasMany = images.length > 1;
-  // Only while open, so a closed lightbox does not render every thumbnail.
-  const showThumbnails = open && thumbnails && hasMany;
+  const dialog = Ariakit.useDialogStore({
+    open,
+    // Only Escape, a click outside and the close button change it, as
+    // nothing in the lightbox opens it.
+    setOpen: () => onClose(),
+  });
+  // The dialog stays on screen for a moment after it closes. Keep the
+  // thumbnails until then, or the image moves down as it fades out. Not
+  // before it opens, so a closed lightbox does not render every thumbnail.
+  const isMounted = Ariakit.useStoreState(dialog, 'mounted');
+  const showThumbnails = isMounted && thumbnails && hasMany;
   const containerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -446,8 +455,7 @@ export function ImageLightbox({
   return (
     <Ariakit.Dialog
       ref={containerRef}
-      open={open}
-      onClose={onClose}
+      store={dialog}
       backdrop={<div ref={backdropRef} className={styles.backdrop} />}
       modal
       hideOnEscape={() => !isDismissing()}

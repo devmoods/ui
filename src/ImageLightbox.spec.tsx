@@ -697,3 +697,19 @@ test('<ImageLightbox /> renders the thumbnails only while open', async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(document.querySelectorAll('img[loading="lazy"]')).toHaveLength(0);
 });
+
+test('<ImageLightbox /> keeps the thumbnails while it fades out', async () => {
+  const { dialog, rerender } = await renderLightbox();
+  // jsdom has no CSS, so give the dialog a transition like in a browser.
+  dialog.style.transition = 'opacity 200ms';
+  rerender({ open: true });
+
+  rerender({ open: false });
+  await waitFor(() => expect(dialog).toHaveAttribute('data-leave'));
+  expect(screen.getByRole('toolbar', { hidden: true })).toBeInTheDocument();
+
+  fireEvent.transitionEnd(dialog);
+  await waitFor(() =>
+    expect(screen.queryByRole('toolbar', { hidden: true })).toBeNull(),
+  );
+});
