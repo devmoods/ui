@@ -16,6 +16,7 @@ import {
   startTransition,
 } from 'react';
 import {
+  HiOutlineAdjustmentsHorizontal,
   HiOutlineComputerDesktop,
   HiOutlineDevicePhoneMobile,
 } from 'react-icons/hi2';
@@ -70,6 +71,7 @@ import { Spacer, Stack } from '../Layout';
 import { Loader } from '../Loader';
 import { Logo } from '../Logo';
 import { Panel as Paper } from '../Panel';
+import { Popover } from '../Popover';
 import { Radio, RadioGroup } from '../RadioGroup';
 import {
   ResponsiveMobileAppHeader,
@@ -814,6 +816,7 @@ function WithLayout({
   layout?: 'ResponsiveMobileAppLayout' | 'ResponsiveSidebarAppLayout';
 }) {
   const location = useLocation();
+  const isPhone = useResponsiveValue([true, false, false]);
 
   const divider =
     layout === 'ResponsiveMobileAppLayout' ? (
@@ -839,12 +842,21 @@ function WithLayout({
     </>
   );
 
+  // All the buttons do not fit on a phone. The pickers are behind a
+  // settings button, so the header fits on one row.
+  const phoneButtons = (
+    <>
+      <SettingsPopover />
+      <HeaderAuthBar />
+    </>
+  );
+
   if (layout === 'ResponsiveMobileAppLayout') {
     return (
       <ResponsiveMobileAppLayout
         header={
           <ResponsiveMobileAppHeader title={<Logo size={24} />}>
-            {buttons}
+            {isPhone ? phoneButtons : buttons}
           </ResponsiveMobileAppHeader>
         }
       >
@@ -856,23 +868,31 @@ function WithLayout({
   if (layout === 'ResponsiveSidebarAppLayout') {
     return (
       <ResponsiveSidebarAppLayout
-        headerHeight={['260px', '120px', '120px']}
+        headerHeight={['72px', '120px', '120px']}
         header={
           <ResponsiveSidebarAppHeader
+            // The header stacks on phones. Here it fits on one row.
+            style={{ flexDirection: 'row' }}
             logo={
               <Link to="/" draggable={false}>
-                <Logo size={36} />
+                <Logo size={isPhone ? 20 : 36} />
               </Link>
             }
           >
-            <Stack
-              horizontal
-              alignItems="center"
-              justifyContent="flex-end"
-              wrap={[true, false, false]}
-            >
-              {buttons}
-            </Stack>
+            {isPhone ? (
+              <Stack
+                horizontal
+                alignItems="center"
+                justifyContent="flex-end"
+                spacing="xs"
+              >
+                {phoneButtons}
+              </Stack>
+            ) : (
+              <Stack horizontal alignItems="center" justifyContent="flex-end">
+                {buttons}
+              </Stack>
+            )}
           </ResponsiveSidebarAppHeader>
         }
         sidebar={<Sidebar />}
@@ -884,6 +904,50 @@ function WithLayout({
   }
 
   return children;
+}
+
+function SettingsPopover() {
+  const location = useLocation();
+  // The visible names match the aria-labels of the pickers.
+  const rows = [
+    ['Theme', <ThemePicker />],
+    ['Locale', <LocalePicker />],
+    ['Layout', <LayoutPicker />],
+    ['Dark mode', <DarkModeSwitch />],
+    [
+      'Share',
+      <ShareButton
+        title="@devmoods/ui"
+        url={`${window.location.origin}${location.pathname}`}
+      />,
+    ],
+  ] as const;
+  return (
+    <Popover
+      placement="bottom-end"
+      content={
+        <Stack spacing="s" className={styles.settings}>
+          {rows.map(([label, control]) => (
+            <Stack
+              key={label}
+              horizontal
+              alignItems="center"
+              justifyContent="space-between"
+            >
+              <span>{label}</span>
+              {control}
+            </Stack>
+          ))}
+        </Stack>
+      }
+    >
+      <Button
+        variant="text"
+        icon={<HiOutlineAdjustmentsHorizontal />}
+        aria-label="Settings"
+      />
+    </Popover>
+  );
 }
 
 function HeaderAuthBar() {
