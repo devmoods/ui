@@ -181,11 +181,15 @@ body [data-dmk-focus='true']:focus {
   font-size: 1.35em;
 }
 
-// The tap area is at least 44px, also when the button is smaller.
+// The tap area is at least 44px, also when the button is smaller. The
+// inset is from the padding box, so the border is taken off too.
 .iconOnly::after {
   content: '';
   position: absolute;
-  inset: min(0px, calc((var(--Button-height) - 44px) / 2));
+  inset: min(
+    0px,
+    calc((var(--Button-height) - 44px) / 2 - var(--colors-forms-border-width))
+  );
 }
 
 .content {
