@@ -32,6 +32,9 @@ export interface ButtonProps {
   icon?: ReactNode;
 }
 
+// `icon={compact && <EditIcon />}` gives `false`. That is no icon.
+const isIcon = (node: ReactNode) => node != null && typeof node !== 'boolean';
+
 function ButtonIcon({ children }: { children: ReactNode }) {
   return (
     <span className={styles.icon} aria-hidden="true">
@@ -57,7 +60,7 @@ export const Button = withAs<ButtonProps, 'button'>(
     children,
     ...props
   }) => {
-    const iconOnly = icon != null;
+    const iconOnly = isIcon(icon);
     const styleProps = useButtonStyles({
       variant,
       intent,
@@ -104,9 +107,9 @@ export const Button = withAs<ButtonProps, 'button'>(
             </>
           ) : (
             <>
-              {startIcon != null && <ButtonIcon>{startIcon}</ButtonIcon>}
+              {isIcon(startIcon) && <ButtonIcon>{startIcon}</ButtonIcon>}
               {children}
-              {endIcon != null && <ButtonIcon>{endIcon}</ButtonIcon>}
+              {isIcon(endIcon) && <ButtonIcon>{endIcon}</ButtonIcon>}
             </>
           )}
         </span>

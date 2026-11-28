@@ -170,3 +170,22 @@ test('<Button icon /> without a name warns', () => {
   expect(warn).toHaveBeenCalledWith(expect.stringMatching(/aria-label/));
   warn.mockRestore();
 });
+
+test('<Button icon={false} /> is a normal button with visible text', () => {
+  const { rerender } = render(
+    <Button icon={<svg />} startIcon={<svg />}>
+      Edit
+    </Button>,
+  );
+  expect(screen.getByRole('button').className).toMatch(/iconOnly/);
+
+  rerender(
+    <Button icon={false} startIcon={false} endIcon={false}>
+      Edit
+    </Button>,
+  );
+  const button = screen.getByRole('button', { name: 'Edit' });
+  expect(button.className).not.toMatch(/iconOnly/);
+  expect(screen.getByText('Edit').className).not.toMatch(/visuallyHidden/);
+  expect(button.querySelector('[aria-hidden="true"]')).toBeNull();
+});
