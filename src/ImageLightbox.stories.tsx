@@ -28,11 +28,31 @@ import { useBoolean } from './useBoolean';
 // In a real app these are the photo URLs of the product.
 const PHOTOS: string[] = [image, fallback, image, fallback, image];
 
+// Drawn landscapes, so each photo and thumbnail looks different.
+function landscape(index: number) {
+  const hue = (index * 47) % 360;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="hsl(${hue} 70% 45%)"/>
+<stop offset="1" stop-color="hsl(${(hue + 40) % 360} 80% 80%)"/>
+</linearGradient></defs>
+<rect width="1200" height="800" fill="url(#s)"/>
+<circle cx="${250 + ((index * 170) % 700)}" cy="230" r="80" fill="hsl(45 100% 85%)"/>
+<path d="M0 560 L${200 + ((index * 90) % 300)} 300 L620 560 Z" fill="hsl(${hue} 30% 30%)"/>
+<path d="M380 600 L${750 + ((index * 60) % 200)} 260 L1200 600 Z" fill="hsl(${hue} 25% 22%)"/>
+<rect y="580" width="1200" height="220" fill="hsl(${(hue + 120) % 360} 35% 28%)"/>
+</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+const LANDSCAPES = Array.from({ length: 20 }, (_, index) => landscape(index));
+
 export function Playground() {
-  const [count, setCount] = useState<'1' | '3' | '5'>('3');
+  const [count, setCount] = useState<'1' | '5' | '20'>('5');
+  const [thumbnails, setThumbnails] = useState<'on' | 'off'>('on');
   const lightbox = useBoolean(false);
   const [index, setIndex] = useState(0);
-  const images = PHOTOS.slice(0, Number(count));
+  const images = LANDSCAPES.slice(0, Number(count));
 
   const code = `const lightbox = useBoolean(false);
 const [index, setIndex] = useState(0);
@@ -41,6 +61,7 @@ ${jsx('ImageLightbox', [
   'images={photos}',
   'currentImage={index}',
   'onImageChange={setIndex}',
+  thumbnails === 'off' && 'thumbnails={false}',
   'open={lightbox.value}',
   'onClose={lightbox.disable}',
 ])}`;
@@ -49,28 +70,43 @@ ${jsx('ImageLightbox', [
     <>
       <Intro>
         ImageLightbox shows photos full screen, one at a time. Arrow keys, the
-        buttons or a swipe go to the next photo, and Escape or a swipe down
-        closes it. You keep the open state and the current photo, so you can
-        open it at the photo the user tapped.
+        buttons, a swipe or the thumbnails at the bottom go to another photo.
+        The strip scrolls sideways when there are many. Escape closes it, or
+        drag the photo down: it follows the finger, shrinks and lets go when
+        dragged far enough. You keep the open state and the current photo, so
+        you can open it at the photo the user tapped.
       </Intro>
       <PlaygroundLayout
         code={code}
         controls={
-          <Control label="Photos">
-            <Toggles
-              name="count"
-              value={count}
-              onChange={(value) => {
-                setCount(value);
-                setIndex(0);
-              }}
-              options={[
-                ['1', '1'],
-                ['3', '3'],
-                ['5', '5'],
-              ]}
-            />
-          </Control>
+          <>
+            <Control label="Photos">
+              <Toggles
+                name="count"
+                value={count}
+                onChange={(value) => {
+                  setCount(value);
+                  setIndex(0);
+                }}
+                options={[
+                  ['1', '1'],
+                  ['5', '5'],
+                  ['20', '20'],
+                ]}
+              />
+            </Control>
+            <Control label="Thumbnails">
+              <Toggles
+                name="thumbnails"
+                value={thumbnails}
+                onChange={setThumbnails}
+                options={[
+                  ['on', 'On'],
+                  ['off', 'Off'],
+                ]}
+              />
+            </Control>
+          </>
         }
       >
         <Button onClick={lightbox.enable}>
@@ -83,6 +119,7 @@ ${jsx('ImageLightbox', [
           images={images}
           currentImage={Math.min(index, images.length - 1)}
           onImageChange={setIndex}
+          thumbnails={thumbnails === 'on'}
           open={lightbox.value}
           onClose={lightbox.disable}
         />
@@ -196,7 +233,7 @@ export function TripPhotos() {
   const [index, setIndex] = useState(0);
   const photos: ImageLightboxImage[] = TRIP_PHOTOS.map(
     ({ title, alt }, photoIndex) => ({
-      src: PHOTOS[photoIndex % 2],
+      src: LANDSCAPES[photoIndex],
       alt,
       caption: title,
     }),

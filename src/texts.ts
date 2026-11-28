@@ -64,6 +64,8 @@ export interface ComponentTexts {
   'imageLightbox.image': string;
   'imageLightbox.previous': string;
   'imageLightbox.next': string;
+  /** The label of the thumbnail strip. */
+  'imageLightbox.thumbnails': string;
 
   'pagination.page': string;
   /** The rows that are shown. Takes `{from}`, `{to}` and `{total}`. */
@@ -148,6 +150,7 @@ export const enTexts: ComponentTexts = {
   'imageLightbox.image': 'Image {number} of {total}',
   'imageLightbox.previous': 'Previous image',
   'imageLightbox.next': 'Next image',
+  'imageLightbox.thumbnails': 'Images',
 
   'pagination.page': 'Page',
   'pagination.range': '{from} to {to} of {total}',
@@ -222,6 +225,7 @@ export const nbTexts: ComponentTexts = {
   'imageLightbox.image': 'Bilde {number} av {total}',
   'imageLightbox.previous': 'Forrige bilde',
   'imageLightbox.next': 'Neste bilde',
+  'imageLightbox.thumbnails': 'Bilder',
 
   'pagination.page': 'Side',
   'pagination.range': '{from} til {to} av {total}',
