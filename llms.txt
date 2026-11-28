@@ -843,9 +843,13 @@ export function OrderFilters() {
   button, and the toast closes when it is clicked. To delete something,
   delete it at once and offer Undo in a toast, rather than asking first.
 - `ImageLightbox`: full-screen images with swipe, arrow keys and buttons.
-  `images` takes URLs, or `{ src, alt, caption }` objects. Give `alt`
-  text that says what each photo shows; without it the alt text is
-  "Image 2 of 5". `caption` is shown under the image.
+  `images` takes URLs, or `{ src, alt, caption, thumbnail }` objects. Give
+  `alt` text that says what each photo shows; without it the alt text is
+  "Image 2 of 5". `caption` is shown under the image. With more than one
+  image, a strip of thumbnails at the bottom scrolls sideways and keeps the
+  current one in the middle. Set `thumbnail` to a small URL so the strip
+  does not load the big images, or `thumbnails={false}` to hide it. Drag
+  the image down (or up) to close.
 
 ```tsx
 import {

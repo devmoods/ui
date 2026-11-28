@@ -1,5 +1,5 @@
 .backdrop {
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(0, 0, 0, 0.92);
   position: fixed;
   z-index: var(--z-index-8);
   transition: opacity 200ms ease-out;
@@ -13,8 +13,7 @@
   left: 0;
   z-index: var(--z-index-8);
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
   // Single-finger moves are swipes, handled in ImageLightbox.tsx. Pinch zoom
   // is still left to the browser.
   touch-action: pinch-zoom;
@@ -22,14 +21,26 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-// Moves with the finger while swiping.
+// The space above the thumbnails.
+.viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+// Moves with the finger while swiping, and springs back when let go.
 .stage {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 200ms ease-out;
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+// Flies out after a pull to close.
+.container[data-dismissing] .stage {
+  transition: transform 200ms ease-in;
 }
 
 .stage > .image {
@@ -56,6 +67,7 @@
   color: white;
   cursor: var(--cursor-pointer);
   outline: none;
+  transition: opacity 200ms ease-out;
 
   &:focus-visible {
     box-shadow: 0 0 0 2px white;
@@ -93,6 +105,7 @@
   color: white;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
+  transition: opacity 200ms ease-out;
 }
 
 .caption {
@@ -109,4 +122,120 @@
   font-size: 15px;
   line-height: 1.4;
   text-align: center;
+}
+
+// A row of small images that scrolls sideways. The current one is kept in
+// the middle, see ImageLightbox.tsx.
+.thumbnails {
+  // The thumbnails measure their offset from here.
+  position: relative;
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 8px max(16px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  // Lets the browser scroll the strip, while the rest of the lightbox
+  // handles swipes itself.
+  touch-action: pan-x;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 16px,
+    black calc(100% - 16px),
+    transparent
+  );
+  transition: opacity 200ms ease-out;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.thumbnail {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: var(--border-radius-s);
+  // Black under the image, so the dimmed thumbnails do not show the page.
+  background: black;
+  cursor: var(--cursor-pointer);
+  outline: none;
+  transition: transform 150ms ease-out;
+
+  @media (min-width: 768px) {
+    width: 64px;
+    height: 64px;
+  }
+
+  // Centers the row when it is not wider than the screen.
+  &:first-child {
+    margin-left: auto;
+  }
+
+  &:last-child {
+    margin-right: auto;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    opacity: 0.5;
+    transition: opacity 150ms ease-out;
+  }
+
+  // A frame inside the image, so it is not cut off by the strip.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px transparent;
+    transition: box-shadow 150ms ease-out;
+  }
+
+  &[aria-current='true'] {
+    img {
+      opacity: 1;
+    }
+
+    &::after {
+      box-shadow: inset 0 0 0 2px white;
+    }
+  }
+
+  @media (hover: hover) {
+    &:not([aria-current='true']):hover img {
+      opacity: 0.8;
+    }
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+
+  &:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
+  }
+}
+
+// The buttons fade away while the image is pulled to close.
+.container:is([data-pulling], [data-dismissing]) {
+  .closeButton,
+  .previousButton,
+  .nextButton,
+  .counter,
+  .thumbnails {
+    opacity: 0;
+  }
 }

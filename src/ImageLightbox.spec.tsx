@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { ImageLightbox, type ImageLightboxProps } from './ImageLightbox';
@@ -6,25 +13,46 @@ import { ImageLightbox, type ImageLightboxProps } from './ImageLightbox';
 async function renderLightbox({
   images = ['a.jpg', 'b.jpg', 'c.jpg'] as ImageLightboxProps['images'],
   currentImage = 1,
+  thumbnails = undefined as boolean | undefined,
 } = {}) {
   const onClose = vi.fn();
   const onImageChange = vi.fn();
-  render(
+  const element = (props: Partial<ImageLightboxProps> = {}) => (
     <ImageLightbox
       open
       onClose={onClose}
       images={images}
       currentImage={currentImage}
       onImageChange={onImageChange}
-    />,
+      thumbnails={thumbnails}
+      {...props}
+    />
   );
+  const { rerender } = render(element());
   const dialog = screen.getByRole('dialog');
   // The dialog takes focus after the next paint.
   await waitFor(() =>
     expect(dialog.contains(document.activeElement)).toBe(true),
   );
-  return { onClose, onImageChange, dialog };
+  return {
+    onClose,
+    onImageChange,
+    dialog,
+    rerender: (props: Partial<ImageLightboxProps>) => rerender(element(props)),
+  };
 }
+
+function mockReducedMotion() {
+  vi.mocked(window.matchMedia).mockImplementationOnce(
+    (query) => ({ matches: true, media: query }) as MediaQueryList,
+  );
+}
+
+const scrollTo = vi.fn();
+beforeEach(() => {
+  scrollTo.mockClear();
+  HTMLElement.prototype.scrollTo = scrollTo;
+});
 
 let now = 0;
 beforeEach(() => {
@@ -63,6 +91,15 @@ describe('<ImageLightbox />', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  test('closes when clicking next to the image', async () => {
+    const { onClose } = await renderLightbox();
+    const stage = screen.getByRole('img').parentElement!;
+
+    await userEvent.click(stage);
+    await userEvent.click(stage.parentElement!);
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
   test('stays open when clicking the image', async () => {
     const { onClose } = await renderLightbox();
 
@@ -98,8 +135,14 @@ describe('<ImageLightbox />', () => {
     await userEvent.keyboard('{ArrowLeft}');
     expect(onImageChange).toHaveBeenLastCalledWith(0);
 
+    await userEvent.keyboard('{End}');
+    expect(onImageChange).toHaveBeenLastCalledWith(2);
+
+    await userEvent.keyboard('{Home}');
+    expect(onImageChange).toHaveBeenLastCalledWith(0);
+
     await userEvent.keyboard('a');
-    expect(onImageChange).toHaveBeenCalledTimes(2);
+    expect(onImageChange).toHaveBeenCalledTimes(4);
   });
 
   test('closes once on Escape', async () => {
@@ -121,6 +164,7 @@ describe('<ImageLightbox />', () => {
 
     expect(screen.queryByRole('button', { name: 'Next image' })).toBeNull();
     expect(screen.queryByText('1 / 1')).toBeNull();
+    expect(screen.queryByRole('toolbar')).toBeNull();
   });
 
   test('swipe left shows the next image, swipe right the previous', async () => {
@@ -161,30 +205,83 @@ describe('<ImageLightbox />', () => {
     fireEvent.pointerMove(dialog, { pointerId: 1, clientX: 202, clientY: 202 });
     expect(stage.style.transform).toBe('');
 
-    fireEvent.pointerMove(dialog, { pointerId: 1, clientX: 200, clientY: 350 });
-    expect(stage.style.transform).toBe('translate(0px, 150px)');
-
-    // Stays on the vertical axis for the rest of the swipe.
-    fireEvent.pointerMove(dialog, { pointerId: 1, clientX: 260, clientY: 300 });
-    expect(stage.style.transform).toBe('translate(0px, 100px)');
+    fireEvent.pointerMove(dialog, { pointerId: 1, clientX: 300, clientY: 220 });
+    // A sideways swipe stays on its line.
+    expect(stage.style.transform).toBe('translate(100px)');
+    expect(dialog).not.toHaveAttribute('data-pulling');
 
     // Other pointers are ignored.
     fireEvent.pointerMove(dialog, { pointerId: 2, clientX: 0, clientY: 0 });
     fireEvent.pointerUp(dialog, { pointerId: 2 });
-    expect(stage.style.transform).toBe('translate(0px, 100px)');
+    expect(stage.style.transform).toBe('translate(100px)');
 
     fireEvent.pointerCancel(dialog, { pointerId: 1 });
     expect(stage.style.transform).toBe('');
   });
 
-  test('swipe down closes', async () => {
-    const { onClose, dialog } = await renderLightbox();
+  test('pulling down moves the image freely, shrinks it and hides the buttons', async () => {
+    const { dialog, onClose } = await renderLightbox();
+    const stage = screen.getByRole('img').parentElement!;
+
+    fireEvent.pointerDown(dialog, {
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 200,
+      clientY: 200,
+    });
+    fireEvent.pointerMove(dialog, { pointerId: 1, clientX: 200, clientY: 350 });
+    expect(stage.style.transform).toBe('translate(0px, 150px) scale(0.875)');
+    expect(dialog).toHaveAttribute('data-pulling');
+
+    // Stays a pull for the rest of the gesture, and follows sideways too.
+    fireEvent.pointerMove(dialog, { pointerId: 1, clientX: 260, clientY: 260 });
+    expect(stage.style.transform).toBe('translate(60px, 60px) scale(0.95)');
+
+    // Short of the threshold, it springs back.
+    now += 1000;
+    fireEvent.pointerUp(dialog, { pointerId: 1, clientX: 260, clientY: 260 });
+    expect(stage.style.transform).toBe('');
+    expect(dialog).not.toHaveAttribute('data-pulling');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('swipe down closes after the image flies out', async () => {
+    const { onClose, dialog, rerender } = await renderLightbox();
+    const stage = screen.getByRole('img').parentElement!;
 
     swipe(dialog, { y: 50 });
     expect(onClose).not.toHaveBeenCalled();
 
     swipe(dialog, { y: 150 });
+    expect(dialog).toHaveAttribute('data-dismissing');
+    expect(stage.style.transform).toMatch(/^translate\(0px, \d+px\)/);
+    expect(onClose).not.toHaveBeenCalled();
+
+    // A new swipe while it flies out does nothing.
+    swipe(dialog, { y: 150 });
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+
+    // The image is back in place for the next time it opens.
+    rerender({ open: false });
+    expect(dialog).not.toHaveAttribute('data-dismissing');
+    expect(stage.style.transform).toBe('');
+  });
+
+  test('swipe up closes too, and at once with reduced motion', async () => {
+    const { onClose, dialog } = await renderLightbox();
+
+    mockReducedMotion();
+    swipe(dialog, { y: -150 });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('closing during the fly-out does not call onClose again', async () => {
+    const { onClose, dialog, rerender } = await renderLightbox();
+
+    swipe(dialog, { y: 150 });
+    rerender({ open: false });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   test('sideways swipes do nothing with one image', async () => {
@@ -249,4 +346,115 @@ test('<ImageLightbox /> shows no caption for a plain URL', async () => {
 
   expect(screen.getByRole('img')).toHaveAttribute('src', 'a.jpg');
   expect(screen.getByRole('img')).toHaveAccessibleName('Image 1 of 1');
+});
+
+describe('<ImageLightbox /> thumbnails', () => {
+  test('shows a thumbnail for each image, and marks the current one', async () => {
+    await renderLightbox({
+      images: [
+        'a.jpg',
+        { src: 'b.jpg', alt: 'A blanket', thumbnail: 'b-small.jpg' },
+        'c.jpg',
+      ],
+    });
+
+    const strip = screen.getByRole('toolbar', { name: 'Images' });
+    const thumbnails = within(strip).getAllByRole('button');
+    expect(
+      thumbnails.map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Image 1 of 3', 'A blanket', 'Image 3 of 3']);
+    expect(thumbnails[1]).toHaveAttribute('aria-current', 'true');
+    expect(thumbnails[0]).not.toHaveAttribute('aria-current');
+    // Only the current thumbnail is in the tab order.
+    expect(thumbnails.map((button) => button.tabIndex)).toEqual([-1, 0, -1]);
+    expect(thumbnails[0].querySelector('img')).toHaveAttribute('src', 'a.jpg');
+    expect(thumbnails[1].querySelector('img')).toHaveAttribute(
+      'src',
+      'b-small.jpg',
+    );
+  });
+
+  test('a click on a thumbnail shows that image', async () => {
+    const { onImageChange, onClose } = await renderLightbox();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Image 3 of 3' }));
+    expect(onImageChange).toHaveBeenLastCalledWith(2);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('can be turned off', async () => {
+    await renderLightbox({ thumbnails: false });
+
+    expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+
+  test('keeps the current thumbnail in the middle of the strip', async () => {
+    const { rerender } = await renderLightbox({ currentImage: 0 });
+    const strip = screen.getByRole('toolbar');
+    const third = within(strip).getAllByRole('button')[2];
+    Object.defineProperty(strip, 'clientWidth', { value: 300 });
+    Object.defineProperty(third, 'offsetLeft', { value: 400 });
+    Object.defineProperty(third, 'offsetWidth', { value: 60 });
+
+    rerender({ currentImage: 2 });
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      left: 280,
+      behavior: 'smooth',
+    });
+
+    // No smooth scrolling with reduced motion.
+    mockReducedMotion();
+    rerender({ currentImage: 1 });
+    expect(scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ behavior: 'instant' }),
+    );
+  });
+
+  test('jumps to the current thumbnail when the strip gets a size', async () => {
+    const callbacks: (() => void)[] = [];
+    const original = globalThis.ResizeObserver;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          callbacks.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    try {
+      await renderLightbox();
+      scrollTo.mockClear();
+      act(() => callbacks.forEach((callback) => callback()));
+      expect(scrollTo).toHaveBeenCalledWith(
+        expect.objectContaining({ behavior: 'instant' }),
+      );
+    } finally {
+      vi.stubGlobal('ResizeObserver', original);
+    }
+  });
+
+  test('arrow keys on a thumbnail move focus with the image', async () => {
+    const { onImageChange, rerender } = await renderLightbox();
+    const thumbnails = within(screen.getByRole('toolbar')).getAllByRole(
+      'button',
+    );
+
+    act(() => thumbnails[1].focus());
+    await userEvent.keyboard('{ArrowRight}');
+    expect(onImageChange).toHaveBeenLastCalledWith(2);
+
+    rerender({ currentImage: 2 });
+    expect(thumbnails[2]).toHaveFocus();
+  });
+
+  test('a swipe on the strip scrolls it, and does not change image', async () => {
+    const { onImageChange, onClose, dialog } = await renderLightbox();
+
+    swipe(dialog, { x: -150, target: screen.getByRole('toolbar') });
+    swipe(dialog, { y: 150, target: screen.getByRole('toolbar') });
+    expect(onImageChange).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

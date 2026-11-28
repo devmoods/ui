@@ -7,11 +7,14 @@ import {
   type MouseEventHandler,
   type PointerEvent,
   type ReactNode,
+  useCallback,
+  useEffect,
   useRef,
 } from 'react';
 import { IoIosArrowBack, IoIosArrowForward, IoIosClose } from 'react-icons/io';
 
 import { Image } from './Image';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
 
 // How far the finger must move before we decide on the swipe direction.
@@ -21,6 +24,13 @@ const CHANGE_DISTANCE = 60;
 const CLOSE_DISTANCE = 100;
 const FLICK_VELOCITY = 0.5; // px per ms
 const MIN_FLICK_DISTANCE = 20;
+// While pulling to close, the image shrinks and the backdrop fades. They
+// reach the end values at this distance.
+const PULL_DISTANCE = 300;
+const PULL_SCALE = 0.25;
+const PULL_FADE = 0.7;
+// How long the image takes to fly out after a pull. Matches the CSS.
+const DISMISS_DURATION = 200;
 
 export interface ImageLightboxImage {
   src: string;
@@ -28,6 +38,8 @@ export interface ImageLightboxImage {
   alt?: string;
   /** Text shown under the image. */
   caption?: ReactNode;
+  /** A small version of the image for the thumbnail strip. Uses `src` if not set. */
+  thumbnail?: string;
 }
 
 export interface ImageLightboxProps {
@@ -38,6 +50,8 @@ export interface ImageLightboxProps {
   images: (string | ImageLightboxImage)[];
   currentImage: number;
   onImageChange: (index: number) => void;
+  /** Show a strip of thumbnails at the bottom when there are many images. */
+  thumbnails?: boolean;
 }
 
 interface Gesture {
@@ -48,19 +62,36 @@ interface Gesture {
   axis: 'x' | 'y' | null;
 }
 
+function toImage(image: string | ImageLightboxImage): ImageLightboxImage {
+  return typeof image === 'string' ? { src: image } : image;
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export function ImageLightbox({
   open,
   onClose,
   images,
   currentImage,
   onImageChange,
+  thumbnails = true,
 }: ImageLightboxProps) {
   const t = useText();
   const hasMany = images.length > 1;
+  const showThumbnails = thumbnails && hasMany;
+  const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const wasDragged = useRef(false);
+  const dismissTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const imageAlt = (image: ImageLightboxImage, index: number) =>
+    image.alt ??
+    t('imageLightbox.image', { number: index + 1, total: images.length });
 
   const go = (delta: number) => {
     onImageChange((currentImage + delta + images.length) % images.length);
@@ -72,6 +103,10 @@ export function ImageLightbox({
       go(-1);
     } else if (e.key === 'ArrowRight') {
       go(1);
+    } else if (e.key === 'Home') {
+      onImageChange(0);
+    } else if (e.key === 'End') {
+      onImageChange(images.length - 1);
     }
   };
 
@@ -81,35 +116,133 @@ export function ImageLightbox({
       wasDragged.current = false;
       return;
     }
+    const target = event.target as HTMLElement;
     if (
-      event.target === event.currentTarget ||
-      event.target === stageRef.current
+      target === event.currentTarget ||
+      target === stageRef.current ||
+      target === stageRef.current?.parentElement
     ) {
       onClose();
     }
   };
 
-  // Moves the image with inline styles while dragging, so it does not
-  // re-render. Swiping down also fades the backdrop.
-  const setDrag = (dx: number, dy: number) => {
-    const stage = stageRef.current?.style;
-    stage?.setProperty('transition', 'none');
-    stage?.setProperty('transform', `translate(${dx}px, ${dy}px)`);
-    backdropRef.current?.style.setProperty(
-      'opacity',
-      `${1 - Math.min(1, Math.abs(dy) / 300)}`,
+  // Keeps the current thumbnail in the middle of the strip. It scrolls
+  // smoothly when the image changes, and jumps there when the strip gets a
+  // size, for example when the lightbox opens.
+  const centerThumbnail = (smooth: boolean) => {
+    const strip = stripRef.current;
+    const thumbnail = strip?.children[currentImage] as HTMLElement | undefined;
+    if (strip == null || thumbnail == null) {
+      return;
+    }
+    strip.scrollTo?.({
+      left:
+        thumbnail.offsetLeft +
+        thumbnail.offsetWidth / 2 -
+        strip.clientWidth / 2,
+      behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'instant',
+    });
+    // Arrow keys on a thumbnail move focus along with the image.
+    if (strip.contains(document.activeElement)) {
+      thumbnail.focus({ preventScroll: true });
+    }
+  };
+  const centerThumbnailRef = useRef(centerThumbnail);
+  useSafeLayoutEffect(() => {
+    centerThumbnailRef.current = centerThumbnail;
+  });
+
+  useSafeLayoutEffect(() => {
+    if (open) {
+      centerThumbnailRef.current(true);
+    }
+  }, [open, currentImage]);
+
+  // The strip mounts after the dialog opens, so observe it from its ref.
+  const observeStrip = useCallback((strip: HTMLDivElement) => {
+    stripRef.current = strip;
+    const observer = new ResizeObserver(() =>
+      centerThumbnailRef.current(false),
     );
+    observer.observe(strip);
+    return () => {
+      observer.disconnect();
+      stripRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => () => clearTimeout(dismissTimeout.current), []);
+
+  // Moves the image with inline styles while dragging, so it does not
+  // re-render. Pulling up or down also shrinks the image, fades the
+  // backdrop and hides the buttons.
+  const setDrag = (dx: number, dy: number, pulling: boolean) => {
+    const stage = stageRef.current?.style;
+    const backdrop = backdropRef.current?.style;
+    const progress = Math.min(1, Math.abs(dy) / PULL_DISTANCE);
+    stage?.setProperty('transition', 'none');
+    stage?.setProperty(
+      'transform',
+      pulling
+        ? `translate(${dx}px, ${dy}px) scale(${1 - progress * PULL_SCALE})`
+        : `translate(${dx}px, 0px)`,
+    );
+    if (pulling) {
+      backdrop?.setProperty('transition', 'none');
+      backdrop?.setProperty('opacity', `${1 - progress * PULL_FADE}`);
+      containerRef.current?.setAttribute('data-pulling', '');
+    }
   };
 
   const resetDrag = () => {
     stageRef.current?.style.removeProperty('transition');
     stageRef.current?.style.removeProperty('transform');
+    backdropRef.current?.style.removeProperty('transition');
     backdropRef.current?.style.removeProperty('opacity');
+    containerRef.current?.removeAttribute('data-pulling');
   };
 
+  // Lets the image fly out in the direction of the pull, then closes.
+  const dismiss = (dx: number, dy: number) => {
+    if (prefersReducedMotion()) {
+      onClose();
+      return;
+    }
+    const progress = Math.min(1, Math.abs(dy) / PULL_DISTANCE);
+    const stage = stageRef.current?.style;
+    stage?.removeProperty('transition');
+    stage?.setProperty(
+      'transform',
+      `translate(${dx}px, ${dy + Math.sign(dy) * window.innerHeight}px) scale(${1 - progress * PULL_SCALE})`,
+    );
+    backdropRef.current?.style.removeProperty('transition');
+    backdropRef.current?.style.setProperty('opacity', '0');
+    containerRef.current?.setAttribute('data-dismissing', '');
+    dismissTimeout.current = setTimeout(onClose, DISMISS_DURATION);
+  };
+
+  // When the lightbox closes, put the image back without animation, so it
+  // is in place the next time it opens.
+  useSafeLayoutEffect(() => {
+    if (open) {
+      return;
+    }
+    clearTimeout(dismissTimeout.current);
+    gesture.current = null;
+    resetDrag();
+    containerRef.current?.removeAttribute('data-dismissing');
+  }, [open]);
+
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    // Leave the buttons alone, so taps on them work as normal.
-    if (!e.isPrimary || (e.target as HTMLElement).closest('button')) {
+    const target = e.target as HTMLElement;
+    // Leave the buttons alone, so taps on them work as normal. The
+    // thumbnail strip scrolls by itself.
+    if (
+      !e.isPrimary ||
+      target.closest('button') ||
+      stripRef.current?.contains(target) ||
+      containerRef.current?.hasAttribute('data-dismissing')
+    ) {
       return;
     }
     wasDragged.current = false;
@@ -145,11 +278,8 @@ export function ImageLightbox({
       e.currentTarget.setPointerCapture?.(e.pointerId);
     }
 
-    if (current.axis === 'x') {
-      setDrag(dx, 0);
-    } else {
-      setDrag(0, dy);
-    }
+    // A pull follows the finger freely. A swipe stays on its line.
+    setDrag(dx, dy, current.axis === 'y');
   };
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
@@ -162,23 +292,24 @@ export function ImageLightbox({
       return;
     }
 
-    resetDrag();
-
+    const dx = e.clientX - current.startX;
+    const dy = e.clientY - current.startY;
     const duration = Math.max(1, performance.now() - current.startTime);
-    const distance =
-      current.axis === 'x'
-        ? e.clientX - current.startX
-        : e.clientY - current.startY;
+    const distance = current.axis === 'x' ? dx : dy;
     const isFlick =
       Math.abs(distance) >= MIN_FLICK_DISTANCE &&
       Math.abs(distance) / duration >= FLICK_VELOCITY;
 
     if (current.axis === 'x') {
+      resetDrag();
       if (Math.abs(distance) >= CHANGE_DISTANCE || isFlick) {
         go(distance < 0 ? 1 : -1);
       }
     } else if (Math.abs(distance) >= CLOSE_DISTANCE || isFlick) {
-      onClose();
+      dismiss(dx, dy);
+    } else {
+      // Springs back.
+      resetDrag();
     }
   };
 
@@ -187,11 +318,10 @@ export function ImageLightbox({
     resetDrag();
   };
 
-  const image = images[currentImage];
-  const { src, alt, caption }: ImageLightboxImage =
-    typeof image === 'string' ? { src: image } : image;
+  const image = toImage(images[currentImage]);
   return (
     <Ariakit.Dialog
+      ref={containerRef}
       open={open}
       onClose={onClose}
       backdrop={<div ref={backdropRef} className={styles.backdrop} />}
@@ -204,45 +334,80 @@ export function ImageLightbox({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
     >
-      <div ref={stageRef} className={styles.stage}>
-        <Image
-          className={styles.image}
-          src={src}
-          alt={
-            alt ??
-            t('imageLightbox.image', {
-              number: currentImage + 1,
-              total: images.length,
-            })
-          }
-          fit="contain"
-          draggable={false}
-        />
-        {caption != null && <div className={styles.caption}>{caption}</div>}
+      <div className={styles.viewport}>
+        <div ref={stageRef} className={styles.stage}>
+          <Image
+            className={styles.image}
+            src={image.src}
+            alt={imageAlt(image, currentImage)}
+            fit="contain"
+            draggable={false}
+          />
+          {image.caption != null && (
+            <div className={styles.caption}>{image.caption}</div>
+          )}
+        </div>
+
+        {hasMany && (
+          <>
+            <button
+              type="button"
+              className={styles.previousButton}
+              aria-label={t('imageLightbox.previous')}
+              onClick={() => go(-1)}
+            >
+              <IoIosArrowBack aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={styles.nextButton}
+              aria-label={t('imageLightbox.next')}
+              onClick={() => go(1)}
+            >
+              <IoIosArrowForward aria-hidden="true" />
+            </button>
+          </>
+        )}
       </div>
 
+      {showThumbnails && (
+        <div
+          ref={observeStrip}
+          className={styles.thumbnails}
+          role="toolbar"
+          aria-label={t('imageLightbox.thumbnails')}
+        >
+          {images.map((item, index) => {
+            const thumbnail = toImage(item);
+            const isCurrent = index === currentImage;
+            return (
+              <button
+                key={index}
+                type="button"
+                className={styles.thumbnail}
+                aria-label={imageAlt(thumbnail, index)}
+                aria-current={isCurrent ? 'true' : undefined}
+                // Only the current thumbnail is in the tab order. Arrow keys
+                // move between them.
+                tabIndex={isCurrent ? 0 : -1}
+                onClick={() => onImageChange(index)}
+              >
+                <img
+                  src={thumbnail.thumbnail ?? thumbnail.src}
+                  alt=""
+                  loading="lazy"
+                  draggable={false}
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {hasMany && (
-        <>
-          <div className={styles.counter} aria-hidden="true">
-            {currentImage + 1} / {images.length}
-          </div>
-          <button
-            type="button"
-            className={styles.previousButton}
-            aria-label={t('imageLightbox.previous')}
-            onClick={() => go(-1)}
-          >
-            <IoIosArrowBack aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className={styles.nextButton}
-            aria-label={t('imageLightbox.next')}
-            onClick={() => go(1)}
-          >
-            <IoIosArrowForward aria-hidden="true" />
-          </button>
-        </>
+        <div className={styles.counter} aria-hidden="true">
+          {currentImage + 1} / {images.length}
+        </div>
       )}
 
       <Ariakit.DialogDismiss
