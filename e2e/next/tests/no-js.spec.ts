@@ -78,6 +78,30 @@ test.describe('phone', () => {
     await page.goto('/responsive');
     await expect(page.locator('#row')).toHaveCSS('flex-direction', 'row');
   });
+
+  test('sidebar menu items keep the same height on phones as on desktop', async ({
+    page,
+  }) => {
+    await page.goto('/responsive');
+    // `/responsive` puts a direct-child menu item ("Home") first, followed by
+    // nested items inside a wrapper div.
+    const heights = () =>
+      page
+        .locator('aside a')
+        .evaluateAll((els) =>
+          els.slice(0, 2).map((el) => el.getBoundingClientRect().height),
+        );
+
+    const [phoneDirect, phoneNested] = await heights();
+
+    await page.setViewportSize({ width: 1300, height: 900 });
+    const [desktopDirect, desktopNested] = await heights();
+
+    expect(phoneNested).toBeCloseTo(32, 1);
+    expect(desktopDirect).toBeCloseTo(desktopNested, 1);
+    expect(phoneDirect).toBeCloseTo(desktopDirect, 1);
+    expect(phoneNested).toBeCloseTo(desktopNested, 1);
+  });
 });
 
 test.describe('desktop', () => {

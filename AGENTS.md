@@ -122,7 +122,8 @@ exports or the build.
   - A swipe or long press must not also click a link or button.
   - Hover-only behavior does not exist on touch. Tooltip shows on long
     press for buttons and links, and on tap for other content.
-  - Tap targets should be at least 44px.
+  - Tap targets should be at least 44px, except stacked navigation links like
+    sidebar menu items, where 44px makes long lists too tall.
   - Put hover styles in `@media (hover: hover)`, or they stay after a tap.
     Give what can be tapped an `:active` style, as `global.scss` turns off
     the browser's own tap color.
