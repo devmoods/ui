@@ -156,3 +156,19 @@ test('<TabPanel /> does not take a tabId, so id always picks the tab', async () 
     screen.getByRole('tab', { name: 'One' }).id,
   );
 });
+
+test('an inline setSelectedId gets the to as a string', async () => {
+  const user = userEvent.setup();
+  const seen: string[] = [];
+  render(
+    <Tabs defaultSelectedId="one" setSelectedId={(to) => seen.push(to)}>
+      <TabList aria-label="Pages">
+        <Tab to="one">One</Tab>
+        <Tab to="two">Two</Tab>
+      </TabList>
+    </Tabs>,
+  );
+
+  await user.click(screen.getByRole('tab', { name: 'Two' }));
+  expect(seen).toContain('two');
+});
