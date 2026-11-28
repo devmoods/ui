@@ -220,11 +220,8 @@ test.each(presetThemeKeys)(
         ],
         ['focusRing.color on surface', tokens.focusRing.color, c.surface, 3.0],
         [
-          'mobile header focus ring (baseText@85% on base)',
-          (() => {
-            const [r, g, b] = parseColor(c.baseText);
-            return `rgba(${r}, ${g}, ${b}, 0.85)`;
-          })(),
+          'focusRing.color on base (mobile header)',
+          tokens.focusRing.color,
           c.base,
           3.0,
         ],
@@ -245,6 +242,16 @@ test.each(presetThemeKeys)(
       if (mediumButtonHeight == null || Number(mediumButtonHeight[1]) < 44) {
         failures.push(
           `${key} (${mode}): button.height.m (${tokens.button.height.m}) must be >= 44px`,
+        );
+      }
+
+      const formsPadding = String(c.formsPadding).match(/^(\d+)px$/);
+      const scale = tokens.typography?.scale ?? 1;
+      const inputHeight =
+        formsPadding == null ? 0 : Number(formsPadding[1]) * 2 + 22 * scale;
+      if (formsPadding == null || inputHeight < 44) {
+        failures.push(
+          `${key} (${mode}): input height from formsPadding (${c.formsPadding}) and typography.scale (${scale}) = ${inputHeight.toFixed(1)}px < 44px`,
         );
       }
     }

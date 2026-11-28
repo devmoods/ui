@@ -51,16 +51,10 @@
   box-shadow: var(--colors-forms-shadow);
 }
 
-// iOS zooms in on a field with smaller text when it gets focus, and touch
-// targets need at least 44px height even in dense themes.
+// iOS zooms in on a field with smaller text when it gets focus.
 @media (pointer: coarse) {
   .select {
     font-size: max(16px, 1em);
-    line-height: max(22px, calc(22px * var(--typography-scale, 1)));
-    padding-block: max(
-      11px,
-      var(--Select-padding, var(--colors-forms-padding, 12px))
-    );
   }
 }
 
