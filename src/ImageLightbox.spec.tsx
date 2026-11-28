@@ -290,6 +290,11 @@ describe('<ImageLightbox />', () => {
 
     swipe(dialog, { y: 150 });
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    // A parent that closes it a bit later, like after a route change,
+    // does not see the image come back first.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(dialog).toHaveAttribute('data-dismissing');
+
     await waitFor(() => expect(dialog).not.toHaveAttribute('data-dismissing'));
     expect(stage.style.transform).toBe('');
 

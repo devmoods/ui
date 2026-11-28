@@ -32,8 +32,9 @@ const PULL_FADE = 0.7;
 // How long the image takes to fly out after a pull. Matches the CSS.
 const DISMISS_DURATION = 200;
 // How long to wait after onClose before the image comes back, when the
-// lightbox is still open.
-const RESTORE_DELAY = 50;
+// lightbox is still open. Long enough for a parent that closes it after a
+// route change.
+const RESTORE_DELAY = 500;
 
 export interface ImageLightboxImage {
   src: string;

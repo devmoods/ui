@@ -70,6 +70,9 @@ test('dragging the photo down closes the lightbox', async ({ page }) => {
   const dialog = await openLightbox(page);
 
   await drag(page, { x: 195, y: 300 }, { x: 195, y: 340 });
+  // A pull that will close sets this at once on pointerup.
+  await expect(dialog).not.toHaveAttribute('data-dismissing');
+  await expect(dialog).not.toHaveAttribute('data-pulling');
   await expect(dialog).toBeVisible();
 
   await drag(page, { x: 195, y: 300 }, { x: 195, y: 550 });
