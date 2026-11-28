@@ -303,13 +303,22 @@ test('<DatePicker /> does not render again when the page scrolls', async () => {
     </Profiler>,
   );
   await user.click(screen.getByLabelText('Date'));
-  await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
-  onRender.mockClear();
+
+  // Ariakit places the popover after a few frames and renders when it is
+  // done. Wait until a frame passes without a render.
+  const nextFrame = () =>
+    act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  await waitFor(async () => {
+    onRender.mockClear();
+    await nextFrame();
+    await nextFrame();
+    expect(onRender).not.toHaveBeenCalled();
+  });
 
   for (let i = 0; i < 20; i++) {
     fireEvent.scroll(window);
   }
-  await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  await nextFrame();
 
   expect(onRender).not.toHaveBeenCalled();
 });
