@@ -1287,6 +1287,7 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
             header: 'Amount',
             renderCell: (invoice) => `${invoice.amount} kr`,
             sort: (invoice) => invoice.amount,
+            align: 'right',
           },
         ]}
       />
@@ -1296,8 +1297,146 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
 ```
 
 - Wrap tables in `TableContainer`, so wide tables scroll sideways on phones.
-- With `Table`, combine `useSorting`, `usePaginationControls` with
-  `PaginationControls`, `useTableRowSelection` and `TableFilterPanel`.
+- A column has `id`, `header` and `renderCell`. `sort` gives the value to
+  sort by. Without it, the column sorts by the field named `id`.
+  `sort: false` turns sorting off, for example for a column of buttons.
+  `align: 'right'` is for numbers and amounts. `width` is in percent.
+- `SmartTable` takes the `Table` props too: `caption` (read by screen
+  readers), `isPending` (shows a spinner), `renderEmpty`, `renderFooter`,
+  `className` and `style`. `items={null}` means not loaded yet, so the
+  empty state does not show.
+- `defaultSortColumns={['-createdAt']}` sorts from the start. A column id
+  sorts ascending, `-` before it sorts descending. `limits={[25, 50]}`
+  sets the page sizes. The first one is the default.
+- Text sorts in the language from `LocaleProvider`, like `nb`, where Å
+  comes after Z. Without one it sorts as English, so the server and the
+  browser give the same order.
+- Sortable headers are buttons, so they work with the keyboard and screen
+  readers. Shift and click sorts by more columns. Keep the header text
+  plain: no `Tooltip`, links or buttons inside it.
+
+### Tables with data from an API
+
+When the server sorts and paginates, pass `manual`. The table shows
+`items` as they are, and tells you what the user picks. Hold `sortColumns`,
+`page` and `limit` in state, and load the page from them. Pass `total`,
+the number of items on all pages.
+
+```tsx
+import { Alert, SmartTable, TableContainer, useQuery } from '@devmoods/ui';
+import { useState } from 'react';
+
+interface Order {
+  id: number;
+  customer: string;
+  amount: number;
+}
+
+interface OrderPage {
+  results: Order[];
+  count: number;
+}
+
+export function Orders() {
+  const [sortColumns, setSortColumns] = useState<string[]>(['-amount']);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
+
+  const orders = useQuery(
+    async (signal) => {
+      const params = new URLSearchParams({
+        ordering: sortColumns.join(','),
+        page: String(page),
+        limit: String(limit),
+      });
+      const response = await fetch(`/api/orders?${params}`, { signal });
+      // fetch does not throw on 404 or 500, so check the status.
+      if (!response.ok) {
+        throw new Error(`Could not load the orders (${response.status})`);
+      }
+      return (await response.json()) as OrderPage;
+    },
+    [sortColumns, page, limit],
+  );
+
+  if (orders.error) {
+    return <Alert intent="error" title="Could not load the orders" />;
+  }
+
+  return (
+    <TableContainer>
+      <SmartTable
+        manual
+        caption="Orders"
+        items={orders.data?.results ?? null}
+        total={orders.data?.count}
+        isPending={orders.loading}
+        sortColumns={sortColumns}
+        onSortChange={(next) => {
+          setSortColumns(next);
+          setPage(1);
+        }}
+        page={page}
+        onPageChange={setPage}
+        limit={limit}
+        onLimitChange={setLimit}
+        limits={[25, 50, 100]}
+        renderEmpty={({ numColumns }) => (
+          <tr>
+            <td colSpan={numColumns}>No orders yet</td>
+          </tr>
+        )}
+        columns={[
+          {
+            id: 'customer',
+            header: 'Customer',
+            renderCell: (order) => order.customer,
+          },
+          {
+            id: 'amount',
+            header: 'Amount',
+            renderCell: (order) => `${order.amount} kr`,
+            align: 'right',
+          },
+        ]}
+      />
+    </TableContainer>
+  );
+}
+```
+
+- Go back to page 1 when the sorting changes, like above.
+- `useQuery` keeps the last page while the next one loads, so the rows do
+  not jump. `isPending` shows a spinner below them.
+- A page that is too high is not changed by the table, since `total` can
+  be out of date while loading. When the page size grows, it calls
+  `onPageChange` with the last page that exists. Leave `total` out while it
+  is not known, like above.
+- `onPageChange` only gets whole page numbers from 1 and up, so it is safe
+  to send to the API.
+- To keep the state in the URL, read `sortColumns`, `page` and `limit`
+  from it, and write them in the `on…Change` callbacks.
+- Without `manual`, you can still pass `sortColumns`, `page` and `limit`
+  to hold the state yourself, and the table sorts and paginates in the
+  browser.
+
+### Tables with your own markup
+
+With `Table`, combine `useSorting`, `usePaginationControls` with
+`PaginationControls`, `useTableRowSelection` and `TableFilterPanel`.
+
+- `useSorting(createTableSorting<Row>(), options)` gives `getThProps`,
+  `sorted` and `sortColumns`. Spread `getThProps('name', 'Name')` on a
+  `<th>`. It puts a button in the header and sets `aria-sort`. For server
+  data, pass `sortColumns` and `onSortChange` in `options`, and do not
+  call `sorted`.
+- `usePaginationControls(total, { page, onPageChange, limit,
+  onLimitChange })` gives `props` for `PaginationControls` and `paginate`
+  for items in the browser. Leave out the options to let the hook hold
+  the state.
+- `Table` counts the header cells for `numColumns` in the browser. Pass
+  `numColumns` to get `colSpan` right in the server HTML.
+- Put `data-align="right"` on `<th>` and `<td>` to align a column.
 - Format values with `formatDate`, `formatDateTime`, `formatTime`,
   `formatCurrency` and `formatNumber` from `@devmoods/ui/format`.
   `formatNumber` takes all `Intl.NumberFormat` options, like

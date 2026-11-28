@@ -1,8 +1,13 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 
-import { SmartTable, Table, TableContainer } from './Table';
+import {
+  SmartTable,
+  type SmartTableDefinition,
+  Table,
+  TableContainer,
+} from './Table';
 
 interface Fruit {
   id: number;
@@ -145,10 +150,10 @@ test('<SmartTable /> makes columns from the keys of the items', async () => {
   ]);
   expect(cellsInColumn(1)).toEqual(['Banana', 'Apple', 'Cherry']);
 
-  await user.click(screen.getByRole('columnheader', { name: /name/ }));
+  await user.click(screen.getByRole('button', { name: /name/ }));
   expect(cellsInColumn(1)).toEqual(['Apple', 'Banana', 'Cherry']);
 
-  await user.click(screen.getByRole('columnheader', { name: /name/ }));
+  await user.click(screen.getByRole('button', { name: /name/ }));
   expect(cellsInColumn(1)).toEqual(['Cherry', 'Banana', 'Apple']);
 });
 
@@ -170,7 +175,6 @@ test('<SmartTable /> uses the given columns', async () => {
           id: 'price',
           header: 'Price',
           renderCell: (fruit) => `$${fruit.price}`,
-          sort: undefined as never,
         },
       ]}
     />,
@@ -182,7 +186,7 @@ test('<SmartTable /> uses the given columns', async () => {
   expect(screen.getByRole('cell', { name: '$3' }).style.width).toBe('');
 
   // A column without a sort function sorts by the field with its id.
-  await user.click(screen.getByRole('columnheader', { name: /Price/ }));
+  await user.click(screen.getByRole('button', { name: /Price/ }));
   expect(cellsInColumn(0)).toEqual(['CHERRY', 'BANANA', 'APPLE']);
 });
 
@@ -208,7 +212,7 @@ test('<SmartTable /> does not sort again when the page changes', async () => {
     { id: 'n', header: 'N', renderCell: (item: { n: number }) => item.n, sort },
   ];
   render(<SmartTable items={many} columns={columns} />);
-  await user.click(screen.getByRole('columnheader', { name: /N/ }));
+  await user.click(screen.getByRole('button', { name: /^N/ }));
   sort.mockClear();
 
   await user.click(screen.getByRole('button', { name: 'Increase' }));
@@ -219,9 +223,15 @@ test('<SmartTable /> does not sort again when the page changes', async () => {
 
 test('<SmartTable /> gives each row its own key when items have no id', () => {
   const consoleError = vi.spyOn(console, 'error');
-  render(<SmartTable items={[{ name: 'a' }, { name: 'b' }]} />);
+  const items = [{ name: 'a' }, { name: 'b' }];
+  const { rerender } = render(<SmartTable items={items} />);
 
   expect(cellsInColumn(0)).toEqual(['a', 'b']);
+  // The same objects keep their keys, also in a new order.
+  const [a] = screen.getAllByRole('row').slice(1);
+  rerender(<SmartTable items={items.slice().reverse()} />);
+  expect(cellsInColumn(0)).toEqual(['b', 'a']);
+  expect(screen.getAllByRole('row')[2]).toBe(a);
   expect(consoleError).not.toHaveBeenCalled();
   consoleError.mockRestore();
 });
@@ -231,4 +241,448 @@ test('<SmartTable /> renders without items', () => {
 
   expect(screen.queryAllByRole('columnheader')).toHaveLength(0);
   expect(screen.getByText(/to/).parentElement).toHaveTextContent('of 0');
+});
+
+test('<Table /> counts the header cells again when the header changes', async () => {
+  const footer = ({ numColumns }: { numColumns: number }) => (
+    <tr>
+      <td colSpan={numColumns}>Footer</td>
+    </tr>
+  );
+  const threeColumns = () => (
+    <tr>
+      <th>Name</th>
+      <th>Price</th>
+      <th>Stock</th>
+    </tr>
+  );
+  const { rerender } = render(
+    <Table
+      items={fruits}
+      renderHeaderRow={header}
+      renderRow={row}
+      renderFooter={footer}
+    />,
+  );
+  const footerCell = screen.getByRole('cell', { name: 'Footer' });
+  expect(footerCell).toHaveAttribute('colspan', '2');
+
+  // Rendering again with the same header does not count again.
+  const querySelectorAll = vi.spyOn(Element.prototype, 'querySelectorAll');
+  rerender(
+    <Table
+      items={fruits.slice(0, 1)}
+      renderHeaderRow={header}
+      renderRow={row}
+      renderFooter={footer}
+    />,
+  );
+  expect(querySelectorAll).not.toHaveBeenCalled();
+  querySelectorAll.mockRestore();
+
+  rerender(
+    <Table
+      items={fruits}
+      renderHeaderRow={threeColumns}
+      renderRow={row}
+      renderFooter={footer}
+    />,
+  );
+  await waitFor(() => expect(footerCell).toHaveAttribute('colspan', '3'));
+});
+
+test('<Table /> uses the given number of columns', () => {
+  render(
+    <Table
+      items={[]}
+      numColumns={5}
+      renderHeaderRow={header}
+      renderRow={row}
+      renderEmpty={({ numColumns }) => (
+        <tr>
+          <td colSpan={numColumns}>Nothing here</td>
+        </tr>
+      )}
+    />,
+  );
+
+  expect(screen.getByRole('cell', { name: 'Nothing here' })).toHaveAttribute(
+    'colspan',
+    '5',
+  );
+});
+
+const fruitColumns: SmartTableDefinition<Fruit>[] = [
+  { id: 'name', header: 'Fruit', renderCell: (fruit) => fruit.name },
+  {
+    id: 'price',
+    header: 'Price',
+    renderCell: (fruit) => `$${fruit.price}`,
+    align: 'right',
+  },
+  {
+    id: 'actions',
+    header: 'Actions',
+    renderCell: () => 'Edit',
+    sort: false,
+  },
+];
+
+test('<SmartTable /> passes table props on to the table', () => {
+  const ref = createRef<HTMLTableElement>();
+  render(
+    <SmartTable
+      ref={ref}
+      items={[]}
+      columns={fruitColumns}
+      caption="Fruits"
+      className="mine"
+      style={{ color: 'red' }}
+      data-testid="table"
+      renderEmpty={({ numColumns }) => (
+        <tr>
+          <td colSpan={numColumns}>No fruits</td>
+        </tr>
+      )}
+      renderFooter={({ numColumns }) => (
+        <tr>
+          <td colSpan={numColumns}>Sum</td>
+        </tr>
+      )}
+    />,
+  );
+
+  const table = screen.getByRole('table', { name: 'Fruits' });
+  expect(ref.current).toBe(table);
+  expect(table).toHaveClass('mine');
+  expect(table).toHaveStyle({ color: 'rgb(255, 0, 0)' });
+  expect(table).toHaveAttribute('data-testid', 'table');
+  expect(screen.getByRole('cell', { name: 'No fruits' })).toHaveAttribute(
+    'colspan',
+    '3',
+  );
+  expect(screen.getByRole('cell', { name: 'Sum' })).toHaveAttribute(
+    'colspan',
+    '3',
+  );
+});
+
+test('<SmartTable /> shows a spinner while pending', () => {
+  const { container } = render(
+    <SmartTable
+      isPending
+      items={[]}
+      columns={fruitColumns}
+      renderEmpty={() => (
+        <tr>
+          <td>No fruits</td>
+        </tr>
+      )}
+    />,
+  );
+
+  expect(screen.queryByText('No fruits')).toBeNull();
+  expect(container.querySelector('td[data-align="center"]')).toHaveAttribute(
+    'colspan',
+    '3',
+  );
+});
+
+test('<SmartTable /> does not show the empty state before items load', () => {
+  render(
+    <SmartTable
+      items={null}
+      columns={fruitColumns}
+      renderEmpty={() => (
+        <tr>
+          <td>No fruits</td>
+        </tr>
+      )}
+    />,
+  );
+
+  expect(screen.queryByText('No fruits')).toBeNull();
+});
+
+test('<SmartTable /> aligns columns and leaves out sorting on some', () => {
+  render(<SmartTable items={fruits} columns={fruitColumns} />);
+
+  const price = screen.getByRole('columnheader', { name: /Price/ });
+  expect(price).toHaveAttribute('data-align', 'right');
+  expect(screen.getByRole('cell', { name: '$3' })).toHaveAttribute(
+    'data-align',
+    'right',
+  );
+  expect(screen.getByRole('cell', { name: 'Banana' })).not.toHaveAttribute(
+    'data-align',
+  );
+
+  const actions = screen.getByRole('columnheader', { name: 'Actions' });
+  expect(actions).not.toHaveAttribute('data-sortable');
+  expect(within(actions).queryByRole('button')).toBeNull();
+  expect(screen.getAllByRole('button', { name: /Fruit|Price/ })).toHaveLength(
+    2,
+  );
+});
+
+test('<SmartTable /> starts with the default sort columns and page size', async () => {
+  const user = userEvent.setup();
+  const onSortChange = vi.fn();
+  const many = Array.from({ length: 30 }, (_, i) => ({ id: i, n: i }));
+  render(
+    <SmartTable
+      items={many}
+      defaultSortColumns={['-n']}
+      onSortChange={onSortChange}
+      limits={[5, 50]}
+    />,
+  );
+
+  expect(cellsInColumn(1)).toEqual(['29', '28', '27', '26', '25']);
+  expect(screen.getByRole('columnheader', { name: /^n/ })).toHaveAttribute(
+    'aria-sort',
+    'descending',
+  );
+
+  await user.click(screen.getByRole('button', { name: /^n/ }));
+  expect(onSortChange).toHaveBeenLastCalledWith([]);
+  expect(cellsInColumn(1)).toEqual(['0', '1', '2', '3', '4']);
+});
+
+function ServerTable({
+  onFetch,
+}: {
+  onFetch: (query: { sort: string[]; page: number; limit: number }) => void;
+}) {
+  const [sort, setSort] = useState<string[]>([]);
+  const [page, setPage] = useState(2);
+  const [limit, setLimit] = useState(10);
+  onFetch({ sort, page, limit });
+  // A real server sorts and slices. These items are in the wrong order, to
+  // show that the table does not sort or slice them again.
+  return (
+    <SmartTable
+      manual
+      items={fruits}
+      total={42}
+      columns={fruitColumns}
+      sortColumns={sort}
+      onSortChange={(next) => {
+        setSort(next);
+        setPage(1);
+      }}
+      page={page}
+      onPageChange={setPage}
+      limit={limit}
+      onLimitChange={setLimit}
+    />
+  );
+}
+
+test('<SmartTable manual /> leaves sorting and paging to the server', async () => {
+  const user = userEvent.setup();
+  const onFetch = vi.fn();
+  render(<ServerTable onFetch={onFetch} />);
+
+  expect(cellsInColumn(0)).toEqual(['Banana', 'Apple', 'Cherry']);
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent(
+    '11 to 20 of 42',
+  );
+  expect(screen.getByRole('spinbutton')).toHaveValue('2');
+
+  await user.click(screen.getByRole('button', { name: /Fruit/ }));
+  expect(onFetch).toHaveBeenLastCalledWith({
+    sort: ['name'],
+    page: 1,
+    limit: 10,
+  });
+  expect(cellsInColumn(0)).toEqual(['Banana', 'Apple', 'Cherry']);
+  expect(screen.getByRole('columnheader', { name: /Fruit/ })).toHaveAttribute(
+    'aria-sort',
+    'ascending',
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
+  expect(onFetch).toHaveBeenLastCalledWith({
+    sort: ['name'],
+    page: 2,
+    limit: 10,
+  });
+
+  await user.click(screen.getByRole('button', { name: '10 per page' }));
+  await user.click(
+    await screen.findByRole('menuitem', { name: '50 per page' }),
+  );
+  expect(onFetch).toHaveBeenLastCalledWith({
+    sort: ['name'],
+    page: 1,
+    limit: 50,
+  });
+});
+
+test('<SmartTable manual /> counts the items when no total is given', () => {
+  const { rerender } = render(
+    <SmartTable manual items={fruits} columns={fruitColumns} />,
+  );
+
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent('1 to 3 of 3');
+
+  // While loading, it shows the last count.
+  rerender(<SmartTable manual items={null} columns={fruitColumns} />);
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent('1 to 3 of 3');
+});
+
+test('<SmartTable manual /> reports the page when a smaller total moves it', async () => {
+  const user = userEvent.setup();
+  const onPageChange = vi.fn();
+  const table = (total: number) => (
+    <SmartTable
+      manual
+      items={fruits}
+      total={total}
+      columns={fruitColumns}
+      onPageChange={onPageChange}
+    />
+  );
+  const { rerender } = render(table(100));
+  const input = screen.getByRole('spinbutton');
+  await user.clear(input);
+  await user.type(input, '5');
+  expect(onPageChange).toHaveBeenLastCalledWith(5);
+  onPageChange.mockClear();
+
+  // A new filter gives fewer rows. The table moves to the last page and
+  // tells the app, so it loads that page.
+  rerender(table(15));
+  expect(input).toHaveValue('2');
+  expect(onPageChange).toHaveBeenCalledTimes(1);
+  expect(onPageChange).toHaveBeenLastCalledWith(2);
+
+  rerender(table(15));
+  expect(onPageChange).toHaveBeenCalledTimes(1);
+});
+
+test('<SmartTable manual /> starts at 0 of 0 before anything loads', () => {
+  render(<SmartTable manual items={null} columns={fruitColumns} />);
+
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent('0 to 0 of 0');
+});
+
+function LoadingServerTable({
+  onPageChange,
+}: {
+  onPageChange: (page: number) => void;
+}) {
+  // The app clears the rows while the next page loads, and holds no page
+  // state of its own.
+  const [loaded, setLoaded] = useState<number | null>(1);
+  const many = Array.from({ length: 10 }, (_, i) => ({
+    id: i,
+    name: `Item ${i}`,
+    price: i,
+  }));
+  return (
+    <>
+      <button onClick={() => setLoaded(2)}>Load</button>
+      <SmartTable
+        manual
+        items={loaded == null ? null : many}
+        total={loaded == null ? undefined : 42}
+        columns={fruitColumns}
+        onPageChange={(page) => {
+          setLoaded(null);
+          onPageChange(page);
+        }}
+      />
+    </>
+  );
+}
+
+test('<SmartTable manual /> keeps the page while the next one loads', async () => {
+  const user = userEvent.setup();
+  const onPageChange = vi.fn();
+  render(<LoadingServerTable onPageChange={onPageChange} />);
+
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
+  expect(onPageChange).toHaveBeenLastCalledWith(2);
+  expect(screen.getByRole('spinbutton')).toHaveValue('2');
+
+  await user.click(screen.getByRole('button', { name: 'Load' }));
+  expect(screen.getByRole('spinbutton')).toHaveValue('2');
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent(
+    '11 to 20 of 42',
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
+  expect(onPageChange).toHaveBeenLastCalledWith(3);
+});
+
+function PendingServerTable({
+  onPageChange,
+}: {
+  onPageChange: (page: number) => void;
+}) {
+  // The app keeps the last rows while the next page loads, and passes no
+  // total until it has one.
+  const [pending, setPending] = useState(false);
+  const rows = Array.from({ length: 10 }, (_, i) => ({
+    id: i,
+    name: `Item ${i}`,
+    price: i,
+  }));
+  return (
+    <>
+      <button onClick={() => setPending(false)}>Load</button>
+      <SmartTable
+        manual
+        isPending={pending}
+        items={rows}
+        total={pending ? undefined : 42}
+        columns={fruitColumns}
+        onPageChange={(page) => {
+          setPending(true);
+          onPageChange(page);
+        }}
+      />
+    </>
+  );
+}
+
+test('<SmartTable manual /> keeps the page while pending with the last rows', async () => {
+  const user = userEvent.setup();
+  const onPageChange = vi.fn();
+  const { container } = render(
+    <PendingServerTable onPageChange={onPageChange} />,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
+  expect(container.querySelector('td[data-align="center"]')).not.toBeNull();
+  expect(screen.getByRole('spinbutton')).toHaveValue('2');
+
+  await user.click(screen.getByRole('button', { name: 'Load' }));
+  expect(screen.getByRole('spinbutton')).toHaveValue('2');
+
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
+  expect(onPageChange.mock.calls.map(([page]) => page)).toEqual([2, 3]);
+});
+
+test('<SmartTable /> sorts a column named like an Object method by its field', () => {
+  render(
+    <SmartTable
+      items={[
+        { id: 1, constructor: 'Zoe' },
+        { id: 2, constructor: 'Amy' },
+      ]}
+      columns={[
+        {
+          id: 'constructor',
+          header: 'Name',
+          renderCell: (person) => person.constructor,
+        },
+      ]}
+      defaultSortColumns={['constructor']}
+    />,
+  );
+
+  expect(cellsInColumn(0)).toEqual(['Amy', 'Zoe']);
 });

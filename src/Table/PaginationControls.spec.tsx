@@ -57,6 +57,109 @@ test('changing the page size keeps the page within range', () => {
   expect(result.current.props.page).toBe(2);
 });
 
+test('starts with the given default limit', () => {
+  const { result } = renderHook(() =>
+    usePaginationControls(100, { defaultLimit: 25 }),
+  );
+
+  expect(result.current.props.limit).toBe(25);
+  expect(result.current.paginate(items(100))).toHaveLength(25);
+});
+
+test('reports changes and keeps its own state', () => {
+  const onPageChange = vi.fn();
+  const onLimitChange = vi.fn();
+  const { result } = renderHook(() =>
+    usePaginationControls(100, { onPageChange, onLimitChange }),
+  );
+
+  act(() => result.current.props.onPageChange(4));
+  expect(onPageChange).toHaveBeenLastCalledWith(4);
+  expect(result.current.props.page).toBe(4);
+
+  act(() => result.current.props.onLimitChange(50));
+  expect(onLimitChange).toHaveBeenLastCalledWith(50);
+  expect(onPageChange).toHaveBeenLastCalledWith(2);
+  expect(result.current.props).toMatchObject({ limit: 50, page: 2 });
+});
+
+test('follows a controlled page and limit', () => {
+  const onPageChange = vi.fn();
+  const onLimitChange = vi.fn();
+  const { result, rerender } = renderHook(
+    ({ page, total }) =>
+      usePaginationControls(total, {
+        page,
+        onPageChange,
+        limit: 20,
+        onLimitChange,
+      }),
+    { initialProps: { page: 3, total: 100 } },
+  );
+  expect(result.current.props).toMatchObject({ page: 3, limit: 20 });
+
+  act(() => result.current.props.onPageChange(4));
+  expect(onPageChange).toHaveBeenLastCalledWith(4);
+  expect(result.current.props.page).toBe(3);
+
+  // The total can be 0 while the next page loads. The page stays.
+  rerender({ page: 3, total: 0 });
+  expect(result.current.props.page).toBe(3);
+  expect(onPageChange).toHaveBeenCalledTimes(1);
+
+  // A bigger limit gives fewer pages, so it asks to move to the last one.
+  rerender({ page: 3, total: 100 });
+  act(() => result.current.props.onLimitChange(50));
+  expect(onLimitChange).toHaveBeenLastCalledWith(50);
+  expect(onPageChange).toHaveBeenLastCalledWith(2);
+  expect(result.current.props.limit).toBe(20);
+
+  // It does not ask when the page still exists.
+  onPageChange.mockClear();
+  act(() => result.current.props.onLimitChange(10));
+  expect(onPageChange).not.toHaveBeenCalled();
+});
+
+test('<PaginationControls /> shows 0 to 0 of 0 without rows', () => {
+  render(<Pagination total={0} />);
+
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent('0 to 0 of 0');
+  expect(screen.getByRole('spinbutton')).toHaveAttribute('max', '1');
+});
+
+test('<PaginationControls /> shows an empty range on a page after the last', () => {
+  render(
+    <PaginationControls
+      page={3}
+      onPageChange={() => {}}
+      limit={10}
+      onLimitChange={() => {}}
+      total={15}
+    />,
+  );
+
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent(
+    '0 to 0 of 15',
+  );
+  expect(screen.getByRole('spinbutton')).toHaveValue('3');
+});
+
+test('<PaginationControls /> shows the rows on the last page', () => {
+  render(
+    <PaginationControls
+      page={2}
+      onPageChange={() => {}}
+      limit={10}
+      onLimitChange={() => {}}
+      total={15}
+    />,
+  );
+
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent(
+    '11 to 15 of 15',
+  );
+});
+
 function Pagination({ total }: { total: number }) {
   const pagination = usePaginationControls(total);
   return <PaginationControls {...pagination.props} />;
@@ -104,6 +207,66 @@ test('<PaginationControls /> lets the user clear the field and type a page', asy
   await user.type(input, '2');
   expect(input).toHaveValue('2');
   expect(range).toHaveTextContent('11 to 20 of 25');
+});
+
+test('<PaginationControls /> only changes to whole pages', async () => {
+  const user = userEvent.setup();
+  const onPageChange = vi.fn();
+  function Pages() {
+    const pagination = usePaginationControls(50, { onPageChange });
+    return <PaginationControls {...pagination.props} />;
+  }
+  render(<Pages />);
+  const input = screen.getByRole('spinbutton');
+
+  const pages = () => onPageChange.mock.calls.map(([page]) => page);
+
+  await user.clear(input);
+  await user.type(input, '2.5');
+  // The field keeps the text, so the user can fix it. "2" and "2." are
+  // page 2, "2.5" is not a page.
+  expect(input).toHaveValue('2.5');
+  expect(pages()).toEqual([2, 2]);
+
+  await user.type(input, '{Backspace}{Backspace}');
+  expect(input).toHaveValue('2');
+  expect(pages()).toEqual([2, 2, 2, 2]);
+
+  await user.clear(input);
+  await user.paste('3.5');
+  expect(input).toHaveValue('3.5');
+  expect(pages()).toEqual([2, 2, 2, 2]);
+
+  // On blur the field shows the page again.
+  await user.tab();
+  expect(input).toHaveValue('2');
+});
+
+test('keeps the page while the total is not known', () => {
+  const onPageChange = vi.fn();
+  const { result, rerender } = renderHook(
+    ({ total }: { total: number | null }) =>
+      usePaginationControls(total, { onPageChange }),
+    { initialProps: { total: 42 as number | null } },
+  );
+  act(() => result.current.props.onPageChange(3));
+
+  rerender({ total: null });
+  expect(result.current.props).toMatchObject({ page: 3, total: 42 });
+
+  // Changing the limit does not move the page either.
+  act(() => result.current.props.onLimitChange(50));
+  expect(result.current.props.page).toBe(3);
+  expect(onPageChange).toHaveBeenCalledTimes(1);
+
+  rerender({ total: 120 });
+  expect(result.current.props).toMatchObject({ page: 3, total: 120 });
+
+  // A known smaller total still moves the page, and says so.
+  rerender({ total: 20 });
+  expect(result.current.props.page).toBe(1);
+  expect(onPageChange).toHaveBeenLastCalledWith(1);
+  expect(onPageChange).toHaveBeenCalledTimes(2);
 });
 
 test('<PaginationControls /> shows the current page again when left empty', async () => {

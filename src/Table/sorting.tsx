@@ -1,10 +1,21 @@
 import styles from './Table.module.scss';
 
 import { compareAsc, isDate } from 'date-fns';
-import { useMemo, useReducer, type ReactNode, type MouseEvent } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type AriaAttributes,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { HiChevronUpDown, HiArrowDown, HiArrowUp } from 'react-icons/hi2';
 
+import { useLocale } from '../LocaleProvider';
+import { useText } from '../useText';
 import { toArray } from '../utils';
+import { VisuallyHidden } from '../VisuallyHidden';
 
 export type TableOrder = 'desc' | 'asc';
 
@@ -59,46 +70,57 @@ const typeRank = (value: unknown) => {
   return 4;
 };
 
-// Same order as localeCompare, but much faster when sorting many strings.
-const collator = new Intl.Collator();
+/**
+ * A compare function for `createSorter` that orders text with the given
+ * collator, for example `new Intl.Collator('nb')`.
+ */
+export const createCompare =
+  (collator: Intl.Collator) =>
+  (a: unknown, b: unknown): number => {
+    if (isMissing(a) && isMissing(b)) {
+      return 0;
+    }
 
-const defaultCompare = (a: unknown, b: unknown): number => {
-  if (isMissing(a) && isMissing(b)) {
-    return 0;
-  }
+    if (isMissing(a)) {
+      return -1;
+    }
 
-  if (isMissing(a)) {
-    return -1;
-  }
+    if (isMissing(b)) {
+      return 1;
+    }
 
-  if (isMissing(b)) {
-    return 1;
-  }
+    const rankA = typeRank(a);
+    const rankB = typeRank(b);
+    if (rankA !== rankB) {
+      return rankA - rankB;
+    }
 
-  const rankA = typeRank(a);
-  const rankB = typeRank(b);
-  if (rankA !== rankB) {
-    return rankA - rankB;
-  }
+    if (typeof a === 'string' && typeof b === 'string') {
+      return collator.compare(a, b);
+    }
 
-  if (typeof a === 'string' && typeof b === 'string') {
-    return collator.compare(a, b);
-  }
+    if (isDate(a) && isDate(b)) {
+      return compareAsc(a, b);
+    }
 
-  if (isDate(a) && isDate(b)) {
-    return compareAsc(a, b);
-  }
+    if (typeof a === 'number' && typeof b === 'number') {
+      return a - b;
+    }
 
-  if (typeof a === 'number' && typeof b === 'number') {
-    return a - b;
-  }
+    if (typeof a === 'boolean' && typeof b === 'boolean') {
+      return a === b ? 0 : a ? 1 : -1;
+    }
 
-  if (typeof a === 'boolean' && typeof b === 'boolean') {
-    return a === b ? 0 : a ? 1 : -1;
-  }
+    return collator.compare(String(a), String(b));
+  };
 
-  return collator.compare(String(a), String(b));
-};
+// The runtime's language. Same order as localeCompare, but much faster when
+// sorting many strings.
+const defaultCompare = createCompare(new Intl.Collator());
+
+// The language for tables without a LocaleProvider. A fixed one, so the
+// server and the browser put the rows in the same order.
+const fallbackLocale = 'en';
 
 export const sortSelf = Symbol();
 
@@ -122,7 +144,7 @@ export function createSorter<T>(
 
     if (typeof key === 'string' && typeof value === 'object' && value != null) {
       const actualKey = (key.at(0) === '-' ? key.slice(1) : key) as keyof T;
-      if (actualKey in getters) {
+      if (Object.hasOwn(getters, actualKey)) {
         return [getters[actualKey]?.(value, sortingContext)];
       }
       return [value[actualKey]];
@@ -247,7 +269,15 @@ interface UseSortingOptions<
   T extends Record<string, any>,
   SortingContext = any,
 > {
+  /** The sort columns to start with, when the hook holds the state. */
   initialSortingColumns?: SortKey<T>[];
+  /**
+   * The sort columns, when you hold the state yourself (controlled). For
+   * example in the URL, or to send to an API that sorts on the server.
+   */
+  sortColumns?: SortKey<T>[];
+  /** Runs with the new sort columns when the user sorts. */
+  onSortChange?: (sortColumns: SortKey<T>[]) => void;
   context?: SortingContext | undefined;
 }
 
@@ -257,60 +287,129 @@ export function useSorting<T extends Record<string, any>, SortingContext = any>(
   config: TableSortingConfig<T, SortingContext>,
   options: UseSortingOptions<T, SortingContext> = {},
 ) {
-  const [sortColumns, toggleSortColumn] = useReducer(
-    config.sortReducer,
+  const t = useText();
+  const locale = useLocale() ?? fallbackLocale;
+  const compare = useMemo(
+    () => createCompare(new Intl.Collator(locale)),
+    [locale],
+  );
+
+  const [ownSortColumns, setOwnSortColumns] = useState(
     options.initialSortingColumns ?? noColumns,
+  );
+  const isControlled = options.sortColumns !== undefined;
+  const sortColumns = options.sortColumns ?? ownSortColumns;
+  const { sortReducer } = config;
+  const { onSortChange } = options;
+
+  // The hook's own sort columns, also the ones React has not rendered yet,
+  // so toggles right after each other all count. Only toggleSortColumn
+  // changes them, so this is always the latest value.
+  const queuedOwnSortColumns = useRef(ownSortColumns);
+  // In controlled mode, the parent decides. Changes in the current event
+  // count until it has rendered, but a change it ignores is dropped.
+  const pendingControlled = useRef<SortKey<T>[] | null>(null);
+
+  const toggleSortColumn = useCallback(
+    (action: SortAction<T>) => {
+      let next: SortKey<T>[];
+      if (isControlled) {
+        next = sortReducer(pendingControlled.current ?? sortColumns, action);
+        if (pendingControlled.current == null) {
+          queueMicrotask(() => {
+            pendingControlled.current = null;
+          });
+        }
+        pendingControlled.current = next;
+      } else {
+        next = sortReducer(queuedOwnSortColumns.current, action);
+        queuedOwnSortColumns.current = next;
+        setOwnSortColumns(next);
+      }
+      onSortChange?.(next);
+    },
+    [sortReducer, sortColumns, isControlled, onSortChange],
   );
 
   const _sorted = useMemo(() => {
-    return createSorter<T>(sortColumns, config.keys, options.context);
-  }, [sortColumns, config.keys, options.context]);
+    return createSorter<T>(sortColumns, config.keys, options.context, compare);
+  }, [sortColumns, config.keys, options.context, compare]);
 
-  function renderSortingColumnArrow(column: keyof T) {
-    const showPrio = sortColumns.length > 1;
+  function getDirection(column: keyof T) {
     let index;
-
     if ((index = sortColumns.indexOf(column as SortKey<T>)) > -1) {
-      return (
-        <TableSortingArrow
-          direction="asc"
-          priority={showPrio ? index + 1 : null}
-        />
-      );
+      return { direction: 'asc' as const, index };
     }
-
     if (
       (index = sortColumns.indexOf(`-${String(column)}` as SortKey<T>)) > -1
     ) {
-      return (
-        <TableSortingArrow
-          direction="desc"
-          priority={showPrio ? index + 1 : null}
-        />
-      );
+      return { direction: 'desc' as const, index };
     }
+    return { direction: null, index: -1 };
+  }
 
-    return <TableSortingArrow />;
+  function renderSortingColumnArrow(column: keyof T) {
+    const { direction, index } = getDirection(column);
+    const showPrio = sortColumns.length > 1;
+    return (
+      <TableSortingArrow
+        direction={direction}
+        priority={direction != null && showPrio ? index + 1 : null}
+      />
+    );
   }
 
   function renderSortColumnLabel(
     column: Exclude<keyof T, symbol>,
     label?: ReactNode,
+    hiddenText?: string,
   ) {
     return (
       <>
-        {label == null ? column : label} {renderSortingColumnArrow(column)}
+        {label == null ? column : label}
+        {/* A span: a button may only hold inline content. */}
+        {hiddenText && (
+          <>
+            {' '}
+            <VisuallyHidden as="span">{hiddenText}</VisuallyHidden>
+          </>
+        )}{' '}
+        {renderSortingColumnArrow(column)}
       </>
     );
   }
 
+  // The header holds a button, so sorting works with the keyboard and
+  // screen readers. The button covers the whole cell, so a click anywhere
+  // in the header sorts, like before.
   function getThProps(column: Exclude<keyof T, symbol>, label?: ReactNode) {
+    const { direction, index } = getDirection(column);
+    // Only the first sort column gets aria-sort, as ARIA wants one at a time.
+    // The others say their direction and priority in hidden text.
+    let ariaSort: AriaAttributes['aria-sort'];
+    let hiddenText: string | undefined;
+    if (index === 0) {
+      ariaSort = direction === 'asc' ? 'ascending' : 'descending';
+    } else if (index > 0) {
+      hiddenText = t(
+        direction === 'asc' ? 'tableSort.ascending' : 'tableSort.descending',
+        { priority: index + 1 },
+      );
+    }
     return {
       ['data-sortable']: true,
-      onClick: (e: MouseEvent<HTMLTableCellElement>) => {
-        toggleSortColumn({ column, shiftKey: e.shiftKey });
-      },
-      children: renderSortColumnLabel(column, label),
+      'aria-sort': ariaSort,
+      children: (
+        <button
+          type="button"
+          className={styles.sortButton}
+          onClick={(e: MouseEvent<HTMLButtonElement>) => {
+            toggleSortColumn({ column, shiftKey: e.shiftKey });
+          }}
+        >
+          {renderSortColumnLabel(column, label, hiddenText)}
+        </button>
+      ),
     };
   }
 
@@ -329,14 +428,20 @@ interface TableSortingArrowProps {
 
 function TableSortingArrow({ direction, priority }: TableSortingArrowProps) {
   if (direction == null) {
-    return <HiChevronUpDown className="dmk-text-muted" />;
+    return <HiChevronUpDown className="dmk-text-muted" aria-hidden />;
   }
 
   return (
     <>
-      {direction === 'asc' ? <HiArrowUp /> : <HiArrowDown />}{' '}
+      {direction === 'asc' ? (
+        <HiArrowUp aria-hidden />
+      ) : (
+        <HiArrowDown aria-hidden />
+      )}{' '}
       {priority != null && (
-        <sup className={styles.sortPrioIndicator}>{priority}</sup>
+        <sup className={styles.sortPrioIndicator} aria-hidden>
+          {priority}
+        </sup>
       )}
     </>
   );

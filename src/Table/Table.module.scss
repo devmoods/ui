@@ -55,12 +55,50 @@
 }
 
 .root th[data-sortable='true'] {
-  cursor: var(--cursor-pointer);
   user-select: none;
+}
 
-  // &:hover span {
-  //   text-decoration: underline;
-  // }
+// The button's ::after covers the cell, so the whole header can be clicked.
+// The header must hold it, also in a plain <table> without `.root`, or the
+// overlay covers the page. `:where` has no specificity, so `sticky` and the
+// app's own position win, and those hold the overlay too.
+:where(th[data-sortable='true']) {
+  position: relative;
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: var(--cursor-pointer);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  // An outline inside the cell, not a box-shadow: forced-colors mode (like
+  // Windows high contrast) removes shadows, but keeps outlines.
+  &:focus-visible::after {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  &:active::after {
+    background: color-mix(in srgb, var(--colors-gray-50) 10%, transparent);
+  }
 }
 
 .root td[data-sticky='true'],
