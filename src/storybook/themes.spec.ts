@@ -1,26 +1,76 @@
+import { presetThemeKeys } from './theme-presets';
 import { getDarkTheme, themeLabel, themes, type ThemeKey } from './themes';
 
-import { convertToDarkTheme, hexToRGBA, type Theme } from '../theme';
+import {
+  convertToDarkTheme,
+  hexToRGBA,
+  isDarkTheme,
+  type Theme,
+} from '../theme';
 
 test('themeLabel turns a theme key into a name', () => {
   expect(themeLabel('tron-legacy')).toBe('Tron Legacy');
   expect(themeLabel('default')).toBe('Default');
   expect(themeLabel('retro-os')).toBe('Retro OS');
   expect(themeLabel('github')).toBe('GitHub');
+  expect(themeLabel('lcars')).toBe('LCARS');
+  expect(themeLabel('gameboy')).toBe('Game Boy');
+  expect(themeLabel('seventies')).toBe('Groovy 70s');
+  expect(themeLabel('ukiyo-e')).toBe('Ukiyo-e');
 });
+
+type RGB = readonly [number, number, number];
+type RGBA = readonly [number, number, number, number];
+
+function parseColor(color: string): RGBA {
+  const trimmed = color.trim();
+  if (trimmed.startsWith('#')) {
+    return hexToRGBA(trimmed);
+  }
+  const match = trimmed.match(
+    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i,
+  );
+  if (match) {
+    return [
+      Number(match[1]),
+      Number(match[2]),
+      Number(match[3]),
+      match[4] == null ? 1 : Number(match[4]),
+    ];
+  }
+  throw new Error(`Unsupported color: ${color}`);
+}
+
+function compositeOver(fg: string, bg: string): RGB {
+  const [fr, fgG, fb, fa] = parseColor(fg);
+  const [br, bgG, bb] = parseColor(bg);
+  return [
+    Math.round(fr * fa + br * (1 - fa)),
+    Math.round(fgG * fa + bgG * (1 - fa)),
+    Math.round(fb * fa + bb * (1 - fa)),
+  ];
+}
+
+function luminance([red, green, blue]: RGB) {
+  const [r, g, b] = [red, green, blue].map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
 
 function contrast(a: string, b: string) {
   const [x, y] = [a, b].map((color) => {
-    const [red, green, blue] = hexToRGBA(color)
-      .slice(0, 3)
-      .map((channel) => {
-        const value = channel / 255;
-        return value <= 0.04045
-          ? value / 12.92
-          : ((value + 0.055) / 1.055) ** 2.4;
-      });
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    const [r, g, bl] = parseColor(color);
+    return luminance([r, g, bl]);
   });
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+function compositedContrast(fg: string, bg: string) {
+  const [br, bgG, bb] = parseColor(bg);
+  const x = luminance(compositeOver(fg, bg));
+  const y = luminance([br, bgG, bb]);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
@@ -34,5 +84,178 @@ test.each(Object.keys(themes) as ThemeKey[])(
       const { dangerText, surface } = tokens.colors;
       expect(contrast(dangerText, surface)).toBeGreaterThanOrEqual(4.5);
     }
+  },
+);
+
+test.each(presetThemeKeys)(
+  '%s has readable contrast, focus ring, and touch targets in light and dark',
+  (key) => {
+    const light: Theme = themes[key];
+    const pairedDark = getDarkTheme(key);
+    const variants: [string, Theme][] = [['light', light]];
+    if (pairedDark) {
+      expect(isDarkTheme(pairedDark)).toBe(true);
+      variants.push(['paired-dark', pairedDark]);
+    } else {
+      // Every new preset without a paired dark theme must already be dark.
+      expect(isDarkTheme(light)).toBe(true);
+    }
+
+    const failures: string[] = [];
+
+    for (const [mode, { tokens }] of variants) {
+      const c = tokens.colors;
+      const checks: [string, string, string, number][] = [
+        ['primaryText on surface', c.primaryText, c.surface, 4.5],
+        ['baseText on base', c.baseText, c.base, 4.5],
+        ['onPrimary on primary', c.onPrimary, c.primary, 4.5],
+        ['onPrimary on primaryLight', c.onPrimary, c.primaryLight, 4.5],
+        ['onPrimary on primaryDark', c.onPrimary, c.primaryDark, 4.5],
+        ['primary on surface', c.primary, c.surface, 4.5],
+        ['primary on gray[20] (sidebar active)', c.primary, c.gray[20], 4.5],
+        ['gray[05] vs surface (subtle tint)', c.gray['05'], c.surface, 1.05],
+        ['gray[20] vs surface (badge/active row)', c.gray[20], c.surface, 1.25],
+        ['onDanger on danger', c.onDanger, c.danger, 4.5],
+        ['onPrimary on danger (danger button)', c.onPrimary, c.danger, 4.5],
+        [
+          'onPrimary on dangerLight (danger button active)',
+          c.onPrimary,
+          c.dangerLight,
+          4.5,
+        ],
+        [
+          'onPrimary on dangerDark (danger button hover)',
+          c.onPrimary,
+          c.dangerDark,
+          4.5,
+        ],
+        ['onSuccess on success', c.onSuccess, c.success, 4.5],
+        ['onWarning on warning', c.onWarning, c.warning, 4.5],
+        ['formsText on formsBackground', c.formsText, c.formsBackground, 4.5],
+        [
+          'formsText on formsBackgroundHover',
+          c.formsText,
+          c.formsBackgroundHover,
+          4.5,
+        ],
+        [
+          'formsText on formsBackgroundFocus',
+          c.formsText,
+          c.formsBackgroundFocus,
+          4.5,
+        ],
+        [
+          'primaryText on formsBackground',
+          c.primaryText,
+          c.formsBackground,
+          4.5,
+        ],
+        [
+          'primaryText on formsBackgroundHover',
+          c.primaryText,
+          c.formsBackgroundHover,
+          4.5,
+        ],
+        [
+          'primaryText on formsBackgroundFocus',
+          c.primaryText,
+          c.formsBackgroundFocus,
+          4.5,
+        ],
+        [
+          'formsTextPlaceholder on formsBackground',
+          c.formsTextPlaceholder,
+          c.formsBackground,
+          4.5,
+        ],
+        [
+          'formsTextPlaceholder on formsBackgroundHover',
+          c.formsTextPlaceholder,
+          c.formsBackgroundHover,
+          4.5,
+        ],
+        [
+          'formsTextPlaceholder on formsBackgroundFocus',
+          c.formsTextPlaceholder,
+          c.formsBackgroundFocus,
+          4.5,
+        ],
+        [
+          'formsBorder on surface (control outline)',
+          c.formsBorder,
+          c.surface,
+          3.0,
+        ],
+        [
+          'formsBorder on formsBackground (switch thumb)',
+          c.formsBorder,
+          c.formsBackground,
+          3.0,
+        ],
+        [
+          'formsBorderHover on formsBackgroundHover',
+          c.formsBorderHover,
+          c.formsBackgroundHover,
+          3.0,
+        ],
+        [
+          'formsBorderFocus on formsBackgroundFocus',
+          c.formsBorderFocus,
+          c.formsBackgroundFocus,
+          3.0,
+        ],
+        ['gray[50] on surface', c.gray[50], c.surface, 4.5],
+        ['linkText on surface', c.linkText, c.surface, 4.5],
+        [
+          'tooltipText on tooltipBackground',
+          c.tooltipText,
+          c.tooltipBackground,
+          4.5,
+        ],
+        [
+          'selection.text on selection.background',
+          c.selection.text,
+          c.selection.background,
+          4.5,
+        ],
+        ['focusRing.color on surface', tokens.focusRing.color, c.surface, 3.0],
+        [
+          'focusRing.color on base (mobile header)',
+          tokens.focusRing.color,
+          c.base,
+          3.0,
+        ],
+      ];
+
+      for (const [label, fg, bg, min] of checks) {
+        const ratio = compositedContrast(fg, bg);
+        if (ratio < min) {
+          failures.push(
+            `${key} (${mode}): ${label} (${fg} on ${bg}) = ${ratio.toFixed(2)} < ${min}`,
+          );
+        }
+      }
+
+      const mediumButtonHeight = String(tokens.button.height.m).match(
+        /^(\d+)px$/,
+      );
+      if (mediumButtonHeight == null || Number(mediumButtonHeight[1]) < 44) {
+        failures.push(
+          `${key} (${mode}): button.height.m (${tokens.button.height.m}) must be >= 44px`,
+        );
+      }
+
+      const formsPadding = String(c.formsPadding).match(/^(\d+)px$/);
+      const scale = tokens.typography?.scale ?? 1;
+      const inputHeight =
+        formsPadding == null ? 0 : Number(formsPadding[1]) * 2 + 22 * scale;
+      if (formsPadding == null || inputHeight < 44) {
+        failures.push(
+          `${key} (${mode}): input height from formsPadding (${c.formsPadding}) and typography.scale (${scale}) = ${inputHeight.toFixed(1)}px < 44px`,
+        );
+      }
+    }
+
+    expect(failures).toEqual([]);
   },
 );

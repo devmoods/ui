@@ -1,3 +1,5 @@
+import { presetDarkThemes, presetThemes } from './theme-presets';
+
 import { createTheme, type Theme } from '../theme';
 
 const exampleColors = ['#0074d9', '#9c27b0', '#546e7a', '#c2185b', '#444444'];
@@ -2207,6 +2209,7 @@ export const themes = {
   anthropic,
   openai,
   'wall-street': wallStreet,
+  ...presetThemes,
   snittfart: createTheme({
     fonts: {
       base: 'Noto Sans TC',
@@ -2287,6 +2290,7 @@ const pairedDarkThemes: Partial<Record<ThemeKey, Theme>> = {
   apple: appleDark,
   anthropic: anthropicDark,
   openai: openaiDark,
+  ...presetDarkThemes,
 };
 
 /**
@@ -2304,6 +2308,10 @@ const themeLabels: Partial<Record<ThemeKey, string>> = {
   github: 'GitHub',
   openai: 'OpenAI',
   'retro-os': 'Retro OS',
+  lcars: 'LCARS',
+  gameboy: 'Game Boy',
+  seventies: 'Groovy 70s',
+  'ukiyo-e': 'Ukiyo-e',
 };
 
 export function themeLabel(key: ThemeKey) {
@@ -2345,4 +2353,25 @@ export const themeTaglines: Partial<Record<ThemeKey, string>> = {
   anthropic: 'Warm cream paper and serif headings.',
   openai: 'Black, white and soft round corners.',
   'wall-street': 'Amber numbers on black. Markets never sleep.',
+  lcars: 'Starfleet console. Pill blocks, warm amber and lavender.',
+  gameboy: 'Dot-matrix olive LCD and magenta A/B buttons.',
+  arcade: 'Insert coin. CRT scanlines, pixel type and laser neon.',
+  vaporwave: '90s marble busts, pastel sunsets and teal bevels.',
+  'frutiger-aero': 'Sky gradients, glossy glass highlights and aqua pills.',
+  seventies: 'Burnt orange, avocado green and warm walnut hi-fi.',
+  memphis: 'Confetti dots, thick ink lines and 80s pop geometry.',
+  risograph: 'Fluorescent ink, halftone dots and misprinted shadows.',
+  bauhaus: 'Primary colors, sharp corners and Weimar geometry.',
+  'art-deco': 'Midnight emerald, burnished brass and double rules.',
+  'ukiyo-e': 'Prussian blue waves, vermilion stamps and washi paper.',
+  broadsheet: 'Newsprint ink, double column rules and blackletter headlines.',
+  grimoire: 'Aged vellum, wax-seal crimson and double ink rules.',
+  herbarium: 'Pressed-flower paper, forest pine and classic serifs.',
+  dieter: 'Matte aluminum, perforated grids and signal orange.',
+  notebook: 'Ruled loose-leaf paper, ballpoint ink and red margins.',
+  chalkboard: 'Dusty green slate, pastel chalk and dashed lines.',
+  acid: 'Radioactive lime on pitch black. Zero chill.',
+  abyss: 'Midnight trench with glowing jellyfish cyan and coral.',
+  magma: 'Molten lava orange on volcanic basalt rock.',
+  solarized: 'Warm cream and deep teal, calibrated for long nights.',
 };

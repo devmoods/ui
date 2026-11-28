@@ -4,6 +4,7 @@ import { startTransition, type CSSProperties } from 'react';
 import { IoIosCheckmarkCircle } from 'react-icons/io';
 
 import { DefaultThemeStore } from './store';
+import { useThemeFonts } from './themeFonts';
 import {
   getDarkTheme,
   themeLabel,
@@ -96,6 +97,8 @@ export function ThemeGallery() {
   const themeKeys = (Object.keys(themes) as ThemeKey[]).filter(
     (key) => themeTaglines[key] != null,
   );
+
+  useThemeFonts(themeKeys);
 
   return (
     <section aria-labelledby="theme-gallery-title">
