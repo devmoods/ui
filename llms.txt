@@ -958,6 +958,9 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   `error` and `warning` at once (`role="alert"`) and `success` and `info`
   when idle (`role="status"`); `none` is not announced. Pass `role` to
   change it, like `role="none"` for an error that is there on page load.
+  Some screen readers miss a `status` Alert that is added together with
+  its text. For "Saved" after an action, use a toast, or keep the Alert on
+  the page and change its text.
 - `Badge`: `intent` `danger`, `warning`, `success`, `none`; `pill` for
   round ends. The text shows in capitals; `uppercase={false}` keeps the
   case you wrote. `NotificationBadge` puts a `count` on its child.
