@@ -328,6 +328,35 @@ test('<DatePicker /> gives focus back to the input after a day is picked with th
   await waitForClose();
 });
 
+test('<DatePicker /> leaves focus alone when a day is clicked after keyboard use', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<WithSpy onChange={onChange} />);
+  const input = screen.getByLabelText('Date');
+
+  // Opened with the keyboard, then a day is clicked.
+  await user.click(input);
+  await user.keyboard('{ArrowDown}');
+  await user.click(
+    screen.getByRole('gridcell', { name: 'October 20th, 2026' }),
+  );
+  expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 20));
+  expect(input).not.toHaveFocus();
+  await waitForClose();
+
+  // Opened with the keyboard and closed, then opened by a click.
+  await user.click(input);
+  await user.keyboard('{ArrowDown}{Escape}');
+  await waitForClose();
+  await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+  await user.click(input);
+  await user.click(
+    screen.getByRole('gridcell', { name: 'October 21st, 2026' }),
+  );
+  expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 21));
+  expect(input).not.toHaveFocus();
+});
+
 test('<DatePicker /> closes when focus leaves with Tab', async () => {
   const user = userEvent.setup();
   render(<WithSpy onChange={vi.fn()} />);

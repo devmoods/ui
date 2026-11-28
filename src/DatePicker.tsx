@@ -67,7 +67,12 @@ export function DatePicker({
   // button or the keyboard. When the input is clicked or focused, focus stays
   // in the input so the user can type a date.
   const [focusCalendar, setFocusCalendar] = useState(false);
-  const openPicker = (moveFocus: boolean) => {
+  // When the calendar was opened with the keyboard, focus goes back to the
+  // input after a day is picked. A tap leaves focus alone, so a phone does
+  // not open its keyboard.
+  const returnFocusRef = useRef(false);
+  const openPicker = (moveFocus: boolean, withKeyboard = false) => {
+    returnFocusRef.current = withKeyboard;
     setFocusCalendar(moveFocus);
     setOpen(true);
   };
@@ -92,10 +97,6 @@ export function DatePicker({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const skipOpenOnFocusRef = useRef(false);
-  // When the calendar was opened with the keyboard, focus goes back to the
-  // input after a day is picked. A tap leaves focus alone, so a phone does
-  // not open its keyboard.
-  const returnFocusRef = useRef(false);
   const [focusAfterPick, setFocusAfterPick] = useState(false);
   const mergedRef = useForkedRef(ref, inputRef);
 
@@ -166,8 +167,7 @@ export function DatePicker({
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      returnFocusRef.current = true;
-      openPicker(true);
+      openPicker(true, true);
     }
     if (event.key === 'Enter') {
       commitFromText();
@@ -226,7 +226,6 @@ export function DatePicker({
               if (open) {
                 setOpen(false);
               } else {
-                returnFocusRef.current = false;
                 openPicker(true);
               }
             }}
@@ -263,6 +262,10 @@ export function DatePicker({
           !containerRef.current?.contains(event.target as Node)
         }
         className={styles.popover}
+        // A day picked with a finger or the mouse leaves focus alone.
+        onPointerDown={() => {
+          returnFocusRef.current = false;
+        }}
       >
         <Calendar
           value={value}
