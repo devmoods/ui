@@ -200,7 +200,7 @@ test('<DatePicker /> resets typed text on Escape and on blur without a value', a
 
   await userEvent.type(input, 'abc{Escape}');
   expect(input).toHaveValue('');
-  expect(screen.queryByRole('dialog')).toBeNull();
+  await waitForClose();
   expect(onKeyDown).toHaveBeenCalled();
 
   await userEvent.type(input, 'abc');
