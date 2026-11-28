@@ -1,24 +1,24 @@
 import styles from './DatePicker.module.scss';
 
+// eslint-disable-next-line no-restricted-imports
+import * as Ariakit from '@ariakit/react';
 import { startOfDay } from 'date-fns';
 import {
   type ComponentProps,
   type KeyboardEvent,
-  useMemo,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { IoIosCalendar } from 'react-icons/io';
 
 import { Button } from './Button';
 import { Calendar, type CalendarProps } from './Calendar';
 import { formatShortDate, localeCode, parseShortDate } from './dateLocale';
-import { canUseDOM } from './dom';
 import { Input } from './Input';
 import { useLocale } from './LocaleProvider';
-import { usePopoverPosition } from './usePopoverPosition';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
 
@@ -91,55 +91,41 @@ export function DatePicker({
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const popoverRef = useRef<HTMLDivElement | null>(null);
   const skipOpenOnFocusRef = useRef(false);
+  // When the calendar was opened with the keyboard, focus goes back to the
+  // input after a day is picked. A tap leaves focus alone, so a phone does
+  // not open its keyboard.
+  const returnFocusRef = useRef(false);
+  const [focusAfterPick, setFocusAfterPick] = useState(false);
   const mergedRef = useForkedRef(ref, inputRef);
 
-  // Close on outside click.
-  useEffect(() => {
-    if (!open || !canUseDOM) {
-      return;
+  // Ariakit places the calendar below the input, or above when there is more
+  // room, and closes it on Escape and on clicks and focus outside.
+  const popover = Ariakit.usePopoverStore({
+    open,
+    setOpen,
+    placement: 'bottom-start',
+  });
+  useSafeLayoutEffect(() => {
+    popover.setAnchorElement(inputRef.current);
+  }, [popover]);
+
+  // Move focus to the input without opening the picker again. When focus is
+  // already there, no focus event comes to clear the flag.
+  const focusInput = () => {
+    if (document.activeElement !== inputRef.current) {
+      skipOpenOnFocusRef.current = true;
+      inputRef.current?.focus();
     }
+  };
 
-    const handlePointerDown = (event: MouseEvent | PointerEvent) => {
-      const element = event.target as HTMLElement | null;
-      if (!containerRef.current || !element) {
-        return;
-      }
-
-      const isInsideInput = containerRef.current.contains(element);
-      const isInsidePopover = popoverRef.current?.contains(element) ?? false;
-
-      if (!isInsideInput && !isInsidePopover) {
-        setOpen(false);
-      }
-    };
-
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') {
-        return;
-      }
-      setOpen(false);
-      // Move focus back to the input without opening the picker again. When
-      // focus is already there, no focus event comes to clear the flag.
-      if (document.activeElement !== inputRef.current) {
-        skipOpenOnFocusRef.current = true;
-        inputRef.current?.focus();
-      }
-    };
-
-    window.addEventListener('pointerdown', handlePointerDown);
-    window.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.removeEventListener('pointerdown', handlePointerDown);
-      window.removeEventListener('mousedown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [open]);
-
-  usePopoverPosition(open, inputRef, popoverRef, { matchWidth: true });
+  // After the calendar has rendered the new day, as it moves focus to it.
+  useEffect(() => {
+    if (focusAfterPick) {
+      setFocusAfterPick(false);
+      focusInput();
+    }
+  }, [focusAfterPick]);
 
   const parseFromText = () => {
     const parser = parseInput
@@ -180,6 +166,7 @@ export function DatePicker({
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
+      returnFocusRef.current = true;
       openPicker(true);
     }
     if (event.key === 'Enter') {
@@ -191,41 +178,6 @@ export function DatePicker({
       setTextValue(formatter(value ?? null));
     }
     onKeyDown?.(event);
-  };
-
-  const renderPopover = () => {
-    if (!open || !canUseDOM) {
-      return null;
-    }
-
-    return createPortal(
-      <div
-        ref={popoverRef}
-        className={styles.popover}
-        role="dialog"
-        aria-modal="false"
-      >
-        <div className={styles.popoverInner}>
-          <Calendar
-            value={value}
-            onChange={(date) => {
-              setOpen(false);
-              setHasUserInput(false);
-              setTextValue(formatter(date));
-              onChange?.(date);
-            }}
-            autoFocus={focusCalendar}
-            minDate={minDate}
-            maxDate={maxDate}
-            isDateDisabled={isDateDisabled}
-            locale={locale}
-            weekStartsOn={weekStartsOn}
-            aria-label={inputProps['aria-label'] ?? t('datePicker.choose')}
-          />
-        </div>
-      </div>,
-      document.body,
-    );
   };
 
   return (
@@ -270,7 +222,14 @@ export function DatePicker({
             aria-label={t('datePicker.choose')}
             variant="text"
             style={{ fontSize: 24, lineHeight: 1, padding: 0 }}
-            onClick={() => (open ? setOpen(false) : openPicker(true))}
+            onClick={() => {
+              if (open) {
+                setOpen(false);
+              } else {
+                returnFocusRef.current = false;
+                openPicker(true);
+              }
+            }}
           >
             <IoIosCalendar />
           </Button>
@@ -278,7 +237,51 @@ export function DatePicker({
         inputClassName={cx(inputClassName)}
       />
 
-      {renderPopover()}
+      <Ariakit.Popover
+        store={popover}
+        portal
+        unmountOnHide
+        // Tab from the input goes to the next field, not into the calendar.
+        preserveTabOrder={false}
+        // Focus is moved by hand: into the calendar only when it was opened
+        // with the button or ArrowDown, and back to the input on Escape.
+        autoFocusOnShow={false}
+        autoFocusOnHide={false}
+        sameWidth
+        gutter={4}
+        overflowPadding={4}
+        // Stay inside the window when there is no room above or below, like
+        // on a phone with the keyboard open.
+        overlap
+        hideOnEscape={() => {
+          focusInput();
+          return true;
+        }}
+        // The input and its button are outside the popover, but clicks and
+        // focus there must not close it.
+        hideOnInteractOutside={(event) =>
+          !containerRef.current?.contains(event.target as Node)
+        }
+        className={styles.popover}
+      >
+        <Calendar
+          value={value}
+          onChange={(date) => {
+            setFocusAfterPick(returnFocusRef.current);
+            setOpen(false);
+            setHasUserInput(false);
+            setTextValue(formatter(date));
+            onChange?.(date);
+          }}
+          autoFocus={focusCalendar}
+          minDate={minDate}
+          maxDate={maxDate}
+          isDateDisabled={isDateDisabled}
+          locale={locale}
+          weekStartsOn={weekStartsOn}
+          aria-label={inputProps['aria-label'] ?? t('datePicker.choose')}
+        />
+      </Ariakit.Popover>
     </div>
   );
 }

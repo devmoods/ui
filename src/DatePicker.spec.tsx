@@ -1,8 +1,19 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Profiler, useState } from 'react';
 
 import { DatePicker } from './DatePicker';
+import { Modal } from './Modal';
+
+// Ariakit removes a closed popover after a frame.
+const waitForClose = () =>
+  waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
 function Controlled() {
   const [value, setValue] = useState<Date | null>(new Date(2026, 9, 17));
@@ -121,7 +132,7 @@ test('<DatePicker /> opens again after Escape when tabbing back in', async () =>
 
   await userEvent.click(input);
   await userEvent.keyboard('{Escape}');
-  expect(screen.queryByRole('dialog')).toBeNull();
+  await waitForClose();
   expect(input).toHaveFocus();
 
   await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
@@ -214,7 +225,7 @@ test('<DatePicker /> sets the value when a day is picked', async () => {
   );
 
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 20));
-  expect(screen.queryByRole('dialog')).toBeNull();
+  await waitForClose();
 });
 
 test('<DatePicker /> gives focus back to the input on Escape in the calendar', async () => {
@@ -227,7 +238,7 @@ test('<DatePicker /> gives focus back to the input on Escape in the calendar', a
 
   await userEvent.keyboard('{Escape}');
   expect(input).toHaveFocus();
-  expect(screen.queryByRole('dialog')).toBeNull();
+  await waitForClose();
 });
 
 test('<DatePicker /> calls onFocus when focus comes back after Escape', async () => {
@@ -266,38 +277,21 @@ test('<DatePicker /> toggles the calendar with the button', async () => {
   ).toHaveFocus();
 
   await user.click(button);
-  expect(screen.queryByRole('dialog')).toBeNull();
+  await waitForClose();
 });
 
-test('<DatePicker /> places the calendar above the input near the bottom', async () => {
+test('<DatePicker /> makes the calendar as wide as the input', async () => {
   const user = userEvent.setup();
-  const spy = vi
-    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-    .mockImplementation(function (this: HTMLElement) {
-      const rect =
-        this.getAttribute('role') === 'dialog'
-          ? { top: 0, left: 0, width: 300, height: 300 }
-          : { top: 700, left: 900, width: 200, height: 40 };
-      return {
-        ...rect,
-        x: rect.left,
-        y: rect.top,
-        right: rect.left + rect.width,
-        bottom: rect.top + rect.height,
-        toJSON: () => rect,
-      } as DOMRect;
-    });
-
   render(<DatePicker label="Date" />);
-  await user.click(screen.getByLabelText('Date'));
+  const input = screen.getByLabelText('Date');
+  vi.spyOn(input, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(20, 100, 240, 40),
+  );
 
-  const dialog = screen.getByRole('dialog');
-  expect(dialog).toHaveStyle({
-    top: `${700 - 4 - 300}px`,
-    left: `${window.innerWidth - 300 - 4}px`,
-    width: '200px',
-  });
-  spy.mockRestore();
+  await user.click(input);
+
+  const wrapper = screen.getByRole('dialog').parentElement!;
+  await waitFor(() => expect(wrapper).toHaveStyle({ width: '240px' }));
 });
 
 test('<DatePicker /> does not render again when the page scrolls', async () => {
@@ -309,6 +303,7 @@ test('<DatePicker /> does not render again when the page scrolls', async () => {
     </Profiler>,
   );
   await user.click(screen.getByLabelText('Date'));
+  await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
   onRender.mockClear();
 
   for (let i = 0; i < 20; i++) {
@@ -319,40 +314,60 @@ test('<DatePicker /> does not render again when the page scrolls', async () => {
   expect(onRender).not.toHaveBeenCalled();
 });
 
-test('<DatePicker /> ignores window events that come after it closed', async () => {
+test('<DatePicker /> gives focus back to the input after a day is picked with the keyboard', async () => {
   const user = userEvent.setup();
-  const listeners: Record<string, EventListener[]> = {};
-  const spy = vi.spyOn(window, 'addEventListener').mockImplementation(function (
-    this: Window,
-    type,
-    listener,
-    options,
-  ) {
-    (listeners[type] ??= []).push(listener as EventListener);
-    return EventTarget.prototype.addEventListener.call(
-      this,
-      type,
-      listener,
-      options,
-    );
-  });
+  const onChange = vi.fn();
+  render(<WithSpy onChange={onChange} />);
+  const input = screen.getByLabelText('Date');
 
-  const { unmount } = render(<DatePicker label="Date" />);
+  await user.click(input);
+  await user.keyboard('{ArrowDown}{ArrowRight}{Enter}');
+
+  expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 18));
+  expect(input).toHaveFocus();
+  await waitForClose();
+});
+
+test('<DatePicker /> closes when focus leaves with Tab', async () => {
+  const user = userEvent.setup();
+  render(<WithSpy onChange={vi.fn()} />);
+
   await user.click(screen.getByLabelText('Date'));
-  const pointerDown = listeners.pointerdown.at(-1)!;
-  const resize = listeners.resize.at(-1)!;
-
-  pointerDown({ target: null } as unknown as Event);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-  await user.keyboard('{Escape}');
-  expect(screen.queryByRole('dialog')).toBeNull();
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
+  await waitForClose();
+});
 
-  act(() => {
-    pointerDown({ target: document.body } as unknown as Event);
-    resize(new Event('resize'));
-  });
-  unmount();
-  pointerDown({ target: document.body } as unknown as Event);
-  spy.mockRestore();
+test('<DatePicker /> closes on a click outside', async () => {
+  const user = userEvent.setup();
+  render(<WithSpy onChange={vi.fn()} />);
+
+  await user.click(screen.getByLabelText('Date'));
+  await user.click(document.body);
+  await waitForClose();
+});
+
+test('<DatePicker /> in a Modal: Escape closes the calendar, not the Modal', async () => {
+  const user = userEvent.setup();
+  const onDismiss = vi.fn();
+  render(
+    <Modal title="Booking" onDismiss={onDismiss}>
+      <DatePicker label="Date" value={new Date(2026, 9, 17)} />
+    </Modal>,
+  );
+  const input = await screen.findByLabelText('Date');
+
+  await user.click(screen.getByRole('button', { name: 'Choose date' }));
+  expect(
+    await screen.findByRole('gridcell', { name: 'October 17th, 2026' }),
+  ).toHaveFocus();
+
+  await user.keyboard('{Escape}');
+  expect(input).toHaveFocus();
+  expect(onDismiss).not.toHaveBeenCalled();
+  await waitFor(() =>
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument(),
+  );
 });
