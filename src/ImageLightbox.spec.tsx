@@ -145,6 +145,17 @@ describe('<ImageLightbox />', () => {
     expect(onImageChange).toHaveBeenCalledTimes(4);
   });
 
+  test('leaves browser shortcuts like Alt+Left alone', async () => {
+    const { dialog, onImageChange } = await renderLightbox();
+
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+      for (const key of ['ArrowLeft', 'ArrowRight', 'Home', 'End']) {
+        expect(fireEvent.keyDown(dialog, { key, [modifier]: true })).toBe(true);
+      }
+    }
+    expect(onImageChange).not.toHaveBeenCalled();
+  });
+
   test('the keys it uses do not also scroll', async () => {
     const { dialog } = await renderLightbox();
 
@@ -302,6 +313,31 @@ describe('<ImageLightbox />', () => {
     // And it can be pulled again.
     swipe(dialog, { y: 150 });
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+  });
+
+  test('the hidden buttons and keys do nothing while the image flies out', async () => {
+    const { onClose, onImageChange, dialog } = await renderLightbox();
+    const next = screen.getByRole('button', { name: 'Next image' });
+
+    swipe(dialog, { y: 150 });
+    expect(dialog).toHaveAttribute('data-dismissing');
+
+    fireEvent.click(next);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(dialog);
+    act(() => next.focus());
+    await userEvent.keyboard('{ArrowRight}{Enter}{Escape}');
+    await userEvent.click(document.body);
+    expect(onImageChange).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Only the fly-out asks to close.
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+
+    // When the parent keeps it open, the buttons work again.
+    await waitFor(() => expect(dialog).not.toHaveAttribute('data-dismissing'));
+    await userEvent.click(next);
+    expect(onImageChange).toHaveBeenLastCalledWith(2);
   });
 
   test('with reduced motion, a kept-open lightbox is put back at once', async () => {
@@ -546,4 +582,27 @@ test('<ImageLightbox /> names a thumbnail when the alt text is empty', async () 
   const image = screen.getByText('Shown in text').parentElement!.firstChild;
   expect(image).toHaveAttribute('src', 'b.jpg');
   expect(image).toHaveAttribute('alt', '');
+});
+
+test('<ImageLightbox /> renders the thumbnails only while open', async () => {
+  const props = {
+    onClose: () => {},
+    onImageChange: () => {},
+    images: ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg'],
+  };
+  const { rerender } = render(
+    <ImageLightbox {...props} open={false} currentImage={0} />,
+  );
+  expect(document.querySelectorAll('img[loading="lazy"]')).toHaveLength(0);
+
+  rerender(<ImageLightbox {...props} open currentImage={2} />);
+  const strip = await screen.findByRole('toolbar');
+  expect(within(strip).getAllByRole('button')).toHaveLength(4);
+  expect(
+    within(strip).getByRole('button', { name: 'Image 3 of 4' }),
+  ).toHaveAttribute('aria-current', 'true');
+
+  rerender(<ImageLightbox {...props} open={false} currentImage={2} />);
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(document.querySelectorAll('img[loading="lazy"]')).toHaveLength(0);
 });

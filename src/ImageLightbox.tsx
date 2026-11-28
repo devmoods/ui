@@ -91,7 +91,8 @@ export function ImageLightbox({
 }: ImageLightboxProps) {
   const t = useText();
   const hasMany = images.length > 1;
-  const showThumbnails = thumbnails && hasMany;
+  // Only while open, so a closed lightbox does not render every thumbnail.
+  const showThumbnails = open && thumbnails && hasMany;
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -111,7 +112,16 @@ export function ImageLightbox({
   const handleKeyDown: KeyboardEventHandler<HTMLDivElement> = (e) => {
     e.stopPropagation();
     // Leave keys to fields in a caption, and to content that handled them.
-    if (e.defaultPrevented || isEditable(e.target as HTMLElement)) {
+    if (
+      e.defaultPrevented ||
+      isEditable(e.target as HTMLElement) ||
+      // Alt+Left and the like are browser shortcuts, such as Back.
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.shiftKey ||
+      isDismissing()
+    ) {
       return;
     }
     const index = {
@@ -124,6 +134,17 @@ export function ImageLightbox({
       // Stops the browser from also scrolling the thumbnail strip.
       e.preventDefault();
       onImageChange(index);
+    }
+  };
+
+  // While the image flies out, the hidden buttons must not work, and
+  // nothing may ask to close a second time.
+  const isDismissing = () =>
+    !!containerRef.current?.hasAttribute('data-dismissing');
+  const blockWhileDismissing: MouseEventHandler<HTMLDivElement> = (event) => {
+    if (isDismissing()) {
+      event.preventDefault();
+      event.stopPropagation();
     }
   };
 
@@ -268,7 +289,7 @@ export function ImageLightbox({
       !e.isPrimary ||
       target.closest('button') ||
       stripRef.current?.contains(target) ||
-      containerRef.current?.hasAttribute('data-dismissing')
+      isDismissing()
     ) {
       return;
     }
@@ -353,6 +374,9 @@ export function ImageLightbox({
       onClose={onClose}
       backdrop={<div ref={backdropRef} className={styles.backdrop} />}
       modal
+      hideOnEscape={() => !isDismissing()}
+      hideOnInteractOutside={() => !isDismissing()}
+      onClickCapture={blockWhileDismissing}
       className={styles.container}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
