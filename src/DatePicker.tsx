@@ -67,12 +67,11 @@ export function DatePicker({
   // button or the keyboard. When the input is clicked or focused, focus stays
   // in the input so the user can type a date.
   const [focusCalendar, setFocusCalendar] = useState(false);
-  // When the calendar was opened with the keyboard, focus goes back to the
-  // input after a day is picked. A tap leaves focus alone, so a phone does
-  // not open its keyboard.
+  // When a day is picked with the keyboard, focus goes back to the input. A
+  // tap or click leaves focus alone, so a phone does not open its keyboard.
   const returnFocusRef = useRef(false);
-  const openPicker = (moveFocus: boolean, withKeyboard = false) => {
-    returnFocusRef.current = withKeyboard;
+  const openPicker = (moveFocus: boolean) => {
+    returnFocusRef.current = false;
     setFocusCalendar(moveFocus);
     setOpen(true);
   };
@@ -167,7 +166,7 @@ export function DatePicker({
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      openPicker(true, true);
+      openPicker(true);
     }
     if (event.key === 'Enter') {
       commitFromText();
@@ -262,7 +261,12 @@ export function DatePicker({
           !containerRef.current?.contains(event.target as Node)
         }
         className={styles.popover}
-        // A day picked with a finger or the mouse leaves focus alone.
+        // Capture, so the flag is set before the calendar handles the key.
+        onKeyDownCapture={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            returnFocusRef.current = true;
+          }
+        }}
         onPointerDown={() => {
           returnFocusRef.current = false;
         }}
