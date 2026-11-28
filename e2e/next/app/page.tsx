@@ -7,6 +7,7 @@ const pages = [
   '/kitchen',
   '/images',
   '/chips',
+  '/lightbox',
   '/responsive',
   '/storage',
   '/form-storage',
