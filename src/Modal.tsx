@@ -15,6 +15,7 @@ import { IoIosClose } from 'react-icons/io';
 
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSwipeToClose } from './useSwipeToClose';
+import { useText } from './useText';
 import { cx } from './utils';
 
 export interface ModalProps {
@@ -54,6 +55,7 @@ export function Modal({
   const hideOnInteractOutside = hideOnInteractOutsideProp ?? !!onDismiss;
   const isSheet = useResponsiveValue(sheet);
   const hasCloseButton = !!onDismiss && !hideCloseButton;
+  const t = useText();
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -123,6 +125,7 @@ export function Modal({
         )}
 
         <Ariakit.DialogDismiss
+          aria-label={t('close')}
           className={styles.closeButton}
           style={{ display: hasCloseButton ? undefined : 'none' }}
         >

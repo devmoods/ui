@@ -10,7 +10,9 @@ import {
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 
+import { LocaleProvider } from './LocaleProvider';
 import { Modal, useModal, useModalState, type ModalProps } from './Modal';
+import { nbTexts } from './texts';
 
 const defaultProps: ModalProps = {};
 
@@ -335,5 +337,18 @@ describe('<Modal />', () => {
     await screen.findByRole('dialog');
     const header = screen.getByText('Filters').closest('header')!;
     expect(header.querySelector('[aria-hidden="true"]')).toBeNull();
+  });
+
+  test('the close button takes its name from LocaleProvider texts', async () => {
+    render(
+      <LocaleProvider locale="nb-NO" texts={nbTexts}>
+        <Modal title="Hei" onDismiss={() => {}}>
+          Innhold
+        </Modal>
+      </LocaleProvider>,
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Lukk' }),
+    ).toBeInTheDocument();
   });
 });

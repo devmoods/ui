@@ -53,7 +53,7 @@ export function Playground() {
   );
 
   const content = (
-    <Tabs active={active} setSelectedId={(next) => next && setActive(next)}>
+    <Tabs active={active} setSelectedId={setActive}>
       <TabList aria-label="Orders">
         {ORDER_TABS.map((tab) => (
           <Tab key={tab.key} to={tab.key}>
@@ -123,7 +123,7 @@ export function SettingsPage() {
 
   return (
     <Card style={{ maxWidth: 640 }}>
-      <Tabs active={active} setSelectedId={(next) => next && setActive(next)}>
+      <Tabs active={active} setSelectedId={setActive}>
         <TabList aria-label="Settings">
           <Tab to="profile">
             <span className="dmk-text-with-icon">
@@ -244,7 +244,7 @@ export function ManyTabs() {
 
   return (
     <div style={{ maxWidth: 520 }}>
-      <Tabs active={active} setSelectedId={(next) => next && setActive(next)}>
+      <Tabs active={active} setSelectedId={setActive}>
         <TabList aria-label="Categories">
           {CATEGORIES.map((name) => (
             <Tab key={name} to={name}>
@@ -261,5 +261,31 @@ export function ManyTabs() {
         ))}
       </Tabs>
     </div>
+  );
+}
+
+/**
+ * Tabs that keep their own state. Leave out `active` and give
+ * `defaultSelectedId`, when the rest of the page does not need to know the
+ * tab.
+ */
+export function Uncontrolled() {
+  return (
+    <Tabs defaultSelectedId="details">
+      <TabList aria-label="Product">
+        <Tab to="details">Details</Tab>
+        <Tab to="reviews">Reviews</Tab>
+        <Tab to="shipping">Shipping</Tab>
+      </TabList>
+      <TabPanel id="details">
+        <p className="dmk-margin-top-m">Hand-made oak chair, 46 cm seat.</p>
+      </TabPanel>
+      <TabPanel id="reviews">
+        <p className="dmk-margin-top-m">4.8 of 5 from 112 reviews.</p>
+      </TabPanel>
+      <TabPanel id="shipping">
+        <p className="dmk-margin-top-m">Ships in 2 to 4 work days.</p>
+      </TabPanel>
+    </Tabs>
   );
 }

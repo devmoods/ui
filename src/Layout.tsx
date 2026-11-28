@@ -243,6 +243,11 @@ function useLayoutStyles(props: LayoutProps) {
 export interface StackProps extends LayoutProps {
   horizontal?: ResponsiveValue<boolean>;
   wrap?: ResponsiveValue<boolean>;
+  /**
+   * Only as wide as the content, not the full width. Use it for a row inside
+   * a row, like a group of buttons in a toolbar.
+   */
+  inline?: ResponsiveValue<boolean>;
 }
 
 /**
@@ -255,6 +260,7 @@ export const Stack = withAs<StackProps, 'div'>(function Stack({
   alignItems = 'stretch',
   horizontal = false,
   wrap = false,
+  inline = false,
   ...props
 }) {
   const [layoutStyles, rest] = useLayoutStyles({
@@ -279,6 +285,10 @@ export const Stack = withAs<StackProps, 'div'>(function Stack({
     ) as CSSProperties['flexWrap'];
   }
 
+  if (Array.isArray(inline)) {
+    style.width = responsiveCss(inline, (x) => (x ? 'fit-content' : '100%'));
+  }
+
   // A spacing token is a class. Numbers and responsive values are CSS.
   if (spacing != null && typeof spacing !== 'string') {
     style.gap = responsiveCss(spacing, (x) =>
@@ -292,6 +302,7 @@ export const Stack = withAs<StackProps, 'div'>(function Stack({
       className={cx(
         horizontal === true ? styles.hstack : styles.vstack,
         wrap === true && styles.wrap,
+        inline === true && styles.inline,
         props.className,
         typeof spacing === 'string' && styles[`stack--spacing-${spacing}`],
       )}

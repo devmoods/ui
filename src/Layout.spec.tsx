@@ -161,6 +161,26 @@ test('<Stack /> lets CSS pick responsive values for the screen size', () => {
   );
 });
 
+test('<Stack inline /> is only as wide as its content', () => {
+  const { container } = render(
+    <>
+      <Stack inline horizontal />
+      <Stack inline={[false, true, true]} />
+      <Stack inline style={{ width: 200 }} />
+    </>,
+  );
+  const [inline, responsive, styled] =
+    container.children as unknown as HTMLElement[];
+
+  expect(inline.className).toMatch(/inline/);
+  expect(responsive.className).not.toMatch(/inline/);
+  expect(responsive.style.width).toBe(
+    'var(--dmk-bp-0, 100%) var(--dmk-bp-1, fit-content) var(--dmk-bp-2, fit-content)',
+  );
+  // The caller's style still wins.
+  expect(styled.style.width).toBe('200px');
+});
+
 test('<Stack display /> sets the display, not an HTML attribute', () => {
   const { container } = render(
     <>

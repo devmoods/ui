@@ -284,6 +284,7 @@ export function InvoicesApp() {
 | `alignItems`                 | `flex-start` `center` `flex-end` `stretch` `baseline`               | `stretch`    |
 | `justifyContent`             | `flex-start` `center` `flex-end` `space-between` `space-around` `space-evenly` | `flex-start` |
 | `wrap`                       | `boolean`                                                           | `false`      |
+| `inline`                     | `boolean`: as wide as the content, not the full width               | `false`      |
 | `padding`, `paddingX`, …     | spacing token                                                       |              |
 | `margin`, `marginTop`, …     | spacing token, or `auto`                                            |              |
 | `as`                         | any element, for example `form`, `ul`, `nav`                        | `div`        |
@@ -291,7 +292,8 @@ export function InvoicesApp() {
 Every prop takes one value, or an array of three: phone, tablet, desktop.
 
 A `Stack` takes the full width. For a row inside a row, like a group of
-buttons, set `style={{ width: 'auto' }}` on the inner Stack.
+buttons, set `inline` on the inner Stack, so it is only as wide as its
+content.
 
 Spacing tokens are 0, 2, 4, 8, 16, 24, 32 and 64px in the default theme.
 Themes can change them.
@@ -305,7 +307,7 @@ export function Toolbar() {
       <Text as="h2" variant="title3">
         Invoices
       </Text>
-      <Stack horizontal spacing="s" style={{ width: 'auto' }}>
+      <Stack horizontal inline spacing="s">
         <Button variant="outlined" size="s">
           Export
         </Button>
@@ -624,7 +626,10 @@ Prefer `Stack` props over margin classes for space between elements.
 
 - `Button`: `variant` `contained` (default), `outlined` or `text`.
   `intent` `danger` or `none`. `size` `s`, `m`, `l`. `isPending` shows a
-  spinner and disables the button.
+  spinner and disables the button. `startIcon` and `endIcon` put an icon
+  before or after the text. For a button with only an icon, use `icon`
+  and `aria-label`: `<Button icon={<HiOutlineTrash />} aria-label="Delete"
+  variant="text" />`. It is square, and its tap area is at least 44px.
 - `DropdownMenu`: `label`, and `items` with `{ label, action, separator,
   selected, icon, intent, disabled }`. `icon` goes in front of the label,
   `intent: 'danger'` is for Delete and the like, and an item without
@@ -842,6 +847,8 @@ export function OrderFilters() {
   Toasts can be swiped away. `action: { label: 'Undo', onClick }` adds a
   button, and the toast closes when it is clicked. To delete something,
   delete it at once and offer Undo in a toast, rather than asking first.
+  Screen readers read new toasts. `useToast()` throws when there is no
+  `ToastProvider` above it.
 - `ImageLightbox`: full-screen images with swipe, arrow keys and buttons.
   `images` takes URLs, or `{ src, alt, caption, thumbnail }` objects. Give
   `alt` text that says what each photo shows; without it the alt text is
@@ -947,7 +954,13 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
 ### Display and feedback
 
 - `Alert`: `intent` `success`, `error`, `warning`, `info`, `none`. `title`,
-  children, and `onClose` for a close button.
+  children, and `onClose` for a close button. Screen readers announce
+  `error` and `warning` at once (`role="alert"`) and `success` and `info`
+  when idle (`role="status"`); `none` is not announced. Pass `role` to
+  change it, like `role="none"` for an error that is there on page load.
+  Some screen readers miss a `status` Alert that is added together with
+  its text. For "Saved" after an action, use a toast, or keep the Alert on
+  the page and change its text.
 - `Badge`: `intent` `danger`, `warning`, `success`, `none`; `pill` for
   round ends. The text shows in capitals; `uppercase={false}` keeps the
   case you wrote. `NotificationBadge` puts a `count` on its child.
@@ -969,9 +982,12 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   unless you give it an `aria-label`. Use `aria-hidden` when text next to
   it already says that it loads.
 - `Tabs` with `TabList`, `Tab` and `TabPanel`. `active` is the `to` of
-  the selected tab, `setSelectedId` gets the `to` of the clicked tab, and a
+  the selected tab, `setSelectedId` gets the `to` of the clicked tab (pass
+  your state setter: `setSelectedId={setTab}`), and a
   `TabPanel` with `id` equal to a `to` belongs to that tab. It has no
-  `tabId`. The `to` is only a key; the DOM ids are made with `useId()`. `Accordion` with
+  `tabId`. The `to` is only a key; the DOM ids are made with `useId()`.
+  Leave out `active` and pass `defaultSelectedId="about"` when the app does
+  not need to know the tab. `Accordion` with
   `AccordionRow`.
 - `Image` with `fallback`, `ErrorBoundary` with `fallback`. `Image` takes
   the normal `<img>` props too, like `loading="lazy"` for images below the
@@ -1097,14 +1113,10 @@ export function Profile({ loading }: { loading: boolean }) {
           </Badge>
         </Stack>
 
-        <Tabs active={tab}>
-          <TabList>
-            <Tab to="about" onClick={() => setTab('about')}>
-              About
-            </Tab>
-            <Tab to="activity" onClick={() => setTab('activity')}>
-              Activity
-            </Tab>
+        <Tabs active={tab} setSelectedId={setTab}>
+          <TabList aria-label="Profile">
+            <Tab to="about">About</Tab>
+            <Tab to="activity">Activity</Tab>
           </TabList>
           <TabPanel id="about">
             {loading ? <SkeletonText lines={3} /> : 'Kari designs things.'}

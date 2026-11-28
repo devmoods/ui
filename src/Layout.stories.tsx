@@ -138,6 +138,7 @@ export function Playground() {
   const [justifyContent, setJustifyContent] =
     useState<FlexJustify>('flex-start');
   const [wrap, setWrap] = useState(false);
+  const [inline, setInline] = useState(false);
   const [padding, setPadding] = useState<Spacing>('none');
   const [count, setCount] = useState(4);
   const [sized, setSized] = useState(true);
@@ -149,6 +150,7 @@ export function Playground() {
     alignItems !== 'stretch' && `alignItems="${alignItems}"`,
     justifyContent !== 'flex-start' && `justifyContent="${justifyContent}"`,
     wrap && 'wrap',
+    inline && 'inline',
     padding !== 'none' && `padding="${padding}"`,
   ].filter(Boolean);
   const code =
@@ -224,6 +226,12 @@ export function Playground() {
               Wrap
             </Switch>
             <Switch
+              checked={inline}
+              onChange={(e) => setInline(e.currentTarget.checked)}
+            >
+              Inline
+            </Switch>
+            <Switch
               checked={sized}
               onChange={(e) => setSized(e.currentTarget.checked)}
             >
@@ -241,6 +249,7 @@ export function Playground() {
               alignItems={alignItems}
               justifyContent={justifyContent}
               wrap={wrap}
+              inline={inline}
               padding={padding}
             >
               {Array.from({ length: count }, (_, i) => (
@@ -405,7 +414,7 @@ export function Recipes() {
           description="A title on the left, actions on the right."
           code={`<Stack horizontal alignItems="center" justifyContent="space-between">
   <strong>Invoices</strong>
-  <Stack horizontal spacing="s" style={{ width: 'auto' }}>
+  <Stack horizontal inline spacing="s">
     <Button variant="outlined" size="s">Export</Button>
     <Button size="s">New invoice</Button>
   </Stack>
@@ -418,7 +427,7 @@ export function Recipes() {
             className={styles.surface}
           >
             <strong>Invoices</strong>
-            <Stack horizontal spacing="s" style={{ width: 'auto' }}>
+            <Stack horizontal inline spacing="s">
               <Button variant="outlined" size="s">
                 Export
               </Button>

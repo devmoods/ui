@@ -120,3 +120,72 @@ test('<Button size /> takes a responsive value', () => {
   );
   expect(button.className).not.toContain('size');
 });
+
+test('<Button startIcon endIcon /> puts icons around the text, hidden from screen readers', () => {
+  render(
+    <Button
+      startIcon={<svg data-testid="start" />}
+      endIcon={<svg data-testid="end" />}
+    >
+      Next
+    </Button>,
+  );
+
+  const button = screen.getByRole('button', { name: 'Next' });
+  const content = button.firstElementChild!;
+  expect(content.firstElementChild).toContainElement(
+    screen.getByTestId('start'),
+  );
+  expect(content.lastElementChild).toContainElement(screen.getByTestId('end'));
+  expect(screen.getByTestId('start').parentElement).toHaveAttribute(
+    'aria-hidden',
+    'true',
+  );
+});
+
+test('<Button icon /> is a square button named by aria-label', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  render(
+    <Button icon={<svg data-testid="icon" />} aria-label="Delete" size="s" />,
+  );
+
+  const button = screen.getByRole('button', { name: 'Delete' });
+  expect(button.className).toMatch(/iconOnly/);
+  expect(button).toContainElement(screen.getByTestId('icon'));
+  expect(warn).not.toHaveBeenCalled();
+  warn.mockRestore();
+});
+
+test('<Button icon>Delete</Button> reads the children but does not show them', () => {
+  render(<Button icon={<svg />}>Delete</Button>);
+
+  const button = screen.getByRole('button', { name: 'Delete' });
+  expect(screen.getByText('Delete').className).toMatch(/visuallyHidden/);
+  expect(button.className).toMatch(/iconOnly/);
+});
+
+test('<Button icon /> without a name warns', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  render(<Button icon={<svg />} />);
+  expect(warn).toHaveBeenCalledWith(expect.stringMatching(/aria-label/));
+  warn.mockRestore();
+});
+
+test('<Button icon={false} /> is a normal button with visible text', () => {
+  const { rerender } = render(
+    <Button icon={<svg />} startIcon={<svg />}>
+      Edit
+    </Button>,
+  );
+  expect(screen.getByRole('button').className).toMatch(/iconOnly/);
+
+  rerender(
+    <Button icon={false} startIcon={false} endIcon={false}>
+      Edit
+    </Button>,
+  );
+  const button = screen.getByRole('button', { name: 'Edit' });
+  expect(button.className).not.toMatch(/iconOnly/);
+  expect(screen.getByText('Edit').className).not.toMatch(/visuallyHidden/);
+  expect(button.querySelector('[aria-hidden="true"]')).toBeNull();
+});

@@ -18,7 +18,7 @@ export interface PluralText extends Partial<
  * file or a Server Component.
  */
 export interface ComponentTexts {
-  /** The close button in `Alert`, `Toast` and `ImageLightbox`. */
+  /** The close button in `Alert`, `Toast`, `Modal` and `ImageLightbox`. */
   close: string;
   /** The name of `Loader` and of `CircularProgress` without a value. */
   loading: string;

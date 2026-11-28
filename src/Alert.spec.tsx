@@ -54,6 +54,28 @@ test('<Alert onClose />', async () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
+test.each([
+  ['error', 'alert'],
+  ['warning', 'alert'],
+  ['success', 'status'],
+  ['info', 'status'],
+] as const)('<Alert intent="%s" /> is announced as %s', (intent, role) => {
+  render(<Alert intent={intent} title="Heads up" />);
+  expect(screen.getByRole(role)).toHaveTextContent('Heads up');
+});
+
+test('<Alert intent="none" /> is not a live region', () => {
+  const { container } = render(<Alert title="Note" />);
+  expect(container.firstChild).not.toHaveAttribute('role');
+});
+
+test('<Alert role /> lets the caller pick the role', () => {
+  const { container } = render(
+    <Alert intent="error" role="none" title="Inline error" />,
+  );
+  expect(container.firstChild).toHaveAttribute('role', 'none');
+});
+
 test('<Alert onClose /> makes room for the close button', () => {
   const { container, rerender } = render(<Alert title="Saved" />);
   expect((container.firstChild as HTMLElement).className).not.toMatch(

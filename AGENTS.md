@@ -303,8 +303,7 @@ so they are part of the product:
   - `date-time` fields use a date input and lose the time.
   - The wizard reports the wrong step from step 10.
   - Some error keys have no default text.
-- Missing accessibility work: Toast and Alert are not announced, some icon
-  buttons have no name.
+- Missing accessibility work: some icon buttons have no name.
 - The closed issue #9 says which features we chose not to add.
 
 ## Avoid
