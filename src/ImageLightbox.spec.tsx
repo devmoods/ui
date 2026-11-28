@@ -280,6 +280,50 @@ describe('<ImageLightbox />', () => {
     expect(transforms()).toEqual([]);
   });
 
+  test('the new image starts sliding at the speed of the finger', async () => {
+    const { dialog, rerender } = await renderLightbox();
+    const track = screen.getByRole('img').parentElement!.parentElement!;
+    Object.defineProperty(track, 'offsetWidth', { value: 400 });
+    const setProperty = vi.spyOn(track.style, 'setProperty');
+    const lastTransition = () =>
+      setProperty.mock.calls
+        .filter(([name]) => name === 'transition')
+        .at(-1)?.[1];
+
+    const swipeLeft = (waitBeforeRelease: number) => {
+      fireEvent.pointerDown(dialog, {
+        pointerId: 1,
+        isPrimary: true,
+        clientX: 200,
+        clientY: 200,
+      });
+      for (const x of [150, 100]) {
+        now += 10;
+        fireEvent.pointerMove(dialog, {
+          pointerId: 1,
+          clientX: x,
+          clientY: 200,
+        });
+      }
+      now += waitBeforeRelease;
+      fireEvent.pointerUp(dialog, { pointerId: 1, clientX: 100, clientY: 200 });
+    };
+
+    // Let go while moving 5px per ms: the curve starts steep.
+    swipeLeft(10);
+    rerender({ currentImage: 2 });
+    expect(lastTransition()).toMatch(
+      /^transform 300ms cubic-bezier\(0\.23\d, 1\.000, 0\.3, 1\)$/,
+    );
+
+    // Let go after the finger stopped: the curve starts flat.
+    swipeLeft(500);
+    rerender({ currentImage: 0 });
+    expect(lastTransition()).toBe(
+      'transform 300ms cubic-bezier(0.330, 0.000, 0.3, 1)',
+    );
+  });
+
   test('pulling down moves the image freely, shrinks it and hides the buttons', async () => {
     const { dialog, onClose } = await renderLightbox();
     const stage = screen.getByRole('img').parentElement!;

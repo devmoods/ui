@@ -37,6 +37,10 @@ const DISMISS_DURATION = 200;
 const RESTORE_DELAY = 500;
 // The space between the image and the ones next to it. Matches the CSS.
 const SLIDE_GAP = 16;
+// How long the new image takes to slide into place after a swipe.
+const SLIDE_DURATION = 300;
+// A finger that stopped this long before it let go counts as still.
+const STILL_TIME = 100;
 
 export interface ImageLightboxImage {
   src: string;
@@ -66,6 +70,10 @@ interface Gesture {
   startY: number;
   startTime: number;
   axis: 'x' | 'y' | null;
+  // The latest sideways speed of the finger, in px per ms.
+  lastX: number;
+  lastTime: number;
+  velocityX: number;
 }
 
 function toImage(image: string | ImageLightboxImage): ImageLightboxImage {
@@ -104,7 +112,11 @@ export function ImageLightbox({
   const wasDragged = useRef(false);
   const dismissTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Where the new image was on screen when a swipe changed to it.
-  const slideFrom = useRef<{ index: number; offset: number } | null>(null);
+  const slideFrom = useRef<{
+    index: number;
+    offset: number;
+    velocity: number;
+  } | null>(null);
 
   const imageAlt = (image: ImageLightboxImage, index: number) =>
     image.alt ??
@@ -235,7 +247,17 @@ export function ImageLightbox({
     track.style.setProperty('transform', `translateX(${from.offset}px)`);
     // Makes the browser use this position before the transition starts.
     void track.offsetWidth;
-    track.style.removeProperty('transition');
+    // Start at the speed of the finger, so the image does not jump ahead
+    // or stop when it is let go. The start of a cubic-bezier curve has the
+    // slope y1 / x1, in distance per duration.
+    const speed = Math.max(0, -Math.sign(from.offset) * from.velocity);
+    const slope = (speed * SLIDE_DURATION) / Math.max(1, Math.abs(from.offset));
+    const x1 = Math.min(0.33, 1 / slope);
+    const y1 = x1 * slope;
+    track.style.setProperty(
+      'transition',
+      `transform ${SLIDE_DURATION}ms cubic-bezier(${x1.toFixed(3)}, ${y1.toFixed(3)}, 0.3, 1)`,
+    );
     track.style.removeProperty('transform');
   }, [currentImage]);
 
@@ -332,6 +354,9 @@ export function ImageLightbox({
       startY: e.clientY,
       startTime: performance.now(),
       axis: null,
+      lastX: e.clientX,
+      lastTime: performance.now(),
+      velocityX: 0,
     };
   };
 
@@ -343,6 +368,15 @@ export function ImageLightbox({
 
     const dx = e.clientX - current.startX;
     const dy = e.clientY - current.startY;
+
+    const time = performance.now();
+    if (time > current.lastTime) {
+      // Mostly the newest speed, smoothed a little.
+      const velocity = (e.clientX - current.lastX) / (time - current.lastTime);
+      current.velocityX = 0.7 * velocity + 0.3 * current.velocityX;
+      current.lastX = e.clientX;
+      current.lastTime = time;
+    }
 
     if (current.axis == null) {
       if (Math.abs(dx) < START_DISTANCE && Math.abs(dy) < START_DISTANCE) {
@@ -387,9 +421,11 @@ export function ImageLightbox({
       if (Math.abs(distance) >= CHANGE_DISTANCE || isFlick) {
         const delta = distance < 0 ? 1 : -1;
         const width = trackRef.current!.offsetWidth + SLIDE_GAP;
+        const isStill = performance.now() - current.lastTime > STILL_TIME;
         slideFrom.current = {
           index: indexFrom(delta),
           offset: dx + delta * width,
+          velocity: isStill ? 0 : current.velocityX,
         };
         onImageChange(indexFrom(delta));
       }
