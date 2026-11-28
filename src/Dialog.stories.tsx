@@ -17,6 +17,7 @@ import {
   jsx,
 } from './storybook/Playground';
 import { Switch } from './Switch';
+import { useToast } from './Toast';
 
 export const category = 'layout';
 
@@ -101,21 +102,17 @@ const CUSTOMERS = [
 
 /**
  * Delete from a list. The dialog names the customer and says what goes with
- * it, so the user knows what they confirm. After the delete, an Alert says
- * it is done.
+ * it, so the user knows what they confirm. After the delete, a toast says it
+ * is done. Screen readers read toasts, as they go in a live region that is
+ * always on the page.
  */
 export function DeleteCustomer() {
+  const toast = useToast();
   const [customers, setCustomers] = useState(CUSTOMERS);
   const [toDelete, setToDelete] = useState<(typeof CUSTOMERS)[number]>();
-  const [deleted, setDeleted] = useState<string>();
 
   return (
     <Stack spacing="m" style={{ maxWidth: 520 }}>
-      {deleted && (
-        <Alert intent="success" onClose={() => setDeleted(undefined)}>
-          {deleted} was deleted.
-        </Alert>
-      )}
       <ListGroup>
         {customers.map((customer) => (
           <ListGroupItem
@@ -126,11 +123,10 @@ export function DeleteCustomer() {
               <Button
                 variant="text"
                 intent="danger"
+                icon={<HiOutlineTrash />}
                 aria-label={`Delete ${customer.name}`}
                 onClick={() => setToDelete(customer)}
-              >
-                <HiOutlineTrash aria-hidden />
-              </Button>
+              />
             }
           />
         ))}
@@ -149,7 +145,10 @@ export function DeleteCustomer() {
         onCancel={() => setToDelete(undefined)}
         onConfirm={() => {
           setCustomers((list) => list.filter((c) => c.id !== toDelete?.id));
-          setDeleted(toDelete?.name);
+          toast({
+            title: `${toDelete?.name} was deleted`,
+            description: null,
+          });
           setToDelete(undefined);
         }}
       >
@@ -221,6 +220,7 @@ export function UnsavedChanges() {
  * inside `onConfirm`.
  */
 export function WaitForSave() {
+  const toast = useToast();
   const [isOpen, setOpen] = useState(false);
   const [published, setPublished] = useState(false);
   const [fail, setFail] = useState(false);
@@ -238,6 +238,7 @@ export function WaitForSave() {
       );
       setPublished(true);
       setOpen(false);
+      toast({ title: 'The recipe is published', description: null });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -248,13 +249,9 @@ export function WaitForSave() {
       <Switch checked={fail} onChange={(e) => setFail(e.currentTarget.checked)}>
         Make the save fail
       </Switch>
-      {published ? (
-        <Alert intent="success" onClose={() => setPublished(false)}>
-          The recipe is published.
-        </Alert>
-      ) : (
-        <Button onClick={() => setOpen(true)}>Publish recipe</Button>
-      )}
+      <Button disabled={published} onClick={() => setOpen(true)}>
+        {published ? 'Published' : 'Publish recipe'}
+      </Button>
 
       <Dialog
         isOpen={isOpen}
