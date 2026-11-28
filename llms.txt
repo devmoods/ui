@@ -842,6 +842,8 @@ export function OrderFilters() {
   Toasts can be swiped away. `action: { label: 'Undo', onClick }` adds a
   button, and the toast closes when it is clicked. To delete something,
   delete it at once and offer Undo in a toast, rather than asking first.
+  Screen readers read new toasts. `useToast()` throws when there is no
+  `ToastProvider` above it.
 - `ImageLightbox`: full-screen images with swipe, arrow keys and buttons.
   `images` takes URLs, or `{ src, alt, caption, thumbnail }` objects. Give
   `alt` text that says what each photo shows; without it the alt text is
@@ -947,7 +949,10 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
 ### Display and feedback
 
 - `Alert`: `intent` `success`, `error`, `warning`, `info`, `none`. `title`,
-  children, and `onClose` for a close button.
+  children, and `onClose` for a close button. Screen readers announce
+  `error` and `warning` at once (`role="alert"`) and `success` and `info`
+  when idle (`role="status"`); `none` is not announced. Pass `role` to
+  change it, like `role="none"` for an error that is there on page load.
 - `Badge`: `intent` `danger`, `warning`, `success`, `none`; `pill` for
   round ends. The text shows in capitals; `uppercase={false}` keeps the
   case you wrote. `NotificationBadge` puts a `count` on its child.

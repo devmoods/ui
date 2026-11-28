@@ -31,6 +31,7 @@ describe('<Dialog />', () => {
           class="_header_08ce9f _withTitle_08ce9f"
         >
           <button
+            aria-label="Close"
             class="_closeButton_08ce9f"
             data-dialog-dismiss=""
             style="display: none;"
