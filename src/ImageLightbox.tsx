@@ -31,6 +31,9 @@ const PULL_SCALE = 0.25;
 const PULL_FADE = 0.7;
 // How long the image takes to fly out after a pull. Matches the CSS.
 const DISMISS_DURATION = 200;
+// How long to wait after onClose before the image comes back, when the
+// lightbox is still open.
+const RESTORE_DELAY = 50;
 
 export interface ImageLightboxImage {
   src: string;
@@ -66,6 +69,13 @@ function toImage(image: string | ImageLightboxImage): ImageLightboxImage {
   return typeof image === 'string' ? { src: image } : image;
 }
 
+function isEditable(element: HTMLElement) {
+  return (
+    element.isContentEditable ||
+    element.closest('input, textarea, select, [contenteditable]') != null
+  );
+}
+
 function prefersReducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -99,14 +109,20 @@ export function ImageLightbox({
 
   const handleKeyDown: KeyboardEventHandler<HTMLDivElement> = (e) => {
     e.stopPropagation();
-    if (e.key === 'ArrowLeft') {
-      go(-1);
-    } else if (e.key === 'ArrowRight') {
-      go(1);
-    } else if (e.key === 'Home') {
-      onImageChange(0);
-    } else if (e.key === 'End') {
-      onImageChange(images.length - 1);
+    // Leave keys to fields in a caption, and to content that handled them.
+    if (e.defaultPrevented || isEditable(e.target as HTMLElement)) {
+      return;
+    }
+    const index = {
+      ArrowLeft: (currentImage - 1 + images.length) % images.length,
+      ArrowRight: (currentImage + 1) % images.length,
+      Home: 0,
+      End: images.length - 1,
+    }[e.key];
+    if (index != null) {
+      // Stops the browser from also scrolling the thumbnail strip.
+      e.preventDefault();
+      onImageChange(index);
     }
   };
 
@@ -205,6 +221,7 @@ export function ImageLightbox({
   // Lets the image fly out in the direction of the pull, then closes.
   const dismiss = (dx: number, dy: number) => {
     if (prefersReducedMotion()) {
+      resetDrag();
       onClose();
       return;
     }
@@ -218,7 +235,16 @@ export function ImageLightbox({
     backdropRef.current?.style.removeProperty('transition');
     backdropRef.current?.style.setProperty('opacity', '0');
     containerRef.current?.setAttribute('data-dismissing', '');
-    dismissTimeout.current = setTimeout(onClose, DISMISS_DURATION);
+    dismissTimeout.current = setTimeout(() => {
+      onClose();
+      // The parent may keep the lightbox open, for example to ask first.
+      // Then bring the image back, so the lightbox can be used again. When
+      // it closes, the effect below clears this timer.
+      dismissTimeout.current = setTimeout(() => {
+        resetDrag();
+        containerRef.current?.removeAttribute('data-dismissing');
+      }, RESTORE_DELAY);
+    }, DISMISS_DURATION);
   };
 
   // When the lightbox closes, put the image back without animation, so it
@@ -385,7 +411,11 @@ export function ImageLightbox({
                 key={index}
                 type="button"
                 className={styles.thumbnail}
-                aria-label={imageAlt(thumbnail, index)}
+                aria-label={
+                  thumbnail.alt?.trim()
+                    ? thumbnail.alt
+                    : imageAlt({ src: thumbnail.src }, index)
+                }
                 aria-current={isCurrent ? 'true' : undefined}
                 // Only the current thumbnail is in the tab order. Arrow keys
                 // move between them.

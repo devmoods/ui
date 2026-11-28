@@ -145,6 +145,15 @@ describe('<ImageLightbox />', () => {
     expect(onImageChange).toHaveBeenCalledTimes(4);
   });
 
+  test('the keys it uses do not also scroll', async () => {
+    const { dialog } = await renderLightbox();
+
+    for (const key of ['ArrowLeft', 'ArrowRight', 'Home', 'End']) {
+      expect(fireEvent.keyDown(dialog, { key })).toBe(false);
+    }
+    expect(fireEvent.keyDown(dialog, { key: 'a' })).toBe(true);
+  });
+
   test('closes once on Escape', async () => {
     const { onClose } = await renderLightbox();
 
@@ -273,6 +282,31 @@ describe('<ImageLightbox />', () => {
     mockReducedMotion();
     swipe(dialog, { y: -150 });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('when the parent keeps it open, the image comes back', async () => {
+    const { onClose, dialog } = await renderLightbox();
+    const stage = screen.getByRole('img').parentElement!;
+
+    swipe(dialog, { y: 150 });
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(dialog).not.toHaveAttribute('data-dismissing'));
+    expect(stage.style.transform).toBe('');
+
+    // And it can be pulled again.
+    swipe(dialog, { y: 150 });
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+  });
+
+  test('with reduced motion, a kept-open lightbox is put back at once', async () => {
+    const { onClose, dialog } = await renderLightbox();
+    const stage = screen.getByRole('img').parentElement!;
+
+    mockReducedMotion();
+    swipe(dialog, { y: 150 });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(stage.style.transform).toBe('');
+    expect(dialog).not.toHaveAttribute('data-pulling');
   });
 
   test('closing during the fly-out does not call onClose again', async () => {
@@ -457,4 +491,53 @@ describe('<ImageLightbox /> thumbnails', () => {
     expect(onImageChange).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
+});
+
+test('<ImageLightbox /> leaves keys to fields and to content that used them', async () => {
+  const { onImageChange } = await renderLightbox({
+    images: [
+      'a.jpg',
+      {
+        src: 'b.jpg',
+        caption: (
+          <>
+            <input aria-label="Note" />
+            <button
+              type="button"
+              onKeyDown={(event) =>
+                event.key === 'End' && event.preventDefault()
+              }
+            >
+              Own keys
+            </button>
+          </>
+        ),
+      },
+    ],
+  });
+
+  await userEvent.click(screen.getByRole('textbox', { name: 'Note' }));
+  await userEvent.keyboard('{Home}{ArrowLeft}');
+  expect(onImageChange).not.toHaveBeenCalled();
+
+  act(() => screen.getByRole('button', { name: 'Own keys' }).focus());
+  await userEvent.keyboard('{End}');
+  expect(onImageChange).not.toHaveBeenCalled();
+  await userEvent.keyboard('{Home}');
+  expect(onImageChange).toHaveBeenLastCalledWith(0);
+});
+
+test('<ImageLightbox /> names a thumbnail when the alt text is empty', async () => {
+  await renderLightbox({
+    images: ['a.jpg', { src: 'b.jpg', alt: '', caption: 'Shown in text' }],
+  });
+
+  expect(screen.getByRole('button', { name: 'Image 2 of 2' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  // The big image keeps the empty alt text it was given.
+  const image = screen.getByText('Shown in text').parentElement!.firstChild;
+  expect(image).toHaveAttribute('src', 'b.jpg');
+  expect(image).toHaveAttribute('alt', '');
 });
