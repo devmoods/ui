@@ -17,7 +17,11 @@
   // Single-finger moves are swipes, handled in ImageLightbox.tsx. Pinch zoom
   // is still left to the browser.
   touch-action: pinch-zoom;
+  // Fast taps on the arrows must not select text. Safari only reads the
+  // -webkit- names, and the dev server does not add them.
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
 
