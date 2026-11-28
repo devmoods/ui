@@ -626,7 +626,10 @@ Prefer `Stack` props over margin classes for space between elements.
 
 - `Button`: `variant` `contained` (default), `outlined` or `text`.
   `intent` `danger` or `none`. `size` `s`, `m`, `l`. `isPending` shows a
-  spinner and disables the button.
+  spinner and disables the button. `startIcon` and `endIcon` put an icon
+  before or after the text. For a button with only an icon, use `icon`
+  and `aria-label`: `<Button icon={<HiOutlineTrash />} aria-label="Delete"
+  variant="text" />`. It is square, and its tap area is at least 44px.
 - `DropdownMenu`: `label`, and `items` with `{ label, action, separator,
   selected, icon, intent, disabled }`. `icon` goes in front of the label,
   `intent: 'danger'` is for Delete and the like, and an item without

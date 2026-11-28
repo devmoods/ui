@@ -1,12 +1,13 @@
 import styles from './Button.module.scss';
 
-import { type CSSProperties, type ComponentProps } from 'react';
+import { type CSSProperties, type ComponentProps, type ReactNode } from 'react';
 
 import { CircularProgress } from './CircularProgress';
 import { responsiveCss } from './responsiveCss';
 import { adjustColor } from './theme';
 import { type ResponsiveValue } from './useResponsiveValue';
 import { cx, withAs } from './utils';
+import { VisuallyHidden } from './VisuallyHidden';
 
 export type ButtonVariant = 'contained' | 'outlined' | 'text';
 export type ButtonIntent = 'danger' | 'none';
@@ -19,6 +20,24 @@ export interface ButtonProps {
   size?: ResponsiveValue<ButtonSize>;
   style?: CSSProperties;
   isPending?: boolean;
+  /** An icon in front of the text. */
+  startIcon?: ReactNode;
+  /** An icon after the text, like an arrow. */
+  endIcon?: ReactNode;
+  /**
+   * A button with only an icon. It is square, and the tap area is at least
+   * 44px. Give it a name with `aria-label`. Children, if any, are read by
+   * screen readers but not shown.
+   */
+  icon?: ReactNode;
+}
+
+function ButtonIcon({ children }: { children: ReactNode }) {
+  return (
+    <span className={styles.icon} aria-hidden="true">
+      {children}
+    </span>
+  );
 }
 
 export const Button = withAs<ButtonProps, 'button'>(
@@ -32,17 +51,35 @@ export const Button = withAs<ButtonProps, 'button'>(
     size,
     isPending,
     disabled,
+    startIcon,
+    endIcon,
+    icon,
     children,
     ...props
   }) => {
+    const iconOnly = icon != null;
     const styleProps = useButtonStyles({
       variant,
       intent,
       color,
-      className,
+      className: cx(iconOnly && styles.iconOnly, className),
       style,
       size,
     });
+
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      iconOnly &&
+      children == null &&
+      !props['aria-label'] &&
+      !props['aria-labelledby'] &&
+      !props.title
+    ) {
+      // oxlint-disable-next-line no-console
+      console.warn(
+        'Button: a button with only an icon needs a name. Add an aria-label.',
+      );
+    }
 
     // :active on iOS
     /* c8 ignore next 1 */
@@ -57,7 +94,22 @@ export const Button = withAs<ButtonProps, 'button'>(
         {...styleProps}
         disabled={disabled || isPending}
       >
-        <span className={styles.content}>{children}</span>
+        <span className={styles.content}>
+          {iconOnly ? (
+            <>
+              <ButtonIcon>{icon}</ButtonIcon>
+              {children != null && (
+                <VisuallyHidden as="span">{children}</VisuallyHidden>
+              )}
+            </>
+          ) : (
+            <>
+              {startIcon != null && <ButtonIcon>{startIcon}</ButtonIcon>}
+              {children}
+              {endIcon != null && <ButtonIcon>{endIcon}</ButtonIcon>}
+            </>
+          )}
+        </span>
         {isPending && (
           <span className={styles.spinner}>
             <CircularProgress size={22} thickness={2} aria-hidden />

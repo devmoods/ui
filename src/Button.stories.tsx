@@ -1,4 +1,10 @@
 import { startTransition, useOptimistic } from 'react';
+import {
+  HiArrowRight,
+  HiOutlinePencilSquare,
+  HiOutlineTrash,
+  HiPlus,
+} from 'react-icons/hi2';
 import { IoIosTrash } from 'react-icons/io';
 
 import { Button, type ButtonSize } from './Button';
@@ -83,6 +89,43 @@ export function Basic() {
           None
         </Button>
       </Stack>
+    </Stack>
+  );
+}
+
+/**
+ * Icons. `startIcon` and `endIcon` go around the text. `icon` makes a square
+ * button with only an icon: give it an `aria-label`. Its tap area is at
+ * least 44px, also at size `s`.
+ */
+export function Icons() {
+  const sizes: ButtonSize[] = ['s', 'm', 'l'];
+  return (
+    <Stack spacing="l">
+      {sizes.map((size) => (
+        <Stack key={size} horizontal wrap spacing="s" alignItems="center">
+          <Button size={size} startIcon={<HiPlus />}>
+            New invoice
+          </Button>
+          <Button size={size} variant="outlined" endIcon={<HiArrowRight />}>
+            Next
+          </Button>
+          <Button size={size} icon={<HiPlus />} aria-label="Add" />
+          <Button
+            size={size}
+            variant="outlined"
+            icon={<HiOutlinePencilSquare />}
+            aria-label="Edit"
+          />
+          <Button
+            size={size}
+            variant="text"
+            intent="danger"
+            icon={<HiOutlineTrash />}
+            aria-label="Delete"
+          />
+        </Stack>
+      ))}
     </Stack>
   );
 }

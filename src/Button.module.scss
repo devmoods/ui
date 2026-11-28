@@ -160,6 +160,34 @@ body [data-dmk-focus='true']:focus {
   flex-shrink: 0;
 }
 
+// Icons in `startIcon`, `endIcon` and `icon` are a bit bigger than the text,
+// and do not change the height of the line.
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 1.2em;
+  line-height: 0;
+}
+
+// A square button with only an icon.
+.iconOnly {
+  width: var(--Button-height);
+  padding: 0;
+  // The tap area below must not be cut off.
+  overflow: visible;
+}
+
+.iconOnly .icon {
+  font-size: 1.35em;
+}
+
+// The tap area is at least 44px, also when the button is smaller.
+.iconOnly::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((var(--Button-height) - 44px) / 2));
+}
+
 .content {
   display: inline-flex;
   align-items: center;
