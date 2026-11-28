@@ -284,6 +284,7 @@ export function InvoicesApp() {
 | `alignItems`                 | `flex-start` `center` `flex-end` `stretch` `baseline`               | `stretch`    |
 | `justifyContent`             | `flex-start` `center` `flex-end` `space-between` `space-around` `space-evenly` | `flex-start` |
 | `wrap`                       | `boolean`                                                           | `false`      |
+| `inline`                     | `boolean`: as wide as the content, not the full width               | `false`      |
 | `padding`, `paddingX`, …     | spacing token                                                       |              |
 | `margin`, `marginTop`, …     | spacing token, or `auto`                                            |              |
 | `as`                         | any element, for example `form`, `ul`, `nav`                        | `div`        |
@@ -291,7 +292,8 @@ export function InvoicesApp() {
 Every prop takes one value, or an array of three: phone, tablet, desktop.
 
 A `Stack` takes the full width. For a row inside a row, like a group of
-buttons, set `style={{ width: 'auto' }}` on the inner Stack.
+buttons, set `inline` on the inner Stack, so it is only as wide as its
+content.
 
 Spacing tokens are 0, 2, 4, 8, 16, 24, 32 and 64px in the default theme.
 Themes can change them.
@@ -305,7 +307,7 @@ export function Toolbar() {
       <Text as="h2" variant="title3">
         Invoices
       </Text>
-      <Stack horizontal spacing="s" style={{ width: 'auto' }}>
+      <Stack horizontal inline spacing="s">
         <Button variant="outlined" size="s">
           Export
         </Button>
