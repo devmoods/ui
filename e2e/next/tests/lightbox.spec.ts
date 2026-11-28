@@ -68,13 +68,19 @@ test('the thumbnail strip scrolls with a swipe, and a tap shows that photo', asy
 
 test('dragging the photo down closes the lightbox', async ({ page }) => {
   const dialog = await openLightbox(page);
+  // Start on the photo itself, not on the space around it.
+  const box = (await dialog
+    .getByRole('img', { name: 'Photo 1' })
+    .boundingBox())!;
+  const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const down = (distance: number) => ({ x: start.x, y: start.y + distance });
 
-  await drag(page, { x: 195, y: 300 }, { x: 195, y: 340 });
+  await drag(page, start, down(40));
   // A pull that will close sets this at once on pointerup.
   await expect(dialog).not.toHaveAttribute('data-dismissing');
   await expect(dialog).not.toHaveAttribute('data-pulling');
   await expect(dialog).toBeVisible();
 
-  await drag(page, { x: 195, y: 300 }, { x: 195, y: 550 });
+  await drag(page, start, down(250));
   await expect(dialog).toBeHidden();
 });
