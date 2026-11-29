@@ -35,14 +35,21 @@ button.passwordToggle {
 }
 
 // The pickers behind the settings button in the phone header.
+.settingsPopover {
+  // The popover can sit inside a header with its own text color, which
+  // can be the same as the surface (Matcha).
+  color: var(--colors-primary-text);
+}
+
 .settings {
   min-width: 260px;
 }
 
-// The logo in the header. A media query sets the size, so it is right in
+// The logo in the header. CSS sets the size, so it is right in
 // the server HTML too. 600px is where tablets start.
 .logo {
-  font-size: 20px;
+  // A bit smaller on narrow phones, so the header fits at 320px.
+  font-size: clamp(16px, 5vw, 20px);
 
   @media (min-width: 600px) {
     font-size: 36px;

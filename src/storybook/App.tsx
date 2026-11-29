@@ -15,11 +15,13 @@ import {
   use,
   startTransition,
   useId,
+  useSyncExternalStore,
 } from 'react';
 import {
   HiOutlineAdjustmentsHorizontal,
   HiOutlineComputerDesktop,
   HiOutlineDevicePhoneMobile,
+  HiOutlineUserCircle,
 } from 'react-icons/hi2';
 import {
   IoIosArrowBack,
@@ -434,7 +436,7 @@ function Sidebar() {
   );
 }
 
-function ThemePicker() {
+function ThemePicker({ tooltip = true }: { tooltip?: boolean }) {
   const setTheme = DefaultThemeStore.useDispatch();
   const theme = DefaultThemeStore.useValue();
 
@@ -450,25 +452,29 @@ function ThemePicker() {
     startTransition(() => setTheme(e.currentTarget.value));
   };
 
-  return (
-    <Tooltip title="Change color theme">
-      <Select
-        aria-label="Theme"
-        onChange={handleChange}
-        value={selectedTheme}
-        style={{ width: 150 }}
-      >
-        {options.map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </Select>
-    </Tooltip>
+  const picker = (
+    <Select
+      aria-label="Theme"
+      onChange={handleChange}
+      value={selectedTheme}
+      style={{ width: 150 }}
+    >
+      {options.map(([value, label]) => (
+        <option key={value} value={value}>
+          {label}
+        </option>
+      ))}
+    </Select>
+  );
+
+  return tooltip ? (
+    <Tooltip title="Change color theme">{picker}</Tooltip>
+  ) : (
+    picker
   );
 }
 
-function LocalePicker() {
+function LocalePicker({ tooltip = true }: { tooltip?: boolean }) {
   const locale = LocaleStore.useValue();
   const setLocale = LocaleStore.useDispatch();
 
@@ -476,26 +482,26 @@ function LocalePicker() {
     startTransition(() => setLocale(e.currentTarget.value));
   };
 
-  return (
-    <Tooltip title="Change locale">
-      <Select
-        aria-label="Locale"
-        onChange={handleChange}
-        value={locales.includes(locale) ? locale : ''}
-        style={{ maxWidth: 110 }}
-      >
-        <option value="">Default</option>
-        {locales.map((code) => (
-          <option key={code} value={code}>
-            {code}
-          </option>
-        ))}
-      </Select>
-    </Tooltip>
+  const picker = (
+    <Select
+      aria-label="Locale"
+      onChange={handleChange}
+      value={locales.includes(locale) ? locale : ''}
+      style={{ maxWidth: 110 }}
+    >
+      <option value="">Default</option>
+      {locales.map((code) => (
+        <option key={code} value={code}>
+          {code}
+        </option>
+      ))}
+    </Select>
   );
+
+  return tooltip ? <Tooltip title="Change locale">{picker}</Tooltip> : picker;
 }
 
-function LayoutPicker() {
+function LayoutPicker({ tooltip = true }: { tooltip?: boolean }) {
   const name = useId();
   const layout = LayoutStore.useValue();
   const setLayout = LayoutStore.useDispatch();
@@ -513,28 +519,28 @@ function LayoutPicker() {
     startTransition(() => setLayout(e.currentTarget.value as any));
   };
 
-  return (
-    <Tooltip title="Change layout">
-      <RadioGroup
-        as={Stack}
-        variant="toggleGroup"
-        horizontal
-        // From useId: the popover and the header row can both have a picker.
-        name={name}
-        aria-label="Layout"
-        value={selectedLayout}
-        onChange={handleChange}
-        style={{ flex: 0, minWidth: 120 }}
-        wrap={false}
-      >
-        {options.map((option, i) => (
-          <Radio key={option} value={option} aria-label={labels[i]}>
-            {icons[i]}
-          </Radio>
-        ))}
-      </RadioGroup>
-    </Tooltip>
+  const picker = (
+    <RadioGroup
+      as={Stack}
+      variant="toggleGroup"
+      horizontal
+      // From useId: the popover and the header row can both have a picker.
+      name={name}
+      aria-label="Layout"
+      value={selectedLayout}
+      onChange={handleChange}
+      style={{ flex: 0, minWidth: 120 }}
+      wrap={false}
+    >
+      {options.map((option, i) => (
+        <Radio key={option} value={option} aria-label={labels[i]}>
+          {icons[i]}
+        </Radio>
+      ))}
+    </RadioGroup>
   );
+
+  return tooltip ? <Tooltip title="Change layout">{picker}</Tooltip> : picker;
 }
 
 function BreakpointTester() {
@@ -811,14 +817,14 @@ export function App() {
   );
 }
 
-function WithLayout({
+export function WithLayout({
   children,
   layout = 'ResponsiveSidebarAppLayout',
 }: {
   children: ReactNode;
   layout?: 'ResponsiveMobileAppLayout' | 'ResponsiveSidebarAppLayout';
 }) {
-  const location = useLocation();
+  const shareUrl = useShareUrl();
 
   const divider =
     layout === 'ResponsiveMobileAppLayout' ? (
@@ -835,16 +841,15 @@ function WithLayout({
       horizontal
       alignItems="center"
       justifyContent="flex-end"
+      // The phone layout has less room in its toolbar.
+      spacing={layout === 'ResponsiveMobileAppLayout' ? 'xs' : 'm'}
       display={['none', 'flex', 'flex']}
     >
       <DarkModeSwitch />
       <ThemePicker />
       <LocalePicker />
       <LayoutPicker />
-      <ShareButton
-        title="@devmoods/ui"
-        url={`${window.location.origin}${location.pathname}`}
-      />
+      <ShareButton title="@devmoods/ui" url={shareUrl} />
       {divider}
       <div className="dmk-margin-right-s">
         <HeaderAuthBar />
@@ -863,7 +868,7 @@ function WithLayout({
       display={['flex', 'none', 'none']}
     >
       <SettingsPopover />
-      <HeaderAuthBar />
+      <HeaderAuthBar compact />
     </Stack>
   );
 
@@ -915,24 +920,23 @@ function WithLayout({
 }
 
 function SettingsPopover() {
-  const location = useLocation();
-  // The visible names match the aria-labels of the pickers.
+  const shareUrl = useShareUrl();
+  // The visible names match the aria-labels of the pickers. They say what
+  // the tooltips say, so the pickers have none here. A tooltip would show
+  // when focus moves into the popover, and Escape would close it first.
   const rows = [
-    ['Theme', <ThemePicker />],
-    ['Locale', <LocalePicker />],
-    ['Layout', <LayoutPicker />],
+    ['Theme', <ThemePicker tooltip={false} />],
+    ['Locale', <LocalePicker tooltip={false} />],
+    ['Layout', <LayoutPicker tooltip={false} />],
     ['Dark mode', <DarkModeSwitch />],
-    [
-      'Share',
-      <ShareButton
-        title="@devmoods/ui"
-        url={`${window.location.origin}${location.pathname}`}
-      />,
-    ],
+    ['Share', <ShareButton title="@devmoods/ui" url={shareUrl} />],
   ] as const;
   return (
     <Popover
       placement="bottom-end"
+      // Names the dialog that gets focus when it opens.
+      title="Settings"
+      className={styles.settingsPopover}
       content={
         <Stack spacing="s" className={styles.settings}>
           {rows.map(([label, control]) => (
@@ -958,12 +962,38 @@ function SettingsPopover() {
   );
 }
 
-function HeaderAuthBar() {
+const subscribeToNothing = () => () => {};
+
+// The link to this page. There is no window on the server, so the server
+// and the first render in the browser use the path alone. The origin is
+// added right after hydration.
+function useShareUrl() {
+  const location = useLocation();
+  const origin = useSyncExternalStore(
+    subscribeToNothing,
+    () => window.location.origin,
+    () => '',
+  );
+  return `${origin}${location.pathname}`;
+}
+
+function HeaderAuthBar({ compact = false }: { compact?: boolean }) {
   const auth = useAuth();
   const navigate = useNavigate();
 
   if (!auth.currentUser) {
-    return (
+    // An icon on phones, where the words do not fit next to the logo.
+    return compact ? (
+      <Tooltip title="Sign in">
+        <Button
+          variant="text"
+          as={Link}
+          to="/login"
+          icon={<HiOutlineUserCircle />}
+          aria-label="Sign in"
+        />
+      </Tooltip>
+    ) : (
       <Button variant="text" as={Link} to="/login">
         Sign in
       </Button>
