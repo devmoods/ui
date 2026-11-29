@@ -54,13 +54,22 @@ test('the phone row has a sign in icon with a name', () => {
     </Providers>,
   );
 
-  // One in the phone row and one in the desktop row. CSS shows one of them.
+  // The phone row is the one with the settings button. CSS shows it on
+  // phones only.
+  const phoneRow = screen.getByRole('button', { name: 'Settings' })
+    .parentElement as HTMLElement;
+  const icon = within(phoneRow).getByRole('link', { name: 'Sign in' });
+  expect(icon).toHaveAttribute('href', '/login');
+  expect(icon).toHaveAttribute('aria-label', 'Sign in');
+  expect(icon).toHaveTextContent('');
+  expect(icon.querySelector('svg')).not.toBeNull();
+
+  // The row for larger screens has the words.
   const links = screen.getAllByRole('link', { name: 'Sign in' });
   expect(links).toHaveLength(2);
-  expect(links.map((link) => link.getAttribute('href'))).toEqual([
-    '/login',
-    '/login',
-  ]);
+  const words = links.find((link) => link !== icon);
+  expect(words).toHaveTextContent('Sign in');
+  expect(words).toHaveAttribute('href', '/login');
 });
 
 test('the layout picker in the popover does not share its radio name with the header', async () => {
