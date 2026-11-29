@@ -38,3 +38,13 @@ button.passwordToggle {
 .settings {
   min-width: 260px;
 }
+
+// The logo in the header. A media query sets the size, so it is right in
+// the server HTML too. 600px is where tablets start.
+.logo {
+  font-size: 20px;
+
+  @media (min-width: 600px) {
+    font-size: 36px;
+  }
+}

@@ -14,6 +14,7 @@ import {
   useDeferredValue,
   use,
   startTransition,
+  useId,
 } from 'react';
 import {
   HiOutlineAdjustmentsHorizontal,
@@ -495,6 +496,7 @@ function LocalePicker() {
 }
 
 function LayoutPicker() {
+  const name = useId();
   const layout = LayoutStore.useValue();
   const setLayout = LayoutStore.useDispatch();
 
@@ -517,7 +519,8 @@ function LayoutPicker() {
         as={Stack}
         variant="toggleGroup"
         horizontal
-        name="layout"
+        // From useId: the popover and the header row can both have a picker.
+        name={name}
         aria-label="Layout"
         value={selectedLayout}
         onChange={handleChange}
@@ -816,7 +819,6 @@ function WithLayout({
   layout?: 'ResponsiveMobileAppLayout' | 'ResponsiveSidebarAppLayout';
 }) {
   const location = useLocation();
-  const isPhone = useResponsiveValue([true, false, false]);
 
   const divider =
     layout === 'ResponsiveMobileAppLayout' ? (
@@ -825,8 +827,16 @@ function WithLayout({
       <Divider />
     );
 
+  // Both rows are rendered, and CSS shows one of them. So the server HTML is
+  // right on every screen, and phones do not jump after hydration. A row
+  // with `display: none` is not in the tab order or read by screen readers.
   const buttons = (
-    <>
+    <Stack
+      horizontal
+      alignItems="center"
+      justifyContent="flex-end"
+      display={['none', 'flex', 'flex']}
+    >
       <DarkModeSwitch />
       <ThemePicker />
       <LocalePicker />
@@ -839,16 +849,22 @@ function WithLayout({
       <div className="dmk-margin-right-s">
         <HeaderAuthBar />
       </div>
-    </>
+    </Stack>
   );
 
   // All the buttons do not fit on a phone. The pickers are behind a
   // settings button, so the header fits on one row.
   const phoneButtons = (
-    <>
+    <Stack
+      horizontal
+      alignItems="center"
+      justifyContent="flex-end"
+      spacing="xs"
+      display={['flex', 'none', 'none']}
+    >
       <SettingsPopover />
       <HeaderAuthBar />
-    </>
+    </Stack>
   );
 
   if (layout === 'ResponsiveMobileAppLayout') {
@@ -856,7 +872,8 @@ function WithLayout({
       <ResponsiveMobileAppLayout
         header={
           <ResponsiveMobileAppHeader title={<Logo size={24} />}>
-            {isPhone ? phoneButtons : buttons}
+            {phoneButtons}
+            {buttons}
           </ResponsiveMobileAppHeader>
         }
       >
@@ -875,24 +892,15 @@ function WithLayout({
             style={{ flexDirection: 'row' }}
             logo={
               <Link to="/" draggable={false}>
-                <Logo size={isPhone ? 20 : 36} />
+                {/* The size is set in CSS, so it is right before hydration. */}
+                <span className={styles.logo}>
+                  <Logo />
+                </span>
               </Link>
             }
           >
-            {isPhone ? (
-              <Stack
-                horizontal
-                alignItems="center"
-                justifyContent="flex-end"
-                spacing="xs"
-              >
-                {phoneButtons}
-              </Stack>
-            ) : (
-              <Stack horizontal alignItems="center" justifyContent="flex-end">
-                {buttons}
-              </Stack>
-            )}
+            {phoneButtons}
+            {buttons}
           </ResponsiveSidebarAppHeader>
         }
         sidebar={<Sidebar />}
