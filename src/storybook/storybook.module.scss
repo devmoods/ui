@@ -35,12 +35,6 @@ button.passwordToggle {
 }
 
 // The pickers behind the settings button in the phone header.
-.settingsPopover {
-  // The popover can sit inside a header with its own text color, which
-  // can be the same as the surface (Matcha).
-  color: var(--colors-primary-text);
-}
-
 .settings {
   min-width: 260px;
 }
