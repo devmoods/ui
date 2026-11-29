@@ -44,7 +44,9 @@
   align-items: center;
 }
 
-.navBarContent h1 {
+// Only the title. A heading in the buttons, like the title of a popover,
+// must not be hidden with it.
+.navBarContent > h1 {
   font-size: calc(20px * var(--typography-scale, 1));
   transition: opacity 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   opacity: 0;
