@@ -289,7 +289,8 @@ test('useForkedRef undoes the refs already set when a ref throws', () => {
   expect(cleanup).toHaveBeenCalledTimes(1);
   expect(withNull.mock.calls).toEqual([[node], [null]]);
   expect(objectRef.current).toBe(null);
-  expect(throwing.mock.calls).toEqual([[node]]);
+  // The ref that threw also gets null, as React does.
+  expect(throwing.mock.calls).toEqual([[node], [null]]);
   expect(after).not.toHaveBeenCalled();
 });
 
@@ -300,7 +301,10 @@ test('useForkedRef undoes a failed ref through React', () => {
   );
   const objectRef = createRef<HTMLDivElement>();
   const error = new Error('ref failed');
+  // It saves the node before it throws.
+  let saved: HTMLDivElement | null = null;
   const throwing = (current: HTMLDivElement | null) => {
+    saved = current;
     if (current) {
       throw error;
     }
@@ -314,6 +318,7 @@ test('useForkedRef undoes a failed ref through React', () => {
   expect(withCleanup).not.toHaveBeenCalledWith(null);
   expect(cleanup).toHaveBeenCalledTimes(1);
   expect(objectRef.current).toBe(null);
+  expect(saved).toBe(null);
   consoleError.mockRestore();
 });
 
