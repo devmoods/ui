@@ -100,7 +100,7 @@ function relativeTimeFormat(
  * `in 2 days` or `now`. Less than a minute is `now`. Times that passed are
  * rounded down and times ahead are rounded up, so 1 hour and 50 minutes is
  * `1 hour ago` or `in 2 hours`. Then a time ahead never reads sooner than
- * it is. Returns an empty string for a missing or invalid date.
+ * it is. Returns an empty string for a missing or invalid date or `now`.
  */
 export function formatRelativeTime(
   date: DateIsh | number,
@@ -111,10 +111,11 @@ export function formatRelativeTime(
   }: FormatRelativeTimeOptions = {},
 ): string {
   const value = toDate(date);
-  if (value == null) {
+  const from = new Date(now).getTime();
+  if (value == null || Number.isNaN(from)) {
     return '';
   }
-  const diff = value.getTime() - new Date(now).getTime();
+  const diff = value.getTime() - from;
   const size = Math.abs(diff);
   const formatter = relativeTimeFormat(locale, { style, numeric: 'always' });
   for (const [index, [unit, unitSize]] of relativeUnits.entries()) {

@@ -39,6 +39,39 @@ test('shows how long ago, in a <time> element with the exact time', () => {
   expect(time.title).toMatch(/2026/);
 });
 
+test('writes other ISO forms in dateTime the way HTML allows', () => {
+  render(<RelativeTime date="20261130T115000Z" />);
+
+  expect(screen.getByText('10 minutes ago')).toHaveAttribute(
+    'datetime',
+    '2026-11-30T11:50:00.000Z',
+  );
+});
+
+test('makes one date formatter per locale, and none for a title prop', () => {
+  const DateTimeFormat = vi.spyOn(Intl, 'DateTimeFormat');
+  const { rerender } = render(
+    <LocaleProvider locale="fr">
+      <RelativeTime date={NOW} />
+      <RelativeTime date={NOW.getTime() - MINUTE} />
+      <RelativeTime date={NOW} title="Sent by Kari" />
+    </LocaleProvider>,
+  );
+  const fullDate = { dateStyle: 'long', timeStyle: 'short' };
+  expect(DateTimeFormat).toHaveBeenCalledTimes(1);
+  expect(DateTimeFormat).toHaveBeenCalledWith('fr', fullDate);
+
+  rerender(
+    <LocaleProvider locale="de">
+      <RelativeTime date={NOW} />
+      <RelativeTime date={NOW.getTime() - MINUTE} />
+    </LocaleProvider>,
+  );
+  expect(DateTimeFormat).toHaveBeenCalledTimes(2);
+  expect(DateTimeFormat).toHaveBeenLastCalledWith('de', fullDate);
+  DateTimeFormat.mockRestore();
+});
+
 test('keeps a string date as it is in dateTime, and a title prop wins', () => {
   render(<RelativeTime date="2026-11-29T12:00:00Z" title="Sent by Kari" />);
 
@@ -108,15 +141,23 @@ test('uses the locale from LocaleProvider, and the prop wins', () => {
 });
 
 test('shows nothing for a missing or invalid date', () => {
-  const { container } = render(
+  const invalid = (
     <>
       <RelativeTime date={null} />
       <RelativeTime date="not a date" />
-    </>,
+      <RelativeTime date={new Date(NaN)} />
+      {/* Outside the range of `Date`. */}
+      <RelativeTime date={Infinity} />
+      <RelativeTime date={1e16} />
+    </>
   );
+  const server = document.createElement('div');
+  server.innerHTML = renderToString(invalid);
+  expect(server.innerHTML).toBe('<time></time>'.repeat(5));
 
+  const { container } = render(invalid);
   const times = container.querySelectorAll('time');
-  expect(times).toHaveLength(2);
+  expect(times).toHaveLength(5);
   for (const time of times) {
     expect(time).toHaveTextContent('');
     expect(time).not.toHaveAttribute('datetime');
@@ -136,8 +177,9 @@ test('corrects old text from the server after hydration', async () => {
   // The page reaches the browser two minutes later.
   vi.setSystemTime(NOW.getTime() + 2 * MINUTE);
   const errors: unknown[] = [];
+  let root: ReturnType<typeof hydrateRoot>;
   await act(async () => {
-    hydrateRoot(container, <RelativeTime date={date} />, {
+    root = hydrateRoot(container, <RelativeTime date={date} />, {
       onRecoverableError: (error) => errors.push(error),
     });
   });
@@ -150,4 +192,15 @@ test('corrects old text from the server after hydration', async () => {
   // React agrees with the new text, so the next change is shown too.
   await act(() => vi.advanceTimersByTimeAsync(MINUTE));
   expect(time).toHaveTextContent('8 minutes ago');
+
+  // Testing Library does not know this root, so unmount it here. Then the
+  // shared clock stops, and the next tests start it again.
+  act(() => root.unmount());
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test('the clock starts again after the last one was unmounted', async () => {
+  render(<RelativeTime date={NOW} />);
+  await act(() => vi.advanceTimersByTimeAsync(MINUTE));
+  expect(screen.getByText('1 minute ago')).toBeInTheDocument();
 });

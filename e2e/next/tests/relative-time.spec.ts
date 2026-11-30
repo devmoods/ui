@@ -30,8 +30,23 @@ test.describe('in Pacific/Pago_Pago', () => {
   test.use({ timezoneId: 'Pacific/Pago_Pago' });
 
   test('hydrates in another time zone than the server', async ({ page }) => {
-    await page.clock.setFixedTime((await builtAt(page)) + 10_000);
+    const built = await builtAt(page);
+    await page.clock.setFixedTime(built + 10_000);
     await expectCleanHydration(page, '/relative-time-static');
-    await expect(page.locator('time')).toHaveText('nå');
+
+    const time = page.locator('time');
+    await expect(time).toHaveText('nå');
+    // The full date is in the time zone of the browser. The server is 25
+    // hours ahead, so its date would be another day.
+    const expected = await page.evaluate(
+      (instant) =>
+        new Intl.DateTimeFormat('nb-NO', {
+          dateStyle: 'long',
+          timeStyle: 'short',
+          timeZone: 'Pacific/Pago_Pago',
+        }).format(instant),
+      built,
+    );
+    await expect(time).toHaveAttribute('title', expected);
   });
 });

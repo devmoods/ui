@@ -156,5 +156,7 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(undefined)).toBe('');
     expect(formatRelativeTime('not a date')).toBe('');
     expect(formatRelativeTime(NaN)).toBe('');
+    expect(formatRelativeTime(0, { now: NaN })).toBe('');
+    expect(formatRelativeTime(0, { now: new Date(NaN) })).toBe('');
   });
 });

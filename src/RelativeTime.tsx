@@ -52,10 +52,29 @@ function toTime(date: DateIsh | number) {
   if (date == null) {
     return NaN;
   }
-  if (typeof date === 'number') {
-    return date;
+  // Through `Date`, so numbers out of its range, like `Infinity`, are `NaN`.
+  const value = typeof date === 'string' ? parseISO(date) : new Date(date);
+  return value.getTime();
+}
+
+// The forms of a date and time that HTML allows in `dateTime`, like
+// `2026-11-30`, `2026-11-30T12:00` or `2026-11-30T12:00:00.000Z`.
+const htmlDateTime =
+  /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+
+// One formatter per locale, shared by every `RelativeTime` in a feed.
+const fullDateFormats = new Map<string, Intl.DateTimeFormat>();
+
+function formatFullDate(time: number, locale: string) {
+  let formatter = fullDateFormats.get(locale);
+  if (formatter == null) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      dateStyle: 'long',
+      timeStyle: 'short',
+    });
+    fullDateFormats.set(locale, formatter);
   }
-  return (typeof date === 'string' ? parseISO(date) : date).getTime();
+  return formatter.format(time);
 }
 
 export interface RelativeTimeProps extends Omit<
@@ -119,20 +138,21 @@ export function RelativeTime({
   );
   const fullDate = useMemo(
     () =>
-      hydrated && valid
-        ? new Intl.DateTimeFormat(locale ?? 'en', {
-            dateStyle: 'long',
-            timeStyle: 'short',
-          }).format(time)
+      hydrated && valid && title === undefined
+        ? formatFullDate(time, locale ?? 'en')
         : undefined,
-    [hydrated, valid, time, locale],
+    [hydrated, valid, title, time, locale],
   );
 
-  // A string is kept as it is. Read as a local time, a date without a time
-  // zone would give another UTC time on a server in another time zone.
+  // A string that HTML allows is kept as it is. Read as a local time, a date
+  // without a time zone would give another UTC time on a server in another
+  // time zone. Other forms, like `20261130T120000Z`, become UTC.
   let dateTime: string | undefined;
   if (valid) {
-    dateTime = typeof date === 'string' ? date : new Date(time).toISOString();
+    dateTime =
+      typeof date === 'string' && htmlDateTime.test(date)
+        ? date
+        : new Date(time).toISOString();
   }
 
   return (
