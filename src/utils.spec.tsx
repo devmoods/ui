@@ -363,8 +363,7 @@ test('useForkedRef keeps the error of the ref when undoing it fails', () => {
 });
 
 test('useForkedRef detaches when called with null the old way', () => {
-  const first = document.createElement('div');
-  const second = document.createElement('div');
+  const node = document.createElement('div');
   const cleanup = vi.fn();
   const withCleanup = vi.fn<(node: HTMLDivElement | null) => () => void>(
     () => cleanup,
@@ -372,17 +371,51 @@ test('useForkedRef detaches when called with null the old way', () => {
   const objectRef = createRef<HTMLDivElement>();
 
   const forked = forkRefs(withCleanup, objectRef);
-  // Code that merges refs itself may call with a new node, or with null,
-  // and never run the cleanup.
-  forked(first);
-  forked(second);
-  expect(cleanup).toHaveBeenCalledTimes(1);
-  expect(objectRef.current).toBe(second);
-
+  // Code that merges refs itself may call with null and never run the
+  // cleanup.
+  const detach = forked(node) as () => void;
   forked(null);
-  expect(cleanup).toHaveBeenCalledTimes(2);
+  expect(cleanup).toHaveBeenCalledTimes(1);
   expect(objectRef.current).toBe(null);
-  expect(withCleanup.mock.calls).toEqual([[first], [second]]);
+
+  // It is detached only once.
+  forked(null);
+  detach();
+  expect(cleanup).toHaveBeenCalledTimes(1);
+  expect(withCleanup.mock.calls).toEqual([[node]]);
+});
+
+function ForkedList({
+  items,
+  refs,
+}: {
+  items: string[];
+  refs: AssignableRef<HTMLDivElement>[];
+}) {
+  const ref = useForkedRef<HTMLDivElement>(...refs);
+  return items.map((item) => <div key={item} ref={ref} data-testid={item} />);
+}
+
+test('useForkedRef cleans up each element when it is on several', () => {
+  const detached: HTMLDivElement[] = [];
+  const withCleanup = vi.fn(
+    (node: HTMLDivElement | null) => () => detached.push(node!),
+  );
+
+  const { rerender, getByTestId } = render(
+    <ForkedList items={['a', 'b']} refs={[withCleanup]} />,
+  );
+  const a = getByTestId('a');
+  const b = getByTestId('b');
+  expect(withCleanup.mock.calls).toEqual([[a], [b]]);
+  expect(detached).toEqual([]);
+
+  rerender(<ForkedList items={['b']} refs={[withCleanup]} />);
+  expect(detached).toEqual([a]);
+
+  rerender(<ForkedList items={[]} refs={[withCleanup]} />);
+  expect(detached).toEqual([a, b]);
+  expect(withCleanup).not.toHaveBeenCalledWith(null);
 });
 
 test('assignRef sets callback and object refs', () => {

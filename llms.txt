@@ -1166,24 +1166,26 @@ To give one element your own ref and the `ref` from props, combine them
 with `useForkedRef`. Do not drop the caller's ref.
 
 ```tsx
-import { type Ref, useEffect, useRef } from 'react';
-import { useForkedRef } from '@devmoods/ui';
+import { type Ref, useCallback, useState } from 'react';
+import { Text, useForkedRef } from '@devmoods/ui';
 
-export function AutoGrowTextArea({ ref }: { ref?: Ref<HTMLTextAreaElement> }) {
-  const ownRef = useRef<HTMLTextAreaElement>(null);
-  const forkedRef = useForkedRef(ownRef, ref);
-
-  useEffect(() => {
-    const textArea = ownRef.current!;
-    const grow = () => {
-      textArea.style.height = 'auto';
-      textArea.style.height = `${textArea.scrollHeight}px`;
-    };
-    textArea.addEventListener('input', grow);
-    return () => textArea.removeEventListener('input', grow);
+export function WidthBox({ ref }: { ref?: Ref<HTMLDivElement> }) {
+  const [width, setWidth] = useState(0);
+  // A new function attaches again, so keep it stable with useCallback.
+  const measure = useCallback((element: HTMLDivElement) => {
+    const observer = new ResizeObserver(([entry]) => {
+      setWidth(Math.round(entry.contentRect.width));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
   }, []);
+  const forkedRef = useForkedRef(measure, ref);
 
-  return <textarea ref={forkedRef} aria-label="Message" />;
+  return (
+    <div ref={forkedRef}>
+      <Text muted>This box is {width}px wide.</Text>
+    </div>
+  );
 }
 ```
 

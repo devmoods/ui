@@ -32,4 +32,5 @@ export const props = {
   Language: { language: 'nb' as const, children: <p>Innhold</p> },
   App: { children: <p>Inside App</p> },
   LinkButton: { href: '/server', children: 'Link button' },
+  WidthBox: {},
 };
