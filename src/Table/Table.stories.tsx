@@ -153,7 +153,11 @@ export function MultiSort() {
   return (
     <>
       <Stack horizontal>
-        <SearchInput {...search} placeholder="Search products" />
+        <SearchInput
+          {...search}
+          aria-label="Search products"
+          placeholder="Search products"
+        />
         <TableFilterPanel filterCount={filterCount}>
           <Switch
             checked={expensive}
