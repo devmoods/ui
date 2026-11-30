@@ -45,6 +45,7 @@ export const Basic = () => {
       <Input
         error={error.value ? 'error' : undefined}
         disabled={disabled.value}
+        aria-label="Note"
         placeholder="Write something..."
         style={{ flex: '1 1 12rem' }}
       />
@@ -58,7 +59,12 @@ export const Basic = () => {
         <option value="b">Option B</option>
         <option value="c">Option C</option>
       </Select>
-      <Counter id="counter-0" name="counter-0" {...counterState} />
+      <Counter
+        id="counter-0"
+        name="counter-0"
+        aria-label="Guests"
+        {...counterState}
+      />
       <Switch>Enable</Switch>
       <Checkbox>Foo</Checkbox>
       <RadioGroup as={InlineRadioGroupLayout} {...radioState}>
