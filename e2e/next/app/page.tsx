@@ -10,7 +10,6 @@ const pages = [
   '/lightbox',
   '/responsive',
   '/storage',
-  '/form-storage',
   '/dates',
   '/dates-static',
   '/stream',

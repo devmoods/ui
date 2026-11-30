@@ -11,7 +11,7 @@ npm install @devmoods/ui
 The package ships a full usage guide for agents:
 [`llms.txt`](llms.txt). It has the rules for good results, every
 component with a working example, an app shell, data loading, tables,
-schema forms and theming. All examples are type-checked against the
+and theming. All examples are type-checked against the
 library on every build.
 
 Tell your agent to use it. Add this to the `AGENTS.md` or `CLAUDE.md` of
@@ -89,10 +89,11 @@ export function App() {
 | Data     | `Table`, `SmartTable`, `useSorting`, `usePaginationControls`, `useTableRowSelection`, `TableFilterPanel`                                                                     |
 | Other    | `ErrorBoundary`, `ClientOnly`, `VisuallyHidden`, `useQuery`, `useMutation`, `useStorageState`, `useMedia`, `useResponsiveValue`, `useCopyableText`                           |
 
-Subpaths: `@devmoods/ui/forms` and `@devmoods/ui/forms/widgets` for
-schema-driven forms, `@devmoods/ui/format` for date and currency helpers,
+Subpaths: `@devmoods/ui/format` for date and currency helpers,
 and `@devmoods/ui/helmet` for document head tags (needs a `HelmetProvider`
 at the root).
+
+Schema-driven forms moved to `@devmoods/forms` and `@devmoods/forms-ui`.
 
 The components can be rendered from React Server Components (Next.js App
 Router). See "Next.js and Server Components" in the [guide](llms.txt) for
@@ -190,12 +191,6 @@ Set `allowDarkMode` to let `useDarkMode` switch between the light theme and the
 automatically generated dark theme. Pass a `darkTheme` created with `createTheme`
 to specify its colors and other tokens explicitly. `respectDefaultDarkMode` uses
 the operating system preference when no saved preference exists.
-
-## Benchmarks
-
-Run `pnpm bench:forms` to measure form validation and update performance. See the
-[benchmark guide](src/forms/benchmarks/README.md) for workloads, saved baselines,
-and comparison commands.
 
 ## Inspiration
 

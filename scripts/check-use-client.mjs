@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const dist = 'dist';
-const clientEntries = ['index.js', 'forms.js', 'forms-widgets.js', 'helmet.js'];
+const clientEntries = ['index.js', 'helmet.js'];
 const serverEntries = ['format.js'];
 
 const directive = /^['"]use client['"];?/;

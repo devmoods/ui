@@ -41,8 +41,6 @@ for (const file of files) {
   for (const [, code] of blocks) {
     const source = code
       .replace(/^import '@devmoods\/ui\/[^']*\.css';.*\n/gm, '')
-      .replaceAll("'@devmoods/ui/forms/widgets'", "'../forms/widgets-ui'")
-      .replaceAll("'@devmoods/ui/forms'", "'../forms'")
       .replaceAll("'@devmoods/ui/format'", "'../format'")
       .replaceAll("'@devmoods/ui/helmet'", "'../helmet'")
       .replaceAll("'next/link'", "'./next-link'")

@@ -1,7 +1,8 @@
 # AGENTS.md
 
-This repo is `@devmoods/ui`: React 19 components, hooks, a theme system and a
-schema-driven form system. It is built with Vite and published from `dist/`.
+This repo is `@devmoods/ui`: React 19 components, hooks and a theme system.
+It is built with Vite and published from `dist/`. Schema forms are not here
+any more. They live in `@devmoods/forms`, in another repo.
 
 The goal is components that look good in every theme, feel great on a phone,
 and work with keyboard and screen readers. This file says how to get there,
@@ -22,7 +23,6 @@ and how to ship the work safely.
 | Library build          | `pnpm build`            |
 | Storybook build        | `pnpm build:storybook`  |
 | Check guide examples   | `pnpm check:docs`       |
-| Form benchmarks        | `pnpm bench:forms`      |
 
 In an agentctl worktree, `agentctl dev` starts the dev server on the
 worktree's own port. Components are at `/components/<Name>`, for example
@@ -36,8 +36,6 @@ worktree's own port. Components are at `/components/<Name>`, for example
 - `src/theme.tsx`: `createTheme`, `ThemeProvider`, tokens, dark mode.
 - `src/global.scss`, `src/text.scss`: reset, text classes and `dmk-` utility
   classes. Published as `global.css`.
-- `src/forms/`: schema-driven forms. `widgets-ui/` uses this library,
-  `widgets-dom/` uses plain DOM elements.
 - `src/Table/`: Table, sorting, pagination, row selection, filter panel.
 - `src/format/`: date and currency helpers.
 - `src/helmet/`: re-export of `@dr.pogodin/react-helmet`.
@@ -52,8 +50,7 @@ worktree's own port. Components are at `/components/<Name>`, for example
   rendering in Next.js. Not published. See `e2e/README.md`.
 
 Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
-`/forms`, `/forms/widgets`, `/helmet`. Check all of them when you change
-exports or the build.
+`/helmet`. Check all of them when you change exports or the build.
 
 ## Building a component well
 
@@ -83,8 +80,7 @@ exports or the build.
 - No fixed words in a component. Add the text to `src/texts.ts` (English and
   Norwegian) and read it with `useText`, or `RichText` when a value is an
   element. Texts are strings and plain objects, never functions, so a Server
-  Component can pass them. A prop on the component wins. Words in schema
-  forms are in `defaultTexts` in `src/forms/context.tsx`.
+  Component can pass them. A prop on the component wins.
 
 ### Styling and theming
 
@@ -297,15 +293,6 @@ so they are part of the product:
 
 ## Known open work
 
-- Schema forms bugs found in a review, not fixed yet:
-  - A required checkbox counts as filled after check and uncheck.
-  - Selects show the first option while the value is empty.
-  - Submit can run twice on a double click.
-  - `anyOf` on object schemas is never checked.
-  - The DOM NumberWidget turns `1.5` into `15`.
-  - `date-time` fields use a date input and lose the time.
-  - The wizard reports the wrong step from step 10.
-  - Some error keys have no default text.
 - The closed issue #9 says which features we chose not to add.
 
 ## Avoid

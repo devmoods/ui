@@ -27,7 +27,6 @@
     "format": "oxfmt .",
     "lint": "oxlint .",
     "check:docs": "node scripts/check-docs.mjs",
-    "bench:forms": "vitest bench --run --config vitest.forms-bench.config.ts",
     "test": "NODE_ENV=test vitest",
     "test:e2e:next": "./e2e/next/scripts/test.sh"
   },
@@ -45,14 +44,6 @@
     "./format": {
       "types": "./dist/format.d.ts",
       "default": "./dist/format.js"
-    },
-    "./forms": {
-      "types": "./dist/forms.d.ts",
-      "default": "./dist/forms.js"
-    },
-    "./forms/widgets": {
-      "types": "./dist/forms-widgets.d.ts",
-      "default": "./dist/forms-widgets.js"
     },
     "./helmet": {
       "types": "./dist/helmet.d.ts",
@@ -74,10 +65,7 @@
     "@types/prismjs": "^1.26.6",
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/coverage-v8": "^5.1.1",
-    "ajv": "^8.20.0",
-    "arktype": "^2.2.10",
     "babel-plugin-react-compiler": "1.0.0",
-    "change-case": "^5.4.4",
     "dotenv": "^18.0.10",
     "history": "^5.3.0",
     "jsdom": "^31.0.1",

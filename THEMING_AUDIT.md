@@ -81,11 +81,6 @@ Tooltip, DropdownMenu, Combobox, DatePicker, TimePicker and Modal use fixed
 `rgba(...)` shadows. Themes can not change them, so for example Brutalist hard
 shadows do not reach menus and popups. They should use `--shadows-elevation*`.
 
-### 8. Storybook only: code highlight not themed
-
-`src/storybook/form-examples/JSONPreview.tsx` imports the fixed Prism theme.
-On dark themes some tokens are 2.2:1. Not part of the published package.
-
 ## Checked, no change needed
 
 - **Gray scale used directly in components** (Tabs, Avatar, Badge, Table,
