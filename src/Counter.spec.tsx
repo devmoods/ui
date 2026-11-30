@@ -208,3 +208,11 @@ test('<Counter /> leaves out limits it does not have', () => {
   expect(input()).not.toHaveAttribute('aria-valuemax');
   expect(input()).not.toBeInvalid();
 });
+
+test('<Counter /> leaves out min and max when they are not set', () => {
+  render(<Counter aria-label="Guests" defaultValue={1} />);
+
+  const field = screen.getByRole('spinbutton', { name: 'Guests' });
+  expect(field).not.toHaveAttribute('min');
+  expect(field).not.toHaveAttribute('max');
+});
