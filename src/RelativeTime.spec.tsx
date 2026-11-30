@@ -39,22 +39,55 @@ test('shows how long ago, in a <time> element with the exact time', () => {
   expect(time.title).toMatch(/2026/);
 });
 
-test('writes other ISO forms in dateTime the way HTML allows', () => {
-  render(<RelativeTime date="20261130T115000Z" />);
-
-  expect(screen.getByText('10 minutes ago')).toHaveAttribute(
-    'datetime',
-    '2026-11-30T11:50:00.000Z',
+test('writes dateTime the way HTML allows, the same in every time zone', () => {
+  const { container } = render(
+    <>
+      {/* Instants become UTC. */}
+      <RelativeTime date="2026-11-29T12:00:00Z" />
+      <RelativeTime date="20261130T115000Z" />
+      <RelativeTime date="2026-11-30T13:00:00+01:00" />
+      {/* Local times stay local, without a time zone. */}
+      <RelativeTime date="20261130T120000" />
+      <RelativeTime date="2026-11-30T24:00" />
+      {/* A date stays a date. */}
+      <RelativeTime date="2026-11-29" />
+      <RelativeTime date="20261129" />
+    </>,
   );
+
+  expect(
+    [...container.querySelectorAll('time')].map((time) => time.dateTime),
+  ).toEqual([
+    '2026-11-29T12:00:00.000Z',
+    '2026-11-30T11:50:00.000Z',
+    '2026-11-30T12:00:00.000Z',
+    '2026-11-30T12:00:00.000',
+    '2026-12-01T00:00:00.000',
+    '2026-11-29',
+    '2026-11-29',
+  ]);
 });
 
-test('makes one date formatter per locale, and none for a title prop', () => {
+test('makes no date formatter for a title prop', () => {
+  const DateTimeFormat = vi.spyOn(Intl, 'DateTimeFormat');
+  const { rerender } = render(
+    <RelativeTime date={NOW} locale="it" title="Sent by Kari" />,
+  );
+  expect(DateTimeFormat).not.toHaveBeenCalled();
+  expect(screen.getByText('ora')).toHaveAttribute('title', 'Sent by Kari');
+
+  rerender(<RelativeTime date={NOW} locale="it" />);
+  expect(DateTimeFormat).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('ora').title).toMatch(/novembre 2026/);
+  DateTimeFormat.mockRestore();
+});
+
+test('makes one date formatter per locale', () => {
   const DateTimeFormat = vi.spyOn(Intl, 'DateTimeFormat');
   const { rerender } = render(
     <LocaleProvider locale="fr">
       <RelativeTime date={NOW} />
       <RelativeTime date={NOW.getTime() - MINUTE} />
-      <RelativeTime date={NOW} title="Sent by Kari" />
     </LocaleProvider>,
   );
   const fullDate = { dateStyle: 'long', timeStyle: 'short' };
@@ -70,14 +103,6 @@ test('makes one date formatter per locale, and none for a title prop', () => {
   expect(DateTimeFormat).toHaveBeenCalledTimes(2);
   expect(DateTimeFormat).toHaveBeenLastCalledWith('de', fullDate);
   DateTimeFormat.mockRestore();
-});
-
-test('keeps a string date as it is in dateTime, and a title prop wins', () => {
-  render(<RelativeTime date="2026-11-29T12:00:00Z" title="Sent by Kari" />);
-
-  const time = screen.getByText('1 day ago');
-  expect(time).toHaveAttribute('datetime', '2026-11-29T12:00:00Z');
-  expect(time).toHaveAttribute('title', 'Sent by Kari');
 });
 
 test('follows the clock while the page is open', async () => {

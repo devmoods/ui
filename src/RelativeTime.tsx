@@ -1,4 +1,4 @@
-import { parseISO } from 'date-fns';
+import { format as formatDate, parseISO } from 'date-fns';
 import {
   type ComponentPropsWithRef,
   useMemo,
@@ -57,10 +57,28 @@ function toTime(date: DateIsh | number) {
   return value.getTime();
 }
 
-// The forms of a date and time that HTML allows in `dateTime`, like
-// `2026-11-30`, `2026-11-30T12:00` or `2026-11-30T12:00:00.000Z`.
-const htmlDateTime =
-  /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+// A time zone at the end of an ISO time, like `Z`, `+01:00` or `-0800`.
+const zoneSuffix = /(Z|[+-]\d{2}(:?\d{2})?)$/i;
+
+// The time in a form that HTML allows in `dateTime`. An instant, like a
+// `Date` or a string with a time zone, becomes UTC. A string without a time
+// zone is a local time, the same clock time in every time zone, so it is
+// written without one. Otherwise a server in another time zone would write
+// another UTC time than the browser. A date only stays a date.
+function toHtmlDateTime(date: DateIsh | number, time: number) {
+  if (typeof date !== 'string') {
+    return new Date(time).toISOString();
+  }
+  if (!/[T ]/i.test(date.trim())) {
+    return formatDate(time, 'yyyy-MM-dd');
+  }
+  if (zoneSuffix.test(date.trim())) {
+    return new Date(time).toISOString();
+  }
+  // From the parsed time, so forms HTML does not allow, like `20261130T1200`
+  // or `24:00`, are written the normal way.
+  return formatDate(time, "yyyy-MM-dd'T'HH:mm:ss.SSS");
+}
 
 // One formatter per locale, shared by every `RelativeTime` in a feed.
 const fullDateFormats = new Map<string, Intl.DateTimeFormat>();
@@ -144,16 +162,7 @@ export function RelativeTime({
     [hydrated, valid, title, time, locale],
   );
 
-  // A string that HTML allows is kept as it is. Read as a local time, a date
-  // without a time zone would give another UTC time on a server in another
-  // time zone. Other forms, like `20261130T120000Z`, become UTC.
-  let dateTime: string | undefined;
-  if (valid) {
-    dateTime =
-      typeof date === 'string' && htmlDateTime.test(date)
-        ? date
-        : new Date(time).toISOString();
-  }
+  const dateTime = valid ? toHtmlDateTime(date, time) : undefined;
 
   return (
     <time

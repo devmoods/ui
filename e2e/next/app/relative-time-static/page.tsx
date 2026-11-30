@@ -7,7 +7,11 @@ export default function Page() {
   return (
     <main>
       <p>
-        Built <RelativeTime date={builtAt} />
+        Built <RelativeTime id="built" date={builtAt} />
+      </p>
+      <p>
+        {/* A local time, without a time zone. */}
+        Meeting <RelativeTime id="local" date="20261130T120000" />
       </p>
     </main>
   );
