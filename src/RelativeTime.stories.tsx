@@ -25,7 +25,7 @@ const OFFSETS = {
   hours: -3 * HOUR,
   days: -2 * DAY,
   weeks: -15 * DAY,
-  future: 2 * DAY + HOUR,
+  future: 2 * DAY,
 };
 
 export function Playground() {

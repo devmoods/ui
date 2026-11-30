@@ -1,15 +1,22 @@
 // RelativeTime on a page that `next build` rendered, in Norwegian from the
 // LocaleProvider in the layout. The text from the server is as old as the
 // build, and the browser must correct it.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { expectCleanHydration } from './helpers';
+
+// The page was rendered by `next build`. Read that time from its HTML, so the
+// tests do not depend on how long ago the build ran.
+async function builtAt(page: Page) {
+  const html = await (await page.request.get('/relative-time-static')).text();
+  return Date.parse(/datetime="([^"]+)"/i.exec(html)![1]);
+}
 
 test('a prerendered RelativeTime is corrected after hydration', async ({
   page,
 }) => {
   // Open the page three hours after the build.
-  await page.clock.setFixedTime(Date.now() + 3 * 60 * 60 * 1000);
+  await page.clock.setFixedTime((await builtAt(page)) + 3 * 60 * 60 * 1000);
   await expectCleanHydration(page, '/relative-time-static');
 
   const time = page.locator('time');
@@ -23,6 +30,7 @@ test.describe('in Pacific/Pago_Pago', () => {
   test.use({ timezoneId: 'Pacific/Pago_Pago' });
 
   test('hydrates in another time zone than the server', async ({ page }) => {
+    await page.clock.setFixedTime((await builtAt(page)) + 10_000);
     await expectCleanHydration(page, '/relative-time-static');
     await expect(page.locator('time')).toHaveText('nå');
   });

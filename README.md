@@ -83,7 +83,7 @@ export function App() {
 | Layout   | `Stack`, `Spacer`, `Panel`, `Divider`, `ResponsiveSidebarAppLayout`, `ResponsiveMobileAppLayout`                                                                             |
 | Actions  | `Button`, `DropdownMenu`, `ShareButton`, `DarkModeSwitch`, `HamburgerButton`                                                                                                 |
 | Inputs   | `Input`, `NumberInput`, `Counter`, `SearchInput`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `RadioGroup`, `Switch`, `Slider`, `Rating`, `FileInput`                 |
-| Dates    | `Calendar`, `DateRangeCalendar`, `DatePicker`, `TimePicker`                                                                                                                  |
+| Dates    | `Calendar`, `DateRangeCalendar`, `DatePicker`, `TimePicker`, `RelativeTime`                                                                                                  |
 | Overlays | `Modal`, `Dialog`, `Popover`, `Tooltip`, `ToastProvider` with `useToast`, `ImageLightbox`                                                                                    |
 | Display  | `Text`, `Alert`, `Badge`, `NotificationBadge`, `Avatar`, `Image`, `Skeleton`, `ProgressBar`, `CircularProgress`, `Loader`, `PullToRefresh`, `Tabs`, `Accordion`, `ListGroup` |
 | Data     | `Table`, `SmartTable`, `useSorting`, `usePaginationControls`, `useTableRowSelection`, `TableFilterPanel`                                                                     |

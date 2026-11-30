@@ -111,9 +111,23 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(ago(800 * DAY), { now })).toBe('2 years ago');
   });
 
-  test('times ahead are counted the same way', () => {
+  test('times ahead are rounded up, so they never read sooner', () => {
     expect(formatRelativeTime(now + 30_000, { now })).toBe('now');
-    expect(formatRelativeTime(now + 2 * DAY + HOUR, { now })).toBe('in 2 days');
+    expect(formatRelativeTime(now + MINUTE, { now })).toBe('in 1 minute');
+    expect(formatRelativeTime(now + HOUR + 59 * MINUTE, { now })).toBe(
+      'in 2 hours',
+    );
+    expect(formatRelativeTime(now + 47 * HOUR, { now })).toBe('in 2 days');
+    // Exactly 2 days ahead, a moment after the render.
+    expect(formatRelativeTime(now + 2 * DAY - 1, { now })).toBe('in 2 days');
+    // Rounding up into the next unit uses that unit.
+    expect(formatRelativeTime(now + 59 * MINUTE + 30_000, { now })).toBe(
+      'in 1 hour',
+    );
+    expect(formatRelativeTime(now + 23 * HOUR + 59 * MINUTE, { now })).toBe(
+      'in 1 day',
+    );
+    expect(formatRelativeTime(now + 400 * DAY, { now })).toBe('in 2 years');
   });
 
   test('takes a Date, an ISO string or a number, and new Date() as now', () => {
