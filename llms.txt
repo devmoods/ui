@@ -1469,10 +1469,19 @@ To move an app from the old `@devmoods/ui/forms`:
 - Import from `@devmoods/forms` instead of `@devmoods/ui/forms`.
 - Import `widgets` from `@devmoods/forms-ui` instead of
   `@devmoods/ui/forms/widgets`.
-- Rename the `$bitiforms` key in every schema to `x-form`, also in schemas
-  loaded from JSON. The new packages ignore `$bitiforms`, so field options
-  like the widget and `autoComplete` are lost. A password field then shows
-  the password as plain text.
+- Rename the `$bitiforms` key to `x-form` everywhere: in schemas, in
+  schemas loaded from JSON, and in dotted keys given to `modifySchema` or
+  `attachMetadataSchemaModifier`, like `'password.$bitiforms'` →
+  `'password.x-form'`. The new packages ignore `$bitiforms`, so field
+  options like the widget and `autoComplete` are lost. A password field
+  then shows the password as plain text.
+- In custom widgets, `useSchemaWidget(props).$bitiforms` is now
+  `.xForm`, and the type `BitiformsExtras` is now `XFormExtras`.
+- The text `submissionErrors.title` is now `submission.errorTitle`.
+- The new packages do not set `'use client'`. In the Next.js App Router,
+  render `FormConfigProvider` and `Form` from a `'use client'` file.
+- The new packages have the license GPL-3.0, not MIT like this package.
+  Check that your app may use it.
 
 ## Theming
 
