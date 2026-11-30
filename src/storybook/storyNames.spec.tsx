@@ -64,6 +64,10 @@ test.each(Object.keys(modules))('every control in %s has a name', (file) => {
           <Story action={action} />
         </MemoryRouter>
       </ToastProvider>,
+      // A story may throw on the first render and not on the next, like
+      // the random ErrorBoundary story. React then reports that it
+      // recovered, and Vitest takes that report as an unhandled error.
+      { onRecoverableError: () => {} },
     );
 
     for (const role of ROLES) {
