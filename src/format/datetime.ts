@@ -45,3 +45,81 @@ export function formatTime(date: DateIsh, options: FormatTimeOptions = {}) {
   }
   return value ? format(value, 'HH:mm') : '--:--';
 }
+
+export interface FormatRelativeTimeOptions {
+  /** The time to count from. Defaults to the current time. */
+  now?: Date | number;
+  /** A language tag, like `nb-NO`. Defaults to `en`. */
+  locale?: string;
+  /**
+   * `long` gives `5 minutes ago`, `short` gives `5 min. ago` and `narrow`
+   * gives `5m ago`. The words come from the locale.
+   */
+  style?: Intl.RelativeTimeFormatStyle;
+}
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+// Months and years are counted as 30 and 365 days. Only the time that has
+// passed is used, not the calendar, so the text is the same in every time
+// zone, on the server too.
+const relativeUnits: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['year', 365 * DAY],
+  ['month', 30 * DAY],
+  ['week', 7 * DAY],
+  ['day', DAY],
+  ['hour', HOUR],
+  ['minute', MINUTE],
+];
+
+const relativeFormatCache = new Map<string, Intl.RelativeTimeFormat>();
+
+function relativeTimeFormat(
+  locale: string,
+  options: Intl.RelativeTimeFormatOptions,
+) {
+  const cacheKey = `${locale} ${options.style} ${options.numeric}`;
+  let formatter = relativeFormatCache.get(cacheKey);
+  if (formatter == null) {
+    formatter = new Intl.RelativeTimeFormat(locale, options);
+    relativeFormatCache.set(cacheKey, formatter);
+  }
+  return formatter;
+}
+
+/**
+ * How long ago, or how long until, a time is, like `5 minutes ago`,
+ * `in 2 days` or `now`. Less than a minute is `now`. Each unit is counted
+ * whole, so 1 hour and 50 minutes is `1 hour ago`. Returns an empty string
+ * for a missing or invalid date.
+ */
+export function formatRelativeTime(
+  date: DateIsh | number,
+  {
+    now = Date.now(),
+    locale = 'en',
+    style = 'long',
+  }: FormatRelativeTimeOptions = {},
+): string {
+  const value = typeof date === 'number' ? new Date(date) : toDate(date);
+  if (value == null || Number.isNaN(value.getTime())) {
+    return '';
+  }
+  const diff = value.getTime() - new Date(now).getTime();
+  const size = Math.abs(diff);
+  for (const [unit, unitSize] of relativeUnits) {
+    if (size >= unitSize) {
+      const count = Math.floor(size / unitSize);
+      return relativeTimeFormat(locale, { style, numeric: 'always' }).format(
+        diff < 0 ? -count : count,
+        unit,
+      );
+    }
+  }
+  return relativeTimeFormat(locale, { style, numeric: 'auto' }).format(
+    0,
+    'second',
+  );
+}
