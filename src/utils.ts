@@ -150,17 +150,26 @@ export function useForkedRef<RefValueType = any>(
     // returns one. Each callback ref is cleaned up like React would: with its
     // own cleanup if it returned one, or else by calling it with null.
     return (node: any) => {
-      const cleanups = refs.map((ref) => {
-        if (typeof ref === 'function') {
-          const cleanup = ref(node);
-          return typeof cleanup === 'function' ? cleanup : () => ref(null);
+      const cleanups: (() => void)[] = [];
+      const cleanUp = () => cleanups.forEach((cleanup) => cleanup());
+      try {
+        for (const ref of refs) {
+          if (typeof ref === 'function') {
+            const cleanup = ref(node);
+            cleanups.push(
+              typeof cleanup === 'function' ? cleanup : () => ref(null),
+            );
+          } else if (ref != null) {
+            assignRef(ref, node);
+            cleanups.push(() => assignRef(ref, null));
+          }
         }
-        assignRef(ref, node);
-        return () => assignRef(ref, null);
-      });
-      return () => {
-        cleanups.forEach((cleanup) => cleanup());
-      };
+      } catch (error) {
+        // React gets no cleanup when a ref throws, so undo the refs already set.
+        cleanUp();
+        throw error;
+      }
+      return cleanUp;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...refs]);

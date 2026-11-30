@@ -1,7 +1,8 @@
 import { render } from '@testing-library/react';
-import { createRef, type Ref } from 'react';
+import { createRef, type Ref, StrictMode } from 'react';
 
 import {
+  assignRef,
   cx,
   flatten,
   groupBy,
@@ -218,4 +219,74 @@ test('useForkedRef returns null when there are no refs', () => {
   }
   render(<NoRefs />);
   expect(forked).toBe(null);
+});
+
+test('useForkedRef treats a value that is not a function as no cleanup', () => {
+  // A short arrow function often returns the node by accident.
+  const callbackRef = vi.fn((node: HTMLDivElement | null) => node);
+
+  const { unmount } = render(
+    <ForkedDiv refs={[callbackRef as unknown as Ref<HTMLDivElement>]} />,
+  );
+  unmount();
+  expect(callbackRef).toHaveBeenCalledTimes(2);
+  expect(callbackRef).toHaveBeenLastCalledWith(null);
+});
+
+test('useForkedRef runs the cleanup once per attach in StrictMode', () => {
+  const cleanup = vi.fn();
+  const callbackRef = vi.fn<(node: HTMLDivElement | null) => () => void>(
+    () => cleanup,
+  );
+
+  const { unmount } = render(
+    <StrictMode>
+      <ForkedDiv refs={[callbackRef]} />
+    </StrictMode>,
+  );
+  // StrictMode attaches, cleans up and attaches again.
+  expect(callbackRef).toHaveBeenCalledTimes(2);
+  expect(cleanup).toHaveBeenCalledTimes(1);
+
+  unmount();
+  expect(cleanup).toHaveBeenCalledTimes(2);
+  expect(callbackRef).not.toHaveBeenCalledWith(null);
+});
+
+test('useForkedRef undoes the refs already set when a ref throws', () => {
+  const cleanup = vi.fn();
+  const first = vi.fn<(node: HTMLDivElement | null) => () => void>(
+    () => cleanup,
+  );
+  const objectRef = createRef<HTMLDivElement>();
+  const error = new Error('ref failed');
+  const throwing = vi.fn((node: HTMLDivElement | null) => {
+    if (node) {
+      throw error;
+    }
+  });
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  expect(() =>
+    render(<ForkedDiv refs={[first, objectRef, throwing]} />),
+  ).toThrow(error);
+  expect(cleanup).toHaveBeenCalledTimes(1);
+  expect(objectRef.current).toBe(null);
+  consoleError.mockRestore();
+});
+
+test('assignRef sets callback and object refs', () => {
+  expect(() => assignRef(null, 1)).not.toThrow();
+
+  const callbackRef = vi.fn();
+  assignRef(callbackRef, 1);
+  expect(callbackRef).toHaveBeenCalledWith(1);
+
+  const objectRef = createRef<number>();
+  assignRef(objectRef, 2);
+  expect(objectRef.current).toBe(2);
+
+  expect(() => assignRef(Object.freeze({ current: 0 }), 3)).toThrow(
+    'Cannot assign value "3"',
+  );
 });
