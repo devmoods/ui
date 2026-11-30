@@ -12,7 +12,7 @@ function getStorybookStats() {
   const sourceFiles = fs.globSync('src/**/*.{ts,tsx,scss,css}', {
     exclude: (file) =>
       /\.(stories\.tsx|spec\.tsx?|d\.ts)$/.test(file) ||
-      /(^|\/)(__tests__|__mocks__|storybook|benchmarks)$/.test(file),
+      /(^|\/)(__tests__|__mocks__|storybook)$/.test(file),
   });
   const linesOfCode = sourceFiles
     .map((file) => fs.readFileSync(file, 'utf8'))

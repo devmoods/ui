@@ -10,7 +10,7 @@ vi.mock('./App', () => ({
     return (
       <>
         <output data-testid="location">{location.pathname}</output>
-        <Link to="/forms">Forms</Link>
+        <Link to="/settings">Settings</Link>
       </>
     );
   },
@@ -21,8 +21,8 @@ test('the dev app router provides context to react-router consumers', async () =
   try {
     render(<Root />);
     expect(await screen.findByTestId('location')).toHaveTextContent('/');
-    await userEvent.click(screen.getByRole('link', { name: 'Forms' }));
-    expect(screen.getByTestId('location')).toHaveTextContent('/forms');
+    await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/settings');
   } finally {
     window.history.replaceState(null, '', '/');
   }
