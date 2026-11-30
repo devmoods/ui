@@ -361,3 +361,30 @@ test('the controls wrap to a new line when there is no room', () => {
 
   expect((container.firstChild as HTMLElement).className).toMatch(/wrap/);
 });
+
+test('<PaginationControlsRowLimitSelect /> has a name and keeps your props', () => {
+  const { rerender } = render(
+    <PaginationControlsRowLimitSelect
+      value={10}
+      onChange={() => {}}
+      options={[10, 20]}
+      className="custom"
+    />,
+  );
+
+  expect(
+    screen.getByRole('combobox', { name: 'Rows per page' }),
+  ).toBeInTheDocument();
+  expect(document.querySelector('.custom')).toBeInTheDocument();
+
+  rerender(
+    <PaginationControlsRowLimitSelect
+      value={10}
+      onChange={() => {}}
+      options={[10, 20]}
+      label="Show"
+    />,
+  );
+  const select = screen.getByRole('combobox', { name: 'Show' });
+  expect(select).not.toHaveAttribute('aria-label');
+});

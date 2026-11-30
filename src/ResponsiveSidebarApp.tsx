@@ -19,7 +19,6 @@ import { responsiveCss, responsiveToggle } from './responsiveCss';
 import { type UseBoolean, useBoolean } from './useBoolean';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSwipeToClose } from './useSwipeToClose';
-import { useText } from './useText';
 import { cx, toCssLength, withAs } from './utils';
 
 const GlobalMenuContext = createContext<UseBoolean | null>(null);
@@ -180,19 +179,12 @@ export interface ResponsiveSidebarAppHeaderProps {
 }
 
 function MenuButton({ className }: { className?: string }) {
-  const t = useText();
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
   // The server does not know the screen. The menu is closed on phones.
   const isClient = useClientOnly();
   const open = isClient && menu.value;
   return (
-    <HamburgerButton
-      open={open}
-      onClick={menu.toggle}
-      aria-label={t('sidebar.menu')}
-      aria-expanded={open}
-      className={className}
-    />
+    <HamburgerButton open={open} onClick={menu.toggle} className={className} />
   );
 }
 

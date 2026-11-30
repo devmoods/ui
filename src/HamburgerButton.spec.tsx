@@ -29,3 +29,26 @@ test('<HamburgerButton /> is closed when open is left out', () => {
 
   expect(screen.getByRole('button')).toHaveAttribute('data-open', 'false');
 });
+
+test('<HamburgerButton /> has a name and tells if it is open', () => {
+  const { rerender } = render(<HamburgerButton open={false} />);
+
+  const button = screen.getByRole('button', { name: 'Menu' });
+  expect(button).toHaveAttribute('aria-expanded', 'false');
+
+  rerender(<HamburgerButton open />);
+  expect(button).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('<HamburgerButton /> uses aria-labelledby when it is given', () => {
+  render(
+    <>
+      <span id="nav-title">Navigation</span>
+      <HamburgerButton open={false} aria-labelledby="nav-title" />
+    </>,
+  );
+
+  expect(
+    screen.getByRole('button', { name: 'Navigation' }),
+  ).not.toHaveAttribute('aria-label');
+});

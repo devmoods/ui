@@ -74,6 +74,8 @@ export interface ComponentTexts {
   'pagination.perPage': string | PluralText;
   /** The options in `PaginationControlsRowLimitSelect`. Takes `{count}`. */
   'pagination.rows': string | PluralText;
+  /** The name of `PaginationControlsRowLimitSelect`. */
+  'pagination.rowLimit': string;
 
   'rating.none': string;
   /** Takes `{count}`. */
@@ -88,7 +90,7 @@ export interface ComponentTexts {
   'shareButton.copy': string;
   'shareButton.copied': string;
 
-  /** The menu button in `ResponsiveSidebarAppLayout`. */
+  /** The name of `HamburgerButton`, also in `ResponsiveSidebarAppLayout`. */
   'sidebar.menu': string;
 
   'tableFilter.title': string;
@@ -163,6 +165,7 @@ export const enTexts: ComponentTexts = {
   'pagination.range': '{from} to {to} of {total}',
   'pagination.perPage': '{count} per page',
   'pagination.rows': { one: '{count} row', other: '{count} rows' },
+  'pagination.rowLimit': 'Rows per page',
 
   'rating.none': 'No rating',
   'rating.stars': { one: '{count} star', other: '{count} stars' },
@@ -241,6 +244,7 @@ export const nbTexts: ComponentTexts = {
   'pagination.range': '{from} til {to} av {total}',
   'pagination.perPage': '{count} per side',
   'pagination.rows': { one: '{count} rad', other: '{count} rader' },
+  'pagination.rowLimit': 'Rader per side',
 
   'rating.none': 'Ingen vurdering',
   'rating.stars': { one: '{count} stjerne', other: '{count} stjerner' },

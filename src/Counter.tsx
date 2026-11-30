@@ -179,8 +179,9 @@ export function Counter({
         pattern={integersOnly ? '[0-9]*' : undefined}
         className={cx(styles.value, styles.numberInput)}
         name={name}
-        min={min}
-        max={max}
+        // Leave out a limit that is not set, instead of "Infinity".
+        min={Number.isFinite(min) ? min : undefined}
+        max={Number.isFinite(max) ? max : undefined}
         value={inputValue}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
