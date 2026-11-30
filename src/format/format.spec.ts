@@ -3,6 +3,7 @@ import {
   formatDate,
   formatDateTime,
   formatNumber,
+  formatRelativeTime,
   formatTime,
 } from '.';
 
@@ -85,4 +86,77 @@ test('formatNumber', () => {
   expect(formatNumber(1500, { notation: 'compact', locale: 'en-US' })).toBe(
     '1.5K',
   );
+});
+
+describe('formatRelativeTime', () => {
+  const now = Date.UTC(2026, 10, 30, 12, 0, 0);
+  const ago = (ms: number) => now - ms;
+  const MINUTE = 60_000;
+  const HOUR = 60 * MINUTE;
+  const DAY = 24 * HOUR;
+
+  test('picks the largest whole unit', () => {
+    expect(formatRelativeTime(ago(59_000), { now })).toBe('now');
+    expect(formatRelativeTime(ago(MINUTE), { now })).toBe('1 minute ago');
+    expect(formatRelativeTime(ago(59 * MINUTE), { now })).toBe(
+      '59 minutes ago',
+    );
+    // Counted whole, not rounded up.
+    expect(formatRelativeTime(ago(HOUR + 50 * MINUTE), { now })).toBe(
+      '1 hour ago',
+    );
+    expect(formatRelativeTime(ago(DAY), { now })).toBe('1 day ago');
+    expect(formatRelativeTime(ago(13 * DAY), { now })).toBe('1 week ago');
+    expect(formatRelativeTime(ago(60 * DAY), { now })).toBe('2 months ago');
+    expect(formatRelativeTime(ago(800 * DAY), { now })).toBe('2 years ago');
+  });
+
+  test('times ahead are rounded up, so they never read sooner', () => {
+    expect(formatRelativeTime(now + 30_000, { now })).toBe('now');
+    expect(formatRelativeTime(now + MINUTE, { now })).toBe('in 1 minute');
+    expect(formatRelativeTime(now + HOUR + 59 * MINUTE, { now })).toBe(
+      'in 2 hours',
+    );
+    expect(formatRelativeTime(now + 47 * HOUR, { now })).toBe('in 2 days');
+    // Exactly 2 days ahead, a moment after the render.
+    expect(formatRelativeTime(now + 2 * DAY - 1, { now })).toBe('in 2 days');
+    // Rounding up into the next unit uses that unit.
+    expect(formatRelativeTime(now + 59 * MINUTE + 30_000, { now })).toBe(
+      'in 1 hour',
+    );
+    expect(formatRelativeTime(now + 23 * HOUR + 59 * MINUTE, { now })).toBe(
+      'in 1 day',
+    );
+    expect(formatRelativeTime(now + 400 * DAY, { now })).toBe('in 2 years');
+  });
+
+  test('takes a Date, an ISO string or a number, and new Date() as now', () => {
+    const date = new Date(ago(5 * MINUTE));
+    expect(formatRelativeTime(date, { now: new Date(now) })).toBe(
+      '5 minutes ago',
+    );
+    expect(formatRelativeTime(date.toISOString(), { now })).toBe(
+      '5 minutes ago',
+    );
+    expect(formatRelativeTime(new Date())).toBe('now');
+  });
+
+  test('uses the locale and style', () => {
+    expect(formatRelativeTime(ago(5 * MINUTE), { now, locale: 'nb' })).toBe(
+      'for 5 minutter siden',
+    );
+    expect(formatRelativeTime(ago(30_000), { now, locale: 'nb' })).toBe('nå');
+    expect(formatRelativeTime(ago(3 * HOUR), { now, style: 'narrow' })).toBe(
+      '3h ago',
+    );
+  });
+
+  test('is empty for missing and invalid dates', () => {
+    expect(formatRelativeTime(null)).toBe('');
+    expect(formatRelativeTime(undefined)).toBe('');
+    expect(formatRelativeTime('not a date')).toBe('');
+    expect(formatRelativeTime(NaN)).toBe('');
+    expect(formatRelativeTime(0, { now: NaN })).toBe('');
+    expect(formatRelativeTime(0, { now: new Date(NaN) })).toBe('');
+  });
 });

@@ -1012,6 +1012,18 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   `data-negative`, but no color. To color money out, style it in your
   own CSS, mixed with the text color so it stays readable:
   `.amount[data-negative] { color: color-mix(in srgb, var(--colors-danger) 80%, var(--colors-primary-text)); }`
+- `RelativeTime`: how long ago something happened, like `5 minutes ago`,
+  or `in 2 days` for a time ahead. Use it for "updated", "sent" and
+  "saved" times, and in feeds. `date` (a `Date`, an ISO string or a
+  number), `format` (`long` like `5 minutes ago`, `short` like
+  `5 min. ago`, `narrow` like `5m ago`, for the end of a row), `locale`
+  (defaults to `LocaleProvider`, or `en`). The text follows the clock while
+  the page is open, so do not render it again on a timer yourself. It is a
+  `<time>` with the exact time in `dateTime`, and the date and time as a
+  tooltip on hover. Less than a minute is `now`. It is safe with server
+  rendering: the server writes the text and the browser corrects it after
+  hydration. Do not put it in a live region (`role="status"`), or screen
+  readers read it each time it changes.
 - `Sparkline`: a small chart with no axes, for a trend next to a number.
   `data` (oldest first), `aria-label` (what it shows, required), `labels`
   and `formatValue` for the value shown on hover, touch and arrow keys,
@@ -1458,6 +1470,10 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   `{ locale: useLocale() }` to `formatNumber` and `formatCurrency`
   yourself. `formatDate` and friends always use `yyyy-MM-dd`. Do not write your own number
   formatting.
+- `formatRelativeTime(date, { now, locale, style })` gives the text of
+  `RelativeTime` as a string, for an `aria-label` or a notification. It
+  does not follow the clock, and on the server it uses the time of the
+  render. On a page, use `RelativeTime`.
 
 ## Schema forms
 

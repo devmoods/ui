@@ -43,6 +43,7 @@ export * from './ProgressBar';
 export * from './PullToRefresh';
 export * from './RadioGroup';
 export * from './Rating';
+export * from './RelativeTime';
 export * from './ResponsiveSidebarApp';
 export * from './ResponsiveMobileApp';
 export * from './SearchInput';
