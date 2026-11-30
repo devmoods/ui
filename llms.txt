@@ -1464,6 +1464,16 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
 Schema-driven forms are not in this package. Use `@devmoods/forms`, and
 `@devmoods/forms-ui` for widgets built with this library.
 
+To move an app from the old `@devmoods/ui/forms`:
+
+- Import from `@devmoods/forms` instead of `@devmoods/ui/forms`.
+- Import `widgets` from `@devmoods/forms-ui` instead of
+  `@devmoods/ui/forms/widgets`.
+- Rename the `$bitiforms` key in every schema to `x-form`, also in schemas
+  loaded from JSON. The new packages ignore `$bitiforms`, so field options
+  like the widget and `autoComplete` are lost. A password field then shows
+  the password as plain text.
+
 ## Theming
 
 `createTheme` takes only what you want to change. Everything else gets a

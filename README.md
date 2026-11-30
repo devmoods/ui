@@ -94,6 +94,7 @@ and `@devmoods/ui/helmet` for document head tags (needs a `HelmetProvider`
 at the root).
 
 Schema-driven forms moved to `@devmoods/forms` and `@devmoods/forms-ui`.
+"Schema forms" in the [guide](llms.txt) says how to move an app to them.
 
 The components can be rendered from React Server Components (Next.js App
 Router). See "Next.js and Server Components" in the [guide](llms.txt) for
