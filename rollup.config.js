@@ -71,8 +71,6 @@ const bundle = (config) => ({
   input: {
     index: './src/index.ts',
     format: './src/format/index.ts',
-    forms: './src/forms/index.ts',
-    'forms-widgets': './src/forms/widgets-ui/index.ts',
     helmet: './src/helmet/index.ts',
   },
   external,

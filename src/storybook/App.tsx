@@ -46,7 +46,6 @@ import {
 } from 'react-router';
 
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
-import { FormsApp, FormsSidebar } from './form-examples';
 import {
   DefaultThemeStore,
   GroupByCategoryStore,
@@ -427,10 +426,6 @@ function Sidebar() {
         ))}
       </ResponsiveSidebarAppSidebarSection>
 
-      <div className="dmk-margin-top-m">
-        <FormsSidebar />
-      </div>
-
       <Spacer height="xxl" />
     </>
   );
@@ -797,7 +792,6 @@ export function App() {
       <WithLayout layout={layout}>
         <Routes>
           <Route path="/components/:component" element={<ComponentStories />} />
-          <Route path="/forms/*" element={<FormsApp />} />
           <Route
             path="/settings"
             element={

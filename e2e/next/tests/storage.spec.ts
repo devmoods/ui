@@ -77,11 +77,3 @@ test('a saved useStorageState value hydrates (#19)', async ({ page }) => {
   await expectCleanHydration(page, '/storage');
   await expect(page.locator('#count')).toHaveText('5');
 });
-
-test('useFormStorage restores the saved value (#21)', async ({ page }) => {
-  await page.addInitScript(() => {
-    window.sessionStorage.setItem('ssr-form', JSON.stringify({ name: 'Kari' }));
-  });
-  await expectCleanHydration(page, '/form-storage');
-  await expect(page.getByLabel('Name')).toHaveValue('Kari');
-});

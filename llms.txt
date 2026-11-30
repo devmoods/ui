@@ -1,6 +1,6 @@
 # @devmoods/ui: guide for building apps
 
-> React 19 components, hooks, themes and schema-driven forms. This guide is
+> React 19 components, hooks and themes. This guide is
 > for anyone, person or AI agent, building an app with the library. Every
 > code example is a complete module you can copy, and is type-checked
 > against the library.
@@ -136,8 +136,6 @@ export function Language({
 - Texts are strings and plain objects, so they can come from a JSON file. A
   Server Component can give `nbTexts` or its own object to `LocaleProvider`,
   but can not read or spread `nbTexts`. Do that in a `'use client'` file.
-- Schema forms have their own texts, in `FormConfigProvider` (see "Schema
-  forms").
 
 ### Next.js and Server Components
 
@@ -163,12 +161,12 @@ export default function Page() {
 - In a Server Component, pass only data as props: strings, numbers, plain
   objects and elements. Event handlers like `onClick` need a `'use client'`
   file.
-- Functions and hooks from `@devmoods/ui`, `@devmoods/ui/forms` and
-  `@devmoods/ui/helmet` only work in `'use client'` files. This includes
+- Functions and hooks from `@devmoods/ui` and `@devmoods/ui/helmet` only
+  work in `'use client'` files. This includes
   `createTheme`, `convertToDarkTheme`, `isDarkTheme` and `getThemeStyle`.
   That is why the `Providers` file in Setup starts with `'use client'`.
   Wrap the app in it in `app/layout.tsx`.
-- Dot names like `Modal.Footer` and `Wizard.Step` do not work in a Server
+- Dot names like `Modal.Footer` do not work in a Server
   Component. Use them in a `'use client'` file.
 - `@devmoods/ui/format` does not use React. Its functions work anywhere.
 - `as={Link}` does not work in a Server Component. A component is a
@@ -1463,103 +1461,27 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
 
 ## Schema forms
 
-For bigger forms, describe the form with JSON Schema and let
-`@devmoods/ui/forms` handle state, validation, errors and multi-page
-wizards. `@devmoods/ui/forms/widgets` has the widgets built with this
-library.
+Schema-driven forms are not in this package. Use `@devmoods/forms`, and
+`@devmoods/forms-ui` for widgets built with this library.
 
-```tsx
-import {
-  Field,
-  Form,
-  FormConfigProvider,
-  type FormRendererProps,
-  type ObjectSchema,
-} from '@devmoods/ui/forms';
-import { widgets } from '@devmoods/ui/forms/widgets';
-import { Button, Stack } from '@devmoods/ui';
+To move an app from the old `@devmoods/ui/forms`:
 
-const schema: ObjectSchema = {
-  type: 'object',
-  required: ['email', 'name'],
-  properties: {
-    name: {
-      type: 'string',
-      title: 'Name',
-      minLength: 2,
-      $bitiforms: { autoComplete: 'name' },
-    },
-    email: {
-      type: 'string',
-      title: 'Email',
-      format: 'email',
-      $bitiforms: { autoComplete: 'email' },
-    },
-  },
-};
-
-function Renderer({ onSubmit, steps, submissionState }: FormRendererProps<ObjectSchema>) {
-  return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit(e);
-      }}
-    >
-      <Stack spacing="l">
-        {steps.flatMap((step) =>
-          Object.keys(step.fields).map((field) => (
-            <Field key={field} {...step.fields[field]} />
-          )),
-        )}
-        <Button type="submit" isPending={submissionState === 'submitting'}>
-          Sign up
-        </Button>
-      </Stack>
-    </form>
-  );
-}
-
-export function SignupForm() {
-  return (
-    <FormConfigProvider widgets={widgets}>
-      <Form
-        name="signup"
-        schema={schema}
-        onSubmit={async ({ values, isValid }) => {
-          if (!isValid) {
-            return false;
-          }
-          await fetch('/api/signup', {
-            method: 'POST',
-            body: JSON.stringify(values),
-          });
-          return true;
-        }}
-        component={Renderer}
-      />
-    </FormConfigProvider>
-  );
-}
-```
-
-- `onSubmit` returns `true` when it worked. Return `false` or throw to mark
-  the submit as failed.
-- Field options like the widget, placeholder and order go in a
-  `$bitiforms` key on the schema. Set `autoComplete` on fields for names,
-  emails, addresses and passwords (`'current-password'` to sign in,
-  `'new-password'` to sign up), so the browser and password managers can
-  fill them in.
-- To keep what the user typed across page reloads, call
-  `const storage = useFormStorage('signup')` and spread it on the form:
-  `<Form {...storage} … />`. It uses `sessionStorage` and works with server
-  rendering. Saved values are filled in right after the first render.
-- The words in the forms, like "Must be filled in", "Yes" and "Show
-  password", are English. Change them with `texts` on `FormConfigProvider`:
-  `texts={{ 'errors.required': 'Må fylles ut', 'boolean.yes': 'Ja' }}`.
-- `initialValues` that change before the user changes a value fill the
-  form again. After that, the user's input is kept.
+- Import from `@devmoods/forms` instead of `@devmoods/ui/forms`.
+- Import `widgets` from `@devmoods/forms-ui` instead of
+  `@devmoods/ui/forms/widgets`.
+- Rename the `$bitiforms` key to `x-form` everywhere: in schemas, in
+  schemas loaded from JSON, and in dotted keys given to `modifySchema` or
+  `attachMetadataSchemaModifier`, like `'password.$bitiforms'` →
+  `'password.x-form'`. The new packages ignore `$bitiforms`, so field
+  options like the widget and `autoComplete` are lost. A password field
+  then shows the password as plain text.
+- In custom widgets, `useSchemaWidget(props).$bitiforms` is now
+  `.xForm`, and the type `BitiformsExtras` is now `XFormExtras`.
+- The text `submissionErrors.title` is now `submission.errorTitle`.
+- The new packages do not set `'use client'`. In the Next.js App Router,
+  render `FormConfigProvider` and `Form` from a `'use client'` file.
+- The new packages have the license GPL-3.0, not MIT like this package.
+  Check that your app may use it.
 
 ## Theming
 

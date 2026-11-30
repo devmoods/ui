@@ -11,7 +11,7 @@ import { ToastProvider } from '../Toast';
 // components should give their own buttons a name.
 
 // @ts-expect-error: vite glob import
-const globbed = import.meta.glob(['../**/*.stories.tsx', '!../forms/**'], {
+const globbed = import.meta.glob('../**/*.stories.tsx', {
   eager: true,
 });
 const modules = globbed as Record<string, Record<string, unknown>>;

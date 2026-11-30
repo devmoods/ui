@@ -8,7 +8,6 @@ coverage
 lib
 .env
 .vscode
-.benchmarks/
 .claude
 .codex
 .entire
