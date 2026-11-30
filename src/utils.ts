@@ -183,12 +183,13 @@ export function useForkedRef<RefValueType = any>(
       try {
         for (const ref of refs) {
           if (typeof ref === 'function') {
+            // Add the null call first, so a ref that throws also gets it, as
+            // React does. It may have saved the node before it threw.
+            const index = cleanups.push(() => ref(null)) - 1;
             const cleanup: unknown = ref(node);
-            cleanups.push(
-              typeof cleanup === 'function'
-                ? (cleanup as () => void)
-                : () => ref(null),
-            );
+            if (typeof cleanup === 'function') {
+              cleanups[index] = cleanup as () => void;
+            }
           } else if (ref != null) {
             assignRef(ref, node);
             cleanups.push(() => assignRef(ref, null));
