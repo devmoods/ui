@@ -116,6 +116,8 @@ export function withAs<Props, ComponentType extends As>(
 
 export type AssignableRef<ValueType> =
   | {
+      // `void` lets a callback return anything, like `(node) => (x = node)`.
+      // A returned function is used as the cleanup, as in React 19.
       bivarianceHack(instance: ValueType | null): void;
     }['bivarianceHack']
   | RefObject<ValueType | null>;
@@ -138,6 +140,21 @@ export function assignRef<RefValueType = any>(
   }
 }
 
+// Runs every cleanup, also when one throws, and then throws the first error.
+function runAll(cleanups: (() => void)[]) {
+  const errors: unknown[] = [];
+  for (const cleanup of cleanups) {
+    try {
+      cleanup();
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length > 0) {
+    throw errors[0];
+  }
+}
+
 export function useForkedRef<RefValueType = any>(
   ...refs: (AssignableRef<RefValueType> | null | undefined)[]
 ) {
@@ -145,10 +162,61 @@ export function useForkedRef<RefValueType = any>(
     if (refs.every((ref) => ref == null)) {
       return null;
     }
+    // The cleanup of the last attach, for a call with null.
+    let latest: (() => void) | null = null;
+
+    // React 19 does not call a ref with null when it returned a cleanup, so
+    // return one. Each callback ref is cleaned up like React would: with its
+    // own cleanup if it returned one, or else by calling it with null.
+    // Each attach gets its own cleanup, so the ref can be on several
+    // elements at once. A call with null detaches the last attach, for code
+    // that calls refs the old way. After a ref threw, React calls with null,
+    // but nothing is set any more.
     return (node: any) => {
-      refs.forEach((ref) => {
-        assignRef(ref, node);
-      });
+      if (node == null) {
+        const run = latest;
+        latest = null;
+        run?.();
+        return;
+      }
+      const cleanups: (() => void)[] = [];
+      try {
+        for (const ref of refs) {
+          if (typeof ref === 'function') {
+            const cleanup: unknown = ref(node);
+            cleanups.push(
+              typeof cleanup === 'function'
+                ? (cleanup as () => void)
+                : () => ref(null),
+            );
+          } else if (ref != null) {
+            assignRef(ref, node);
+            cleanups.push(() => assignRef(ref, null));
+          }
+        }
+      } catch (error) {
+        // React gets no cleanup when a ref throws, so undo the refs already
+        // set. The error from the ref is the one that matters.
+        try {
+          runAll(cleanups);
+        } catch {
+          // Ignore it.
+        }
+        throw error;
+      }
+      let done = false;
+      const detach = () => {
+        if (done) {
+          return;
+        }
+        done = true;
+        if (latest === detach) {
+          latest = null;
+        }
+        runAll(cleanups);
+      };
+      latest = detach;
+      return detach;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...refs]);
