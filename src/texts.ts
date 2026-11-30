@@ -88,7 +88,7 @@ export interface ComponentTexts {
   'shareButton.copy': string;
   'shareButton.copied': string;
 
-  /** The menu button in `ResponsiveSidebarAppLayout`. */
+  /** The name of `HamburgerButton`, also in `ResponsiveSidebarAppLayout`. */
   'sidebar.menu': string;
 
   'tableFilter.title': string;
