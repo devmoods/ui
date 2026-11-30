@@ -119,3 +119,15 @@ test('<Checkbox /> gives its input to the ref', () => {
 
   expect(ref.current).toBe(screen.getByLabelText('Accept'));
 });
+
+test('<Checkbox /> runs the cleanup the ref callback returns', () => {
+  const stop = vi.fn();
+  const ref = vi.fn<(input: HTMLInputElement | null) => () => void>(() => stop);
+
+  const { unmount } = render(<Checkbox ref={ref}>Accept</Checkbox>);
+  expect(ref).toHaveBeenCalledWith(screen.getByRole('checkbox'));
+
+  unmount();
+  expect(stop).toHaveBeenCalledTimes(1);
+  expect(ref).not.toHaveBeenCalledWith(null);
+});

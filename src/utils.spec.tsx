@@ -1,3 +1,6 @@
+import { render } from '@testing-library/react';
+import { createRef, type Ref } from 'react';
+
 import {
   cx,
   flatten,
@@ -5,6 +8,7 @@ import {
   indexByKey,
   requiredProp,
   toArray,
+  useForkedRef,
 } from './utils';
 
 type Expect<T extends true> = T;
@@ -130,4 +134,88 @@ test('indexByKey const', () => {
 
   // oxlint-disable-next-line no-unused-vars
   type Assertions = [Expect<Equal<keyof typeof value, 1 | 2 | 3>>];
+});
+
+function ForkedDiv({ refs }: { refs: Ref<HTMLDivElement>[] }) {
+  const ref = useForkedRef<HTMLDivElement>(...refs);
+  return <div ref={ref} data-testid="node" />;
+}
+
+test('useForkedRef runs the cleanup a callback ref returns', () => {
+  const cleanup = vi.fn();
+  const callbackRef = vi.fn<(node: HTMLDivElement | null) => () => void>(
+    () => cleanup,
+  );
+
+  const { unmount, getByTestId } = render(<ForkedDiv refs={[callbackRef]} />);
+  const node = getByTestId('node');
+  expect(callbackRef).toHaveBeenCalledTimes(1);
+  expect(callbackRef).toHaveBeenCalledWith(node);
+
+  unmount();
+  expect(cleanup).toHaveBeenCalledTimes(1);
+  expect(callbackRef).not.toHaveBeenCalledWith(null);
+});
+
+test('useForkedRef calls a callback ref with null when it returns nothing', () => {
+  const callbackRef = vi.fn();
+  const objectRef = createRef<HTMLDivElement>();
+
+  const { unmount, getByTestId } = render(
+    <ForkedDiv refs={[callbackRef, objectRef]} />,
+  );
+  const node = getByTestId('node');
+  expect(callbackRef).toHaveBeenLastCalledWith(node);
+  expect(objectRef.current).toBe(node);
+
+  unmount();
+  expect(callbackRef).toHaveBeenCalledTimes(2);
+  expect(callbackRef).toHaveBeenLastCalledWith(null);
+  expect(objectRef.current).toBe(null);
+});
+
+test('useForkedRef cleans up the old refs when a ref changes', () => {
+  const oldCleanup = vi.fn();
+  const oldRef = vi.fn<(node: HTMLDivElement | null) => () => void>(
+    () => oldCleanup,
+  );
+  const newCleanup = vi.fn();
+  const newRef = vi.fn<(node: HTMLDivElement | null) => () => void>(
+    () => newCleanup,
+  );
+  const objectRef = createRef<HTMLDivElement>();
+
+  const { rerender, unmount, getByTestId } = render(
+    <ForkedDiv refs={[oldRef, objectRef]} />,
+  );
+  const node = getByTestId('node');
+
+  rerender(<ForkedDiv refs={[newRef, objectRef]} />);
+  expect(oldCleanup).toHaveBeenCalledTimes(1);
+  expect(oldRef).toHaveBeenCalledTimes(1);
+  expect(newRef).toHaveBeenCalledTimes(1);
+  expect(newRef).toHaveBeenCalledWith(node);
+  expect(newCleanup).not.toHaveBeenCalled();
+  expect(objectRef.current).toBe(node);
+
+  // The same refs again give the same forked ref, so nothing is called.
+  rerender(<ForkedDiv refs={[newRef, objectRef]} />);
+  expect(newRef).toHaveBeenCalledTimes(1);
+  expect(newCleanup).not.toHaveBeenCalled();
+
+  unmount();
+  expect(oldCleanup).toHaveBeenCalledTimes(1);
+  expect(newCleanup).toHaveBeenCalledTimes(1);
+  expect(newRef).not.toHaveBeenCalledWith(null);
+  expect(objectRef.current).toBe(null);
+});
+
+test('useForkedRef returns null when there are no refs', () => {
+  let forked: unknown;
+  function NoRefs() {
+    forked = useForkedRef(null, undefined);
+    return null;
+  }
+  render(<NoRefs />);
+  expect(forked).toBe(null);
 });

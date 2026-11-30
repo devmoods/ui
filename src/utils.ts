@@ -116,7 +116,8 @@ export function withAs<Props, ComponentType extends As>(
 
 export type AssignableRef<ValueType> =
   | {
-      bivarianceHack(instance: ValueType | null): void;
+      // React 19 lets a callback ref return a cleanup function.
+      bivarianceHack(instance: ValueType | null): void | (() => void);
     }['bivarianceHack']
   | RefObject<ValueType | null>;
 
@@ -145,10 +146,21 @@ export function useForkedRef<RefValueType = any>(
     if (refs.every((ref) => ref == null)) {
       return null;
     }
+    // Return a cleanup, as React 19 does not call a ref with null when it
+    // returns one. Each callback ref is cleaned up like React would: with its
+    // own cleanup if it returned one, or else by calling it with null.
     return (node: any) => {
-      refs.forEach((ref) => {
+      const cleanups = refs.map((ref) => {
+        if (typeof ref === 'function') {
+          const cleanup = ref(node);
+          return typeof cleanup === 'function' ? cleanup : () => ref(null);
+        }
         assignRef(ref, node);
+        return () => assignRef(ref, null);
       });
+      return () => {
+        cleanups.forEach((cleanup) => cleanup());
+      };
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...refs]);
