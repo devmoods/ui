@@ -1157,6 +1157,42 @@ export function Profile({ loading }: { loading: boolean }) {
 }
 ```
 
+### Refs
+
+The components take `ref` like a normal prop. A callback ref may return a
+cleanup function, as in React 19. It runs when the element goes away.
+
+To give one element your own ref and the `ref` from props, combine them
+with `useForkedRef`. Do not drop the caller's ref.
+
+```tsx
+import { type Ref, useEffect, useRef } from 'react';
+import { useForkedRef } from '@devmoods/ui';
+
+export function AutoGrowTextArea({ ref }: { ref?: Ref<HTMLTextAreaElement> }) {
+  const ownRef = useRef<HTMLTextAreaElement>(null);
+  const forkedRef = useForkedRef(ownRef, ref);
+
+  useEffect(() => {
+    const textArea = ownRef.current!;
+    const grow = () => {
+      textArea.style.height = 'auto';
+      textArea.style.height = `${textArea.scrollHeight}px`;
+    };
+    textArea.addEventListener('input', grow);
+    return () => textArea.removeEventListener('input', grow);
+  }, []);
+
+  return <textarea ref={forkedRef} aria-label="Message" />;
+}
+```
+
+- `useForkedRef(...refs)` gives one ref that sets all of them. `null` and
+  `undefined` are skipped.
+- When the element goes away, each callback ref's cleanup runs. A callback
+  ref without a cleanup is called with `null`, and an object ref gets
+  `current = null`.
+
 ## Loading and changing data
 
 ```tsx

@@ -1,7 +1,8 @@
-import { render } from '@testing-library/react';
-import { createRef, type Ref, StrictMode } from 'react';
+import { render, renderHook } from '@testing-library/react';
+import { createRef, StrictMode } from 'react';
 
 import {
+  type AssignableRef,
   assignRef,
   cx,
   flatten,
@@ -137,7 +138,7 @@ test('indexByKey const', () => {
   type Assertions = [Expect<Equal<keyof typeof value, 1 | 2 | 3>>];
 });
 
-function ForkedDiv({ refs }: { refs: Ref<HTMLDivElement>[] }) {
+function ForkedDiv({ refs }: { refs: AssignableRef<HTMLDivElement>[] }) {
   const ref = useForkedRef<HTMLDivElement>(...refs);
   return <div ref={ref} data-testid="node" />;
 }
@@ -222,15 +223,19 @@ test('useForkedRef returns null when there are no refs', () => {
 });
 
 test('useForkedRef treats a value that is not a function as no cleanup', () => {
-  // A short arrow function often returns the node by accident.
-  const callbackRef = vi.fn((node: HTMLDivElement | null) => node);
+  // A short arrow function often returns the node. The types allow it.
+  let saved: HTMLDivElement | null = null;
+  const callbackRef = vi.fn((node: HTMLDivElement | null) => (saved = node));
 
-  const { unmount } = render(
-    <ForkedDiv refs={[callbackRef as unknown as Ref<HTMLDivElement>]} />,
-  );
+  const { unmount, getByTestId } = render(<ForkedDiv refs={[callbackRef]} />);
+  expect(saved).toBe(getByTestId('node'));
   unmount();
   expect(callbackRef).toHaveBeenCalledTimes(2);
   expect(callbackRef).toHaveBeenLastCalledWith(null);
+  expect(saved).toBe(null);
+
+  assignRef(callbackRef, 1);
+  expect(callbackRef).toHaveBeenLastCalledWith(1);
 });
 
 test('useForkedRef runs the cleanup once per attach in StrictMode', () => {
@@ -253,26 +258,131 @@ test('useForkedRef runs the cleanup once per attach in StrictMode', () => {
   expect(callbackRef).not.toHaveBeenCalledWith(null);
 });
 
+function forkRefs(...refs: AssignableRef<HTMLDivElement>[]) {
+  const { result } = renderHook(() => useForkedRef(...refs));
+  return result.current as (node: HTMLDivElement | null) => unknown;
+}
+
 test('useForkedRef undoes the refs already set when a ref throws', () => {
+  const node = document.createElement('div');
   const cleanup = vi.fn();
-  const first = vi.fn<(node: HTMLDivElement | null) => () => void>(
+  const withCleanup = vi.fn<(node: HTMLDivElement | null) => () => void>(
+    () => cleanup,
+  );
+  const withNull = vi.fn();
+  const objectRef = createRef<HTMLDivElement>();
+  const error = new Error('ref failed');
+  const throwing = vi.fn((current: HTMLDivElement | null) => {
+    if (current) {
+      throw error;
+    }
+  });
+  const after = vi.fn();
+
+  const forked = forkRefs(withCleanup, withNull, objectRef, throwing, after);
+  expect(() => forked(node)).toThrow(error);
+  // React got no cleanup, so it calls the ref with null. All is undone, so
+  // this does nothing.
+  expect(forked(null)).toBe(undefined);
+
+  expect(withCleanup.mock.calls).toEqual([[node]]);
+  expect(cleanup).toHaveBeenCalledTimes(1);
+  expect(withNull.mock.calls).toEqual([[node], [null]]);
+  expect(objectRef.current).toBe(null);
+  expect(throwing.mock.calls).toEqual([[node]]);
+  expect(after).not.toHaveBeenCalled();
+});
+
+test('useForkedRef undoes a failed ref through React', () => {
+  const cleanup = vi.fn();
+  const withCleanup = vi.fn<(node: HTMLDivElement | null) => () => void>(
     () => cleanup,
   );
   const objectRef = createRef<HTMLDivElement>();
   const error = new Error('ref failed');
-  const throwing = vi.fn((node: HTMLDivElement | null) => {
-    if (node) {
+  const throwing = (current: HTMLDivElement | null) => {
+    if (current) {
       throw error;
     }
-  });
+  };
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
   expect(() =>
-    render(<ForkedDiv refs={[first, objectRef, throwing]} />),
+    render(<ForkedDiv refs={[withCleanup, objectRef, throwing]} />),
   ).toThrow(error);
+  expect(withCleanup).toHaveBeenCalledTimes(1);
+  expect(withCleanup).not.toHaveBeenCalledWith(null);
   expect(cleanup).toHaveBeenCalledTimes(1);
   expect(objectRef.current).toBe(null);
   consoleError.mockRestore();
+});
+
+test('useForkedRef runs every cleanup when one throws', () => {
+  const node = document.createElement('div');
+  const error = new Error('cleanup failed');
+  const throwingCleanup = () => () => {
+    throw error;
+  };
+  const objectRef = createRef<HTMLDivElement>();
+  const after = vi.fn();
+
+  const forked = forkRefs(throwingCleanup, objectRef, after);
+  const cleanup = forked(node) as () => void;
+  expect(objectRef.current).toBe(node);
+
+  expect(() => cleanup()).toThrow(error);
+  expect(objectRef.current).toBe(null);
+  expect(after.mock.calls).toEqual([[node], [null]]);
+
+  // A second cleanup does nothing.
+  cleanup();
+  expect(after).toHaveBeenCalledTimes(2);
+});
+
+test('useForkedRef keeps the error of the ref when undoing it fails', () => {
+  const node = document.createElement('div');
+  const objectRef = createRef<HTMLDivElement>();
+  const after = vi.fn();
+  const error = new Error('ref failed');
+
+  const forked = forkRefs(
+    () => () => {
+      throw new Error('cleanup failed');
+    },
+    objectRef,
+    after,
+    (current) => {
+      if (current) {
+        throw error;
+      }
+    },
+  );
+  expect(() => forked(node)).toThrow(error);
+  expect(objectRef.current).toBe(null);
+  expect(after.mock.calls).toEqual([[node], [null]]);
+});
+
+test('useForkedRef detaches when called with null the old way', () => {
+  const first = document.createElement('div');
+  const second = document.createElement('div');
+  const cleanup = vi.fn();
+  const withCleanup = vi.fn<(node: HTMLDivElement | null) => () => void>(
+    () => cleanup,
+  );
+  const objectRef = createRef<HTMLDivElement>();
+
+  const forked = forkRefs(withCleanup, objectRef);
+  // Code that merges refs itself may call with a new node, or with null,
+  // and never run the cleanup.
+  forked(first);
+  forked(second);
+  expect(cleanup).toHaveBeenCalledTimes(1);
+  expect(objectRef.current).toBe(second);
+
+  forked(null);
+  expect(cleanup).toHaveBeenCalledTimes(2);
+  expect(objectRef.current).toBe(null);
+  expect(withCleanup.mock.calls).toEqual([[first], [second]]);
 });
 
 test('assignRef sets callback and object refs', () => {
