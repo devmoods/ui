@@ -223,10 +223,14 @@ export function PaginationControlsRowLimitSelect({
   value,
   onChange,
   options,
+  ...props
 }: PaginationControlsRowLimitSelectProps) {
   const t = useText();
+  const named = props.label || props['aria-labelledby'];
   return (
     <Select
+      aria-label={named ? undefined : t('pagination.rowLimit')}
+      {...props}
       value={typeof value === 'number' ? value.toString() : value}
       onChange={(e) => onChange(+e.target.value)}
     >
