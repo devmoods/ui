@@ -58,6 +58,14 @@ import { useText } from '../useText';
 import { cx } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 
+/** Settings for one column of a `Spreadsheet`. */
+export interface SpreadsheetColumn {
+  /** A name shown in the header after the letter, like `B Price`. */
+  title?: string;
+  /** The width in pixels to start with. The user can drag to resize. */
+  width?: number;
+}
+
 export interface SpreadsheetProps extends Omit<
   HTMLAttributes<HTMLDivElement>,
   'onChange' | 'defaultValue'
@@ -80,8 +88,13 @@ export interface SpreadsheetProps extends Omit<
   rowHeight?: number;
   /** The width in pixels of columns without their own width, at least 24. */
   columnWidth?: number;
-  /** The width of each column to start with. The user can drag to resize. */
-  defaultColumnWidths?: number[];
+  /** Settings for the columns, from A. Columns left out get the defaults. */
+  columns?: SpreadsheetColumn[];
+  /**
+   * Called when the user changes the width of a column, or resets it. Save
+   * the width and pass it back in `columns` to keep it.
+   */
+  onColumnResize?: (column: number, width: number) => void;
   /**
    * Cells can be selected and copied, but not changed. A function locks only
    * the cells it returns `true` for, like labels and totals:
@@ -348,7 +361,8 @@ export function Spreadsheet({
   columnCount: columnCountProp,
   rowHeight: rowHeightProp = 32,
   columnWidth = 100,
-  defaultColumnWidths,
+  columns,
+  onColumnResize,
   readOnly = false,
   formulaBar = true,
   statusBar = true,
@@ -411,14 +425,19 @@ export function Spreadsheet({
   const rowHeaderWidth = Math.max(40, String(rowCount).length * 8 + 24);
 
   const [resized, setResized] = useState<Record<number, number>>({});
+  // The width a column starts with, and gets back on a reset.
+  const startWidth = (col: number) =>
+    Math.max(MIN_COLUMN_WIDTH, columns?.[col]?.width ?? columnWidth);
   const offsets = useMemo(() => {
     const result = [0];
     for (let col = 0; col < colCount; col++) {
-      const width = resized[col] ?? defaultColumnWidths?.[col] ?? columnWidth;
-      result.push(result[col] + Math.max(MIN_COLUMN_WIDTH, width));
+      const width =
+        resized[col] ??
+        Math.max(MIN_COLUMN_WIDTH, columns?.[col]?.width ?? columnWidth);
+      result.push(result[col] + width);
     }
     return result;
-  }, [colCount, resized, defaultColumnWidths, columnWidth]);
+  }, [colCount, resized, columns, columnWidth]);
   const totalWidth = rowHeaderWidth + offsets[colCount];
   const totalHeight = headerHeight + rowCount * rowHeight;
 
@@ -1401,11 +1420,12 @@ export function Spreadsheet({
     const handle = event.currentTarget;
     handle.setPointerCapture?.(event.pointerId);
     const startX = event.clientX;
-    const startWidth = offsets[col + 1] - offsets[col];
+    const before = offsets[col + 1] - offsets[col];
+    let width = before;
     const onMove = (moveEvent: globalThis.PointerEvent) => {
-      const width = Math.max(
+      width = Math.max(
         MIN_COLUMN_WIDTH,
-        Math.round(startWidth + moveEvent.clientX - startX),
+        Math.round(before + moveEvent.clientX - startX),
       );
       setResized((current) =>
         current[col] === width ? current : { ...current, [col]: width },
@@ -1415,26 +1435,29 @@ export function Spreadsheet({
       handle.removeEventListener('pointermove', onMove);
       handle.removeEventListener('pointerup', onUp);
       handle.removeEventListener('pointercancel', onUp);
+      if (width !== before) {
+        onColumnResize?.(col, width);
+      }
     };
     handle.addEventListener('pointermove', onMove);
     handle.addEventListener('pointerup', onUp);
     handle.addEventListener('pointercancel', onUp);
   };
 
-  const resetColumnWidth = (col: number) =>
+  const resetColumnWidth = (col: number) => {
     setResized(({ [col]: _, ...rest }) => rest);
+    onColumnResize?.(col, startWidth(col));
+  };
 
   // A resize with the keys. `null` gives the column its first width back.
   // The pointer shows the new width, the keys also say it.
   const resizeColumn = (col: number, to: number | null) => {
-    const width = Math.max(
-      MIN_COLUMN_WIDTH,
-      to ?? defaultColumnWidths?.[col] ?? columnWidth,
-    );
+    const width = Math.max(MIN_COLUMN_WIDTH, to ?? startWidth(col));
     if (to == null) {
       resetColumnWidth(col);
     } else {
       setResized((current) => ({ ...current, [col]: width }));
+      onColumnResize?.(col, width);
     }
     setNote({
       at: statsKey,
@@ -1571,6 +1594,7 @@ export function Spreadsheet({
   const columnHeaders: ReactNode[] = [];
   for (let col = visible.firstCol; col <= visible.lastCol; col++) {
     const selected = col >= range.start.col && col <= range.end.col;
+    const title = columns?.[col]?.title;
     columnHeaders.push(
       <div
         key={col}
@@ -1581,7 +1605,15 @@ export function Spreadsheet({
         className={styles.columnHeader}
         style={{ width: offsets[col + 1] - offsets[col] }}
       >
-        {columnName(col)}
+        <span className={styles.columnLetter}>{columnName(col)}</span>
+        {/* The space keeps the names apart for screen readers. A flex box
+            does not show it. */}
+        {title && ' '}
+        {title && (
+          <span className={styles.columnTitle} title={title}>
+            {title}
+          </span>
+        )}
         <div
           aria-hidden
           className={styles.resizeHandle}

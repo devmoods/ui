@@ -1526,20 +1526,27 @@ import { useMemo, useState } from 'react';
 import {
   createSpreadsheetEngine,
   Spreadsheet,
+  type SpreadsheetColumn,
   type SpreadsheetData,
 } from '@devmoods/ui';
 
 const START: SpreadsheetData = [
-  ['Item', 'Price', 'Units', 'Total'],
-  ['Coffee', 49, 2, '=B2*C2'],
-  ['Tea', 30, 3, '=B3*C3'],
-  ['Sum', '', '', '=SUM(D2:D3)'],
+  ['Coffee', 49, 2, '=B1*C1'],
+  ['Tea', 30, 3, '=B2*C2'],
+  ['Sum', '', '', '=SUM(D1:D2)'],
+];
+
+const COLUMNS: SpreadsheetColumn[] = [
+  { title: 'Item', width: 160 },
+  { title: 'Price' },
+  { title: 'Units' },
+  { title: 'Total' },
 ];
 
 export function Budget() {
   const [data, setData] = useState<SpreadsheetData>(START);
   const sum = useMemo(
-    () => createSpreadsheetEngine(data).getValue('D4'),
+    () => createSpreadsheetEngine(data).getValue('D3'),
     [data],
   );
 
@@ -1550,7 +1557,8 @@ export function Budget() {
         value={data}
         onChange={setData}
         label="Budget"
-        defaultColumnWidths={[160]}
+        columns={COLUMNS}
+        readOnly={(row, col) => col === 3}
         style={{ height: 400 }}
       />
     </>
@@ -1587,10 +1595,12 @@ export function Budget() {
 - `rowCount` defaults to the rows in the data and 20 more, at least 100.
   `columnCount` defaults to the columns in the data, at least 26. A paste
   makes the sheet bigger, unless you set them. `rowHeight` (32) and
-  `columnWidth` (100) are in pixels. `defaultColumnWidths` sets the start
-  widths. The user drags
-  the edge of a column header to resize, and double clicks it to reset.
-  The keys below do the same for the active column.
+  `columnWidth` (100) are in pixels.
+- `columns` sets each column, from A: a `title`, shown after the letter
+  like `B Price`, and a start `width`. Formulas still use the letters. The
+  user drags the edge of a column header to resize, and double clicks it
+  to reset. The keys below do the same for the active column. `onColumnResize(column,
+  width)` tells you the new width. Save it in `columns` to keep it.
 - `readOnly` lets users select and copy, but not change. A function locks
   single cells, like labels and totals:
   `readOnly={(row, col) => col === 0 || row === 3}`. Locked cells have a

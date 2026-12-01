@@ -1382,7 +1382,7 @@ describe('Spreadsheet', () => {
   });
 
   it('keeps rows and columns at a size that can be used', () => {
-    setup({ rowHeight: 0, columnWidth: 0, defaultColumnWidths: [-5] });
+    setup({ rowHeight: 0, columnWidth: 0, columns: [{ width: -5 }] });
     expect(screen.getAllByRole('columnheader')[1]).toHaveStyle({
       width: '24px',
     });
@@ -1730,8 +1730,48 @@ describe('Spreadsheet', () => {
   });
 
   describe('columns', () => {
+    it('shows the titles of the columns after their letters', () => {
+      setup({ columns: [{ title: 'Item' }, {}, { title: 'Units' }] });
+      const headers = screen.getAllByRole('columnheader');
+      expect(headers[1]).toHaveAccessibleName('A Item');
+      expect(headers[1].querySelector('[title]')).toHaveAttribute(
+        'title',
+        'Item',
+      );
+      expect(headers[2]).toHaveAccessibleName('B');
+      expect(headers[3]).toHaveTextContent('C Units');
+      expect(headers[4]).toHaveAccessibleName('D');
+    });
+
+    it('tells the parent the new width of a column', async () => {
+      const onColumnResize = vi.fn();
+      const { user } = setup({ columns: [{ width: 150 }], onColumnResize });
+      const handle = screen
+        .getAllByRole('columnheader')[1]
+        .querySelector('[aria-hidden]')!;
+      fireEvent.pointerDown(handle, { pointerId: 1, clientX: 100 });
+      fireEvent.pointerMove(handle, { pointerId: 1, clientX: 130 });
+      fireEvent.pointerMove(handle, { pointerId: 1, clientX: 160 });
+      // Once, when the drag ends.
+      expect(onColumnResize).not.toHaveBeenCalled();
+      fireEvent.pointerUp(handle, { pointerId: 1 });
+      expect(onColumnResize).toHaveBeenCalledExactlyOnceWith(0, 210);
+      // A click on the edge does not change the width.
+      fireEvent.pointerDown(handle, { pointerId: 1, clientX: 100 });
+      fireEvent.pointerUp(handle, { pointerId: 1 });
+      expect(onColumnResize).toHaveBeenCalledTimes(1);
+      fireEvent.doubleClick(handle);
+      expect(onColumnResize).toHaveBeenLastCalledWith(0, 150);
+      await user.click(cell(0, 1));
+      await user.keyboard('{Alt>}{Shift>}{ArrowRight}0{/Shift}{/Alt}');
+      expect(onColumnResize.mock.calls.slice(-2)).toEqual([
+        [1, 110],
+        [1, 100],
+      ]);
+    });
+
     it('resizes a column by dragging the edge of its header', () => {
-      setup({ defaultColumnWidths: [150] });
+      setup({ columns: [{ width: 150 }] });
       const header = screen.getAllByRole('columnheader')[1];
       expect(header).toHaveStyle({ width: '150px' });
       const handle = header.querySelector('[aria-hidden]')!;
@@ -1756,7 +1796,7 @@ describe('Spreadsheet', () => {
     });
 
     it('resizes the active column with the keys', async () => {
-      const { user, grid } = setup({ defaultColumnWidths: [150] });
+      const { user, grid } = setup({ columns: [{ width: 150 }] });
       await user.click(cell(0, 1));
       await user.keyboard('{Alt>}{Shift>}{ArrowRight}{ArrowRight}');
       expect(cell(0, 1)).toHaveStyle({ width: '120px' });
@@ -1785,7 +1825,7 @@ describe('Spreadsheet', () => {
     });
 
     it('gives the active column its first width back with the keys', async () => {
-      const { user } = setup({ defaultColumnWidths: [150], readOnly: true });
+      const { user } = setup({ columns: [{ width: 150 }], readOnly: true });
       await user.click(cell(0, 0));
       await user.keyboard('{Alt>}{Shift>}{ArrowRight}{/Shift}{/Alt}');
       expect(cell(0, 0)).toHaveStyle({ width: '160px' });

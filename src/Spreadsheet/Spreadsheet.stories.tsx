@@ -5,7 +5,7 @@ import {
   formulaFunctionNames,
   type SpreadsheetData,
 } from './formula';
-import { Spreadsheet } from './Spreadsheet';
+import { Spreadsheet, type SpreadsheetColumn } from './Spreadsheet';
 
 import { Button } from '../Button';
 import { formatCurrency } from '../format';
@@ -35,7 +35,7 @@ const BUDGET: SpreadsheetData = [
 ];
 
 export function Playground() {
-  const [readOnly, setReadOnly] = useState<'no' | 'yes'>('no');
+  const [readOnly, setReadOnly] = useState<'no' | 'labels' | 'yes'>('no');
   const [formulaBar, setFormulaBar] = useState<'yes' | 'no'>('yes');
   const [statusBar, setStatusBar] = useState<'yes' | 'no'>('yes');
   const [rowHeight, setRowHeight] = useState<'32' | '26' | '40'>('32');
@@ -44,6 +44,9 @@ export function Playground() {
   const code = jsx('Spreadsheet', [
     'defaultValue={budget}',
     readOnly === 'yes' && 'readOnly',
+    readOnly === 'labels' &&
+      'readOnly={(row, col) => row === 0 || col === 0 || col === 4 || row === 5}',
+    'columns={[{ width: 130 }]}',
     formulaBar === 'no' && 'formulaBar={false}',
     statusBar === 'no' && 'statusBar={false}',
     rowHeight !== '32' && `rowHeight={${rowHeight}}`,
@@ -70,6 +73,7 @@ export function Playground() {
                 onChange={setReadOnly}
                 options={[
                   ['no', 'No'],
+                  ['labels', 'Labels and totals'],
                   ['yes', 'Yes'],
                 ]}
               />
@@ -124,12 +128,16 @@ export function Playground() {
       >
         <Spreadsheet
           defaultValue={BUDGET}
-          readOnly={readOnly === 'yes'}
+          readOnly={
+            readOnly === 'labels'
+              ? (row, col) => row === 0 || col === 0 || col === 4 || row === 5
+              : readOnly === 'yes'
+          }
           formulaBar={formulaBar === 'yes'}
           statusBar={statusBar === 'yes'}
           rowHeight={Number(rowHeight)}
           locale={locale}
-          defaultColumnWidths={[130]}
+          columns={[{ width: 130 }]}
           style={{ height: 360 }}
         />
       </PlaygroundLayout>
@@ -175,7 +183,7 @@ export function HundredThousandRows() {
   return (
     <Spreadsheet
       defaultValue={data}
-      defaultColumnWidths={[90, 80, 70, 80, 100, 130]}
+      columns={[90, 80, 70, 80, 100, 130].map((width) => ({ width }))}
       label="Sales"
       style={{ height: 480 }}
     />
@@ -183,7 +191,6 @@ export function HundredThousandRows() {
 }
 
 const ORDER: SpreadsheetData = [
-  ['Product', 'Units', 'Price'],
   ['Coffee', 2, 49],
   ['Croissant', 3, 32],
   ['Juice', 1, 45],
@@ -192,13 +199,20 @@ const ORDER: SpreadsheetData = [
 /**
  * With `value` and `onChange` you hold the data. `createSpreadsheetEngine`
  * reads the values, with formulas computed, for use outside the sheet.
+ * `columns` gives the columns titles, and `onColumnResize` keeps the widths
+ * the user drags to.
  */
 export function ControlledWithTotal() {
   const [data, setData] = useState<SpreadsheetData>(ORDER);
+  const [columns, setColumns] = useState<SpreadsheetColumn[]>([
+    { title: 'Product', width: 160 },
+    { title: 'Units' },
+    { title: 'Price' },
+  ]);
   const total = useMemo(() => {
     const engine = createSpreadsheetEngine(data);
     let sum = 0;
-    for (let row = 1; row < data.length; row++) {
+    for (let row = 0; row < data.length; row++) {
       const units = engine.getValue(row, 1);
       const price = engine.getValue(row, 2);
       if (typeof units === 'number' && typeof price === 'number') {
@@ -217,8 +231,16 @@ export function ControlledWithTotal() {
       <Spreadsheet
         value={data}
         onChange={setData}
+        columns={columns}
+        onColumnResize={(col, width) =>
+          setColumns((current) =>
+            current.map((column, i) =>
+              i === col ? { ...column, width } : column,
+            ),
+          )
+        }
         rowCount={12}
-        columnCount={4}
+        columnCount={3}
         label="Order"
         style={{ height: 300 }}
       />
@@ -227,7 +249,6 @@ export function ControlledWithTotal() {
 }
 
 const SHORTCUTS: SpreadsheetData = [
-  ['Keys', 'What it does'],
   ['Arrows', 'Move. With Shift: select.'],
   ['Ctrl + arrow', 'Jump to the edge of the data'],
   ['Home, End', 'First or last column. With Ctrl: first or last cell'],
@@ -256,7 +277,10 @@ export function ShortcutsAndFunctions() {
       defaultValue={SHORTCUTS}
       readOnly
       formulaBar={false}
-      defaultColumnWidths={[220, 420]}
+      columns={[
+        { title: 'Keys', width: 220 },
+        { title: 'What it does', width: 420 },
+      ]}
       rowCount={SHORTCUTS.length}
       columnCount={2}
       label="Shortcuts"
