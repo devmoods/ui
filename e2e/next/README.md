@@ -2,7 +2,8 @@
 
 A small Next.js app that uses `@devmoods/ui` the way an app does, and
 Playwright tests that check server rendering (SSR) and hydration in
-Chromium. Background: issue #16.
+Chromium. The Spreadsheet tests also run in Firefox and WebKit.
+Background: issue #16.
 
 ```sh
 pnpm test:e2e:next            # from the repo root: everything, in one command

@@ -1519,6 +1519,131 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   does not follow the clock, and on the server it uses the time of the
   render. On a page, use `RelativeTime`.
 
+## Spreadsheets
+
+`Spreadsheet` is a grid of cells like Excel: formulas, selection with
+mouse, touch and keyboard, copy and paste with Excel and Google Sheets,
+undo, fill and resizable columns. Use it when users type and calculate in
+cells. To show records, use `SmartTable`.
+
+```tsx
+import { useMemo, useState } from 'react';
+
+import {
+  createSpreadsheetEngine,
+  Spreadsheet,
+  type SpreadsheetColumn,
+  type SpreadsheetData,
+} from '@devmoods/ui';
+
+const START: SpreadsheetData = [
+  ['Coffee', 49, 2, '=B1*C1'],
+  ['Tea', 30, 3, '=B2*C2'],
+  ['Sum', '', '', '=SUM(D1:D2)'],
+];
+
+const COLUMNS: SpreadsheetColumn[] = [
+  { title: 'Item', width: 160 },
+  { title: 'Price', format: { style: 'currency', currency: 'NOK' } },
+  { title: 'Units' },
+  { title: 'Total', format: { style: 'currency', currency: 'NOK' } },
+];
+
+export function Budget() {
+  const [data, setData] = useState<SpreadsheetData>(START);
+  const sum = useMemo(
+    () => createSpreadsheetEngine(data).getValue('D3'),
+    [data],
+  );
+
+  return (
+    <>
+      <p>Sum: {String(sum)}</p>
+      <Spreadsheet
+        value={data}
+        onChange={setData}
+        label="Budget"
+        columns={COLUMNS}
+        readOnly={(row, col) => col === 3}
+        style={{ height: 400 }}
+      />
+    </>
+  );
+}
+```
+
+- The data is rows of cells: strings, numbers, booleans or `null`. A
+  string that starts with `=` is a formula. A number the user types or
+  pastes is saved as a number, like `12` or `1.5`. Other text is saved as a
+  string, like `'=A1*2'`, also text that is often a code: `'0150'`,
+  `'+4790000000'` and `'25%'` stay strings.
+- `value` and `onChange` hold the data yourself. `defaultValue` lets the
+  sheet hold it. `onChange` gets new data after each change. Rows that
+  did not change are the same arrays, so saving is cheap.
+- `createSpreadsheetEngine(data).getValue('B3')` (or `getValue(row, col)`,
+  from 0) gives a computed value: a number, string, boolean, `null` for
+  empty, or a `FormulaError` with a `code` like `#DIV/0!`. `getText` gives
+  the text the cell shows, without the column `format`. Make a new engine when the data changes. Pass
+  `{ locale }` as the second argument when the sheet has one.
+- Numbers in cells follow the language from `LocaleProvider`, or the
+  `locale` prop. In Norwegian, `1,5` and `1 234,5` are numbers, a `1.5`
+  from an API still is, and numbers show with a comma, like `1,5`. In
+  English, `1,234.5` is a number and `1,5` is text. Formulas always use
+  `.` for decimals and `,` or `;` between arguments, like `=ROUND(A1*1.25,
+  2)`. Typed numbers are saved as numbers, so the data means the same in
+  every language. Strings from your own data, like `'1,5'`, are read in
+  the language of the sheet, so pass the same `locale` to the engine.
+- Formulas have `+ - * / ^ & %`, comparisons, `A1`, `$A$1` and `A1:B3`.
+  The functions are in `formulaFunctionNames`: `SUM`, `AVERAGE`, `MIN`,
+  `MAX`, `COUNT`, `COUNTA`, `IF`, `IFERROR`, `ROUND`, `SUMIF`, `COUNTIF`,
+  `VLOOKUP` (exact match), text functions and more. Errors are `#DIV/0!`,
+  `#VALUE!`, `#REF!`, `#NAME?`, `#NUM!`, `#N/A`, `#CYCLE!` and `#ERROR!`
+  (a formula that can not be read). A `'` first keeps a value as text.
+- Set the height with `style` or `className`. The default is `30rem`.
+  Only the cells on screen are rendered, so 100 000 rows are fine.
+- `rowCount` defaults to the rows in the data and 20 more, at least 100.
+  `columnCount` defaults to the columns in the data, at least 26. A paste
+  makes the sheet bigger, unless you set them. `rowHeight` (32) and
+  `columnWidth` (100) are in pixels.
+- `columns` sets each column, from A: a `title`, shown after the letter
+  like `B Price`, a start `width`, and a `format` for its numbers, with
+  the options of `Intl.NumberFormat`, like `{ style: 'currency',
+  currency: 'NOK' }` or `{ style: 'percent' }`, in the language of the
+  sheet (English when none is set). The format only changes
+  how numbers show: the data, formulas, the editor and a copy keep the
+  plain number. Formulas still use the letters. The
+  user drags the edge of a column header to resize, and double clicks it
+  to reset. The keys below do the same for the active column. `onColumnResize(column,
+  width)` tells you the new width. Save it in `columns` to keep it.
+- `readOnly` lets users select and copy, but not change. A function locks
+  single cells, like labels and totals:
+  `readOnly={(row, col) => col === 0 || row === 3}`. Locked cells have a
+  gray background. Paste, fill and delete skip them, and screen readers
+  hear "B2 is read only" when the user tries to type in one. `formulaBar` and
+  `statusBar` (sum, average and count of the selection) are on by
+  default. `label` names the grid for screen readers.
+- Undo keeps the last 100 changes. Pass back the array `onChange` gave
+  you. A new array counts as another file: the undo history is cleared, a
+  fill that is going on stops, and an edit closes if its cell changed. So
+  do not copy or rebuild `value` on each render.
+- Keys: arrows move, Shift selects, Ctrl and an arrow jumps to the edge of
+  the data. Typing replaces a cell. Enter, F2 or a double click edits it.
+  Enter and Tab save and move. Alt+Enter adds a line break. Escape
+  cancels. Delete clears. Ctrl+Z and Ctrl+Y undo and redo, Ctrl+D fills
+  down, Ctrl+A selects all. Alt+Shift and Left or Right makes the column
+  of the active cell narrower or wider, and Alt+Shift+0 resets it. On a
+  phone, tap a cell to select it, and tap it again to edit.
+- Screen readers get a `grid` where the active cell is named by its
+  value and address, like "12000 B2". A hidden live region says the
+  selected range and a new column width. Change the words with the
+  `spreadsheet.*` texts.
+- Limits: a value is computed the first time it is shown, with all the
+  formulas it reads. The end of a chain of 100 000 formulas, like a
+  running total, takes about half a second the first time, and is fast
+  after that, also after edits. There are no dates, merged cells,
+  sorting or more sheets. With an IME, like for Japanese, press Enter or F2
+  before typing in a cell. Firefox can not scroll past about 550 000 rows.
+
 ## Schema forms
 
 Schema-driven forms are not in this package. Use `@devmoods/forms`, and

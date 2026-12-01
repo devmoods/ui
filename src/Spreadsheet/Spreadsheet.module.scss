@@ -1,0 +1,355 @@
+.root {
+  --spreadsheet-line: color-mix(
+    in srgb,
+    var(--colors-gray-50) 30%,
+    var(--colors-surface)
+  );
+  --spreadsheet-header: color-mix(
+    in srgb,
+    var(--colors-gray-50) 10%,
+    var(--colors-surface)
+  );
+  // The muted text of headers and the status bar. Plain gray on the header
+  // background is too weak to read in some themes.
+  --spreadsheet-muted: color-mix(
+    in srgb,
+    var(--colors-gray-50) 65%,
+    var(--colors-primary-text)
+  );
+  --spreadsheet-header-selected: color-mix(
+    in srgb,
+    var(--colors-primary) 22%,
+    var(--colors-surface)
+  );
+
+  display: flex;
+  flex-direction: column;
+  height: 30rem;
+  min-height: 0;
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-s);
+  overflow: hidden;
+  background: var(--colors-surface);
+  color: var(--colors-primary-text);
+  font-size: 0.875rem;
+}
+
+.formulaBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs);
+  border-bottom: 1px solid var(--spreadsheet-line);
+}
+
+.nameBox,
+.formulaInput {
+  min-width: 0;
+  height: 2rem;
+  padding: 0 var(--spacing-s);
+  border: var(--colors-forms-border-width) solid var(--colors-forms-border);
+  border-radius: var(--colors-forms-border-radius);
+  background: var(--colors-forms-background);
+  color: var(--colors-forms-text);
+  font: inherit;
+  box-shadow: var(--colors-forms-shadow, none);
+
+  &:focus {
+    border-color: var(--colors-forms-border-focus);
+    outline: none;
+    background: var(--colors-forms-background-focus);
+    box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  }
+}
+
+.nameBox {
+  flex: none;
+  width: 6.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.formulaInput {
+  flex: 1;
+  box-sizing: border-box;
+  height: auto;
+  min-height: 2rem;
+  resize: none;
+  overflow: auto;
+  // A textarea, so line breaks in a cell are kept. Up to 4 lines show.
+  line-height: calc(2rem - 2 * var(--colors-forms-border-width));
+  white-space: pre;
+}
+
+// Holds a selection for Ctrl+C, since Safari only copies with one.
+.copyTarget {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.fx {
+  flex: none;
+  color: var(--colors-gray-50);
+  font-style: italic;
+  font-weight: 600;
+}
+
+.grid {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  isolation: isolate;
+  outline: none;
+  cursor: cell;
+  // The grid scrolls in both directions with touch. A tap selects.
+  touch-action: pan-x pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  font-feature-settings: 'tnum', 1;
+  font-variant-numeric: tabular-nums;
+}
+
+// On the root, since the sticky headers would cover a ring on the grid.
+.root:has(> .grid:focus-visible) {
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+}
+
+// Browsers without :has() get a ring inside the grid.
+@supports not selector(:has(*)) {
+  .grid:focus-visible {
+    box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  }
+}
+
+.content {
+  position: relative;
+}
+
+.spacer {
+  flex: none;
+}
+
+.headerRow {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+}
+
+.corner,
+.columnHeader,
+.rowHeader {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-right: 1px solid var(--spreadsheet-line);
+  border-bottom: 1px solid var(--spreadsheet-line);
+  background: var(--spreadsheet-header);
+  color: var(--spreadsheet-muted);
+  font-size: 0.75rem;
+  cursor: default;
+
+  &[data-selected] {
+    background: var(--spreadsheet-header-selected);
+    color: var(--colors-primary-text);
+    font-weight: 600;
+  }
+}
+
+.corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: var(--spreadsheet-row-header-width);
+}
+
+.columnHeader {
+  position: relative;
+  gap: 0.5em;
+  padding: 0 var(--spacing-xs);
+}
+
+.columnLetter {
+  flex: none;
+}
+
+// Long titles end with an ellipsis.
+.columnTitle {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--colors-primary-text);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.resizeHandle {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  bottom: 0;
+  z-index: 1;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+
+  @media (hover: hover) {
+    &:hover {
+      background: linear-gradient(
+        to right,
+        transparent 3px,
+        var(--colors-primary) 3px,
+        var(--colors-primary) 6px,
+        transparent 6px
+      );
+    }
+  }
+}
+
+.body {
+  position: relative;
+}
+
+.row {
+  position: absolute;
+  left: 0;
+  display: flex;
+  width: 100%;
+}
+
+.rowHeader {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: var(--spreadsheet-row-header-width);
+}
+
+.cell {
+  flex: none;
+  box-sizing: border-box;
+  padding: 0 var(--spacing-xs);
+  overflow: hidden;
+  border-right: 1px solid var(--spreadsheet-line);
+  border-bottom: 1px solid var(--spreadsheet-line);
+  line-height: calc(var(--spreadsheet-row-height) - 1px);
+  white-space: pre;
+  text-overflow: ellipsis;
+
+  &[data-type='number'] {
+    text-align: right;
+  }
+
+  &[data-type='boolean'] {
+    text-align: center;
+  }
+
+  &[data-type='error'] {
+    color: var(--colors-danger-text);
+    text-align: center;
+  }
+
+  // Locked cells, in a sheet where the others can be changed.
+  &[data-readonly] {
+    background: var(--spreadsheet-header);
+  }
+
+  &[aria-selected='true'] {
+    background: color-mix(in srgb, var(--colors-primary) 10%, transparent);
+  }
+}
+
+// Overlays are drawn above the cells and below the sticky headers. They let
+// clicks through to the cells.
+.selection,
+.activeCell,
+.fillPreview {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.selection {
+  border: 1px solid var(--colors-primary);
+}
+
+.activeCell {
+  border: 2px solid var(--colors-primary);
+}
+
+.fillPreview {
+  border: 1px dashed var(--colors-primary-text);
+}
+
+.fillHandle {
+  position: absolute;
+  z-index: 1;
+  width: 8px;
+  height: 8px;
+  margin: -5px 0 0 -5px;
+  border: 1px solid var(--colors-surface);
+  background: var(--colors-primary);
+  cursor: crosshair;
+  touch-action: none;
+
+  // A bigger area to grab with a finger.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
+}
+
+.editor {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--spacing-xs);
+  border: 2px solid var(--colors-primary);
+  border-radius: 0;
+  outline: none;
+  background: var(--colors-surface);
+  color: var(--colors-primary-text);
+  font: inherit;
+  line-height: calc(var(--spreadsheet-row-height) - 4px);
+  white-space: pre;
+  resize: none;
+  overflow: auto;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--colors-black) 25%, transparent);
+}
+
+.statusBar {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: var(--spacing-m);
+  min-height: 1.75rem;
+  padding: 0 var(--spacing-s);
+  border-top: 1px solid var(--spreadsheet-line);
+  background: var(--spreadsheet-header);
+  color: var(--spreadsheet-muted);
+  font-size: 0.75rem;
+  line-height: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+// 16px or more on touch screens, so iOS does not zoom in when a field gets
+// the focus. Like Input and Select.
+@media (pointer: coarse) {
+  .nameBox,
+  .formulaInput,
+  .editor {
+    font-size: max(16px, 16px * var(--typography-scale, 1));
+  }
+}

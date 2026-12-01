@@ -16,13 +16,27 @@ export default defineConfig({
     ? [['list'], ['github'], ['html', { open: 'never' }]]
     : 'list',
   use: {
-    ...devices['Desktop Chrome'],
     baseURL,
     // The same time zone as the server, except in the tests about time zones.
     timezoneId: serverTimeZone,
     locale: 'nb-NO',
     colorScheme: 'light',
   },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // The Spreadsheet uses focus, pointer events and the clipboard, which
+    // differ between browsers. The other tests run in Chromium only.
+    {
+      name: 'firefox',
+      testMatch: 'spreadsheet.spec.ts',
+      use: { ...devices['Desktop Firefox'] },
+    },
+    {
+      name: 'webkit',
+      testMatch: 'spreadsheet.spec.ts',
+      use: { ...devices['Desktop Safari'] },
+    },
+  ],
   webServer: {
     command: `pnpm exec next start -p ${port}`,
     url: baseURL,

@@ -93,6 +93,41 @@ export interface ComponentTexts {
   /** The name of `HamburgerButton`, also in `ResponsiveSidebarAppLayout`. */
   'sidebar.menu': string;
 
+  /** The name of the grid in `Spreadsheet`. */
+  'spreadsheet.label': string;
+  /** The field with the address of the selected cells, like `B3`. */
+  'spreadsheet.cellAddress': string;
+  /** The field with the content or formula of the cell. */
+  'spreadsheet.cellContent': string;
+  /** The field in the cell while it is edited. Takes `{address}`. */
+  'spreadsheet.editCell': string;
+  /**
+   * What screen readers say for the active cell. Takes `{value}` and
+   * `{address}`, like `B3`.
+   */
+  'spreadsheet.cell': string;
+  /**
+   * Read by screen readers when more than one cell is selected. Takes
+   * `{range}`, like `B2:C4`.
+   */
+  'spreadsheet.selected': string;
+  /**
+   * Read by screen readers when the keys change the width of a column.
+   * Takes `{column}`, like `B`, and `{width}` in pixels.
+   */
+  'spreadsheet.columnWidth': string;
+  /**
+   * Read by screen readers when the user tries to change a locked cell.
+   * Takes `{address}`, like `B2`.
+   */
+  'spreadsheet.readOnlyCell': string;
+  /** The corner above the row numbers, which selects all cells. */
+  'spreadsheet.selectAll': string;
+  /** In the status bar, for the selected numbers. Take `{value}`. */
+  'spreadsheet.sum': string;
+  'spreadsheet.average': string;
+  'spreadsheet.count': string;
+
   'tableFilter.title': string;
 
   /**
@@ -180,6 +215,19 @@ export const enTexts: ComponentTexts = {
 
   'sidebar.menu': 'Menu',
 
+  'spreadsheet.label': 'Spreadsheet',
+  'spreadsheet.cellAddress': 'Cell address',
+  'spreadsheet.cellContent': 'Cell content',
+  'spreadsheet.editCell': 'Edit {address}',
+  'spreadsheet.cell': '{value} {address}',
+  'spreadsheet.selected': '{range} selected',
+  'spreadsheet.columnWidth': 'Column {column}, {width} pixels wide',
+  'spreadsheet.readOnlyCell': '{address} is read only',
+  'spreadsheet.selectAll': 'Select all',
+  'spreadsheet.sum': 'Sum: {value}',
+  'spreadsheet.average': 'Average: {value}',
+  'spreadsheet.count': 'Count: {value}',
+
   'tableFilter.title': 'Filters',
 
   'tableSort.ascending': 'sorted ascending, priority {priority}',
@@ -258,6 +306,19 @@ export const nbTexts: ComponentTexts = {
   'shareButton.copied': 'Kopiert!',
 
   'sidebar.menu': 'Meny',
+
+  'spreadsheet.label': 'Regneark',
+  'spreadsheet.cellAddress': 'Celleadresse',
+  'spreadsheet.cellContent': 'Celleinnhold',
+  'spreadsheet.editCell': 'Rediger {address}',
+  'spreadsheet.cell': '{value} {address}',
+  'spreadsheet.selected': '{range} merket',
+  'spreadsheet.columnWidth': 'Kolonne {column}, {width} piksler bred',
+  'spreadsheet.readOnlyCell': '{address} kan ikke endres',
+  'spreadsheet.selectAll': 'Merk alt',
+  'spreadsheet.sum': 'Sum: {value}',
+  'spreadsheet.average': 'Gjennomsnitt: {value}',
+  'spreadsheet.count': 'Antall: {value}',
 
   'tableFilter.title': 'Filtre',
 
