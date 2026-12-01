@@ -62,6 +62,23 @@ export async function expectCleanHydration(
 
 /** The relative luminance (0 to 1) of a CSS rgb() color. */
 export function luminance(color: string) {
-  const [r, g, b] = (color.match(/[\d.]+/g) ?? []).map(Number);
+  const [r, g, b, alpha = 1] = (color.match(/[\d.]+/g) ?? []).map(Number);
+  // A transparent color has no luminance of its own. Reading it as black
+  // would make every "dark" check pass.
+  if ([r, g, b].some(Number.isNaN) || alpha === 0) {
+    throw new Error(`Not a visible color: ${color}`);
+  }
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
+/**
+ * How light the page background is. global.css paints the surface color on
+ * html, not on body, so body's own background is transparent.
+ */
+export async function pageLuminance(page: Page) {
+  return luminance(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).backgroundColor,
+    ),
+  );
 }

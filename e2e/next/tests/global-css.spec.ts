@@ -68,3 +68,88 @@ test('app CSS without a layer wins over the global defaults', async ({
   // The reset itself still works.
   expect(styles.listStyle).toBe('none');
 });
+
+// A theme can set a page background, like a gradient. It once was painted
+// on html and body, and in the phone layout on its content box. All are one
+// window tall, so the gradient started over or ended down a long page, with
+// a hard line.
+for (const { path, mobile } of [
+  { path: '/', mobile: false },
+  { path: '/mobile-layout', mobile: true },
+]) {
+  test.describe(path, () => {
+    if (mobile) {
+      test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
+    }
+
+    test('the page background does not repeat on a long page', async ({
+      page,
+    }) => {
+      await page.goto(path);
+      // Only the backgrounds are shown, not the content. The phone layout's
+      // content box keeps its own background, if it has one.
+      await page.addStyleTag({
+        content: `
+          :root {
+            --theme-body-background: linear-gradient(rgb(255, 0, 0), rgb(0, 0, 255));
+          }
+          html { scrollbar-width: none; }
+          body * { visibility: hidden; }
+          [data-content-container] { visibility: visible; }
+          [data-content-container] * { visibility: hidden; }
+        `,
+      });
+      await page.evaluate(() => {
+        const spacer = document.createElement('div');
+        spacer.style.height = '5000px';
+        document.body.append(spacer);
+      });
+
+      // Half a window down, a line at one window height is on screen.
+      const atTop = await page.screenshot();
+      const y = Math.round(page.viewportSize()!.height / 2);
+      await page.evaluate(
+        (top) => window.scrollTo({ top, behavior: 'instant' }),
+        y,
+      );
+      expect(await page.evaluate(() => window.scrollY)).toBe(y);
+      expect(await page.screenshot()).toEqual(atTop);
+    });
+  });
+}
+
+// An app in an iframe can clear the page background to show the page around
+// it. With a theme without its own page background, nothing else paints.
+test('html and body can be made see-through', async ({ page }) => {
+  await page.goto('/');
+  await page.addStyleTag({
+    content: 'html, body { background: transparent; }',
+  });
+  const styles = await page.evaluate(() => {
+    const layer = getComputedStyle(document.documentElement, '::before');
+    return {
+      html: getComputedStyle(document.documentElement).backgroundColor,
+      body: getComputedStyle(document.body).backgroundColor,
+      layerColor: layer.backgroundColor,
+      layerImage: layer.backgroundImage,
+    };
+  });
+  expect(styles).toEqual({
+    html: 'rgba(0, 0, 0, 0)',
+    body: 'rgba(0, 0, 0, 0)',
+    layerColor: 'rgba(0, 0, 0, 0)',
+    layerImage: 'none',
+  });
+});
+
+// The background layer is on html, so an app's own body::before is not
+// changed by it.
+test("an app's own body::before keeps its own layout", async ({ page }) => {
+  await page.goto('/');
+  await page.addStyleTag({ content: "body::before { content: 'x'; }" });
+  const layer = await page.evaluate(() => {
+    const style = getComputedStyle(document.body, '::before');
+    return { position: style.position, zIndex: style.zIndex };
+  });
+  expect(layer).toEqual({ position: 'static', zIndex: 'auto' });
+});
