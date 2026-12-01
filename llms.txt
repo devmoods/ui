@@ -1744,8 +1744,8 @@ export const theme = createTheme({
   `spacing.page` become `--spacing-page`.
 - In components, `useTokens()` gives typed references to the variables, for
   example `tokens.colors.primary`.
-- The default look is bold: a deep teal primary color (`#0f766e`), a
-  coral secondary color (`#f97316`, used by `CircularProgress`), slate grays
+- The default look is bold: a deep teal primary color (`#0f766e`), an
+  orange secondary color (`#ea580c`, used by `CircularProgress`), slate grays
   (`colors.gray`), white form fields, round 8px and 14px corners (10px on
   fields and buttons), deep teal-tinted shadows, and buttons that are 32,
   44 and 52px high. Fields and medium buttons are both 44px, so they line

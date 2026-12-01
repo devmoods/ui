@@ -330,7 +330,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
 
   const {
     primary = '#0f766e',
-    secondary = '#f97316',
+    secondary = '#ea580c',
     danger = '#e11d48',
     warning = '#f59e0b',
     success = '#15803d',

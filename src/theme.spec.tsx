@@ -126,9 +126,9 @@ test('theme', () => {
             "90": "#7f1d1d",
             "95": "#450a0a",
           },
-          "secondary": "#f97316",
-          "secondaryDark": "#e55f02",
-          "secondaryLight": "#ff872a",
+          "secondary": "#ea580c",
+          "secondaryDark": "#d64400",
+          "secondaryLight": "#fe6c20",
           "selection": {
             "background": "#198078",
             "text": "#fff",
