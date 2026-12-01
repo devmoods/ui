@@ -99,6 +99,11 @@ export interface ComponentTexts {
   'spreadsheet.cellAddress': string;
   /** The field with the content or formula of the cell. */
   'spreadsheet.cellContent': string;
+  /**
+   * What screen readers say for the active cell. Takes `{value}` and
+   * `{address}`, like `B3`.
+   */
+  'spreadsheet.cell': string;
   /** The corner above the row numbers, which selects all cells. */
   'spreadsheet.selectAll': string;
   /** In the status bar, for the selected numbers. Take `{value}`. */
@@ -196,6 +201,7 @@ export const enTexts: ComponentTexts = {
   'spreadsheet.label': 'Spreadsheet',
   'spreadsheet.cellAddress': 'Cell address',
   'spreadsheet.cellContent': 'Cell content',
+  'spreadsheet.cell': '{value} {address}',
   'spreadsheet.selectAll': 'Select all',
   'spreadsheet.sum': 'Sum: {value}',
   'spreadsheet.average': 'Average: {value}',
@@ -283,6 +289,7 @@ export const nbTexts: ComponentTexts = {
   'spreadsheet.label': 'Regneark',
   'spreadsheet.cellAddress': 'Celleadresse',
   'spreadsheet.cellContent': 'Celleinnhold',
+  'spreadsheet.cell': '{value} {address}',
   'spreadsheet.selectAll': 'Merk alt',
   'spreadsheet.sum': 'Sum: {value}',
   'spreadsheet.average': 'Gjennomsnitt: {value}',

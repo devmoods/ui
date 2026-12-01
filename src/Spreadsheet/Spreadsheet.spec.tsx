@@ -109,6 +109,24 @@ describe('Spreadsheet', () => {
     expect(grid).toHaveAttribute('aria-activedescendant', cell(0, 0).id);
   });
 
+  it('names the active cell with its value and address', async () => {
+    const { user, grid } = setup();
+    const active = () =>
+      document.getElementById(grid.getAttribute('aria-activedescendant')!);
+    expect(active()).toHaveAccessibleName('Item A1');
+    // Only the active cell, so the other cells are named by their text.
+    expect(cell(0, 0)).toHaveAttribute('aria-label');
+    expect(cell(0, 1)).not.toHaveAttribute('aria-label');
+    await user.click(grid);
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowRight}');
+    expect(cell(0, 0)).not.toHaveAttribute('aria-label');
+    // The value, not the formula.
+    expect(active()).toHaveAccessibleName('79 B4');
+    // An empty cell has a name too.
+    await user.keyboard('{ArrowDown}');
+    expect(active()).toHaveAccessibleName('B5');
+  });
+
   it('marks booleans and errors', () => {
     setup({ defaultValue: [[true, '=1/0']] });
     expect(cell(0, 0)).toHaveAttribute('data-type', 'boolean');

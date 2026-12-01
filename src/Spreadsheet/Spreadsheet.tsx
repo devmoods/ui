@@ -222,6 +222,8 @@ interface RowProps {
   /** The active cell in this row, or -1. */
   activeCol: number;
   activeId: string;
+  /** The name of the active cell for screen readers, with its address. */
+  activeLabel?: string;
 }
 
 const typeOf = (value: unknown) =>
@@ -246,6 +248,7 @@ const SpreadsheetRow = memo(function SpreadsheetRow({
   selectedTo,
   activeCol,
   activeId,
+  activeLabel,
 }: RowProps) {
   const cells: ReactNode[] = [];
   for (let col = firstCol; col <= lastCol; col++) {
@@ -258,6 +261,7 @@ const SpreadsheetRow = memo(function SpreadsheetRow({
         id={col === activeCol ? activeId : undefined}
         aria-colindex={col + 2}
         aria-selected={selected}
+        aria-label={col === activeCol ? activeLabel : undefined}
         data-col={col}
         data-type={typeOf(value)}
         className={styles.cell}
@@ -1429,6 +1433,13 @@ export function Spreadsheet({
 
   // --- Render ----------------------------------------------------------------
 
+  // Screen readers do not all read the headers of the active cell, and say
+  // nothing for an empty one. So its name has the address too.
+  const activeLabel = t('spreadsheet.cell', {
+    value: formatSpreadsheetValue(engine.getValue(active.row, active.col)),
+    address: cellAddress(active.row, active.col),
+  }).trim();
+
   const rows: ReactNode[] = [];
   for (let row = visible.firstRow; row <= visible.lastRow; row++) {
     const rowSelected = row >= range.start.row && row <= range.end.row;
@@ -1445,6 +1456,7 @@ export function Spreadsheet({
         selectedTo={rowSelected ? range.end.col : -1}
         activeCol={row === active.row ? active.col : -1}
         activeId={activeId}
+        activeLabel={row === active.row ? activeLabel : undefined}
       />,
     );
   }
