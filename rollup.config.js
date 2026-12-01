@@ -48,6 +48,20 @@ const useClient = {
   },
 };
 
+// Writes only the files of one type ('chunk' for JavaScript, 'asset' for
+// CSS), for builds that make CSS and JavaScript from the same input but
+// should only write one of them.
+const emitOnly = (type) => ({
+  name: 'emit-only',
+  generateBundle(options, bundle) {
+    for (const [fileName, file] of Object.entries(bundle)) {
+      if (file.type !== type) {
+        delete bundle[fileName];
+      }
+    }
+  },
+});
+
 // PostCSS plugins for global.css. Exported for src/global.spec.mjs.
 export const globalCssPlugins = () => [
   postcssPresetEnv({
@@ -128,16 +142,17 @@ export default [
     input: './src/global.scss',
     plugins: [
       postcss({
-        extract: true,
+        extract: 'global.css',
         plugins: globalCssPlugins(),
         minimize: true,
         use: ['sass'],
         loaders: [modernSassLoader],
       }),
+      emitOnly('asset'),
     ],
     output: [
       {
-        file: 'dist/global.css',
+        dir: 'dist',
       },
     ],
   },
