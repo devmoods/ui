@@ -510,6 +510,21 @@ describe('Spreadsheet', () => {
       expect(address()).toBe('C6');
     });
 
+    it('selects all without scrolling, so the active cell stays', async () => {
+      const { user, grid } = setup({ defaultValue: [], rowCount: 100 });
+      scrollable(grid);
+      Object.defineProperty(grid, 'clientHeight', { value: 332 });
+      await user.click(cell(2, 0));
+      await user.keyboard('{Control>}a{/Control}');
+      expect(address()).toBe('A1:Z100');
+      expect(grid.scrollTop).toBe(0);
+      expect(grid).toHaveAttribute('aria-activedescendant', cell(0, 0).id);
+      // The corner has its name as text.
+      expect(
+        screen.getByRole('columnheader', { name: 'Select all' }),
+      ).toHaveTextContent('Select all');
+    });
+
     it('scrolls the active cell into view', async () => {
       const { user, grid } = setup({
         defaultValue: [],

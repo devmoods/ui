@@ -1586,8 +1586,9 @@ export function Budget() {
   Only the cells on screen are rendered, so 100 000 rows are fine.
 - `rowCount` defaults to the rows in the data and 20 more, at least 100.
   `columnCount` defaults to the columns in the data, at least 26. A paste
-  makes the sheet bigger, unless you set them. `rowHeight` (32) and `columnWidth` (100) are
-  in pixels. `defaultColumnWidths` sets the start widths. The user drags
+  makes the sheet bigger, unless you set them. `rowHeight` (32) and
+  `columnWidth` (100) are in pixels. `defaultColumnWidths` sets the start
+  widths. The user drags
   the edge of a column header to resize, and double clicks it to reset.
   The keys below do the same for the active column.
 - `readOnly` lets users select and copy, but not change. `formulaBar` and
@@ -1608,6 +1609,12 @@ export function Budget() {
   value and address, like "12000 B2". A hidden live region says the
   selected range and a new column width. Change the words with the
   `spreadsheet.*` texts.
+- Limits: a value is computed the first time it is shown, with all the
+  formulas it reads. The end of a chain of 100 000 formulas, like a
+  running total, takes about half a second the first time, and is fast
+  after that, also after edits. There are no number formats, merged cells,
+  sorting or more sheets. With an IME, like for Japanese, press Enter or F2
+  before typing in a cell. Firefox can not scroll past about 550 000 rows.
 
 ## Schema forms
 

@@ -1015,10 +1015,12 @@ export function Spreadsheet({
     if (ctrl && !event.altKey) {
       if (key === 'a') {
         handled();
+        // Without a scroll, like Excel, so the active cell stays on
+        // screen, and screen readers keep it.
         select(
           { row: 0, col: 0 },
           { row: rowCount - 1, col: colCount - 1 },
-          true,
+          false,
           'all',
         );
       } else if (key === 'z') {
@@ -1687,10 +1689,12 @@ export function Spreadsheet({
             <div
               role="columnheader"
               aria-colindex={1}
-              aria-label={t('spreadsheet.selectAll')}
               data-col={-1}
               className={styles.corner}
-            />
+            >
+              {/* Text, not a label, since a header needs text. */}
+              <VisuallyHidden>{t('spreadsheet.selectAll')}</VisuallyHidden>
+            </div>
             <div
               role="presentation"
               className={styles.spacer}
