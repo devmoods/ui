@@ -43,6 +43,8 @@ const formulaBar = () =>
     name: 'Cell content',
   })[0] as HTMLInputElement;
 const cellEditor = () => screen.getByRole('grid').querySelector('textarea');
+const CLIP_TYPE_FOR_TEST = 'application/x-devmoods-spreadsheet';
+
 // jsdom has no clipboard events with data, so they get a stand-in. A copy
 // keeps everything it put on the clipboard in `copiedData`, for a paste.
 type ClipboardContent = Record<string, string>;
@@ -211,6 +213,28 @@ describe('Spreadsheet', () => {
       size(grid, 500, 332);
       fireEvent.scroll(grid);
       expect(screen.getAllByRole('row')).toHaveLength(1 + 11 + 6);
+      vi.restoreAllMocks();
+    });
+
+    it('renders the part of a tall grid the page is scrolled to', () => {
+      const { grid, unmount } = setup({ defaultValue: DATA_100K });
+      // 3200 pixels tall, in a window of 768. The page is scrolled 2000
+      // pixels down the grid.
+      size(grid, 500, 3200);
+      vi.spyOn(grid, 'getBoundingClientRect').mockReturnValue({
+        top: -2000,
+        left: 0,
+        width: 500,
+        height: 3200,
+      } as DOMRect);
+      fireEvent.scroll(window);
+      // Row 2000 / 32 = 62 is at the top of the window.
+      expect(document.querySelector('[data-row="70"]')).not.toBeNull();
+      expect(document.querySelector('[data-row="10"]')).toBeNull();
+      // The grid's own scroll is handled by the grid.
+      fireEvent.scroll(grid);
+      expect(document.querySelector('[data-row="70"]')).not.toBeNull();
+      unmount();
       vi.restoreAllMocks();
     });
 
@@ -1030,6 +1054,32 @@ describe('Spreadsheet', () => {
     });
   });
 
+  it('does not take formulas from a copy in another tab', async () => {
+    // Each tab loads the module anew. Both count their copies from 1.
+    vi.resetModules();
+    const other = await import('./Spreadsheet');
+    const user = userEvent.setup();
+    render(
+      <>
+        <Spreadsheet label="Here" defaultValue={[['alpha', '=A1']]} />
+        <other.Spreadsheet label="There" defaultValue={[['beta']]} />
+      </>,
+    );
+    const [here, there] = screen.getAllByRole('grid');
+    await user.click(here.querySelector('[data-row="0"] [data-col="1"]')!);
+    clipboard('copy');
+    await user.click(there.querySelector('[data-row="0"] [data-col="0"]')!);
+    const fromThere = { ...copiedData };
+    clipboard('copy');
+    const second = { ...copiedData };
+    expect(second[CLIP_TYPE_FOR_TEST]).not.toBe(fromThere[CLIP_TYPE_FOR_TEST]);
+    await user.click(here.querySelector('[data-row="0"] [data-col="2"]')!);
+    clipboard('paste', second);
+    expect(
+      here.querySelector('[data-row="0"] [data-col="2"]'),
+    ).toHaveTextContent('beta');
+  });
+
   it('keeps formulas when copied from one sheet to another', async () => {
     const user = userEvent.setup();
     render(
@@ -1155,6 +1205,90 @@ describe('Spreadsheet', () => {
     });
   });
 
+  describe('a sheet that gets smaller during work', () => {
+    function Sized({ size }: { size: number }) {
+      return (
+        <Spreadsheet
+          defaultValue={[
+            ['a', 'b'],
+            ['c', 'd'],
+          ]}
+          rowCount={size}
+          columnCount={size}
+          onChange={onSizedChange}
+        />
+      );
+    }
+    const onSizedChange = vi.fn();
+    beforeEach(() => onSizedChange.mockClear());
+
+    it('closes an edit of a cell that is gone', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<Sized size={2} />);
+      await user.click(cell(1, 1));
+      await user.keyboard('draft');
+      rerender(<Sized size={1} />);
+      expect(cellEditor()).toBeNull();
+      await user.keyboard('{Enter}');
+      fireEvent.blur(formulaBar());
+      expect(onSizedChange).not.toHaveBeenCalled();
+    });
+
+    it('closes an edit of a column that is gone', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<Sized size={2} />);
+      await user.click(cell(0, 1));
+      await user.keyboard('draft');
+      rerender(<Sized size={1} />);
+      expect(cellEditor()).toBeNull();
+      await user.keyboard('{Enter}');
+      expect(onSizedChange).not.toHaveBeenCalled();
+    });
+
+    it('stops a fill', () => {
+      const { rerender } = render(<Sized size={3} />);
+      fireEvent.pointerDown(screen.getByTestId('spreadsheet-fill-handle'), {
+        pointerType: 'mouse',
+        button: 0,
+        pointerId: 1,
+      });
+      fireEvent.pointerMove(cell(2, 0), { pointerType: 'mouse', pointerId: 1 });
+      rerender(<Sized size={2} />);
+      fireEvent.pointerUp(document.body, { pointerId: 1 });
+      expect(onSizedChange).not.toHaveBeenCalled();
+    });
+  });
+
+  it('selects a range by dragging from a cell while an edit is open', async () => {
+    const { user, onChange } = setup();
+    await user.click(cell(0, 0));
+    await user.keyboard('changed');
+    // The click saves the edit, and the drag goes on.
+    fireEvent.pointerDown(cell(1, 1), { pointerType: 'mouse', button: 0 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    fireEvent.pointerMove(cell(2, 2), { pointerType: 'mouse' });
+    fireEvent.pointerUp(document.body);
+    expect(address()).toBe('B2:C3');
+    expect(text(0, 0)).toBe('changed');
+  });
+
+  it('takes typing in the formula bar after the parent gave another file', async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <Spreadsheet value={[['a']]} onChange={onChange} />,
+    );
+    await user.click(cell(0, 0));
+    await user.click(formulaBar());
+    await user.keyboard('{Control>}{End}{/Control}-draft');
+    rerender(<Spreadsheet value={[['other']]} onChange={onChange} />);
+    expect(formulaBar()).toHaveFocus();
+    expect(formulaBar()).toHaveValue('other');
+    await user.keyboard('{Control>}{End}{/Control}!{Enter}');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(lastData(onChange)).toEqual([['other!']]);
+  });
+
   describe('cells with line breaks', () => {
     it('keeps the line breaks when edited in the cell', async () => {
       const { user, onChange } = setup({ defaultValue: [] });
@@ -1198,6 +1332,31 @@ describe('Spreadsheet', () => {
       ['w0', 'w1'],
       ['s0', ''],
     ]);
+  });
+
+  it('keeps empty cells at the end of a range picked with the keyboard', async () => {
+    const { user } = setup({
+      defaultValue: [[5]],
+      rowCount: 2,
+      columnCount: 2,
+    });
+    await user.click(cell(0, 0));
+    await user.keyboard('{Shift>}{ArrowRight}{ArrowDown}{/Shift}');
+    expect(clipboard('copy')).toBe('5\t\n\t');
+    // The same cells picked with the corner stop at the end of the data.
+    fireEvent.pointerDown(
+      screen.getByRole('columnheader', { name: 'Select all' }),
+      {
+        pointerType: 'mouse',
+        button: 0,
+      },
+    );
+    fireEvent.pointerUp(document.body);
+    expect(clipboard('copy')).toBe('5');
+    // And with Ctrl+A.
+    await user.click(cell(0, 0));
+    await user.keyboard('{Control>}a{/Control}');
+    expect(clipboard('copy')).toBe('5');
   });
 
   it('keeps the size of a copied range with empty cells at the end', async () => {
@@ -1323,6 +1482,61 @@ describe('Spreadsheet', () => {
     await user.keyboard('{Delete}');
     expect(text(2, 0)).toBe('');
     expect(lastData(onChange)).toEqual([['', '', ''], [], ['']]);
+  });
+
+  describe('status bar on a big selection', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const big: SpreadsheetData = Array.from({ length: 30_000 }, (_, i) => [
+      1,
+      i < 15_000 ? 2 : 3,
+    ]);
+    const header = (col: number) => screen.getAllByRole('columnheader')[col];
+    const selectColumn = (col: number) => {
+      fireEvent.pointerDown(header(col), { pointerType: 'mouse', button: 0 });
+      fireEvent.pointerUp(document.body);
+    };
+
+    it('sums in chunks, and shows only the sum of the newest selection', () => {
+      setup({ defaultValue: big });
+      selectColumn(1);
+      // Not summed yet: the page takes input first.
+      expect(screen.queryByText(/Sum/)).not.toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersToNextTimer();
+      });
+      expect(screen.queryByText(/Sum/)).not.toBeInTheDocument();
+      // A new selection before the first one is done.
+      selectColumn(2);
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(screen.getByText('Sum: 75000')).toBeVisible();
+      expect(screen.queryByText('Sum: 30000')).not.toBeInTheDocument();
+    });
+
+    it('starts over when the data changes', () => {
+      const onChange = vi.fn();
+      const { rerender } = render(
+        <Spreadsheet value={big} onChange={onChange} />,
+      );
+      selectColumn(1);
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(screen.getByText('Sum: 30000')).toBeVisible();
+      rerender(<Spreadsheet value={big.map(() => [2])} onChange={onChange} />);
+      expect(screen.queryByText(/Sum/)).not.toBeInTheDocument();
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(screen.getByText('Sum: 60000')).toBeVisible();
+    });
   });
 
   describe('status bar', () => {

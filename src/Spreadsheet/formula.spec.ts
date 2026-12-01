@@ -1,6 +1,7 @@
 import {
   cellText,
   createSpreadsheetEngine,
+  dependencyCount,
   updateSpreadsheetEngine,
   FormulaError,
   formatSpreadsheetValue,
@@ -217,6 +218,8 @@ describe('formulas', () => {
     ['=nope', '#NAME?'],
     ['=10^400', '#NUM!'],
     ['=1e400', '#NUM!'],
+    ['=+"1e400"', '#NUM!'],
+    ['=1/"1e400"', '#NUM!'],
     ['=POWER(10, 400)', '#NUM!'],
     ['=SUM(1e308, 1e308)', '#NUM!'],
     ['=SQRT(-1)', '#NUM!'],
@@ -335,6 +338,26 @@ describe('formulas', () => {
     expect(createSpreadsheetEngine(data).getValue(0, 3)).toBe(6);
   });
 
+  it('passes on an error used as the criteria', () => {
+    // The formula goes in A1, so the data starts in row 2.
+    const data: SpreadsheetData = [[], [1, '=#REF!'], [2]];
+    expect(code(evaluate('=SUMIF(A2:A3, B2)', data))).toBe('#REF!');
+    expect(code(evaluate('=COUNTIF(A2:A3, B2)', data))).toBe('#REF!');
+    expect(code(evaluate('=AVERAGEIF(A2:A3, B2)', data))).toBe('#REF!');
+    expect(code(evaluate('=COUNTIF(Z2:Z3, B2)', data))).toBe('#REF!');
+    expect(evaluate('=IFERROR(SUMIF(A2:A3, B2), 42)', data)).toBe(42);
+  });
+
+  it('reads only the summed cells of a SUMIF range that is too big', () => {
+    // B2:B3 is cut to B2, the size of A2. B3 holds the formula itself.
+    const engine = createSpreadsheetEngine([
+      [],
+      [1, 7],
+      [null, '=SUMIF(A2, 1, B2:B3)'],
+    ]);
+    expect(engine.getValue(2, 1)).toBe(7);
+  });
+
   it('passes on an error in a summed cell that matches', () => {
     // The formula goes in A1, so the data starts in row 2.
     const matching: SpreadsheetData = [[], [1, 7], [1, '=1/0']];
@@ -357,6 +380,22 @@ describe('formulas', () => {
       expect(evaluate('=SUMIF(B1:B1000000, "<>x", C1)', data)).toBe(2);
     }
     expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  it('looks only at the rows with data in VLOOKUP', () => {
+    // Counts the rows the engine reads.
+    let reads = 0;
+    const rows: SpreadsheetData = [['=VLOOKUP("x", B1:C1000000, 2)', 'a', 1]];
+    const data = new Proxy(rows, {
+      get(target, property, receiver) {
+        if (typeof property === 'string' && /^\d+$/.test(property)) {
+          reads++;
+        }
+        return Reflect.get(target, property, receiver);
+      },
+    });
+    expect(code(createSpreadsheetEngine(data).getValue(0, 0))).toBe('#N/A');
+    expect(reads).toBeLessThan(20);
   });
 
   it('finds MIN and MAX of 150 000 numbers', () => {
@@ -485,6 +524,64 @@ describe('updateSpreadsheetEngine', () => {
     }
   });
 
+  it('keeps edits fast across merges of the chain', () => {
+    let data = sales();
+    let engine = createSpreadsheetEngine(data);
+    expect(engine.getValue(49_999, 1)).toBe(50_000);
+    let slowest = 0;
+    // Two merges, at the 16th and 32nd edit.
+    for (let i = 0; i < 40; i++) {
+      data = set(data, i, 2, `note ${i}`);
+      const start = performance.now();
+      engine = updateSpreadsheetEngine(engine, data);
+      expect(engine.getValue(49_999, 1)).toBe(50_000);
+      slowest = Math.max(slowest, performance.now() - start);
+    }
+    expect(slowest).toBeLessThan(20);
+  });
+
+  it('starts over when an engine is used twice', () => {
+    const data: SpreadsheetData = [[1, '=A1*2']];
+    const engine = createSpreadsheetEngine(data);
+    expect(engine.getValue(0, 1)).toBe(2);
+    expect(
+      updateSpreadsheetEngine(engine, set(data, 0, 0, '2')).getValue(0, 1),
+    ).toBe(4);
+    expect(
+      updateSpreadsheetEngine(engine, set(data, 0, 0, '3')).getValue(0, 1),
+    ).toBe(6);
+    // The old engine still gives its own values.
+    expect(engine.getValue(0, 1)).toBe(2);
+  });
+
+  it('forgets what replaced formulas read', () => {
+    const ranges: SpreadsheetData = Array.from({ length: 1000 }, (_, row) => [
+      1,
+      `=SUM(A1:A${row + 2})`,
+    ]);
+    let engine = createSpreadsheetEngine([[1, '=A1']]);
+    engine.getValue(0, 1);
+    engine = updateSpreadsheetEngine(engine, ranges);
+    for (let row = 0; row < 1000; row++) {
+      engine.getValue(row, 1);
+    }
+    expect(dependencyCount(engine)).toBe(1000);
+    // Another file with no formulas.
+    engine = updateSpreadsheetEngine(engine, [[5]]);
+    expect(engine.getValue(0, 0)).toBe(5);
+    expect(dependencyCount(engine)).toBe(0);
+    // A formula that changes leaves only its new links.
+    let data: SpreadsheetData = [[1, 2, '=A1']];
+    engine = updateSpreadsheetEngine(engine, data);
+    engine.getValue(0, 2);
+    for (let i = 0; i < 10; i++) {
+      data = set(data, 0, 2, i % 2 ? '=A1' : '=SUM(A1:B1)');
+      engine = updateSpreadsheetEngine(engine, data);
+      engine.getValue(0, 2);
+    }
+    expect(dependencyCount(engine)).toBe(1);
+  });
+
   it('starts over when too much changed', () => {
     const data: SpreadsheetData = Array.from({ length: 60_000 }, () => [1]);
     const engine = createSpreadsheetEngine(data);
@@ -551,6 +648,7 @@ describe('functions', () => {
     ['=IFERROR(1/0, "oops")', 'oops'],
     ['=IFERROR(5, "oops")', 5],
     ['=IFERROR(POWER(10, 400), 0)', 0],
+    ['=IFERROR(+"1e400", 42)', 42],
     ['=IFERROR(F1, 42)', 42],
     ['=IFERROR(F1:F1, 42)', 42],
     ['=IFERROR(B1, 42)', 1],

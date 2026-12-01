@@ -314,8 +314,11 @@ function parse(text: string, row: number, col: number) {
         if (isOp('(')) {
           pos++;
           const args: Node[] = [];
+          // Where the dependencies of each argument start.
+          const argDeps: number[] = [];
           if (!isOp(')')) {
             for (;;) {
+              argDeps.push(deps.length);
               args.push(expression());
               if (isOp(',') || isOp(';')) {
                 pos++;
@@ -340,7 +343,9 @@ function parse(text: string, row: number, col: number) {
             criteria &&
             summed
           ) {
-            deps.push({ ...summed, sizeOf: criteria });
+            // Only the cells that are summed, not the range as written. The
+            // rest is never read, and could be the cell itself.
+            deps.splice(argDeps[2], 1, { ...summed, sizeOf: criteria });
           }
           return { t: 'call', name: token.value, args };
         }
@@ -561,7 +566,8 @@ function toNumber(value: SpreadsheetValue): number {
   if (number == null) {
     throw errors.value;
   }
-  return number;
+  // Like "1e400".
+  return checkNumber(number);
 }
 
 function toText(value: SpreadsheetValue): string {
@@ -647,6 +653,8 @@ interface RangeArg {
   get: (row: number, col: number) => SpreadsheetValue;
   /** The range from the same top left cell, with another size. */
   resize: (rows: number, cols: number) => RangeArg;
+  /** The rows of the range that are in the data. Those after are empty. */
+  usedRows: number;
 }
 
 type Arg = SpreadsheetValue | RangeArg;
@@ -707,6 +715,11 @@ function round(value: number, digits: number, mode: 'round' | 'up' | 'down') {
 
 /** Turns a criteria like `">5"`, `"<>x"` or `3` into a test, for SUMIF. */
 function criteriaTest(criteria: SpreadsheetValue) {
+  // An error as the criteria is the result, not a criteria that matches
+  // nothing, so SUMIF does not give a total of 0.
+  if (criteria instanceof FormulaError) {
+    throw criteria;
+  }
   let op = '=';
   let operand: SpreadsheetValue = criteria;
   if (typeof criteria === 'string') {
@@ -991,8 +1004,9 @@ const functions: Record<string, FormulaFunction> = {
     if (col < 1 || col > table.cols) {
       throw errors.ref;
     }
-    // Only exact matches. Sorted lookups are left out.
-    for (let r = 0; r < table.rows; r++) {
+    // Only exact matches. Sorted lookups are left out. Rows after the data
+    // are empty, and an empty key never matches.
+    for (let r = 0; r < table.usedRows; r++) {
       const value = table.get(r, 0);
       if (
         value != null &&
@@ -1053,38 +1067,62 @@ const MAX_INVALIDATION_WORK = 5_000_000;
 const isEmptyCell = (cell: SpreadsheetCell) => cell == null || cell === '';
 
 /**
- * Which formulas read which cells. Shared by an engine and the engines
- * made from it, and it only grows. A link that is out of date only makes
- * an update compute a cell again, so it is never wrong.
+ * Which formulas read which cells. Shared by an engine and the engine made
+ * from it. When a formula is out of date, its links are removed, and it
+ * gets new ones when it is computed again. So the index only holds the
+ * formulas of the current sheet.
  */
 class Readers {
   /** Formulas that read one cell, by the key of that cell. */
   cells = new Map<number, Set<number>>();
-  /** Formulas that read an area of more cells. */
-  areas: Array<[Area, number]> = [];
-  private seenAreas = new Set<string>();
+  /** The areas of more cells each formula reads. */
+  areas = new Map<number, Area[]>();
+  /** How many areas there are in `areas`. */
+  areaCount = 0;
+  // The cells each formula reads, to remove its links.
+  private cellsOf = new Map<number, number[]>();
 
-  add(reader: number, area: Area) {
-    if (area.r1 === area.r2 && area.c1 === area.c2) {
-      const cellKey = key(area.r1, area.c1);
-      const set = this.cells.get(cellKey);
-      if (set) {
-        set.add(reader);
+  set(reader: number, readArea: Area[]) {
+    this.remove(reader);
+    const cellKeys: number[] = [];
+    const big: Area[] = [];
+    for (const area of readArea) {
+      if (area.r1 === area.r2 && area.c1 === area.c2) {
+        const cellKey = key(area.r1, area.c1);
+        cellKeys.push(cellKey);
+        const set = this.cells.get(cellKey);
+        if (set) {
+          set.add(reader);
+        } else {
+          this.cells.set(cellKey, new Set([reader]));
+        }
       } else {
-        this.cells.set(cellKey, new Set([reader]));
+        big.push(area);
       }
-      return;
     }
-    const id = `${reader}:${area.r1}:${area.c1}:${area.r2}:${area.c2}`;
-    if (!this.seenAreas.has(id)) {
-      this.seenAreas.add(id);
-      this.areas.push([area, reader]);
+    this.cellsOf.set(reader, cellKeys);
+    if (big.length > 0) {
+      this.areas.set(reader, big);
+      this.areaCount += big.length;
     }
+  }
+
+  remove(reader: number) {
+    for (const cellKey of this.cellsOf.get(reader) ?? []) {
+      const set = this.cells.get(cellKey)!;
+      set.delete(reader);
+      if (set.size === 0) {
+        this.cells.delete(cellKey);
+      }
+    }
+    this.cellsOf.delete(reader);
+    this.areaCount -= this.areas.get(reader)?.length ?? 0;
+    this.areas.delete(reader);
   }
 }
 
 // Engines made from engines read through to the one before. After this
-// many, the values are copied, so a read does not walk a long chain.
+// many, the small caches of the chain are merged into the first one.
 const MAX_CHAIN = 16;
 
 class Engine implements SpreadsheetEngine {
@@ -1102,8 +1140,9 @@ class Engine implements SpreadsheetEngine {
 
   constructor(data: SpreadsheetData, previous?: Engine) {
     this.data = data;
-    if (previous) {
-      this.readers = previous.readers;
+    // An engine that was used once already has lost the links of what
+    // changed then, so it can not tell what to keep a second time.
+    if (previous && !previous.frozen) {
       this.keepFrom(previous);
     }
   }
@@ -1130,7 +1169,7 @@ class Engine implements SpreadsheetEngine {
     if (!changed) {
       return;
     }
-    const { cells, areas } = this.readers;
+    const readers = previous.readers;
     const invalid = new Set(changed);
     const work = [...changed];
     let budget = MAX_INVALIDATION_WORK;
@@ -1141,50 +1180,69 @@ class Engine implements SpreadsheetEngine {
       }
     };
     while (work.length > 0) {
-      budget -= areas.length + 1;
+      budget -= readers.areaCount + 1;
       if (budget < 0) {
         return;
       }
       const cellKey = work.pop()!;
       const row = Math.floor(cellKey / COLUMNS_PER_KEY);
       const col = cellKey % COLUMNS_PER_KEY;
-      cells.get(cellKey)?.forEach(mark);
-      for (const [area, reader] of areas) {
-        if (
-          row >= area.r1 &&
-          row <= area.r2 &&
-          col >= area.c1 &&
-          col <= area.c2
-        ) {
-          mark(reader);
+      readers.cells.get(cellKey)?.forEach(mark);
+      for (const [reader, areas] of readers.areas) {
+        for (const area of areas) {
+          if (
+            row >= area.r1 &&
+            row <= area.r2 &&
+            col >= area.c1 &&
+            col <= area.c2
+          ) {
+            mark(reader);
+          }
         }
       }
     }
+    // Formulas that are out of date read nothing until computed again.
+    for (const cellKey of invalid) {
+      readers.remove(cellKey);
+    }
+    this.readers = readers;
     previous.frozen = true;
-    if (previous.chain + 1 >= MAX_CHAIN) {
-      // Copy what is still right, and start a new chain.
-      for (const [cellKey, value] of previous.entries()) {
-        if (!invalid.has(cellKey)) {
-          this.cache.set(cellKey, value);
-        }
-      }
+    if (previous.chain + 1 < MAX_CHAIN) {
+      this.previous = previous;
+      this.invalid = invalid;
+      this.chain = previous.chain + 1;
       return;
     }
-    this.previous = previous;
-    this.invalid = invalid;
-    this.chain = previous.chain + 1;
-  }
-
-  // Every value this engine can read, newest first.
-  private *entries(): Generator<[number, SpreadsheetValue]> {
-    yield* this.cache;
-    if (this.previous) {
-      for (const [cellKey, value] of this.previous.entries()) {
-        if (!this.invalid!.has(cellKey) && !this.cache.has(cellKey)) {
-          yield [cellKey, value];
-        }
+    // Merge the chain into the cache of the first engine, oldest first, and
+    // take that over. This costs as much as the changes, not the cache. The
+    // engines of the chain start over with an empty cache of their own, so
+    // they still give right values for their data.
+    const chain: Engine[] = [];
+    for (let engine: Engine | null = previous; engine;) {
+      chain.push(engine);
+      engine = engine.previous;
+    }
+    const first = chain[chain.length - 1];
+    const merged = first.cache;
+    for (let i = chain.length - 2; i >= 0; i--) {
+      for (const cellKey of chain[i].invalid!) {
+        merged.delete(cellKey);
+      }
+      for (const [cellKey, value] of chain[i].cache) {
+        merged.set(cellKey, value);
       }
     }
+    for (const cellKey of invalid) {
+      merged.delete(cellKey);
+    }
+    for (const engine of chain) {
+      engine.cache = new Map();
+      engine.readers = new Readers();
+      engine.previous = null;
+      engine.invalid = null;
+      engine.chain = 0;
+    }
+    this.cache = merged;
   }
 
   private raw(row: number, col: number): SpreadsheetCell {
@@ -1283,9 +1341,7 @@ class Engine implements SpreadsheetEngine {
         this.forEachFormula(area, (depKey) => deps.push(depKey));
       }
       parsedOf.set(cellKey, parsed);
-      for (const area of areas) {
-        this.readers.add(cellKey, area);
-      }
+      this.readers.set(cellKey, areas);
       index.set(cellKey, index.size);
       low.set(cellKey, index.size - 1);
       group.push(cellKey);
@@ -1392,6 +1448,7 @@ class Engine implements SpreadsheetEngine {
       cols: c2 - c1 + 1,
       get: (r, c) => this.read(r1 + r, c1 + c),
       resize: (rows, cols) => this.range(r1, c1, r1 + rows - 1, c1 + cols - 1),
+      usedRows: Math.max(0, Math.min(r2, this.data.length - 1) - r1 + 1),
       forEach: (fn) => {
         const lastRow = Math.min(r2, this.data.length - 1);
         for (let r = r1; r <= lastRow; r++) {
@@ -1527,14 +1584,25 @@ export function createSpreadsheetEngine(
 
 /**
  * An engine for new data that keeps the values of `previous` that the
- * changes can not touch. `previous` is not changed. For the component, so
- * each edit only computes what reads the edited cells.
+ * changes can not touch. `previous` still gives the right values for its
+ * own data, but keeps fewer of them. For the component, so each edit only
+ * computes what reads the edited cells.
  */
 export function updateSpreadsheetEngine(
   previous: SpreadsheetEngine,
   data: SpreadsheetData,
 ): SpreadsheetEngine {
   return new Engine(data, previous as Engine);
+}
+
+/** How many cell and area links the engine holds. For tests. */
+export function dependencyCount(engine: SpreadsheetEngine) {
+  const { readers } = engine as unknown as { readers: Readers };
+  let count = readers.areaCount;
+  for (const set of readers.cells.values()) {
+    count += set.size;
+  }
+  return count;
 }
 
 // The keys of the cells that differ. Rows that are the same array are

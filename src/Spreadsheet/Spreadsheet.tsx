@@ -13,7 +13,7 @@ import {
   type Ref,
   type UIEvent,
   useId,
-  useDeferredValue,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -35,6 +35,7 @@ import {
   dataSize,
   hasContent,
   readRange,
+  tileCells,
   writeCells,
 } from './data';
 import {
@@ -43,7 +44,6 @@ import {
   updateSpreadsheetEngine,
   FormulaError,
   formatSpreadsheetValue,
-  shiftFormula,
   type SpreadsheetCell,
   type SpreadsheetData,
   type SpreadsheetEngine,
@@ -91,6 +91,11 @@ interface Selection {
   /** The active cell. Shift and arrows or drag move `focus`. */
   anchor: CellPosition;
   focus: CellPosition;
+  /**
+   * Set when the user picked whole rows or columns with a header, or all
+   * with the corner or Ctrl+A. A copy of those stops at the end of the data.
+   */
+  whole?: 'rows' | 'cols' | 'all';
 }
 
 interface Editing {
@@ -127,6 +132,10 @@ type DragMode = 'cells' | 'rows' | 'cols' | 'fill';
 // keeps the formulas too.
 let lastClip: Clip | null = null;
 let clipCount = 0;
+// Other tabs and pages count from 1 too, so each page adds its own random
+// part.
+const clipSession =
+  Math.random().toString(36).slice(2) + Date.now().toString(36);
 // A type of our own on the clipboard, next to the text.
 const CLIP_TYPE = 'application/x-devmoods-spreadsheet';
 
@@ -135,12 +144,43 @@ const ROW_OVERSCAN = 6;
 const COL_OVERSCAN = 2;
 const MIN_COLUMN_WIDTH = 24;
 const MIN_ROW_HEIGHT = 16;
+// The status bar sums this many cells at once. Bigger selections are
+// summed in chunks of the other size, between frames.
+const STATS_AT_ONCE_CELLS = 20_000;
+const STATS_CHUNK_CELLS = 5000;
+
+interface Stats {
+  sum: number;
+  numbers: number;
+  count: number;
+}
+
+/** Adds the cells of one row, from `left` to `right`, to `stats`. */
+function addRowStats(
+  stats: Stats,
+  engine: SpreadsheetEngine,
+  data: SpreadsheetData,
+  row: number,
+  left: number,
+  right: number,
+) {
+  const lastCol = Math.min(right, (data[row]?.length ?? 0) - 1);
+  for (let col = left; col <= lastCol; col++) {
+    const value = engine.getValue(row, col);
+    if (value != null && value !== '') {
+      stats.count++;
+    }
+    if (typeof value === 'number') {
+      stats.sum += value;
+      stats.numbers++;
+    }
+  }
+}
+
 // Like Excel. The formula engine has room for this many.
 const MAX_COLUMNS = 16_384;
 // What the server renders, and the first render before the size is known.
 const INITIAL_VIEWPORT = { top: 0, left: 0, width: 1200, height: 600 };
-
-const mod = (n: number, m: number) => ((n % m) + m) % m;
 
 const samePosition = (a: CellPosition, b: CellPosition) =>
   a.row === b.row && a.col === b.col;
@@ -164,40 +204,6 @@ function findColumn(offsets: number[], x: number) {
     }
   }
   return low;
-}
-
-/**
- * Copies `cells`, which must have at least one cell, over `target`. Only
- * the cells in `target` are read, so a ragged paste costs no more than the
- * cells it writes. Copies again and again like tiles, lined up with
- * `alignAt`. With `sourceAt`, formulas move with the copy, so `=A1` copied
- * one down is `=A2`.
- */
-function tileCells(
-  cells: SpreadsheetCell[][],
-  alignAt: CellPosition,
-  target: CellRange,
-  sourceAt: CellPosition | null,
-  width = cells[0].length,
-): CellUpdate[] {
-  const height = cells.length;
-  const updates: CellUpdate[] = [];
-  for (let row = target.start.row; row <= target.end.row; row++) {
-    const i = mod(row - alignAt.row, height);
-    for (let col = target.start.col; col <= target.end.col; col++) {
-      const j = mod(col - alignAt.col, width);
-      // A short row in a paste has empty cells at the end.
-      const value = cells[i][j] ?? '';
-      updates.push({
-        row,
-        col,
-        value: sourceAt
-          ? shiftFormula(value, row - sourceAt.row - i, col - sourceAt.col - j)
-          : value,
-      });
-    }
-  }
-  return updates;
 }
 
 interface RowProps {
@@ -413,20 +419,32 @@ export function Spreadsheet({
   };
   const visible = computeWindow(viewport);
 
-  // Never more than the window can show. Without the CSS, like while it
-  // loads, the grid is as tall as all its rows, and would render them all.
-  const readViewport = (el: HTMLElement) => ({
-    top: el.scrollTop,
-    left: el.scrollLeft,
-    width: Math.min(
-      el.clientWidth || INITIAL_VIEWPORT.width,
-      window.innerWidth || INITIAL_VIEWPORT.width,
-    ),
-    height: Math.min(
-      el.clientHeight || INITIAL_VIEWPORT.height,
-      window.innerHeight || INITIAL_VIEWPORT.height,
-    ),
-  });
+  // The part of the grid the user can see. Never more than the window can
+  // show: without the CSS, like while it loads, the grid is as tall as all
+  // its rows, and would render them all. A grid taller than the window
+  // shows the part the page is scrolled to.
+  const readViewport = (el: HTMLElement) => {
+    const width = el.clientWidth || INITIAL_VIEWPORT.width;
+    const height = el.clientHeight || INITIAL_VIEWPORT.height;
+    const rect = el.getBoundingClientRect();
+    // No layout, like in tests, has a rectangle of 0.
+    const hiddenAbove =
+      rect.height > 0 ? Math.min(Math.max(0, -rect.top), height) : 0;
+    const hiddenLeft =
+      rect.width > 0 ? Math.min(Math.max(0, -rect.left), width) : 0;
+    return {
+      top: el.scrollTop + hiddenAbove,
+      left: el.scrollLeft + hiddenLeft,
+      width: Math.min(
+        width - hiddenLeft,
+        window.innerWidth || INITIAL_VIEWPORT.width,
+      ),
+      height: Math.min(
+        height - hiddenAbove,
+        window.innerHeight || INITIAL_VIEWPORT.height,
+      ),
+    };
+  };
 
   // Only render again when other rows or columns come into view.
   const updateViewport = (el: HTMLElement) => {
@@ -451,7 +469,21 @@ export function Spreadsheet({
     updateViewportRef.current(el);
     const observer = new ResizeObserver(() => updateViewportRef.current(el));
     observer.observe(el);
-    return () => observer.disconnect();
+    // Scrolling the page, or a box around the grid, shows another part of
+    // a grid that is taller than the window.
+    const onOtherScroll = (event: Event) => {
+      if (event.target !== el) {
+        updateViewportRef.current(el);
+      }
+    };
+    const options = { capture: true, passive: true };
+    window.addEventListener('scroll', onOtherScroll, options);
+    window.addEventListener('resize', onOtherScroll);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', onOtherScroll, options);
+      window.removeEventListener('resize', onOtherScroll);
+    };
   }, []);
 
   const onScroll = (event: UIEvent<HTMLDivElement>) =>
@@ -501,10 +533,25 @@ export function Spreadsheet({
     }
   }, [readOnly]);
 
-  // A drag, like the fill handle, is stopped when the data changes, the
-  // sheet turns read only, or it unmounts. Its state would be old.
-  const stopDrag = useRef<(() => void) | null>(null);
-  useSafeLayoutEffect(() => () => stopDrag.current?.(), [data, readOnly]);
+  // A fill is stopped when the data, `readOnly` or the size changes, since
+  // it would write from old state. A drag that only selects goes on, also
+  // when the click that started it saved an edit. All drags stop when the
+  // sheet unmounts.
+  const drag = useRef<{ mode: DragMode; stop: () => void } | null>(null);
+  useSafeLayoutEffect(() => {
+    if (drag.current?.mode === 'fill') {
+      drag.current.stop();
+    }
+  }, [data, readOnly, rowCount, colCount]);
+  useSafeLayoutEffect(() => () => drag.current?.stop(), []);
+
+  // An edit of a cell that is no longer in the sheet is closed.
+  useSafeLayoutEffect(() => {
+    const current = editingRef.current;
+    if (current && (current.row >= rowCount || current.col >= colCount)) {
+      setEditing(null);
+    }
+  }, [rowCount, colCount]);
 
   const applyData = (next: SpreadsheetData) => {
     knownData.current = next;
@@ -549,8 +596,17 @@ export function Spreadsheet({
 
   const focusGrid = () => gridRef.current?.focus({ preventScroll: true });
 
-  const select = (anchor: CellPosition, focus = anchor, scroll = true) => {
-    const next = { anchor: clampPosition(anchor), focus: clampPosition(focus) };
+  const select = (
+    anchor: CellPosition,
+    focus = anchor,
+    scroll = true,
+    whole?: Selection['whole'],
+  ) => {
+    const next = {
+      anchor: clampPosition(anchor),
+      focus: clampPosition(focus),
+      whole,
+    };
     setSelection(next);
     if (scroll) {
       scrollToCell(next.focus);
@@ -579,9 +635,12 @@ export function Spreadsheet({
 
   const commitEdit = (move?: { rows: number; cols: number }) => {
     const current = editingRef.current;
-    if (!current || readOnly) {
+    if (!current) {
       return;
     }
+    // An edit is never out of date here: the layout effects above close it
+    // in the same commit that makes the sheet read only, smaller or new,
+    // before any event can come.
     setEditing(null);
     const position = { row: current.row, col: current.col };
     const before = cellText(data[current.row]?.[current.col]);
@@ -648,14 +707,15 @@ export function Spreadsheet({
       start: from,
       end: { row: sourceRow, col: range.end.col },
     });
-    commit(tileCells(cells, from, range, from));
+    commit(tileCells(cells, { alignAt: from, target: range, sourceAt: from }));
   };
 
   // A copy of whole columns or rows stops at the end of the data. Other
   // ranges keep their size, also with empty cells at the end.
   const copyRange = (): CellRange => {
-    const allRows = range.start.row === 0 && range.end.row === rowCount - 1;
-    const allCols = range.start.col === 0 && range.end.col === colCount - 1;
+    const { whole } = selection;
+    const allRows = whole === 'cols' || whole === 'all';
+    const allCols = whole === 'rows' || whole === 'all';
     return {
       start: range.start,
       end: {
@@ -685,7 +745,7 @@ export function Spreadsheet({
       ),
     );
     const clip: Clip = {
-      id: `${++clipCount}`,
+      id: `${clipSession}-${++clipCount}`,
       text: toTsv(texts),
       cells,
       origin: source.start,
@@ -750,13 +810,13 @@ export function Spreadsheet({
           },
         };
     commit(
-      tileCells(
-        cells,
-        target.start,
+      tileCells(cells, {
+        alignAt: target.start,
         target,
-        own && !clip!.cut ? clip!.origin : null,
+        sourceAt: own && !clip!.cut ? clip!.origin : null,
         width,
-      ),
+        data,
+      }),
       { anchor: target.start, focus: target.end },
     );
   };
@@ -861,7 +921,12 @@ export function Spreadsheet({
     if (ctrl && !event.altKey) {
       if (key === 'a') {
         handled();
-        select({ row: 0, col: 0 }, { row: rowCount - 1, col: colCount - 1 });
+        select(
+          { row: 0, col: 0 },
+          { row: rowCount - 1, col: colCount - 1 },
+          true,
+          'all',
+        );
       } else if (key === 'z') {
         handled();
         travel(shiftKey ? 'redo' : 'undo');
@@ -964,17 +1029,17 @@ export function Spreadsheet({
     const lastRow = rowCount - 1;
     const lastCol = colCount - 1;
     if (row < 0 && col < 0) {
-      select({ row: 0, col: 0 }, { row: lastRow, col: lastCol }, false);
+      select({ row: 0, col: 0 }, { row: lastRow, col: lastCol }, false, 'all');
       return 'cells';
     }
     if (row < 0) {
       const from = extend ? active.col : col;
-      select({ row: 0, col: from }, { row: lastRow, col }, false);
+      select({ row: 0, col: from }, { row: lastRow, col }, false, 'cols');
       return 'cols';
     }
     if (col < 0) {
       const from = extend ? active.row : row;
-      select({ row: from, col: 0 }, { row, col: lastCol }, false);
+      select({ row: from, col: 0 }, { row, col: lastCol }, false, 'rows');
       return 'rows';
     }
     if (extend) {
@@ -989,7 +1054,7 @@ export function Spreadsheet({
   // element under the pointer is looked up, because touch keeps sending
   // events to the element the drag started on.
   const startDrag = (mode: DragMode, pointerId: number) => {
-    stopDrag.current?.();
+    drag.current?.stop();
     const lastRow = rowCount - 1;
     const lastCol = colCount - 1;
     const onMove = (event: globalThis.PointerEvent) => {
@@ -1009,12 +1074,12 @@ export function Spreadsheet({
         setFillTarget(fillTargetRef.current);
       } else if (mode === 'cols' && col >= 0) {
         setSelection((current) => ({
-          anchor: current.anchor,
+          ...current,
           focus: { row: lastRow, col },
         }));
       } else if (mode === 'rows' && row >= 0) {
         setSelection((current) => ({
-          anchor: current.anchor,
+          ...current,
           focus: { row, col: lastCol },
         }));
       } else if (mode === 'cells' && row >= 0 && col >= 0) {
@@ -1029,7 +1094,7 @@ export function Spreadsheet({
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
-      stopDrag.current = null;
+      drag.current = null;
       fillTargetRef.current = null;
       setFillTarget(null);
       setSelecting(false);
@@ -1049,16 +1114,23 @@ export function Spreadsheet({
       stop();
       if (target) {
         const cells = readRange(data, range);
-        commit(tileCells(cells, range.start, target, range.start), {
-          anchor: target.start,
-          focus: target.end,
-        });
+        commit(
+          tileCells(cells, {
+            alignAt: range.start,
+            target,
+            sourceAt: range.start,
+          }),
+          {
+            anchor: target.start,
+            focus: target.end,
+          },
+        );
       }
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
-    stopDrag.current = stop;
+    drag.current = { mode, stop };
     setSelecting(mode !== 'fill');
   };
 
@@ -1242,34 +1314,71 @@ export function Spreadsheet({
 
   // --- Status bar ------------------------------------------------------------
 
-  // Deferred, so a big selection shows before its sum is ready.
-  const statsArea = useDeferredValue(
-    `${range.start.row}:${range.start.col}:${range.end.row}:${range.end.col}`,
-  );
-  const stats = useMemo(() => {
-    if (!statusBar) {
+  // Small selections are summed at once. Big ones are summed a chunk at a
+  // time between frames, so the page takes input while it works. A new
+  // selection or new data starts over, and an old sum is never shown.
+  const { row: top, col: left } = range.start;
+  const { row: bottom, col: right } = range.end;
+  const statsKey = `${top}:${left}:${bottom}:${right}`;
+  const lastStatsRow = Math.min(bottom, data.length - 1);
+  const smallStats =
+    (lastStatsRow - top + 1) * (right - left + 1) <= STATS_AT_ONCE_CELLS;
+
+  const syncStats = useMemo(() => {
+    if (!statusBar || !smallStats) {
       return null;
     }
-    const [top, left, bottom, right] = statsArea.split(':').map(Number);
-    let sum = 0;
-    let numbers = 0;
-    let count = 0;
-    const lastRow = Math.min(bottom, data.length - 1);
-    for (let row = top; row <= lastRow; row++) {
-      const lastCol = Math.min(right, (data[row]?.length ?? 0) - 1);
-      for (let col = left; col <= lastCol; col++) {
-        const cellValue = engine.getValue(row, col);
-        if (cellValue != null && cellValue !== '') {
-          count++;
-        }
-        if (typeof cellValue === 'number') {
-          sum += cellValue;
-          numbers++;
-        }
-      }
+    const stats = { sum: 0, numbers: 0, count: 0 };
+    for (let row = top; row <= lastStatsRow; row++) {
+      addRowStats(stats, engine, data, row, left, right);
     }
-    return { sum, numbers, count };
-  }, [statusBar, data, engine, statsArea]);
+    return stats;
+  }, [statusBar, smallStats, engine, data, top, lastStatsRow, left, right]);
+
+  const [bigStats, setBigStats] = useState<{
+    key: string;
+    engine: SpreadsheetEngine;
+    stats: Stats;
+  } | null>(null);
+  useEffect(() => {
+    if (!statusBar || smallStats) {
+      return;
+    }
+    const stats = { sum: 0, numbers: 0, count: 0 };
+    const width = right - left + 1;
+    let row = top;
+    const step = () => {
+      for (
+        let cells = 0;
+        row <= lastStatsRow && cells < STATS_CHUNK_CELLS;
+        cells += width
+      ) {
+        addRowStats(stats, engine, data, row++, left, right);
+      }
+      if (row > lastStatsRow) {
+        setBigStats({ key: statsKey, engine, stats });
+      } else {
+        timer = setTimeout(step);
+      }
+    };
+    let timer = setTimeout(step);
+    return () => clearTimeout(timer);
+  }, [
+    statusBar,
+    smallStats,
+    engine,
+    data,
+    statsKey,
+    top,
+    lastStatsRow,
+    left,
+    right,
+  ]);
+  const stats = smallStats
+    ? syncStats
+    : bigStats?.key === statsKey && bigStats.engine === engine
+      ? bigStats.stats
+      : null;
 
   // --- Render ----------------------------------------------------------------
 
@@ -1384,9 +1493,20 @@ export function Spreadsheet({
               }
             }}
             onChange={(event) => {
+              const draft = event.target.value;
               const current = editingRef.current;
               if (current) {
-                setEditing({ ...current, draft: event.target.value });
+                setEditing({ ...current, draft });
+              } else if (!readOnly) {
+                // The edit was closed while the bar kept the focus, like
+                // when the parent gave another file. Typing starts anew.
+                setEditing({
+                  row: active.row,
+                  col: active.col,
+                  draft,
+                  mode: 'edit',
+                  origin: 'bar',
+                });
               }
             }}
             onKeyDown={onEditorKeyDown}
@@ -1486,7 +1606,7 @@ export function Spreadsheet({
                 onPointerDown={onFillHandlePointerDown}
               />
             )}
-            {editing && (
+            {editing && editing.row < rowCount && editing.col < colCount && (
               <textarea
                 ref={editorRef}
                 aria-label={t('spreadsheet.cellContent')}

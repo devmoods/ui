@@ -1,5 +1,9 @@
-import { type CellRange } from './address';
-import { type SpreadsheetCell, type SpreadsheetData } from './formula';
+import { type CellPosition, type CellRange } from './address';
+import {
+  shiftFormula,
+  type SpreadsheetCell,
+  type SpreadsheetData,
+} from './formula';
 
 export interface CellUpdate {
   row: number;
@@ -80,4 +84,64 @@ export function dataSize(data: SpreadsheetData) {
 /** True when the cell has something in it. */
 export function hasContent(data: SpreadsheetData, row: number, col: number) {
   return !isEmpty(data[row]?.[col]);
+}
+
+const mod = (n: number, m: number) => ((n % m) + m) % m;
+
+export interface TileOptions {
+  /** The cell where the first copy starts. */
+  alignAt: CellPosition;
+  /** The cells to write. */
+  target: CellRange;
+  /** Where the cells were copied from. Formulas move with the copy then. */
+  sourceAt: CellPosition | null;
+  /** The width of a copy. Defaults to the first row. */
+  width?: number;
+  /**
+   * The data to write over. A row that is shorter than `width` then only
+   * clears the cells that have something in them.
+   */
+  data?: SpreadsheetData;
+}
+
+/**
+ * Copies `cells`, which must have at least one cell, over `target`, again
+ * and again like tiles, lined up with `alignAt`. With `sourceAt`, formulas
+ * move with the copy, so `=A1` copied one down is `=A2`.
+ *
+ * The writes come one at a time. With `data`, a missing field over an
+ * empty cell is skipped, so a ragged paste costs about as much as the
+ * fields it has, not its widest row times its rows.
+ */
+export function* tileCells(
+  cells: ReadonlyArray<ReadonlyArray<SpreadsheetCell>>,
+  { alignAt, target, sourceAt, width = cells[0].length, data }: TileOptions,
+): Generator<CellUpdate> {
+  const height = cells.length;
+  // Without copies side by side, the columns of a row run in order, so
+  // the rest of a short row can be skipped at once.
+  const oneWide = target.end.col - target.start.col < width;
+  for (let row = target.start.row; row <= target.end.row; row++) {
+    const i = mod(row - alignAt.row, height);
+    const source = cells[i];
+    const lastUsedCol = data ? (data[row]?.length ?? 0) - 1 : Infinity;
+    for (let col = target.start.col; col <= target.end.col; col++) {
+      const j = mod(col - alignAt.col, width);
+      if (j >= source.length && data && !hasContent(data, row, col)) {
+        if (oneWide && col >= lastUsedCol) {
+          break;
+        }
+        continue;
+      }
+      // A short row has empty cells at the end.
+      const value = source[j] ?? '';
+      yield {
+        row,
+        col,
+        value: sourceAt
+          ? shiftFormula(value, row - sourceAt.row - i, col - sourceAt.col - j)
+          : value,
+      };
+    }
+  }
 }

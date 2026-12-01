@@ -60,6 +60,20 @@ test.describe('with a mouse', () => {
   });
 });
 
+test('a grid taller than the window shows the rows the page scrolls to', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/spreadsheet/tall');
+  await page.mouse.wheel(0, 4000);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(3000);
+  // Row 130 is about 4100 pixels down the grid.
+  await expect(cell(page, 129, 0)).toHaveText('Row 130');
+  await cell(page, 129, 0).click();
+  await expect(address(page)).toHaveValue('A130');
+});
+
 test.describe('with touch', () => {
   test.use({
     viewport: { width: 390, height: 844 },
