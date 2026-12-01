@@ -469,6 +469,15 @@ test('keeps a light surface when only the brand base changes', () => {
   expect(snittfart.tokens.colors.primaryText).toBe('#18181b');
 });
 
+test('keeps a dark tooltip when a dark theme flips the gray scale', () => {
+  const theme = createTheme({
+    colors: { surface: '#06131c', gray: { '05': '#081923', 90: '#eef8f9' } },
+  });
+
+  expect(theme.tokens.colors.tooltipBackground).toBe('#18181b');
+  expect(theme.tokens.colors.tooltipText).toBe('#fafafa');
+});
+
 test('derives readable text and controls from an explicit dark surface', () => {
   const theme = createTheme({
     colors: { base: '#06131c', surface: '#1e293b' },

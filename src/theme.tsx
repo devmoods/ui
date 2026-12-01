@@ -443,9 +443,10 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         white,
         black,
         border: gray[20],
-        tooltipBackground: gray[90],
-        tooltipBorder: gray[80],
-        tooltipText: gray['05'],
+        // Not from `gray`: dark themes often flip that scale
+        tooltipBackground: '#18181b',
+        tooltipBorder: '#27272a',
+        tooltipText: '#fafafa',
         // Form specific colors
         formsBorder: darkSurface ? adjustColor(surface, 35) : gray[30],
         formsBorderHover: darkSurface ? adjustColor(surface, 55) : gray[40],

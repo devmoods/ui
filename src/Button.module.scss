@@ -5,7 +5,7 @@
 .root {
   border: var(--colors-forms-border-width) solid transparent;
   border-radius: var(--colors-forms-border-radius);
-  font-size: var(--button-font-size, 18px);
+  font-size: var(--button-font-size, 16px);
   font-weight: var(--button-font-weight, 600);
   font-family: inherit;
   text-transform: var(--button-text-transform, none);
@@ -136,9 +136,9 @@ body [data-dmk-focus='true']:focus {
   --Button-padding-s: 8px;
   --Button-height-s: var(--button-height-s, 32px);
   --Button-padding-m: 16px;
-  --Button-height-m: var(--button-height-m, 48px);
+  --Button-height-m: var(--button-height-m, 44px);
   --Button-padding-l: 20px;
-  --Button-height-l: var(--button-height-l, 56px);
+  --Button-height-l: var(--button-height-l, 52px);
 }
 
 .size-s {
