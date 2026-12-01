@@ -796,17 +796,17 @@ export function Spreadsheet({
     window.getSelection()?.selectAllChildren(copyTargetRef.current!);
   };
 
-  const paste = (event: ClipboardEvent) => {
+  const paste = (event: ClipboardEvent | globalThis.ClipboardEvent) => {
     event.preventDefault();
     if (readOnly) {
       return;
     }
-    const text = event.clipboardData.getData('text/plain');
+    const clipboardData = event.clipboardData!;
+    const text = clipboardData.getData('text/plain');
     const clip = lastClip;
     // Our own copy keeps the formulas. Other apps, or only text, give the
     // values.
-    const own =
-      clip != null && event.clipboardData.getData(CLIP_TYPE) === clip.id;
+    const own = clip != null && clipboardData.getData(CLIP_TYPE) === clip.id;
     const cells: SpreadsheetCell[][] = own ? clip!.cells : parseTsv(text);
     const height = cells.length;
     // A loop, since Math.max(...rows) fails with 100 000 rows.
@@ -850,6 +850,23 @@ export function Spreadsheet({
       { anchor: target.start, focus: target.end },
     );
   };
+
+  // Firefox sends a paste to the body when no text on the page is selected,
+  // also when the grid has the focus.
+  const pasteRef = useRef(paste);
+  useSafeLayoutEffect(() => {
+    pasteRef.current = paste;
+  });
+  useSafeLayoutEffect(() => {
+    const el = gridRef.current!;
+    const onDocumentPaste = (event: globalThis.ClipboardEvent) => {
+      if (document.activeElement === el && !el.contains(event.target as Node)) {
+        pasteRef.current(event);
+      }
+    };
+    document.addEventListener('paste', onDocumentPaste);
+    return () => document.removeEventListener('paste', onDocumentPaste);
+  }, []);
 
   // --- Keyboard --------------------------------------------------------------
 

@@ -959,6 +959,22 @@ describe('Spreadsheet', () => {
       expect(lastData(onChange)[6]).toEqual(['x\ty', '2']);
     });
 
+    // Firefox, when no text on the page is selected.
+    it('pastes when the browser sends the paste to the body', async () => {
+      const { user, onChange } = setup();
+      clipboard('paste', 'x', document.body);
+      expect(onChange).not.toHaveBeenCalled();
+      await user.click(cell(5, 0));
+      clipboard('paste', 'a\tb', document.body);
+      expect(text(5, 0)).toBe('a');
+      expect(text(5, 1)).toBe('b');
+      expect(onChange).toHaveBeenCalledTimes(1);
+      // A paste in the grid is not done twice.
+      clipboard('paste', 'c');
+      expect(text(5, 0)).toBe('c');
+      expect(onChange).toHaveBeenCalledTimes(2);
+    });
+
     it('pastes rows of different lengths', async () => {
       const { user } = setup();
       await user.click(cell(5, 0));
