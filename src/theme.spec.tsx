@@ -42,8 +42,8 @@ test('theme', () => {
       "id": "default",
       "tokens": {
         "borderRadius": {
-          "m": "8px",
-          "s": "6px",
+          "m": "14px",
+          "s": "8px",
         },
         "borders": {
           "style": "solid",
@@ -62,57 +62,57 @@ test('theme', () => {
         },
         "colors": {
           "base": "#ffffff",
-          "baseText": "#3f3f46",
+          "baseText": "#334155",
           "black": "#000",
-          "border": "#e4e4e7",
-          "danger": "#dc2626",
-          "dangerDark": "#c81212",
-          "dangerLight": "#f03a3a",
-          "dangerText": "#dc2626",
+          "border": "#e2e8f0",
+          "danger": "#e11d48",
+          "dangerDark": "#cd0934",
+          "dangerLight": "#f5315c",
+          "dangerText": "#e11d48",
           "formsBackground": "#fff",
-          "formsBackgroundDisabled": "#fafafa",
+          "formsBackgroundDisabled": "#f8fafc",
           "formsBackgroundError": "#fef2f2",
           "formsBackgroundFocus": "#fff",
           "formsBackgroundHover": "#fff",
-          "formsBorder": "#d4d4d8",
-          "formsBorderDisabled": "#e4e4e7",
+          "formsBorder": "#cbd5e1",
+          "formsBorderDisabled": "#e2e8f0",
           "formsBorderError": "#dc2626",
           "formsBorderFocus": "transparent",
-          "formsBorderHover": "#a1a1aa",
-          "formsBorderRadius": "6px",
+          "formsBorderHover": "#94a3b8",
+          "formsBorderRadius": "10px",
           "formsBorderWidth": "1px",
           "formsError": "#dc2626",
           "formsPadding": "10px",
-          "formsShadow": "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
-          "formsText": "#18181b",
-          "formsTextDisabled": "#71717a",
-          "formsTextError": "#18181b",
-          "formsTextPlaceholder": "#71717a",
+          "formsShadow": "0 1px 2px rgba(15, 23, 42, 0.06)",
+          "formsText": "#0f172a",
+          "formsTextDisabled": "#64748b",
+          "formsTextError": "#0f172a",
+          "formsTextPlaceholder": "#64748b",
           "gray": {
-            "05": "#fafafa",
-            "10": "#f4f4f5",
-            "20": "#e4e4e7",
-            "30": "#d4d4d8",
-            "40": "#a1a1aa",
-            "50": "#71717a",
-            "60": "#52525b",
-            "70": "#3f3f46",
-            "80": "#27272a",
-            "90": "#18181b",
-            "95": "#09090b",
+            "05": "#f8fafc",
+            "10": "#f1f5f9",
+            "20": "#e2e8f0",
+            "30": "#cbd5e1",
+            "40": "#94a3b8",
+            "50": "#64748b",
+            "60": "#475569",
+            "70": "#334155",
+            "80": "#1e293b",
+            "90": "#0f172a",
+            "95": "#020617",
           },
           "info": "#0369a1",
           "infoLight": "#f0f9ff",
           "infoTint": "#bae6fd",
-          "linkText": "#2563eb",
+          "linkText": "#6a35f0",
           "onDanger": "#fff",
           "onPrimary": "#fff",
           "onSuccess": "#fff",
           "onWarning": "#111827",
-          "primary": "#2563eb",
-          "primaryDark": "#114fd7",
-          "primaryLight": "#3977ff",
-          "primaryText": "#18181b",
+          "primary": "#6a35f0",
+          "primaryDark": "#5621dc",
+          "primaryLight": "#7e49ff",
+          "primaryText": "#0f172a",
           "red": {
             "05": "#fef2f2",
             "10": "#fee2e2",
@@ -126,20 +126,20 @@ test('theme', () => {
             "90": "#7f1d1d",
             "95": "#450a0a",
           },
-          "secondary": "#0d9488",
-          "secondaryDark": "#008074",
-          "secondaryLight": "#21a89c",
+          "secondary": "#db2777",
+          "secondaryDark": "#c71363",
+          "secondaryLight": "#ef3b8b",
           "selection": {
-            "background": "#2f6df5",
+            "background": "#743ffa",
             "text": "#fff",
           },
           "success": "#15803d",
-          "successLight": "#f0fdf4",
-          "successTint": "#bbf7d0",
+          "successLight": "#ecfdf5",
+          "successTint": "#a7f3d0",
           "surface": "#ffffff",
-          "tooltipBackground": "#18181b",
-          "tooltipBorder": "#27272a",
-          "tooltipText": "#fafafa",
+          "tooltipBackground": "#0f172a",
+          "tooltipBorder": "#1e293b",
+          "tooltipText": "#f8fafc",
           "warning": "#f59e0b",
           "warningLight": "#fffbeb",
           "warningTint": "#fde68a",
@@ -149,17 +149,17 @@ test('theme', () => {
           "pointer": "pointer",
         },
         "focusRing": {
-          "color": "#2563eb",
+          "color": "#6a35f0",
           "width": "2px",
         },
         "fonts": {
           "base": "Inter",
-          "heading": "var(--fonts-base), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif",
+          "heading": "'Plus Jakarta Sans', var(--fonts-base), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif",
         },
         "shadows": {
           "elevation0": "none",
-          "elevation1": "0 0 0 1px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)",
-          "elevation2": "0 0 0 1px rgba(0, 0, 0, 0.05), 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)",
+          "elevation1": "0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(76, 29, 149, 0.22)",
+          "elevation2": "0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(46, 16, 101, 0.35)",
         },
         "spacing": {
           "auto": "auto",
@@ -427,7 +427,7 @@ test('customizes theme tokens and responsive values', () => {
   expect(customAccent).toBe('gold');
   expect(brandAccent).toBe('gold');
   expect(compactSpacing).toBe('6px');
-  expect(theme.tokens.colors.gray[40]).toBe('#a1a1aa');
+  expect(theme.tokens.colors.gray[40]).toBe('#94a3b8');
   expect(theme.tokens.colors.gray[50]).toBe('#555555');
   expect(theme.tokens.colors.primaryLight).toBe(
     'color-mix(in srgb, var(--brand), white 7.84%)',
@@ -456,17 +456,29 @@ test('keeps a light surface when only the brand base changes', () => {
   });
 
   expect(theme.tokens.colors.surface).toBe('#ffffff');
-  expect(theme.tokens.colors.primaryText).toBe('#18181b');
+  expect(theme.tokens.colors.primaryText).toBe('#0f172a');
   expect(theme.tokens.colors.baseText).toBe('#f9fafb');
   expect(theme.tokens.colors.onPrimary).toBe('#111827');
   expect(theme.tokens.colors.formsBackground).toBe('#fff');
-  expect(theme.tokens.colors.formsText).toBe('#18181b');
+  expect(theme.tokens.colors.formsText).toBe('#0f172a');
 
   const snittfart = createTheme({
     colors: { base: '#911d0a', primary: '#911d0a' },
   });
   expect(snittfart.tokens.colors.surface).toBe('#ffffff');
-  expect(snittfart.tokens.colors.primaryText).toBe('#18181b');
+  expect(snittfart.tokens.colors.primaryText).toBe('#0f172a');
+});
+
+test('uses Plus Jakarta Sans for headings, unless the theme sets a base font', () => {
+  expect(createTheme({}).tokens.fonts.heading).toMatch(
+    /^'Plus Jakarta Sans', var\(--fonts-base\), /,
+  );
+  expect(
+    createTheme({ fonts: { base: 'IBM Plex Mono' } }).tokens.fonts.heading,
+  ).toMatch(/^var\(--fonts-base\), /);
+  expect(createTheme(classicTheme).tokens.fonts.heading).toMatch(
+    /^var\(--fonts-base\), /,
+  );
 });
 
 describe('default focus ring', () => {
@@ -484,7 +496,7 @@ describe('default focus ring', () => {
   test('is the primary color when that has 3:1 on the surface', () => {
     expect(createTheme({}).tokens.focusRing).toEqual({
       width: '2px',
-      color: '#2563eb',
+      color: '#6a35f0',
     });
   });
 
@@ -521,8 +533,8 @@ test('keeps a dark tooltip when a dark theme flips the gray scale', () => {
     colors: { surface: '#06131c', gray: { '05': '#081923', 90: '#eef8f9' } },
   });
 
-  expect(theme.tokens.colors.tooltipBackground).toBe('#18181b');
-  expect(theme.tokens.colors.tooltipText).toBe('#fafafa');
+  expect(theme.tokens.colors.tooltipBackground).toBe('#0f172a');
+  expect(theme.tokens.colors.tooltipText).toBe('#f8fafc');
 });
 
 test('derives readable text and controls from an explicit dark surface', () => {
@@ -530,7 +542,7 @@ test('derives readable text and controls from an explicit dark surface', () => {
     colors: { base: '#06131c', surface: '#1e293b' },
   });
 
-  expect(theme.tokens.colors.primaryText).toBe('#fafafa');
+  expect(theme.tokens.colors.primaryText).toBe('#f8fafc');
   expect(theme.tokens.colors.formsBackground).toBe('#263143');
   expect(theme.tokens.colors.formsText).toBe('#f9fafb');
 
@@ -547,7 +559,7 @@ describe('convertToDarkTheme', () => {
     expect(dark.tokens.colors.surface).toBe('#000000');
     expect(dark.tokens.colors.white).toBe('#000000');
     expect(dark.tokens.colors.black).toBe('#ffffff');
-    expect(dark.tokens.colors.gray['05']).toBe('#050505');
+    expect(dark.tokens.colors.gray['05']).toBe('#030507');
     expect(dark.tokens.fonts.base).toBe('Inter');
     expect(dark.breakpoints).toEqual(createTheme({}).breakpoints);
   });
@@ -681,8 +693,8 @@ describe('convertToDarkTheme', () => {
 
   test('keeps a dark tooltip and converts a light one', () => {
     const dark = convertToDarkTheme(createTheme({}));
-    expect(dark.tokens.colors.tooltipBackground).toBe('#18181b');
-    expect(dark.tokens.colors.tooltipText).toBe('#fafafa');
+    expect(dark.tokens.colors.tooltipBackground).toBe('#0f172a');
+    expect(dark.tokens.colors.tooltipText).toBe('#f8fafc');
 
     const light = convertToDarkTheme(
       createTheme({ colors: { tooltipBackground: '#eeeeee' } }),
@@ -1351,7 +1363,7 @@ describe('dangerText', () => {
   const colors = (theme: Theme) => theme.tokens.colors;
 
   test('is the danger color when that is readable', () => {
-    expect(colors(createTheme({})).dangerText).toBe('#dc2626');
+    expect(colors(createTheme({})).dangerText).toBe('#e11d48');
   });
 
   test('is mixed with the text color until it is readable', () => {

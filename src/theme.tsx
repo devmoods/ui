@@ -329,9 +329,9 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   } = theme;
 
   const {
-    primary = '#2563eb',
-    secondary = '#0d9488',
-    danger = '#dc2626',
+    primary = '#6a35f0',
+    secondary = '#db2777',
+    danger = '#e11d48',
     warning = '#f59e0b',
     success = '#15803d',
     info = '#0369a1',
@@ -347,7 +347,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   const primaryText =
     typeof restColors.primaryText === 'string'
       ? restColors.primaryText
-      : contrastTextColor(surface, '#18181b', '#fafafa');
+      : contrastTextColor(surface, '#0f172a', '#f8fafc');
 
   const white = '#fff';
   const black = '#000';
@@ -355,17 +355,17 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   const darkSurface =
     surfaceRgba != null && relativeLuminance(surfaceRgba) < 0.179;
   const gray = {
-    '05': '#fafafa',
-    10: '#f4f4f5',
-    20: '#e4e4e7',
-    30: '#d4d4d8',
-    40: '#a1a1aa',
-    50: '#71717a',
-    60: '#52525b',
-    70: '#3f3f46',
-    80: '#27272a',
-    90: '#18181b',
-    95: '#09090b',
+    '05': '#f8fafc',
+    10: '#f1f5f9',
+    20: '#e2e8f0',
+    30: '#cbd5e1',
+    40: '#94a3b8',
+    50: '#64748b',
+    60: '#475569',
+    70: '#334155',
+    80: '#1e293b',
+    90: '#0f172a',
+    95: '#020617',
     ...grayOverrides,
   };
 
@@ -405,7 +405,13 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         // A real value instead of `inherit`. A custom property set to
         // `inherit` takes the value from the parent element, which breaks
         // themes that are scoped to an element instead of `:root`.
-        heading: `var(--fonts-base), ${systemFonts}`,
+        // A theme with its own base font uses it for headings too. The
+        // library does not load fonts: without Plus Jakarta Sans, headings
+        // use the base font.
+        heading:
+          fonts?.base == null
+            ? `'Plus Jakarta Sans', var(--fonts-base), ${systemFonts}`
+            : `var(--fonts-base), ${systemFonts}`,
         ...fonts,
       },
       colors: {
@@ -435,8 +441,8 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         warningLight: '#fffbeb',
         success,
         onSuccess: contrastTextColor(success, '#111827', white, white),
-        successTint: '#bbf7d0',
-        successLight: '#f0fdf4',
+        successTint: '#a7f3d0',
+        successLight: '#ecfdf5',
         info,
         infoTint: '#bae6fd',
         infoLight: '#f0f9ff',
@@ -444,9 +450,9 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         black,
         border: gray[20],
         // Not from `gray`: dark themes often flip that scale
-        tooltipBackground: '#18181b',
-        tooltipBorder: '#27272a',
-        tooltipText: '#fafafa',
+        tooltipBackground: '#0f172a',
+        tooltipBorder: '#1e293b',
+        tooltipText: '#f8fafc',
         // Form specific colors
         formsBorder: darkSurface ? adjustColor(surface, 35) : gray[30],
         formsBorderHover: darkSurface ? adjustColor(surface, 55) : gray[40],
@@ -454,7 +460,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         formsBorderDisabled: darkSurface ? adjustColor(surface, 25) : gray[20],
         formsBorderError: red[60],
         formsBorderWidth: '1px',
-        formsBorderRadius: '6px',
+        formsBorderRadius: '10px',
         formsPadding: '10px',
         formsBackground: darkSurface ? adjustColor(surface, 8) : white,
         formsBackgroundHover: darkSurface ? adjustColor(surface, 16) : white,
@@ -470,7 +476,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         formsTextError: darkSurface ? '#f9fafb' : gray[90],
         formsTextPlaceholder: darkSurface ? gray[40] : gray[50],
         formsError: red[60],
-        formsShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+        formsShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
         selection: {
           background: adjustColor(primary, 10),
           text: '#fff',
@@ -481,14 +487,14 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
       shadows: {
         elevation0: 'none',
         elevation1:
-          '0 0 0 1px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)',
+          '0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(76, 29, 149, 0.22)',
         elevation2:
-          '0 0 0 1px rgba(0, 0, 0, 0.05), 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)',
+          '0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(46, 16, 101, 0.35)',
         ...shadows,
       },
       borderRadius: {
-        s: '6px',
-        m: '8px',
+        s: '8px',
+        m: '14px',
         ...withZeroUnit(borderRadius),
       },
       focusRing: {
@@ -559,7 +565,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
 const defaultTheme = createTheme({ id: 'dmk-default' });
 
 /**
- * The default look of earlier versions: a brighter blue, gray form fields,
+ * The default look of earlier versions: a bright blue, gray form fields,
  * 4px corners and large buttons. Pass it to `createTheme` to keep that look.
  * It is a light theme, so set the surface-based tokens yourself if you change
  * `surface` to a dark color.
@@ -610,6 +616,7 @@ export const classicTheme = {
     elevation2:
       '0px 3px 1px -2px rgba(0,0,0,0.2),0px 2px 2px 0px rgba(0,0,0,0.14),0px 1px 5px 0px rgba(0,0,0,0.12)',
   },
+  fonts: { heading: `var(--fonts-base), ${systemFonts}` },
   borderRadius: { s: '4px', m: '6px' },
   focusRing: { width: '2px', color: 'rgba(64, 122, 230, 0.6)' },
   button: {
