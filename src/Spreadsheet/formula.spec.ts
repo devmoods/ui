@@ -623,7 +623,9 @@ describe('updateSpreadsheetEngine', () => {
     expect(dependencyCount(engine)).toBe(2 * rows);
     const start = performance.now();
     const made = commitNext(engine, set(data, 0, 0, '3'));
-    expect(performance.now() - start).toBeLessThan(1000);
+    // About 0.3 s. The old code took 50 s. A loose limit, so a busy CI
+    // machine does not fail it.
+    expect(performance.now() - start).toBeLessThan(5000);
     // All of them are out of date, so their links are gone until computed.
     expect(dependencyCount(made)).toBe(0);
     expect(made.getValue(rows - 1, 2)).toBe((rows - 1) * 3);
