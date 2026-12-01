@@ -70,13 +70,16 @@ const typeRank = (value: unknown) => {
   return 4;
 };
 
+// The collator of each compare function made by `createCompare`. The
+// sorter uses it to compare prepared values, which is much faster.
+const collators = new WeakMap<object, Intl.Collator>();
+
 /**
  * A compare function for `createSorter` that orders text with the given
  * collator, for example `new Intl.Collator('nb')`.
  */
-export const createCompare =
-  (collator: Intl.Collator) =>
-  (a: unknown, b: unknown): number => {
+export const createCompare = (collator: Intl.Collator) => {
+  const compare = (a: unknown, b: unknown): number => {
     if (isMissing(a) && isMissing(b)) {
       return 0;
     }
@@ -113,6 +116,9 @@ export const createCompare =
 
     return collator.compare(String(a), String(b));
   };
+  collators.set(compare, collator);
+  return compare;
+};
 
 // The runtime's language. Same order as localeCompare, but much faster when
 // sorting many strings.
@@ -124,82 +130,377 @@ const fallbackLocale = 'en';
 
 export const sortSelf = Symbol();
 
+const MISSING = -1;
+const TEXT = 3;
+const OTHER = 4;
+
+/**
+ * The sort values of all items, read once, with one value per key. A value
+ * is a rank (its type, or MISSING), and a number, a text or (for other
+ * types) the value itself, to compare within the rank.
+ *
+ * Two cases keep the values as they are, in `raw`: a compare function not
+ * made by `createCompare`, and a sort function that gave a list of values.
+ * Those are compared one pair at a time, and a list takes no more room
+ * than its own values.
+ */
+interface Prepared<T> {
+  /** A copy of the items, so a later change to the caller's list is seen. */
+  items: T[];
+  /** The indexes of the items, without the holes of a sparse list. */
+  present: number[];
+  slots: number;
+  descending: boolean[];
+  ranks: Int8Array;
+  numbers: Float64Array;
+  texts: (string | undefined)[];
+  others: unknown[];
+  hasOthers: boolean;
+  raw: unknown[] | null;
+  compare: (a: unknown, b: unknown) => number;
+}
+
+function prepareValue<T>(prepared: Prepared<T>, at: number, value: unknown) {
+  if (isMissing(value)) {
+    prepared.ranks[at] = MISSING;
+    return;
+  }
+  const rank = typeRank(value);
+  prepared.ranks[at] = rank;
+  if (rank === TEXT) {
+    prepared.texts[at] = value as string;
+  } else if (rank === OTHER) {
+    // Turned into text only when two of them are compared (once each), as
+    // some values, like objects without a prototype, can not be.
+    prepared.others[at] = value;
+    prepared.hasOthers = true;
+  } else if (isDate(value)) {
+    prepared.numbers[at] = value.getTime();
+  } else {
+    prepared.numbers[at] = Number(value);
+  }
+}
+
+// True when both hold the same items with the same values, so they sort
+// to the same order. Values kept as they are, and other types, can change
+// without a new identity, so they are never the same.
+function isSamePrepared<T>(a: Prepared<T>, b: Prepared<T>) {
+  if (
+    a.raw ||
+    b.raw ||
+    a.hasOthers ||
+    b.hasOthers ||
+    a.items.length !== b.items.length ||
+    a.present.length !== b.present.length ||
+    a.slots !== b.slots ||
+    a.compare !== b.compare ||
+    a.descending.join() !== b.descending.join()
+  ) {
+    return false;
+  }
+  for (let i = 0; i < a.items.length; i++) {
+    if (a.items[i] !== b.items[i]) {
+      return false;
+    }
+  }
+  for (let i = 0; i < a.ranks.length; i++) {
+    const rank = a.ranks[i];
+    if (rank !== b.ranks[i]) {
+      return false;
+    }
+    if (rank === TEXT) {
+      if (a.texts[i] !== b.texts[i]) {
+        return false;
+      }
+    } else if (rank !== MISSING && !Object.is(a.numbers[i], b.numbers[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Gives each text in the first sort value a number in collator order, so
+// the sort compares numbers. Sorting the distinct texts once needs far
+// fewer collator calls than comparing texts in every comparison, as many
+// rows share a text. The numbers of the last sort are used again when they
+// cover all the texts, like when the sort direction changes, or a filter
+// leaves fewer rows. Returns the numbers it used.
+function rankTexts<T>(
+  prepared: Prepared<T>,
+  compareText: (a: string, b: string) => number,
+  known: Map<string, number> | null,
+): Map<string, number> | null {
+  const { ranks, texts, numbers, slots, present } = prepared;
+
+  let textRanks = known;
+  for (let p = 0; textRanks && p < present.length; p++) {
+    const at = present[p] * slots;
+    if (ranks[at] === TEXT && !textRanks.has(texts[at]!)) {
+      textRanks = null;
+    }
+  }
+
+  if (!textRanks) {
+    const distinct = new Set<string>();
+    for (let p = 0; p < present.length; p++) {
+      const at = present[p] * slots;
+      if (ranks[at] === TEXT) {
+        distinct.add(texts[at]!);
+      }
+    }
+    if (distinct.size === 0) {
+      return known;
+    }
+    const sortedTexts = Array.from(distinct).sort(compareText);
+    textRanks = new Map<string, number>();
+    let rank = 0;
+    for (let i = 0; i < sortedTexts.length; i++) {
+      // Texts the collator sees as equal get the same number.
+      if (i > 0 && compareText(sortedTexts[i - 1], sortedTexts[i]) !== 0) {
+        rank++;
+      }
+      textRanks.set(sortedTexts[i], rank);
+    }
+  }
+
+  for (let p = 0; p < present.length; p++) {
+    const at = present[p] * slots;
+    if (ranks[at] === TEXT) {
+      numbers[at] = textRanks.get(texts[at]!)!;
+    }
+  }
+  return textRanks;
+}
+
+// Compares two values kept as they are. A list from a sort function, like
+// [name, age], is compared value by value, and a shorter list counts as
+// missing values at the end. Missing values are last in both directions.
+function compareRawValues(
+  valueA: unknown,
+  valueB: unknown,
+  isList: boolean,
+  descending: boolean,
+  compare: (a: unknown, b: unknown) => number,
+) {
+  const listA = isList && Array.isArray(valueA);
+  const listB = isList && Array.isArray(valueB);
+  const length = Math.max(
+    listA ? (valueA as unknown[]).length : 1,
+    listB ? (valueB as unknown[]).length : 1,
+  );
+  for (let i = 0; i < length; i++) {
+    const a = listA ? (valueA as unknown[])[i] : i === 0 ? valueA : null;
+    const b = listB ? (valueB as unknown[])[i] : i === 0 ? valueB : null;
+    if (isMissing(a) || isMissing(b)) {
+      if (isMissing(a) && isMissing(b)) {
+        continue;
+      }
+      return isMissing(a) ? 1 : -1;
+    }
+    const equality = compare(a, b);
+    if (equality !== 0) {
+      return descending ? -equality : equality;
+    }
+  }
+  return 0;
+}
+
+function createPreparedSorter<T>(
+  sortKeys: AnySortKey<T>[] | AnySortKey<T>,
+  getters: { [key in keyof T]?: (v: T, context: any) => unknown } = {},
+  sortingContext: any = undefined,
+  compare: (a: unknown, b: unknown) => number = defaultCompare,
+) {
+  // A copy, so the keys and the readers below always match.
+  const keys = toArray(sortKeys).slice();
+  const collator = collators.get(compare);
+  // `compare` of a collator is a getter, so read it once.
+  const compareText = collator?.compare;
+
+  // A function to read the value of a key from an item. Only a sort
+  // function can give a list of values.
+  const readers = keys.map((key): ((item: T) => unknown) => {
+    if (typeof key === 'function') {
+      return key;
+    }
+    if (typeof key !== 'string') {
+      return (item) => item;
+    }
+    const actualKey = (key.at(0) === '-' ? key.slice(1) : key) as keyof T;
+    const getter = Object.hasOwn(getters, actualKey)
+      ? getters[actualKey]
+      : null;
+    return (item) => {
+      if (typeof item !== 'object' || item == null) {
+        return item;
+      }
+      if (getter !== null) {
+        return getter?.(item, sortingContext);
+      }
+      return item[actualKey];
+    };
+  });
+  const isList = keys.map((key) => typeof key === 'function');
+
+  const descending = keys.map(
+    (key) => typeof key === 'string' && key.at(0) === '-',
+  );
+
+  function prepare(source: T[]): Prepared<T> {
+    const items = source.slice();
+    const n = items.length;
+    const slots = keys.length;
+    const present: number[] = [];
+    for (let i = 0; i < n; i++) {
+      if (i in items) {
+        present.push(i);
+      }
+    }
+
+    // Read the values of each item once, instead of in every comparison.
+    // Only the item goes to a sort function, not the index of a loop.
+    const values = Array<unknown>(n * slots);
+    let lists = false;
+    for (let k = 0; k < slots; k++) {
+      const read = readers[k];
+      for (let p = 0; p < present.length; p++) {
+        const value = read(items[present[p]]);
+        values[present[p] * slots + k] = value;
+        if (isList[k] && Array.isArray(value)) {
+          lists = true;
+        }
+      }
+    }
+
+    const prepared: Prepared<T> = {
+      items,
+      present,
+      slots,
+      descending,
+      ranks: new Int8Array(n * slots),
+      numbers: new Float64Array(n * slots),
+      texts: [],
+      others: [],
+      hasOthers: false,
+      raw: null,
+      compare,
+    };
+    if (lists || !collator) {
+      prepared.raw = values;
+      return prepared;
+    }
+    for (let p = 0; p < present.length; p++) {
+      const at = present[p] * slots;
+      for (let k = 0; k < slots; k++) {
+        prepareValue(prepared, at + k, values[at + k]);
+      }
+    }
+    return prepared;
+  }
+
+  /**
+   * Sorts the prepared items. `textRanks` holds the numbers given to texts
+   * in an earlier sort with the same compare function, and is updated.
+   * Holes in a sparse list stay at the end, like with `Array.sort`.
+   */
+  function order(
+    prepared: Prepared<T>,
+    textRanks: { current: Map<string, number> | null } = { current: null },
+  ): T[] {
+    const { items, present, slots, ranks, numbers, texts, others, raw } =
+      prepared;
+    // Values of other types as text, made the first time each is compared.
+    const otherTexts: string[] = [];
+    const otherText = (at: number) => (otherTexts[at] ??= String(others[at]));
+
+    if (compareText && !raw) {
+      textRanks.current = rankTexts(prepared, compareText, textRanks.current);
+    }
+    const indexes = present.slice();
+
+    indexes.sort((a, b) => {
+      const offsetA = a * slots;
+      const offsetB = b * slots;
+      for (let s = 0; s < slots; s++) {
+        if (raw) {
+          const result = compareRawValues(
+            raw[offsetA + s],
+            raw[offsetB + s],
+            isList[s],
+            descending[s],
+            compare,
+          );
+          if (result !== 0) {
+            return result;
+          }
+          continue;
+        }
+
+        const rankA = ranks[offsetA + s];
+        const rankB = ranks[offsetB + s];
+
+        // Always put missing values last, regardless of sort direction.
+        if (rankA === MISSING || rankB === MISSING) {
+          if (rankA === rankB) {
+            continue;
+          }
+          return rankA === MISSING ? 1 : -1;
+        }
+
+        let equality: number;
+        if (rankA !== rankB) {
+          equality = rankA - rankB;
+        } else if (rankA === OTHER) {
+          equality = compareText!(
+            otherText(offsetA + s),
+            otherText(offsetB + s),
+          );
+        } else if (s > 0 && rankA === TEXT) {
+          const textA = texts[offsetA + s]!;
+          const textB = texts[offsetB + s]!;
+          equality = textA === textB ? 0 : compareText!(textA, textB);
+        } else {
+          const numberA = numbers[offsetA + s];
+          const numberB = numbers[offsetB + s];
+          equality = numberA < numberB ? -1 : numberA > numberB ? 1 : 0;
+        }
+
+        if (equality !== 0) {
+          return descending[s] ? -equality : equality;
+        }
+      }
+      // Equal items keep their order.
+      return a - b;
+    });
+
+    const result = Array<T>(items.length);
+    for (let i = 0; i < indexes.length; i++) {
+      result[i] = items[indexes[i]];
+    }
+    return result;
+  }
+
+  return { keys, prepare, order };
+}
+
 export function createSorter<T>(
   sortKeys: AnySortKey<T>[] | AnySortKey<T>,
   getters: { [key in keyof T]?: (v: T, context: any) => unknown } = {},
   sortingContext: any = undefined,
   compare = defaultCompare,
 ) {
-  const keys = toArray(sortKeys);
-
-  const getValueForKey = (key: AnySortKey<T>, value: T) => {
-    if (typeof key === 'function') {
-      const values = toArray(key(value));
-      return values;
-    }
-
-    if (key === sortSelf) {
-      return [value];
-    }
-
-    if (typeof key === 'string' && typeof value === 'object' && value != null) {
-      const actualKey = (key.at(0) === '-' ? key.slice(1) : key) as keyof T;
-      if (Object.hasOwn(getters, actualKey)) {
-        return [getters[actualKey]?.(value, sortingContext)];
-      }
-      return [value[actualKey]];
-    }
-
-    return [value];
-  };
-
-  const descending = keys.map(
-    (key) => typeof key === 'string' && key.at(0) === '-',
-  );
-
   return function sort(items: T[]) {
+    // Made on each call, as the caller may change the list of keys.
+    const { keys, prepare, order } = createPreparedSorter(
+      sortKeys,
+      getters,
+      sortingContext,
+      compare,
+    );
     if (keys.length === 0) {
       return items.slice().sort(compare);
     }
-
-    // Read the values of each item once, instead of in every comparison.
-    const rows = items.map((item) => ({
-      item,
-      values: keys.map((key) => getValueForKey(key, item)),
-    }));
-
-    rows.sort((a, b) => {
-      for (let k = 0; k < keys.length; k++) {
-        const valuesA = a.values[k];
-        const valuesB = b.values[k];
-
-        for (let i = 0; i < valuesA.length; i++) {
-          const valueA = valuesA[i];
-          const valueB = valuesB[i];
-
-          // Always put nulls last, regardless of sort direction
-
-          if (isMissing(valueA) && isMissing(valueB)) {
-            continue;
-          }
-          if (isMissing(valueA)) {
-            return 1;
-          }
-          if (isMissing(valueB)) {
-            return -1;
-          }
-
-          const equality = compare(valueA, valueB);
-          if (equality !== 0) {
-            return descending[k] ? equality * -1 : equality;
-          }
-        }
-      }
-
-      return 0;
-    });
-
-    return rows.map((row) => row.item);
+    return order(prepare(items));
   };
 }
 
@@ -331,9 +632,48 @@ export function useSorting<T extends Record<string, any>, SortingContext = any>(
     [sortReducer, sortColumns, isControlled, onSortChange],
   );
 
+  // The last sort. When the items and their sort values are the same, the
+  // order is too, so it is used again. That happens on every render where
+  // only the identity of the keys or the context is new, like with columns
+  // written inline. Reading the values costs far less than sorting them.
+  const [lastSort] = useState<{
+    current: {
+      prepared: Prepared<T>;
+      result: T[];
+      textRanks: { current: Map<string, number> | null };
+    } | null;
+  }>(() => ({ current: null }));
+
   const _sorted = useMemo(() => {
-    return createSorter<T>(sortColumns, config.keys, options.context, compare);
-  }, [sortColumns, config.keys, options.context, compare]);
+    const { keys, prepare, order } = createPreparedSorter<T>(
+      sortColumns,
+      config.keys,
+      options.context,
+      compare,
+    );
+    if (keys.length === 0) {
+      // Nothing to keep when the sort is off: let the last items go.
+      lastSort.current = null;
+    }
+    return (items: T[]) => {
+      if (keys.length === 0) {
+        return items.slice().sort(compare);
+      }
+      const prepared = prepare(items);
+      const last = lastSort.current;
+      if (!last || !isSamePrepared(last.prepared, prepared)) {
+        // The text numbers only hold for the same collator.
+        const textRanks =
+          last?.prepared.compare === compare
+            ? last.textRanks
+            : { current: null };
+        const result = order(prepared, textRanks);
+        lastSort.current = { prepared, result, textRanks };
+      }
+      // A copy, so a caller that changes the list does not change the cache.
+      return lastSort.current!.result.slice();
+    };
+  }, [sortColumns, config.keys, options.context, compare, lastSort]);
 
   function getDirection(column: keyof T) {
     let index;
