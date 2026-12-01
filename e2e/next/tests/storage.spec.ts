@@ -2,7 +2,7 @@
 // in the browser must still match the server HTML.
 import { expect, test } from '@playwright/test';
 
-import { expectCleanHydration, luminance } from './helpers';
+import { expectCleanHydration, pageLuminance } from './helpers';
 
 // The server does not know the saved value, so both are checked in one test.
 test('a saved dark mode choice hydrates (#19)', async ({ browser }) => {
@@ -14,16 +14,10 @@ test('a saved dark mode choice hydrates (#19)', async ({ browser }) => {
     await test.step(`saved ${saved}`, async () => {
       await expectCleanHydration(page, '/storage');
       // The saved choice is used after hydration, in the theme colors too.
-      const bodyLuminance = async () =>
-        luminance(
-          await page.evaluate(
-            () => getComputedStyle(document.body).backgroundColor,
-          ),
-        );
       if (saved === 'true') {
-        await expect.poll(bodyLuminance).toBeLessThan(0.5);
+        await expect.poll(() => pageLuminance(page)).toBeLessThan(0.5);
       } else {
-        await expect.poll(bodyLuminance).toBeGreaterThan(0.5);
+        await expect.poll(() => pageLuminance(page)).toBeGreaterThan(0.5);
       }
     });
     await page.close();
@@ -54,13 +48,10 @@ test('a saved dark mode choice shows before hydration (#38)', async ({
     );
     await test.step(`saved ${saved}, system ${colorScheme}`, async () => {
       await page.goto('/storage');
-      const color = await page.evaluate(
-        () => getComputedStyle(document.body).backgroundColor,
-      );
       if (dark) {
-        expect(luminance(color)).toBeLessThan(0.5);
+        expect(await pageLuminance(page)).toBeLessThan(0.5);
       } else {
-        expect(luminance(color)).toBeGreaterThan(0.5);
+        expect(await pageLuminance(page)).toBeGreaterThan(0.5);
       }
       expect(
         await page.evaluate(() => document.documentElement.dataset.hydrated),

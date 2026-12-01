@@ -1,17 +1,10 @@
 // What the user sees before JavaScript has loaded: the server HTML and CSS,
 // with JavaScript turned off.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-import { luminance } from './helpers';
+import { pageLuminance } from './helpers';
 
 test.use({ javaScriptEnabled: false });
-
-async function bodyLuminance(page: Page) {
-  const color = await page.evaluate(
-    () => getComputedStyle(document.body).backgroundColor,
-  );
-  return luminance(color);
-}
 
 test.describe('light mode', () => {
   test.use({ colorScheme: 'light' });
@@ -20,7 +13,7 @@ test.describe('light mode', () => {
     page,
   }) => {
     await page.goto('/server');
-    expect(await bodyLuminance(page)).toBeGreaterThan(0.5);
+    expect(await pageLuminance(page)).toBeGreaterThan(0.5);
   });
 });
 
@@ -29,7 +22,7 @@ test.describe('dark mode', () => {
 
   test('the page is dark with respectDefaultDarkMode', async ({ page }) => {
     await page.goto('/server');
-    expect(await bodyLuminance(page)).toBeLessThan(0.5);
+    expect(await pageLuminance(page)).toBeLessThan(0.5);
   });
 });
 

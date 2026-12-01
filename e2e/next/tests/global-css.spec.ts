@@ -68,3 +68,31 @@ test('app CSS without a layer wins over the global defaults', async ({
   // The reset itself still works.
   expect(styles.listStyle).toBe('none');
 });
+
+// A theme can set a page background, like a gradient. It once was painted
+// on html and body, which are one window tall, so it started over down a
+// long page, with a hard line once per window height.
+test('the page background does not repeat on a long page', async ({ page }) => {
+  await page.goto('/');
+  await page.addStyleTag({
+    content: `
+      :root {
+        --theme-body-background: linear-gradient(rgb(255, 0, 0), rgb(0, 0, 255));
+      }
+      html { scrollbar-width: none; }
+      body > * { visibility: hidden; }
+    `,
+  });
+  await page.evaluate(() => {
+    const spacer = document.createElement('div');
+    spacer.style.height = '5000px';
+    document.body.append(spacer);
+  });
+
+  // The same window, scrolled to a point that is not a whole number of
+  // window heights, shows the same background.
+  const top = await page.screenshot();
+  const height = page.viewportSize()!.height;
+  await page.evaluate((y) => window.scrollTo(0, y), Math.round(height * 1.4));
+  expect(await page.screenshot()).toEqual(top);
+});

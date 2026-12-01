@@ -65,3 +65,15 @@ export function luminance(color: string) {
   const [r, g, b] = (color.match(/[\d.]+/g) ?? []).map(Number);
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 }
+
+/**
+ * How light the page background is. global.css paints it on `body::before`,
+ * not on body, so body's own background is transparent.
+ */
+export async function pageLuminance(page: Page) {
+  return luminance(
+    await page.evaluate(
+      () => getComputedStyle(document.body, '::before').backgroundColor,
+    ),
+  );
+}
