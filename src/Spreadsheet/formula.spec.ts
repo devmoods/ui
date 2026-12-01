@@ -533,20 +533,30 @@ describe('updateSpreadsheetEngine', () => {
     }
   });
 
-  it('keeps edits fast across merges of the chain', () => {
+  it('keeps edits cheap across merges of the chain', () => {
     let data = sales();
     let engine = createSpreadsheetEngine(data);
     expect(engine.getValue(49_999, 1)).toBe(50_000);
-    let slowest = 0;
+    // Counts the values written to maps, instead of the time, so a busy
+    // machine does not fail the test. Copying the cache in a merge would
+    // write about 100 000.
+    const writes = vi.spyOn(Map.prototype, 'set');
+    let most = 0;
     // Two merges, at the 16th and 32nd edit.
     for (let i = 0; i < 40; i++) {
       data = set(data, i, 2, `note ${i}`);
-      const start = performance.now();
+      writes.mockClear();
       engine = commitNext(engine, data);
       expect(engine.getValue(49_999, 1)).toBe(50_000);
-      slowest = Math.max(slowest, performance.now() - start);
+      most = Math.max(most, writes.mock.calls.length);
     }
-    expect(slowest).toBeLessThan(20);
+    // The count works: a value not in the cache is written.
+    writes.mockClear();
+    engine.getValue(60_000, 0);
+    const counted = writes.mock.calls.length;
+    writes.mockRestore();
+    expect(counted).toBeGreaterThan(0);
+    expect(most).toBeLessThan(1000);
   });
 
   it('can make two engines from one, and the old one keeps working', () => {
