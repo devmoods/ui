@@ -1743,6 +1743,44 @@ describe('Spreadsheet', () => {
       expect(headers[4]).toHaveAccessibleName('D');
     });
 
+    it('shows numbers in the format of their column', async () => {
+      const { user, grid } = setup({
+        locale: 'en',
+        columns: [
+          {},
+          { format: { style: 'currency', currency: 'USD' } },
+          { format: { style: 'percent' } },
+        ],
+        defaultValue: [
+          ['Item', 'Price', 'Share'],
+          ['Coffee', 1234.5, 0.25],
+          ['Tea', 30, '50%'],
+          ['Total', '=SUM(B2:B3)', 'none'],
+        ],
+      });
+      expect(text(1, 1)).toBe('$1,234.50');
+      expect(text(3, 1)).toBe('$1,264.50');
+      expect(text(1, 2)).toBe('25%');
+      expect(text(2, 2)).toBe('50%');
+      // Text and numbers in other columns are left as they are.
+      expect(text(0, 1)).toBe('Price');
+      expect(text(3, 2)).toBe('none');
+      await user.click(cell(1, 1));
+      const active = document.getElementById(
+        grid.getAttribute('aria-activedescendant')!,
+      );
+      expect(active).toHaveAccessibleName('$1,234.50 B2');
+      // The formula bar, the editor and a copy have the plain number.
+      expect(formulaBar()).toHaveValue('1234.5');
+      expect(clipboard('copy')).toBe('1234.5');
+      await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
+      expect(screen.getByText('Sum: $1,264.50')).toBeInTheDocument();
+      expect(screen.getByText('Average: $632.25')).toBeInTheDocument();
+      // A selection over more columns has no one format.
+      await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+      expect(screen.getByText('Sum: 1265.25')).toBeInTheDocument();
+    });
+
     it('tells the parent the new width of a column', async () => {
       const onColumnResize = vi.fn();
       const { user } = setup({ columns: [{ width: 150 }], onColumnResize });

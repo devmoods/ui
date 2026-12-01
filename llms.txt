@@ -1538,9 +1538,9 @@ const START: SpreadsheetData = [
 
 const COLUMNS: SpreadsheetColumn[] = [
   { title: 'Item', width: 160 },
-  { title: 'Price' },
+  { title: 'Price', format: { style: 'currency', currency: 'NOK' } },
   { title: 'Units' },
-  { title: 'Total' },
+  { title: 'Total', format: { style: 'currency', currency: 'NOK' } },
 ];
 
 export function Budget() {
@@ -1575,7 +1575,7 @@ export function Budget() {
 - `createSpreadsheetEngine(data).getValue('B3')` (or `getValue(row, col)`,
   from 0) gives a computed value: a number, string, boolean, `null` for
   empty, or a `FormulaError` with a `code` like `#DIV/0!`. `getText` gives
-  the text the cell shows. Make a new engine when the data changes. Pass
+  the text the cell shows, without the column `format`. Make a new engine when the data changes. Pass
   `{ locale }` as the second argument when the sheet has one.
 - Numbers in cells follow the language from `LocaleProvider`, or the
   `locale` prop. In Norwegian, `1,5` and `1 234,5` are numbers, a `1.5`
@@ -1597,7 +1597,11 @@ export function Budget() {
   makes the sheet bigger, unless you set them. `rowHeight` (32) and
   `columnWidth` (100) are in pixels.
 - `columns` sets each column, from A: a `title`, shown after the letter
-  like `B Price`, and a start `width`. Formulas still use the letters. The
+  like `B Price`, a start `width`, and a `format` for its numbers, with
+  the options of `Intl.NumberFormat`, like `{ style: 'currency',
+  currency: 'NOK' }` or `{ style: 'percent' }`. The format only changes
+  how numbers show: the data, formulas, the editor and a copy keep the
+  plain number. Formulas still use the letters. The
   user drags the edge of a column header to resize, and double clicks it
   to reset. The keys below do the same for the active column. `onColumnResize(column,
   width)` tells you the new width. Save it in `columns` to keep it.
@@ -1626,7 +1630,7 @@ export function Budget() {
 - Limits: a value is computed the first time it is shown, with all the
   formulas it reads. The end of a chain of 100 000 formulas, like a
   running total, takes about half a second the first time, and is fast
-  after that, also after edits. There are no number formats, merged cells,
+  after that, also after edits. There are no dates, merged cells,
   sorting or more sheets. With an IME, like for Japanese, press Enter or F2
   before typing in a cell. Firefox can not scroll past about 550 000 rows.
 

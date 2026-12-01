@@ -64,6 +64,12 @@ export interface SpreadsheetColumn {
   title?: string;
   /** The width in pixels to start with. The user can drag to resize. */
   width?: number;
+  /**
+   * How numbers in the column show, in the language of the sheet. Like
+   * `{ style: 'currency', currency: 'NOK' }`, or `{ style: 'percent' }`
+   * for 0.25 as 25 %. The data and the formulas keep the plain number.
+   */
+  format?: Intl.NumberFormatOptions;
 }
 
 export interface SpreadsheetProps extends Omit<
@@ -266,6 +272,24 @@ interface RowProps {
   activeLabel?: string;
   /** Cells it returns `true` for can not be changed. */
   locked?: (row: number, col: number) => boolean;
+  /** The number format of each column, by index. */
+  formats: NumberFormats;
+}
+
+type NumberFormats = (Intl.NumberFormat | undefined)[];
+
+/** The text of a cell, with the number format of its column. */
+function displayText(
+  engine: SpreadsheetEngine,
+  formats: NumberFormats,
+  row: number,
+  col: number,
+) {
+  const format = formats[col];
+  const value = format && engine.getValue(row, col);
+  return typeof value === 'number'
+    ? format!.format(value)
+    : engine.getText(row, col);
 }
 
 const typeOf = (value: unknown) =>
@@ -292,6 +316,7 @@ const SpreadsheetRow = memo(function SpreadsheetRow({
   activeId,
   activeLabel,
   locked,
+  formats,
 }: RowProps) {
   const cells: ReactNode[] = [];
   for (let col = firstCol; col <= lastCol; col++) {
@@ -315,7 +340,7 @@ const SpreadsheetRow = memo(function SpreadsheetRow({
         className={styles.cell}
         style={{ width: offsets[col + 1] - offsets[col] }}
       >
-        {engine.getText(row, col)}
+        {displayText(engine, formats, row, col)}
       </div>,
     );
   }
@@ -415,6 +440,19 @@ export function Spreadsheet({
     commitSpreadsheetEngine(engine);
   }, [engine, numberStyle]);
   const size = useMemo(() => dataSize(data), [data]);
+  // As a string, so a new `columns` array with the same formats keeps the
+  // formats, and the rows do not render again.
+  const formatKey = JSON.stringify(
+    columns?.map((column) => column?.format ?? null) ?? [],
+  );
+  const formats = useMemo<NumberFormats>(
+    () =>
+      (JSON.parse(formatKey) as (Intl.NumberFormatOptions | null)[]).map(
+        (format) =>
+          format ? new Intl.NumberFormat(locale, format) : undefined,
+      ),
+    [formatKey, locale],
+  );
 
   const rowCount = Math.max(1, rowCountProp ?? Math.max(100, size.rows + 20));
   const colCount = Math.min(
@@ -1554,6 +1592,12 @@ export function Spreadsheet({
     left,
     right,
   ]);
+  // A selection in one column shows the sum in the format of the column.
+  const statsFormat = left === right ? formats[left] : undefined;
+  const formatStat = (number: number) =>
+    statsFormat
+      ? statsFormat.format(number)
+      : formatSpreadsheetValue(number, numberStyle);
   const stats = smallStats
     ? syncStats
     : bigStats?.key === statsKey && bigStats.engine === engine
@@ -1565,7 +1609,7 @@ export function Spreadsheet({
   // Screen readers do not all read the headers of the active cell, and say
   // nothing for an empty one. So its name has the address too.
   const activeLabel = t('spreadsheet.cell', {
-    value: engine.getText(active.row, active.col),
+    value: displayText(engine, formats, active.row, active.col),
     address: cellAddress(active.row, active.col),
   }).trim();
 
@@ -1587,6 +1631,7 @@ export function Spreadsheet({
         activeId={activeId}
         activeLabel={row === active.row ? activeLabel : undefined}
         locked={lockedCell}
+        formats={formats}
       />,
     );
   }
@@ -1878,16 +1923,11 @@ export function Spreadsheet({
           {stats.numbers > 1 && (
             <>
               <span>
-                {t('spreadsheet.sum', {
-                  value: formatSpreadsheetValue(stats.sum, numberStyle),
-                })}
+                {t('spreadsheet.sum', { value: formatStat(stats.sum) })}
               </span>
               <span>
                 {t('spreadsheet.average', {
-                  value: formatSpreadsheetValue(
-                    stats.sum / stats.numbers,
-                    numberStyle,
-                  ),
+                  value: formatStat(stats.sum / stats.numbers),
                 })}
               </span>
             </>

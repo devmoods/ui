@@ -183,7 +183,14 @@ export function HundredThousandRows() {
   return (
     <Spreadsheet
       defaultValue={data}
-      columns={[90, 80, 70, 80, 100, 130].map((width) => ({ width }))}
+      columns={[90, 80, 70, 80, 100, 130].map((width, col) => ({
+        width,
+        // Two decimals for the money columns.
+        format:
+          col >= 3
+            ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+            : undefined,
+      }))}
       label="Sales"
       style={{ height: 480 }}
     />
@@ -207,7 +214,7 @@ export function ControlledWithTotal() {
   const [columns, setColumns] = useState<SpreadsheetColumn[]>([
     { title: 'Product', width: 160 },
     { title: 'Units' },
-    { title: 'Price' },
+    { title: 'Price', format: { style: 'currency', currency: 'NOK' } },
   ]);
   const total = useMemo(() => {
     const engine = createSpreadsheetEngine(data);
