@@ -86,7 +86,7 @@ export function App() {
 | Dates    | `Calendar`, `DateRangeCalendar`, `DatePicker`, `TimePicker`, `RelativeTime`                                                                                                  |
 | Overlays | `Modal`, `Dialog`, `Popover`, `Tooltip`, `ToastProvider` with `useToast`, `ImageLightbox`                                                                                    |
 | Display  | `Text`, `Alert`, `Badge`, `NotificationBadge`, `Avatar`, `Image`, `Skeleton`, `ProgressBar`, `CircularProgress`, `Loader`, `PullToRefresh`, `Tabs`, `Accordion`, `ListGroup` |
-| Data     | `Table`, `SmartTable`, `useSorting`, `usePaginationControls`, `useTableRowSelection`, `TableFilterPanel`                                                                     |
+| Data     | `Table`, `SmartTable`, `useSorting`, `usePaginationControls`, `useTableRowSelection`, `TableFilterPanel`, `Spreadsheet`                                                      |
 | Other    | `ErrorBoundary`, `ClientOnly`, `VisuallyHidden`, `useQuery`, `useMutation`, `useStorageState`, `useMedia`, `useResponsiveValue`, `useCopyableText`                           |
 
 Subpaths: `@devmoods/ui/format` for date and currency helpers,

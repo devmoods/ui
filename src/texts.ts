@@ -93,6 +93,19 @@ export interface ComponentTexts {
   /** The name of `HamburgerButton`, also in `ResponsiveSidebarAppLayout`. */
   'sidebar.menu': string;
 
+  /** The name of the grid in `Spreadsheet`. */
+  'spreadsheet.label': string;
+  /** The field with the address of the selected cells, like `B3`. */
+  'spreadsheet.cellAddress': string;
+  /** The field with the content or formula of the cell. */
+  'spreadsheet.cellContent': string;
+  /** The corner above the row numbers, which selects all cells. */
+  'spreadsheet.selectAll': string;
+  /** In the status bar, for the selected numbers. */
+  'spreadsheet.sum': string;
+  'spreadsheet.average': string;
+  'spreadsheet.count': string;
+
   'tableFilter.title': string;
 
   /**
@@ -180,6 +193,14 @@ export const enTexts: ComponentTexts = {
 
   'sidebar.menu': 'Menu',
 
+  'spreadsheet.label': 'Spreadsheet',
+  'spreadsheet.cellAddress': 'Cell address',
+  'spreadsheet.cellContent': 'Cell content',
+  'spreadsheet.selectAll': 'Select all',
+  'spreadsheet.sum': 'Sum',
+  'spreadsheet.average': 'Average',
+  'spreadsheet.count': 'Count',
+
   'tableFilter.title': 'Filters',
 
   'tableSort.ascending': 'sorted ascending, priority {priority}',
@@ -258,6 +279,14 @@ export const nbTexts: ComponentTexts = {
   'shareButton.copied': 'Kopiert!',
 
   'sidebar.menu': 'Meny',
+
+  'spreadsheet.label': 'Regneark',
+  'spreadsheet.cellAddress': 'Celleadresse',
+  'spreadsheet.cellContent': 'Celleinnhold',
+  'spreadsheet.selectAll': 'Merk alt',
+  'spreadsheet.sum': 'Sum',
+  'spreadsheet.average': 'Gjennomsnitt',
+  'spreadsheet.count': 'Antall',
 
   'tableFilter.title': 'Filtre',
 

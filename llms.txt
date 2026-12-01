@@ -1513,6 +1513,82 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   does not follow the clock, and on the server it uses the time of the
   render. On a page, use `RelativeTime`.
 
+## Spreadsheets
+
+`Spreadsheet` is a grid of cells like Excel: formulas, selection with
+mouse, touch and keyboard, copy and paste with Excel and Google Sheets,
+undo, fill and resizable columns. Use it when users type and calculate in
+cells. To show records, use `SmartTable`.
+
+```tsx
+import { useMemo, useState } from 'react';
+
+import {
+  createSpreadsheetEngine,
+  Spreadsheet,
+  type SpreadsheetData,
+} from '@devmoods/ui';
+
+const START: SpreadsheetData = [
+  ['Item', 'Price', 'Units', 'Total'],
+  ['Coffee', 49, 2, '=B2*C2'],
+  ['Tea', 30, 3, '=B3*C3'],
+  ['Sum', '', '', '=SUM(D2:D3)'],
+];
+
+export function Budget() {
+  const [data, setData] = useState<SpreadsheetData>(START);
+  const sum = useMemo(
+    () => createSpreadsheetEngine(data).getValue('D4'),
+    [data],
+  );
+
+  return (
+    <>
+      <p>Sum: {String(sum)}</p>
+      <Spreadsheet
+        value={data}
+        onChange={setData}
+        label="Budget"
+        defaultColumnWidths={[160]}
+        style={{ height: 400 }}
+      />
+    </>
+  );
+}
+```
+
+- The data is rows of cells: strings, numbers, booleans or `null`. A
+  string that starts with `=` is a formula. What the user types is saved
+  as a string, like `'12'` or `'=A1*2'`.
+- `value` and `onChange` hold the data yourself. `defaultValue` lets the
+  sheet hold it. `onChange` gets new data after each change. Rows that
+  did not change are the same arrays, so saving is cheap.
+- `createSpreadsheetEngine(data).getValue('B3')` (or `getValue(row, col)`,
+  from 0) gives a computed value: a number, string, boolean, `null` for
+  empty, or a `FormulaError` with a `code` like `#DIV/0!`. `getText` gives
+  the text the cell shows. Make a new engine when the data changes.
+- Formulas have `+ - * / ^ & %`, comparisons, `A1`, `$A$1` and `A1:B3`.
+  The functions are in `formulaFunctionNames`: `SUM`, `AVERAGE`, `MIN`,
+  `MAX`, `COUNT`, `COUNTA`, `IF`, `IFERROR`, `ROUND`, `SUMIF`, `COUNTIF`,
+  `VLOOKUP` (exact match), text functions and more. Errors are `#DIV/0!`,
+  `#VALUE!`, `#REF!`, `#NAME?`, `#NUM!`, `#N/A`, `#CYCLE!` and `#ERROR!`
+  (a formula that can not be read). A `'` first keeps a value as text.
+- Set the height with `style` or `className`. The default is `30rem`.
+  Only the cells on screen are rendered, so 100 000 rows are fine.
+- `rowCount` and `columnCount` default to the data and more, at least
+  100 rows and 26 columns. `rowHeight` (32) and `columnWidth` (100) are
+  in pixels. `defaultColumnWidths` sets the start widths. The user drags
+  the edge of a column header to resize, and double clicks it to reset.
+- `readOnly` lets users select and copy, but not change. `formulaBar` and
+  `statusBar` (sum, average and count of the selection) are on by
+  default. `label` names the grid for screen readers.
+- Keys: arrows move, Shift selects, Ctrl and an arrow jumps to the edge of
+  the data. Typing replaces a cell. Enter, F2 or a double click edits it.
+  Enter and Tab save and move. Escape cancels. Delete clears. Ctrl+Z and
+  Ctrl+Y undo and redo, Ctrl+D fills down, Ctrl+A selects all. On a phone,
+  tap a cell to select it, and tap it again to edit.
+
 ## Schema forms
 
 Schema-driven forms are not in this package. Use `@devmoods/forms`, and

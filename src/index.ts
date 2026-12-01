@@ -52,6 +52,7 @@ export * from './ShareButton';
 export * from './Skeleton';
 export * from './Slider';
 export * from './Sparkline';
+export * from './Spreadsheet';
 export * from './Stat';
 export * from './Switch';
 export * from './Table';

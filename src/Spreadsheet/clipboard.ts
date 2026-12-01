@@ -1,0 +1,89 @@
+/**
+ * Text with tabs between cells and new lines between rows, the format Excel,
+ * Numbers and Google Sheets use on the clipboard. Cells with tabs, new lines
+ * or quotes are quoted.
+ */
+export function toTsv(rows: string[][]): string {
+  return rows
+    .map((cells) =>
+      cells
+        .map((cell) =>
+          /[\t\n\r"]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell,
+        )
+        .join('\t'),
+    )
+    .join('\n');
+}
+
+/** Reads text from `toTsv`, Excel or Google Sheets into rows of cells. */
+export function parseTsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let cells: string[] = [];
+  let cell = '';
+  let i = 0;
+  // A cell is quoted only when it starts with a quote.
+  let atCellStart = true;
+
+  while (i < text.length) {
+    const char = text[i];
+    if (atCellStart && char === '"') {
+      const end = findQuoteEnd(text, i + 1);
+      if (end !== -1) {
+        cell = text.slice(i + 1, end).replace(/""/g, '"');
+        i = end + 1;
+        atCellStart = false;
+        continue;
+      }
+    }
+    atCellStart = false;
+    if (char === '\t') {
+      cells.push(cell);
+      cell = '';
+      atCellStart = true;
+      i++;
+    } else if (char === '\n' || char === '\r') {
+      cells.push(cell);
+      rows.push(cells);
+      cells = [];
+      cell = '';
+      atCellStart = true;
+      i += char === '\r' && text[i + 1] === '\n' ? 2 : 1;
+    } else {
+      cell += char;
+      i++;
+    }
+  }
+  // The last line has no new line after it, most of the time.
+  if (!atCellStart || cells.length > 0) {
+    cells.push(cell);
+    rows.push(cells);
+  }
+  return rows;
+}
+
+// The closing quote of a quoted cell: a quote that is not doubled, and is
+// followed by a tab, a new line or the end. -1 when the cell is not quoted
+// after all, like `"5" tall`.
+function findQuoteEnd(text: string, from: number) {
+  let i = from;
+  while (i < text.length) {
+    if (text[i] === '"') {
+      if (text[i + 1] === '"') {
+        i += 2;
+        continue;
+      }
+      const next = text[i + 1];
+      if (
+        next === undefined ||
+        next === '\t' ||
+        next === '\n' ||
+        next === '\r'
+      ) {
+        return i;
+      }
+      return -1;
+    }
+    i++;
+  }
+  return -1;
+}
