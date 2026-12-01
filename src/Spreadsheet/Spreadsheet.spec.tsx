@@ -872,6 +872,32 @@ describe('Spreadsheet', () => {
       expect(clipboard('copy')).toBe('Tea\t30\nTotal\t79');
     });
 
+    it('cancels beforecut and beforecopy, so Safari allows cut and copy', () => {
+      const { grid } = setup();
+      const fire = (type: string, target: Element) => {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        target.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      expect(fire('beforecut', grid)).toBe(true);
+      expect(fire('beforecopy', grid)).toBe(true);
+      // In the editor, the browser decides.
+      expect(fire('beforecopy', cell(0, 0))).toBe(false);
+    });
+
+    it('keeps a selection the user made on the page when copying', () => {
+      setup();
+      const outside = document.createElement('p');
+      outside.textContent = 'Some text';
+      document.body.append(outside);
+      fireEvent.pointerDown(cell(1, 0), { pointerType: 'mouse', button: 0 });
+      fireEvent.pointerUp(document.body);
+      window.getSelection()!.selectAllChildren(outside);
+      clipboard('copy', '', screen.getByRole('grid'));
+      expect(window.getSelection()!.anchorNode).toBe(outside);
+      outside.remove();
+    });
+
     it('selects a hidden text on Ctrl+C, so Safari sends a copy event', async () => {
       const { user, onChange, grid } = setup();
       await user.click(cell(1, 0));
@@ -1187,6 +1213,21 @@ describe('Spreadsheet', () => {
       expect(text(0, 0)).toBe('other');
     });
 
+    it('keeps an edit when the parent gives a new array with the same cell', async () => {
+      const onChange = vi.fn();
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <Spreadsheet value={[['a', 'b']]} onChange={onChange} />,
+      );
+      await user.click(cell(0, 0));
+      await user.keyboard('draft');
+      // A copy, and a change in another cell.
+      rerender(<Spreadsheet value={[['a', 'changed']]} onChange={onChange} />);
+      expect(cellEditor()).toHaveValue('draft');
+      await user.keyboard('{Enter}');
+      expect(lastData(onChange)).toEqual([['draft', 'changed']]);
+    });
+
     it('closes an edit when the sheet turns read only', async () => {
       const onChange = vi.fn();
       const user = userEvent.setup();
@@ -1304,6 +1345,18 @@ describe('Spreadsheet', () => {
       await user.click(formulaBar());
       await user.keyboard('{Control>}{End}{/Control}!{Enter}');
       expect(lastData(onChange)[0]).toEqual(['one\ntwo!']);
+    });
+
+    it('makes the editors taller for more lines', async () => {
+      const { user } = setup({ defaultValue: [['one\ntwo\nthree']] });
+      await user.click(cell(0, 0));
+      expect(formulaBar()).toHaveAttribute('rows', '3');
+      await user.keyboard('{F2}');
+      // Three lines of 28 pixels and the border.
+      expect(cellEditor()).toHaveStyle({ height: '88px' });
+      await user.keyboard('{Escape}');
+      await user.click(cell(1, 0));
+      expect(formulaBar()).toHaveAttribute('rows', '1');
     });
 
     it('adds a line break with Alt+Enter', async () => {

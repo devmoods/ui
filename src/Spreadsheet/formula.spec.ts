@@ -1,5 +1,6 @@
 import {
   cellText,
+  commitSpreadsheetEngine,
   createSpreadsheetEngine,
   dependencyCount,
   updateSpreadsheetEngine,
@@ -9,6 +10,7 @@ import {
   isFormula,
   shiftFormula,
   type SpreadsheetData,
+  type SpreadsheetEngine,
   type SpreadsheetValue,
 } from './formula';
 
@@ -438,6 +440,13 @@ describe('formulas', () => {
 });
 
 describe('updateSpreadsheetEngine', () => {
+  // Like the component: make the engine, then commit it.
+  const commitNext = (engine: SpreadsheetEngine, data: SpreadsheetData) => {
+    const made = updateSpreadsheetEngine(engine, data);
+    commitSpreadsheetEngine(made);
+    return made;
+  };
+
   function sales(): SpreadsheetData {
     const rows: SpreadsheetData[number][] = [];
     for (let row = 0; row < 50_000; row++) {
@@ -533,25 +542,41 @@ describe('updateSpreadsheetEngine', () => {
     for (let i = 0; i < 40; i++) {
       data = set(data, i, 2, `note ${i}`);
       const start = performance.now();
-      engine = updateSpreadsheetEngine(engine, data);
+      engine = commitNext(engine, data);
       expect(engine.getValue(49_999, 1)).toBe(50_000);
       slowest = Math.max(slowest, performance.now() - start);
     }
     expect(slowest).toBeLessThan(20);
   });
 
-  it('starts over when an engine is used twice', () => {
-    const data: SpreadsheetData = [[1, '=A1*2']];
+  it('can make two engines from one, and the old one keeps working', () => {
+    const data: SpreadsheetData = [[1, '=A1*2', '=A1*3']];
     const engine = createSpreadsheetEngine(data);
     expect(engine.getValue(0, 1)).toBe(2);
-    expect(
-      updateSpreadsheetEngine(engine, set(data, 0, 0, '2')).getValue(0, 1),
-    ).toBe(4);
-    expect(
-      updateSpreadsheetEngine(engine, set(data, 0, 0, '3')).getValue(0, 1),
-    ).toBe(6);
-    // The old engine still gives its own values.
-    expect(engine.getValue(0, 1)).toBe(2);
+    // Like a render that React throws away, and then the one it keeps.
+    const thrownAway = updateSpreadsheetEngine(engine, set(data, 0, 0, '2'));
+    expect(thrownAway.getValue(0, 1)).toBe(4);
+    const kept = commitNext(engine, set(data, 0, 0, '3'));
+    expect(kept.getValue(0, 1)).toBe(6);
+    // The old engine still computes and keeps values for its own data.
+    expect(engine.getValue(0, 2)).toBe(3);
+    expect(kept.getValue(0, 2)).toBe(9);
+  });
+
+  it('does not read values an old engine stored after a new one was made', () => {
+    let data: SpreadsheetData = [[0, '=A1*2']];
+    let engine = createSpreadsheetEngine(data);
+    // Over 16 edits, so the chain is merged too.
+    for (let i = 1; i <= 40; i++) {
+      data = set(data, 0, 0, String(i));
+      const made = updateSpreadsheetEngine(engine, data);
+      // The old engine computes B1 for its data after the new one is made.
+      expect(engine.getValue(0, 1)).toBe((i - 1) * 2);
+      commitSpreadsheetEngine(made);
+      commitSpreadsheetEngine(made);
+      engine = made;
+      expect(engine.getValue(0, 1)).toBe(i * 2);
+    }
   });
 
   it('forgets what replaced formulas read', () => {
@@ -561,25 +586,39 @@ describe('updateSpreadsheetEngine', () => {
     ]);
     let engine = createSpreadsheetEngine([[1, '=A1']]);
     engine.getValue(0, 1);
-    engine = updateSpreadsheetEngine(engine, ranges);
+    engine = commitNext(engine, ranges);
     for (let row = 0; row < 1000; row++) {
       engine.getValue(row, 1);
     }
     expect(dependencyCount(engine)).toBe(1000);
     // Another file with no formulas.
-    engine = updateSpreadsheetEngine(engine, [[5]]);
+    engine = commitNext(engine, [[5]]);
     expect(engine.getValue(0, 0)).toBe(5);
     expect(dependencyCount(engine)).toBe(0);
     // A formula that changes leaves only its new links.
     let data: SpreadsheetData = [[1, 2, '=A1']];
-    engine = updateSpreadsheetEngine(engine, data);
+    engine = commitNext(engine, data);
     engine.getValue(0, 2);
     for (let i = 0; i < 10; i++) {
       data = set(data, 0, 2, i % 2 ? '=A1' : '=SUM(A1:B1)');
-      engine = updateSpreadsheetEngine(engine, data);
+      engine = commitNext(engine, data);
       engine.getValue(0, 2);
     }
     expect(dependencyCount(engine)).toBe(1);
+  });
+
+  it('keeps the links of other formulas that read the same cell', () => {
+    const data: SpreadsheetData = [[1, '=A1', '=A1*2']];
+    const engine = createSpreadsheetEngine(data);
+    engine.getValue(0, 1);
+    engine.getValue(0, 2);
+    expect(dependencyCount(engine)).toBe(2);
+    const made = commitNext(engine, set(data, 0, 2, '5'));
+    expect(dependencyCount(made)).toBe(1);
+    // B1 still follows A1.
+    expect(
+      commitNext(made, set(set(data, 0, 2, '5'), 0, 0, '7')).getValue(0, 1),
+    ).toBe(7);
   });
 
   it('starts over when too much changed', () => {

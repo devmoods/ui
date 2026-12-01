@@ -65,9 +65,11 @@
 .formulaInput {
   flex: 1;
   box-sizing: border-box;
+  height: auto;
+  min-height: 2rem;
   resize: none;
-  overflow: hidden;
-  // A textarea, so line breaks in a cell are kept. One line shows.
+  overflow: auto;
+  // A textarea, so line breaks in a cell are kept. Up to 4 lines show.
   line-height: calc(2rem - 2 * var(--colors-forms-border-width));
   white-space: pre;
 }
@@ -295,7 +297,7 @@
   line-height: calc(var(--spreadsheet-row-height) - 4px);
   white-space: pre;
   resize: none;
-  overflow: hidden;
+  overflow: auto;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--colors-black) 25%, transparent);
 }
 

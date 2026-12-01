@@ -1586,9 +1586,10 @@ export function Budget() {
 - `readOnly` lets users select and copy, but not change. `formulaBar` and
   `statusBar` (sum, average and count of the selection) are on by
   default. `label` names the grid for screen readers.
-- Undo keeps the last 100 changes. When `value` changes to data that did
-  not come from `onChange`, like another file, the undo history is
-  cleared.
+- Undo keeps the last 100 changes. Pass back the array `onChange` gave
+  you. A new array counts as another file: the undo history is cleared, a
+  fill that is going on stops, and an edit closes if its cell changed. So
+  do not copy or rebuild `value` on each render.
 - Keys: arrows move, Shift selects, Ctrl and an arrow jumps to the edge of
   the data. Typing replaces a cell. Enter, F2 or a double click edits it.
   Enter and Tab save and move. Alt+Enter adds a line break. Escape

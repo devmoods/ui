@@ -40,6 +40,7 @@ import {
 } from './data';
 import {
   cellText,
+  commitSpreadsheetEngine,
   createSpreadsheetEngine,
   updateSpreadsheetEngine,
   FormulaError,
@@ -181,6 +182,8 @@ function addRowStats(
 const MAX_COLUMNS = 16_384;
 // What the server renders, and the first render before the size is known.
 const INITIAL_VIEWPORT = { top: 0, left: 0, width: 1200, height: 600 };
+
+const lineCount = (text: string) => text.split('\n').length;
 
 const samePosition = (a: CellPosition, b: CellPosition) =>
   a.row === b.row && a.col === b.col;
@@ -342,6 +345,7 @@ export function Spreadsheet({
   );
   useSafeLayoutEffect(() => {
     engineRef.current = engine;
+    commitSpreadsheetEngine(engine);
   }, [engine]);
   const size = useMemo(() => dataSize(data), [data]);
 
@@ -467,6 +471,15 @@ export function Spreadsheet({
   useSafeLayoutEffect(() => {
     const el = gridRef.current!;
     updateViewportRef.current(el);
+    // Safari only lets Cut and Copy run on text that can not be edited when
+    // these events are cancelled.
+    const enableClipboard = (event: Event) => {
+      if (event.target === el || event.target === copyTargetRef.current) {
+        event.preventDefault();
+      }
+    };
+    el.addEventListener('beforecut', enableClipboard);
+    el.addEventListener('beforecopy', enableClipboard);
     const observer = new ResizeObserver(() => updateViewportRef.current(el));
     observer.observe(el);
     // Scrolling the page, or a box around the grid, shows another part of
@@ -481,6 +494,8 @@ export function Spreadsheet({
     window.addEventListener('resize', onOtherScroll);
     return () => {
       observer.disconnect();
+      el.removeEventListener('beforecut', enableClipboard);
+      el.removeEventListener('beforecopy', enableClipboard);
       window.removeEventListener('scroll', onOtherScroll, options);
       window.removeEventListener('resize', onOtherScroll);
     };
@@ -520,9 +535,16 @@ export function Spreadsheet({
   const knownData = useRef(data);
   useSafeLayoutEffect(() => {
     if (data !== knownData.current) {
+      // An edit goes on when its cell is the same in the new data, so a
+      // parent that makes a new array with the same cells loses no typing.
+      const current = editingRef.current;
+      const cell = (sheet: SpreadsheetData) =>
+        cellText(sheet[current!.row]?.[current!.col]);
+      if (current && cell(knownData.current) !== cell(data)) {
+        setEditing(null);
+      }
       knownData.current = data;
       history.current = { undo: [], redo: [] };
-      setEditing(null);
     }
   }, [data]);
 
@@ -736,7 +758,15 @@ export function Spreadsheet({
     if (event.target !== event.currentTarget && event.target !== copyTarget) {
       return;
     }
-    window.getSelection()?.removeAllRanges();
+    // Only our own selection from Ctrl+C. A selection the user made on the
+    // page stays.
+    const pageSelection = window.getSelection();
+    if (
+      pageSelection?.anchorNode &&
+      copyTarget.contains(pageSelection.anchorNode)
+    ) {
+      pageSelection.removeAllRanges();
+    }
     const source = copyRange();
     const cells = readRange(data, source);
     const texts = cells.map((rowCells, i) =>
@@ -1474,7 +1504,16 @@ export function Spreadsheet({
             ref={formulaInputRef}
             aria-label={t('spreadsheet.cellContent')}
             className={styles.formulaInput}
-            rows={1}
+            rows={Math.min(
+              lineCount(
+                editing &&
+                  editing.row === active.row &&
+                  editing.col === active.col
+                  ? editing.draft
+                  : activeText,
+              ),
+              4,
+            )}
             wrap="off"
             value={
               editing &&
@@ -1613,10 +1652,16 @@ export function Spreadsheet({
                 className={styles.editor}
                 rows={1}
                 wrap="off"
-                style={rect({
-                  start: { row: editing.row, col: editing.col },
-                  end: { row: editing.row, col: editing.col },
-                })}
+                style={{
+                  ...rect({
+                    start: { row: editing.row, col: editing.col },
+                    end: { row: editing.row, col: editing.col },
+                  }),
+                  // Grows with the lines of the cell, up to 8, and scrolls
+                  // after that.
+                  height:
+                    Math.min(lineCount(editing.draft), 8) * (rowHeight - 4) + 4,
+                }}
                 value={editing.draft}
                 onChange={(event) =>
                   setEditing({

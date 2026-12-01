@@ -1067,103 +1067,136 @@ const MAX_INVALIDATION_WORK = 5_000_000;
 const isEmptyCell = (cell: SpreadsheetCell) => cell == null || cell === '';
 
 /**
- * Which formulas read which cells. Shared by an engine and the engine made
- * from it. When a formula is out of date, its links are removed, and it
- * gets new ones when it is computed again. So the index only holds the
- * formulas of the current sheet.
+ * Which formulas read which cells. Shared by an engine and the engines made
+ * from it. Computing a formula adds its links. When an engine is committed,
+ * the links of the formulas it found out of date are removed, so the index
+ * holds the formulas of the current sheet. Extra links are never wrong:
+ * they only make an update compute a cell again.
  */
 class Readers {
-  /** Formulas that read one cell, by the key of that cell. */
-  cells = new Map<number, Set<number>>();
+  /**
+   * Formulas that read one cell, by the key of that cell. Arrays, since
+   * they are cheaper than sets. A formula in one twice does no harm.
+   */
+  cells = new Map<number, number[]>();
   /** The areas of more cells each formula reads. */
   areas = new Map<number, Area[]>();
   /** How many areas there are in `areas`. */
   areaCount = 0;
   // The cells each formula reads, to remove its links.
   private cellsOf = new Map<number, number[]>();
+  private areaIds = new Map<number, Set<string>>();
 
-  set(reader: number, readArea: Area[]) {
-    this.remove(reader);
-    const cellKeys: number[] = [];
-    const big: Area[] = [];
+  add(reader: number, readArea: Area[]) {
     for (const area of readArea) {
       if (area.r1 === area.r2 && area.c1 === area.c2) {
         const cellKey = key(area.r1, area.c1);
-        cellKeys.push(cellKey);
-        const set = this.cells.get(cellKey);
-        if (set) {
-          set.add(reader);
+        const readers = this.cells.get(cellKey);
+        if (readers) {
+          readers.push(reader);
         } else {
-          this.cells.set(cellKey, new Set([reader]));
+          this.cells.set(cellKey, [reader]);
         }
-      } else {
-        big.push(area);
+        // A cell can be in the list twice. Removing it twice is fine.
+        const cellKeys = this.cellsOf.get(reader);
+        if (cellKeys) {
+          cellKeys.push(cellKey);
+        } else {
+          this.cellsOf.set(reader, [cellKey]);
+        }
+        continue;
       }
-    }
-    this.cellsOf.set(reader, cellKeys);
-    if (big.length > 0) {
-      this.areas.set(reader, big);
-      this.areaCount += big.length;
+      const id = `${area.r1}:${area.c1}:${area.r2}:${area.c2}`;
+      const ids = this.areaIds.get(reader) ?? new Set<string>();
+      if (ids.has(id)) {
+        continue;
+      }
+      ids.add(id);
+      this.areaIds.set(reader, ids);
+      const list = this.areas.get(reader);
+      if (list) {
+        list.push(area);
+      } else {
+        this.areas.set(reader, [area]);
+      }
+      this.areaCount++;
     }
   }
 
   remove(reader: number) {
     for (const cellKey of this.cellsOf.get(reader) ?? []) {
-      const set = this.cells.get(cellKey)!;
-      set.delete(reader);
-      if (set.size === 0) {
+      const readers = this.cells.get(cellKey)?.filter((r) => r !== reader);
+      if (readers?.length) {
+        this.cells.set(cellKey, readers);
+      } else {
         this.cells.delete(cellKey);
       }
     }
     this.cellsOf.delete(reader);
     this.areaCount -= this.areas.get(reader)?.length ?? 0;
     this.areas.delete(reader);
+    this.areaIds.delete(reader);
   }
 }
 
-// Engines made from engines read through to the one before. After this
-// many, the small caches of the chain are merged into the first one.
+// Engines made from engines read through to the one before. When a
+// committed engine is this deep, the small caches of the chain are merged.
 const MAX_CHAIN = 16;
 
 class Engine implements SpreadsheetEngine {
   private data: SpreadsheetData;
   private cache = new Map<number, SpreadsheetValue>();
+  // Each value is numbered when it is stored. An engine made from this one
+  // only reads values with a number up to `writes` when it was made. Values
+  // this one stores later are for the old data.
+  private writeOf = new Map<number, number>();
+  private order: number[] = [];
+  private writes = 0;
   private readers = new Readers();
-  // The engine this one was made from, and the cells whose values there
-  // are out of date. Values of other cells are read from it.
+  // The engine this one was made from, the cells whose values there are out
+  // of date, and how many values it had then.
   private previous: Engine | null = null;
   private invalid: Set<number> | null = null;
+  private previousWrites = 0;
   private chain = 0;
-  // An engine that a newer one reads from keeps no new values, since they
-  // would be computed from the old data.
-  private frozen = false;
+  // The links of formulas computed before the commit. Only an engine made
+  // from another one needs them.
+  private newLinks: Map<number, Area[]> | null = null;
 
   constructor(data: SpreadsheetData, previous?: Engine) {
     this.data = data;
-    // An engine that was used once already has lost the links of what
-    // changed then, so it can not tell what to keep a second time.
-    if (previous && !previous.frozen) {
+    if (previous) {
       this.keepFrom(previous);
     }
   }
 
-  private lookup(cellKey: number): SpreadsheetValue | undefined {
+  private lookup(
+    cellKey: number,
+    limit = Infinity,
+  ): SpreadsheetValue | undefined {
     const own = this.cache.get(cellKey);
-    if (own !== undefined || !this.previous || this.invalid!.has(cellKey)) {
-      return own;
+    if (own !== undefined) {
+      // Values from a merge have no number. They are older than any engine
+      // made from this one.
+      return (this.writeOf.get(cellKey) ?? 0) <= limit ? own : undefined;
     }
-    return this.previous.lookup(cellKey);
+    if (!this.previous || this.invalid!.has(cellKey)) {
+      return undefined;
+    }
+    return this.previous.lookup(cellKey, this.previousWrites);
   }
 
   private store(cellKey: number, value: SpreadsheetValue) {
-    if (!this.frozen) {
-      this.cache.set(cellKey, value);
-    }
+    this.cache.set(cellKey, value);
+    this.writeOf.set(cellKey, ++this.writes);
+    this.order.push(cellKey);
   }
 
-  // Keeps the values of `previous` that the changes in the data can not
-  // touch. Editing one cell of a sheet with a long chain of formulas then
-  // only computes what reads that cell.
+  // Finds the values of `previous` that the changes in the data can not
+  // touch, and reads them from there. Editing one cell of a sheet with a
+  // long chain of formulas then only computes what reads that cell.
+  // `previous` is not changed, so it still works if this engine is thrown
+  // away, like after a render that React does not commit.
   private keepFrom(previous: Engine) {
     const changed = changedKeys(previous.data, this.data);
     if (!changed) {
@@ -1201,48 +1234,87 @@ class Engine implements SpreadsheetEngine {
         }
       }
     }
-    // Formulas that are out of date read nothing until computed again.
-    for (const cellKey of invalid) {
-      readers.remove(cellKey);
-    }
     this.readers = readers;
-    previous.frozen = true;
-    if (previous.chain + 1 < MAX_CHAIN) {
-      this.previous = previous;
-      this.invalid = invalid;
-      this.chain = previous.chain + 1;
+    this.newLinks = new Map();
+    this.previous = previous;
+    this.invalid = invalid;
+    this.previousWrites = previous.writes;
+    this.chain = previous.chain + 1;
+  }
+
+  /**
+   * Called once the engine is in use, after React committed it. Removes
+   * the links of formulas that are out of date, and merges a long chain.
+   * Doing this in render would change engines that are still in use when
+   * React throws the render away.
+   */
+  commit() {
+    const links = this.newLinks;
+    if (!links) {
       return;
     }
-    // Merge the chain into the cache of the first engine, oldest first, and
-    // take that over. This costs as much as the changes, not the cache. The
-    // engines of the chain start over with an empty cache of their own, so
-    // they still give right values for their data.
-    const chain: Engine[] = [];
-    for (let engine: Engine | null = previous; engine;) {
-      chain.push(engine);
-      engine = engine.previous;
+    this.newLinks = null;
+    for (const cellKey of this.invalid!) {
+      this.readers.remove(cellKey);
+      const areas = links.get(cellKey);
+      if (areas) {
+        this.readers.add(cellKey, areas);
+      }
     }
-    const first = chain[chain.length - 1];
-    const merged = first.cache;
-    for (let i = chain.length - 2; i >= 0; i--) {
-      for (const cellKey of chain[i].invalid!) {
+    if (this.chain >= MAX_CHAIN) {
+      this.mergeChain();
+    }
+  }
+
+  // Merges the chain into the cache of the first engine, oldest first, and
+  // takes that over. This costs as much as the changes along the chain, not
+  // the whole cache. The older engines start over with an empty cache, so
+  // they still give right values for their data.
+  private mergeChain() {
+    const chain: Engine[] = [this];
+    for (let engine = this.previous; engine; engine = engine.previous) {
+      chain.push(engine);
+    }
+    const merged = chain[chain.length - 1].cache;
+    // Values an older engine stored after the next one was made are for
+    // its own data. They are the last ones in its `order`.
+    const dropLate = (engine: Engine, limit: number) => {
+      for (const cellKey of engine.order.slice(limit)) {
         merged.delete(cellKey);
       }
-      for (const [cellKey, value] of chain[i].cache) {
-        merged.set(cellKey, value);
+    };
+    dropLate(chain[chain.length - 1], chain[chain.length - 2].previousWrites);
+    for (let i = chain.length - 2; i >= 0; i--) {
+      const engine = chain[i];
+      for (const cellKey of engine.invalid!) {
+        merged.delete(cellKey);
       }
+      const limit = i === 0 ? Infinity : chain[i - 1].previousWrites;
+      engine.order.slice(0, limit).forEach((cellKey) => {
+        merged.set(cellKey, engine.cache.get(cellKey)!);
+      });
     }
-    for (const cellKey of invalid) {
-      merged.delete(cellKey);
-    }
-    for (const engine of chain) {
-      engine.cache = new Map();
-      engine.readers = new Readers();
-      engine.previous = null;
-      engine.invalid = null;
-      engine.chain = 0;
+    for (const engine of chain.slice(1)) {
+      engine.reset();
     }
     this.cache = merged;
+    this.writeOf = new Map();
+    this.order = [];
+    this.writes = 0;
+    this.previous = null;
+    this.invalid = null;
+    this.chain = 0;
+  }
+
+  private reset() {
+    this.cache = new Map();
+    this.writeOf = new Map();
+    this.order = [];
+    this.writes = 0;
+    this.readers = new Readers();
+    this.previous = null;
+    this.invalid = null;
+    this.chain = 0;
   }
 
   private raw(row: number, col: number): SpreadsheetCell {
@@ -1341,7 +1413,8 @@ class Engine implements SpreadsheetEngine {
         this.forEachFormula(area, (depKey) => deps.push(depKey));
       }
       parsedOf.set(cellKey, parsed);
-      this.readers.set(cellKey, areas);
+      this.readers.add(cellKey, areas);
+      this.newLinks?.set(cellKey, areas);
       index.set(cellKey, index.size);
       low.set(cellKey, index.size - 1);
       group.push(cellKey);
@@ -1584,9 +1657,9 @@ export function createSpreadsheetEngine(
 
 /**
  * An engine for new data that keeps the values of `previous` that the
- * changes can not touch. `previous` still gives the right values for its
- * own data, but keeps fewer of them. For the component, so each edit only
- * computes what reads the edited cells.
+ * changes can not touch. `previous` is not changed. Call
+ * `commitSpreadsheetEngine` once the new engine is in use. For the
+ * component, so each edit only computes what reads the edited cells.
  */
 export function updateSpreadsheetEngine(
   previous: SpreadsheetEngine,
@@ -1595,12 +1668,21 @@ export function updateSpreadsheetEngine(
   return new Engine(data, previous as Engine);
 }
 
+/**
+ * Tells an engine from `updateSpreadsheetEngine` that it is in use, so it
+ * can clean up the engines before it. Call it once the engine is rendered,
+ * not during render.
+ */
+export function commitSpreadsheetEngine(engine: SpreadsheetEngine) {
+  (engine as Engine).commit();
+}
+
 /** How many cell and area links the engine holds. For tests. */
 export function dependencyCount(engine: SpreadsheetEngine) {
   const { readers } = engine as unknown as { readers: Readers };
   let count = readers.areaCount;
-  for (const set of readers.cells.values()) {
-    count += set.size;
+  for (const list of readers.cells.values()) {
+    count += new Set(list).size;
   }
   return count;
 }

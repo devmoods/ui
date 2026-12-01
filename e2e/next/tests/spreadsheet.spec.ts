@@ -74,6 +74,16 @@ test('a grid taller than the window shows the rows the page scrolls to', async (
   await expect(address(page)).toHaveValue('A130');
 });
 
+test('cuts the selection with the keyboard', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await expectCleanHydration(page, '/spreadsheet');
+  await cell(page, 2, 0).click();
+  await page.keyboard.press('ControlOrMeta+x');
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toBe('Tea');
+  await expect(cell(page, 2, 0)).toHaveText('');
+});
+
 test.describe('with touch', () => {
   test.use({
     viewport: { width: 390, height: 844 },
