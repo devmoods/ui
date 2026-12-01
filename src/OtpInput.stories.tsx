@@ -96,7 +96,6 @@ export function Playground() {
       >
         <Stack>
           <OtpInput
-            key={`${length}-${characters}`}
             label="Code"
             length={Number(length)}
             characters={characters}
@@ -140,6 +139,9 @@ export function LogInWithCode() {
         {status === 'ok' && <Alert intent="success" title="You are in" />}
         <OtpInput
           label="The code we sent to kari@example.com"
+          // An edit while the code is checked would get the answer for the
+          // code before it.
+          readOnly={status === 'checking'}
           name="otp"
           required
           {...otp}
