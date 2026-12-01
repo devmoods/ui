@@ -1567,8 +1567,10 @@ export function Budget() {
 ```
 
 - The data is rows of cells: strings, numbers, booleans or `null`. A
-  string that starts with `=` is a formula. What the user types is saved
-  as a string, like `'12'` or `'=A1*2'`.
+  string that starts with `=` is a formula. A number the user types or
+  pastes is saved as a number, like `12` or `1.5`. Other text is saved as a
+  string, like `'=A1*2'`, also text that is often a code: `'0150'`,
+  `'+4790000000'` and `'25%'` stay strings.
 - `value` and `onChange` hold the data yourself. `defaultValue` lets the
   sheet hold it. `onChange` gets new data after each change. Rows that
   did not change are the same arrays, so saving is cheap.
@@ -1582,8 +1584,9 @@ export function Budget() {
   from an API still is, and numbers show with a comma, like `1,5`. In
   English, `1,234.5` is a number and `1,5` is text. Formulas always use
   `.` for decimals and `,` or `;` between arguments, like `=ROUND(A1*1.25,
-  2)`. The data keeps what the user typed, like `'1,5'`, so read the
-  values with an engine for the same locale.
+  2)`. Typed numbers are saved as numbers, so the data means the same in
+  every language. Strings from your own data, like `'1,5'`, are read in
+  the language of the sheet, so pass the same `locale` to the engine.
 - Formulas have `+ - * / ^ & %`, comparisons, `A1`, `$A$1` and `A1:B3`.
   The functions are in `formulaFunctionNames`: `SUM`, `AVERAGE`, `MIN`,
   `MAX`, `COUNT`, `COUNTA`, `IF`, `IFERROR`, `ROUND`, `SUMIF`, `COUNTIF`,

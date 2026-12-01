@@ -194,7 +194,15 @@ describe('Spreadsheet', () => {
 
       await user.keyboard('1 000,25{Enter}');
       expect(text(0, 2)).toBe('1002,75');
-      expect(lastData(onChange)[0]?.[0]).toBe('1 000,25');
+      // Saved as a number, so the data means the same in any language.
+      expect(lastData(onChange)[0]?.[0]).toBe(1000.25);
+      // Codes and percents stay as typed.
+      await user.keyboard('0150{Tab}+4790000000{Tab}12,5%{Enter}');
+      expect(lastData(onChange)[1]).toEqual(['0150', '+4790000000', '12,5%']);
+      expect(text(1, 0)).toBe('150');
+      await user.click(cell(2, 0));
+      clipboard('paste', '2,5\t0047\tabc');
+      expect(lastData(onChange)[2]).toEqual([2.5, '0047', 'abc']);
 
       // The status bar and the clipboard use a comma too.
       await user.click(cell(0, 0));
@@ -666,7 +674,7 @@ describe('Spreadsheet', () => {
       expect(text(1, 1)).toBe('55');
       expect(text(3, 1)).toBe('85');
       expect(address()).toBe('B3');
-      expect(lastData(onChange)[1]).toEqual(['Coffee', '55', 2]);
+      expect(lastData(onChange)[1]).toEqual(['Coffee', 55, 2]);
     });
 
     it('moves with Tab, Shift+Tab and Shift+Enter', async () => {
@@ -1197,7 +1205,7 @@ describe('Spreadsheet', () => {
       expect(text(6, 0)).toBe('x\ty');
       expect(text(6, 1)).toBe('2');
       expect(address()).toBe('A6:B7');
-      expect(lastData(onChange)[6]).toEqual(['x\ty', '2']);
+      expect(lastData(onChange)[6]).toEqual(['x\ty', 2]);
     });
 
     // Firefox, when no text on the page is selected.
@@ -1276,7 +1284,7 @@ describe('Spreadsheet', () => {
       const data = lastData(onChange);
       expect(data).toHaveLength(100_099);
       expect(data[100_098]).toHaveLength(27);
-      expect(data[100_098]?.[26]).toBe('99999');
+      expect(data[100_098]?.[26]).toBe(99999);
       expect(screen.getByRole('grid')).toHaveAttribute(
         'aria-rowcount',
         '100120',

@@ -50,6 +50,7 @@ import {
   type SpreadsheetCell,
   type SpreadsheetData,
   type SpreadsheetEngine,
+  typedCell,
 } from './formula';
 
 import { useLocale } from '../LocaleProvider';
@@ -803,7 +804,7 @@ export function Spreadsheet({
         })
       : position;
     if (current.draft !== before) {
-      commit([{ ...position, value: current.draft }], {
+      commit([{ ...position, value: typedCell(current.draft, numberStyle) }], {
         anchor: next,
         focus: next,
       });
@@ -937,7 +938,11 @@ export function Spreadsheet({
     // Our own copy keeps the formulas. Other apps, or only text, give the
     // values.
     const own = clip != null && clipboardData.getData(CLIP_TYPE) === clip.id;
-    const cells: SpreadsheetCell[][] = own ? clip!.cells : parseTsv(text);
+    const cells: SpreadsheetCell[][] = own
+      ? clip!.cells
+      : parseTsv(text).map((row) =>
+          row.map((cell) => typedCell(cell, numberStyle)),
+        );
     const height = cells.length;
     // A loop, since Math.max(...rows) fails with 100 000 rows.
     let width = 0;

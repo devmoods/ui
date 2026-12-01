@@ -13,6 +13,7 @@ import {
   type SpreadsheetData,
   type SpreadsheetEngine,
   type SpreadsheetValue,
+  typedCell,
 } from './formula';
 
 // The value of a formula in A1 of a sheet.
@@ -511,6 +512,34 @@ describe('numbers in other languages', () => {
     expect(cellText(1.5, numberStyleFor('en'))).toBe('1.5');
     expect(cellText('1,5', numberStyleFor('en'))).toBe('1,5');
     expect(formatSpreadsheetValue(0.5, numberStyleFor('nb'))).toBe('0,5');
+  });
+
+  it('saves typed numbers as numbers, and codes as text', () => {
+    const nb = numberStyleFor('nb');
+    const en = numberStyleFor('en');
+    expect(typedCell('1,5', nb)).toBe(1.5);
+    expect(typedCell(' 1 234,5 ', nb)).toBe(1234.5);
+    expect(typedCell('-0,5', nb)).toBe(-0.5);
+    expect(typedCell('0', nb)).toBe(0);
+    expect(typedCell('1.5', nb)).toBe(1.5);
+    expect(typedCell('1,234', en)).toBe(1234);
+    expect(typedCell('1e3', en)).toBe(1000);
+    expect(typedCell('1,5', en)).toBe('1,5');
+    for (const text of [
+      '0150',
+      '-01',
+      '+4790000000',
+      '+5',
+      '25%',
+      '1234567890123456',
+      '=A1',
+      "'12",
+      'abc',
+      '',
+      '1e999',
+    ]) {
+      expect(typedCell(text, nb)).toBe(text);
+    }
   });
 });
 

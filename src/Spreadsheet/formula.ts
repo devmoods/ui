@@ -554,6 +554,25 @@ function parseNumber(text: string): number | null {
   return number == null || !percent ? number : number / 100;
 }
 
+/**
+ * What to save for text the user typed or pasted. A plain number, read in
+ * the language of the sheet, is saved as a number, so the data means the
+ * same in every language. Other text is kept as it is, also text that
+ * reads as a number but often is a code or would lose digits: `0150`,
+ * `+4790000000`, `25%` and numbers with more than 15 digits.
+ */
+export function typedCell(text: string, style: NumberStyle): SpreadsheetCell {
+  const trimmed = text.trim();
+  if (
+    /^-?0\d|^\+|%$/.test(trimmed) ||
+    (trimmed.match(/\d/g)?.length ?? 0) > 15
+  ) {
+    return text;
+  }
+  const number = style.read(trimmed);
+  return number != null && Number.isFinite(number) ? number : text;
+}
+
 /** True for a string that is a formula, like `=A1+1`. */
 export function isFormula(cell: SpreadsheetCell): cell is string {
   return typeof cell === 'string' && cell.length > 1 && cell[0] === '=';
