@@ -32,6 +32,9 @@
   position: relative;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  // Also as a link: a long press must not select the text. iOS needs the
+  // prefix.
+  -webkit-user-select: none;
   user-select: none;
   --CircularProgress-color: var(--color);
   --CircularProgress-trackColor: transparent;

@@ -138,3 +138,21 @@ test('scrolls tables and code only when they overflow', () => {
   expect(overflow['[data-table-container]']).toBe('auto');
   expect(overflow.pre).toBe('auto');
 });
+
+// A long press on a phone, or a double click, must not select the label.
+// iOS Safari only reads the -webkit- prefix.
+test('stops text selection on buttons, weaker than any class', () => {
+  const values = {};
+  root.walkDecls(/user-select$/, (decl) => {
+    const selector = decl.parent.selector.replace(/\s+/g, '');
+    (values[selector] ??= {})[decl.prop] = decl.value;
+  });
+
+  const selector =
+    ':where(button,summary,[role=button],[role=tab],[role=menuitem])';
+  expect(values[selector]).toEqual({
+    '-webkit-user-select': 'none',
+    '-moz-user-select': 'none',
+    'user-select': 'none',
+  });
+});
