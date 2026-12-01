@@ -87,6 +87,29 @@ test.each(Object.keys(themes) as ThemeKey[])(
   },
 );
 
+// Fields hide their border on focus, so the ring is the only sign of focus
+test('the default focus ring has 3:1 contrast in light and dark', () => {
+  const light: Theme = themes.default;
+  for (const { tokens } of [light, convertToDarkTheme(light)]) {
+    const { surface, base } = tokens.colors;
+    expect(
+      compositedContrast(tokens.focusRing.color, surface),
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      compositedContrast(tokens.focusRing.color, base),
+    ).toBeGreaterThanOrEqual(3);
+  }
+});
+
+// CircularProgress draws the spinner in the secondary color
+test('the default spinner color has 3:1 contrast in light and dark', () => {
+  const light: Theme = themes.default;
+  for (const { tokens } of [light, convertToDarkTheme(light)]) {
+    const { secondary, surface } = tokens.colors;
+    expect(compositedContrast(secondary, surface)).toBeGreaterThanOrEqual(3);
+  }
+});
+
 test.each(presetThemeKeys)(
   '%s has readable contrast, focus ring, and touch targets in light and dark',
   (key) => {

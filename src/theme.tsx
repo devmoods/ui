@@ -329,12 +329,12 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   } = theme;
 
   const {
-    primary = '#0074d9',
-    secondary = '#a2c14e',
-    danger = '#d2322d',
-    warning = '#fbbf24',
-    success = '#047857',
-    info = '#0c5460',
+    primary = '#0f766e',
+    secondary = '#ea580c',
+    danger = '#e11d48',
+    warning = '#f59e0b',
+    success = '#15803d',
+    info = '#0369a1',
     base = '#ffffff',
     surface = '#ffffff',
     gray: grayOverrides,
@@ -347,7 +347,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   const primaryText =
     typeof restColors.primaryText === 'string'
       ? restColors.primaryText
-      : contrastTextColor(surface);
+      : contrastTextColor(surface, '#0f172a', '#f8fafc');
 
   const white = '#fff';
   const black = '#000';
@@ -355,17 +355,17 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   const darkSurface =
     surfaceRgba != null && relativeLuminance(surfaceRgba) < 0.179;
   const gray = {
-    '05': '#f9fafb',
-    10: '#f3f4f6',
-    20: '#e5e7eb',
-    30: '#d1d5db',
-    40: '#9ca3af',
-    50: '#6b7280',
-    60: '#4b5563',
-    70: '#374151',
-    80: '#1f2937',
-    90: '#111827',
-    95: '#030712',
+    '05': '#f8fafc',
+    10: '#f1f5f9',
+    20: '#e2e8f0',
+    30: '#cbd5e1',
+    40: '#94a3b8',
+    50: '#64748b',
+    60: '#475569',
+    70: '#334155',
+    80: '#1e293b',
+    90: '#0f172a',
+    95: '#020617',
     ...grayOverrides,
   };
 
@@ -405,7 +405,13 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         // A real value instead of `inherit`. A custom property set to
         // `inherit` takes the value from the parent element, which breaks
         // themes that are scoped to an element instead of `:root`.
-        heading: `var(--fonts-base), ${systemFonts}`,
+        // A theme with its own base font uses it for headings too. The
+        // library does not load fonts: without Plus Jakarta Sans, headings
+        // use the base font.
+        heading:
+          fonts?.base == null
+            ? `'Plus Jakarta Sans', var(--fonts-base), ${systemFonts}`
+            : `var(--fonts-base), ${systemFonts}`,
         ...fonts,
       },
       colors: {
@@ -431,46 +437,46 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         dangerDark: adjustColor(danger, -20),
         warning,
         onWarning: contrastTextColor(warning, '#111827', white, '#111827'),
-        warningTint: adjustColor('#fff3cd', -10),
-        warningLight: '#fff3cd',
+        warningTint: '#fde68a',
+        warningLight: '#fffbeb',
         success,
         onSuccess: contrastTextColor(success, '#111827', white, white),
-        successTint: adjustColor('#d4edda', -10),
-        successLight: '#d4edda',
+        successTint: '#a7f3d0',
+        successLight: '#ecfdf5',
         info,
-        infoTint: adjustColor('#d1ecf1', -10),
-        infoLight: '#d1ecf1',
+        infoTint: '#bae6fd',
+        infoLight: '#f0f9ff',
         white,
         black,
         border: gray[20],
-        tooltipBackground: '#303538',
-        tooltipBorder: '#424548',
-        tooltipText: '#ffffff',
+        // Not from `gray`: dark themes often flip that scale
+        tooltipBackground: '#0f172a',
+        tooltipBorder: '#1e293b',
+        tooltipText: '#f8fafc',
         // Form specific colors
         formsBorder: darkSurface ? adjustColor(surface, 35) : gray[30],
         formsBorderHover: darkSurface ? adjustColor(surface, 55) : gray[40],
         formsBorderFocus: 'transparent',
-        formsBorderDisabled: darkSurface ? adjustColor(surface, 25) : '#ccc',
+        formsBorderDisabled: darkSurface ? adjustColor(surface, 25) : gray[20],
         formsBorderError: red[60],
         formsBorderWidth: '1px',
-        formsBorderRadius: '4px',
-        formsPadding: '8px',
-        formsBackground: darkSurface ? adjustColor(surface, 8) : gray['05'],
+        formsBorderRadius: '10px',
+        formsPadding: '10px',
+        formsBackground: darkSurface ? adjustColor(surface, 8) : white,
         formsBackgroundHover: darkSurface ? adjustColor(surface, 16) : white,
         formsBackgroundFocus: darkSurface ? adjustColor(surface, 16) : white,
         formsBackgroundDisabled: darkSurface
           ? adjustColor(surface, 4)
-          : gray[10],
+          : gray['05'],
         formsBackgroundError: darkSurface
           ? 'color-mix(in srgb, var(--colors-danger) 15%, var(--colors-surface))'
           : red['05'],
-        formsText: darkSurface ? '#f9fafb' : gray[60],
+        formsText: darkSurface ? '#f9fafb' : gray[90],
         formsTextDisabled: darkSurface ? gray[40] : gray[50],
-        formsTextError: darkSurface ? '#f9fafb' : gray[60],
+        formsTextError: darkSurface ? '#f9fafb' : gray[90],
         formsTextPlaceholder: darkSurface ? gray[40] : gray[50],
         formsError: red[60],
-        formsShadow:
-          '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.06)',
+        formsShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
         selection: {
           background: adjustColor(primary, 10),
           text: '#fff',
@@ -481,19 +487,21 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
       shadows: {
         elevation0: 'none',
         elevation1:
-          '0 1px 2px rgba(0, 0, 0, 0.1), 0 1px 4px rgba(0, 0, 0, 0.1)',
+          '0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(15, 118, 110, 0.22)',
         elevation2:
-          '0px 3px 1px -2px rgba(0,0,0,0.2),0px 2px 2px 0px rgba(0,0,0,0.14),0px 1px 5px 0px rgba(0,0,0,0.12)',
+          '0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(4, 47, 46, 0.35)',
         ...shadows,
       },
       borderRadius: {
-        s: '4px',
-        m: '6px',
+        s: '8px',
+        m: '14px',
         ...withZeroUnit(borderRadius),
       },
       focusRing: {
         width: '2px',
-        color: 'rgba(64, 122, 230, 0.6)',
+        // Fields hide their border on focus, so the ring must be visible on
+        // its own: 3:1 on the surface, also for a light primary color.
+        color: readableColor(primary, surface, primaryText, 3),
         ...focusRing,
       },
       zIndex: zIndex ?? Array.from({ length: 10 }).map((_, i) => i * 100),
@@ -511,15 +519,15 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         ...typography,
       },
       button: {
-        fontSize: '18px',
+        fontSize: '16px',
         fontWeight: 600,
         textTransform: 'none',
         letterSpacing: 'normal',
         ...button,
         height: {
           s: '32px',
-          m: '48px',
-          l: '56px',
+          m: '44px',
+          l: '52px',
           ...button?.height,
         },
       },
@@ -554,13 +562,68 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   };
 }
 
-const defaultTheme = createTheme({
-  id: 'dmk-default',
+const defaultTheme = createTheme({ id: 'dmk-default' });
+
+/**
+ * The default look of earlier versions: a bright blue, gray form fields,
+ * 4px corners and large buttons. Pass it to `createTheme` to keep that look.
+ * It is a light theme, so set the surface-based tokens yourself if you change
+ * `surface` to a dark color.
+ */
+export const classicTheme = {
   colors: {
     primary: '#0074d9',
     secondary: '#a2c14e',
+    danger: '#d2322d',
+    warning: '#fbbf24',
+    success: '#047857',
+    info: '#0c5460',
+    primaryText: '#1f2937',
+    gray: {
+      '05': '#f9fafb',
+      10: '#f3f4f6',
+      20: '#e5e7eb',
+      30: '#d1d5db',
+      40: '#9ca3af',
+      50: '#6b7280',
+      60: '#4b5563',
+      70: '#374151',
+      80: '#1f2937',
+      90: '#111827',
+      95: '#030712',
+    },
+    warningTint: adjustColor('#fff3cd', -10),
+    warningLight: '#fff3cd',
+    successTint: adjustColor('#d4edda', -10),
+    successLight: '#d4edda',
+    infoTint: adjustColor('#d1ecf1', -10),
+    infoLight: '#d1ecf1',
+    tooltipBackground: '#303538',
+    tooltipBorder: '#424548',
+    tooltipText: '#ffffff',
+    formsBorderDisabled: '#ccc',
+    formsBorderRadius: '4px',
+    formsPadding: '8px',
+    formsBackground: '#f9fafb',
+    formsBackgroundDisabled: '#f3f4f6',
+    formsText: '#4b5563',
+    formsTextError: '#4b5563',
+    formsShadow:
+      '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.06)',
   },
-});
+  shadows: {
+    elevation1: '0 1px 2px rgba(0, 0, 0, 0.1), 0 1px 4px rgba(0, 0, 0, 0.1)',
+    elevation2:
+      '0px 3px 1px -2px rgba(0,0,0,0.2),0px 2px 2px 0px rgba(0,0,0,0.14),0px 1px 5px 0px rgba(0,0,0,0.12)',
+  },
+  fonts: { heading: `var(--fonts-base), ${systemFonts}` },
+  borderRadius: { s: '4px', m: '6px' },
+  focusRing: { width: '2px', color: 'rgba(64, 122, 230, 0.6)' },
+  button: {
+    fontSize: '18px',
+    height: { m: '48px', l: '56px' },
+  },
+} satisfies ThemeDefinition;
 
 export type Theme = typeof defaultTheme;
 
@@ -932,17 +995,22 @@ function contrastTextColor(
 }
 
 /**
- * The color as text on `background`. Mixed with `text` until the contrast
- * is 4.5:1, as little as possible.
+ * The color on `background`. Mixed with `text` until the contrast is
+ * `minContrast` (4.5:1 for text), as little as possible.
  */
-function readableColor(color: string, background: string, text: string) {
+function readableColor(
+  color: string,
+  background: string,
+  text: string,
+  minContrast = 4.5,
+) {
   const colorRgba = parseCssColor(color);
   const backgroundRgba = parseCssColor(background);
   const textRgba = parseCssColor(text);
   if (colorRgba == null || backgroundRgba == null || textRgba == null) {
     return color;
   }
-  if (contrastRatio(colorRgba, backgroundRgba) >= 4.5) {
+  if (contrastRatio(colorRgba, backgroundRgba) >= minContrast) {
     return color;
   }
 
@@ -952,7 +1020,7 @@ function readableColor(color: string, background: string, text: string) {
         (colorRgba[i] * (100 - percent) + textRgba[i] * percent) / 100,
       ),
     );
-    if (contrastRatio(mixed, backgroundRgba) >= 4.5) {
+    if (contrastRatio(mixed, backgroundRgba) >= minContrast) {
       return RGBAArrayToHex([...mixed, 1]);
     }
   }

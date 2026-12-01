@@ -1,6 +1,6 @@
 import { presetDarkThemes, presetThemes } from './theme-presets';
 
-import { createTheme, type Theme } from '../theme';
+import { classicTheme, createTheme, type Theme } from '../theme';
 
 const exampleColors = ['#0074d9', '#9c27b0', '#546e7a', '#c2185b', '#444444'];
 
@@ -2187,6 +2187,7 @@ const wallStreet = createTheme({
 
 export const themes = {
   default: createTheme({}),
+  classic: createTheme(classicTheme),
   'tron-legacy': tronLegacy,
   brutalist,
   editorial,
@@ -2330,7 +2331,8 @@ export function themeLabel(key: ThemeKey) {
  * tagline are only listed in the theme select.
  */
 export const themeTaglines: Partial<Record<ThemeKey, string>> = {
-  default: 'Clean and simple. The out-of-the-box look.',
+  default: 'Deep teal, orange and round corners. The out-of-the-box look.',
+  classic: 'The old default. Bright blue and gray fields.',
   'tron-legacy': 'Cyan light trails on the grid.',
   brutalist: 'Thick lines, hard shadows, no apologies.',
   editorial: 'Warm paper and a classic serif.',

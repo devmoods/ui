@@ -58,8 +58,11 @@ export function Providers({ children }: { children: ReactNode }) {
   `useLocale()` reads the locale.
 - The words in the components are English until you set `texts` on
   `LocaleProvider` (see "Language of the components").
-- The default font is Inter. The library does not load fonts. Load the font
-  yourself (for example from Google Fonts), or set `fonts.base` in the theme.
+- The default font is Inter, with Plus Jakarta Sans for headings. The
+  library does not load fonts. Load them yourself (for example from Google
+  Fonts), or set `fonts.base` in the theme. Without Plus Jakarta Sans,
+  headings use the base font. A theme that sets `fonts.base` uses it for
+  headings too, unless it also sets `fonts.heading`.
 - The reset and the defaults for `html`, `body`, `a`, `button`, tables and
   so on in `global.css` are in the CSS layer `dmk` (`dmk.reset` and
   `dmk.base`). Your own CSS without a layer always wins over them, so a
@@ -1751,6 +1754,29 @@ export const theme = createTheme({
   `spacing.page` become `--spacing-page`.
 - In components, `useTokens()` gives typed references to the variables, for
   example `tokens.colors.primary`.
+- The default look is bold: a deep teal primary color (`#0f766e`), an
+  orange secondary color (`#ea580c`, used by `CircularProgress`), slate grays
+  (`colors.gray`), white form fields, round 8px and 14px corners (10px on
+  fields and buttons), deep teal-tinted shadows, and buttons that are 32,
+  44 and 52px high. Fields and medium buttons are both 44px, so they line
+  up in a row. The focus ring is the primary color, made darker or lighter
+  when needed so it has 3:1 contrast on the surface. Fields hide their
+  border on focus, so the ring is what shows focus. Set `focusRing.color`
+  to choose it yourself.
+- `classicTheme` is the look of earlier versions: a bright blue, gray
+  form fields, 4px corners and 48px buttons. Spread it into `createTheme`
+  to keep that look. Spread `colors` too, or your colors replace all of
+  its colors:
+
+```tsx
+import { classicTheme, createTheme } from '@devmoods/ui';
+
+export const theme = createTheme({
+  ...classicTheme,
+  colors: { ...classicTheme.colors, primary: '#7c3aed' },
+});
+```
+
 - `colors.dangerText` is the danger color as text on the surface. It is made
   from `colors.danger`, with a contrast of at least 4.5:1. Use it for error
   text in your own CSS: `var(--colors-danger-text)`.
