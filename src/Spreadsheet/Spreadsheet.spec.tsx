@@ -43,6 +43,8 @@ const formulaBar = () =>
     name: 'Cell content',
   })[0] as HTMLInputElement;
 const cellEditor = () => screen.getByRole('grid').querySelector('textarea');
+// The hidden text that screen readers read when it changes.
+const announcement = () => document.querySelector('[aria-live="polite"]')!;
 const CLIP_TYPE_FOR_TEST = 'application/x-devmoods-spreadsheet';
 
 // jsdom has no clipboard events with data, so they get a stand-in. A copy
@@ -509,6 +511,34 @@ describe('Spreadsheet', () => {
       // A click on the grid itself does nothing.
       fireEvent.click(screen.getByRole('grid'));
       expect(address()).toBe('C1:C100');
+    });
+  });
+
+  describe('selection for screen readers', () => {
+    it('says the selected range when it changes', async () => {
+      const { user, grid } = setup();
+      const status = announcement();
+      // Nothing for one cell: the active cell is read by itself.
+      expect(status).toBeEmptyDOMElement();
+      await user.click(grid);
+      await user.keyboard('{Shift>}{ArrowDown}{ArrowRight}{/Shift}');
+      expect(status).toHaveTextContent('A1:B2 selected');
+      await user.keyboard('{Shift>}{ArrowUp}{/Shift}');
+      expect(status).toHaveTextContent('A1:B1 selected');
+      await user.keyboard('{ArrowDown}');
+      expect(status).toBeEmptyDOMElement();
+    });
+
+    it('says the range in the language of the locale', async () => {
+      const user = userEvent.setup();
+      render(
+        <LocaleProvider locale="nb" texts={nbTexts}>
+          <Spreadsheet statusBar={false} />
+        </LocaleProvider>,
+      );
+      await user.click(screen.getByRole('grid'));
+      await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+      expect(announcement()).toHaveTextContent('A1:B1 merket');
     });
   });
 

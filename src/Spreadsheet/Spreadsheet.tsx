@@ -53,6 +53,7 @@ import {
 import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
 import { useText } from '../useText';
 import { cx } from '../utils';
+import { VisuallyHidden } from '../VisuallyHidden';
 
 export interface SpreadsheetProps extends Omit<
   HTMLAttributes<HTMLDivElement>,
@@ -1713,6 +1714,12 @@ export function Spreadsheet({
           </div>
         </div>
       </div>
+      {/* Shift and an arrow keeps the active cell, so screen readers say
+          nothing by themselves when the selection grows or shrinks. */}
+      <VisuallyHidden aria-live="polite">
+        {!isSingleCell &&
+          t('spreadsheet.selected', { range: rangeAddress(range) })}
+      </VisuallyHidden>
       {statusBar && stats && (
         <div className={styles.statusBar}>
           {stats.numbers > 1 && (
