@@ -697,6 +697,13 @@ show it, and the field is marked invalid.
   to `min`/`max` when leaving the field. Use `value` and `onChange`, or
   `defaultValue` for a start value.
 - `Counter`: a number with − and + buttons. `min`, `max`, `step`.
+- `OtpInput`: a one-time code from SMS or email, one box per character.
+  Use it instead of `Input` or `NumberInput` for login codes: it keeps
+  leading zeros, the phone fills it in from the message, and pasting
+  `123 456` fills all boxes. `length` (default 6), `characters`
+  (`"digits"` or `"alphanumeric"`), `value` and `onChange` like `Input`.
+  `onComplete(code)` runs when the last character is in. See the example
+  below.
 - `SearchInput`: an input with a search icon and a clear button ("Clear search"). Keep it controlled with `value`, so the clear button shows. Escape also clears it.
 - `Select`: a native select. Children are `<option>` elements.
   `placeholder` adds an empty first option.
@@ -776,6 +783,43 @@ export function Settings() {
       <Checkbox {...newsletter}>Send me the newsletter</Checkbox>
       <Switch {...notifications}>Notifications</Switch>
       <DatePicker label="Birthday" value={birthday} onChange={setBirthday} />
+    </Stack>
+  );
+}
+```
+
+Log in with a code. The form is sent when the last digit is in.
+`requestSubmit` checks `required` first, like a click on the button:
+
+```tsx
+import { Button, OtpInput, Stack, useInputState } from '@devmoods/ui';
+import { useRef, type SubmitEvent } from 'react';
+
+export function CodeForm({
+  email,
+  logIn,
+}: {
+  email: string;
+  logIn: (code: string) => Promise<void>;
+}) {
+  const form = useRef<HTMLFormElement>(null);
+  const code = useInputState('');
+
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void logIn(code.value);
+  };
+
+  return (
+    <Stack as="form" ref={form} onSubmit={submit}>
+      <OtpInput
+        label={`The code we sent to ${email}`}
+        name="code"
+        required
+        {...code}
+        onComplete={() => form.current?.requestSubmit()}
+      />
+      <Button type="submit">Log in</Button>
     </Stack>
   );
 }
