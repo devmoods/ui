@@ -92,6 +92,18 @@ test('chooses with the keyboard, and Escape closes without a change', async () =
   await waitFor(() => expect(field).toHaveFocus());
 });
 
+test('choosing the chosen option again is no change', async () => {
+  const onChange = vi.fn();
+  const { user, field } = renderPicker({ onChange, defaultValue: 'apple' });
+
+  await user.click(field);
+  await user.click(
+    within(await listbox()).getByRole('option', { name: 'Apple' }),
+  );
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  expect(onChange).not.toHaveBeenCalled();
+});
+
 test('a disabled option can not be chosen', async () => {
   const onChange = vi.fn();
   const { user, field } = renderPicker({ onChange });
