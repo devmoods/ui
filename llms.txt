@@ -135,7 +135,7 @@ export function Language({
   form follows the `locale` next to the `texts`.
 - Texts are strings and plain objects, so they can come from a JSON file. A
   Server Component can give `nbTexts` or its own object to `LocaleProvider`,
-  but can not read or spread `nbTexts`. Do that in a `'use client'` file.
+  and can read and spread `nbTexts`.
 
 ### Next.js and Server Components
 
@@ -202,6 +202,12 @@ export function LinkButton({
   wrapper that spreads all `Link` props into `Button` does not type-check.
 - Pages Router: wrap the app in `Providers` in `pages/_app.tsx`. There are
   no Server Components there, so `as={Link}` works directly.
+- The package has one file per component, so the app only gets the
+  components it imports. Turbopack, the default bundler in Next.js, only
+  loads the files you import, with no setup. With webpack
+  (`next dev --webpack`), add
+  `experimental: { optimizePackageImports: ['@devmoods/ui'] }` to
+  `next.config.ts` for the same, and faster dev builds.
 - Page title and meta tags: use what Next.js has, the `metadata` export in
   the App Router and `next/head` in the Pages Router. They are in the HTML
   from the server, so search engines and link previews see them. Do not use

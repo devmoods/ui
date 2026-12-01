@@ -1,4 +1,3 @@
-import classnames from 'classnames';
 import {
   createContext,
   type Context,
@@ -9,10 +8,13 @@ import {
   type ReactNode,
   type ReactElement,
 } from 'react';
+import reactFastCompare from 'react-fast-compare';
 
-export { default as isDeepEqual } from 'react-fast-compare';
+// An own value, not a re-export. The build would move a re-export of
+// another package into the index.js barrel, which is not 'use client'.
+export const isDeepEqual: typeof reactFastCompare = reactFastCompare;
 
-export { classnames as cx };
+export { cx } from './cx';
 
 export function requiredProp(propName?: string): never {
   throw new Error(`The prop "${propName}" is required`);

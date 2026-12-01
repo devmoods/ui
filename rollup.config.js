@@ -35,18 +35,44 @@ const modernSassLoader = {
   },
 };
 
-// Marks the built chunks as client code, so React Server Components can
-// import the library. Only the helpers in src/format/ do not use React, and
-// stay usable on the server. Runs after esbuild, so minify keeps it.
+// Files that stay plain modules, without 'use client', so Server
+// Components can use them: the index.js barrel, the helpers in src/format/,
+// the texts and the CSS class names. Paths are relative to src/.
+const serverFiles = /^(index\.ts|texts\.ts|format\/.*|.*\.module\.scss)$/;
+
+// Marks the built files as client code, so React Server Components can
+// import the library. Each source file is its own output file
+// (preserveModules), and all of them get 'use client' except serverFiles.
+// The barrel does not, so a Server Component can import from it, and gets
+// client references from the files it points to.
+// Runs after esbuild, so minify keeps it. scripts/check-use-client.mjs
+// checks the result.
 const useClient = {
   name: 'use-client',
   renderChunk(code, chunk) {
-    const serverSafe = chunk.moduleIds.every((id) =>
-      id.includes(`${path.sep}src${path.sep}format${path.sep}`),
-    );
-    return serverSafe ? null : { code: `'use client';\n${code}`, map: null };
+    const file = path
+      .relative(path.resolve('src'), chunk.facadeModuleId)
+      .split(path.sep)
+      .join('/');
+    return serverFiles.test(file)
+      ? null
+      : { code: `'use client';\n${code}`, map: null };
   },
 };
+
+// Writes only the files of one type ('chunk' for JavaScript, 'asset' for
+// CSS), for builds that make CSS and JavaScript from the same input but
+// should only write one of them.
+const emitOnly = (type) => ({
+  name: 'emit-only',
+  generateBundle(options, bundle) {
+    for (const [fileName, file] of Object.entries(bundle)) {
+      if (file.type !== type) {
+        delete bundle[fileName];
+      }
+    }
+  },
+});
 
 // PostCSS plugins for global.css. Exported for src/global.spec.mjs.
 export const globalCssPlugins = () => [
@@ -77,8 +103,38 @@ const bundle = (config) => ({
   ...config,
 });
 
+// Like "sideEffects" in package.json: only CSS changes anything when
+// imported. This also holds for the packages we use. Without it, rollup
+// keeps imports with nothing used, like `import './theme.js'` or
+// `import 'react-fast-compare'`, to keep the order, and bundlers warn about
+// them or keep the package.
+const treeshake = {
+  moduleSideEffects: (id) => /\.s?css$/.test(id),
+};
+
+// CSS Modules. The JavaScript build and the styles.css build use the same
+// settings, so the class names match.
+const cssModules = () =>
+  postcss({
+    extract: 'styles.css',
+    modules: {
+      generateScopedName: '[hash:base64:5]',
+      hashPrefix: 'prefix',
+    },
+    plugins: [
+      postcssPresetEnv({
+        stage: 2,
+      }),
+    ],
+    minimize: true,
+    config: true,
+    use: ['sass'],
+    loaders: [modernSassLoader],
+  });
+
 export default [
   bundle({
+    treeshake,
     plugins: [
       esbuild({
         minify: true,
@@ -87,22 +143,9 @@ export default [
           'process.env.NODE_ENV': JSON.stringify('production'),
         },
       }),
-      postcss({
-        extract: 'styles.css',
-        modules: {
-          generateScopedName: '[hash:base64:5]',
-          hashPrefix: 'prefix',
-        },
-        plugins: [
-          postcssPresetEnv({
-            stage: 2,
-          }),
-        ],
-        minimize: true,
-        config: true,
-        use: ['sass'],
-        loaders: [modernSassLoader],
-      }),
+      cssModules(),
+      // styles.css comes from the build below.
+      emitOnly('chunk'),
       useClient,
     ],
     output: [
@@ -111,9 +154,28 @@ export default [
         format: 'es',
         exports: 'named',
         dir: 'dist',
+        // One file per source file, so bundlers can leave out the
+        // components an app does not import. In one big file, they keep
+        // every top-level call they can not prove is pure, like `memo()`
+        // and `createContext()`, and what it uses.
+        preserveModules: true,
+        preserveModulesRoot: 'src',
       },
     ],
   }),
+  // styles.css. rollup-plugin-postcss puts the CSS in the import order of
+  // the first entry in the build. With index.ts as the only entry, the
+  // order is the same in every build.
+  {
+    input: './src/index.ts',
+    external,
+    plugins: [esbuild({ target: 'es2020' }), cssModules(), emitOnly('asset')],
+    output: [
+      {
+        dir: 'dist',
+      },
+    ],
+  },
   bundle({
     plugins: [dts()],
     output: [
@@ -128,16 +190,17 @@ export default [
     input: './src/global.scss',
     plugins: [
       postcss({
-        extract: true,
+        extract: 'global.css',
         plugins: globalCssPlugins(),
         minimize: true,
         use: ['sass'],
         loaders: [modernSassLoader],
       }),
+      emitOnly('asset'),
     ],
     output: [
       {
-        file: 'dist/global.css',
+        dir: 'dist',
       },
     ],
   },
