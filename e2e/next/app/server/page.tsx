@@ -59,6 +59,7 @@ export default async function Page() {
         </DescriptionList>
       </Panel>
       <Button id="server-button">Server button</Button>
+      <p id="server-texts">{nbTexts.close}</p>
       <LocaleProvider locale="nb-NO" texts={nbTexts}>
         <DropdownMenu items={[]} />
         <LocaleProvider

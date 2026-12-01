@@ -35,6 +35,8 @@ test('a Server Component sets the texts (#74)', async ({ page }) => {
   for (const name of ['Ingen vurdering', '1 fisk', '2 fisker']) {
     await expect(page.getByRole('radio', { name, exact: true })).toBeAttached();
   }
+  // The texts are plain data, not client code, so the server can read them.
+  await expect(page.locator('#server-texts')).toHaveText('Lukk');
 });
 
 test('the page with most components hydrates', async ({ page }) => {

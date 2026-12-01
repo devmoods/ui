@@ -135,7 +135,7 @@ export function Language({
   form follows the `locale` next to the `texts`.
 - Texts are strings and plain objects, so they can come from a JSON file. A
   Server Component can give `nbTexts` or its own object to `LocaleProvider`,
-  but can not read or spread `nbTexts`. Do that in a `'use client'` file.
+  and can read and spread `nbTexts`.
 
 ### Next.js and Server Components
 

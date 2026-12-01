@@ -35,16 +35,24 @@ const modernSassLoader = {
   },
 };
 
-// Marks the built chunks as client code, so React Server Components can
-// import the library. Only the helpers in src/format/ do not use React, and
-// stay usable on the server. Runs after esbuild, so minify keeps it.
+// Packages that only work in client code.
+const clientPackages =
+  /^(react|react-dom|@ariakit\/react|@dr\.pogodin\/react-helmet)(\/|$)/;
+
+// Marks the built files that use React as client code, so React Server
+// Components can import the library. Each source file is its own output
+// file (preserveModules), and only the files that import React get
+// 'use client'. So the index.js barrel, which only re-exports, does not,
+// and a Server Component can import from it. The files it points to have
+// the directive themselves. The helpers in src/format/ and plain data like
+// texts.js stay usable on the server.
+// Runs after esbuild, so minify keeps it. scripts/check-use-client.mjs
+// checks the result.
 const useClient = {
   name: 'use-client',
   renderChunk(code, chunk) {
-    const serverSafe = chunk.moduleIds.every((id) =>
-      id.includes(`${path.sep}src${path.sep}format${path.sep}`),
-    );
-    return serverSafe ? null : { code: `'use client';\n${code}`, map: null };
+    const usesReact = chunk.imports.some((id) => clientPackages.test(id));
+    return usesReact ? { code: `'use client';\n${code}`, map: null } : null;
   },
 };
 
@@ -91,6 +99,13 @@ const bundle = (config) => ({
   ...config,
 });
 
+// Like "sideEffects" in package.json: only CSS changes anything when
+// imported. Without it, rollup adds imports like `import './theme.js'` to
+// keep the order, and bundlers warn about them.
+const treeshake = {
+  moduleSideEffects: (id, isExternal) => isExternal || /\.s?css$/.test(id),
+};
+
 // CSS Modules. The JavaScript build and the styles.css build use the same
 // settings, so the class names match.
 const cssModules = () =>
@@ -113,6 +128,7 @@ const cssModules = () =>
 
 export default [
   bundle({
+    treeshake,
     plugins: [
       esbuild({
         minify: true,
@@ -132,6 +148,12 @@ export default [
         format: 'es',
         exports: 'named',
         dir: 'dist',
+        // One file per source file, so bundlers can leave out the
+        // components an app does not import. In one big file, they keep
+        // every top-level call they can not prove is pure, like `memo()`
+        // and `createContext()`, and what it uses.
+        preserveModules: true,
+        preserveModulesRoot: 'src',
       },
     ],
   }),
