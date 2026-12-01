@@ -1075,10 +1075,10 @@ const isEmptyCell = (cell: SpreadsheetCell) => cell == null || cell === '';
  */
 class Readers {
   /**
-   * Formulas that read one cell, by the key of that cell. Arrays, since
-   * they are cheaper than sets. A formula in one twice does no harm.
+   * Formulas that read one cell, by the key of that cell. Sets, so removing
+   * one formula from a cell that 100 000 formulas read is fast.
    */
-  cells = new Map<number, number[]>();
+  cells = new Map<number, Set<number>>();
   /** The areas of more cells each formula reads. */
   areas = new Map<number, Area[]>();
   /** How many areas there are in `areas`. */
@@ -1093,9 +1093,9 @@ class Readers {
         const cellKey = key(area.r1, area.c1);
         const readers = this.cells.get(cellKey);
         if (readers) {
-          readers.push(reader);
+          readers.add(reader);
         } else {
-          this.cells.set(cellKey, [reader]);
+          this.cells.set(cellKey, new Set([reader]));
         }
         // A cell can be in the list twice. Removing it twice is fine.
         const cellKeys = this.cellsOf.get(reader);
@@ -1125,10 +1125,9 @@ class Readers {
 
   remove(reader: number) {
     for (const cellKey of this.cellsOf.get(reader) ?? []) {
-      const readers = this.cells.get(cellKey)?.filter((r) => r !== reader);
-      if (readers?.length) {
-        this.cells.set(cellKey, readers);
-      } else {
+      const readers = this.cells.get(cellKey);
+      readers?.delete(reader);
+      if (readers?.size === 0) {
         this.cells.delete(cellKey);
       }
     }
@@ -1681,8 +1680,8 @@ export function commitSpreadsheetEngine(engine: SpreadsheetEngine) {
 export function dependencyCount(engine: SpreadsheetEngine) {
   const { readers } = engine as unknown as { readers: Readers };
   let count = readers.areaCount;
-  for (const list of readers.cells.values()) {
-    count += new Set(list).size;
+  for (const set of readers.cells.values()) {
+    count += set.size;
   }
   return count;
 }

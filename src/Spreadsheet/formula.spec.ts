@@ -607,6 +607,29 @@ describe('updateSpreadsheetEngine', () => {
     expect(dependencyCount(engine)).toBe(1);
   });
 
+  it('commits fast when many formulas read the cell that changed', () => {
+    // =B1*$A$1 filled down 100 000 rows.
+    const rows = 100_000;
+    const data: SpreadsheetData = Array.from({ length: rows }, (_, row) => [
+      row === 0 ? 2 : null,
+      row,
+      `=B${row + 1}*$A$1`,
+    ]);
+    const engine = createSpreadsheetEngine(data);
+    for (let row = 0; row < rows; row++) {
+      engine.getValue(row, 2);
+    }
+    // Each formula reads its B cell and A1.
+    expect(dependencyCount(engine)).toBe(2 * rows);
+    const start = performance.now();
+    const made = commitNext(engine, set(data, 0, 0, '3'));
+    expect(performance.now() - start).toBeLessThan(1000);
+    // All of them are out of date, so their links are gone until computed.
+    expect(dependencyCount(made)).toBe(0);
+    expect(made.getValue(rows - 1, 2)).toBe((rows - 1) * 3);
+    expect(dependencyCount(made)).toBe(2);
+  });
+
   it('keeps the links of other formulas that read the same cell', () => {
     const data: SpreadsheetData = [[1, '=A1', '=A1*2']];
     const engine = createSpreadsheetEngine(data);
