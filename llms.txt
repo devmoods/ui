@@ -202,6 +202,11 @@ export function LinkButton({
   wrapper that spreads all `Link` props into `Button` does not type-check.
 - Pages Router: wrap the app in `Providers` in `pages/_app.tsx`. There are
   no Server Components there, so `as={Link}` works directly.
+- The package has one file per component, so the app only gets the
+  components it imports. For faster dev builds, add
+  `experimental: { optimizePackageImports: ['@devmoods/ui'] }` to
+  `next.config.ts`. Then Next.js only loads the files you import, not every
+  file in the package.
 - Page title and meta tags: use what Next.js has, the `metadata` export in
   the App Router and `next/head` in the Pages Router. They are in the HTML
   from the server, so search engines and link previews see them. Do not use
