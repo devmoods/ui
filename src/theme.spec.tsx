@@ -9,13 +9,13 @@ import { renderToString } from 'react-dom/server';
 
 import { DarkModeSwitch } from '.';
 
+import { adjustColor } from './color';
 import { breakpointsCss } from './responsiveCss';
 import {
   RGBAToHex,
   RGBAToHSLA,
   type Theme,
   ThemeProvider,
-  adjustColor,
   convertToDarkTheme,
   createTheme,
   hexToHSLA,

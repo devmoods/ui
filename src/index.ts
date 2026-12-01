@@ -7,6 +7,7 @@ export * from './Card';
 export * from './Checkbox';
 export * from './CheckboxGroup';
 export * from './CircularProgress';
+export { adjustColor } from './color';
 export * from './ClientOnly';
 export * from './Combobox';
 export * from './Confirm';

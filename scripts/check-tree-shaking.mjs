@@ -18,9 +18,16 @@ const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 
 // `uses`: the file in dist/ with the imported code. Only it and the files
 // it imports may end up in the app.
+// `without`: paths (or parts of paths) that must add no code, even though
+// `uses` imports them. For code that is expensive when it loads.
 const cases = [
   { code: "export { nbTexts } from '@devmoods/ui';", uses: 'dist/texts.js' },
-  { code: "export { Button } from '@devmoods/ui';", uses: 'dist/Button.js' },
+  {
+    code: "export { Button } from '@devmoods/ui';",
+    uses: 'dist/Button.js',
+    // Creates the default theme and React contexts when it loads.
+    without: ['dist/theme.js'],
+  },
   {
     code: "export { formatCurrency } from '@devmoods/ui/format';",
     uses: 'dist/format/currency.js',
@@ -41,7 +48,7 @@ const external = Object.keys(pkg.peerDependencies ?? {});
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const errors = [];
 
-for (const { code, uses } of cases) {
+for (const { code, uses, without = [] } of cases) {
   // The package imports itself by name, so the `exports` in package.json
   // and its "sideEffects" are used, like in an app.
   const result = await esbuild.build({
@@ -104,15 +111,23 @@ for (const { code, uses } of cases) {
     );
   }
 
-  const extra = Object.entries(result.metafile.outputs['out.js'].inputs)
+  const files = Object.entries(result.metafile.outputs['out.js'].inputs)
     .filter(
       ([file, { bytesInOutput }]) => bytesInOutput > 0 && file !== '<stdin>',
     )
-    .filter(([file]) => !allowed.has(file))
     .map(([file]) => file);
+  const extra = files.filter((file) => !allowed.has(file));
   if (extra.length > 0) {
     errors.push(
       `${code}\n  also gets code it does not use from: ${extra.join(', ')}`,
+    );
+  }
+  const unwanted = files.filter((file) =>
+    without.some((part) => file.includes(part)),
+  );
+  if (unwanted.length > 0) {
+    errors.push(
+      `${code}\n  must get no code from: ${unwanted.join(', ')}. Import less from these files, or move what is used to its own file.`,
     );
   }
 }
