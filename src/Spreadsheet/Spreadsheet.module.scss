@@ -9,6 +9,13 @@
     var(--colors-gray-50) 10%,
     var(--colors-surface)
   );
+  // The muted text of headers and the status bar. Plain gray on the header
+  // background is too weak to read in some themes.
+  --spreadsheet-muted: color-mix(
+    in srgb,
+    var(--colors-gray-50) 65%,
+    var(--colors-primary-text)
+  );
   --spreadsheet-header-selected: color-mix(
     in srgb,
     var(--colors-primary) 22%,
@@ -147,7 +154,7 @@
   border-right: 1px solid var(--spreadsheet-line);
   border-bottom: 1px solid var(--spreadsheet-line);
   background: var(--spreadsheet-header);
-  color: var(--colors-gray-50);
+  color: var(--spreadsheet-muted);
   font-size: 0.75rem;
   cursor: default;
 
@@ -310,7 +317,7 @@
   padding: 0 var(--spacing-s);
   border-top: 1px solid var(--spreadsheet-line);
   background: var(--spreadsheet-header);
-  color: var(--colors-gray-50);
+  color: var(--spreadsheet-muted);
   font-size: 0.75rem;
   line-height: 1.75rem;
   font-variant-numeric: tabular-nums;
