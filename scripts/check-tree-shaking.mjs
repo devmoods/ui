@@ -1,0 +1,117 @@
+// Checks that apps only get the code they import from the built library.
+// Bundles small imports from dist/ with esbuild, the way an app does, and
+// fails when the output has code from a file the imported module does not
+// import. Runs after the build (postbuild.sh). Prints the sizes.
+//
+// It fails when the build is one big file again: bundlers keep every
+// top-level call in a file they can not prove is pure, like `memo()` and
+// `createContext()`, and what it uses.
+
+/* eslint-disable no-console -- a command line script that prints results */
+
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+
+import * as esbuild from 'esbuild';
+
+const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+
+// `uses`: the file in dist/ with the imported code. Only it and the files
+// it imports may end up in the app.
+const cases = [
+  { code: "export { Button } from '@devmoods/ui';", uses: 'dist/Button.js' },
+  {
+    code: "export { formatCurrency } from '@devmoods/ui/format';",
+    uses: 'dist/format/currency.js',
+  },
+  {
+    code: "export { Helmet } from '@devmoods/ui/helmet';",
+    uses: 'dist/helmet.js',
+  },
+  // Everything, for the size only.
+  { code: "export * from '@devmoods/ui';" },
+];
+
+const external = [
+  ...Object.keys(pkg.dependencies ?? {}),
+  ...Object.keys(pkg.peerDependencies ?? {}),
+];
+
+const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
+const errors = [];
+
+for (const { code, uses } of cases) {
+  // The package imports itself by name, so the `exports` in package.json
+  // and its "sideEffects" are used, like in an app.
+  const result = await esbuild.build({
+    stdin: { contents: code, resolveDir: process.cwd(), loader: 'js' },
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    platform: 'browser',
+    external,
+    outfile: 'out.js',
+    write: false,
+    metafile: true,
+    logLevel: 'silent',
+  });
+
+  const output = result.outputFiles[0].contents;
+  const gzip = zlib.gzipSync(output).length;
+  console.log(`${code.padEnd(56)} ${kb(output.length)} (${kb(gzip)} gzip)`);
+
+  for (const message of await esbuild.formatMessages(result.warnings, {
+    kind: 'warning',
+  })) {
+    errors.push(`${code}\n${message}`);
+  }
+
+  if (!uses) {
+    continue;
+  }
+
+  const { inputs } = result.metafile;
+  if (!inputs[uses]) {
+    errors.push(
+      `${code}\n  ${uses} is not in the bundle. The build must make one file per source file (preserveModules in rollup.config.js).`,
+    );
+    continue;
+  }
+
+  // The entry, like the index.js barrel, has no code of its own, but
+  // esbuild counts the imports of external packages there.
+  const entry = inputs['<stdin>'].imports[0].path;
+  const allowed = new Set([entry]);
+  const seen = new Set();
+  const queue = [uses];
+  while (queue.length > 0) {
+    const file = queue.shift();
+    if (seen.has(file)) {
+      continue;
+    }
+    seen.add(file);
+    allowed.add(file);
+    queue.push(
+      ...inputs[file].imports.filter((i) => !i.external).map((i) => i.path),
+    );
+  }
+
+  const extra = Object.entries(result.metafile.outputs['out.js'].inputs)
+    .filter(
+      ([file, { bytesInOutput }]) => bytesInOutput > 0 && file !== '<stdin>',
+    )
+    .filter(([file]) => !allowed.has(file))
+    .map(([file]) => file);
+  if (extra.length > 0) {
+    errors.push(
+      `${code}\n  also gets code it does not use from: ${extra.join(', ')}`,
+    );
+  }
+}
+
+if (errors.length > 0) {
+  console.error(`\n${errors.join('\n\n')}`);
+  process.exitCode = 1;
+} else {
+  console.log('Apps only get the code they import from dist/.');
+}

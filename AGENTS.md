@@ -45,6 +45,10 @@ worktree's own port. Components are at `/components/<Name>`, for example
 - `llms.txt`: the usage guide for app builders, shipped in the package.
 - `scripts/check-docs.mjs`: type-checks the examples in `llms.txt`.
 - `rollup.config.*` and `postbuild.sh`: library build and package check.
+  `dist/` has one file per source file, so apps only get what they import.
+  `postbuild.sh` checks the `'use client'` lines
+  (`scripts/check-use-client.mjs`) and that unused code is left out
+  (`scripts/check-tree-shaking.mjs`).
 - `e2e/`: apps that use the built library, with Playwright tests. One folder
   per framework, each its own pnpm project. `e2e/next/` tests server
   rendering in Next.js. Not published. See `e2e/README.md`.
