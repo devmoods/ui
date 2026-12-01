@@ -203,10 +203,12 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
   useSafeLayoutEffect(() => {
     if (completed && completed !== reported.current) {
       reported.current = completed;
-      // A controlled parent may not take the new value. Then the input
-      // still holds the old one, and the code is not complete.
-      if (inputRef.current!.value === completed.code) {
-        onComplete?.(completed.code);
+      // A controlled parent may not take the new value, or may change its
+      // case, like a parent that keeps codes in capitals. Report the code
+      // the input really holds.
+      const held = inputRef.current!.value;
+      if (held.toLowerCase() === completed.code.toLowerCase()) {
+        onComplete?.(held);
       }
     }
     // Only for a new completed code, not when onComplete changes.

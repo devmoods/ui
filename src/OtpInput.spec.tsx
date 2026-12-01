@@ -776,3 +776,28 @@ test('the boxes and the input run left to right', () => {
     container.querySelector('[aria-hidden]')!.closest('[dir]'),
   ).toHaveAttribute('dir', 'ltr');
 });
+
+test('a parent that keeps the code in capitals gets onComplete with them', async () => {
+  const user = userEvent.setup();
+  const onComplete = vi.fn();
+  function Upper() {
+    const [code, setCode] = useState('');
+    return (
+      <OtpInput
+        label="Code"
+        length={4}
+        characters="alphanumeric"
+        value={code}
+        onChange={(e) => setCode(e.currentTarget.value.toUpperCase())}
+        onComplete={onComplete}
+      />
+    );
+  }
+  render(<Upper />);
+
+  // The last character is a letter, which the parent changes.
+  await user.type(screen.getByLabelText('Code'), '12ab');
+
+  expect(screen.getByLabelText('Code')).toHaveValue('12AB');
+  expect(onComplete).toHaveBeenCalledExactlyOnceWith('12AB');
+});
