@@ -102,9 +102,12 @@ test('the default focus ring has 3:1 contrast in light and dark', () => {
 });
 
 // CircularProgress draws the spinner in the secondary color
-test('the default spinner color has 3:1 contrast on the surface', () => {
-  const { secondary, surface } = themes.default.tokens.colors;
-  expect(compositedContrast(secondary, surface)).toBeGreaterThanOrEqual(3);
+test('the default spinner color has 3:1 contrast in light and dark', () => {
+  const light: Theme = themes.default;
+  for (const { tokens } of [light, convertToDarkTheme(light)]) {
+    const { secondary, surface } = tokens.colors;
+    expect(compositedContrast(secondary, surface)).toBeGreaterThanOrEqual(3);
+  }
 });
 
 test.each(presetThemeKeys)(
