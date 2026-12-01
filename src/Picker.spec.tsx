@@ -1,0 +1,771 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
+
+import { Picker, type PickerOption, type PickerProps } from './Picker';
+
+// jsdom has no layout. Ariakit only moves focus to elements that take up
+// room on the screen.
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(
+    () => [new DOMRect(0, 0, 100, 20)] as unknown as DOMRectList,
+  );
+});
+
+const fruits: PickerOption[] = [
+  { value: 'apple', label: 'Apple' },
+  { value: 'banana', label: 'Banana' },
+  { value: 'cherry', label: 'Cherry', disabled: true },
+  { value: 'date', label: 'Date' },
+];
+
+const many = (count: number): PickerOption[] =>
+  Array.from({ length: count }, (_, index) => ({
+    value: `v${index + 1}`,
+    label: `Item ${index + 1}`,
+  }));
+
+function renderPicker(props: Partial<PickerProps> = {}) {
+  const user = userEvent.setup();
+  const result = render(
+    <Picker
+      label="Fruit"
+      sheet={false}
+      {...(props as PickerProps)}
+      options={props.options ?? fruits}
+    />,
+  );
+  const field = screen.getByRole('combobox', { name: 'Fruit' });
+  return { user, field, ...result };
+}
+
+const listbox = () => screen.findByRole('listbox');
+const option = (name: string) => screen.getByRole('option', { name });
+
+test('chooses an option with the mouse and gives focus back', async () => {
+  const onChange = vi.fn();
+  const { user, field } = renderPicker({ onChange });
+  expect(field).toHaveTextContent('Choose');
+
+  await user.click(field);
+  await user.click(
+    within(await listbox()).getByRole('option', { name: 'Banana' }),
+  );
+
+  expect(onChange).toHaveBeenCalledWith('banana');
+  expect(field).toHaveTextContent('Banana');
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  await waitFor(() => expect(field).toHaveFocus());
+});
+
+test('chooses with the keyboard, and Escape closes without a change', async () => {
+  const onChange = vi.fn();
+  const { user, field } = renderPicker({ onChange, defaultValue: 'apple' });
+
+  act(() => field.focus());
+  await user.keyboard('{ArrowDown}');
+  await listbox();
+  await waitFor(() =>
+    expect(option('Apple')).toHaveAttribute('data-active-item'),
+  );
+  // The disabled Cherry is skipped.
+  await user.keyboard('{ArrowDown}{ArrowDown}');
+  expect(option('Date')).toHaveAttribute('data-active-item');
+  await user.keyboard('{Enter}');
+  expect(onChange).toHaveBeenLastCalledWith('date');
+  expect(field).toHaveTextContent('Date');
+
+  await user.keyboard('{Enter}');
+  await listbox();
+  await user.keyboard('{ArrowUp}{Escape}');
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  expect(field).toHaveTextContent('Date');
+  expect(onChange).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(field).toHaveFocus());
+});
+
+test('a disabled option can not be chosen', async () => {
+  const onChange = vi.fn();
+  const { user, field } = renderPicker({ onChange });
+
+  await user.click(field);
+  await listbox();
+  expect(option('Cherry')).toHaveAttribute('aria-disabled', 'true');
+  // It can not be clicked: Ariakit sets pointer-events: none on it.
+  fireEvent.click(option('Cherry'));
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('searches the options, and the search is empty when it opens again', async () => {
+  const { user, field } = renderPicker({ searchable: true });
+
+  await user.click(field);
+  const search = await screen.findByRole('combobox', { name: 'Search' });
+  await waitFor(() => expect(search).toHaveFocus());
+  await user.type(search, 'AN');
+  await waitFor(() =>
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Banana',
+    ]),
+  );
+
+  await user.clear(search);
+  await user.type(search, 'xyz');
+  expect(await screen.findByText('No matches')).toBeInTheDocument();
+  expect(screen.queryAllByRole('option')).toHaveLength(0);
+
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  await user.click(field);
+  await listbox();
+  expect(screen.getByRole('combobox', { name: 'Search' })).toHaveValue('');
+  expect(screen.getAllByRole('option')).toHaveLength(4);
+});
+
+test('shows search by itself for more than 10 options', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <Picker label="Item" sheet={false} options={many(10)} />,
+  );
+  await user.click(screen.getByRole('combobox', { name: 'Item' }));
+  await listbox();
+  expect(screen.queryByRole('combobox', { name: 'Search' })).toBeNull();
+
+  await user.keyboard('{Escape}');
+  rerender(<Picker label="Item" sheet={false} options={many(11)} />);
+  await user.click(screen.getByRole('combobox', { name: 'Item' }));
+  expect(
+    await screen.findByRole('combobox', { name: 'Search' }),
+  ).toBeInTheDocument();
+});
+
+test('typing on a closed field with search opens it with the text', async () => {
+  const { user, field } = renderPicker({ searchable: true });
+
+  act(() => field.focus());
+  await user.keyboard('d');
+  const search = await screen.findByRole('combobox', { name: 'Search' });
+  expect(search).toHaveValue('d');
+  expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+    'Date',
+  ]);
+});
+
+test('typing on a closed field without search chooses like a native select', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const options: PickerOption[] = [
+    { value: 'bergen', label: 'Bergen' },
+    { value: 'bodo', label: 'Bodø', disabled: true },
+    { value: 'boston', label: 'Boston' },
+    { value: 'oslo', label: 'Oslo' },
+    { value: 'otta', label: 'Otta' },
+  ];
+  const onChange = vi.fn();
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  render(
+    <Picker label="City" sheet={false} options={options} onChange={onChange} />,
+  );
+  const field = screen.getByRole('combobox', { name: 'City' });
+  act(() => field.focus());
+
+  await user.keyboard('b');
+  expect(field).toHaveTextContent('Bergen');
+  // The same letter again goes to the next one, past the disabled Bodø.
+  await user.keyboard('b');
+  expect(field).toHaveTextContent('Boston');
+  await user.keyboard('b');
+  expect(field).toHaveTextContent('Bergen');
+
+  vi.advanceTimersByTime(1000);
+  await user.keyboard('ot');
+  expect(field).toHaveTextContent('Otta');
+  expect(onChange).toHaveBeenLastCalledWith('otta');
+
+  // Nothing matches, so nothing changes, and the list stays closed.
+  vi.advanceTimersByTime(1000);
+  onChange.mockClear();
+  await user.keyboard('x');
+  expect(onChange).not.toHaveBeenCalled();
+  expect(screen.queryByRole('listbox')).toBeNull();
+  vi.useRealTimers();
+});
+
+test('a space is part of a word typed on a closed field', async () => {
+  const options: PickerOption[] = [
+    { value: 'newark', label: 'Newark' },
+    { value: 'ny', label: 'New York' },
+  ];
+  const { user, field } = renderPicker({ options });
+  act(() => field.focus());
+
+  await user.keyboard('new y');
+  expect(field).toHaveTextContent('New York');
+  expect(screen.queryByRole('listbox')).toBeNull();
+});
+
+test('a space on a closed field without a word opens the list', async () => {
+  const { user, field } = renderPicker();
+  act(() => field.focus());
+
+  await user.keyboard(' ');
+  expect(await listbox()).toBeInTheDocument();
+});
+
+test('typing on a closed field does nothing with multiple and no search', async () => {
+  const onChange = vi.fn();
+  const { user, field } = renderPicker({ multiple: true, onChange });
+  act(() => field.focus());
+
+  await user.keyboard('b');
+  expect(onChange).not.toHaveBeenCalled();
+  expect(field).toHaveTextContent('Choose');
+});
+
+test('keys do nothing when every option is disabled', async () => {
+  const { user, field } = renderPicker({
+    options: fruits.map((fruit) => ({ ...fruit, disabled: true })),
+  });
+
+  await user.click(field);
+  await listbox();
+  await user.keyboard('{End}{Home}{PageDown}');
+  expect(screen.queryByRole('option', { selected: true })).toBeNull();
+  expect(
+    screen
+      .getAllByRole('option')
+      .some((o) => o.hasAttribute('data-active-item')),
+  ).toBe(false);
+});
+
+test('chooses more than one option with multiple', async () => {
+  const onChange = vi.fn();
+  const { user, field } = renderPicker({
+    multiple: true,
+    defaultValue: ['date'],
+    onChange,
+  });
+  expect(field).toHaveTextContent('Date');
+
+  await user.click(field);
+  const list = await listbox();
+  expect(list).toHaveAttribute('aria-multiselectable', 'true');
+  await user.click(option('Apple'));
+  expect(onChange).toHaveBeenLastCalledWith(['date', 'apple']);
+  // The list stays open.
+  expect(screen.getByRole('listbox')).toBeInTheDocument();
+  expect(option('Apple')).toHaveAttribute('aria-selected', 'true');
+  expect(field).toHaveTextContent('Date, Apple');
+
+  await user.click(option('Date'));
+  expect(onChange).toHaveBeenLastCalledWith(['apple']);
+  expect(field).toHaveTextContent('Apple');
+});
+
+test('keeps the search when choosing more than one', async () => {
+  const { user, field } = renderPicker({ multiple: true, searchable: true });
+
+  await user.click(field);
+  const search = await screen.findByRole('combobox', { name: 'Search' });
+  await user.type(search, 'a');
+  await user.click(option('Banana'));
+  expect(search).toHaveValue('a');
+});
+
+test('clearable clears the value and gives focus to the field', async () => {
+  const onChange = vi.fn();
+  const { user, field } = renderPicker({
+    clearable: true,
+    defaultValue: 'apple',
+    onChange,
+  });
+
+  await user.click(screen.getByRole('button', { name: 'Clear' }));
+  expect(onChange).toHaveBeenCalledWith(null);
+  expect(field).toHaveTextContent('Choose');
+  expect(field).toHaveFocus();
+  expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+});
+
+test('clearable clears all values with multiple', async () => {
+  const onChange = vi.fn();
+  const { user } = renderPicker({
+    multiple: true,
+    clearable: true,
+    defaultValue: ['apple', 'date'],
+    onChange,
+  });
+
+  await user.click(screen.getByRole('button', { name: 'Clear' }));
+  expect(onChange).toHaveBeenCalledWith([]);
+});
+
+test('follows value when controlled', async () => {
+  function Controlled() {
+    const [value, setValue] = useState<string | null>('apple');
+    return (
+      <>
+        <Picker
+          label="Fruit"
+          sheet={false}
+          options={fruits}
+          value={value}
+          onChange={setValue}
+        />
+        <button onClick={() => setValue(null)}>Reset</button>
+        <span data-testid="value">{String(value)}</span>
+      </>
+    );
+  }
+  const user = userEvent.setup();
+  render(<Controlled />);
+  const field = screen.getByRole('combobox', { name: 'Fruit' });
+  expect(field).toHaveTextContent('Apple');
+
+  await user.click(field);
+  await user.click(
+    within(await listbox()).getByRole('option', { name: 'Date' }),
+  );
+  expect(screen.getByTestId('value')).toHaveTextContent('date');
+
+  await user.click(screen.getByRole('button', { name: 'Reset' }));
+  expect(field).toHaveTextContent('Choose');
+});
+
+test('a controlled value does not change without onChange', async () => {
+  const { user, field } = renderPicker({ value: 'apple' });
+
+  await user.click(field);
+  await user.click(
+    within(await listbox()).getByRole('option', { name: 'Date' }),
+  );
+  expect(field).toHaveTextContent('Apple');
+});
+
+test('shows a value that is not an option as it is', () => {
+  const { field } = renderPicker({ value: 'kiwi' });
+  expect(field).toHaveTextContent('kiwi');
+});
+
+test('shows the icon of the chosen option, and a placeholder', () => {
+  const options = [{ value: 'no', label: 'Norway', icon: <b>NO</b> }];
+  const { field, rerender } = renderPicker({
+    options,
+    placeholder: 'Pick a country',
+  });
+  expect(field).toHaveTextContent('Pick a country');
+  expect(field).toHaveAttribute('data-placeholder');
+
+  rerender(<Picker label="Fruit" options={options} value="no" />);
+  expect(field).toHaveTextContent('NONorway');
+  expect(field).not.toHaveAttribute('data-placeholder');
+});
+
+test('links the label, hint and error to the field', () => {
+  const { field } = renderPicker({
+    hint: 'Your favorite',
+    error: 'Choose a fruit',
+    required: true,
+    'aria-describedby': 'extra',
+  });
+
+  expect(field).toHaveAttribute('aria-invalid', 'true');
+  expect(field).toHaveAttribute('aria-required', 'true');
+  expect(field).toHaveAccessibleDescription('Your favorite Choose a fruit');
+  expect(field.getAttribute('aria-describedby')).toContain('extra');
+  expect(screen.getByRole('alert')).toHaveTextContent('Choose a fruit');
+});
+
+test('can be named with aria-label, and two pickers have their own ids', () => {
+  render(
+    <>
+      <Picker aria-label="First" options={fruits} />
+      <Picker aria-label="Second" options={fruits} id="second" />
+    </>,
+  );
+  const first = screen.getByRole('combobox', { name: 'First' });
+  const second = screen.getByRole('combobox', { name: 'Second' });
+  expect(first.id).not.toBe(second.id);
+  expect(second.id).toBe('second');
+});
+
+test('passes ref, focus events, className and style', async () => {
+  const ref = { current: null as HTMLButtonElement | null };
+  const onFocus = vi.fn();
+  const onBlur = vi.fn();
+  const { container } = render(
+    <Picker
+      aria-label="Fruit"
+      options={fruits}
+      ref={ref}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      className="custom"
+      style={{ maxWidth: 100 }}
+      autoFocus
+    />,
+  );
+  const field = screen.getByRole('combobox', { name: 'Fruit' });
+  expect(ref.current).toBe(field);
+  await waitFor(() => expect(field).toHaveFocus());
+  expect(onFocus).toHaveBeenCalled();
+  act(() => field.blur());
+  expect(onBlur).toHaveBeenCalled();
+  expect(container.querySelector('.custom')).toHaveStyle({
+    maxWidth: '100px',
+  });
+});
+
+test('a disabled picker can not be opened or cleared', async () => {
+  const { user, field, container } = renderPicker({
+    disabled: true,
+    clearable: true,
+    defaultValue: 'apple',
+  });
+
+  expect(field).toBeDisabled();
+  expect(container.firstChild).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+  fireEvent.click(field);
+  await user.keyboard('{ArrowDown}');
+  expect(screen.queryByRole('listbox')).toBeNull();
+});
+
+test('shows groups under their headings', async () => {
+  const { user, field } = renderPicker({
+    options: [
+      { value: 'oslo', label: 'Oslo', group: 'Europe' },
+      { value: 'tokyo', label: 'Tokyo', group: 'Asia' },
+      { value: 'utc', label: 'UTC' },
+      { value: 'berlin', label: 'Berlin', group: 'Europe' },
+    ],
+  });
+
+  await user.click(field);
+  await listbox();
+  const europe = screen.getByRole('group', { name: 'Europe' });
+  expect(
+    within(europe)
+      .getAllByRole('option')
+      .map((o) => o.textContent),
+  ).toEqual(['Oslo', 'Berlin']);
+  expect(screen.getByRole('group', { name: 'Asia' })).toBeInTheDocument();
+  expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+    'Oslo',
+    'Berlin',
+    'Tokyo',
+    'UTC',
+  ]);
+});
+
+test('shows descriptions under the labels', async () => {
+  const { user, field } = renderPicker({
+    options: [{ value: 'pro', label: 'Pro', description: 'For teams' }],
+  });
+  await user.click(field);
+  await listbox();
+  expect(screen.getByRole('option', { name: /Pro/ })).toHaveTextContent(
+    'ProFor teams',
+  );
+});
+
+describe('in a form', () => {
+  const entries = (form: HTMLFormElement) => [...new FormData(form).entries()];
+
+  test('sends the value with the name', async () => {
+    const user = userEvent.setup();
+    render(
+      <form data-testid="form">
+        <Picker label="Fruit" sheet={false} name="fruit" options={fruits} />
+        <Picker
+          label="Fruits"
+          sheet={false}
+          name="fruits"
+          options={fruits}
+          multiple
+          defaultValue={['apple', 'date']}
+        />
+      </form>,
+    );
+    const form = screen.getByTestId<HTMLFormElement>('form');
+    expect(entries(form)).toEqual([
+      ['fruit', ''],
+      ['fruits', 'apple'],
+      ['fruits', 'date'],
+    ]);
+
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    await user.click(
+      within(await listbox()).getByRole('option', { name: 'Banana' }),
+    );
+    expect(entries(form)).toEqual([
+      ['fruit', 'banana'],
+      ['fruits', 'apple'],
+      ['fruits', 'date'],
+    ]);
+  });
+
+  test('is invalid when required and empty, and focuses the field', () => {
+    render(
+      <form data-testid="form">
+        <Picker label="Fruit" name="fruit" required options={fruits} />
+      </form>,
+    );
+    const form = screen.getByTestId<HTMLFormElement>('form');
+    expect(form.checkValidity()).toBe(false);
+
+    act(() => form.querySelector('select')!.focus());
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveFocus();
+  });
+
+  test('reset puts back the default value', async () => {
+    const user = userEvent.setup();
+    render(
+      <form>
+        <Picker
+          label="Fruit"
+          sheet={false}
+          name="fruit"
+          options={fruits}
+          defaultValue="apple"
+        />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+    await user.click(field);
+    await user.click(
+      within(await listbox()).getByRole('option', { name: 'Date' }),
+    );
+    expect(field).toHaveTextContent('Date');
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(field).toHaveTextContent('Apple');
+  });
+
+  test('takes a value filled in by the browser', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <>
+        <Picker
+          label="Fruit"
+          autoComplete="off"
+          options={fruits}
+          onChange={onChange}
+        />
+        <Picker
+          label="Fruits"
+          name="fruits"
+          multiple
+          options={fruits}
+          onChange={onChange}
+        />
+      </>,
+    );
+    const [single, multiple] = container.querySelectorAll('select');
+    fireEvent.change(single!, { target: { value: 'date' } });
+    expect(onChange).toHaveBeenLastCalledWith('date');
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
+      'Date',
+    );
+
+    multiple!.options[1]!.selected = true;
+    fireEvent.change(multiple!);
+    expect(onChange).toHaveBeenLastCalledWith(['banana']);
+  });
+});
+
+describe('with many options', () => {
+  test('renders only a window of them', async () => {
+    const { user, field } = renderPicker({ options: many(1000) });
+
+    await user.click(field);
+    await listbox();
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(150);
+    expect(options[0]).toHaveAttribute('aria-setsize', '1000');
+    expect(options[0]).toHaveAttribute('aria-posinset', '1');
+  });
+
+  test('opens with the chosen option rendered', async () => {
+    const { user, field } = renderPicker({
+      options: many(1000),
+      defaultValue: 'v700',
+    });
+
+    await user.click(field);
+    await listbox();
+    expect(option('Item 700')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('option', { name: 'Item 1' })).toBeNull();
+  });
+
+  test('moves the window when scrolled near an end', async () => {
+    const { user, field } = renderPicker({ options: many(1000) });
+    await user.click(field);
+    const list = await listbox();
+
+    // jsdom has no layout. The list is 300px high and each option 40px.
+    Object.defineProperty(list, 'scrollTop', { value: 0, writable: true });
+    Object.defineProperty(list, 'clientHeight', { value: 300 });
+    Object.defineProperty(list, 'scrollHeight', {
+      get: () => list.querySelectorAll('[role="option"]').length * 40,
+    });
+    list.scrollTop = 5500;
+    fireEvent.scroll(list);
+    await waitFor(() => expect(option('Item 200')).toBeInTheDocument());
+    expect(screen.queryByRole('option', { name: 'Item 1' })).toBeNull();
+
+    list.scrollTop = 0;
+    fireEvent.scroll(list);
+    await waitFor(() => expect(option('Item 1')).toBeInTheDocument());
+
+    // Not near an end: nothing moves.
+    list.scrollTop = 2000;
+    fireEvent.scroll(list);
+    expect(option('Item 1')).toBeInTheDocument();
+  });
+
+  test('Home, End, Page Up and Page Down go through all options', async () => {
+    const options = many(1000);
+    options[999] = { ...options[999]!, disabled: true };
+    const { user, field } = renderPicker({ options, searchable: false });
+
+    await user.click(field);
+    await listbox();
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{End}');
+    await waitFor(() =>
+      expect(option('Item 999')).toHaveAttribute('data-active-item'),
+    );
+    await user.keyboard('{Home}');
+    await waitFor(() =>
+      expect(option('Item 1')).toHaveAttribute('data-active-item'),
+    );
+    // Without layout a page is one option.
+    await user.keyboard('{PageDown}');
+    await waitFor(() =>
+      expect(option('Item 2')).toHaveAttribute('data-active-item'),
+    );
+    await user.keyboard('{PageUp}');
+    await waitFor(() =>
+      expect(option('Item 1')).toHaveAttribute('data-active-item'),
+    );
+    await user.keyboard('{Enter}');
+    expect(field).toHaveTextContent('Item 1');
+  });
+
+  test('in the search field, Home and End go through all matches', async () => {
+    const { user, field } = renderPicker({ options: many(1000) });
+
+    await user.click(field);
+    const search = await screen.findByRole('combobox', { name: 'Search' });
+    await user.type(search, 'Item 9');
+    await waitFor(() =>
+      expect(option('Item 9')).toHaveAttribute('data-active-item'),
+    );
+    // 111 options match. The last one is not rendered yet.
+    await user.keyboard('{End}');
+    await waitFor(() =>
+      expect(option('Item 999')).toHaveAttribute('data-active-item'),
+    );
+    await user.keyboard('{Home}');
+    await waitFor(() =>
+      expect(option('Item 9')).toHaveAttribute('data-active-item'),
+    );
+  });
+});
+
+describe('as a sheet', () => {
+  test('shows a handle and the label, and the backdrop closes it', async () => {
+    const user = userEvent.setup();
+    render(<Picker label="Fruit" sheet options={fruits} />);
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+
+    await user.click(field);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Fruit')).toBeInTheDocument();
+
+    const backdrop = document.querySelector<HTMLElement>('[data-backdrop]');
+    expect(backdrop).not.toBeNull();
+    await user.click(backdrop!);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(field).toHaveFocus());
+  });
+
+  test('closes when the header is swiped down', async () => {
+    const user = userEvent.setup();
+    render(<Picker label="Fruit" sheet options={fruits} />);
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    const dialog = await screen.findByRole('dialog');
+    const header = within(dialog).getByText('Fruit').parentElement!;
+
+    fireEvent.pointerDown(header, {
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.pointerMove(header, { pointerId: 1, clientX: 100, clientY: 250 });
+    fireEvent.pointerUp(header, { pointerId: 1 });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  test('a tap does not move focus to the search field', async () => {
+    const user = userEvent.setup();
+    render(<Picker label="Fruit" sheet searchable options={fruits} />);
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+
+    fireEvent.pointerDown(field, { pointerType: 'touch' });
+    fireEvent.click(field);
+    const search = await screen.findByRole('combobox', { name: 'Search' });
+    await user.unhover(field);
+    expect(search).not.toHaveFocus();
+  });
+
+  test('sits above the on-screen keyboard', async () => {
+    // Ariakit listens to the viewport too.
+    const listeners: Record<string, (() => void)[]> = {};
+    const viewport = {
+      height: window.innerHeight,
+      offsetTop: 0,
+      addEventListener: (type: string, listener: () => void) => {
+        (listeners[type] ??= []).push(listener);
+      },
+      removeEventListener: vi.fn(),
+    };
+    vi.stubGlobal('visualViewport', viewport);
+    const user = userEvent.setup();
+    render(<Picker label="Fruit" sheet options={fruits} />);
+
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.style.marginBottom).toBe('0px');
+
+    viewport.height = window.innerHeight - 300;
+    act(() => listeners.resize?.forEach((listener) => listener()));
+    expect(dialog.style.marginBottom).toBe('300px');
+    expect(dialog.style.getPropertyValue('--Picker-keyboard-inset')).toBe(
+      '300px',
+    );
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(viewport.removeEventListener).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+});
+
+test('changing multiple gives the value the new shape', () => {
+  const { field, rerender } = renderPicker({ defaultValue: 'apple' });
+  expect(field).toHaveTextContent('Apple');
+
+  rerender(<Picker label="Fruit" options={fruits} multiple />);
+  expect(field).toHaveTextContent('Choose');
+});

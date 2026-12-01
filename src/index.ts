@@ -40,6 +40,7 @@ export * from './Money';
 export * from './NumberInput';
 export * from './OtpInput';
 export * from './Panel';
+export * from './Picker';
 export * from './Popover';
 export * from './ProgressBar';
 export * from './PullToRefresh';

@@ -78,16 +78,16 @@ export function App() {
 
 ## What is in the box
 
-| Area     | Components and hooks                                                                                                                                                         |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Layout   | `Stack`, `Spacer`, `Panel`, `Divider`, `ResponsiveSidebarAppLayout`, `ResponsiveMobileAppLayout`                                                                             |
-| Actions  | `Button`, `DropdownMenu`, `ShareButton`, `DarkModeSwitch`, `HamburgerButton`                                                                                                 |
-| Inputs   | `Input`, `NumberInput`, `OtpInput`, `Counter`, `SearchInput`, `Select`, `Combobox`, `Checkbox`, `CheckboxGroup`, `RadioGroup`, `Switch`, `Slider`, `Rating`, `FileInput`     |
-| Dates    | `Calendar`, `DateRangeCalendar`, `DatePicker`, `TimePicker`, `RelativeTime`                                                                                                  |
-| Overlays | `Modal`, `Dialog`, `Popover`, `Tooltip`, `ToastProvider` with `useToast`, `ImageLightbox`                                                                                    |
-| Display  | `Text`, `Alert`, `Badge`, `NotificationBadge`, `Avatar`, `Image`, `Skeleton`, `ProgressBar`, `CircularProgress`, `Loader`, `PullToRefresh`, `Tabs`, `Accordion`, `ListGroup` |
-| Data     | `Table`, `SmartTable`, `useSorting`, `usePaginationControls`, `useTableRowSelection`, `TableFilterPanel`, `Spreadsheet`                                                      |
-| Other    | `ErrorBoundary`, `ClientOnly`, `VisuallyHidden`, `useQuery`, `useMutation`, `useStorageState`, `useMedia`, `useResponsiveValue`, `useCopyableText`                           |
+| Area     | Components and hooks                                                                                                                                                               |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Layout   | `Stack`, `Spacer`, `Panel`, `Divider`, `ResponsiveSidebarAppLayout`, `ResponsiveMobileAppLayout`                                                                                   |
+| Actions  | `Button`, `DropdownMenu`, `ShareButton`, `DarkModeSwitch`, `HamburgerButton`                                                                                                       |
+| Inputs   | `Input`, `NumberInput`, `OtpInput`, `Counter`, `SearchInput`, `Select`, `Picker`, `Combobox`, `Checkbox`, `CheckboxGroup`, `RadioGroup`, `Switch`, `Slider`, `Rating`, `FileInput` |
+| Dates    | `Calendar`, `DateRangeCalendar`, `DatePicker`, `TimePicker`, `RelativeTime`                                                                                                        |
+| Overlays | `Modal`, `Dialog`, `Popover`, `Tooltip`, `ToastProvider` with `useToast`, `ImageLightbox`                                                                                          |
+| Display  | `Text`, `Alert`, `Badge`, `NotificationBadge`, `Avatar`, `Image`, `Skeleton`, `ProgressBar`, `CircularProgress`, `Loader`, `PullToRefresh`, `Tabs`, `Accordion`, `ListGroup`       |
+| Data     | `Table`, `SmartTable`, `useSorting`, `usePaginationControls`, `useTableRowSelection`, `TableFilterPanel`, `Spreadsheet`                                                            |
+| Other    | `ErrorBoundary`, `ClientOnly`, `VisuallyHidden`, `useQuery`, `useMutation`, `useStorageState`, `useMedia`, `useResponsiveValue`, `useCopyableText`                                 |
 
 Subpaths: `@devmoods/ui/format` for date and currency helpers,
 and `@devmoods/ui/helmet` for document head tags (needs a `HelmetProvider`

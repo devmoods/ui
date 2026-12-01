@@ -1,0 +1,38 @@
+// Styles for the Picker stories. Colors come from the theme only.
+
+.narrow {
+  max-width: 420px;
+}
+
+.row {
+  display: grid;
+  gap: var(--spacing-m);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: start;
+  max-width: 720px;
+}
+
+.muted {
+  color: var(--colors-gray-50);
+}
+
+.dot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--colors-gray-50);
+
+  &[data-color='danger'] {
+    background: var(--colors-danger);
+  }
+  &[data-color='primary'] {
+    background: var(--colors-primary);
+  }
+  &[data-color='success'] {
+    background: var(--colors-success);
+  }
+  &[data-color='warning'] {
+    background: var(--colors-warning);
+  }
+}
