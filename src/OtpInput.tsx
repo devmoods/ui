@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { cx, useForkedRef, withAs } from './utils';
 
 export interface OtpInputProps {
@@ -111,9 +112,21 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
     onChange?.(e);
     readSelection(input);
     if (next.length === length) {
-      onComplete?.(next);
+      setCompleted({ code: next });
     }
   };
+
+  // onComplete runs after the render with the new value, not in the change
+  // handler. Then a parent that keeps the value in state has it too, and a
+  // form sent from onComplete with `requestSubmit` sees the full code.
+  const [completed, setCompleted] = useState<{ code: string } | null>(null);
+  useSafeLayoutEffect(() => {
+    if (completed) {
+      onComplete?.(completed.code);
+    }
+    // Only for a new completed code, not when onComplete changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [completed]);
 
   const [start, end] = selection;
   const slots = Array.from({ length }, (_, index) => {

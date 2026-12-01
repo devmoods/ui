@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { createRef, useRef, useState } from 'react';
 
 import { useInputState } from './Input';
 import { OtpInput } from './OtpInput';
@@ -342,4 +342,36 @@ test('a null value is not controlled, and shows no text', async () => {
 
   await user.type(screen.getByLabelText('Code'), '12');
   expect(shown(container)).toBe('12__');
+});
+
+test('onComplete runs after the new value is rendered, so a submit sees it', async () => {
+  const user = userEvent.setup();
+  const logIn = vi.fn();
+  function CodeForm() {
+    const form = useRef<HTMLFormElement>(null);
+    const code = useInputState('');
+    return (
+      <form
+        ref={form}
+        onSubmit={(e) => {
+          e.preventDefault();
+          logIn(code.value);
+        }}
+      >
+        <OtpInput
+          label="Code"
+          {...code}
+          onComplete={() => form.current?.requestSubmit()}
+        />
+      </form>
+    );
+  }
+  render(<CodeForm />);
+
+  await user.type(screen.getByLabelText('Code'), '012345');
+  expect(logIn).toHaveBeenCalledExactlyOnceWith('012345');
+
+  await user.click(screen.getByLabelText('Code'));
+  await user.keyboard('9');
+  expect(logIn).toHaveBeenLastCalledWith('012349');
 });

@@ -789,7 +789,9 @@ export function Settings() {
 ```
 
 Log in with a code. The form is sent when the last digit is in.
-`requestSubmit` checks `required` first, like a click on the button:
+`requestSubmit` checks `required` first, like a click on the button.
+`onComplete` runs after the new value is rendered, so the state in
+`onSubmit` already has the full code:
 
 ```tsx
 import { Button, OtpInput, Stack, useInputState } from '@devmoods/ui';
