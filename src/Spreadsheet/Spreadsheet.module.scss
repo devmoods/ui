@@ -241,6 +241,11 @@
     text-align: center;
   }
 
+  // Locked cells, in a sheet where the others can be changed.
+  &[data-readonly] {
+    background: var(--spreadsheet-header);
+  }
+
   &[aria-selected='true'] {
     background: color-mix(in srgb, var(--colors-primary) 10%, transparent);
   }

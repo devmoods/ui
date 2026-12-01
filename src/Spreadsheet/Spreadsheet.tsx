@@ -82,8 +82,12 @@ export interface SpreadsheetProps extends Omit<
   columnWidth?: number;
   /** The width of each column to start with. The user can drag to resize. */
   defaultColumnWidths?: number[];
-  /** Cells can be selected and copied, but not changed. */
-  readOnly?: boolean;
+  /**
+   * Cells can be selected and copied, but not changed. A function locks only
+   * the cells it returns `true` for, like labels and totals:
+   * `(row, col) => col === 0`.
+   */
+  readOnly?: boolean | ((row: number, col: number) => boolean);
   /** Shows the bar with the cell address and its content. */
   formulaBar?: boolean;
   /** Shows the sum, average and count of the selected numbers. */
@@ -206,6 +210,17 @@ const inRange = (range: CellRange, row: number, col: number) =>
   col >= range.start.col &&
   col <= range.end.col;
 
+function* skipLocked(
+  updates: Iterable<CellUpdate>,
+  locked: (row: number, col: number) => boolean,
+) {
+  for (const update of updates) {
+    if (!locked(update.row, update.col)) {
+      yield update;
+    }
+  }
+}
+
 /** The first index with `offsets[index] > x`, minus one. */
 function findColumn(offsets: number[], x: number) {
   let low = 0;
@@ -236,6 +251,8 @@ interface RowProps {
   activeId: string;
   /** The name of the active cell for screen readers, with its address. */
   activeLabel?: string;
+  /** Cells it returns `true` for can not be changed. */
+  locked?: (row: number, col: number) => boolean;
 }
 
 const typeOf = (value: unknown) =>
@@ -261,11 +278,13 @@ const SpreadsheetRow = memo(function SpreadsheetRow({
   activeCol,
   activeId,
   activeLabel,
+  locked,
 }: RowProps) {
   const cells: ReactNode[] = [];
   for (let col = firstCol; col <= lastCol; col++) {
     const value = engine.getValue(row, col);
     const selected = col >= selectedFrom && col <= selectedTo;
+    const readOnly = locked?.(row, col) || undefined;
     cells.push(
       <div
         key={col}
@@ -274,7 +293,11 @@ const SpreadsheetRow = memo(function SpreadsheetRow({
         aria-colindex={col + 2}
         aria-selected={selected}
         aria-label={col === activeCol ? activeLabel : undefined}
+        // ARIA 1.2 allows it on a gridcell. The lint rule's list is older.
+        // oxlint-disable-next-line jsx-a11y/role-supports-aria-props
+        aria-readonly={readOnly}
         data-col={col}
+        data-readonly={readOnly}
         data-type={typeOf(value)}
         className={styles.cell}
         style={{ width: offsets[col + 1] - offsets[col] }}
@@ -339,6 +362,12 @@ export function Spreadsheet({
   // A row height of 0 would put every row on screen.
   const rowHeight = Math.max(MIN_ROW_HEIGHT, rowHeightProp);
   const activeId = `${id}-active`;
+  // `readOnly` as a function locks single cells. The sheet stays open for
+  // the rest: paste, fill and delete skip the locked cells.
+  const sheetReadOnly = readOnly === true;
+  const lockedCell = typeof readOnly === 'function' ? readOnly : undefined;
+  const isLocked = (row: number, col: number) =>
+    sheetReadOnly || (lockedCell?.(row, col) ?? false);
 
   const gridRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLTextAreaElement>(null);
@@ -420,9 +449,10 @@ export function Spreadsheet({
   const [selecting, setSelecting] = useState(false);
   const fillTargetRef = useRef<CellRange | null>(null);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
-  // The new width of a column for screen readers, after a resize with the
-  // keys. `at` is the selection it was made on: it is old when that changes.
-  const [widthNote, setWidthNote] = useState<{
+  // A note for screen readers, like the new width of a column after a
+  // resize with the keys. `at` is the selection it was made on: it is old
+  // when that changes.
+  const [note, setNote] = useState<{
     at: string;
     text: string;
   } | null>(null);
@@ -578,9 +608,10 @@ export function Spreadsheet({
     }
   }, [data]);
 
-  // A sheet that turns read only can not be edited any more.
+  // A cell that turns read only can not be edited any more.
   useSafeLayoutEffect(() => {
-    if (readOnly) {
+    const current = editingRef.current;
+    if (current && isLocked(current.row, current.col)) {
       setEditing(null);
     }
   }, [readOnly]);
@@ -613,9 +644,12 @@ export function Spreadsheet({
     onChange?.(next);
   };
 
-  // Callers check `readOnly` first.
+  // Callers check a read only sheet first. Locked cells are skipped here.
   const commit = (updates: Iterable<CellUpdate>, nextSelection?: Selection) => {
-    const next = writeCells(data, updates);
+    const next = writeCells(
+      data,
+      lockedCell ? skipLocked(updates, lockedCell) : updates,
+    );
     if (nextSelection) {
       setSelection(nextSelection);
     }
@@ -632,7 +666,7 @@ export function Spreadsheet({
   };
 
   const travel = (from: 'undo' | 'redo') => {
-    if (readOnly) {
+    if (sheetReadOnly) {
       return;
     }
     const snapshot = history.current[from].pop();
@@ -672,7 +706,16 @@ export function Spreadsheet({
     draft?: string,
     origin: Editing['origin'] = 'cell',
   ) => {
-    if (readOnly) {
+    if (sheetReadOnly) {
+      return;
+    }
+    if (isLocked(active.row, active.col)) {
+      setNote({
+        at: statsKey,
+        text: t('spreadsheet.readOnlyCell', {
+          address: cellAddress(active.row, active.col),
+        }),
+      });
       return;
     }
     scrollToCell(active);
@@ -828,7 +871,7 @@ export function Spreadsheet({
 
   const paste = (event: ClipboardEvent | globalThis.ClipboardEvent) => {
     event.preventDefault();
-    if (readOnly) {
+    if (sheetReadOnly) {
       return;
     }
     const clipboardData = event.clipboardData!;
@@ -1001,7 +1044,7 @@ export function Spreadsheet({
       case 'Delete':
       case 'Backspace':
         handled();
-        return readOnly ? undefined : clearSelection();
+        return sheetReadOnly ? undefined : clearSelection();
       case 'Escape':
         if (!isSingleCell) {
           handled();
@@ -1029,7 +1072,7 @@ export function Spreadsheet({
       } else if (key === 'y') {
         handled();
         travel('redo');
-      } else if (key === 'd' && !readOnly) {
+      } else if (key === 'd' && !sheetReadOnly) {
         handled();
         fillDown();
       } else if (key === 'c' || key === 'x') {
@@ -1039,7 +1082,7 @@ export function Spreadsheet({
     }
     // A letter or a digit starts an edit that replaces the cell. AltGr is
     // Ctrl and Alt on Windows, so it is let through above.
-    if (event.key.length === 1 && !event.metaKey && !readOnly) {
+    if (event.key.length === 1 && !event.metaKey && !sheetReadOnly) {
       handled();
       startEditing('enter', event.key);
     }
@@ -1320,7 +1363,7 @@ export function Spreadsheet({
     if (
       isSingleCell &&
       samePosition(position, active) &&
-      !readOnly &&
+      !sheetReadOnly &&
       !editingRef.current
     ) {
       flushSync(() => startEditing('edit'));
@@ -1393,7 +1436,7 @@ export function Spreadsheet({
     } else {
       setResized((current) => ({ ...current, [col]: width }));
     }
-    setWidthNote({
+    setNote({
       at: statsKey,
       text: t('spreadsheet.columnWidth', { column: columnName(col), width }),
     });
@@ -1520,6 +1563,7 @@ export function Spreadsheet({
         activeCol={row === active.row ? active.col : -1}
         activeId={activeId}
         activeLabel={row === active.row ? activeLabel : undefined}
+        locked={lockedCell}
       />,
     );
   }
@@ -1614,7 +1658,7 @@ export function Spreadsheet({
                 ? editing.draft
                 : activeText
             }
-            readOnly={readOnly}
+            readOnly={isLocked(active.row, active.col)}
             onFocus={() => {
               const current = editingRef.current;
               if (current) {
@@ -1628,7 +1672,7 @@ export function Spreadsheet({
               const current = editingRef.current;
               if (current) {
                 setEditing({ ...current, draft });
-              } else if (!readOnly) {
+              } else if (!isLocked(active.row, active.col)) {
                 // The edit was closed while the bar kept the focus, like
                 // when the parent gave another file. Typing starts anew.
                 setEditing({
@@ -1655,7 +1699,7 @@ export function Spreadsheet({
         aria-rowcount={rowCount + 1}
         aria-colcount={colCount + 1}
         aria-multiselectable
-        aria-readonly={readOnly || undefined}
+        aria-readonly={sheetReadOnly || undefined}
         aria-activedescendant={activeVisible && !editing ? activeId : undefined}
         className={styles.grid}
         onScroll={onScroll}
@@ -1664,7 +1708,7 @@ export function Spreadsheet({
         onClick={onGridClick}
         onDoubleClick={onGridDoubleClick}
         onCopy={(event) => onClipboardCopy(event, false)}
-        onCut={(event) => onClipboardCopy(event, !readOnly)}
+        onCut={(event) => onClipboardCopy(event, !sheetReadOnly)}
         onPaste={(event) => {
           if (event.target === event.currentTarget) {
             paste(event);
@@ -1727,7 +1771,7 @@ export function Spreadsheet({
                 style={rect(fillTarget)}
               />
             )}
-            {!readOnly && !editing && !selecting && (
+            {!sheetReadOnly && !editing && !selecting && (
               <div
                 aria-hidden
                 data-testid="spreadsheet-fill-handle"
@@ -1792,8 +1836,8 @@ export function Spreadsheet({
       {/* Shift and an arrow keeps the active cell, so screen readers say
           nothing by themselves when the selection grows or shrinks. */}
       <VisuallyHidden aria-live="polite">
-        {widthNote?.at === statsKey
-          ? widthNote.text
+        {note?.at === statsKey
+          ? note.text
           : !isSingleCell &&
             t('spreadsheet.selected', { range: rangeAddress(range) })}
       </VisuallyHidden>

@@ -1591,7 +1591,11 @@ export function Budget() {
   widths. The user drags
   the edge of a column header to resize, and double clicks it to reset.
   The keys below do the same for the active column.
-- `readOnly` lets users select and copy, but not change. `formulaBar` and
+- `readOnly` lets users select and copy, but not change. A function locks
+  single cells, like labels and totals:
+  `readOnly={(row, col) => col === 0 || row === 3}`. Locked cells have a
+  gray background. Paste, fill and delete skip them, and screen readers
+  hear "B2 is read only" when the user tries to type in one. `formulaBar` and
   `statusBar` (sum, average and count of the selection) are on by
   default. `label` names the grid for screen readers.
 - Undo keeps the last 100 changes. Pass back the array `onChange` gave

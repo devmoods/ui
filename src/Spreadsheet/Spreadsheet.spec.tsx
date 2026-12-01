@@ -857,6 +857,90 @@ describe('Spreadsheet', () => {
     });
   });
 
+  describe('locked cells', () => {
+    // Labels in column A and the totals in row 4.
+    const locked = (row: number, col: number) => col === 0 || row === 3;
+
+    it('marks locked cells and says so when the user tries to edit one', async () => {
+      const { user, grid, onChange } = setup({ readOnly: locked });
+      expect(grid).not.toHaveAttribute('aria-readonly');
+      expect(cell(1, 0)).toHaveAttribute('aria-readonly', 'true');
+      expect(cell(1, 0)).toHaveAttribute('data-readonly');
+      expect(cell(1, 1)).not.toHaveAttribute('aria-readonly');
+      await user.click(cell(1, 0));
+      await user.keyboard('x');
+      expect(cellEditor()).toBeNull();
+      expect(announcement()).toHaveTextContent('A2 is read only');
+      await user.keyboard('{F2}');
+      await user.dblClick(cell(1, 0));
+      expect(cellEditor()).toBeNull();
+      expect(formulaBar()).toHaveAttribute('readonly');
+      fireEvent.change(formulaBar(), { target: { value: '9' } });
+      expect(formulaBar()).toHaveValue('Coffee');
+      fireEvent.pointerDown(cell(1, 0), { pointerType: 'touch', button: 0 });
+      fireEvent.click(cell(1, 0));
+      expect(cellEditor()).toBeNull();
+      // A new selection ends the note.
+      await user.click(cell(1, 1));
+      expect(announcement()).toHaveTextContent('');
+      expect(formulaBar()).not.toHaveAttribute('readonly');
+      await user.keyboard('5{Enter}');
+      expect(text(3, 1)).toBe('35');
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('skips locked cells in a paste, a delete, a cut and a fill', async () => {
+      const { user } = setup({ readOnly: locked });
+      await user.click(cell(1, 0));
+      clipboard('paste', 'a\tb\nc\td\ne\tf');
+      expect([text(1, 0), text(2, 0), text(3, 0)]).toEqual([
+        'Coffee',
+        'Tea',
+        'Total',
+      ]);
+      expect([text(1, 1), text(2, 1), text(3, 1)]).toEqual(['b', 'd', '0']);
+      await user.keyboard('{Delete}');
+      expect(text(1, 0)).toBe('Coffee');
+      expect(text(1, 1)).toBe('');
+      await user.keyboard('{Control>}z{/Control}');
+      expect(text(1, 1)).toBe('b');
+      clipboard('cut');
+      expect(text(1, 0)).toBe('Coffee');
+      expect(text(2, 1)).toBe('');
+      await user.click(cell(0, 2));
+      await user.keyboard('{Shift>}{ArrowDown}{ArrowDown}{ArrowDown}{/Shift}');
+      await user.keyboard('{Control>}d{/Control}');
+      expect([text(1, 2), text(2, 2), text(3, 2)]).toEqual([
+        'Units',
+        'Units',
+        '0',
+      ]);
+      await user.click(cell(4, 1));
+      fireEvent.pointerDown(screen.getByTestId('spreadsheet-fill-handle'), {
+        pointerType: 'mouse',
+        button: 0,
+      });
+      fireEvent.pointerMove(cell(4, 0), { pointerType: 'mouse' });
+      fireEvent.pointerUp(document.body);
+      expect(text(4, 0)).toBe('');
+    });
+
+    it('ends an edit when its cell gets locked', async () => {
+      const { user, rerender } = setup();
+      await user.click(cell(1, 1));
+      await user.keyboard('{F2}');
+      expect(cellEditor()).not.toBeNull();
+      // A new function with the same rule keeps the edit going.
+      rerender(<Spreadsheet defaultValue={DATA} readOnly={(row) => row > 5} />);
+      expect(cellEditor()).not.toBeNull();
+      rerender(<Spreadsheet defaultValue={DATA} readOnly={locked} />);
+      rerender(
+        <Spreadsheet defaultValue={DATA} readOnly={(row) => row === 1} />,
+      );
+      expect(cellEditor()).toBeNull();
+    });
+  });
+
   describe('changes to the selection', () => {
     it('clears the selected cells with Delete and Backspace', async () => {
       const { user, onChange } = setup();
