@@ -165,6 +165,14 @@
     touch-action: manipulation;
   }
 
+  // A long press on a phone, or a double click, must not select the text in
+  // a button. iOS Safari needs the -webkit- prefix. The storybook does not
+  // add prefixes, so write it here.
+  :where(button, summary, [role='button'], [role='tab'], [role='menuitem']) {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
   ::selection {
     background: var(--colors-selection-background);
     color: var(--colors-selection-text);
