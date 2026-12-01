@@ -1744,8 +1744,10 @@ export const theme = createTheme({
 - The default look is crisp and neutral: zinc grays (`colors.gray`), a
   blue primary color (`#2563eb`), white form fields, 6px and 8px corners,
   and buttons that are 32, 44 and 52px high. Fields and medium buttons are
-  both 44px, so they line up in a row. The focus ring is made from the
-  primary color.
+  both 44px, so they line up in a row. The focus ring is the primary
+  color, made darker or lighter when needed so it has 3:1 contrast on the
+  surface. Fields hide their border on focus, so the ring is what shows
+  focus. Set `focusRing.color` to choose it yourself.
 - `classicTheme` is the look of earlier versions: a brighter blue, gray
   form fields, 4px corners and 48px buttons. Spread it into `createTheme`
   to keep that look. Spread `colors` too, or your colors replace all of

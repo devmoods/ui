@@ -149,8 +149,8 @@ test('theme', () => {
           "pointer": "pointer",
         },
         "focusRing": {
-          "color": "color-mix(in srgb, #2563eb 40%, transparent)",
-          "width": "3px",
+          "color": "#2563eb",
+          "width": "2px",
         },
         "fonts": {
           "base": "Inter",
@@ -467,6 +467,53 @@ test('keeps a light surface when only the brand base changes', () => {
   });
   expect(snittfart.tokens.colors.surface).toBe('#ffffff');
   expect(snittfart.tokens.colors.primaryText).toBe('#18181b');
+});
+
+describe('default focus ring', () => {
+  const contrast = (a: string, b: string) => {
+    const [x, y] = [a, b].map((color) => {
+      const [r, g, bl] = hexToRGBA(color).map((v) => {
+        const c = v / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    });
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+
+  test('is the primary color when that has 3:1 on the surface', () => {
+    expect(createTheme({}).tokens.focusRing).toEqual({
+      width: '2px',
+      color: '#2563eb',
+    });
+  });
+
+  test('is darkened for a light primary color', () => {
+    const { focusRing, colors } = createTheme({
+      colors: { primary: '#fde047' },
+    }).tokens;
+
+    expect(focusRing.color).not.toBe('#fde047');
+    expect(contrast(focusRing.color, colors.surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  test('is lightened for a dark primary on a dark surface', () => {
+    const { focusRing, colors } = createTheme({
+      colors: { primary: '#1e3a8a', surface: '#0b1120' },
+    }).tokens;
+
+    expect(contrast(focusRing.color, colors.surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  test('keeps a primary color it cannot measure, and a color set by the theme', () => {
+    expect(
+      createTheme({ colors: { primary: 'var(--brand)' } }).tokens.focusRing
+        .color,
+    ).toBe('var(--brand)');
+    expect(
+      createTheme({ focusRing: { color: 'red' } }).tokens.focusRing.color,
+    ).toBe('red');
+  });
 });
 
 test('keeps a dark tooltip when a dark theme flips the gray scale', () => {

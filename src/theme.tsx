@@ -492,8 +492,10 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         ...withZeroUnit(borderRadius),
       },
       focusRing: {
-        width: '3px',
-        color: `color-mix(in srgb, ${primary} 40%, transparent)`,
+        width: '2px',
+        // Fields hide their border on focus, so the ring must be visible on
+        // its own: 3:1 on the surface, also for a light primary color.
+        color: readableColor(primary, surface, primaryText, 3),
         ...focusRing,
       },
       zIndex: zIndex ?? Array.from({ length: 10 }).map((_, i) => i * 100),
@@ -986,17 +988,22 @@ function contrastTextColor(
 }
 
 /**
- * The color as text on `background`. Mixed with `text` until the contrast
- * is 4.5:1, as little as possible.
+ * The color on `background`. Mixed with `text` until the contrast is
+ * `minContrast` (4.5:1 for text), as little as possible.
  */
-function readableColor(color: string, background: string, text: string) {
+function readableColor(
+  color: string,
+  background: string,
+  text: string,
+  minContrast = 4.5,
+) {
   const colorRgba = parseCssColor(color);
   const backgroundRgba = parseCssColor(background);
   const textRgba = parseCssColor(text);
   if (colorRgba == null || backgroundRgba == null || textRgba == null) {
     return color;
   }
-  if (contrastRatio(colorRgba, backgroundRgba) >= 4.5) {
+  if (contrastRatio(colorRgba, backgroundRgba) >= minContrast) {
     return color;
   }
 
@@ -1006,7 +1013,7 @@ function readableColor(color: string, background: string, text: string) {
         (colorRgba[i] * (100 - percent) + textRgba[i] * percent) / 100,
       ),
     );
-    if (contrastRatio(mixed, backgroundRgba) >= 4.5) {
+    if (contrastRatio(mixed, backgroundRgba) >= minContrast) {
       return RGBAArrayToHex([...mixed, 1]);
     }
   }
