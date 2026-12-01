@@ -807,6 +807,20 @@ test('sort keeps the holes of a sparse list at the end', () => {
   expect(2 in result).toBe(false);
 });
 
+test('sort turns each value of another type into text once', () => {
+  const toString = vi.fn(function (this: { n: number }) {
+    return `item ${String(this.n).padStart(3, '0')}`;
+  });
+  const items = Array.from({ length: 200 }, (_, i) => ({
+    value: { n: (i * 37) % 200, toString },
+  }));
+  const result = sorted(items, 'value');
+  expect(result.map((x) => x.value.n)).toEqual(
+    Array.from({ length: 200 }, (_, i) => i),
+  );
+  expect(toString.mock.calls.length).toBeLessThanOrEqual(200);
+});
+
 test('sort values that can not be turned into text', () => {
   const dictionary = Object.create(null);
   const items = [{ value: dictionary }, { value: 1 }];

@@ -170,8 +170,8 @@ function prepareValue<T>(prepared: Prepared<T>, at: number, value: unknown) {
   if (rank === TEXT) {
     prepared.texts[at] = value as string;
   } else if (rank === OTHER) {
-    // Turned into text only when two of them are compared, as some values,
-    // like objects without a prototype, can not be.
+    // Turned into text only when two of them are compared (once each), as
+    // some values, like objects without a prototype, can not be.
     prepared.others[at] = value;
     prepared.hasOthers = true;
   } else if (isDate(value)) {
@@ -409,6 +409,10 @@ function createPreparedSorter<T>(
   ): T[] {
     const { items, present, slots, ranks, numbers, texts, others, raw } =
       prepared;
+    // Values of other types as text, made the first time each is compared.
+    const otherTexts: string[] = [];
+    const otherText = (at: number) => (otherTexts[at] ??= String(others[at]));
+
     if (compareText && !raw) {
       textRanks.current = rankTexts(prepared, compareText, textRanks.current);
     }
@@ -448,8 +452,8 @@ function createPreparedSorter<T>(
           equality = rankA - rankB;
         } else if (rankA === OTHER) {
           equality = compareText!(
-            String(others[offsetA + s]),
-            String(others[offsetB + s]),
+            otherText(offsetA + s),
+            otherText(offsetB + s),
           );
         } else if (s > 0 && rankA === TEXT) {
           const textA = texts[offsetA + s]!;
