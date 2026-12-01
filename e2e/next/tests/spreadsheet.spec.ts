@@ -9,6 +9,50 @@ const cell = (page: Page, row: number, col: number) =>
 const address = (page: Page) =>
   page.getByRole('textbox', { name: 'Cell address' });
 const editor = (page: Page) => page.locator('[role=grid] textarea');
+// Outside the grid, above it.
+const formulaBar = (page: Page) =>
+  page.getByRole('textbox', { name: 'Cell content' }).first();
+
+const CLIP_TYPE = 'application/x-devmoods-spreadsheet';
+
+interface ClipboardRecord {
+  type: string;
+  text: string;
+  id: string;
+  // False for events made by a script.
+  trusted: boolean;
+  // The grid wrote the clipboard itself.
+  prevented: boolean;
+}
+
+// Only Chromium lets a test read the clipboard. So a listener on the
+// window, which runs after the one in the grid, keeps what each copy and
+// cut event put on it. (React listens on the document in Next.js.)
+async function recordClipboard(page: Page) {
+  await page.addInitScript((clipType) => {
+    const records: ClipboardRecord[] = [];
+    Object.assign(window, { clipboardRecords: records });
+    for (const type of ['copy', 'cut']) {
+      window.addEventListener(type, (event) => {
+        const data = (event as ClipboardEvent).clipboardData!;
+        records.push({
+          type,
+          text: data.getData('text/plain'),
+          id: data.getData(clipType),
+          trusted: event.isTrusted,
+          prevented: event.defaultPrevented,
+        });
+      });
+    }
+  }, CLIP_TYPE);
+}
+
+const clipboardRecords = (page: Page) =>
+  page.evaluate(
+    () =>
+      (window as unknown as { clipboardRecords: ClipboardRecord[] })
+        .clipboardRecords,
+  );
 
 test.describe('with a mouse', () => {
   test('edits a cell and computes the total', async ({ page }) => {
@@ -48,15 +92,71 @@ test.describe('with a mouse', () => {
     await expect(address(page)).toHaveValue('A1:B3');
   });
 
-  test('copies the selection with the keyboard', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  test('copies the selection with the keyboard', async ({ page }) => {
+    await recordClipboard(page);
     await expectCleanHydration(page, '/spreadsheet');
     await cell(page, 1, 0).click();
     await page.keyboard.press('Shift+ArrowDown');
     await page.keyboard.press('Shift+ArrowRight');
     await page.keyboard.press('ControlOrMeta+c');
-    const text = await page.evaluate(() => navigator.clipboard.readText());
-    expect(text).toBe('Coffee\t49\nTea\t30');
+    await expect.poll(() => clipboardRecords(page)).toHaveLength(1);
+    expect((await clipboardRecords(page))[0]).toEqual({
+      type: 'copy',
+      text: 'Coffee\t49\nTea\t30',
+      id: expect.stringMatching(/./),
+      trusted: true,
+      prevented: true,
+    });
+    await expect(cell(page, 1, 0)).toHaveText('Coffee');
+    // The grid still has the focus, and the keyboard still moves in it.
+    await expect(page.getByRole('grid')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(address(page)).toHaveValue('A3');
+  });
+
+  test('cuts the selection and pastes it', async ({ page }) => {
+    await recordClipboard(page);
+    await expectCleanHydration(page, '/spreadsheet');
+    await cell(page, 2, 0).click();
+    await page.keyboard.press('ControlOrMeta+x');
+    await expect.poll(() => clipboardRecords(page)).toHaveLength(1);
+    expect((await clipboardRecords(page))[0]).toEqual({
+      type: 'cut',
+      text: 'Tea',
+      id: expect.stringMatching(/./),
+      trusted: true,
+      prevented: true,
+    });
+    await expect(cell(page, 2, 0)).toHaveText('');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(cell(page, 4, 0)).toHaveText('Tea');
+  });
+
+  test('pastes its own copy with the formulas', async ({ page }) => {
+    await expectCleanHydration(page, '/spreadsheet');
+    await cell(page, 3, 1).click();
+    await page.keyboard.press('ControlOrMeta+c');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ControlOrMeta+v');
+    // =SUM(B2:B3) moved one column: the formula came along, not the text 79.
+    await expect(formulaBar(page)).toHaveValue('=SUM(C2:C3)');
+    await expect(cell(page, 3, 2)).toHaveText('0');
+  });
+
+  test('pastes text from outside the grid', async ({ page }) => {
+    await expectCleanHydration(page, '/spreadsheet');
+    // Text from a field on the page, as if from another app.
+    await address(page).fill('Milk\tOat');
+    await address(page).selectText();
+    await page.keyboard.press('ControlOrMeta+c');
+    await page.keyboard.press('Escape');
+    await cell(page, 4, 0).click();
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(cell(page, 4, 0)).toHaveText('Milk');
+    await expect(cell(page, 4, 1)).toHaveText('Oat');
+    await expect(page.getByRole('grid')).toBeFocused();
   });
 });
 
@@ -64,9 +164,12 @@ test('a grid taller than the window shows the rows the page scrolls to', async (
   page,
 }) => {
   await expectCleanHydration(page, '/spreadsheet/tall');
-  await page.mouse.wheel(0, 4000);
+  // Firefox scrolls one page at most for each turn of the wheel.
   await expect
-    .poll(() => page.evaluate(() => window.scrollY))
+    .poll(async () => {
+      await page.mouse.wheel(0, 600);
+      return page.evaluate(() => window.scrollY);
+    })
     .toBeGreaterThan(3000);
   // Row 130 is about 4100 pixels down the grid.
   await expect(cell(page, 129, 0)).toHaveText('Row 130');
@@ -74,21 +177,12 @@ test('a grid taller than the window shows the rows the page scrolls to', async (
   await expect(address(page)).toHaveValue('A130');
 });
 
-test('cuts the selection with the keyboard', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await expectCleanHydration(page, '/spreadsheet');
-  await cell(page, 2, 0).click();
-  await page.keyboard.press('ControlOrMeta+x');
-  const text = await page.evaluate(() => navigator.clipboard.readText());
-  expect(text).toBe('Tea');
-  await expect(cell(page, 2, 0)).toHaveText('');
-});
-
 test.describe('with touch', () => {
   test.use({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
-    isMobile: true,
+    // Firefox has no mobile mode.
+    isMobile: ({ browserName }, run) => run(browserName !== 'firefox'),
   });
 
   test('a tap selects, and a second tap edits with the keyboard open', async ({

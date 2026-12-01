@@ -44,11 +44,11 @@ jobs:
           cache-dependency-path: |
             pnpm-lock.yaml
             e2e/next/pnpm-lock.yaml
-      - name: Cache the Playwright browser
+      - name: Cache the Playwright browsers
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/next/package.json') }}
+          key: playwright-3-browsers-${{ runner.os }}-${{ hashFiles('e2e/next/package.json') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm run test:e2e:next
       - name: Upload the Playwright report
