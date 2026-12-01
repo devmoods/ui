@@ -39,6 +39,7 @@ import {
 import {
   cellText,
   createSpreadsheetEngine,
+  updateSpreadsheetEngine,
   FormulaError,
   formatSpreadsheetValue,
   shiftFormula,
@@ -111,6 +112,8 @@ interface Snapshot {
 }
 
 interface Clip {
+  /** Also on the clipboard, to know a paste is this copy. */
+  id: string;
   text: string;
   cells: SpreadsheetCell[][];
   origin: CellPosition;
@@ -122,6 +125,9 @@ type DragMode = 'cells' | 'rows' | 'cols' | 'fill';
 // The last copy in any sheet on the page, so a paste in another sheet
 // keeps the formulas too.
 let lastClip: Clip | null = null;
+let clipCount = 0;
+// A type of our own on the clipboard, next to the text.
+const CLIP_TYPE = 'application/x-devmoods-spreadsheet';
 
 const HISTORY_LIMIT = 100;
 const ROW_OVERSCAN = 6;
@@ -160,7 +166,9 @@ function findColumn(offsets: number[], x: number) {
 }
 
 /**
- * Copies `cells`, which must have at least one cell, over `target`, again and again like tiles, lined up with
+ * Copies `cells`, which must have at least one cell, over `target`. Only
+ * the cells in `target` are read, so a ragged paste costs no more than the
+ * cells it writes. Copies again and again like tiles, lined up with
  * `alignAt`. With `sourceAt`, formulas move with the copy, so `=A1` copied
  * one down is `=A2`.
  */
@@ -169,15 +177,16 @@ function tileCells(
   alignAt: CellPosition,
   target: CellRange,
   sourceAt: CellPosition | null,
+  width = cells[0].length,
 ): CellUpdate[] {
   const height = cells.length;
-  const width = cells[0].length;
   const updates: CellUpdate[] = [];
   for (let row = target.start.row; row <= target.end.row; row++) {
     const i = mod(row - alignAt.row, height);
     for (let col = target.start.col; col <= target.end.col; col++) {
       const j = mod(col - alignAt.col, width);
-      const value = cells[i][j];
+      // A short row in a paste has empty cells at the end.
+      const value = cells[i][j] ?? '';
       updates.push({
         row,
         col,
@@ -305,15 +314,28 @@ export function Spreadsheet({
   const activeId = `${id}-active`;
 
   const gridRef = useRef<HTMLDivElement>(null);
-  const editorRef = useRef<HTMLInputElement>(null);
-  const formulaInputRef = useRef<HTMLInputElement>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const formulaInputRef = useRef<HTMLTextAreaElement>(null);
+  const copyTargetRef = useRef<HTMLSpanElement>(null);
 
   const isControlled = value !== undefined;
   const [innerData, setInnerData] = useState<SpreadsheetData>(
     () => defaultValue ?? [],
   );
   const data = isControlled ? value : innerData;
-  const engine = useMemo(() => createSpreadsheetEngine(data), [data]);
+  // A new engine keeps the values the change can not touch, so an edit
+  // does not compute a long chain of formulas again.
+  const engineRef = useRef<SpreadsheetEngine | null>(null);
+  const engine = useMemo(
+    () =>
+      engineRef.current
+        ? updateSpreadsheetEngine(engineRef.current, data)
+        : createSpreadsheetEngine(data),
+    [data],
+  );
+  useSafeLayoutEffect(() => {
+    engineRef.current = engine;
+  }, [engine]);
   const size = useMemo(() => dataSize(data), [data]);
 
   const rowCount = Math.max(1, rowCountProp ?? Math.max(100, size.rows + 20));
@@ -458,13 +480,27 @@ export function Spreadsheet({
 
   // The data the history belongs to. When the parent gives other data, like
   // another file, the old history would undo into the wrong sheet.
+  // An open edit would write into the new sheet, so it is closed too.
   const knownData = useRef(data);
   useSafeLayoutEffect(() => {
     if (data !== knownData.current) {
       knownData.current = data;
       history.current = { undo: [], redo: [] };
+      setEditing(null);
     }
   }, [data]);
+
+  // A sheet that turns read only can not be edited any more.
+  useSafeLayoutEffect(() => {
+    if (readOnly) {
+      setEditing(null);
+    }
+  }, [readOnly]);
+
+  // A drag, like the fill handle, is stopped when the data changes, the
+  // sheet turns read only, or it unmounts. Its state would be old.
+  const stopDrag = useRef<(() => void) | null>(null);
+  useSafeLayoutEffect(() => () => stopDrag.current?.(), [data, readOnly]);
 
   const applyData = (next: SpreadsheetData) => {
     knownData.current = next;
@@ -539,7 +575,7 @@ export function Spreadsheet({
 
   const commitEdit = (move?: { rows: number; cols: number }) => {
     const current = editingRef.current;
-    if (!current) {
+    if (!current || readOnly) {
       return;
     }
     setEditing(null);
@@ -611,17 +647,32 @@ export function Spreadsheet({
     commit(tileCells(cells, from, range, from));
   };
 
-  // A copy or paste of a whole column stops at the end of the data.
-  const copyRange = (): CellRange => ({
-    start: range.start,
-    end: {
-      row: Math.max(range.start.row, Math.min(range.end.row, size.rows - 1)),
-      col: Math.max(range.start.col, Math.min(range.end.col, size.cols - 1)),
-    },
-  });
+  // A copy of whole columns or rows stops at the end of the data. Other
+  // ranges keep their size, also with empty cells at the end.
+  const copyRange = (): CellRange => {
+    const allRows = range.start.row === 0 && range.end.row === rowCount - 1;
+    const allCols = range.start.col === 0 && range.end.col === colCount - 1;
+    return {
+      start: range.start,
+      end: {
+        row: allRows
+          ? Math.max(range.start.row, Math.min(range.end.row, size.rows - 1))
+          : range.end.row,
+        col: allCols
+          ? Math.max(range.start.col, Math.min(range.end.col, size.cols - 1))
+          : range.end.col,
+      },
+    };
+  };
 
-  // Copies the selection and returns the text for the clipboard.
-  const copyText = (cut: boolean) => {
+  // A copy or cut from the grid. The cells are cleared after the clipboard
+  // has the copy.
+  const onClipboardCopy = (event: ClipboardEvent, cut: boolean) => {
+    const copyTarget = copyTargetRef.current!;
+    if (event.target !== event.currentTarget && event.target !== copyTarget) {
+      return;
+    }
+    window.getSelection()?.removeAllRanges();
     const source = copyRange();
     const cells = readRange(data, source);
     const texts = cells.map((rowCells, i) =>
@@ -629,25 +680,26 @@ export function Spreadsheet({
         engine.getText(source.start.row + i, source.start.col + j),
       ),
     );
-    const text = toTsv(texts);
-    lastClip = { text, cells, origin: source.start, cut };
+    const clip: Clip = {
+      id: `${++clipCount}`,
+      text: toTsv(texts),
+      cells,
+      origin: source.start,
+      cut,
+    };
+    event.clipboardData.setData('text/plain', clip.text);
+    event.clipboardData.setData(CLIP_TYPE, clip.id);
+    event.preventDefault();
+    lastClip = clip;
     if (cut) {
       clearSelection();
     }
-    return text;
   };
 
-  // Set when Ctrl+C or Ctrl+X copied already, until the copy event comes.
-  const copiedByKey = useRef(false);
-
-  const onClipboardCopy = (event: ClipboardEvent, cut: boolean) => {
-    if (event.target !== event.currentTarget) {
-      return;
-    }
-    const text = copiedByKey.current ? lastClip!.text : copyText(cut);
-    copiedByKey.current = false;
-    event.clipboardData.setData('text/plain', text);
-    event.preventDefault();
+  // Safari only sends a copy event when some text is selected. So Ctrl+C
+  // selects a hidden text in the grid first, and the browser does the rest.
+  const selectCopyTarget = () => {
+    window.getSelection()?.selectAllChildren(copyTargetRef.current!);
   };
 
   const paste = (event: ClipboardEvent) => {
@@ -657,9 +709,10 @@ export function Spreadsheet({
     }
     const text = event.clipboardData.getData('text/plain');
     const clip = lastClip;
-    // Our own copy keeps the formulas. Other apps give the values. Windows
-    // can change the line ends on the way.
-    const own = clip != null && clip.text === text.replace(/\r\n/g, '\n');
+    // Our own copy keeps the formulas. Other apps, or only text, give the
+    // values.
+    const own =
+      clip != null && event.clipboardData.getData(CLIP_TYPE) === clip.id;
     const cells: SpreadsheetCell[][] = own ? clip!.cells : parseTsv(text);
     const height = cells.length;
     // A loop, since Math.max(...rows) fails with 100 000 rows.
@@ -692,17 +745,13 @@ export function Spreadsheet({
               ) - 1,
           },
         };
-    const rectangular = cells.map((row) =>
-      row.length === width
-        ? row
-        : [...row, ...Array<string>(width - row.length).fill('')],
-    );
     commit(
       tileCells(
-        rectangular,
+        cells,
         target.start,
         target,
         own && !clip!.cut ? clip!.origin : null,
+        width,
       ),
       { anchor: target.start, focus: target.end },
     );
@@ -819,15 +868,7 @@ export function Spreadsheet({
         handled();
         fillDown();
       } else if (key === 'c' || key === 'x') {
-        // Safari sends no copy event when no text is selected, so the keys
-        // copy too. Other browsers then send the event, which only sets the
-        // same text.
-        const text = copyText(key === 'x' && !readOnly);
-        navigator.clipboard?.writeText(text).catch(() => {});
-        copiedByKey.current = true;
-        setTimeout(() => {
-          copiedByKey.current = false;
-        });
+        selectCopyTarget();
       }
       return;
     }
@@ -839,9 +880,23 @@ export function Spreadsheet({
     }
   };
 
-  const onEditorKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onEditorKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     const current = editingRef.current;
     if (!current || event.nativeEvent.isComposing) {
+      return;
+    }
+    const field = event.currentTarget;
+    // Alt+Enter puts a new line in the cell, like in Excel.
+    if (event.key === 'Enter' && event.altKey) {
+      event.preventDefault();
+      field.setRangeText('\n', field.selectionStart, field.selectionEnd, 'end');
+      setEditing({ ...current, draft: field.value });
+      return;
+    }
+    // Tab in the formula bar moves the focus as usual, so Shift+Tab can
+    // leave the sheet.
+    if (event.key === 'Tab' && field === formulaInputRef.current) {
+      commitEdit();
       return;
     }
     const done = (to?: { rows: number; cols: number }) => {
@@ -876,10 +931,13 @@ export function Spreadsheet({
     }
   };
 
-  const onEditorBlur = (event: FocusEvent<HTMLInputElement>) => {
+  const onEditorBlur = (event: FocusEvent<HTMLTextAreaElement>) => {
     // Moving between the cell and the formula bar keeps the edit going.
     const to = event.relatedTarget;
-    if (to !== editorRef.current && to !== formulaInputRef.current) {
+    const keep =
+      to != null &&
+      (to === editorRef.current || to === formulaInputRef.current);
+    if (!keep) {
       commitEdit();
     }
   };
@@ -926,10 +984,14 @@ export function Spreadsheet({
   // Follows the pointer while the user drags, also outside the grid. The
   // element under the pointer is looked up, because touch keeps sending
   // events to the element the drag started on.
-  const startDrag = (mode: DragMode) => {
+  const startDrag = (mode: DragMode, pointerId: number) => {
+    stopDrag.current?.();
     const lastRow = rowCount - 1;
     const lastCol = colCount - 1;
     const onMove = (event: globalThis.PointerEvent) => {
+      if (event.pointerId !== pointerId) {
+        return;
+      }
       const under =
         document.elementFromPoint?.(event.clientX, event.clientY) ??
         event.target;
@@ -962,13 +1024,22 @@ export function Spreadsheet({
     const stop = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', stop);
+      window.removeEventListener('pointercancel', onCancel);
+      stopDrag.current = null;
       fillTargetRef.current = null;
       setFillTarget(null);
     };
-    // Nothing changes the data while the user drags, so the state this
-    // function sees is still current.
-    const onUp = () => {
+    const onCancel = (event: globalThis.PointerEvent) => {
+      if (event.pointerId === pointerId) {
+        stop();
+      }
+    };
+    // A change to the data or `readOnly` stops the drag first, so the state
+    // this function sees is still current.
+    const onUp = (event: globalThis.PointerEvent) => {
+      if (event.pointerId !== pointerId) {
+        return;
+      }
       const target = fillTargetRef.current;
       stop();
       if (target) {
@@ -981,7 +1052,8 @@ export function Spreadsheet({
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', stop);
+    window.addEventListener('pointercancel', onCancel);
+    stopDrag.current = stop;
   };
 
   // The fill handle extends the selection down, up, left or right, whichever
@@ -1058,7 +1130,7 @@ export function Spreadsheet({
     }
     event.preventDefault();
     focusGrid();
-    startDrag(selectAt(position, event.shiftKey));
+    startDrag(selectAt(position, event.shiftKey), event.pointerId);
   };
 
   const onGridClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -1100,7 +1172,7 @@ export function Spreadsheet({
     event.preventDefault();
     event.stopPropagation();
     lastPointerType.current = event.pointerType;
-    startDrag('fill');
+    startDrag('fill', event.pointerId);
   };
 
   const onResizePointerDown = (
@@ -1285,10 +1357,12 @@ export function Spreadsheet({
           <span aria-hidden className={styles.fx}>
             ƒx
           </span>
-          <input
+          <textarea
             ref={formulaInputRef}
             aria-label={t('spreadsheet.cellContent')}
             className={styles.formulaInput}
+            rows={1}
+            wrap="off"
             value={
               editing &&
               editing.row === active.row &&
@@ -1342,6 +1416,9 @@ export function Spreadsheet({
           }
         }}
       >
+        <span ref={copyTargetRef} aria-hidden className={styles.copyTarget}>
+          {' '}
+        </span>
         <div
           role="presentation"
           className={styles.content}
@@ -1406,10 +1483,12 @@ export function Spreadsheet({
               />
             )}
             {editing && (
-              <input
+              <textarea
                 ref={editorRef}
                 aria-label={t('spreadsheet.cellContent')}
                 className={styles.editor}
+                rows={1}
+                wrap="off"
                 style={rect({
                   start: { row: editing.row, col: editing.col },
                   end: { row: editing.row, col: editing.col },

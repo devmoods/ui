@@ -43,18 +43,28 @@ const formulaBar = () =>
   screen.getAllByRole('textbox', {
     name: 'Cell content',
   })[0] as HTMLInputElement;
-const cellEditor = () =>
-  screen.getByRole('grid').querySelector('input') as HTMLInputElement | null;
-// jsdom has no clipboard events with data, so they get a stand-in.
-function clipboard(type: 'copy' | 'cut' | 'paste', content = '') {
-  const store: Record<string, string> = { 'text/plain': content };
+const cellEditor = () => screen.getByRole('grid').querySelector('textarea');
+// jsdom has no clipboard events with data, so they get a stand-in. A copy
+// keeps everything it put on the clipboard in `copiedData`, for a paste.
+type ClipboardContent = Record<string, string>;
+let copiedData: ClipboardContent = {};
+function clipboard(
+  type: 'copy' | 'cut' | 'paste',
+  content: string | ClipboardContent = '',
+  target: Element = document.activeElement!,
+) {
+  const store: ClipboardContent =
+    typeof content === 'string' ? { 'text/plain': content } : { ...content };
   const clipboardData = {
     setData: (format: string, value: string) => {
       store[format] = value;
     },
     getData: (format: string) => store[format] ?? '',
   };
-  fireEvent[type](document.activeElement!, { clipboardData });
+  fireEvent[type](target, { clipboardData });
+  if (type !== 'paste') {
+    copiedData = store;
+  }
   return store['text/plain'];
 }
 
@@ -836,39 +846,33 @@ describe('Spreadsheet', () => {
       expect(clipboard('copy')).toBe('Tea\t30\nTotal\t79');
     });
 
-    it('copies with Ctrl+C and cuts with Ctrl+X, also without a copy event', async () => {
+    it('selects a hidden text on Ctrl+C, so Safari sends a copy event', async () => {
       const { user, onChange, grid } = setup();
       await user.click(cell(1, 0));
       await user.keyboard('{Control>}c{/Control}');
-      expect(await navigator.clipboard.readText()).toBe('Coffee');
-      await user.keyboard('{Control>}x{/Control}');
-      expect(await navigator.clipboard.readText()).toBe('Coffee');
+      const selected = window.getSelection()!.anchorNode!;
+      expect(grid.contains(selected)).toBe(true);
+      expect(clipboard('copy', '', selected as Element)).toBe('Coffee');
+      expect(window.getSelection()!.rangeCount).toBe(0);
+
+      // Ctrl+X clears nothing until the cut event has put the cells on the
+      // clipboard.
+      fireEvent.keyDown(grid, { key: 'x', ctrlKey: true });
+      expect(text(1, 0)).toBe('Coffee');
+      expect(clipboard('cut')).toBe('Coffee');
       expect(text(1, 0)).toBe('');
       expect(onChange).toHaveBeenCalledTimes(1);
-
-      // The copy event after the keys cuts nothing more.
-      await user.click(cell(2, 0));
-      fireEvent.keyDown(grid, { key: 'x', ctrlKey: true });
-      expect(clipboard('cut')).toBe('Tea');
-      expect(onChange).toHaveBeenCalledTimes(2);
-      await act(() => new Promise((resolve) => setTimeout(resolve)));
-      expect(clipboard('copy')).toBe('');
     });
 
-    it('copies with Ctrl+C when the clipboard API is missing', async () => {
-      const { user } = setup({ readOnly: true });
-      const clipboardApi = Object.getOwnPropertyDescriptor(
-        navigator,
-        'clipboard',
-      );
-      Object.defineProperty(navigator, 'clipboard', {
-        configurable: true,
-        value: undefined,
-      });
-      await user.click(cell(1, 0));
-      await user.keyboard('{Control>}x{/Control}');
-      expect(text(1, 0)).toBe('Coffee');
-      Object.defineProperty(navigator, 'clipboard', clipboardApi!);
+    it('pastes text that looks like a copy from the sheet as text', async () => {
+      const { user } = setup({ defaultValue: [[7, '=A1']] });
+      await user.click(cell(0, 1));
+      expect(clipboard('copy')).toBe('7');
+      await user.click(cell(0, 2));
+      // From another app: only the text.
+      clipboard('paste', '7');
+      await user.keyboard('{F2}');
+      expect(cellEditor()).toHaveValue('7');
     });
 
     it('copies a whole column up to the end of the data', () => {
@@ -879,6 +883,16 @@ describe('Spreadsheet', () => {
       });
       fireEvent.pointerUp(document.body);
       expect(clipboard('copy')).toBe('Item\nCoffee\nTea\nTotal');
+    });
+
+    it('copies a whole row up to the end of the data', () => {
+      setup();
+      fireEvent.pointerDown(screen.getAllByRole('rowheader')[1], {
+        pointerType: 'mouse',
+        button: 0,
+      });
+      fireEvent.pointerUp(document.body);
+      expect(clipboard('copy')).toBe('Coffee\t49\t2');
     });
 
     it('pastes text from other apps', async () => {
@@ -911,9 +925,9 @@ describe('Spreadsheet', () => {
     it('keeps the formulas when copied inside the sheet, and moves them', async () => {
       const { user } = setup();
       await user.click(cell(3, 1));
-      const copied = clipboard('copy');
+      clipboard('copy');
       await user.click(cell(3, 2));
-      clipboard('paste', copied);
+      clipboard('paste', copiedData);
       expect(text(3, 2)).toBe('5');
       await user.keyboard('{F2}');
       expect(cellEditor()).toHaveValue('=SUM(C2:C3)');
@@ -929,14 +943,17 @@ describe('Spreadsheet', () => {
         '{Shift>}{ArrowDown}{ArrowRight}{ArrowRight}{ArrowRight}{/Shift}',
       );
       // Windows can change the line ends.
-      clipboard('paste', copied.replace(/\n/g, '\r\n'));
+      clipboard('paste', {
+        ...copiedData,
+        'text/plain': copied.replace(/\n/g, '\r\n'),
+      });
       expect(text(2, 3)).toBe('b');
       expect(address()).toBe('A2:D3');
 
       // A selection that does not fit gets one copy.
       await user.click(cell(4, 0));
       await user.keyboard('{Shift>}{ArrowRight}{ArrowRight}{/Shift}');
-      clipboard('paste', copied);
+      clipboard('paste', copiedData);
       expect(address()).toBe('A5:B5');
       expect(text(4, 2)).toBe('');
     });
@@ -983,7 +1000,7 @@ describe('Spreadsheet', () => {
       expect(text(3, 1)).toBe('');
       expect(copied).toBe('79');
       await user.click(cell(5, 1));
-      clipboard('paste', copied);
+      clipboard('paste', copiedData);
       await user.keyboard('{F2}');
       expect(cellEditor()).toHaveValue('=SUM(B2:B3)');
     });
@@ -1021,9 +1038,9 @@ describe('Spreadsheet', () => {
     );
     const [one, two] = screen.getAllByRole('grid');
     await user.click(one.querySelector('[data-row="0"] [data-col="1"]')!);
-    const copied = clipboard('copy');
+    clipboard('copy');
     await user.click(two.querySelector('[data-row="0"] [data-col="1"]')!);
-    clipboard('paste', copied);
+    clipboard('paste', copiedData);
     expect(
       two.querySelector('[data-row="0"] [data-col="1"]'),
     ).toHaveTextContent('10');
@@ -1035,6 +1052,210 @@ describe('Spreadsheet', () => {
       width: '24px',
     });
     expect(screen.getAllByRole('row')[1]).toHaveStyle({ height: '16px' });
+  });
+
+  describe('changes from outside while the user works', () => {
+    const OTHER: SpreadsheetData = [['other', 'file']];
+
+    it('stops a fill when the parent gives other data', () => {
+      const onChange = vi.fn();
+      const { rerender } = render(
+        <Spreadsheet value={[['a'], ['b']]} onChange={onChange} />,
+      );
+      fireEvent.pointerDown(screen.getByTestId('spreadsheet-fill-handle'), {
+        pointerType: 'mouse',
+        button: 0,
+        pointerId: 1,
+      });
+      fireEvent.pointerMove(cell(2, 0), { pointerType: 'mouse', pointerId: 1 });
+      rerender(<Spreadsheet value={OTHER} onChange={onChange} />);
+      expect(document.querySelector('[class*=fillPreview]')).toBeNull();
+      fireEvent.pointerUp(document.body, { pointerId: 1 });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(text(0, 0)).toBe('other');
+    });
+
+    it('stops a fill when the sheet turns read only or unmounts', () => {
+      const onChange = vi.fn();
+      const { rerender, unmount } = render(
+        <Spreadsheet defaultValue={[['a']]} onChange={onChange} />,
+      );
+      fireEvent.pointerDown(screen.getByTestId('spreadsheet-fill-handle'), {
+        pointerType: 'mouse',
+        button: 0,
+        pointerId: 1,
+      });
+      fireEvent.pointerMove(cell(2, 0), { pointerType: 'mouse', pointerId: 1 });
+      rerender(
+        <Spreadsheet defaultValue={[['a']]} onChange={onChange} readOnly />,
+      );
+      fireEvent.pointerUp(document.body, { pointerId: 1 });
+      expect(onChange).not.toHaveBeenCalled();
+
+      rerender(<Spreadsheet defaultValue={[['a']]} onChange={onChange} />);
+      fireEvent.pointerDown(screen.getByTestId('spreadsheet-fill-handle'), {
+        pointerType: 'mouse',
+        button: 0,
+        pointerId: 1,
+      });
+      unmount();
+      fireEvent.pointerUp(document.body, { pointerId: 1 });
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('follows only the pointer that started the fill', () => {
+      const { onChange } = setup({ defaultValue: [['a']] });
+      fireEvent.pointerDown(screen.getByTestId('spreadsheet-fill-handle'), {
+        pointerType: 'touch',
+        button: 0,
+        pointerId: 1,
+      });
+      fireEvent.pointerMove(cell(2, 0), { pointerType: 'touch', pointerId: 2 });
+      fireEvent.pointerCancel(document.body, { pointerId: 2 });
+      fireEvent.pointerUp(document.body, { pointerId: 2 });
+      expect(document.querySelector('[class*=fillPreview]')).toBeNull();
+      fireEvent.pointerMove(cell(2, 0), { pointerType: 'touch', pointerId: 1 });
+      expect(document.querySelector('[class*=fillPreview]')).not.toBeNull();
+      fireEvent.pointerUp(document.body, { pointerId: 1 });
+      expect(lastData(onChange)).toEqual([['a'], ['a'], ['a']]);
+    });
+
+    it('closes an edit when the parent gives other data', async () => {
+      const onChange = vi.fn();
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <Spreadsheet value={[['a']]} onChange={onChange} />,
+      );
+      await user.click(cell(0, 0));
+      await user.keyboard('draft');
+      rerender(<Spreadsheet value={OTHER} onChange={onChange} />);
+      expect(cellEditor()).toBeNull();
+      await user.keyboard('{Enter}');
+      expect(onChange).not.toHaveBeenCalled();
+      expect(text(0, 0)).toBe('other');
+    });
+
+    it('closes an edit when the sheet turns read only', async () => {
+      const onChange = vi.fn();
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <Spreadsheet value={[['a']]} onChange={onChange} />,
+      );
+      await user.click(cell(0, 0));
+      await user.keyboard('draft');
+      const bar = formulaBar();
+      rerender(<Spreadsheet value={[['a']]} onChange={onChange} readOnly />);
+      expect(cellEditor()).toBeNull();
+      // A blur of a field that was open does not save either.
+      fireEvent.blur(bar);
+      await user.keyboard('{Enter}');
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('cells with line breaks', () => {
+    it('keeps the line breaks when edited in the cell', async () => {
+      const { user, onChange } = setup({ defaultValue: [] });
+      await user.click(cell(0, 0));
+      clipboard('paste', '"one\ntwo"');
+      await user.keyboard('{F2}!{Enter}');
+      expect(lastData(onChange)[0]).toEqual(['one\ntwo!']);
+    });
+
+    it('keeps the line breaks when edited in the formula bar', async () => {
+      const { user, onChange } = setup({ defaultValue: [['one\ntwo']] });
+      await user.click(cell(0, 0));
+      await user.click(formulaBar());
+      await user.keyboard('{Control>}{End}{/Control}!{Enter}');
+      expect(lastData(onChange)[0]).toEqual(['one\ntwo!']);
+    });
+
+    it('adds a line break with Alt+Enter', async () => {
+      const { user, onChange } = setup({ defaultValue: [] });
+      await user.click(cell(0, 0));
+      await user.keyboard('a{Alt>}{Enter}{/Alt}b{Enter}');
+      expect(lastData(onChange)[0]).toEqual(['a\nb']);
+    });
+  });
+
+  it('pastes a ragged table into a small sheet without filling out every row', async () => {
+    const { user, onChange } = setup({
+      defaultValue: [
+        ['x', 'x'],
+        ['x', 'x'],
+      ],
+      rowCount: 2,
+      columnCount: 2,
+    });
+    await user.click(cell(0, 0));
+    const wide = Array.from({ length: 200 }, (_, i) => `w${i}`).join('\t');
+    const rows = [wide, ...Array.from({ length: 199 }, (_, i) => `s${i}`)];
+    clipboard('paste', rows.join('\n'));
+    // The second row had one field. The missing one clears the cell.
+    expect(lastData(onChange)).toEqual([
+      ['w0', 'w1'],
+      ['s0', ''],
+    ]);
+  });
+
+  it('keeps the size of a copied range with empty cells at the end', async () => {
+    const { user } = setup({ defaultValue: [[5]] });
+    await user.click(cell(0, 0));
+    await user.keyboard('{Shift>}{ArrowRight}{ArrowDown}{/Shift}');
+    expect(clipboard('copy')).toBe('5\t\n\t');
+    await user.click(cell(4, 0));
+    clipboard('paste', '1\t1\n1\t1');
+    await user.click(cell(4, 0));
+    await user.keyboard('{Shift>}{ArrowRight}{ArrowDown}{/Shift}');
+    clipboard('paste', copiedData);
+    expect([text(4, 0), text(4, 1), text(5, 0), text(5, 1)]).toEqual([
+      '5',
+      '',
+      '',
+      '',
+    ]);
+  });
+
+  it('lets Tab and Shift+Tab move through the page from the formula bar', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Before</button>
+        <Spreadsheet defaultValue={DATA} />
+        <button type="button">After</button>
+      </>,
+    );
+    const grid = screen.getByRole('grid');
+    const nameBox = screen.getByRole('textbox', { name: 'Cell address' });
+    await user.click(screen.getByRole('button', { name: 'Before' }));
+    await user.tab();
+    expect(nameBox).toHaveFocus();
+    await user.tab();
+    expect(formulaBar()).toHaveFocus();
+    await user.keyboard('{Control>}{End}{/Control}!');
+    await user.tab();
+    expect(grid).toHaveFocus();
+    expect(text(0, 0)).toBe('Item!');
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(grid).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(formulaBar()).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(nameBox).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
+  });
+
+  it('saves an edit when the user clicks the page and the formula bar is hidden', async () => {
+    const { user, onChange } = setup({ formulaBar: false });
+    await user.click(cell(1, 1));
+    await user.keyboard('42');
+    await user.click(document.body);
+    expect(cellEditor()).toBeNull();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(text(1, 1)).toBe('42');
   });
 
   describe('columns', () => {

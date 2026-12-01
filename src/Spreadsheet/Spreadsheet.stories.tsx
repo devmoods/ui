@@ -221,6 +221,7 @@ const SHORTCUTS: SpreadsheetData = [
   ['Type', 'Replace the cell'],
   ['Enter, F2, double click', 'Edit the cell'],
   ['Enter, Tab', 'Save and move down or right'],
+  ['Alt + Enter', 'A line break in the cell'],
   ['Escape', 'Cancel the edit'],
   ['Delete, Backspace', 'Clear the selected cells'],
   ['Ctrl + C, X, V', 'Copy, cut and paste, also with Excel'],

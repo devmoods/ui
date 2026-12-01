@@ -1,6 +1,7 @@
 import {
   cellText,
   createSpreadsheetEngine,
+  updateSpreadsheetEngine,
   FormulaError,
   formatSpreadsheetValue,
   formulaFunctionNames,
@@ -40,6 +41,9 @@ describe('literal cells', () => {
     expect(engine.getValue(1, 2)).toBeNull();
     expect(engine.getValue(1, 3)).toBeNull();
     expect(code(engine.getValue(1, 4))).toBe('#NUM!');
+    expect(code(createSpreadsheetEngine([['1e400']]).getValue(0, 0))).toBe(
+      '#NUM!',
+    );
     expect(engine.getValue(5, 5)).toBeNull();
   });
 
@@ -51,6 +55,22 @@ describe('literal cells', () => {
     expect(engine.getValue('B2')).toBe(6);
     expect(engine.getValue('$a$2')).toBe(3);
     expect(code(engine.getValue('nope'))).toBe('#REF!');
+  });
+
+  it('gives #REF! for cells outside the sheet, without mixing up cells', () => {
+    const data: SpreadsheetData = [[], ['=10+2']];
+    for (const order of [0, 1]) {
+      const engine = createSpreadsheetEngine(data);
+      if (order === 0) {
+        expect(code(engine.getValue(0, 32_768))).toBe('#REF!');
+      }
+      expect(engine.getValue(1, 0)).toBe(12);
+      expect(code(engine.getValue(0, 32_768))).toBe('#REF!');
+    }
+    const engine = createSpreadsheetEngine(data);
+    expect(code(engine.getValue(-1, 0))).toBe('#REF!');
+    expect(code(engine.getValue(0, 1.5))).toBe('#REF!');
+    expect(code(engine.getValue(2 ** 40, 0))).toBe('#REF!');
   });
 
   it('treats a lone = as text', () => {
@@ -196,6 +216,9 @@ describe('formulas', () => {
     ['=NOPE(1)', '#NAME?'],
     ['=nope', '#NAME?'],
     ['=10^400', '#NUM!'],
+    ['=1e400', '#NUM!'],
+    ['=POWER(10, 400)', '#NUM!'],
+    ['=SUM(1e308, 1e308)', '#NUM!'],
     ['=SQRT(-1)', '#NUM!'],
     ['=1+', '#ERROR!'],
     ['=(1', '#ERROR!'],
@@ -287,6 +310,65 @@ describe('formulas', () => {
     expect(evaluate('=COUNTIF(B1:C5, "<>x")', data)).toBe(9);
   });
 
+  it('gives the same cycle errors for every first read of overlapping cycles', () => {
+    const data: SpreadsheetData = [['=B1+C1', '=IF(FALSE, C1, 7)', '=A1']];
+    for (const first of [0, 1, 2]) {
+      const engine = createSpreadsheetEngine(data);
+      engine.getValue(0, first);
+      expect([0, 1, 2].map((col) => code(engine.getValue(0, col)))).toEqual([
+        '#CYCLE!',
+        '#CYCLE!',
+        '#CYCLE!',
+      ]);
+    }
+  });
+
+  it('sums the whole SUMIF area, whichever cell is read first', () => {
+    const data: SpreadsheetData = [
+      [1, 7, '=SUMIF(A1:A2, 1, B1)', '=AVERAGEIF(A1:A2, 1, B1)'],
+      [1, '=2+3'],
+    ];
+    expect(createSpreadsheetEngine(data).getValue(0, 2)).toBe(12);
+    const warm = createSpreadsheetEngine(data);
+    warm.getValue(1, 1);
+    expect(warm.getValue(0, 2)).toBe(12);
+    expect(createSpreadsheetEngine(data).getValue(0, 3)).toBe(6);
+  });
+
+  it('passes on an error in a summed cell that matches', () => {
+    // The formula goes in A1, so the data starts in row 2.
+    const matching: SpreadsheetData = [[], [1, 7], [1, '=1/0']];
+    expect(code(evaluate('=SUMIF(A2:A3, 1, B2:B3)', matching))).toBe('#DIV/0!');
+    expect(code(evaluate('=AVERAGEIF(A2:A3, 1, B2:B3)', matching))).toBe(
+      '#DIV/0!',
+    );
+    const excluded: SpreadsheetData = [[], [1, 7], [2, '=1/0']];
+    expect(evaluate('=SUMIF(A2:A3, 1, B2:B3)', excluded)).toBe(7);
+  });
+
+  it('reads only the data for SUMIF with criteria that match empty cells', () => {
+    const data: SpreadsheetData = [
+      [null, 'x', 1],
+      [null, null, 2],
+    ];
+    const start = performance.now();
+    for (let i = 0; i < 50; i++) {
+      expect(evaluate('=SUMIF(B1:B1000000, "", C1:C1000000)', data)).toBe(2);
+      expect(evaluate('=SUMIF(B1:B1000000, "<>x", C1)', data)).toBe(2);
+    }
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  it('finds MIN and MAX of 150 000 numbers', () => {
+    const data: SpreadsheetData = Array.from({ length: 150_000 }, (_, i) => [
+      null,
+      i,
+    ]);
+    expect(evaluate('=MIN(B1:B150000)', data)).toBe(0);
+    expect(evaluate('=MAX(B1:B150000)', data)).toBe(149_999);
+    expect(evaluate('=MAX(-3, -1, -2)', data)).toBe(-1);
+  });
+
   it('reads data with missing rows', () => {
     // eslint-disable-next-line no-sparse-arrays
     const data: SpreadsheetData = [['=SUM(A2:A4)'], , ['=A2+1'], [4]];
@@ -316,12 +398,124 @@ describe('formulas', () => {
   });
 });
 
+describe('updateSpreadsheetEngine', () => {
+  function sales(): SpreadsheetData {
+    const rows: SpreadsheetData[number][] = [];
+    for (let row = 0; row < 50_000; row++) {
+      rows.push([1, row === 0 ? '=A1' : `=B${row}+A${row + 1}`, 'note']);
+    }
+    return rows;
+  }
+  const set = (
+    data: SpreadsheetData,
+    row: number,
+    col: number,
+    value: string,
+  ) =>
+    data.map((cells, i) => {
+      if (i !== row) {
+        return cells;
+      }
+      const copy = [...(cells ?? [])];
+      copy[col] = value;
+      return copy;
+    });
+
+  it('keeps values that an edit can not touch', () => {
+    const data = sales();
+    const engine = createSpreadsheetEngine(data);
+    expect(engine.getValue(49_999, 1)).toBe(50_000);
+
+    // A cell no formula reads: the chain is kept.
+    const edited = set(data, 10, 2, 'other note');
+    const next = updateSpreadsheetEngine(engine, edited);
+    const start = performance.now();
+    expect(next.getValue(49_999, 1)).toBe(50_000);
+    expect(performance.now() - start).toBeLessThan(5);
+    expect(next.getValue(10, 2)).toBe('other note');
+    // The old engine still shows the old data.
+    expect(engine.getValue(10, 2)).toBe('note');
+
+    // An input of the chain: the total follows.
+    const changed = updateSpreadsheetEngine(next, set(edited, 10, 0, '11'));
+    expect(changed.getValue(49_999, 1)).toBe(50_010);
+    expect(changed.getValue(9, 1)).toBe(10);
+  });
+
+  it('updates formulas that read a changed range or a changed formula', () => {
+    const data: SpreadsheetData = [
+      [1, '=SUM(A1:A3)'],
+      // B2 and C2 read each other.
+      [2, '=C2', '=B2'],
+      [3, '=B2'],
+    ];
+    const engine = createSpreadsheetEngine(data);
+    expect(engine.getValue(0, 1)).toBe(6);
+    expect(code(engine.getValue(2, 1))).toBe('#CYCLE!');
+    const next = updateSpreadsheetEngine(
+      engine,
+      set(set(data, 2, 0, '10'), 1, 2, '1'),
+    );
+    expect(next.getValue(0, 1)).toBe(13);
+    expect(next.getValue(1, 1)).toBe(1);
+    expect(next.getValue(2, 1)).toBe(1);
+  });
+
+  it('gives each engine values from its own data', () => {
+    const data: SpreadsheetData = [[1, '=A1*2', '=A1*3']];
+    const engine = createSpreadsheetEngine(data);
+    expect(engine.getValue(0, 1)).toBe(2);
+    const next = updateSpreadsheetEngine(engine, set(data, 0, 0, '5'));
+    // The old engine computes C1 from the old data, but keeps no value
+    // that the new engine could read.
+    expect(engine.getValue(0, 2)).toBe(3);
+    expect(engine.getValue(0, 2)).toBe(3);
+    expect(next.getValue(0, 2)).toBe(15);
+    expect(next.getValue(0, 1)).toBe(10);
+  });
+
+  it('keeps values right over many edits', () => {
+    let data: SpreadsheetData = [[0, '=A1+1', 'x']];
+    let engine = createSpreadsheetEngine(data);
+    for (let i = 1; i <= 40; i++) {
+      data = set(data, 0, i % 2 === 0 ? 0 : 2, String(i));
+      engine = updateSpreadsheetEngine(engine, data);
+      expect(engine.getValue(0, 1)).toBe(Number(data[0]![0]) + 1);
+      expect(engine.getText(0, 2)).toBe(String(data[0]![2]));
+    }
+  });
+
+  it('starts over when too much changed', () => {
+    const data: SpreadsheetData = Array.from({ length: 60_000 }, () => [1]);
+    const engine = createSpreadsheetEngine(data);
+    engine.getValue(0, 0);
+    const other = data.map(() => [2]);
+    expect(updateSpreadsheetEngine(engine, other).getValue(0, 0)).toBe(2);
+  });
+
+  it('starts over when finding what to keep is too much work', () => {
+    // 3 000 cells each read a range, and a change touches all of them.
+    const rows = 3000;
+    const data: SpreadsheetData = Array.from({ length: rows }, (_, row) => [
+      1,
+      `=SUM(A$1:A${row + 1})`,
+    ]);
+    const engine = createSpreadsheetEngine(data);
+    for (let row = 0; row < rows; row++) {
+      expect(engine.getValue(row, 1)).toBe(row + 1);
+    }
+    const next = updateSpreadsheetEngine(engine, set(data, 0, 0, '2'));
+    expect(next.getValue(rows - 1, 1)).toBe(rows + 1);
+    expect(next.getValue(0, 1)).toBe(2);
+  });
+});
+
 describe('functions', () => {
   const data: SpreadsheetData = [
-    [null, 1, 2, 3, 'x'],
+    [null, 1, 2, 3, 'x', '=1/0'],
     [null, 4, '', true, 'y'],
     [null, 'apple', 10, null, null],
-    [null, 'pear', 20, null, null],
+    [null, 'pear', 20, null, null, null],
   ];
 
   it.each([
@@ -356,6 +550,10 @@ describe('functions', () => {
     ['=IF(Z9, 1, 2)', 2],
     ['=IFERROR(1/0, "oops")', 'oops'],
     ['=IFERROR(5, "oops")', 5],
+    ['=IFERROR(POWER(10, 400), 0)', 0],
+    ['=IFERROR(F1, 42)', 42],
+    ['=IFERROR(F1:F1, 42)', 42],
+    ['=IFERROR(B1, 42)', 1],
     ['=AND(TRUE, B1, B1:D1)', true],
     ['=AND(TRUE, 0)', false],
     ['=OR(FALSE, 0)', false],

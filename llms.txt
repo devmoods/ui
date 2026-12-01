@@ -1589,9 +1589,10 @@ export function Budget() {
   cleared.
 - Keys: arrows move, Shift selects, Ctrl and an arrow jumps to the edge of
   the data. Typing replaces a cell. Enter, F2 or a double click edits it.
-  Enter and Tab save and move. Escape cancels. Delete clears. Ctrl+Z and
-  Ctrl+Y undo and redo, Ctrl+D fills down, Ctrl+A selects all. On a phone,
-  tap a cell to select it, and tap it again to edit.
+  Enter and Tab save and move. Alt+Enter adds a line break. Escape
+  cancels. Delete clears. Ctrl+Z and Ctrl+Y undo and redo, Ctrl+D fills
+  down, Ctrl+A selects all. On a phone, tap a cell to select it, and tap
+  it again to edit.
 
 ## Schema forms
 

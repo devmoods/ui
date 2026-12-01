@@ -64,6 +64,23 @@
 
 .formulaInput {
   flex: 1;
+  box-sizing: border-box;
+  resize: none;
+  overflow: hidden;
+  // A textarea, so line breaks in a cell are kept. One line shows.
+  line-height: calc(2rem - 2 * var(--colors-forms-border-width));
+  white-space: pre;
+}
+
+// Holds a selection for Ctrl+C, since Safari only copies with one.
+.copyTarget {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .fx {
@@ -275,6 +292,10 @@
   background: var(--colors-surface);
   color: var(--colors-primary-text);
   font: inherit;
+  line-height: calc(var(--spreadsheet-row-height) - 4px);
+  white-space: pre;
+  resize: none;
+  overflow: hidden;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--colors-black) 25%, transparent);
 }
 
