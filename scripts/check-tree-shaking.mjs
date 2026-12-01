@@ -29,6 +29,12 @@ const cases = [
     without: ['dist/theme.js'],
   },
   {
+    code: "export { useQuery } from '@devmoods/ui';",
+    uses: 'dist/useQuery.js',
+    // Not free of side effects, so bundlers keep it once it is imported.
+    without: ['node_modules/classnames/'],
+  },
+  {
     code: "export { formatCurrency } from '@devmoods/ui/format';",
     uses: 'dist/format/currency.js',
   },
