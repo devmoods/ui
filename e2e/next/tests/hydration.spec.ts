@@ -27,6 +27,9 @@ test('a Server Component renders library components and format (#17)', async ({
   await expect(
     page.getByRole('button', { name: 'Server button' }),
   ).toBeVisible();
+  // Library functions are client references, so a Server Component can
+  // pass them to a Client Component.
+  await expect(page.locator('#deep-equal')).toHaveText('equal');
 });
 
 test('a Server Component sets the texts (#74)', async ({ page }) => {

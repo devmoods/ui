@@ -12,6 +12,7 @@ import {
   FooterColumn,
   Grid,
   Hero,
+  isDeepEqual,
   LocaleProvider,
   Money,
   nbTexts,
@@ -20,6 +21,8 @@ import {
   Stack,
 } from '@devmoods/ui';
 import { formatCurrency, formatDate, formatNumber } from '@devmoods/ui/format';
+
+import { DeepEqualResult } from '../../components/DeepEqualResult';
 
 export default async function Page() {
   const items = await Promise.resolve([1, 2, 3]);
@@ -60,6 +63,7 @@ export default async function Page() {
       </Panel>
       <Button id="server-button">Server button</Button>
       <p id="server-texts">{nbTexts.close}</p>
+      <DeepEqualResult compare={isDeepEqual} />
       <LocaleProvider locale="nb-NO" texts={nbTexts}>
         <DropdownMenu items={[]} />
         <LocaleProvider

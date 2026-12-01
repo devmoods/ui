@@ -9,10 +9,14 @@ import {
   type ReactNode,
   type ReactElement,
 } from 'react';
+import reactFastCompare from 'react-fast-compare';
 
-export { default as isDeepEqual } from 'react-fast-compare';
+// Own values, not re-exports. The build would move a re-export of another
+// package into the index.js barrel, which is not 'use client', and the
+// package would no longer be left out of apps that do not use it.
+export const isDeepEqual: typeof reactFastCompare = reactFastCompare;
 
-export { classnames as cx };
+export const cx: typeof classnames = classnames;
 
 export function requiredProp(propName?: string): never {
   throw new Error(`The prop "${propName}" is required`);

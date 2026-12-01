@@ -35,24 +35,28 @@ const modernSassLoader = {
   },
 };
 
-// Packages that only work in client code.
-const clientPackages =
-  /^(react|react-dom|@ariakit\/react|@dr\.pogodin\/react-helmet)(\/|$)/;
+// Files that stay plain modules, without 'use client', so Server
+// Components can use them: the index.js barrel, the helpers in src/format/,
+// the texts and the CSS class names. Paths are relative to src/.
+const serverFiles = /^(index\.ts|texts\.ts|format\/.*|.*\.module\.scss)$/;
 
-// Marks the built files that use React as client code, so React Server
-// Components can import the library. Each source file is its own output
-// file (preserveModules), and only the files that import React get
-// 'use client'. So the index.js barrel, which only re-exports, does not,
-// and a Server Component can import from it. The files it points to have
-// the directive themselves. The helpers in src/format/ and plain data like
-// texts.js stay usable on the server.
+// Marks the built files as client code, so React Server Components can
+// import the library. Each source file is its own output file
+// (preserveModules), and all of them get 'use client' except serverFiles.
+// The barrel does not, so a Server Component can import from it, and gets
+// client references from the files it points to.
 // Runs after esbuild, so minify keeps it. scripts/check-use-client.mjs
 // checks the result.
 const useClient = {
   name: 'use-client',
   renderChunk(code, chunk) {
-    const usesReact = chunk.imports.some((id) => clientPackages.test(id));
-    return usesReact ? { code: `'use client';\n${code}`, map: null } : null;
+    const file = path
+      .relative(path.resolve('src'), chunk.facadeModuleId)
+      .split(path.sep)
+      .join('/');
+    return serverFiles.test(file)
+      ? null
+      : { code: `'use client';\n${code}`, map: null };
   },
 };
 
