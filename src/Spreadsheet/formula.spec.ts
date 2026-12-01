@@ -617,6 +617,8 @@ describe('updateSpreadsheetEngine', () => {
     expect(dependencyCount(engine)).toBe(1);
   });
 
+  // A timeout longer than the 5 s default, so a slow machine fails on the
+  // time check in the test, with a clear message, not on the timeout.
   it('commits fast when many formulas read the cell that changed', () => {
     // =B1*$A$1 filled down 100 000 rows.
     const rows = 100_000;
@@ -640,7 +642,7 @@ describe('updateSpreadsheetEngine', () => {
     expect(dependencyCount(made)).toBe(0);
     expect(made.getValue(rows - 1, 2)).toBe((rows - 1) * 3);
     expect(dependencyCount(made)).toBe(2);
-  });
+  }, 20_000);
 
   it('keeps the links of other formulas that read the same cell', () => {
     const data: SpreadsheetData = [[1, '=A1', '=A1*2']];
