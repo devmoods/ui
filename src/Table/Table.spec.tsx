@@ -751,3 +751,11 @@ test('<SmartTable /> does not sort again when the parent renders with new column
   expect(cellsInColumn(0)).toEqual(['Apple', 'Banana', 'Cherry']);
   expect(calls).toBe(0);
 });
+
+test('<SmartTable /> sorts a sparse list of items', () => {
+  // eslint-disable-next-line no-sparse-arrays
+  const items = [{ id: 2 }, , { id: 1 }] as { id: number }[];
+  render(<SmartTable items={items} defaultSortColumns={['id']} />);
+
+  expect(cellsInColumn(0)).toEqual(['1', '2']);
+});

@@ -135,19 +135,27 @@ const TEXT = 3;
 const OTHER = 4;
 
 /**
- * The sort values of all items, read once. Each item has `slots` values:
- * for each key, as many as the longest list a sort function returned. A
- * value is a rank (its type, or MISSING), and a number or a text to compare
- * within the rank. With a compare function not made by `createCompare`, the
- * values are kept as they are in `raw`.
+ * The sort values of all items, read once, with one value per key. A value
+ * is a rank (its type, or MISSING), and a number, a text or (for other
+ * types) the value itself, to compare within the rank.
+ *
+ * Two cases keep the values as they are, in `raw`: a compare function not
+ * made by `createCompare`, and a sort function that gave a list of values.
+ * Those are compared one pair at a time, and a list takes no more room
+ * than its own values.
  */
 interface Prepared<T> {
+  /** A copy of the items, so a later change to the caller's list is seen. */
   items: T[];
+  /** The indexes of the items, without the holes of a sparse list. */
+  present: number[];
   slots: number;
   descending: boolean[];
   ranks: Int8Array;
   numbers: Float64Array;
   texts: (string | undefined)[];
+  others: unknown[];
+  hasOthers: boolean;
   raw: unknown[] | null;
   compare: (a: unknown, b: unknown) => number;
 }
@@ -157,17 +165,15 @@ function prepareValue<T>(prepared: Prepared<T>, at: number, value: unknown) {
     prepared.ranks[at] = MISSING;
     return;
   }
-  if (prepared.raw) {
-    prepared.ranks[at] = 0;
-    prepared.raw[at] = value;
-    return;
-  }
   const rank = typeRank(value);
   prepared.ranks[at] = rank;
   if (rank === TEXT) {
     prepared.texts[at] = value as string;
   } else if (rank === OTHER) {
-    prepared.texts[at] = String(value);
+    // Turned into text only when two of them are compared, as some values,
+    // like objects without a prototype, can not be.
+    prepared.others[at] = value;
+    prepared.hasOthers = true;
   } else if (isDate(value)) {
     prepared.numbers[at] = value.getTime();
   } else {
@@ -176,11 +182,16 @@ function prepareValue<T>(prepared: Prepared<T>, at: number, value: unknown) {
 }
 
 // True when both hold the same items with the same values, so they sort
-// to the same order. Only for values prepared with a compare function from
-// `createCompare`, as `raw` values are not compared.
+// to the same order. Values kept as they are, and other types, can change
+// without a new identity, so they are never the same.
 function isSamePrepared<T>(a: Prepared<T>, b: Prepared<T>) {
   if (
+    a.raw ||
+    b.raw ||
+    a.hasOthers ||
+    b.hasOthers ||
     a.items.length !== b.items.length ||
+    a.present.length !== b.present.length ||
     a.slots !== b.slots ||
     a.compare !== b.compare ||
     a.descending.join() !== b.descending.join()
@@ -197,7 +208,7 @@ function isSamePrepared<T>(a: Prepared<T>, b: Prepared<T>) {
     if (rank !== b.ranks[i]) {
       return false;
     }
-    if (rank === TEXT || rank === OTHER) {
+    if (rank === TEXT) {
       if (a.texts[i] !== b.texts[i]) {
         return false;
       }
@@ -219,21 +230,22 @@ function rankTexts<T>(
   compareText: (a: string, b: string) => number,
   known: Map<string, number> | null,
 ): Map<string, number> | null {
-  const { ranks, texts, numbers, slots } = prepared;
-  const isText = (i: number) => ranks[i] === TEXT || ranks[i] === OTHER;
+  const { ranks, texts, numbers, slots, present } = prepared;
 
   let textRanks = known;
-  for (let i = 0; textRanks && i < ranks.length; i += slots) {
-    if (isText(i) && !textRanks.has(texts[i]!)) {
+  for (let p = 0; textRanks && p < present.length; p++) {
+    const at = present[p] * slots;
+    if (ranks[at] === TEXT && !textRanks.has(texts[at]!)) {
       textRanks = null;
     }
   }
 
   if (!textRanks) {
     const distinct = new Set<string>();
-    for (let i = 0; i < ranks.length; i += slots) {
-      if (isText(i)) {
-        distinct.add(texts[i]!);
+    for (let p = 0; p < present.length; p++) {
+      const at = present[p] * slots;
+      if (ranks[at] === TEXT) {
+        distinct.add(texts[at]!);
       }
     }
     if (distinct.size === 0) {
@@ -251,12 +263,46 @@ function rankTexts<T>(
     }
   }
 
-  for (let i = 0; i < ranks.length; i += slots) {
-    if (isText(i)) {
-      numbers[i] = textRanks.get(texts[i]!)!;
+  for (let p = 0; p < present.length; p++) {
+    const at = present[p] * slots;
+    if (ranks[at] === TEXT) {
+      numbers[at] = textRanks.get(texts[at]!)!;
     }
   }
   return textRanks;
+}
+
+// Compares two values kept as they are. A list from a sort function, like
+// [name, age], is compared value by value, and a shorter list counts as
+// missing values at the end. Missing values are last in both directions.
+function compareRawValues(
+  valueA: unknown,
+  valueB: unknown,
+  isList: boolean,
+  descending: boolean,
+  compare: (a: unknown, b: unknown) => number,
+) {
+  const listA = isList && Array.isArray(valueA);
+  const listB = isList && Array.isArray(valueB);
+  const length = Math.max(
+    listA ? (valueA as unknown[]).length : 1,
+    listB ? (valueB as unknown[]).length : 1,
+  );
+  for (let i = 0; i < length; i++) {
+    const a = listA ? (valueA as unknown[])[i] : i === 0 ? valueA : null;
+    const b = listB ? (valueB as unknown[])[i] : i === 0 ? valueB : null;
+    if (isMissing(a) || isMissing(b)) {
+      if (isMissing(a) && isMissing(b)) {
+        continue;
+      }
+      return isMissing(a) ? 1 : -1;
+    }
+    const equality = compare(a, b);
+    if (equality !== 0) {
+      return descending ? -equality : equality;
+    }
+  }
+  return 0;
 }
 
 function createPreparedSorter<T>(
@@ -265,7 +311,8 @@ function createPreparedSorter<T>(
   sortingContext: any = undefined,
   compare: (a: unknown, b: unknown) => number = defaultCompare,
 ) {
-  const keys = toArray(sortKeys);
+  // A copy, so the keys and the readers below always match.
+  const keys = toArray(sortKeys).slice();
   const collator = collators.get(compare);
   // `compare` of a collator is a getter, so read it once.
   const compareText = collator?.compare;
@@ -295,56 +342,58 @@ function createPreparedSorter<T>(
   });
   const isList = keys.map((key) => typeof key === 'function');
 
-  const keyDescending = keys.map(
+  const descending = keys.map(
     (key) => typeof key === 'string' && key.at(0) === '-',
   );
 
-  function prepare(items: T[]): Prepared<T> {
+  function prepare(source: T[]): Prepared<T> {
+    const items = source.slice();
     const n = items.length;
+    const slots = keys.length;
+    const present: number[] = [];
+    for (let i = 0; i < n; i++) {
+      if (i in items) {
+        present.push(i);
+      }
+    }
+
     // Read the values of each item once, instead of in every comparison.
-    const values = readers.map((read) => items.map(read));
-    const widths = values.map((list, k) =>
-      isList[k]
-        ? list.reduce<number>(
-            (max, v) => Math.max(max, Array.isArray(v) ? v.length : 1),
-            0,
-          )
-        : 1,
-    );
-    const slots = widths.reduce((sum, width) => sum + width, 0);
-    const descending = keys.flatMap((_, k) =>
-      Array<boolean>(widths[k]).fill(keyDescending[k]),
-    );
+    // Only the item goes to a sort function, not the index of a loop.
+    const values = Array<unknown>(n * slots);
+    let lists = false;
+    for (let k = 0; k < slots; k++) {
+      const read = readers[k];
+      for (let p = 0; p < present.length; p++) {
+        const value = read(items[present[p]]);
+        values[present[p] * slots + k] = value;
+        if (isList[k] && Array.isArray(value)) {
+          lists = true;
+        }
+      }
+    }
+
     const prepared: Prepared<T> = {
       items,
+      present,
       slots,
       descending,
       ranks: new Int8Array(n * slots),
       numbers: new Float64Array(n * slots),
       texts: [],
-      raw: collator ? null : [],
+      others: [],
+      hasOthers: false,
+      raw: null,
       compare,
     };
-    let offset = 0;
-    for (let k = 0; k < keys.length; k++) {
-      const list = values[k];
-      for (let i = 0; i < n; i++) {
-        const value = list[i];
-        for (let v = 0; v < widths[k]; v++) {
-          // A shorter list counts as missing values at the end. `null` from
-          // a sort function is one missing value.
-          prepareValue(
-            prepared,
-            i * slots + offset + v,
-            isList[k] && Array.isArray(value)
-              ? value[v]
-              : v === 0
-                ? value
-                : null,
-          );
-        }
+    if (lists || !collator) {
+      prepared.raw = values;
+      return prepared;
+    }
+    for (let p = 0; p < present.length; p++) {
+      const at = present[p] * slots;
+      for (let k = 0; k < slots; k++) {
+        prepareValue(prepared, at + k, values[at + k]);
       }
-      offset += widths[k];
     }
     return prepared;
   }
@@ -352,24 +401,37 @@ function createPreparedSorter<T>(
   /**
    * Sorts the prepared items. `textRanks` holds the numbers given to texts
    * in an earlier sort with the same compare function, and is updated.
+   * Holes in a sparse list stay at the end, like with `Array.sort`.
    */
   function order(
     prepared: Prepared<T>,
     textRanks: { current: Map<string, number> | null } = { current: null },
   ): T[] {
-    const { items, slots, descending, ranks, numbers, texts, raw } = prepared;
-    if (compareText) {
+    const { items, present, slots, ranks, numbers, texts, others, raw } =
+      prepared;
+    if (compareText && !raw) {
       textRanks.current = rankTexts(prepared, compareText, textRanks.current);
     }
-    const indexes = Array<number>(items.length);
-    for (let i = 0; i < items.length; i++) {
-      indexes[i] = i;
-    }
+    const indexes = present.slice();
 
     indexes.sort((a, b) => {
       const offsetA = a * slots;
       const offsetB = b * slots;
       for (let s = 0; s < slots; s++) {
+        if (raw) {
+          const result = compareRawValues(
+            raw[offsetA + s],
+            raw[offsetB + s],
+            isList[s],
+            descending[s],
+            compare,
+          );
+          if (result !== 0) {
+            return result;
+          }
+          continue;
+        }
+
         const rankA = ranks[offsetA + s];
         const rankB = ranks[offsetB + s];
 
@@ -382,11 +444,14 @@ function createPreparedSorter<T>(
         }
 
         let equality: number;
-        if (raw) {
-          equality = compare(raw[offsetA + s], raw[offsetB + s]);
-        } else if (rankA !== rankB) {
+        if (rankA !== rankB) {
           equality = rankA - rankB;
-        } else if (s > 0 && (rankA === TEXT || rankA === OTHER)) {
+        } else if (rankA === OTHER) {
+          equality = compareText!(
+            String(others[offsetA + s]),
+            String(others[offsetB + s]),
+          );
+        } else if (s > 0 && rankA === TEXT) {
           const textA = texts[offsetA + s]!;
           const textB = texts[offsetB + s]!;
           equality = textA === textB ? 0 : compareText!(textA, textB);
@@ -404,7 +469,11 @@ function createPreparedSorter<T>(
       return a - b;
     });
 
-    return indexes.map((index) => items[index]);
+    const result = Array<T>(items.length);
+    for (let i = 0; i < indexes.length; i++) {
+      result[i] = items[indexes[i]];
+    }
+    return result;
   }
 
   return { keys, prepare, order };
@@ -416,14 +485,14 @@ export function createSorter<T>(
   sortingContext: any = undefined,
   compare = defaultCompare,
 ) {
-  const { keys, prepare, order } = createPreparedSorter(
-    sortKeys,
-    getters,
-    sortingContext,
-    compare,
-  );
-
   return function sort(items: T[]) {
+    // Made on each call, as the caller may change the list of keys.
+    const { keys, prepare, order } = createPreparedSorter(
+      sortKeys,
+      getters,
+      sortingContext,
+      compare,
+    );
     if (keys.length === 0) {
       return items.slice().sort(compare);
     }
@@ -578,6 +647,10 @@ export function useSorting<T extends Record<string, any>, SortingContext = any>(
       options.context,
       compare,
     );
+    if (keys.length === 0) {
+      // Nothing to keep when the sort is off: let the last items go.
+      lastSort.current = null;
+    }
     return (items: T[]) => {
       if (keys.length === 0) {
         return items.slice().sort(compare);

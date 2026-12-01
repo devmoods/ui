@@ -189,13 +189,16 @@ test('sort dates, booleans and other values', () => {
 
 test('sort by a key with values of different types', () => {
   const other = { x: 1 };
-  const rows = ['b', other, 1, true, 'a'].map((value) => ({ value }));
+  const list = ['c'];
+  const rows = ['b', list, other, 1, true, 'a'].map((value) => ({ value }));
+  // Other values are compared as text: '[object Object]', then 'c'.
   expect(sorted(rows, 'value').map((x) => x.value)).toEqual([
     true,
     1,
     'a',
     'b',
     other,
+    list,
   ]);
 });
 
@@ -575,6 +578,7 @@ test('sort puts null from a sort function last', () => {
 
 test('sort puts a value after a list that starts with it', () => {
   expect(sorted([1, [1, 2]] as never[], (x) => x)).toEqual([[1, 2], 1]);
+  expect(sorted([[1, 2], 1] as never[], (x) => x)).toEqual([[1, 2], 1]);
 });
 
 test('sort keeps texts the collator sees as equal in their order', () => {
@@ -773,4 +777,103 @@ test('useSorting sorts again when the language changes', () => {
     </LocaleProvider>,
   );
   expect(screen.getByText(/Zoe/)).toHaveTextContent('Åse,Zoe');
+});
+
+test('sort gives a sort function only the item', () => {
+  // `parseInt` would take the index as the radix.
+  expect(sorted(['10', '2', '1'], parseInt)).toEqual(['1', '2', '10']);
+});
+
+test('sort with one long list among single values', () => {
+  const long = Array.from({ length: 1000 }, (_, i) => i);
+  const items: (number | number[])[] = Array.from(
+    { length: 10_000 },
+    (_, i) => (i * 7) % 10_000,
+  );
+  items[5000] = long;
+  const result = sorted(items, (x) => x);
+  // The list starts with 0, like the value 0, but has more values after it.
+  expect(result.slice(0, 3)).toEqual([long, 0, 1]);
+  expect(result.at(-1)).toBe(9999);
+});
+
+test('sort keeps the holes of a sparse list at the end', () => {
+  // eslint-disable-next-line no-sparse-arrays
+  const items = [{ id: 2 }, , { id: 1 }] as { id: number }[];
+  const result = sorted(items, 'id');
+  expect(result).toHaveLength(3);
+  expect(result.slice(0, 2)).toEqual([{ id: 1 }, { id: 2 }]);
+  expect(1 in result).toBe(true);
+  expect(2 in result).toBe(false);
+});
+
+test('sort values that can not be turned into text', () => {
+  const dictionary = Object.create(null);
+  const items = [{ value: dictionary }, { value: 1 }];
+  expect(sorted(items, 'value').map((x) => x.value)).toEqual([1, dictionary]);
+});
+
+test('createSorter uses keys added after it was made', () => {
+  const keys: ('name' | 'id')[] = ['name'];
+  const sort = createSorter<{ name: string; id: number }>(keys);
+  const items = [
+    { name: 'a', id: 2 },
+    { name: 'a', id: 1 },
+  ];
+  expect(sort(items).map((x) => x.id)).toEqual([2, 1]);
+
+  keys.push('id');
+  expect(sort(items).map((x) => x.id)).toEqual([1, 2]);
+});
+
+test('createSorter keeps the direction of a compare function that gives Infinity', () => {
+  const subtract = (a: unknown, b: unknown) => (a as number) - (b as number);
+  const items = [1, Infinity, 2, null].map((value) => ({ value }));
+  const sortBy = (key: 'value' | '-value') =>
+    createSorter<{ value: number | null }>(
+      [key],
+      {},
+      undefined,
+      subtract,
+    )(items).map((x) => x.value);
+
+  expect(sortBy('value')).toEqual([1, 2, Infinity, null]);
+  expect(sortBy('-value')).toEqual([Infinity, 2, 1, null]);
+});
+
+test('useSorting sees rows replaced or added in the same list', () => {
+  const list: Person[] = [
+    { name: 'Ann', age: 1 },
+    { name: 'Bob', age: 2 },
+  ];
+  const { result, rerender } = renderSorting(list, ['name']);
+  expect(result.current.rows).toEqual([list[0], list[1]]);
+
+  // Another row with the same name, in the same list.
+  const otherAnn = { name: 'Ann', age: 3 };
+  list[0] = otherAnn;
+  rerender({ items: list });
+  expect(result.current.rows[0]).toBe(otherAnn);
+
+  list.push({ name: 'Abe', age: 4 });
+  rerender({ items: list });
+  expect(namesOf(result.current.rows)).toEqual(['Abe', 'Ann', 'Bob']);
+});
+
+test('useSorting lets the last items go when the sort is turned off', () => {
+  const list: Person[] = [
+    { name: 'Bob', age: 1 },
+    { name: 'Ann', age: 2 },
+  ];
+  const counter = countCollatorCalls();
+  const { result } = renderSorting(list, ['name']);
+  act(() => result.current.toggleSortColumn({ column: null, shiftKey: false }));
+
+  // Sorting again starts from nothing: the text order was not kept.
+  counter.calls = 0;
+  act(() =>
+    result.current.toggleSortColumn({ column: 'name', shiftKey: false }),
+  );
+  expect(namesOf(result.current.rows)).toEqual(['Ann', 'Bob']);
+  expect(counter.calls).toBeGreaterThan(0);
 });
