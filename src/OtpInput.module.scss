@@ -1,0 +1,111 @@
+.root {
+  width: 100%;
+}
+
+.slots {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+}
+
+.boxes {
+  display: flex;
+  gap: var(--spacing-xs);
+}
+
+// Same height as Input: line height + padding + border.
+.slot {
+  --OtpInput-height: calc(
+    22px * var(--typography-scale, 1) + 2 *
+      var(--input-padding, var(--colors-forms-padding, 12px)) + 2 *
+      var(--colors-forms-border-width)
+  );
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  // Square boxes, which shrink when the row is wider than the screen.
+  flex: 0 1 auto;
+  width: var(--OtpInput-height);
+  min-width: 0;
+  height: var(--OtpInput-height);
+  border-radius: var(--colors-forms-border-radius);
+  border: var(--colors-forms-border-width) solid var(--colors-forms-border);
+  background: var(--colors-forms-background);
+  box-shadow: var(--colors-forms-shadow);
+  color: var(--colors-forms-text);
+  font-size: calc(20px * var(--typography-scale, 1));
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  transition-property: border-color, box-shadow;
+  transition-duration: 0.1s;
+}
+
+@media (hover: hover) {
+  .slots:hover .slot {
+    border-color: var(--colors-forms-border-hover);
+    background: var(--colors-forms-background-hover);
+  }
+}
+
+.root[data-error='true'] .slot {
+  border-color: var(--colors-forms-border-error);
+  background: var(--colors-forms-background-error);
+  color: var(--colors-forms-text-error);
+}
+
+.slots .slot[data-active] {
+  border-color: var(--colors-forms-border-focus);
+  background: var(--colors-forms-background-focus);
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  z-index: 1;
+}
+
+.root[aria-disabled='true'] .slot {
+  border-color: var(--colors-forms-border-disabled);
+  background: var(--colors-forms-background-disabled);
+  color: var(--colors-forms-text-disabled);
+}
+
+.caret {
+  width: 1px;
+  height: 1.1em;
+  background: currentColor;
+  animation: OtpInput-blink 1s step-end infinite;
+}
+
+@keyframes OtpInput-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+// The real input lies on top of the boxes, so taps, paste and autofill go
+// to it. Its own text and caret are hidden; the boxes show them.
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  outline: none !important;
+  // 16px or more, or iOS zooms in on focus.
+  font-size: 16px;
+  font-family: inherit;
+  letter-spacing: 0;
+  z-index: 2;
+
+  &::selection {
+    background: transparent;
+    color: transparent;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
