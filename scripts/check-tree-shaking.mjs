@@ -19,6 +19,7 @@ const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 // `uses`: the file in dist/ with the imported code. Only it and the files
 // it imports may end up in the app.
 const cases = [
+  { code: "export { nbTexts } from '@devmoods/ui';", uses: 'dist/texts.js' },
   { code: "export { Button } from '@devmoods/ui';", uses: 'dist/Button.js' },
   {
     code: "export { formatCurrency } from '@devmoods/ui/format';",
@@ -32,10 +33,10 @@ const cases = [
   { code: "export * from '@devmoods/ui';" },
 ];
 
-const external = [
-  ...Object.keys(pkg.dependencies ?? {}),
-  ...Object.keys(pkg.peerDependencies ?? {}),
-];
+// Dependencies are bundled, like in an app, so the check also sees a
+// package the app does not need, like classnames for nbTexts. Only the
+// peer dependencies, which every app has anyway, are left out.
+const external = Object.keys(pkg.peerDependencies ?? {});
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const errors = [];
@@ -60,10 +61,17 @@ for (const { code, uses } of cases) {
   const gzip = zlib.gzipSync(output).length;
   console.log(`${code.padEnd(56)} ${kb(output.length)} (${kb(gzip)} gzip)`);
 
-  for (const message of await esbuild.formatMessages(result.warnings, {
+  // The first few are enough to see what is wrong.
+  const warnings = await esbuild.formatMessages(result.warnings.slice(0, 3), {
     kind: 'warning',
-  })) {
+  });
+  for (const message of warnings) {
     errors.push(`${code}\n${message}`);
+  }
+  if (result.warnings.length > warnings.length) {
+    errors.push(
+      `${code}\n  and ${result.warnings.length - warnings.length} more warnings`,
+    );
   }
 
   if (!uses) {
@@ -79,7 +87,7 @@ for (const { code, uses } of cases) {
   }
 
   // The entry, like the index.js barrel, has no code of its own, but
-  // esbuild counts the imports of external packages there.
+  // esbuild counts the imports of the peer dependencies there.
   const entry = inputs['<stdin>'].imports[0].path;
   const allowed = new Set([entry]);
   const seen = new Set();

@@ -104,10 +104,12 @@ const bundle = (config) => ({
 });
 
 // Like "sideEffects" in package.json: only CSS changes anything when
-// imported. Without it, rollup adds imports like `import './theme.js'` to
-// keep the order, and bundlers warn about them.
+// imported. This also holds for the packages we use. Without it, rollup
+// keeps imports with nothing used, like `import './theme.js'` or
+// `import 'react-fast-compare'`, to keep the order, and bundlers warn about
+// them or keep the package.
 const treeshake = {
-  moduleSideEffects: (id, isExternal) => isExternal || /\.s?css$/.test(id),
+  moduleSideEffects: (id) => /\.s?css$/.test(id),
 };
 
 // CSS Modules. The JavaScript build and the styles.css build use the same
