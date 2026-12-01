@@ -1789,6 +1789,18 @@ describe('Spreadsheet', () => {
       expect(screen.getByText('Sum: 1265.25')).toBeInTheDocument();
     });
 
+    it('formats numbers in English when no language is set', () => {
+      // Not the language of the runtime, which can differ between the
+      // server and the browser.
+      const numberFormat = vi.spyOn(Intl, 'NumberFormat');
+      onTestFinished(() => numberFormat.mockRestore());
+      setup({ columns: [{}, { format: { minimumFractionDigits: 2 } }] });
+      expect(numberFormat).toHaveBeenCalledWith('en', {
+        minimumFractionDigits: 2,
+      });
+      expect(text(1, 1)).toBe('49.00');
+    });
+
     it('tells the parent the new width of a column', async () => {
       const onColumnResize = vi.fn();
       const { user } = setup({ columns: [{ width: 150 }], onColumnResize });

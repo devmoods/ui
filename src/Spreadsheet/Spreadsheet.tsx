@@ -449,8 +449,10 @@ export function Spreadsheet({
   const formats = useMemo<NumberFormats>(
     () =>
       (JSON.parse(formatKey) as (Intl.NumberFormatOptions | null)[]).map(
+        // English without a language, like the rest of the sheet. The
+        // default of the runtime can differ between server and browser.
         (format) =>
-          format ? new Intl.NumberFormat(locale, format) : undefined,
+          format ? new Intl.NumberFormat(locale ?? 'en', format) : undefined,
       ),
     [formatKey, locale],
   );

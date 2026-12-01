@@ -1602,7 +1602,8 @@ export function Budget() {
 - `columns` sets each column, from A: a `title`, shown after the letter
   like `B Price`, a start `width`, and a `format` for its numbers, with
   the options of `Intl.NumberFormat`, like `{ style: 'currency',
-  currency: 'NOK' }` or `{ style: 'percent' }`. The format only changes
+  currency: 'NOK' }` or `{ style: 'percent' }`, in the language of the
+  sheet (English when none is set). The format only changes
   how numbers show: the data, formulas, the editor and a copy keep the
   plain number. Formulas still use the letters. The
   user drags the edge of a column header to resize, and double clicks it
