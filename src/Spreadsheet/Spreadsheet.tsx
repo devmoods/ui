@@ -45,11 +45,14 @@ import {
   updateSpreadsheetEngine,
   FormulaError,
   formatSpreadsheetValue,
+  type NumberStyle,
+  numberStyleFor,
   type SpreadsheetCell,
   type SpreadsheetData,
   type SpreadsheetEngine,
 } from './formula';
 
+import { useLocale } from '../LocaleProvider';
 import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
 import { useText } from '../useText';
 import { cx } from '../utils';
@@ -85,6 +88,12 @@ export interface SpreadsheetProps extends Omit<
   formulaBar?: boolean;
   /** Shows the sum, average and count of the selected numbers. */
   statusBar?: boolean;
+  /**
+   * The language of numbers in cells, like `nb`. Defaults to the one from
+   * `LocaleProvider`. In Norwegian, `1,5` and `1 234,5` are numbers, and
+   * numbers show with a comma. Formulas always use `.`.
+   */
+  locale?: string;
   /** The name of the grid for screen readers. */
   label?: string;
 }
@@ -270,7 +279,7 @@ const SpreadsheetRow = memo(function SpreadsheetRow({
         className={styles.cell}
         style={{ width: offsets[col + 1] - offsets[col] }}
       >
-        {formatSpreadsheetValue(value)}
+        {engine.getText(row, col)}
       </div>,
     );
   }
@@ -321,6 +330,7 @@ export function Spreadsheet({
   formulaBar = true,
   statusBar = true,
   label,
+  locale: localeProp,
   className,
   ...props
 }: SpreadsheetProps) {
@@ -342,18 +352,25 @@ export function Spreadsheet({
   const data = isControlled ? value : innerData;
   // A new engine keeps the values the change can not touch, so an edit
   // does not compute a long chain of formulas again.
-  const engineRef = useRef<SpreadsheetEngine | null>(null);
+  const providerLocale = useLocale();
+  const locale = localeProp ?? providerLocale;
+  const numberStyle = numberStyleFor(locale);
+  // A new language reads numbers in another way, so it starts anew.
+  const engineRef = useRef<{
+    engine: SpreadsheetEngine;
+    style: NumberStyle;
+  } | null>(null);
   const engine = useMemo(
     () =>
-      engineRef.current
-        ? updateSpreadsheetEngine(engineRef.current, data)
-        : createSpreadsheetEngine(data),
-    [data],
+      engineRef.current?.style === numberStyle
+        ? updateSpreadsheetEngine(engineRef.current.engine, data)
+        : createSpreadsheetEngine(data, { locale }),
+    [data, locale, numberStyle],
   );
   useSafeLayoutEffect(() => {
-    engineRef.current = engine;
+    engineRef.current = { engine, style: numberStyle };
     commitSpreadsheetEngine(engine);
-  }, [engine]);
+  }, [engine, numberStyle]);
   const size = useMemo(() => dataSize(data), [data]);
 
   const rowCount = Math.max(1, rowCountProp ?? Math.max(100, size.rows + 20));
@@ -552,7 +569,7 @@ export function Spreadsheet({
       // parent that makes a new array with the same cells loses no typing.
       const current = editingRef.current;
       const cell = (sheet: SpreadsheetData) =>
-        cellText(sheet[current!.row]?.[current!.col]);
+        cellText(sheet[current!.row]?.[current!.col], numberStyle);
       if (current && cell(knownData.current) !== cell(data)) {
         setEditing(null);
       }
@@ -662,7 +679,7 @@ export function Spreadsheet({
     setEditing({
       row: active.row,
       col: active.col,
-      draft: draft ?? cellText(data[active.row]?.[active.col]),
+      draft: draft ?? cellText(data[active.row]?.[active.col], numberStyle),
       mode,
       origin,
     });
@@ -678,7 +695,7 @@ export function Spreadsheet({
     // before any event can come.
     setEditing(null);
     const position = { row: current.row, col: current.col };
-    const before = cellText(data[current.row]?.[current.col]);
+    const before = cellText(data[current.row]?.[current.col], numberStyle);
     const next = move
       ? clampPosition({
           row: current.row + move.rows,
@@ -1382,7 +1399,7 @@ export function Spreadsheet({
 
   // --- Formula bar -----------------------------------------------------------
 
-  const activeText = cellText(data[active.row]?.[active.col]);
+  const activeText = cellText(data[active.row]?.[active.col], numberStyle);
 
   const onNameKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
@@ -1480,7 +1497,7 @@ export function Spreadsheet({
   // Screen readers do not all read the headers of the active cell, and say
   // nothing for an empty one. So its name has the address too.
   const activeLabel = t('spreadsheet.cell', {
-    value: formatSpreadsheetValue(engine.getValue(active.row, active.col)),
+    value: engine.getText(active.row, active.col),
     address: cellAddress(active.row, active.col),
   }).trim();
 
@@ -1782,12 +1799,15 @@ export function Spreadsheet({
             <>
               <span>
                 {t('spreadsheet.sum', {
-                  value: formatSpreadsheetValue(stats.sum),
+                  value: formatSpreadsheetValue(stats.sum, numberStyle),
                 })}
               </span>
               <span>
                 {t('spreadsheet.average', {
-                  value: formatSpreadsheetValue(stats.sum / stats.numbers),
+                  value: formatSpreadsheetValue(
+                    stats.sum / stats.numbers,
+                    numberStyle,
+                  ),
                 })}
               </span>
             </>

@@ -168,6 +168,52 @@ describe('Spreadsheet', () => {
     expect(screen.getByRole('textbox', { name: 'Celleadresse' })).toBeVisible();
   });
 
+  describe('numbers in Norwegian', () => {
+    it('reads and shows numbers with a comma', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <LocaleProvider locale="nb" texts={nbTexts}>
+          <Spreadsheet
+            defaultValue={[[1.5, '2,5', '=A1+B1']]}
+            onChange={onChange}
+          />
+        </LocaleProvider>,
+      );
+      expect(text(0, 0)).toBe('1,5');
+      expect(text(0, 1)).toBe('2,5');
+      expect(text(0, 2)).toBe('4');
+      expect(cell(0, 1)).toHaveAttribute('data-type', 'number');
+
+      // The number from the data is edited with a comma.
+      await user.click(cell(0, 0));
+      await user.keyboard('{F2}');
+      expect(cellEditor()).toHaveValue('1,5');
+      await user.keyboard('{Escape}');
+      expect(onChange).not.toHaveBeenCalled();
+
+      await user.keyboard('1 000,25{Enter}');
+      expect(text(0, 2)).toBe('1002,75');
+      expect(lastData(onChange)[0]?.[0]).toBe('1 000,25');
+
+      // The status bar and the clipboard use a comma too.
+      await user.click(cell(0, 0));
+      await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+      expect(screen.getByText('Sum: 1002,75')).toBeVisible();
+      expect(clipboard('copy')).toBe('1000,25\t2,5');
+    });
+
+    it('follows the locale prop, and starts anew when it changes', () => {
+      const { rerender } = render(
+        <Spreadsheet locale="nb" defaultValue={[['1,5', '=A1*2']]} />,
+      );
+      expect(text(0, 1)).toBe('3');
+      rerender(<Spreadsheet locale="en" defaultValue={[['1,5', '=A1*2']]} />);
+      // In English, 1,5 is text.
+      expect(text(0, 1)).toBe('#VALUE!');
+    });
+  });
+
   it('can hide the formula bar and the status bar', () => {
     setup({ formulaBar: false, statusBar: false });
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();

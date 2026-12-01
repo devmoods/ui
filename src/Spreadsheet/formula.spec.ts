@@ -3,6 +3,7 @@ import {
   commitSpreadsheetEngine,
   createSpreadsheetEngine,
   dependencyCount,
+  numberStyleFor,
   updateSpreadsheetEngine,
   FormulaError,
   formatSpreadsheetValue,
@@ -436,6 +437,80 @@ describe('formulas', () => {
     for (let row = 0; row < data.length; row++) {
       expect(engine.getValue(row, 0)).toBe(row + 1);
     }
+  });
+});
+
+describe('numbers in other languages', () => {
+  const value = (cell: string, locale?: string) =>
+    createSpreadsheetEngine([[cell]], { locale }).getValue(0, 0);
+
+  it.each<[string, string | undefined, SpreadsheetValue]>([
+    // Norwegian: a comma, and spaces between thousands.
+    ['1,5', 'nb', 1.5],
+    ['-0,25', 'nb', -0.25],
+    ['1 234,5', 'nb', 1234.5],
+    ['1\u00a0234\u00a0567', 'nb', 1234567],
+    ['1\u202f234', 'nb', 1234],
+    ['25 %', 'nb', 0.25],
+    ['1,5e3', 'nb', 1500],
+    // A dot from an API still works, since Norwegian has no dot groups.
+    ['1.5', 'nb', 1.5],
+    ['1.500', 'nb', 1.5],
+    ['1,2,3', 'nb', '1,2,3'],
+    ['12 34', 'nb', '12 34'],
+    // German puts a dot between thousands.
+    ['1.500', 'de', 1500],
+    ['1.234,5', 'de', 1234.5],
+    ['1.5', 'de', '1.5'],
+    // English: commas between thousands.
+    ['1,234.5', 'en', 1234.5],
+    ['1,234', undefined, 1234],
+    ['1,5', 'en', '1,5'],
+    ['1,5', undefined, '1,5'],
+    // A tag that is not valid writes numbers like English.
+    ['1.5', 'not a tag!', 1.5],
+    ['1,5', 'not a tag!', '1,5'],
+    ['1,234', 'not a tag!', '1,234'],
+  ])('reads %j in %s as %j', (cell, locale, expected) => {
+    expect(value(cell, locale)).toBe(expected);
+  });
+
+  it('shows numbers with the decimal mark of the language', () => {
+    const engine = createSpreadsheetEngine(
+      [['1,5', '=A1*3', '=A1/4', '=1.5+1', 2.5, 'text']],
+      { locale: 'nb' },
+    );
+    expect(engine.getText(0, 0)).toBe('1,5');
+    expect(engine.getText(0, 1)).toBe('4,5');
+    expect(engine.getText(0, 2)).toBe('0,375');
+    // Formulas use a dot.
+    expect(engine.getValue(0, 3)).toBe(2.5);
+    expect(engine.getText(0, 4)).toBe('2,5');
+    expect(engine.getText(0, 5)).toBe('text');
+    // An engine without a language next to it is not changed.
+    expect(createSpreadsheetEngine([[1.5]]).getText(0, 0)).toBe('1.5');
+  });
+
+  it('reads text in formulas, and criteria, in the language', () => {
+    const engine = createSpreadsheetEngine(
+      [['1,5', '2,5', '=SUM(A1:B1)', '=SUMIF(A1:B1, ">1,5")', '="1,5"*2']],
+      { locale: 'nb' },
+    );
+    expect(engine.getValue(0, 2)).toBe(4);
+    expect(engine.getValue(0, 3)).toBe(2.5);
+    expect(engine.getValue(0, 4)).toBe(3);
+  });
+
+  it('keeps the language when updated', () => {
+    const engine = createSpreadsheetEngine([['1,5']], { locale: 'nb' });
+    expect(updateSpreadsheetEngine(engine, [['2,5']]).getValue(0, 0)).toBe(2.5);
+  });
+
+  it('gives the text to edit with the decimal mark of the language', () => {
+    expect(cellText(1.5, numberStyleFor('nb'))).toBe('1,5');
+    expect(cellText(1.5, numberStyleFor('en'))).toBe('1.5');
+    expect(cellText('1,5', numberStyleFor('en'))).toBe('1,5');
+    expect(formatSpreadsheetValue(0.5, numberStyleFor('nb'))).toBe('0,5');
   });
 });
 

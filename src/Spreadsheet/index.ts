@@ -7,5 +7,6 @@ export {
   type SpreadsheetCell,
   type SpreadsheetData,
   type SpreadsheetEngine,
+  type SpreadsheetEngineOptions,
   type SpreadsheetValue,
 } from './formula';

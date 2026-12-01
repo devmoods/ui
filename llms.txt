@@ -1567,9 +1567,15 @@ export function Budget() {
 - `createSpreadsheetEngine(data).getValue('B3')` (or `getValue(row, col)`,
   from 0) gives a computed value: a number, string, boolean, `null` for
   empty, or a `FormulaError` with a `code` like `#DIV/0!`. `getText` gives
-  the text the cell shows. Make a new engine when the data changes.
-- Numbers use `.` as the decimal mark in every language, and show without
-  thousands separators. A Norwegian `1,5` is text, so `SUM` skips it.
+  the text the cell shows. Make a new engine when the data changes. Pass
+  `{ locale }` as the second argument when the sheet has one.
+- Numbers in cells follow the language from `LocaleProvider`, or the
+  `locale` prop. In Norwegian, `1,5` and `1 234,5` are numbers, a `1.5`
+  from an API still is, and numbers show with a comma, like `1,5`. In
+  English, `1,234.5` is a number and `1,5` is text. Formulas always use
+  `.` for decimals and `,` or `;` between arguments, like `=ROUND(A1*1.25,
+  2)`. The data keeps what the user typed, like `'1,5'`, so read the
+  values with an engine for the same locale.
 - Formulas have `+ - * / ^ & %`, comparisons, `A1`, `$A$1` and `A1:B3`.
   The functions are in `formulaFunctionNames`: `SUM`, `AVERAGE`, `MIN`,
   `MAX`, `COUNT`, `COUNTA`, `IF`, `IFERROR`, `ROUND`, `SUMIF`, `COUNTIF`,

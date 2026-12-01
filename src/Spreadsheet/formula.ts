@@ -470,16 +470,88 @@ function parseCached(formula: string, row: number, col: number): ParsedFormula {
 
 const NUMERIC = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 
-/** Reads a number like `12`, `-1.5`, `1e3` or `25%`. */
+/**
+ * How a language writes numbers in cells. Only cell values follow it.
+ * Formulas always use `.` for decimals, and `,` or `;` between arguments.
+ */
+export interface NumberStyle {
+  /** The decimal mark, `.` or `,`. */
+  decimal: '.' | ',';
+  /** Reads a number in this style, or gives `null`. */
+  read: (text: string) => number | null;
+}
+
+const escapeRegex = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function makeNumberStyle(decimal: '.' | ',', group: string): NumberStyle {
+  // A space between groups can be typed as a normal space too.
+  const groups = (/\s/.test(group) ? [' ', '\u00a0', '\u202f'] : [group])
+    .filter((mark) => mark !== decimal)
+    .map(escapeRegex)
+    .join('');
+  const point = escapeRegex(decimal);
+  const plain = new RegExp(
+    `^[+-]?(?:\\d+${point}?\\d*|${point}\\d+)(?:[eE][+-]?\\d+)?$`,
+  );
+  const grouped = new RegExp(
+    `^[+-]?\\d{1,3}(?:[${groups}]\\d{3})+(?:${point}\\d+)?$`,
+  );
+  const anyGroup = new RegExp(`[${groups}]`, 'g');
+  // A `.` is also read as a decimal mark, like 1.5 from an API, unless the
+  // language puts it between groups, like German 1.500.
+  const dotToo = decimal === ',' && !groups.includes('.');
+  return {
+    decimal,
+    read: (text) => {
+      if (plain.test(text)) {
+        return Number(text.replace(decimal, '.'));
+      }
+      if (grouped.test(text)) {
+        return Number(text.replace(anyGroup, '').replace(decimal, '.'));
+      }
+      return dotToo && NUMERIC.test(text) ? Number(text) : null;
+    },
+  };
+}
+
+const DOT_STYLE = makeNumberStyle('.', ',');
+const numberStyles = new Map<string, NumberStyle>();
+
+/** The number style of a language, like `nb`, from `Intl`. */
+export function numberStyleFor(locale: string | undefined): NumberStyle {
+  if (!locale) {
+    return DOT_STYLE;
+  }
+  let style = numberStyles.get(locale);
+  if (!style) {
+    let parts: Intl.NumberFormatPart[] = [];
+    try {
+      parts = new Intl.NumberFormat(locale).formatToParts(12345.6);
+    } catch {
+      // A tag that is not valid gets the default.
+    }
+    const decimal = parts.find((part) => part.type === 'decimal')?.value;
+    const group = parts.find((part) => part.type === 'group')?.value;
+    // Without a group mark, numbers are read without groups.
+    style = makeNumberStyle(decimal === ',' ? ',' : '.', group ?? '');
+    numberStyles.set(locale, style);
+  }
+  return style;
+}
+
+// The style of the engine that is reading values now. Engines set it while
+// they work, which is never at the same time.
+let currentStyle = DOT_STYLE;
+
+/** Reads a number like `12`, `-1.5`, `1e3`, `1,234.5` or `25%`. */
 function parseNumber(text: string): number | null {
   const trimmed = text.trim();
-  if (NUMERIC.test(trimmed)) {
-    return Number(trimmed);
-  }
-  if (trimmed.endsWith('%') && NUMERIC.test(trimmed.slice(0, -1).trim())) {
-    return Number(trimmed.slice(0, -1).trim()) / 100;
-  }
-  return null;
+  const percent = trimmed.endsWith('%');
+  const number = currentStyle.read(
+    percent ? trimmed.slice(0, -1).trim() : trimmed,
+  );
+  return number == null || !percent ? number : number / 100;
 }
 
 /** True for a string that is a formula, like `=A1+1`. */
@@ -514,20 +586,24 @@ function literalValue(cell: SpreadsheetCell): SpreadsheetValue {
 }
 
 /** Shows a number like Excel's General format: at most 15 digits. */
-function formatNumber(value: number): string {
-  if (Number.isInteger(value) && Math.abs(value) < 1e15) {
-    return String(value);
-  }
-  return String(Number(value.toPrecision(15)));
+function formatNumber(value: number, style: NumberStyle): string {
+  const text =
+    Number.isInteger(value) && Math.abs(value) < 1e15
+      ? String(value)
+      : String(Number(value.toPrecision(15)));
+  return style.decimal === '.' ? text : text.replace('.', style.decimal);
 }
 
 /** The text a cell shows for a value. */
-export function formatSpreadsheetValue(value: SpreadsheetValue): string {
+export function formatSpreadsheetValue(
+  value: SpreadsheetValue,
+  style: NumberStyle = currentStyle,
+): string {
   if (value == null) {
     return '';
   }
   if (typeof value === 'number') {
-    return formatNumber(value);
+    return formatNumber(value, style);
   }
   if (typeof value === 'boolean') {
     return value ? 'TRUE' : 'FALSE';
@@ -538,15 +614,24 @@ export function formatSpreadsheetValue(value: SpreadsheetValue): string {
   return value;
 }
 
-/** The text to edit for a cell, like `=SUM(A1:A3)` or `12`. */
-export function cellText(cell: SpreadsheetCell): string {
+/**
+ * The text to edit for a cell, like `=SUM(A1:A3)` or `12`. A number in the
+ * data gets the decimal mark of the style, so 1.5 is `1,5` in Norwegian.
+ */
+export function cellText(
+  cell: SpreadsheetCell,
+  style: NumberStyle = DOT_STYLE,
+): string {
   if (cell == null) {
     return '';
   }
   if (typeof cell === 'boolean') {
     return cell ? 'TRUE' : 'FALSE';
   }
-  return String(cell);
+  if (typeof cell === 'number') {
+    return String(cell).replace('.', style.decimal);
+  }
+  return cell;
 }
 
 function toNumber(value: SpreadsheetValue): number {
@@ -1162,8 +1247,12 @@ class Engine implements SpreadsheetEngine {
   // from another one needs them.
   private newLinks: Map<number, Area[]> | null = null;
 
-  constructor(data: SpreadsheetData, previous?: Engine) {
+  /** How numbers are read and shown. */
+  readonly style: NumberStyle;
+
+  constructor(data: SpreadsheetData, style: NumberStyle, previous?: Engine) {
     this.data = data;
+    this.style = style;
     if (previous) {
       this.keepFrom(previous);
     }
@@ -1321,10 +1410,20 @@ class Engine implements SpreadsheetEngine {
   }
 
   getText(row: number, col: number) {
-    return formatSpreadsheetValue(this.getValue(row, col));
+    return formatSpreadsheetValue(this.getValue(row, col), this.style);
   }
 
   getValue(rowOrAddress: number | string, maybeCol?: number) {
+    const outer = currentStyle;
+    currentStyle = this.style;
+    try {
+      return this.valueAt(rowOrAddress, maybeCol);
+    } finally {
+      currentStyle = outer;
+    }
+  }
+
+  private valueAt(rowOrAddress: number | string, maybeCol?: number) {
     let row: number;
     let col: number;
     if (typeof rowOrAddress === 'string') {
@@ -1644,14 +1743,24 @@ class Engine implements SpreadsheetEngine {
   }
 }
 
+export interface SpreadsheetEngineOptions {
+  /**
+   * The language of numbers in cells, like `nb`. In Norwegian, `1,5` and
+   * `1 234,5` are numbers, and numbers show with a comma. Formulas always
+   * use `.`. Without it, numbers are written like in English.
+   */
+  locale?: string;
+}
+
 /**
  * Computes the values of spreadsheet data. Values are computed when they are
  * read, and kept. Make a new engine when the data changes.
  */
 export function createSpreadsheetEngine(
   data: SpreadsheetData,
+  { locale }: SpreadsheetEngineOptions = {},
 ): SpreadsheetEngine {
-  return new Engine(data);
+  return new Engine(data, numberStyleFor(locale));
 }
 
 /**
@@ -1667,7 +1776,7 @@ export function updateSpreadsheetEngine(
   previous: SpreadsheetEngine,
   data: SpreadsheetData,
 ): SpreadsheetEngine {
-  return new Engine(data, previous as Engine);
+  return new Engine(data, (previous as Engine).style, previous as Engine);
 }
 
 /**

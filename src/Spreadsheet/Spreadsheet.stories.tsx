@@ -39,6 +39,7 @@ export function Playground() {
   const [formulaBar, setFormulaBar] = useState<'yes' | 'no'>('yes');
   const [statusBar, setStatusBar] = useState<'yes' | 'no'>('yes');
   const [rowHeight, setRowHeight] = useState<'32' | '26' | '40'>('32');
+  const [locale, setLocale] = useState<'en' | 'nb'>('en');
 
   const code = jsx('Spreadsheet', [
     'defaultValue={budget}',
@@ -46,6 +47,7 @@ export function Playground() {
     formulaBar === 'no' && 'formulaBar={false}',
     statusBar === 'no' && 'statusBar={false}',
     rowHeight !== '32' && `rowHeight={${rowHeight}}`,
+    locale !== 'en' && `locale="${locale}"`,
   ]);
 
   return (
@@ -94,6 +96,17 @@ export function Playground() {
                 ]}
               />
             </Control>
+            <Control label="Numbers">
+              <Toggles
+                name="locale"
+                value={locale}
+                onChange={setLocale}
+                options={[
+                  ['en', 'English 1.5'],
+                  ['nb', 'Norwegian 1,5'],
+                ]}
+              />
+            </Control>
             <Control label="Row height">
               <Toggles
                 name="rowHeight"
@@ -115,6 +128,7 @@ export function Playground() {
           formulaBar={formulaBar === 'yes'}
           statusBar={statusBar === 'yes'}
           rowHeight={Number(rowHeight)}
+          locale={locale}
           defaultColumnWidths={[130]}
           style={{ height: 360 }}
         />
