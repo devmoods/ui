@@ -13,6 +13,7 @@ import {
   type Ref,
   type UIEvent,
   useId,
+  useDeferredValue,
   useMemo,
   useRef,
   useState,
@@ -380,6 +381,9 @@ export function Spreadsheet({
   };
 
   const [fillTarget, setFillTarget] = useState<CellRange | null>(null);
+  // While the user drags a selection, the fill handle is hidden. It sits at
+  // the corner the pointer moves to, and would hide the cells under it.
+  const [selecting, setSelecting] = useState(false);
   const fillTargetRef = useRef<CellRange | null>(null);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
 
@@ -1028,6 +1032,7 @@ export function Spreadsheet({
       stopDrag.current = null;
       fillTargetRef.current = null;
       setFillTarget(null);
+      setSelecting(false);
     };
     const onCancel = (event: globalThis.PointerEvent) => {
       if (event.pointerId === pointerId) {
@@ -1054,6 +1059,7 @@ export function Spreadsheet({
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
     stopDrag.current = stop;
+    setSelecting(mode !== 'fill');
   };
 
   // The fill handle extends the selection down, up, left or right, whichever
@@ -1236,17 +1242,15 @@ export function Spreadsheet({
 
   // --- Status bar ------------------------------------------------------------
 
-  const { start: rangeStart, end: rangeEnd } = range;
-  const [top, left, bottom, right] = [
-    rangeStart.row,
-    rangeStart.col,
-    rangeEnd.row,
-    rangeEnd.col,
-  ];
+  // Deferred, so a big selection shows before its sum is ready.
+  const statsArea = useDeferredValue(
+    `${range.start.row}:${range.start.col}:${range.end.row}:${range.end.col}`,
+  );
   const stats = useMemo(() => {
     if (!statusBar) {
       return null;
     }
+    const [top, left, bottom, right] = statsArea.split(':').map(Number);
     let sum = 0;
     let numbers = 0;
     let count = 0;
@@ -1265,7 +1269,7 @@ export function Spreadsheet({
       }
     }
     return { sum, numbers, count };
-  }, [statusBar, data, engine, top, left, bottom, right]);
+  }, [statusBar, data, engine, statsArea]);
 
   // --- Render ----------------------------------------------------------------
 
@@ -1470,7 +1474,7 @@ export function Spreadsheet({
                 style={rect(fillTarget)}
               />
             )}
-            {!readOnly && !editing && (
+            {!readOnly && !editing && !selecting && (
               <div
                 aria-hidden
                 data-testid="spreadsheet-fill-handle"
@@ -1520,18 +1524,19 @@ export function Spreadsheet({
           {stats.numbers > 1 && (
             <>
               <span>
-                {t('spreadsheet.sum')}: {formatSpreadsheetValue(stats.sum)}
+                {t('spreadsheet.sum', {
+                  value: formatSpreadsheetValue(stats.sum),
+                })}
               </span>
               <span>
-                {t('spreadsheet.average')}:{' '}
-                {formatSpreadsheetValue(stats.sum / stats.numbers)}
+                {t('spreadsheet.average', {
+                  value: formatSpreadsheetValue(stats.sum / stats.numbers),
+                })}
               </span>
             </>
           )}
           {stats.count > 1 && (
-            <span>
-              {t('spreadsheet.count')}: {stats.count}
-            </span>
+            <span>{t('spreadsheet.count', { value: stats.count })}</span>
           )}
         </div>
       )}

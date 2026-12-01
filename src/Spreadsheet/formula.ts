@@ -393,10 +393,10 @@ function parse(text: string, row: number, col: number) {
 // Finds the references in a formula without parsing it, skipping text in
 // quotes. It finds the same references as `tokenize` in every formula that
 // parses: there a reference never comes right after a letter, digit, `.`
-// or `$`, which is what the lookbehind skips. Formulas that do not parse
-// are not cached.
+// or `$`. The character before is matched and put back, since Safari
+// before 16.4 can not read a lookbehind, and would fail to load the file.
 const SHAPE_REF =
-  /"(?:[^"]|"")*"?|(?<![\w.$])(\$?)([A-Za-z]{1,3})(\$?)([1-9]\d{0,6})(?![\w.(])/g;
+  /"(?:[^"]|"")*"?|(^|[^\w.$])(\$?)([A-Za-z]{1,3})(\$?)([1-9]\d{0,6})(?![\w.(])/g;
 
 /**
  * The formula with each reference counted from the cell, so formulas
@@ -405,7 +405,7 @@ const SHAPE_REF =
 function formulaShape(formula: string, row: number, col: number) {
   return formula.replace(
     SHAPE_REF,
-    (match, colAbsolute, letters, rowAbsolute, digits) => {
+    (match, before, colAbsolute, letters, rowAbsolute, digits) => {
       if (letters === undefined) {
         return match;
       }
@@ -413,7 +413,7 @@ function formulaShape(formula: string, row: number, col: number) {
       const refRow = Number(digits) - 1;
       // NUL can not be typed in a formula outside quotes, so it marks a
       // reference that no other text looks like.
-      return `\0${colAbsolute ? `C${refCol}` : `c${refCol - col}`}${
+      return `${before}\0${colAbsolute ? `C${refCol}` : `c${refCol - col}`}${
         rowAbsolute ? `R${refRow}` : `r${refRow - row}`
       }\0`;
     },

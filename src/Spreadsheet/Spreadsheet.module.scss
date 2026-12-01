@@ -313,3 +313,13 @@
   line-height: 1.75rem;
   font-variant-numeric: tabular-nums;
 }
+
+// 16px or more on touch screens, so iOS does not zoom in when a field gets
+// the focus. Like Input and Select.
+@media (pointer: coarse) {
+  .nameBox,
+  .formulaInput,
+  .editor {
+    font-size: max(16px, 16px * var(--typography-scale, 1));
+  }
+}

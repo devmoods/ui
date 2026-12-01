@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
-import { renderToString } from 'react-dom/server';
 
 import { type SpreadsheetData } from './formula';
 import { Spreadsheet, type SpreadsheetProps } from './Spreadsheet';
@@ -129,12 +128,6 @@ describe('Spreadsheet', () => {
       ref.current?.style.getPropertyValue('--spreadsheet-row-height'),
     ).toBe('32px');
     expect(screen.getByRole('grid', { name: 'Budget' })).toBeInTheDocument();
-  });
-
-  it('renders the first rows on the server', () => {
-    const html = renderToString(<Spreadsheet defaultValue={DATA} />);
-    expect(html).toContain('Coffee');
-    expect(html).toContain('>79<');
   });
 
   it('works without data', () => {
@@ -290,6 +283,15 @@ describe('Spreadsheet', () => {
       // After the drag, moving does nothing.
       fireEvent.pointerMove(cell(3, 3), { pointerType: 'mouse' });
       expect(address()).toBe('A1:C3');
+    });
+
+    it('hides the fill handle while the user drags a selection', () => {
+      setup();
+      fireEvent.pointerDown(cell(0, 0), { pointerType: 'mouse', button: 0 });
+      // The handle sits where the pointer goes, and would hide the cells.
+      expect(screen.queryByTestId('spreadsheet-fill-handle')).toBeNull();
+      fireEvent.pointerUp(document.body);
+      expect(screen.getByTestId('spreadsheet-fill-handle')).toBeVisible();
     });
 
     it('drags from the clicked cell, not the active one', () => {

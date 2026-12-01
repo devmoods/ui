@@ -101,7 +101,7 @@ export interface ComponentTexts {
   'spreadsheet.cellContent': string;
   /** The corner above the row numbers, which selects all cells. */
   'spreadsheet.selectAll': string;
-  /** In the status bar, for the selected numbers. */
+  /** In the status bar, for the selected numbers. Take `{value}`. */
   'spreadsheet.sum': string;
   'spreadsheet.average': string;
   'spreadsheet.count': string;
@@ -197,9 +197,9 @@ export const enTexts: ComponentTexts = {
   'spreadsheet.cellAddress': 'Cell address',
   'spreadsheet.cellContent': 'Cell content',
   'spreadsheet.selectAll': 'Select all',
-  'spreadsheet.sum': 'Sum',
-  'spreadsheet.average': 'Average',
-  'spreadsheet.count': 'Count',
+  'spreadsheet.sum': 'Sum: {value}',
+  'spreadsheet.average': 'Average: {value}',
+  'spreadsheet.count': 'Count: {value}',
 
   'tableFilter.title': 'Filters',
 
@@ -284,9 +284,9 @@ export const nbTexts: ComponentTexts = {
   'spreadsheet.cellAddress': 'Celleadresse',
   'spreadsheet.cellContent': 'Celleinnhold',
   'spreadsheet.selectAll': 'Merk alt',
-  'spreadsheet.sum': 'Sum',
-  'spreadsheet.average': 'Gjennomsnitt',
-  'spreadsheet.count': 'Antall',
+  'spreadsheet.sum': 'Sum: {value}',
+  'spreadsheet.average': 'Gjennomsnitt: {value}',
+  'spreadsheet.count': 'Antall: {value}',
 
   'tableFilter.title': 'Filtre',
 

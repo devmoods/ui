@@ -1568,6 +1568,8 @@ export function Budget() {
   from 0) gives a computed value: a number, string, boolean, `null` for
   empty, or a `FormulaError` with a `code` like `#DIV/0!`. `getText` gives
   the text the cell shows. Make a new engine when the data changes.
+- Numbers use `.` as the decimal mark in every language, and show without
+  thousands separators. A Norwegian `1,5` is text, so `SUM` skips it.
 - Formulas have `+ - * / ^ & %`, comparisons, `A1`, `$A$1` and `A1:B3`.
   The functions are in `formulaFunctionNames`: `SUM`, `AVERAGE`, `MIN`,
   `MAX`, `COUNT`, `COUNTA`, `IF`, `IFERROR`, `ROUND`, `SUMIF`, `COUNTIF`,
