@@ -13,7 +13,8 @@
 
   html {
     height: 100%;
-    background: var(--theme-body-background, var(--colors-surface));
+    // Shown when the page bounces past its ends on phones.
+    background: var(--colors-surface);
   }
 
   body {
@@ -27,8 +28,23 @@
     min-height: 100dvh;
     line-height: 1.5;
     color: var(--colors-primary-text);
-    background: var(--theme-body-background, var(--colors-surface));
     scrollbar-gutter: stable;
+  }
+
+  // The page background is a fixed layer behind the page. On html or body
+  // it would be one screen tall, as both have `height: 100%`, and a
+  // gradient would repeat down a long page with a hard line every screen.
+  // `background-attachment: fixed` would also fix it, but iOS Safari
+  // ignores it.
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    // lvh: still covered when the browser bars on a phone hide.
+    height: 100lvh;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--theme-body-background, var(--colors-surface));
   }
 
   h1,
