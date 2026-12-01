@@ -250,7 +250,11 @@ export function SmartTable<T extends object>({
     [columns],
   );
 
-  const { getThProps, sorted } = useSorting(tableSorting, {
+  const {
+    getThProps,
+    sorted,
+    sortColumns: activeSortColumns,
+  } = useSorting(tableSorting, {
     sortColumns: sortColumns as SortKey<T>[] | undefined,
     initialSortingColumns: defaultSortColumns as SortKey<T>[] | undefined,
     onSortChange: onSortChange as
@@ -258,9 +262,12 @@ export function SmartTable<T extends object>({
       | undefined,
   });
   // Sort only when the items or the sorting change, not on every page change.
+  // Without sort columns the items keep their order, so there is nothing to
+  // sort.
+  const isSorting = !manual && activeSortColumns.length > 0;
   const sortedItems = useMemo(
-    () => (manual ? (items ?? []) : sorted(items ?? [])),
-    [manual, sorted, items],
+    () => (isSorting ? sorted(items ?? []) : (items ?? [])),
+    [isSorting, sorted, items],
   );
 
   // Without a `total`, the count is not known while the items load

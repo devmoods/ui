@@ -243,6 +243,22 @@ test('<SmartTable /> renders without items', () => {
   expect(screen.getByText(/to/).parentElement).toHaveTextContent('of 0');
 });
 
+test('<SmartTable /> renders without items while sorted', () => {
+  render(
+    <SmartTable
+      items={null}
+      columns={[{ id: 'name', header: 'Name', renderCell: () => null }]}
+      defaultSortColumns={['name']}
+    />,
+  );
+
+  expect(screen.getByRole('columnheader')).toHaveAttribute(
+    'aria-sort',
+    'ascending',
+  );
+  expect(screen.getAllByRole('rowgroup')).toHaveLength(2);
+});
+
 test('<Table /> counts the header cells again when the header changes', async () => {
   const footer = ({ numColumns }: { numColumns: number }) => (
     <tr>
@@ -685,4 +701,53 @@ test('<SmartTable /> sorts a column named like an Object method by its field', (
   );
 
   expect(cellsInColumn(0)).toEqual(['Amy', 'Zoe']);
+});
+
+test('<SmartTable /> does not sort again when the parent renders with new columns', async () => {
+  const user = userEvent.setup();
+  const getCompare = Object.getOwnPropertyDescriptor(
+    Intl.Collator.prototype,
+    'compare',
+  )!.get!;
+  let calls = 0;
+  const spy = vi.spyOn(Intl.Collator.prototype, 'compare', 'get');
+  onTestFinished(() => spy.mockRestore());
+  spy.mockImplementation(function (this: Intl.Collator) {
+    const compare = getCompare.call(this) as Intl.Collator['compare'];
+    return (a: string, b: string) => {
+      calls++;
+      return compare(a, b);
+    };
+  });
+
+  function Fruits() {
+    const [count, setCount] = useState(0);
+    return (
+      <>
+        <button onClick={() => setCount(count + 1)}>Render {count}</button>
+        <SmartTable
+          items={fruits}
+          defaultSortColumns={['name']}
+          // Written inline: new columns on each render.
+          columns={[
+            {
+              id: 'name',
+              header: 'Name',
+              renderCell: (fruit) => fruit.name,
+              sort: (fruit) => fruit.name,
+            },
+          ]}
+        />
+      </>
+    );
+  }
+  render(<Fruits />);
+  expect(cellsInColumn(0)).toEqual(['Apple', 'Banana', 'Cherry']);
+  expect(calls).toBeGreaterThan(0);
+
+  calls = 0;
+  await user.click(screen.getByRole('button', { name: 'Render 0' }));
+  expect(screen.getByRole('button', { name: 'Render 1' })).toBeInTheDocument();
+  expect(cellsInColumn(0)).toEqual(['Apple', 'Banana', 'Cherry']);
+  expect(calls).toBe(0);
 });

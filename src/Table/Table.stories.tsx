@@ -378,3 +378,95 @@ export function ServerSide() {
     </TableContainer>
   );
 }
+
+interface Order {
+  id: number;
+  customer: string;
+  status: string;
+  amount: number;
+  createdAt: Date;
+}
+
+const CUSTOMERS = ['Ørsted', 'Aker', 'Equinor', 'Kiwi', 'Åsen', 'Bergen'];
+const STATUSES = ['Open', 'Paid', 'Late', 'Void'];
+
+function makeOrders(count: number): Order[] {
+  // A fixed seed, so the rows are the same each time.
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  return Array.from({ length: count }, (_, i) => ({
+    id: i + 1,
+    customer: `${CUSTOMERS[i % CUSTOMERS.length]} ${Math.floor(random() * 5000)}`,
+    status: STATUSES[Math.floor(random() * STATUSES.length)],
+    amount: Math.round(random() * 1_000_000) / 100,
+    createdAt: new Date(Date.UTC(2024, 0, 1) + Math.floor(random() * 6e10)),
+  }));
+}
+
+/**
+ * 100 000 rows, sorted and paginated in the browser. Click a header to
+ * sort, and type to search. The columns are written inline, as they often
+ * are: the table only sorts again when the items or the sort change.
+ */
+export function HundredThousandRows() {
+  const [orders] = useState(() => makeOrders(100_000));
+  const search = useInputState('');
+  const query = search.value.trim().toLowerCase();
+  const items = useMemo(
+    () =>
+      query
+        ? orders.filter((order) => order.customer.toLowerCase().includes(query))
+        : orders,
+    [orders, query],
+  );
+
+  return (
+    <>
+      <SearchInput
+        {...search}
+        aria-label="Search customers"
+        placeholder="Search customers"
+      />
+      <TableContainer className="dmk-margin-top-s">
+        <SmartTable
+          caption="Orders"
+          items={items}
+          limits={[10, 50, 100]}
+          columns={[
+            {
+              id: 'id',
+              header: 'Order',
+              renderCell: (order) => `#${order.id}`,
+              align: 'right',
+            },
+            {
+              id: 'customer',
+              header: 'Customer',
+              renderCell: (order) => order.customer,
+            },
+            {
+              id: 'status',
+              header: 'Status',
+              renderCell: (order) => order.status,
+            },
+            {
+              id: 'amount',
+              header: 'Amount',
+              renderCell: (order) => formatCurrency(order.amount),
+              align: 'right',
+            },
+            {
+              id: 'createdAt',
+              header: 'Created',
+              renderCell: (order) => formatDateTime(order.createdAt),
+              align: 'right',
+            },
+          ]}
+        />
+      </TableContainer>
+    </>
+  );
+}
