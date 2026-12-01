@@ -543,6 +543,54 @@ describe('Spreadsheet', () => {
   });
 
   describe('editing', () => {
+    it('names the cell editor with the address of the cell', async () => {
+      const { user } = setup();
+      await user.click(cell(1, 1));
+      await user.keyboard('{Enter}');
+      expect(cellEditor()).toHaveAccessibleName('Edit B2');
+      expect(cellEditor()).toHaveFocus();
+      // The formula bar is not in the cell, and keeps its name.
+      expect(formulaBar()).toHaveAccessibleName('Cell content');
+    });
+
+    it('names the cell editor in the language of the locale', async () => {
+      const user = userEvent.setup();
+      render(
+        <LocaleProvider locale="nb" texts={nbTexts}>
+          <Spreadsheet />
+        </LocaleProvider>,
+      );
+      await user.click(cell(2, 0));
+      await user.keyboard('{F2}');
+      expect(cellEditor()).toHaveAccessibleName('Rediger A3');
+    });
+
+    it('keeps the cell editor in a row and a cell of the grid', async () => {
+      const { user } = setup();
+      await user.click(cell(1, 1));
+      await user.keyboard('{Enter}');
+      const editorCell = cellEditor()!.parentElement!;
+      expect(editorCell).toHaveAttribute('role', 'gridcell');
+      expect(editorCell).toHaveAttribute(
+        'aria-colindex',
+        cell(1, 1).getAttribute('aria-colindex'),
+      );
+      const editorRow = editorCell.parentElement!;
+      expect(editorRow).toHaveAttribute('role', 'row');
+      expect(editorRow).toHaveAttribute(
+        'aria-rowindex',
+        cell(1, 1).parentElement!.getAttribute('aria-rowindex'),
+      );
+      // A grid may only have rows in it, next to what is hidden from
+      // screen readers.
+      for (const child of screen.getByRole('rowgroup').children) {
+        expect(
+          child.getAttribute('role') === 'row' ||
+            child.getAttribute('aria-hidden') === 'true',
+        ).toBe(true);
+      }
+    });
+
     it('replaces the cell when the user types, and saves with Enter', async () => {
       const { user, onChange, grid } = setup();
       await user.click(cell(1, 1));

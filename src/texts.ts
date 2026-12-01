@@ -99,6 +99,8 @@ export interface ComponentTexts {
   'spreadsheet.cellAddress': string;
   /** The field with the content or formula of the cell. */
   'spreadsheet.cellContent': string;
+  /** The field in the cell while it is edited. Takes `{address}`. */
+  'spreadsheet.editCell': string;
   /**
    * What screen readers say for the active cell. Takes `{value}` and
    * `{address}`, like `B3`.
@@ -206,6 +208,7 @@ export const enTexts: ComponentTexts = {
   'spreadsheet.label': 'Spreadsheet',
   'spreadsheet.cellAddress': 'Cell address',
   'spreadsheet.cellContent': 'Cell content',
+  'spreadsheet.editCell': 'Edit {address}',
   'spreadsheet.cell': '{value} {address}',
   'spreadsheet.selected': '{range} selected',
   'spreadsheet.selectAll': 'Select all',
@@ -295,6 +298,7 @@ export const nbTexts: ComponentTexts = {
   'spreadsheet.label': 'Regneark',
   'spreadsheet.cellAddress': 'Celleadresse',
   'spreadsheet.cellContent': 'Celleinnhold',
+  'spreadsheet.editCell': 'Rediger {address}',
   'spreadsheet.cell': '{value} {address}',
   'spreadsheet.selected': '{range} merket',
   'spreadsheet.selectAll': 'Merk alt',

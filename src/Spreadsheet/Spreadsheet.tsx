@@ -1676,40 +1676,51 @@ export function Spreadsheet({
               />
             )}
             {editing && editing.row < rowCount && editing.col < colCount && (
-              <textarea
-                ref={editorRef}
-                aria-label={t('spreadsheet.cellContent')}
-                className={styles.editor}
-                rows={1}
-                wrap="off"
-                style={{
-                  ...rect({
-                    start: { row: editing.row, col: editing.col },
-                    end: { row: editing.row, col: editing.col },
-                  }),
-                  // Grows with the lines of the cell, up to 8, and scrolls
-                  // after that.
-                  height:
-                    Math.min(lineCount(editing.draft), 8) * (rowHeight - 4) + 4,
-                }}
-                value={editing.draft}
-                onChange={(event) =>
-                  setEditing({
-                    ...editingRef.current!,
-                    draft: event.target.value,
-                  })
-                }
-                onFocus={() => {
-                  const current = editingRef.current;
-                  if (current && current.origin !== 'cell') {
-                    setEditing({ ...current, origin: 'cell' });
-                  }
-                }}
-                onKeyDown={onEditorKeyDown}
-                onBlur={onEditorBlur}
-                spellCheck={false}
-                autoComplete="off"
-              />
+              // A grid may only have rows with cells in it. This row takes
+              // no room, and tells screen readers which cell the field is
+              // in.
+              <div role="row" aria-rowindex={editing.row + 2}>
+                <div role="gridcell" aria-colindex={editing.col + 2}>
+                  <textarea
+                    ref={editorRef}
+                    aria-label={t('spreadsheet.editCell', {
+                      address: cellAddress(editing.row, editing.col),
+                    })}
+                    className={styles.editor}
+                    rows={1}
+                    wrap="off"
+                    style={{
+                      ...rect({
+                        start: { row: editing.row, col: editing.col },
+                        end: { row: editing.row, col: editing.col },
+                      }),
+                      // Grows with the lines of the cell, up to 8, and scrolls
+                      // after that.
+                      height:
+                        Math.min(lineCount(editing.draft), 8) *
+                          (rowHeight - 4) +
+                        4,
+                    }}
+                    value={editing.draft}
+                    onChange={(event) =>
+                      setEditing({
+                        ...editingRef.current!,
+                        draft: event.target.value,
+                      })
+                    }
+                    onFocus={() => {
+                      const current = editingRef.current;
+                      if (current && current.origin !== 'cell') {
+                        setEditing({ ...current, origin: 'cell' });
+                      }
+                    }}
+                    onKeyDown={onEditorKeyDown}
+                    onBlur={onEditorBlur}
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
             )}
           </div>
         </div>
