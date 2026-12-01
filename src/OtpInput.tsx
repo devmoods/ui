@@ -116,13 +116,20 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
   };
 
   // The text in the input does not line up with the boxes, so a tap picks
-  // the character from the box under the finger. A tap after the last
-  // character puts the caret at the end.
+  // the character from the box nearest the finger. A tap after the last
+  // character puts the caret at the end. Without layout (no sizes), it
+  // also goes to the end.
   const moveCaretToTap = (input: HTMLInputElement, x: number) => {
-    const boxes = [...boxesRef.current!.children];
-    const index = boxes.findIndex(
-      (box) => x < box.getBoundingClientRect().right,
-    );
+    let index = -1;
+    let nearest = Infinity;
+    [...boxesRef.current!.children].forEach((box, i) => {
+      const { left, right } = box.getBoundingClientRect();
+      const distance = Math.abs(x - (left + right) / 2);
+      if (right > left && distance < nearest) {
+        nearest = distance;
+        index = i;
+      }
+    });
     if (index === -1 || index >= input.value.length) {
       moveCaretToEnd(input);
       return;
@@ -145,16 +152,28 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
   }, [characters]);
 
   // A form reset sets the input back to the value React last rendered.
-  // Without `value`, go back to `defaultValue` instead.
+  // Without `value`, go back to `defaultValue` instead. The listener is on
+  // the document, so it follows the input's current form, and the check
+  // waits until all reset handlers have run, as one of them may cancel it.
   const defaultCode = `${defaultValue ?? ''}`;
   useEffect(() => {
-    const form = inputRef.current!.form;
-    if (!form || controlled) {
+    if (controlled) {
       return;
     }
-    const onReset = () => setInnerValue(defaultCode);
-    form.addEventListener('reset', onReset);
-    return () => form.removeEventListener('reset', onReset);
+    const input = inputRef.current!;
+    const onReset = (e: Event) => {
+      if (e.target !== input.form) {
+        return;
+      }
+      setTimeout(() => {
+        if (!e.defaultPrevented) {
+          setInnerValue(defaultCode);
+        }
+      });
+    };
+    const doc = input.ownerDocument;
+    doc.addEventListener('reset', onReset, true);
+    return () => doc.removeEventListener('reset', onReset, true);
   }, [controlled, defaultCode]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -184,7 +203,11 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
   useSafeLayoutEffect(() => {
     if (completed && completed !== reported.current) {
       reported.current = completed;
-      onComplete?.(completed.code);
+      // A controlled parent may not take the new value. Then the input
+      // still holds the old one, and the code is not complete.
+      if (inputRef.current!.value === completed.code) {
+        onComplete?.(completed.code);
+      }
     }
     // Only for a new completed code, not when onComplete changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -221,7 +244,8 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
       {label && <Label htmlFor={inputId}>{label}</Label>}
       {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
 
-      <div className={styles.slots}>
+      {/* Codes are read left to right, also on a right-to-left page. */}
+      <div className={styles.slots} dir="ltr">
         <div className={styles.boxes} aria-hidden ref={boxesRef}>
           {slots}
         </div>

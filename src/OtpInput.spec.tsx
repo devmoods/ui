@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, createRef, useRef, useState } from 'react';
 
@@ -111,6 +117,26 @@ test('a controlled value that the parent does not change stays', async () => {
 
   expect(onChange).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText('Code')).toHaveValue('12');
+});
+
+test('the last digit of a controlled value the parent does not take does not complete it', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const onComplete = vi.fn();
+  render(
+    <OtpInput
+      label="Code"
+      value="12345"
+      onChange={onChange}
+      onComplete={onComplete}
+    />,
+  );
+
+  await user.type(screen.getByLabelText('Code'), '6');
+
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(screen.getByLabelText('Code')).toHaveValue('12345');
+  expect(onComplete).not.toHaveBeenCalled();
 });
 
 test('a key that adds nothing does not call onChange', async () => {
@@ -480,7 +506,7 @@ test.each([
 
   await user.click(screen.getByRole('button', { name: 'Start over' }));
 
-  expect(shown(container)).toBe(after);
+  await waitFor(() => expect(shown(container)).toBe(after));
   expect(input).toHaveValue(after.replace(/_/g, ''));
   expect(
     new FormData(screen.getByRole('form', { name: 'Login' })).get('code'),
@@ -654,4 +680,99 @@ test('a read-only field takes no paste', async () => {
   await user.paste('654321');
 
   expect(input).toHaveValue('12');
+});
+
+test('a canceled form reset keeps the code', async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <form aria-label="Login" onReset={(e) => e.preventDefault()}>
+      <OtpInput label="Code" name="code" defaultValue="12" />
+      <button type="reset">Start over</button>
+    </form>,
+  );
+
+  await user.type(screen.getByLabelText('Code'), '3456');
+  await user.click(screen.getByRole('button', { name: 'Start over' }));
+  // Give a reset that was not canceled time to show.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+  expect(shown(container)).toBe('123456');
+  expect(
+    new FormData(screen.getByRole('form', { name: 'Login' })).get('code'),
+  ).toBe('123456');
+});
+
+test('a reset follows the form the input belongs to now', async () => {
+  const user = userEvent.setup();
+  function Page({ form }: { form: string }) {
+    return (
+      <>
+        <form id="a" aria-label="A" />
+        <form id="b" aria-label="B" />
+        <OtpInput label="Code" form={form} length={4} defaultValue="12" />
+      </>
+    );
+  }
+  const { container, rerender } = render(<Page form="a" />);
+  rerender(<Page form="b" />);
+  const input = screen.getByLabelText('Code');
+  const wait = () => act(() => new Promise((r) => setTimeout(r, 10)));
+
+  await user.type(input, '34');
+  act(() =>
+    (screen.getByRole('form', { name: 'A' }) as HTMLFormElement).reset(),
+  );
+  await wait();
+  expect(shown(container)).toBe('1234');
+
+  act(() =>
+    (screen.getByRole('form', { name: 'B' }) as HTMLFormElement).reset(),
+  );
+  await waitFor(() => expect(shown(container)).toBe('12__'));
+});
+
+test('a tap picks the box under it on a right-to-left page', async () => {
+  const user = userEvent.setup();
+  const onComplete = vi.fn();
+  const { container } = render(
+    <div dir="rtl">
+      <OtpInput
+        label="Code"
+        length={4}
+        defaultValue="1234"
+        onComplete={onComplete}
+      />
+    </div>,
+  );
+  // As a browser lays out an rtl row: the first box is on the right.
+  boxes(container).forEach((box, index) => {
+    const left = (3 - index) * 48;
+    box.getBoundingClientRect = () => ({ left, right: left + 40 }) as DOMRect;
+  });
+  const input = screen.getByLabelText('Code') as HTMLInputElement;
+
+  await user.pointer({
+    keys: '[MouseLeft]',
+    target: input,
+    coords: { clientX: 2 * 48 + 20 },
+  });
+  await user.keyboard('9');
+
+  expect(input).toHaveValue('1934');
+  expect(onComplete).toHaveBeenCalledExactlyOnceWith('1934');
+});
+
+test('the boxes and the input run left to right', () => {
+  const { container } = render(
+    <div dir="rtl">
+      <OtpInput label="Code" />
+    </div>,
+  );
+  expect(screen.getByLabelText('Code').closest('[dir]')).toHaveAttribute(
+    'dir',
+    'ltr',
+  );
+  expect(
+    container.querySelector('[aria-hidden]')!.closest('[dir]'),
+  ).toHaveAttribute('dir', 'ltr');
 });
