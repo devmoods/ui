@@ -1656,9 +1656,12 @@ export function createSpreadsheetEngine(
 
 /**
  * An engine for new data that keeps the values of `previous` that the
- * changes can not touch. `previous` is not changed. Call
- * `commitSpreadsheetEngine` once the new engine is in use. For the
- * component, so each edit only computes what reads the edited cells.
+ * changes can not touch. Making it does not change `previous`, so a render
+ * that React throws away does no harm. Call `commitSpreadsheetEngine` once
+ * the new engine is in use. That does change older engines: it updates the
+ * links they share, and when the chain is long, it empties their caches.
+ * Only build on the engine that is in use. For the component, so each edit
+ * only computes what reads the edited cells.
  */
 export function updateSpreadsheetEngine(
   previous: SpreadsheetEngine,
