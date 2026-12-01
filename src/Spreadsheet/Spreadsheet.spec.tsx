@@ -1609,6 +1609,57 @@ describe('Spreadsheet', () => {
         width: '100px',
       });
     });
+
+    it('resizes the active column with the keys', async () => {
+      const { user, grid } = setup({ defaultColumnWidths: [150] });
+      await user.click(cell(0, 1));
+      await user.keyboard('{Alt>}{Shift>}{ArrowRight}{ArrowRight}');
+      expect(cell(0, 1)).toHaveStyle({ width: '120px' });
+      expect(announcement()).toHaveTextContent('Column B, 120 pixels wide');
+      await user.keyboard('{ArrowLeft}{/Shift}{/Alt}');
+      expect(screen.getAllByRole('columnheader')[2]).toHaveStyle({
+        width: '110px',
+      });
+      expect(announcement()).toHaveTextContent('Column B, 110 pixels wide');
+      // The keys do not move or grow the selection, or start an edit.
+      expect(address()).toBe('B1');
+      expect(cellEditor()).not.toBeInTheDocument();
+      expect(grid).toHaveFocus();
+      expect(cell(0, 0)).toHaveStyle({ width: '150px' });
+
+      // Never narrower than the smallest width.
+      await user.keyboard(
+        `{Alt>}{Shift>}${'{ArrowLeft}'.repeat(12)}{/Shift}{/Alt}`,
+      );
+      expect(cell(0, 1)).toHaveStyle({ width: '24px' });
+      expect(announcement()).toHaveTextContent('Column B, 24 pixels wide');
+
+      // The old width is not read again when the selection moves on.
+      await user.keyboard('{ArrowLeft}');
+      expect(announcement()).toBeEmptyDOMElement();
+    });
+
+    it('gives the active column its first width back with the keys', async () => {
+      const { user } = setup({ defaultColumnWidths: [150], readOnly: true });
+      await user.click(cell(0, 0));
+      await user.keyboard('{Alt>}{Shift>}{ArrowRight}{/Shift}{/Alt}');
+      expect(cell(0, 0)).toHaveStyle({ width: '160px' });
+      // Option and Shift make another character of the 0 on a Mac.
+      fireEvent.keyDown(screen.getByRole('grid'), {
+        key: '‚',
+        code: 'Digit0',
+        altKey: true,
+        shiftKey: true,
+      });
+      expect(cell(0, 0)).toHaveStyle({ width: '150px' });
+      expect(announcement()).toHaveTextContent('Column A, 150 pixels wide');
+      await user.keyboard('{ArrowRight}{Alt>}{Shift>}0{/Shift}{/Alt}');
+      expect(cell(0, 1)).toHaveStyle({ width: '100px' });
+      expect(announcement()).toHaveTextContent('Column B, 100 pixels wide');
+      // Other keys with Alt and Shift are left alone.
+      await user.keyboard('{Alt>}{Shift>}{ArrowDown}{/Shift}{/Alt}');
+      expect(address()).toBe('B1:B2');
+    });
   });
 
   describe('name box', () => {

@@ -228,6 +228,8 @@ const SHORTCUTS: SpreadsheetData = [
   ['Ctrl + Z, Ctrl + Y', 'Undo and redo'],
   ['Ctrl + D', 'Fill down'],
   ['Ctrl + A', 'Select all'],
+  ['Alt + Shift + Left, Right', 'Make the column narrower or wider'],
+  ['Alt + Shift + 0', 'Give the column its first width back'],
   ['Click a cell after = or +', 'Add its address to the formula'],
   [],
   ['Functions', formulaFunctionNames.join(', ')],

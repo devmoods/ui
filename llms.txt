@@ -1583,6 +1583,7 @@ export function Budget() {
   makes the sheet bigger, unless you set them. `rowHeight` (32) and `columnWidth` (100) are
   in pixels. `defaultColumnWidths` sets the start widths. The user drags
   the edge of a column header to resize, and double clicks it to reset.
+  The keys below do the same for the active column.
 - `readOnly` lets users select and copy, but not change. `formulaBar` and
   `statusBar` (sum, average and count of the selection) are on by
   default. `label` names the grid for screen readers.
@@ -1594,8 +1595,13 @@ export function Budget() {
   the data. Typing replaces a cell. Enter, F2 or a double click edits it.
   Enter and Tab save and move. Alt+Enter adds a line break. Escape
   cancels. Delete clears. Ctrl+Z and Ctrl+Y undo and redo, Ctrl+D fills
-  down, Ctrl+A selects all. On a phone, tap a cell to select it, and tap
-  it again to edit.
+  down, Ctrl+A selects all. Alt+Shift and Left or Right makes the column
+  of the active cell narrower or wider, and Alt+Shift+0 resets it. On a
+  phone, tap a cell to select it, and tap it again to edit.
+- Screen readers get a `grid` where the active cell is named by its
+  value and address, like "12000 B2". A hidden live region says the
+  selected range and a new column width. Change the words with the
+  `spreadsheet.*` texts.
 
 ## Schema forms
 

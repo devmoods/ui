@@ -111,6 +111,11 @@ export interface ComponentTexts {
    * `{range}`, like `B2:C4`.
    */
   'spreadsheet.selected': string;
+  /**
+   * Read by screen readers when the keys change the width of a column.
+   * Takes `{column}`, like `B`, and `{width}` in pixels.
+   */
+  'spreadsheet.columnWidth': string;
   /** The corner above the row numbers, which selects all cells. */
   'spreadsheet.selectAll': string;
   /** In the status bar, for the selected numbers. Take `{value}`. */
@@ -211,6 +216,7 @@ export const enTexts: ComponentTexts = {
   'spreadsheet.editCell': 'Edit {address}',
   'spreadsheet.cell': '{value} {address}',
   'spreadsheet.selected': '{range} selected',
+  'spreadsheet.columnWidth': 'Column {column}, {width} pixels wide',
   'spreadsheet.selectAll': 'Select all',
   'spreadsheet.sum': 'Sum: {value}',
   'spreadsheet.average': 'Average: {value}',
@@ -301,6 +307,7 @@ export const nbTexts: ComponentTexts = {
   'spreadsheet.editCell': 'Rediger {address}',
   'spreadsheet.cell': '{value} {address}',
   'spreadsheet.selected': '{range} merket',
+  'spreadsheet.columnWidth': 'Kolonne {column}, {width} piksler bred',
   'spreadsheet.selectAll': 'Merk alt',
   'spreadsheet.sum': 'Sum: {value}',
   'spreadsheet.average': 'Gjennomsnitt: {value}',

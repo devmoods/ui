@@ -146,6 +146,8 @@ const ROW_OVERSCAN = 6;
 const COL_OVERSCAN = 2;
 const MIN_COLUMN_WIDTH = 24;
 const MIN_ROW_HEIGHT = 16;
+// How much Alt, Shift and an arrow changes the width of a column.
+const COLUMN_WIDTH_STEP = 10;
 // The status bar sums this many cells at once. Bigger selections are
 // summed in chunks of the other size, between frames.
 const STATS_AT_ONCE_CELLS = 20_000;
@@ -401,6 +403,12 @@ export function Spreadsheet({
   const [selecting, setSelecting] = useState(false);
   const fillTargetRef = useRef<CellRange | null>(null);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
+  // The new width of a column for screen readers, after a resize with the
+  // keys. `at` is the selection it was made on: it is old when that changes.
+  const [widthNote, setWidthNote] = useState<{
+    at: string;
+    text: string;
+  } | null>(null);
 
   const history = useRef<{ undo: Snapshot[]; redo: Snapshot[] }>({
     undo: [],
@@ -921,6 +929,23 @@ export function Spreadsheet({
     const { shiftKey } = event;
     const handled = () => event.preventDefault();
 
+    // Alt, Shift and Left or Right changes the width of the active column,
+    // and with 0 it gets its first width back. `code`, since Option and
+    // Shift make another character of the 0 on a Mac.
+    if (event.altKey && shiftKey && !ctrl) {
+      const step =
+        event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      if (step !== 0) {
+        handled();
+        const width = offsets[active.col + 1] - offsets[active.col];
+        return resizeColumn(active.col, width + step * COLUMN_WIDTH_STEP);
+      }
+      if (event.code === 'Digit0') {
+        handled();
+        return resizeColumn(active.col, null);
+      }
+    }
+
     switch (event.key) {
       case 'ArrowUp':
         handled();
@@ -1337,6 +1362,24 @@ export function Spreadsheet({
   const resetColumnWidth = (col: number) =>
     setResized(({ [col]: _, ...rest }) => rest);
 
+  // A resize with the keys. `null` gives the column its first width back.
+  // The pointer shows the new width, the keys also say it.
+  const resizeColumn = (col: number, to: number | null) => {
+    const width = Math.max(
+      MIN_COLUMN_WIDTH,
+      to ?? defaultColumnWidths?.[col] ?? columnWidth,
+    );
+    if (to == null) {
+      resetColumnWidth(col);
+    } else {
+      setResized((current) => ({ ...current, [col]: width }));
+    }
+    setWidthNote({
+      at: statsKey,
+      text: t('spreadsheet.columnWidth', { column: columnName(col), width }),
+    });
+  };
+
   // --- Formula bar -----------------------------------------------------------
 
   const activeText = cellText(data[active.row]?.[active.col]);
@@ -1728,8 +1771,10 @@ export function Spreadsheet({
       {/* Shift and an arrow keeps the active cell, so screen readers say
           nothing by themselves when the selection grows or shrinks. */}
       <VisuallyHidden aria-live="polite">
-        {!isSingleCell &&
-          t('spreadsheet.selected', { range: rangeAddress(range) })}
+        {widthNote?.at === statsKey
+          ? widthNote.text
+          : !isSingleCell &&
+            t('spreadsheet.selected', { range: rangeAddress(range) })}
       </VisuallyHidden>
       {statusBar && stats && (
         <div className={styles.statusBar}>
