@@ -350,19 +350,18 @@ function parse(text: string, row: number, col: number) {
   const concat = binaryLevel(new Set(['&']), sum);
   const expression = binaryLevel(COMPARISON, concat);
 
-  const refStarts = tokens
-    .filter((token) => token.type === 'ref')
-    .map((token) => token.start);
   const ast = expression();
   if (pos < tokens.length) {
     throw new FormulaSyntaxError('Unexpected text at the end');
   }
-  return { parsed: { ast, deps }, refStarts };
+  return { ast, deps };
 }
 
 // Finds the references in a formula without parsing it, skipping text in
-// quotes. It must find the same references as `tokenize`. That is checked
-// before a shape is shared.
+// quotes. It finds the same references as `tokenize` in every formula that
+// parses: there a reference never comes right after a letter, digit, `.`
+// or `$`, which is what the lookbehind skips. Formulas that do not parse
+// are not cached.
 const SHAPE_REF =
   /"(?:[^"]|"")*"?|(?<![\w.$])(\$?)([A-Za-z]{1,3})(\$?)([1-9]\d{0,6})(?![\w.(])/g;
 
@@ -371,14 +370,12 @@ const SHAPE_REF =
  * filled down a column, like `=A1*2` and `=A2*2`, have the same shape.
  */
 function formulaShape(formula: string, row: number, col: number) {
-  const refStarts: number[] = [];
-  const shape = formula.replace(
+  return formula.replace(
     SHAPE_REF,
-    (match, colAbsolute, letters, rowAbsolute, digits, offset: number) => {
+    (match, colAbsolute, letters, rowAbsolute, digits) => {
       if (letters === undefined) {
         return match;
       }
-      refStarts.push(offset);
       const refCol = columnIndex(letters);
       const refRow = Number(digits) - 1;
       // NUL can not be typed in a formula outside quotes, so it marks a
@@ -388,39 +385,46 @@ function formulaShape(formula: string, row: number, col: number) {
       }\0`;
     },
   );
-  return { shape, refStarts };
 }
 
 const shapeCache = new Map<string, ParsedFormula>();
 const SHAPE_CACHE_SIZE = 20_000;
 const syntaxError: ParsedFormula = { ast: null, deps: [] };
 
+// A syntax error, or a formula too deep to read, like 10 000 nested
+// parentheses, is null.
+function parseOrNull(
+  formula: string,
+  row: number,
+  col: number,
+): ParsedFormula | null {
+  try {
+    return parse(formula, row, col);
+  } catch {
+    return null;
+  }
+}
+
 /** Parses a formula in a cell, or takes it from the cache. */
 function parseCached(formula: string, row: number, col: number): ParsedFormula {
-  const { shape, refStarts } = formulaShape(formula, row, col);
+  // A NUL in the formula could make it look like the shape of another one.
+  if (formula.includes('\0')) {
+    return parseOrNull(formula, row, col) ?? syntaxError;
+  }
+  const shape = formulaShape(formula, row, col);
   const cached = shapeCache.get(shape);
   if (cached) {
     return cached;
   }
-  let result: ReturnType<typeof parse>;
-  try {
-    result = parse(formula, row, col);
-  } catch {
-    // A syntax error, or a formula too deep to read, like 10 000 nested
-    // parentheses.
+  const parsed = parseOrNull(formula, row, col);
+  if (!parsed) {
     return syntaxError;
   }
-  // Only share the shape when it found the same references as the parser.
-  // A NUL in the formula could make two formulas look the same.
-  const same =
-    !formula.includes('\0') && refStarts.join() === result.refStarts.join();
-  if (same) {
-    if (shapeCache.size >= SHAPE_CACHE_SIZE) {
-      shapeCache.clear();
-    }
-    shapeCache.set(shape, result.parsed);
+  if (shapeCache.size >= SHAPE_CACHE_SIZE) {
+    shapeCache.clear();
   }
-  return result.parsed;
+  shapeCache.set(shape, parsed);
+  return parsed;
 }
 
 // ---------------------------------------------------------------------------
@@ -599,6 +603,14 @@ interface RangeArg {
   cols: number;
   /** Calls `fn` for each cell with something in it. */
   forEach: (fn: (value: SpreadsheetValue) => void) => void;
+  /**
+   * Calls `fn` for each cell inside the data, also empty ones, with its row
+   * and column in the range. Returns how many cells it visited. The cells
+   * it skips are empty.
+   */
+  forEachCell: (
+    fn: (value: SpreadsheetValue, row: number, col: number) => void,
+  ) => number;
   get: (row: number, col: number) => SpreadsheetValue;
 }
 
@@ -709,20 +721,41 @@ function conditional(args: Arg[], fn: (values: number[]) => number) {
   const test = criteriaTest(scalar(args[1]));
   const sumRange = args[2] === undefined ? range : rangeArg(args[2]);
   const values: number[] = [];
-  for (let r = 0; r < range.rows; r++) {
-    for (let c = 0; c < range.cols; c++) {
-      if (test(range.get(r, c))) {
-        const value = sumRange.get(r, c);
-        if (typeof value === 'number') {
-          values.push(value);
-        }
+  const add = (value: SpreadsheetValue, r: number, c: number) => {
+    if (test(value)) {
+      const summed = sumRange.get(r, c);
+      if (typeof summed === 'number') {
+        values.push(summed);
       }
     }
+  };
+  if (test(null)) {
+    // Empty cells match, so the cells after the data count too.
+    for (let r = 0; r < range.rows; r++) {
+      for (let c = 0; c < range.cols; c++) {
+        add(range.get(r, c), r, c);
+      }
+    }
+  } else {
+    // Only cells in the data can match, so A1:A1000000 stays fast.
+    range.forEachCell(add);
   }
   return fn(values);
 }
 
-/** TRUE and FALSE in the arguments. In ranges, only numbers and booleans. */
+/** A number of characters, for LEFT, RIGHT and MID. 1 when left out. */
+function charCount(arg: Arg | undefined) {
+  const n = arg === undefined ? 1 : Math.trunc(num(arg));
+  if (n < 0) {
+    throw errors.value;
+  }
+  return n;
+}
+
+/**
+ * TRUE and FALSE in the arguments. In ranges, only numbers and booleans.
+ * None at all is #VALUE!, like in Excel.
+ */
 function logicalValues(args: Arg[]): boolean[] {
   const result: boolean[] = [];
   for (const arg of args) {
@@ -738,6 +771,9 @@ function logicalValues(args: Arg[]): boolean[] {
     } else {
       result.push(toBoolean(arg));
     }
+  }
+  if (result.length === 0) {
+    throw errors.value;
   }
   return result;
 }
@@ -836,12 +872,14 @@ const functions: Record<string, FormulaFunction> = {
     const range = rangeArg(args[0]);
     const test = criteriaTest(scalar(args[1]));
     let count = 0;
-    for (let r = 0; r < range.rows; r++) {
-      for (let c = 0; c < range.cols; c++) {
-        if (test(range.get(r, c))) {
-          count++;
-        }
+    const visited = range.forEachCell((value) => {
+      if (test(value)) {
+        count++;
       }
+    });
+    // The cells after the data are empty.
+    if (test(null)) {
+      count += range.rows * range.cols - visited;
     }
     return count;
   },
@@ -888,19 +926,18 @@ const functions: Record<string, FormulaFunction> = {
   UPPER: (args) => text(args[0]).toUpperCase(),
   LOWER: (args) => text(args[0]).toLowerCase(),
   TRIM: (args) => text(args[0]).trim().replace(/ +/g, ' '),
-  LEFT: (args) =>
-    text(args[0]).slice(0, args[1] === undefined ? 1 : num(args[1])),
+  LEFT: (args) => text(args[0]).slice(0, charCount(args[1])),
   RIGHT: (args) => {
     const value = text(args[0]);
-    const count = args[1] === undefined ? 1 : num(args[1]);
-    return count <= 0 ? '' : value.slice(-count);
+    const n = charCount(args[1]);
+    return n === 0 ? '' : value.slice(-n);
   },
   MID: (args) => {
     const start = num(args[1]);
     if (start < 1) {
       throw errors.value;
     }
-    return text(args[0]).slice(start - 1, start - 1 + num(args[2]));
+    return text(args[0]).slice(start - 1, start - 1 + charCount(args[2]));
   },
   VLOOKUP: (args) => {
     const needle = scalar(args[0]);
@@ -1030,6 +1067,8 @@ class Engine implements SpreadsheetEngine {
     // The parsed formula of each cell that is expanded but not done. Kept
     // here, since a long chain can push them out of the parse cache.
     const expanded = new Map<number, ParsedFormula>();
+    // Cells in a cycle. They are #CYCLE!, whichever cell is read first.
+    const inCycle = new Set<number>();
     while (stack.length > 0) {
       const cellKey = stack[stack.length - 1];
       if (this.cache.has(cellKey)) {
@@ -1042,7 +1081,12 @@ class Engine implements SpreadsheetEngine {
       if (parsed) {
         stack.pop();
         expanded.delete(cellKey);
-        this.cache.set(cellKey, this.evaluateFormula(parsed, row, col));
+        this.cache.set(
+          cellKey,
+          inCycle.has(cellKey)
+            ? errors.cycle
+            : this.evaluateFormula(parsed, row, col),
+        );
         continue;
       }
       const formula = parseCached(
@@ -1051,12 +1095,22 @@ class Engine implements SpreadsheetEngine {
         col,
       );
       expanded.set(cellKey, formula);
-      // A cell that is expanded but not done is further down this path, so
-      // reading it is a cycle. It is left out, and reads as #CYCLE!.
       for (const dep of formula.deps) {
         this.forEachFormula(resolve(dep, row, col), (depKey) => {
-          if (!this.cache.has(depKey) && !expanded.has(depKey)) {
+          if (this.cache.has(depKey)) {
+            return;
+          }
+          if (!expanded.has(depKey)) {
             stack.push(depKey);
+            return;
+          }
+          // A cell that is expanded but not done is further down this
+          // path, so the cells from it to here are a cycle. Unexpanded
+          // cells in between are waiting to start, and not in it.
+          for (let i = stack.lastIndexOf(depKey); i < stack.length; i++) {
+            if (expanded.has(stack[i])) {
+              inCycle.add(stack[i]);
+            }
           }
         });
       }
@@ -1088,18 +1142,11 @@ class Engine implements SpreadsheetEngine {
     }
   }
 
-  // Reads a cell while a formula is computed. All formulas it reads are
-  // done already, except those in a cycle.
+  // Reads a cell while a formula is computed. `computeFormulas` has done
+  // every formula it can read, also those in a cycle, so a cell that is not
+  // in the cache is a plain value.
   private read(row: number, col: number): SpreadsheetValue {
-    const cached = this.cache.get(key(row, col));
-    if (cached !== undefined) {
-      return cached;
-    }
-    const raw = this.raw(row, col);
-    if (isFormula(raw)) {
-      throw errors.cycle;
-    }
-    return literalValue(raw);
+    return this.cache.get(key(row, col)) ?? literalValue(this.raw(row, col));
   }
 
   private range(r1: number, c1: number, r2: number, c2: number): RangeArg {
@@ -1122,6 +1169,18 @@ class Engine implements SpreadsheetEngine {
             }
           }
         }
+      },
+      forEachCell: (fn) => {
+        let visited = 0;
+        const lastRow = Math.min(r2, this.data.length - 1);
+        for (let r = r1; r <= lastRow; r++) {
+          const lastCol = Math.min(c2, (this.data[r]?.length ?? 0) - 1);
+          for (let c = c1; c <= lastCol; c++) {
+            fn(this.read(r, c), r - r1, c - c1);
+            visited++;
+          }
+        }
+        return visited;
       },
     };
   }
@@ -1166,7 +1225,15 @@ class Engine implements SpreadsheetEngine {
         if (node.args.length < (minimumArgs[node.name] ?? 0)) {
           throw errors.value;
         }
-        return fn(node.args.map((arg) => this.evaluate(arg)));
+        // A reference in a function works like a range of one cell, so
+        // SUM(A1, B1) skips text, like in Excel.
+        return fn(
+          node.args.map((arg) =>
+            arg.t === 'ref'
+              ? this.evaluate({ t: 'range', from: arg.ref, to: arg.ref })
+              : this.evaluate(arg),
+          ),
+        );
       }
     }
   }
@@ -1259,7 +1326,10 @@ export function shiftFormula(
     const moved = (ref: RefToken) => {
       const row = ref.rowAbsolute ? ref.row : ref.row + rows;
       const col = ref.colAbsolute ? ref.col : ref.col + cols;
-      return row < 0 || col < 0 ? null : refText(ref, row, col);
+      // ZZZ9999999 is the last cell an address can name.
+      return row < 0 || col < 0 || row > 9_999_998 || col > 18_277
+        ? null
+        : refText(ref, row, col);
     };
     const next = tokens[i + 1];
     const end = tokens[i + 2];

@@ -123,6 +123,36 @@ describe('formulas', () => {
     expect(createSpreadsheetEngine(data).getValue(49_999, 0)).toBe(50_000);
   });
 
+  it('does not share a shape with text that only looks like a reference', () => {
+    // The same text in two rows: each reads the cells it names.
+    const formulas = [
+      '=1.E2+A1',
+      '="A1"&A1',
+      '="say ""A1"""&B1',
+      '=SUM(A1:B2)*$C$1',
+      '=E1E2',
+      '=LOG10(A1)',
+      '=X_A1',
+    ];
+    const engine = createSpreadsheetEngine([
+      [1, 2, 3],
+      [4, 5, 6],
+      formulas,
+      formulas,
+    ]);
+    const expected = [
+      '101',
+      'A11',
+      'say "A1"2',
+      '36',
+      '#NAME?',
+      '#NAME?',
+      '#NAME?',
+    ];
+    expect(formulas.map((_, col) => engine.getText(2, col))).toEqual(expected);
+    expect(formulas.map((_, col) => engine.getText(3, col))).toEqual(expected);
+  });
+
   it('gives formulas with the same shape their own cells', () => {
     const engine = createSpreadsheetEngine([
       [1, '=A1*2', '=$A$1+A1', '=A$1+$A1', '="A1"&A1'],
@@ -139,9 +169,16 @@ describe('formulas', () => {
     const engine = createSpreadsheetEngine([
       [1, '="\0"&A1'],
       [2, '="\0"&A2'],
+      [3, '=B1'],
+      // Looks like the shape of =B1 in the row above.
+      [4, '=\0c1r-1\0'],
+      [5, '=\0'],
     ]);
     expect(engine.getValue(0, 1)).toBe('\u00001');
     expect(engine.getValue(1, 1)).toBe('\u00002');
+    expect(engine.getValue(2, 1)).toBe('\u00001');
+    expect(code(engine.getValue(3, 1))).toBe('#ERROR!');
+    expect(code(engine.getValue(4, 1))).toBe('#ERROR!');
   });
 
   it('computes each cell once', () => {
@@ -192,8 +229,29 @@ describe('formulas', () => {
     expect(code(engine.getValue(0, 1))).toBe('#CYCLE!');
     expect(code(engine.getValue(0, 2))).toBe('#CYCLE!');
     expect(code(engine.getValue(0, 3))).toBe('#CYCLE!');
-    // The branch that reads itself is never taken.
-    expect(engine.getValue(0, 4)).toBe(1);
+    // A formula that can read itself is a cycle, also when that branch
+    // is not taken, like in Excel.
+    expect(code(engine.getValue(0, 4))).toBe('#CYCLE!');
+  });
+
+  it('gives the same cycle errors whichever cell is read first', () => {
+    const data: SpreadsheetData = [['=IFERROR(B1, 0)', '=A1+1', '=A1']];
+    const first = createSpreadsheetEngine(data);
+    const second = createSpreadsheetEngine(data);
+    expect(code(first.getValue(0, 0))).toBe('#CYCLE!');
+    expect(code(first.getValue(0, 1))).toBe('#CYCLE!');
+    expect(code(second.getValue(0, 1))).toBe('#CYCLE!');
+    expect(code(second.getValue(0, 0))).toBe('#CYCLE!');
+    // A cell that reads the cycle is not in it, but gets its error.
+    expect(code(createSpreadsheetEngine(data).getValue(0, 2))).toBe('#CYCLE!');
+  });
+
+  it('does not count cells that wait on the stack as part of a cycle', () => {
+    // A1 reads B1 and C1, and C1 reads A1. B1 waits on the stack between
+    // them, but is not in the cycle.
+    const engine = createSpreadsheetEngine([['=B1+C1', '=1', '=A1']]);
+    expect(code(engine.getValue(0, 0))).toBe('#CYCLE!');
+    expect(engine.getValue(0, 1)).toBe(1);
   });
 
   it('turns a formula that is too long to compute into #NUM!', () => {
@@ -202,11 +260,39 @@ describe('formulas', () => {
     expect(evaluate(`=IFERROR(${long.slice(1)}, 0)`)).toBe(0);
   });
 
+  it('skips text in a reference, like a range', () => {
+    const data: SpreadsheetData = [[null, 'Item', 5, true]];
+    expect(evaluate('=SUM(B1, C1)', data)).toBe(5);
+    expect(evaluate('=SUM(D1, C1)', data)).toBe(5);
+    expect(evaluate('=COUNT(B1, C1, Z1)', data)).toBe(1);
+    expect(evaluate('=COUNTA(B1, Z1)', data)).toBe(1);
+    expect(evaluate('=COUNTA(IF(TRUE, Z1), 1)', data)).toBe(1);
+    expect(evaluate('=LEN(B1)', data)).toBe(4);
+    expect(evaluate('=SUMIF(C1, ">1")', data)).toBe(5);
+  });
+
+  it('reads only the data for SUMIF and COUNTIF on a huge range', () => {
+    const data: SpreadsheetData = [
+      [null, 'x', 1],
+      [null, 'y', 2],
+    ];
+    const start = performance.now();
+    for (let i = 0; i < 50; i++) {
+      expect(evaluate('=COUNTIF(B1:B1000000, "x")', data)).toBe(1);
+      expect(evaluate('=SUMIF(B1:B1000000, "y", C1:C1000000)', data)).toBe(2);
+    }
+    expect(performance.now() - start).toBeLessThan(500);
+    // Criteria that match empty cells count the cells after the data.
+    expect(evaluate('=COUNTIF(B1:C5, "")', data)).toBe(6);
+    expect(evaluate('=COUNTIF(B1:C5, "<>x")', data)).toBe(9);
+  });
+
   it('reads data with missing rows', () => {
     // eslint-disable-next-line no-sparse-arrays
     const data: SpreadsheetData = [['=SUM(A2:A4)'], , ['=A2+1'], [4]];
     expect(evaluate('=SUM(A2:A4)', data)).toBe(5);
     expect(createSpreadsheetEngine(data).getValue(2, 0)).toBe(1);
+    expect(evaluate('=COUNTIF(A2:A4, ">0")', data)).toBe(2);
   });
 
   it('computes a cell once when two formulas read it', () => {
@@ -286,12 +372,13 @@ describe('functions', () => {
     ['=RIGHT("hello", 3)', 'llo'],
     ['=RIGHT("hello")', 'o'],
     ['=RIGHT("hello", 0)', ''],
+    ['=LEFT("hello", 0)', ''],
+    ['=LEFT("hello", 2.9)', 'he'],
     ['=MID("hello", 2, 3)', 'ell'],
     ['=SUMIF(B1:D2, ">1")', 9],
     ['=SUMIF(B3:B4, "pear", C3:C4)', 20],
     ['=SUMIF(B1:D2, 4)', 4],
     ['=SUMIF(B1:E2, "<>1")', 9],
-    ['=AND(E1:E2)', true],
     ['=COUNTA("")', 1],
     ['=AVERAGEIF(B1:D1, ">=2")', 2.5],
     ['=COUNTIF(B1:E2, ">=2")', 3],
@@ -319,6 +406,11 @@ describe('functions', () => {
     ['=SUM(B1:D1, 1/0)', '#DIV/0!'],
     ['=COUNTIF(1, 1)', '#VALUE!'],
     ['=MID("hello", 0, 1)', '#VALUE!'],
+    ['=MID("hello", 1, -1)', '#VALUE!'],
+    ['=LEFT("hello", -1)', '#VALUE!'],
+    ['=RIGHT("hello", -1)', '#VALUE!'],
+    ['=AND(E1:E2)', '#VALUE!'],
+    ['=OR(Z1:Z9)', '#VALUE!'],
     ['=VLOOKUP("kiwi", B3:C4, 2)', '#N/A'],
     ['=VLOOKUP("pear", B3:C4, 3)', '#REF!'],
     ['=NOT(B1:C1)', '#VALUE!'],
@@ -387,6 +479,8 @@ describe('shiftFormula', () => {
     ['=A1', -1, 0, '=#REF!'],
     ['=SUM(A1:B2)+A2', -1, 0, '=SUM(#REF!)+A1'],
     ['=SUM(A2:B2)', 0, -1, '=SUM(#REF!)'],
+    ['=ZZZ1', 0, 1, '=#REF!'],
+    ['=A9999999', 1, 0, '=#REF!'],
     ['="A1"&A1', 1, 0, '="A1"&A2'],
     ['=LOG10(A1)', 1, 0, '=LOG10(A2)'],
   ])('%s moved %i down and %i right is %s', (formula, rows, cols, expected) => {

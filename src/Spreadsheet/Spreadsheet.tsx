@@ -69,9 +69,9 @@ export interface SpreadsheetProps extends Omit<
    * most 16 384, like Excel.
    */
   columnCount?: number;
-  /** The height of each row in pixels. */
+  /** The height of each row in pixels, at least 16. */
   rowHeight?: number;
-  /** The width in pixels of columns without their own width. */
+  /** The width in pixels of columns without their own width, at least 24. */
   columnWidth?: number;
   /** The width of each column to start with. The user can drag to resize. */
   defaultColumnWidths?: number[];
@@ -119,10 +119,15 @@ interface Clip {
 
 type DragMode = 'cells' | 'rows' | 'cols' | 'fill';
 
+// The last copy in any sheet on the page, so a paste in another sheet
+// keeps the formulas too.
+let lastClip: Clip | null = null;
+
 const HISTORY_LIMIT = 100;
 const ROW_OVERSCAN = 6;
 const COL_OVERSCAN = 2;
 const MIN_COLUMN_WIDTH = 24;
+const MIN_ROW_HEIGHT = 16;
 // Like Excel. The formula engine has room for this many.
 const MAX_COLUMNS = 16_384;
 // What the server renders, and the first render before the size is known.
@@ -283,7 +288,7 @@ export function Spreadsheet({
   onChange,
   rowCount: rowCountProp,
   columnCount: columnCountProp,
-  rowHeight = 32,
+  rowHeight: rowHeightProp = 32,
   columnWidth = 100,
   defaultColumnWidths,
   readOnly = false,
@@ -295,6 +300,8 @@ export function Spreadsheet({
 }: SpreadsheetProps) {
   const t = useText();
   const id = useId();
+  // A row height of 0 would put every row on screen.
+  const rowHeight = Math.max(MIN_ROW_HEIGHT, rowHeightProp);
   const activeId = `${id}-active`;
 
   const gridRef = useRef<HTMLDivElement>(null);
@@ -322,7 +329,7 @@ export function Spreadsheet({
     const result = [0];
     for (let col = 0; col < colCount; col++) {
       const width = resized[col] ?? defaultColumnWidths?.[col] ?? columnWidth;
-      result.push(result[col] + width);
+      result.push(result[col] + Math.max(MIN_COLUMN_WIDTH, width));
     }
     return result;
   }, [colCount, resized, defaultColumnWidths, columnWidth]);
@@ -358,7 +365,6 @@ export function Spreadsheet({
     undo: [],
     redo: [],
   });
-  const clipRef = useRef<Clip | null>(null);
   const lastPointerType = useRef<string>('mouse');
 
   // --- Viewport --------------------------------------------------------------
@@ -450,7 +456,18 @@ export function Spreadsheet({
 
   // --- Changes ---------------------------------------------------------------
 
+  // The data the history belongs to. When the parent gives other data, like
+  // another file, the old history would undo into the wrong sheet.
+  const knownData = useRef(data);
+  useSafeLayoutEffect(() => {
+    if (data !== knownData.current) {
+      knownData.current = data;
+      history.current = { undo: [], redo: [] };
+    }
+  }, [data]);
+
   const applyData = (next: SpreadsheetData) => {
+    knownData.current = next;
     if (!isControlled) {
       setInnerData(next);
     }
@@ -542,7 +559,10 @@ export function Spreadsheet({
     } else {
       setSelection({ anchor: next, focus: next });
     }
-    scrollToCell(next);
+    // Only when the keys move on. A click elsewhere keeps the scroll.
+    if (move) {
+      scrollToCell(next);
+    }
   };
 
   const cancelEdit = () => {
@@ -600,7 +620,8 @@ export function Spreadsheet({
     },
   });
 
-  const copy = (event: ClipboardEvent, cut: boolean) => {
+  // Copies the selection and returns the text for the clipboard.
+  const copyText = (cut: boolean) => {
     const source = copyRange();
     const cells = readRange(data, source);
     const texts = cells.map((rowCells, i) =>
@@ -609,12 +630,24 @@ export function Spreadsheet({
       ),
     );
     const text = toTsv(texts);
-    event.clipboardData.setData('text/plain', text);
-    event.preventDefault();
-    clipRef.current = { text, cells, origin: source.start, cut };
+    lastClip = { text, cells, origin: source.start, cut };
     if (cut) {
       clearSelection();
     }
+    return text;
+  };
+
+  // Set when Ctrl+C or Ctrl+X copied already, until the copy event comes.
+  const copiedByKey = useRef(false);
+
+  const onClipboardCopy = (event: ClipboardEvent, cut: boolean) => {
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+    const text = copiedByKey.current ? lastClip!.text : copyText(cut);
+    copiedByKey.current = false;
+    event.clipboardData.setData('text/plain', text);
+    event.preventDefault();
   };
 
   const paste = (event: ClipboardEvent) => {
@@ -623,7 +656,7 @@ export function Spreadsheet({
       return;
     }
     const text = event.clipboardData.getData('text/plain');
-    const clip = clipRef.current;
+    const clip = lastClip;
     // Our own copy keeps the formulas. Other apps give the values. Windows
     // can change the line ends on the way.
     const own = clip != null && clip.text === text.replace(/\r\n/g, '\n');
@@ -785,6 +818,16 @@ export function Spreadsheet({
       } else if (key === 'd' && !readOnly) {
         handled();
         fillDown();
+      } else if (key === 'c' || key === 'x') {
+        // Safari sends no copy event when no text is selected, so the keys
+        // copy too. Other browsers then send the event, which only sets the
+        // same text.
+        const text = copyText(key === 'x' && !readOnly);
+        navigator.clipboard?.writeText(text).catch(() => {});
+        copiedByKey.current = true;
+        setTimeout(() => {
+          copiedByKey.current = false;
+        });
       }
       return;
     }
@@ -886,7 +929,6 @@ export function Spreadsheet({
   const startDrag = (mode: DragMode) => {
     const lastRow = rowCount - 1;
     const lastCol = colCount - 1;
-    const anchor = active;
     const onMove = (event: globalThis.PointerEvent) => {
       const under =
         document.elementFromPoint?.(event.clientX, event.clientY) ??
@@ -913,7 +955,7 @@ export function Spreadsheet({
         setSelection((current) =>
           samePosition(current.focus, position)
             ? current
-            : { anchor: anchor, focus: position },
+            : { anchor: current.anchor, focus: position },
         );
       }
     };
@@ -1292,16 +1334,8 @@ export function Spreadsheet({
         onPointerDown={onGridPointerDown}
         onClick={onGridClick}
         onDoubleClick={onGridDoubleClick}
-        onCopy={(event) => {
-          if (event.target === event.currentTarget) {
-            copy(event, false);
-          }
-        }}
-        onCut={(event) => {
-          if (event.target === event.currentTarget) {
-            copy(event, !readOnly);
-          }
-        }}
+        onCopy={(event) => onClipboardCopy(event, false)}
+        onCut={(event) => onClipboardCopy(event, !readOnly)}
         onPaste={(event) => {
           if (event.target === event.currentTarget) {
             paste(event);

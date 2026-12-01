@@ -282,6 +282,14 @@ describe('Spreadsheet', () => {
       expect(address()).toBe('A1:C3');
     });
 
+    it('drags from the clicked cell, not the active one', () => {
+      setup();
+      fireEvent.pointerDown(cell(2, 2), { pointerType: 'mouse', button: 0 });
+      fireEvent.pointerMove(cell(3, 3), { pointerType: 'mouse' });
+      fireEvent.pointerUp(document.body);
+      expect(address()).toBe('C3:D4');
+    });
+
     it('ignores other buttons and clicks outside the cells', () => {
       const { grid } = setup();
       fireEvent.pointerDown(cell(1, 1), { pointerType: 'mouse', button: 2 });
@@ -828,6 +836,41 @@ describe('Spreadsheet', () => {
       expect(clipboard('copy')).toBe('Tea\t30\nTotal\t79');
     });
 
+    it('copies with Ctrl+C and cuts with Ctrl+X, also without a copy event', async () => {
+      const { user, onChange, grid } = setup();
+      await user.click(cell(1, 0));
+      await user.keyboard('{Control>}c{/Control}');
+      expect(await navigator.clipboard.readText()).toBe('Coffee');
+      await user.keyboard('{Control>}x{/Control}');
+      expect(await navigator.clipboard.readText()).toBe('Coffee');
+      expect(text(1, 0)).toBe('');
+      expect(onChange).toHaveBeenCalledTimes(1);
+
+      // The copy event after the keys cuts nothing more.
+      await user.click(cell(2, 0));
+      fireEvent.keyDown(grid, { key: 'x', ctrlKey: true });
+      expect(clipboard('cut')).toBe('Tea');
+      expect(onChange).toHaveBeenCalledTimes(2);
+      await act(() => new Promise((resolve) => setTimeout(resolve)));
+      expect(clipboard('copy')).toBe('');
+    });
+
+    it('copies with Ctrl+C when the clipboard API is missing', async () => {
+      const { user } = setup({ readOnly: true });
+      const clipboardApi = Object.getOwnPropertyDescriptor(
+        navigator,
+        'clipboard',
+      );
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: undefined,
+      });
+      await user.click(cell(1, 0));
+      await user.keyboard('{Control>}x{/Control}');
+      expect(text(1, 0)).toBe('Coffee');
+      Object.defineProperty(navigator, 'clipboard', clipboardApi!);
+    });
+
     it('copies a whole column up to the end of the data', () => {
       setup();
       fireEvent.pointerDown(screen.getAllByRole('columnheader')[1], {
@@ -968,6 +1011,32 @@ describe('Spreadsheet', () => {
     });
   });
 
+  it('keeps formulas when copied from one sheet to another', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Spreadsheet label="One" defaultValue={[[1, '=A1*2']]} />
+        <Spreadsheet label="Two" defaultValue={[[5]]} />
+      </>,
+    );
+    const [one, two] = screen.getAllByRole('grid');
+    await user.click(one.querySelector('[data-row="0"] [data-col="1"]')!);
+    const copied = clipboard('copy');
+    await user.click(two.querySelector('[data-row="0"] [data-col="1"]')!);
+    clipboard('paste', copied);
+    expect(
+      two.querySelector('[data-row="0"] [data-col="1"]'),
+    ).toHaveTextContent('10');
+  });
+
+  it('keeps rows and columns at a size that can be used', () => {
+    setup({ rowHeight: 0, columnWidth: 0, defaultColumnWidths: [-5] });
+    expect(screen.getAllByRole('columnheader')[1]).toHaveStyle({
+      width: '24px',
+    });
+    expect(screen.getAllByRole('row')[1]).toHaveStyle({ height: '16px' });
+  });
+
   describe('columns', () => {
     it('resizes a column by dragging the edge of its header', () => {
       setup({ defaultColumnWidths: [150] });
@@ -1066,6 +1135,24 @@ describe('Spreadsheet', () => {
       await user.keyboard('b{Enter}');
       expect(screen.getByRole('status')).toHaveTextContent('b');
       expect(text(0, 0)).toBe('b');
+    });
+
+    it('forgets the undo history when the parent gives other data', async () => {
+      const onChange = vi.fn();
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <Spreadsheet value={[['a']]} onChange={onChange} />,
+      );
+      await user.click(cell(0, 0));
+      await user.keyboard('b{Enter}');
+      rerender(<Spreadsheet value={lastData(onChange)} onChange={onChange} />);
+      await user.keyboard('{Control>}z{/Control}');
+      expect(lastData(onChange)).toEqual([['a']]);
+      // Another file.
+      rerender(<Spreadsheet value={[['new']]} onChange={onChange} />);
+      onChange.mockClear();
+      await user.keyboard('{Control>}z{/Control}{Control>}y{/Control}');
+      expect(onChange).not.toHaveBeenCalled();
     });
 
     it('shows what the parent gives, also when it ignores a change', async () => {

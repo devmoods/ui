@@ -95,6 +95,13 @@
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
 }
 
+// Browsers without :has() get a ring inside the grid.
+@supports not selector(:has(*)) {
+  .grid:focus-visible {
+    box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  }
+}
+
 .content {
   position: relative;
 }

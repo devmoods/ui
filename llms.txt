@@ -1576,13 +1576,17 @@ export function Budget() {
   (a formula that can not be read). A `'` first keeps a value as text.
 - Set the height with `style` or `className`. The default is `30rem`.
   Only the cells on screen are rendered, so 100 000 rows are fine.
-- `rowCount` and `columnCount` default to the data and more, at least
-  100 rows and 26 columns. `rowHeight` (32) and `columnWidth` (100) are
+- `rowCount` defaults to the rows in the data and 20 more, at least 100.
+  `columnCount` defaults to the columns in the data, at least 26. A paste
+  makes the sheet bigger, unless you set them. `rowHeight` (32) and `columnWidth` (100) are
   in pixels. `defaultColumnWidths` sets the start widths. The user drags
   the edge of a column header to resize, and double clicks it to reset.
 - `readOnly` lets users select and copy, but not change. `formulaBar` and
   `statusBar` (sum, average and count of the selection) are on by
   default. `label` names the grid for screen readers.
+- Undo keeps the last 100 changes. When `value` changes to data that did
+  not come from `onChange`, like another file, the undo history is
+  cleared.
 - Keys: arrows move, Shift selects, Ctrl and an arrow jumps to the edge of
   the data. Typing replaces a cell. Enter, F2 or a double click edits it.
   Enter and Tab save and move. Escape cancels. Delete clears. Ctrl+Z and
