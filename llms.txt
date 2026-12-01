@@ -1744,15 +1744,15 @@ export const theme = createTheme({
   `spacing.page` become `--spacing-page`.
 - In components, `useTokens()` gives typed references to the variables, for
   example `tokens.colors.primary`.
-- The default look is bold: a violet primary color (`#6a35f0`), a pink
-  secondary color (`#db2777`, used by `CircularProgress`), slate grays
+- The default look is bold: a deep teal primary color (`#0f766e`), a
+  coral secondary color (`#f97316`, used by `CircularProgress`), slate grays
   (`colors.gray`), white form fields, round 8px and 14px corners (10px on
-  fields and buttons), deep violet-tinted shadows, and buttons that are 32,
-  44 and 52px high. Fields and medium buttons are
-  both 44px, so they line up in a row. The focus ring is the primary
-  color, made darker or lighter when needed so it has 3:1 contrast on the
-  surface. Fields hide their border on focus, so the ring is what shows
-  focus. Set `focusRing.color` to choose it yourself.
+  fields and buttons), deep teal-tinted shadows, and buttons that are 32,
+  44 and 52px high. Fields and medium buttons are both 44px, so they line
+  up in a row. The focus ring is the primary color, made darker or lighter
+  when needed so it has 3:1 contrast on the surface. Fields hide their
+  border on focus, so the ring is what shows focus. Set `focusRing.color`
+  to choose it yourself.
 - `classicTheme` is the look of earlier versions: a bright blue, gray
   form fields, 4px corners and 48px buttons. Spread it into `createTheme`
   to keep that look. Spread `colors` too, or your colors replace all of

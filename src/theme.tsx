@@ -329,8 +329,8 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   } = theme;
 
   const {
-    primary = '#6a35f0',
-    secondary = '#db2777',
+    primary = '#0f766e',
+    secondary = '#f97316',
     danger = '#e11d48',
     warning = '#f59e0b',
     success = '#15803d',
@@ -487,9 +487,9 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
       shadows: {
         elevation0: 'none',
         elevation1:
-          '0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(76, 29, 149, 0.22)',
+          '0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(15, 118, 110, 0.22)',
         elevation2:
-          '0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(46, 16, 101, 0.35)',
+          '0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(4, 47, 46, 0.35)',
         ...shadows,
       },
       borderRadius: {

@@ -104,14 +104,14 @@ test('theme', () => {
           "info": "#0369a1",
           "infoLight": "#f0f9ff",
           "infoTint": "#bae6fd",
-          "linkText": "#6a35f0",
+          "linkText": "#0f766e",
           "onDanger": "#fff",
           "onPrimary": "#fff",
           "onSuccess": "#fff",
           "onWarning": "#111827",
-          "primary": "#6a35f0",
-          "primaryDark": "#5621dc",
-          "primaryLight": "#7e49ff",
+          "primary": "#0f766e",
+          "primaryDark": "#00625a",
+          "primaryLight": "#238a82",
           "primaryText": "#0f172a",
           "red": {
             "05": "#fef2f2",
@@ -126,11 +126,11 @@ test('theme', () => {
             "90": "#7f1d1d",
             "95": "#450a0a",
           },
-          "secondary": "#db2777",
-          "secondaryDark": "#c71363",
-          "secondaryLight": "#ef3b8b",
+          "secondary": "#f97316",
+          "secondaryDark": "#e55f02",
+          "secondaryLight": "#ff872a",
           "selection": {
-            "background": "#743ffa",
+            "background": "#198078",
             "text": "#fff",
           },
           "success": "#15803d",
@@ -149,7 +149,7 @@ test('theme', () => {
           "pointer": "pointer",
         },
         "focusRing": {
-          "color": "#6a35f0",
+          "color": "#0f766e",
           "width": "2px",
         },
         "fonts": {
@@ -158,8 +158,8 @@ test('theme', () => {
         },
         "shadows": {
           "elevation0": "none",
-          "elevation1": "0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(76, 29, 149, 0.22)",
-          "elevation2": "0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(46, 16, 101, 0.35)",
+          "elevation1": "0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(15, 118, 110, 0.22)",
+          "elevation2": "0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(4, 47, 46, 0.35)",
         },
         "spacing": {
           "auto": "auto",
@@ -496,7 +496,7 @@ describe('default focus ring', () => {
   test('is the primary color when that has 3:1 on the surface', () => {
     expect(createTheme({}).tokens.focusRing).toEqual({
       width: '2px',
-      color: '#6a35f0',
+      color: '#0f766e',
     });
   });
 
