@@ -66,7 +66,9 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
   const forkedRef = useForkedRef(ref, inputRef);
 
   const [innerValue, setInnerValue] = useState(`${defaultValue ?? ''}`);
-  const code = value !== undefined ? `${value}` : innerValue;
+  // Like React, `null` means not controlled.
+  const controlled = value != null;
+  const code = controlled ? `${value}` : innerValue;
 
   const [focused, setFocused] = useState(false);
   const [selection, setSelection] = useState<[number, number]>([0, 0]);
@@ -103,7 +105,7 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
       return;
     }
     input.value = next;
-    if (value === undefined) {
+    if (!controlled) {
       setInnerValue(next);
     }
     onChange?.(e);

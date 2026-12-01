@@ -332,3 +332,14 @@ test('arrow keys are left alone when the user prevents them or holds Shift', asy
   await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
   expect([input.selectionStart, input.selectionEnd]).toEqual([3, 4]);
 });
+
+test('a null value is not controlled, and shows no text', async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <OtpInput label="Code" length={4} value={null as unknown as string} />,
+  );
+  expect(shown(container)).toBe('____');
+
+  await user.type(screen.getByLabelText('Code'), '12');
+  expect(shown(container)).toBe('12__');
+});
