@@ -64,7 +64,8 @@
   display: flex;
   flex-direction: column;
   padding-bottom: 120px;
-  background: var(--theme-body-background, var(--colors-surface));
+  // No background: the page background (global.css) shows through. One
+  // here would be one screen tall and end with a hard line on long pages.
   height: 100%;
 
   > main {

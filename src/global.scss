@@ -13,7 +13,6 @@
 
   html {
     height: 100%;
-    // Shown when the page bounces past its ends on phones.
     background: var(--colors-surface);
   }
 
@@ -31,12 +30,14 @@
     scrollbar-gutter: stable;
   }
 
-  // The page background is a fixed layer behind the page. On html or body
-  // it would be one screen tall, as both have `height: 100%`, and a
-  // gradient would repeat down a long page with a hard line every screen.
-  // `background-attachment: fixed` would also fix it, but iOS Safari
-  // ignores it.
-  body::before {
+  // A theme's own page background, like a gradient, is a fixed layer
+  // behind the page. On html or body it would be one screen tall, as both
+  // have `height: 100%`, and a gradient would repeat down a long page with
+  // a hard line every screen. `background-attachment: fixed` would also fix
+  // it, but iOS Safari ignores it. Themes without one paint nothing here,
+  // so `html { background: transparent }` still makes the page see-through.
+  // To turn the layer off: `html::before { content: none }`.
+  html::before {
     content: '';
     position: fixed;
     inset: 0;
@@ -44,7 +45,7 @@
     height: 100lvh;
     z-index: -1;
     pointer-events: none;
-    background: var(--theme-body-background, var(--colors-surface));
+    background: var(--theme-body-background, none);
   }
 
   h1,
