@@ -91,6 +91,26 @@ const bundle = (config) => ({
   ...config,
 });
 
+// CSS Modules. The JavaScript build and the styles.css build use the same
+// settings, so the class names match.
+const cssModules = () =>
+  postcss({
+    extract: 'styles.css',
+    modules: {
+      generateScopedName: '[hash:base64:5]',
+      hashPrefix: 'prefix',
+    },
+    plugins: [
+      postcssPresetEnv({
+        stage: 2,
+      }),
+    ],
+    minimize: true,
+    config: true,
+    use: ['sass'],
+    loaders: [modernSassLoader],
+  });
+
 export default [
   bundle({
     plugins: [
@@ -101,22 +121,9 @@ export default [
           'process.env.NODE_ENV': JSON.stringify('production'),
         },
       }),
-      postcss({
-        extract: 'styles.css',
-        modules: {
-          generateScopedName: '[hash:base64:5]',
-          hashPrefix: 'prefix',
-        },
-        plugins: [
-          postcssPresetEnv({
-            stage: 2,
-          }),
-        ],
-        minimize: true,
-        config: true,
-        use: ['sass'],
-        loaders: [modernSassLoader],
-      }),
+      cssModules(),
+      // styles.css comes from the build below.
+      emitOnly('chunk'),
       useClient,
     ],
     output: [
@@ -128,6 +135,19 @@ export default [
       },
     ],
   }),
+  // styles.css. rollup-plugin-postcss puts the CSS in the import order of
+  // the first entry in the build. With index.ts as the only entry, the
+  // order is the same in every build.
+  {
+    input: './src/index.ts',
+    external,
+    plugins: [esbuild({ target: 'es2020' }), cssModules(), emitOnly('asset')],
+    output: [
+      {
+        dir: 'dist',
+      },
+    ],
+  },
   bundle({
     plugins: [dts()],
     output: [
