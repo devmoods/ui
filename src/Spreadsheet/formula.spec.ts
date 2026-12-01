@@ -539,8 +539,10 @@ describe('updateSpreadsheetEngine', () => {
     expect(engine.getValue(49_999, 1)).toBe(50_000);
     // Counts the values written to maps, instead of the time, so a busy
     // machine does not fail the test. Copying the cache in a merge would
-    // write about 100 000.
+    // write about 50 000.
     const writes = vi.spyOn(Map.prototype, 'set');
+    // Also when an expect below fails, so later tests use the real Map.
+    onTestFinished(() => writes.mockRestore());
     let most = 0;
     // Two merges, at the 16th and 32nd edit.
     for (let i = 0; i < 40; i++) {
@@ -554,7 +556,6 @@ describe('updateSpreadsheetEngine', () => {
     writes.mockClear();
     engine.getValue(60_000, 0);
     const counted = writes.mock.calls.length;
-    writes.mockRestore();
     expect(counted).toBeGreaterThan(0);
     expect(most).toBeLessThan(1000);
   });
