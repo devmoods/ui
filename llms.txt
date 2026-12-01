@@ -715,7 +715,7 @@ show it, and the field is marked invalid.
   field shows by itself with more than 10 options (`searchable` to choose).
   `clearable` adds a button that clears the value. With `name` the value is
   sent with a form like a native select, and `required` and
-  `autoComplete="country"` work. Lists of 100 000 options are fine. On
+  `autoComplete="country"` work. Lists of 10 000 options are fine. On
   phones the options open in a sheet from the bottom (`sheet` changes it).
   Use `Select` for short, plain lists and `Combobox` for free text.
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an

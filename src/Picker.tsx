@@ -309,13 +309,17 @@ export function Picker(props: PickerProps) {
 
   // Search
   const [search, setSearch] = useState('');
+  const searchLabels = useMemo(
+    () => options.map((option) => normalize(option.label)),
+    [options],
+  );
   const shownOptions = useMemo(() => {
     const query = normalize(search.trim());
     const matches = query
-      ? options.filter((option) => normalize(option.label).includes(query))
+      ? options.filter((_, index) => searchLabels[index]!.includes(query))
       : options;
     return sortByGroup(matches);
-  }, [options, search]);
+  }, [options, searchLabels, search]);
   const total = shownOptions.length;
 
   // The window of rendered options.
