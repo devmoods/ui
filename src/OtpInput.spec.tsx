@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useRef, useState } from 'react';
+import { Activity, createRef, useRef, useState } from 'react';
 
 import { useInputState } from './Input';
 import { OtpInput } from './OtpInput';
@@ -374,4 +374,284 @@ test('onComplete runs after the new value is rendered, so a submit sees it', asy
   await user.click(screen.getByLabelText('Code'));
   await user.keyboard('9');
   expect(logIn).toHaveBeenLastCalledWith('012349');
+});
+
+test('pasting a whole code sends it on the first automatic submit', async () => {
+  const user = userEvent.setup();
+  const logIn = vi.fn();
+  function CodeForm() {
+    const form = useRef<HTMLFormElement>(null);
+    const code = useInputState('');
+    return (
+      <form
+        ref={form}
+        onSubmit={(e) => {
+          e.preventDefault();
+          logIn(code.value, new FormData(e.currentTarget).get('code'));
+        }}
+      >
+        <OtpInput
+          label="Code"
+          name="code"
+          {...code}
+          onComplete={() => form.current?.requestSubmit()}
+        />
+      </form>
+    );
+  }
+  render(<CodeForm />);
+
+  await user.click(screen.getByLabelText('Code'));
+  await user.paste('012 345');
+
+  expect(logIn).toHaveBeenCalledExactlyOnceWith('012345', '012345');
+});
+
+test.each([
+  ['a partial code', '12'],
+  ['a full code', '123456'],
+])('pasting a whole code over %s replaces it', async (_, before) => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const onComplete = vi.fn();
+  render(
+    <OtpInput
+      label="Code"
+      defaultValue={before}
+      onChange={onChange}
+      onComplete={onComplete}
+    />,
+  );
+
+  await user.click(screen.getByLabelText('Code'));
+  await user.paste('054 321');
+
+  expect(screen.getByLabelText('Code')).toHaveValue('054321');
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(onComplete).toHaveBeenCalledExactlyOnceWith('054321');
+});
+
+test('pasting text without a digit keeps the selected digit', async () => {
+  const user = userEvent.setup();
+  const onPaste = vi.fn();
+  render(<OtpInput label="Code" defaultValue="123456" onPaste={onPaste} />);
+  const input = screen.getByLabelText('Code');
+
+  await user.click(input);
+  await user.paste('abc');
+
+  expect(input).toHaveValue('123456');
+  expect(onPaste).toHaveBeenCalled();
+});
+
+test('a paste the user prevents is left alone', async () => {
+  const user = userEvent.setup();
+  render(
+    <OtpInput
+      label="Code"
+      defaultValue="12"
+      onPaste={(e) => e.preventDefault()}
+    />,
+  );
+  const input = screen.getByLabelText('Code');
+
+  await user.click(input);
+  await user.paste('654321');
+
+  expect(input).toHaveValue('12');
+});
+
+test.each([
+  ['empty', undefined, '______'],
+  ['with a default', '12', '12____'],
+])('a form reset clears a field that is %s', async (_, defaultValue, after) => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <form aria-label="Login">
+      <OtpInput label="Code" name="code" defaultValue={defaultValue} />
+      <button type="reset">Start over</button>
+    </form>,
+  );
+  const input = screen.getByLabelText('Code');
+
+  await user.click(input);
+  await user.keyboard('{Backspace}{Backspace}987654');
+  expect(shown(container)).toBe('987654');
+
+  await user.click(screen.getByRole('button', { name: 'Start over' }));
+
+  expect(shown(container)).toBe(after);
+  expect(input).toHaveValue(after.replace(/_/g, ''));
+  expect(
+    new FormData(screen.getByRole('form', { name: 'Login' })).get('code'),
+  ).toBe(after.replace(/_/g, ''));
+});
+
+test('a form reset does not touch a controlled field', async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <form>
+      <OtpInput label="Code" value="1234" onChange={() => {}} />
+      <button type="reset">Start over</button>
+    </form>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Start over' }));
+
+  expect(shown(container)).toBe('1234__');
+});
+
+test('values from props follow the length and the characters', () => {
+  const { container, rerender } = render(
+    <OtpInput label="Code" defaultValue="12-34 56" />,
+  );
+  const input = screen.getByLabelText('Code') as HTMLInputElement;
+  expect(input).toHaveValue('123456');
+  expect(input.checkValidity()).toBe(true);
+
+  rerender(<OtpInput label="Code" defaultValue="12-34 56" length={4} />);
+  expect(shown(container)).toBe('1234');
+  expect(input).toHaveValue('1234');
+  expect(input.checkValidity()).toBe(true);
+
+  rerender(<OtpInput label="Code" value="9 8-7" onChange={() => {}} />);
+  expect(shown(container)).toBe('987___');
+  expect(input).toHaveValue('987');
+});
+
+test('a key that is not allowed keeps the selected digit', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <OtpInput
+      label="Code"
+      length={4}
+      defaultValue="1234"
+      onChange={onChange}
+    />,
+  );
+  const input = screen.getByLabelText('Code') as HTMLInputElement;
+
+  await user.click(input);
+  await user.keyboard('{ArrowLeft}x');
+  expect(input).toHaveValue('1234');
+  expect(onChange).not.toHaveBeenCalled();
+
+  await user.keyboard('{Backspace}');
+  expect(input).toHaveValue('124');
+});
+
+test('a tap on a box picks that character', async () => {
+  const user = userEvent.setup();
+  const onComplete = vi.fn();
+  const { container } = render(
+    <OtpInput
+      label="Code"
+      length={4}
+      defaultValue="1234"
+      onComplete={onComplete}
+    />,
+  );
+  // Boxes 40px wide with 8px between them.
+  boxes(container).forEach((box, index) => {
+    box.getBoundingClientRect = () =>
+      ({ left: index * 48, right: index * 48 + 40 }) as DOMRect;
+  });
+  const input = screen.getByLabelText('Code') as HTMLInputElement;
+
+  await user.pointer({
+    keys: '[MouseLeft]',
+    target: input,
+    coords: { clientX: 60 },
+  });
+  expect([input.selectionStart, input.selectionEnd]).toEqual([1, 2]);
+  expect(boxes(container)[1]).toHaveAttribute('data-active');
+
+  await user.keyboard('9');
+  expect(input).toHaveValue('1934');
+  expect(onComplete).toHaveBeenCalledExactlyOnceWith('1934');
+
+  // Past the last box, the caret goes to the end.
+  await user.pointer({
+    keys: '[MouseLeft]',
+    target: input,
+    coords: { clientX: 500 },
+  });
+  expect([input.selectionStart, input.selectionEnd]).toEqual([3, 4]);
+});
+
+test('a tap after the last character of a partial code puts the caret at the end', async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <OtpInput label="Code" length={4} defaultValue="12" />,
+  );
+  boxes(container).forEach((box, index) => {
+    box.getBoundingClientRect = () =>
+      ({ left: index * 48, right: index * 48 + 40 }) as DOMRect;
+  });
+  const input = screen.getByLabelText('Code') as HTMLInputElement;
+
+  await user.pointer({
+    keys: '[MouseLeft]',
+    target: input,
+    coords: { clientX: 160 },
+  });
+  expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
+});
+
+test('keeps aria-invalid from an error shown outside the field', () => {
+  render(
+    <>
+      <OtpInput label="Code" aria-invalid aria-describedby="code-error" />
+      <p id="code-error">Wrong code</p>
+    </>,
+  );
+  const input = screen.getByLabelText('Code');
+
+  expect(input).toHaveAttribute('aria-invalid', 'true');
+  expect(input).toHaveAccessibleDescription('Wrong code');
+});
+
+test('onComplete does not run again when a hidden Activity is shown', async () => {
+  const user = userEvent.setup();
+  const onComplete = vi.fn();
+  function Page({ mode }: { mode: 'visible' | 'hidden' }) {
+    return (
+      <Activity mode={mode}>
+        <OtpInput label="Code" length={4} onComplete={onComplete} />
+      </Activity>
+    );
+  }
+  const { rerender } = render(<Page mode="visible" />);
+
+  await user.type(screen.getByLabelText('Code'), '1234');
+  expect(onComplete).toHaveBeenCalledTimes(1);
+
+  rerender(<Page mode="hidden" />);
+  rerender(<Page mode="visible" />);
+
+  expect(onComplete).toHaveBeenCalledTimes(1);
+});
+
+test('dropped text without a digit changes nothing', () => {
+  const onChange = vi.fn();
+  render(<OtpInput label="Code" defaultValue="12" onChange={onChange} />);
+  const input = screen.getByLabelText('Code');
+
+  // A drop is not checked before it changes the input.
+  fireEvent.change(input, { target: { value: '12ab' } });
+
+  expect(input).toHaveValue('12');
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('a read-only field takes no paste', async () => {
+  const user = userEvent.setup();
+  render(<OtpInput label="Code" defaultValue="12" readOnly />);
+  const input = screen.getByLabelText('Code');
+
+  await user.click(input);
+  await user.paste('654321');
+
+  expect(input).toHaveValue('12');
 });

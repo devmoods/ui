@@ -1,10 +1,12 @@
 import styles from './OtpInput.module.scss';
 
 import {
+  useEffect,
   useId,
   useRef,
   useState,
   type ChangeEvent,
+  type ClipboardEvent,
   type KeyboardEvent,
   type ReactNode,
   type SyntheticEvent,
@@ -24,6 +26,16 @@ export interface OtpInputProps {
   characters?: 'digits' | 'alphanumeric';
   /** Called with the code when the last character is typed or pasted. */
   onComplete?: (code: string) => void;
+}
+
+// Sets the value as the browser does when the user types, so React calls
+// onChange with a normal change event.
+function setNativeValue(input: HTMLInputElement, value: string) {
+  Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype,
+    'value',
+  )!.set!.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 const notAllowed = {
@@ -54,6 +66,7 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
   onClick,
   onSelect,
   onKeyDown,
+  onPaste,
   disabled,
   id,
   className,
@@ -66,10 +79,17 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const forkedRef = useForkedRef(ref, inputRef);
 
+  const boxesRef = useRef<HTMLDivElement>(null);
+
+  // Values from props follow the same rules as typed text, so the boxes,
+  // the input and the form always hold the same code.
+  const clean = (text: string) =>
+    text.replace(notAllowed[characters], '').slice(0, length);
+
   const [innerValue, setInnerValue] = useState(`${defaultValue ?? ''}`);
   // Like React, `null` means not controlled.
   const controlled = value != null;
-  const code = controlled ? `${value}` : innerValue;
+  const code = clean(controlled ? `${value}` : innerValue);
 
   const [focused, setFocused] = useState(false);
   const [selection, setSelection] = useState<[number, number]>([0, 0]);
@@ -89,19 +109,57 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
     setSelection([start, end]);
   };
 
-  // The text in the input does not line up with the boxes, so a tap puts
-  // the caret after the last character instead of where it landed.
   const moveCaretToEnd = (input: HTMLInputElement) => {
     const end = input.value.length;
     input.setSelectionRange(end, end);
     readSelection(input);
   };
 
+  // The text in the input does not line up with the boxes, so a tap picks
+  // the character from the box under the finger. A tap after the last
+  // character puts the caret at the end.
+  const moveCaretToTap = (input: HTMLInputElement, x: number) => {
+    const boxes = [...boxesRef.current!.children];
+    const index = boxes.findIndex(
+      (box) => x < box.getBoundingClientRect().right,
+    );
+    if (index === -1 || index >= input.value.length) {
+      moveCaretToEnd(input);
+      return;
+    }
+    input.setSelectionRange(index, index + 1);
+    setSelection([index, index + 1]);
+  };
+
+  // A character that is not allowed must not replace the selected one. The
+  // browser has already removed it when the change handler runs.
+  useEffect(() => {
+    const input = inputRef.current!;
+    const onBeforeInput = (e: InputEvent) => {
+      if (e.data && !e.data.replace(notAllowed[characters], '')) {
+        e.preventDefault();
+      }
+    };
+    input.addEventListener('beforeinput', onBeforeInput);
+    return () => input.removeEventListener('beforeinput', onBeforeInput);
+  }, [characters]);
+
+  // A form reset sets the input back to the value React last rendered.
+  // Without `value`, go back to `defaultValue` instead.
+  const defaultCode = `${defaultValue ?? ''}`;
+  useEffect(() => {
+    const form = inputRef.current!.form;
+    if (!form || controlled) {
+      return;
+    }
+    const onReset = () => setInnerValue(defaultCode);
+    form.addEventListener('reset', onReset);
+    return () => form.removeEventListener('reset', onReset);
+  }, [controlled, defaultCode]);
+
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
-    const next = input.value
-      .replace(notAllowed[characters], '')
-      .slice(0, length);
+    const next = clean(input.value);
     if (next === code) {
       return;
     }
@@ -120,8 +178,12 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
   // handler. Then a parent that keeps the value in state has it too, and a
   // form sent from onComplete with `requestSubmit` sees the full code.
   const [completed, setCompleted] = useState<{ code: string } | null>(null);
+  // Effects run again when a hidden <Activity> is shown. Report each code
+  // once, or a login form could be sent twice.
+  const reported = useRef(completed);
   useSafeLayoutEffect(() => {
-    if (completed) {
+    if (completed && completed !== reported.current) {
+      reported.current = completed;
       onComplete?.(completed.code);
     }
     // Only for a new completed code, not when onComplete changes.
@@ -160,7 +222,7 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
       {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
 
       <div className={styles.slots}>
-        <div className={styles.boxes} aria-hidden>
+        <div className={styles.boxes} aria-hidden ref={boxesRef}>
           {slots}
         </div>
         <Component
@@ -185,7 +247,7 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
             !!hint && `${inputId}_hint`,
             !!error && `${inputId}_error`,
           )}
-          aria-invalid={!!error}
+          aria-invalid={error ? true : props['aria-invalid']}
           className={styles.input}
           onChange={handleChange}
           onFocus={(e: React.FocusEvent<HTMLInputElement>) => {
@@ -200,7 +262,25 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
           onClick={(e: React.MouseEvent<HTMLInputElement>) => {
             onClick?.(e);
             if (!e.defaultPrevented) {
-              moveCaretToEnd(e.currentTarget);
+              moveCaretToTap(e.currentTarget, e.clientX);
+            }
+          }}
+          onPaste={(e: ClipboardEvent<HTMLInputElement>) => {
+            onPaste?.(e);
+            if (e.defaultPrevented || e.currentTarget.readOnly) {
+              return;
+            }
+            const pasted = e.clipboardData
+              .getData('text')
+              .replace(notAllowed[characters], '');
+            // A whole code replaces what is there, instead of being added
+            // to it and cut off. Text without a single allowed character
+            // must not replace the selected one.
+            if (pasted.length >= length || !pasted) {
+              e.preventDefault();
+            }
+            if (pasted.length >= length) {
+              setNativeValue(e.currentTarget, pasted.slice(0, length));
             }
           }}
           onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
