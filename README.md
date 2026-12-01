@@ -170,6 +170,10 @@ groups are supported and retained in the type returned by `createTheme`.
 component backgrounds use `colors.surface`, which defaults to white; set it
 explicitly when creating a dark surface theme.
 
+The default look is crisp and neutral: zinc grays, a blue primary color, white
+form fields and 44px buttons. To keep the look of earlier versions, use
+`createTheme(classicTheme)`, or spread `classicTheme` into your own theme.
+
 Components can access typed CSS variable references with `useTokens`. Supply
 the application theme type when accessing custom tokens:
 

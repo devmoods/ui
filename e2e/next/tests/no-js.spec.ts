@@ -63,7 +63,7 @@ test.describe('phone', () => {
       'grid-template-columns',
       /^[\d.]+px$/,
     );
-    await expect(page.locator('#buy')).toHaveCSS('height', '56px');
+    await expect(page.locator('#buy')).toHaveCSS('height', '52px');
   });
 
   test('printing uses the desktop layout', async ({ page }) => {
@@ -111,7 +111,7 @@ test.describe('desktop', () => {
       'grid-template-columns',
       /^[\d.]+px [\d.]+px$/,
     );
-    await expect(page.locator('#buy')).toHaveCSS('height', '48px');
+    await expect(page.locator('#buy')).toHaveCSS('height', '44px');
   });
 
   // The fade is driven by the scroll position in CSS. The CSS minifier once

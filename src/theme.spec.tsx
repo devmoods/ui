@@ -16,6 +16,7 @@ import {
   RGBAToHSLA,
   type Theme,
   ThemeProvider,
+  classicTheme,
   convertToDarkTheme,
   createTheme,
   hexToHSLA,
@@ -29,6 +30,172 @@ import {
 
 test('theme', () => {
   const theme = createTheme({
+    id: 'default',
+  });
+  expect(theme).toMatchInlineSnapshot(`
+    {
+      "breakpoints": [
+        "screen and (min-width: 0px)",
+        "screen and (min-width: 600px)",
+        "screen and (min-width: 1200px)",
+      ],
+      "id": "default",
+      "tokens": {
+        "borderRadius": {
+          "m": "8px",
+          "s": "6px",
+        },
+        "borders": {
+          "style": "solid",
+          "width": "1px",
+        },
+        "button": {
+          "fontSize": "16px",
+          "fontWeight": 600,
+          "height": {
+            "l": "52px",
+            "m": "44px",
+            "s": "32px",
+          },
+          "letterSpacing": "normal",
+          "textTransform": "none",
+        },
+        "colors": {
+          "base": "#ffffff",
+          "baseText": "#3f3f46",
+          "black": "#000",
+          "border": "#e4e4e7",
+          "danger": "#dc2626",
+          "dangerDark": "#c81212",
+          "dangerLight": "#f03a3a",
+          "dangerText": "#dc2626",
+          "formsBackground": "#fff",
+          "formsBackgroundDisabled": "#fafafa",
+          "formsBackgroundError": "#fef2f2",
+          "formsBackgroundFocus": "#fff",
+          "formsBackgroundHover": "#fff",
+          "formsBorder": "#d4d4d8",
+          "formsBorderDisabled": "#e4e4e7",
+          "formsBorderError": "#dc2626",
+          "formsBorderFocus": "transparent",
+          "formsBorderHover": "#a1a1aa",
+          "formsBorderRadius": "6px",
+          "formsBorderWidth": "1px",
+          "formsError": "#dc2626",
+          "formsPadding": "10px",
+          "formsShadow": "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+          "formsText": "#18181b",
+          "formsTextDisabled": "#71717a",
+          "formsTextError": "#18181b",
+          "formsTextPlaceholder": "#71717a",
+          "gray": {
+            "05": "#fafafa",
+            "10": "#f4f4f5",
+            "20": "#e4e4e7",
+            "30": "#d4d4d8",
+            "40": "#a1a1aa",
+            "50": "#71717a",
+            "60": "#52525b",
+            "70": "#3f3f46",
+            "80": "#27272a",
+            "90": "#18181b",
+            "95": "#09090b",
+          },
+          "info": "#0369a1",
+          "infoLight": "#f0f9ff",
+          "infoTint": "#bae6fd",
+          "linkText": "#2563eb",
+          "onDanger": "#fff",
+          "onPrimary": "#fff",
+          "onSuccess": "#fff",
+          "onWarning": "#111827",
+          "primary": "#2563eb",
+          "primaryDark": "#114fd7",
+          "primaryLight": "#3977ff",
+          "primaryText": "#18181b",
+          "red": {
+            "05": "#fef2f2",
+            "10": "#fee2e2",
+            "20": "#fecaca",
+            "30": "#fca5a5",
+            "40": "#f87171",
+            "50": "#ef4444",
+            "60": "#dc2626",
+            "70": "#b91c1c",
+            "80": "#991b1b",
+            "90": "#7f1d1d",
+            "95": "#450a0a",
+          },
+          "secondary": "#0d9488",
+          "secondaryDark": "#008074",
+          "secondaryLight": "#21a89c",
+          "selection": {
+            "background": "#2f6df5",
+            "text": "#fff",
+          },
+          "success": "#15803d",
+          "successLight": "#f0fdf4",
+          "successTint": "#bbf7d0",
+          "surface": "#ffffff",
+          "tooltipBackground": "#18181b",
+          "tooltipBorder": "#27272a",
+          "tooltipText": "#fafafa",
+          "warning": "#f59e0b",
+          "warningLight": "#fffbeb",
+          "warningTint": "#fde68a",
+          "white": "#fff",
+        },
+        "cursor": {
+          "pointer": "pointer",
+        },
+        "focusRing": {
+          "color": "color-mix(in srgb, #2563eb 40%, transparent)",
+          "width": "3px",
+        },
+        "fonts": {
+          "base": "Inter",
+          "heading": "var(--fonts-base), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif",
+        },
+        "shadows": {
+          "elevation0": "none",
+          "elevation1": "0 0 0 1px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)",
+          "elevation2": "0 0 0 1px rgba(0, 0, 0, 0.05), 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)",
+        },
+        "spacing": {
+          "auto": "auto",
+          "l": "24px",
+          "m": "16px",
+          "none": "0px",
+          "s": "8px",
+          "xl": "32px",
+          "xs": "4px",
+          "xxl": "64px",
+          "xxs": "2px",
+        },
+        "typography": {
+          "scale": 1,
+        },
+        "zIndex": [
+          0,
+          100,
+          200,
+          300,
+          400,
+          500,
+          600,
+          700,
+          800,
+          900,
+        ],
+      },
+    }
+  `);
+});
+
+// The snapshot is the default theme from before the crisp default
+test('classicTheme gives the old default look', () => {
+  const theme = createTheme({
+    ...classicTheme,
     id: 'default',
   });
   expect(theme).toMatchInlineSnapshot(`
@@ -221,11 +388,11 @@ test('customizes border, typography and button tokens', () => {
   expect(theme.tokens.borders).toEqual({ width: '1px', style: 'dashed' });
   expect(theme.tokens.typography).toEqual({ scale: 0.875 });
   expect(theme.tokens.button).toEqual({
-    fontSize: '18px',
+    fontSize: '16px',
     fontWeight: 600,
     textTransform: 'uppercase',
     letterSpacing: 'normal',
-    height: { s: '40px', m: '48px', l: '56px' },
+    height: { s: '40px', m: '44px', l: '52px' },
   });
 
   render(
@@ -260,7 +427,7 @@ test('customizes theme tokens and responsive values', () => {
   expect(customAccent).toBe('gold');
   expect(brandAccent).toBe('gold');
   expect(compactSpacing).toBe('6px');
-  expect(theme.tokens.colors.gray[40]).toBe('#9ca3af');
+  expect(theme.tokens.colors.gray[40]).toBe('#a1a1aa');
   expect(theme.tokens.colors.gray[50]).toBe('#555555');
   expect(theme.tokens.colors.primaryLight).toBe(
     'color-mix(in srgb, var(--brand), white 7.84%)',
@@ -289,17 +456,17 @@ test('keeps a light surface when only the brand base changes', () => {
   });
 
   expect(theme.tokens.colors.surface).toBe('#ffffff');
-  expect(theme.tokens.colors.primaryText).toBe('#1f2937');
+  expect(theme.tokens.colors.primaryText).toBe('#18181b');
   expect(theme.tokens.colors.baseText).toBe('#f9fafb');
   expect(theme.tokens.colors.onPrimary).toBe('#111827');
-  expect(theme.tokens.colors.formsBackground).toBe('#f9fafb');
-  expect(theme.tokens.colors.formsText).toBe('#4b5563');
+  expect(theme.tokens.colors.formsBackground).toBe('#fff');
+  expect(theme.tokens.colors.formsText).toBe('#18181b');
 
   const snittfart = createTheme({
     colors: { base: '#911d0a', primary: '#911d0a' },
   });
   expect(snittfart.tokens.colors.surface).toBe('#ffffff');
-  expect(snittfart.tokens.colors.primaryText).toBe('#1f2937');
+  expect(snittfart.tokens.colors.primaryText).toBe('#18181b');
 });
 
 test('derives readable text and controls from an explicit dark surface', () => {
@@ -307,7 +474,7 @@ test('derives readable text and controls from an explicit dark surface', () => {
     colors: { base: '#06131c', surface: '#1e293b' },
   });
 
-  expect(theme.tokens.colors.primaryText).toBe('#f9fafb');
+  expect(theme.tokens.colors.primaryText).toBe('#fafafa');
   expect(theme.tokens.colors.formsBackground).toBe('#263143');
   expect(theme.tokens.colors.formsText).toBe('#f9fafb');
 
@@ -324,7 +491,7 @@ describe('convertToDarkTheme', () => {
     expect(dark.tokens.colors.surface).toBe('#000000');
     expect(dark.tokens.colors.white).toBe('#000000');
     expect(dark.tokens.colors.black).toBe('#ffffff');
-    expect(dark.tokens.colors.gray['05']).toBe('#040506');
+    expect(dark.tokens.colors.gray['05']).toBe('#050505');
     expect(dark.tokens.fonts.base).toBe('Inter');
     expect(dark.breakpoints).toEqual(createTheme({}).breakpoints);
   });
@@ -403,6 +570,7 @@ describe('convertToDarkTheme', () => {
   test('picks text colors again for the new backgrounds', () => {
     const light = createTheme({
       colors: {
+        primary: '#0074d9',
         success: '#00a651',
         danger: 'var(--brand)',
         onBrand: '#ffffff',
@@ -457,8 +625,8 @@ describe('convertToDarkTheme', () => {
 
   test('keeps a dark tooltip and converts a light one', () => {
     const dark = convertToDarkTheme(createTheme({}));
-    expect(dark.tokens.colors.tooltipBackground).toBe('#303538');
-    expect(dark.tokens.colors.tooltipText).toBe('#ffffff');
+    expect(dark.tokens.colors.tooltipBackground).toBe('#18181b');
+    expect(dark.tokens.colors.tooltipText).toBe('#fafafa');
 
     const light = convertToDarkTheme(
       createTheme({ colors: { tooltipBackground: '#eeeeee' } }),
@@ -1127,7 +1295,7 @@ describe('dangerText', () => {
   const colors = (theme: Theme) => theme.tokens.colors;
 
   test('is the danger color when that is readable', () => {
-    expect(colors(createTheme({})).dangerText).toBe('#d2322d');
+    expect(colors(createTheme({})).dangerText).toBe('#dc2626');
   });
 
   test('is mixed with the text color until it is readable', () => {
