@@ -60,3 +60,30 @@ test('<Popover /> controlled', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Close' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
+
+test('<Popover /> focuses itself when it opens, not the first field', async () => {
+  // jsdom has no layout, and Ariakit only moves focus to what is visible.
+  vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+    {},
+  ] as unknown as DOMRectList);
+  Element.prototype.scrollIntoView = vi.fn();
+  const user = userEvent.setup();
+  render(
+    <Popover title="Settings" content={<input aria-label="Name" />}>
+      <button>Open</button>
+    </Popover>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Open' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+
+  // On a phone, focus in a field opens the keyboard or a picker.
+  await waitFor(() => expect(dialog).toHaveFocus());
+  expect(screen.getByRole('textbox', { name: 'Name' })).not.toHaveFocus();
+
+  // Tab moves into the content.
+  await user.tab();
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+
+  vi.restoreAllMocks();
+});

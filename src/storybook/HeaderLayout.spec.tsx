@@ -32,9 +32,11 @@ test.each(['ResponsiveSidebarAppLayout', 'ResponsiveMobileAppLayout'] as const)(
     await user.keyboard('{Enter}');
 
     const dialog = await screen.findByRole('dialog', { name: 'Settings' });
-    expect(
-      within(dialog).getByRole('combobox', { name: 'Theme' }),
-    ).toBeVisible();
+    const theme = within(dialog).getByRole('combobox', { name: 'Theme' });
+    expect(theme).toBeVisible();
+    // Focus in the theme picker would open it on a phone.
+    await waitFor(() => expect(dialog).toHaveFocus());
+    expect(theme).not.toHaveFocus();
     expect(
       within(dialog).getByRole('button', { name: 'Share' }),
     ).toBeInTheDocument();

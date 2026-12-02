@@ -2,7 +2,7 @@ import styles from './Popover.module.scss';
 
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { isValidElement, type ReactNode } from 'react';
+import { isValidElement, useRef, type ReactNode } from 'react';
 
 import { cx } from './utils';
 
@@ -29,6 +29,10 @@ export function Popover({
   arrow = false,
   className,
 }: PopoverProps) {
+  // Focus goes to the popover itself, not to the first field in it. On a
+  // phone, focus in a field opens the keyboard or a picker. Tab moves on
+  // into the content.
+  const ref = useRef<HTMLDivElement>(null);
   return (
     <Ariakit.PopoverProvider
       placement={placement}
@@ -42,6 +46,8 @@ export function Popover({
       />
 
       <Ariakit.Popover
+        ref={ref}
+        initialFocus={ref}
         unmountOnHide
         gutter={8}
         className={cx(styles.popover, className)}
