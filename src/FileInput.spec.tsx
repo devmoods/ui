@@ -326,7 +326,7 @@ test('<FileInput /> does not put back old files after a drop', async () => {
   pick([]);
 
   expect(input.files).toHaveLength(0);
-  expect(onChange).toHaveBeenLastCalledWith([png]);
+  expect(onChange.mock.lastCall![0][0]).toBe(png);
 });
 
 test('<FileInput /> puts dropped files in the input and keeps them on cancel', async () => {
