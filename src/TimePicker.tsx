@@ -211,6 +211,16 @@ export interface TimePickerProps extends Omit<
   locale?: string;
 }
 
+/** The hour as the hour column shows it: 1-12 in 12-hour mode. */
+function toPickerHour(hours: number, use12Hour: boolean): number {
+  return use12Hour ? hours % 12 || 12 : hours;
+}
+
+/** A 1-12 hour and a period as a 0-23 hour. */
+function to24Hour(hour: number, period: 'AM' | 'PM'): number {
+  return (hour % 12) + (period === 'PM' ? 12 : 0);
+}
+
 /**
  * Custom time picker with a dropdown for selecting hours and minutes.
  *
@@ -287,9 +297,10 @@ export function TimePicker({
   // Track the previous value string to detect external changes
   const [prevValue, setPrevValue] = useState(value);
 
-  // Selection state for the picker (temporary while picking)
-  const [selectedHour, setSelectedHour] = useState<number>(
-    parsedValue?.hours ?? 0,
+  // Selection state for the picker (temporary while picking). In 12-hour
+  // mode the hour is 1-12 and the period says AM or PM.
+  const [selectedHour, setSelectedHour] = useState<number>(() =>
+    toPickerHour(parsedValue?.hours ?? 0, use12Hour),
   );
   const [selectedMinute, setSelectedMinute] = useState<number>(
     parsedValue?.minutes ?? 0,
@@ -301,13 +312,26 @@ export function TimePicker({
     parsedValue && parsedValue.hours >= 12 ? 'PM' : 'AM',
   );
 
+  // Keep the picked hour when the format changes, for example with a new
+  // locale. This runs before the value sync below, so a new value in the
+  // same render wins.
+  const [prevUse12Hour, setPrevUse12Hour] = useState(use12Hour);
+  if (use12Hour !== prevUse12Hour) {
+    setPrevUse12Hour(use12Hour);
+    const hours = prevUse12Hour
+      ? to24Hour(selectedHour, selectedPeriod)
+      : selectedHour;
+    setSelectedHour(toPickerHour(hours, use12Hour));
+    setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
+  }
+
   // Sync selection state when value changes externally (in render, not effect)
   if (value !== prevValue) {
     setPrevValue(value);
     setHasUserInput(false);
     setTextValue(formattedValue);
     if (parsedValue) {
-      setSelectedHour(parsedValue.hours);
+      setSelectedHour(toPickerHour(parsedValue.hours, use12Hour));
       setSelectedMinute(parsedValue.minutes);
       setSelectedSecond(parsedValue.seconds);
       setSelectedPeriod(parsedValue.hours >= 12 ? 'PM' : 'AM');
@@ -347,13 +371,7 @@ export function TimePicker({
   // Convert 12-hour selection to 24-hour for validation/output
   const getActualHour = useCallback(
     (hour: number, period: 'AM' | 'PM'): number => {
-      if (!use12Hour) {
-        return hour;
-      }
-      if (period === 'AM') {
-        return hour === 12 ? 0 : hour;
-      }
-      return hour === 12 ? 12 : hour + 12;
+      return use12Hour ? to24Hour(hour, period) : hour;
     },
     [use12Hour],
   );
@@ -461,12 +479,8 @@ export function TimePicker({
       seconds = 0;
     }
 
-    if (use12Hour) {
-      setSelectedHour(hours % 12 || 12);
-      setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
-    } else {
-      setSelectedHour(hours);
-    }
+    setSelectedHour(toPickerHour(hours, use12Hour));
+    setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
     setSelectedMinute(minutes);
     setSelectedSecond(seconds);
 
@@ -524,12 +538,8 @@ export function TimePicker({
     setHasUserInput(false);
 
     // Update selection state
-    if (use12Hour) {
-      setSelectedHour(hours % 12 || 12);
-      setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
-    } else {
-      setSelectedHour(hours);
-    }
+    setSelectedHour(toPickerHour(hours, use12Hour));
+    setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
     setSelectedMinute(minutes);
     setSelectedSecond(seconds);
   }, [
