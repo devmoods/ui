@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 test.each(['ResponsiveSidebarAppLayout', 'ResponsiveMobileAppLayout'] as const)(
-  'the phone settings in %s open a named dialog, and Escape gives focus back',
+  'a tap on the phone settings in %s opens a named dialog, and Escape gives focus back',
   async (layout) => {
     const user = userEvent.setup();
     render(
@@ -27,14 +27,19 @@ test.each(['ResponsiveSidebarAppLayout', 'ResponsiveMobileAppLayout'] as const)(
       </Providers>,
     );
 
+    // A tap, as on a phone.
     const trigger = screen.getByRole('button', { name: 'Settings' });
-    trigger.focus();
-    await user.keyboard('{Enter}');
+    await user.pointer([
+      { keys: '[TouchA]', target: trigger },
+      { keys: '[/TouchA]', target: trigger },
+    ]);
 
     const dialog = await screen.findByRole('dialog', { name: 'Settings' });
-    expect(
-      within(dialog).getByRole('combobox', { name: 'Theme' }),
-    ).toBeVisible();
+    const theme = within(dialog).getByRole('combobox', { name: 'Theme' });
+    expect(theme).toBeVisible();
+    // Focus in the theme picker would open it on a phone.
+    await waitFor(() => expect(dialog).toHaveFocus());
+    expect(theme).not.toHaveFocus();
     expect(
       within(dialog).getByRole('button', { name: 'Share' }),
     ).toBeInTheDocument();

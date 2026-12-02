@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 
@@ -59,4 +59,201 @@ test('<Popover /> controlled', async () => {
 
   await userEvent.click(await screen.findByRole('button', { name: 'Close' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+describe('<Popover /> focus on open', () => {
+  beforeEach(() => {
+    // jsdom has no layout, and Ariakit only moves focus to what is visible.
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+      {},
+    ] as unknown as DOMRectList);
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function tap(user: ReturnType<typeof userEvent.setup>, el: Element) {
+    await user.pointer([
+      { keys: '[TouchA]', target: el },
+      { keys: '[/TouchA]', target: el },
+    ]);
+  }
+
+  test('opened by touch, it focuses itself, not the first field', async () => {
+    const user = userEvent.setup();
+    render(
+      <Popover title="Settings" content={<input aria-label="Name" />}>
+        <button>Open</button>
+      </Popover>,
+    );
+
+    await tap(user, screen.getByRole('button', { name: 'Open' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+
+    // On a phone, focus in a field opens the keyboard or a picker.
+    await waitFor(() => expect(dialog).toHaveFocus());
+    expect(screen.getByRole('textbox', { name: 'Name' })).not.toHaveFocus();
+
+    // Tab moves into the content.
+    await user.tab();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+
+    // The same when it opens again.
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await tap(user, screen.getByRole('button', { name: 'Open' }));
+    const again = await screen.findByRole('dialog', { name: 'Settings' });
+    await waitFor(() => expect(again).toHaveFocus());
+  });
+
+  test.each(['keyboard', 'mouse'])(
+    'opened with the %s, it focuses the first field',
+    async (input) => {
+      const user = userEvent.setup();
+      render(
+        <Popover title="Settings" content={<input aria-label="Name" />}>
+          <button>Open</button>
+        </Popover>,
+      );
+
+      const trigger = screen.getByRole('button', { name: 'Open' });
+      // A tap first, so the last way it was opened does not stick.
+      await tap(user, trigger);
+      await screen.findByRole('dialog');
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+      if (input === 'keyboard') {
+        trigger.focus();
+        await user.keyboard('{Enter}');
+      } else {
+        await user.click(trigger);
+      }
+      const field = await screen.findByRole('textbox', { name: 'Name' });
+      await waitFor(() => expect(field).toHaveFocus());
+
+      await user.keyboard('abc');
+      expect(field).toHaveValue('abc');
+    },
+  );
+
+  test.each(['touch', 'keyboard'])(
+    'opened by %s, a field with autoFocus keeps focus',
+    async (input) => {
+      const user = userEvent.setup();
+      render(
+        <Popover
+          title="Search"
+          content={
+            <>
+              <button>Clear</button>
+              <input aria-label="Query" autoFocus />
+            </>
+          }
+        >
+          <button>Open</button>
+        </Popover>,
+      );
+
+      const trigger = screen.getByRole('button', { name: 'Open' });
+      if (input === 'touch') {
+        await tap(user, trigger);
+      } else {
+        trigger.focus();
+        await user.keyboard('{Enter}');
+      }
+      const field = await screen.findByRole('textbox', { name: 'Query' });
+      await waitFor(() => expect(field).toHaveFocus());
+
+      await user.keyboard('abc');
+      expect(field).toHaveValue('abc');
+    },
+  );
+
+  test.each(['Escape', 'a tap on the button'])(
+    'a tap does not stick to a later controlled open (closed by %s)',
+    async (close) => {
+      function Controlled() {
+        const [open, setOpen] = useState(false);
+        return (
+          <>
+            <Popover
+              title="Search"
+              open={open}
+              onOpenChange={setOpen}
+              content={<input aria-label="Query" />}
+            >
+              <button>Open</button>
+            </Popover>
+            <button onClick={() => setOpen(true)}>Search</button>
+          </>
+        );
+      }
+      const user = userEvent.setup();
+      render(<Controlled />);
+
+      const trigger = screen.getByRole('button', { name: 'Open' });
+      await tap(user, trigger);
+      await screen.findByRole('dialog', { name: 'Search' });
+      if (close === 'Escape') {
+        await user.keyboard('{Escape}');
+      } else {
+        await tap(user, trigger);
+      }
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+      // Not with Tab: a key press on the popover's button resets it.
+      act(() => screen.getByRole('button', { name: 'Search' }).focus());
+      await user.keyboard('{Enter}');
+      const field = await screen.findByRole('textbox', { name: 'Query' });
+      await waitFor(() => expect(field).toHaveFocus());
+      await user.keyboard('abc');
+      expect(field).toHaveValue('abc');
+    },
+  );
+
+  test('without a title, a button labelled by another element names the popover', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <span id="filters-label">Filters</span>
+        <Popover content={<input aria-label="Name" />}>
+          <button aria-labelledby="filters-label">⚙</button>
+        </Popover>
+      </>,
+    );
+
+    await tap(user, screen.getByRole('button', { name: 'Filters' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Filters' });
+    await waitFor(() => expect(dialog).toHaveFocus());
+  });
+
+  test('without a title, the button names the popover', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Popover content={<input aria-label="Name" />}>
+          <button aria-label="Filters">⚙</button>
+        </Popover>
+        <Popover content="Text">
+          <button id="own-id">Help</button>
+        </Popover>
+      </>,
+    );
+
+    await tap(user, screen.getByRole('button', { name: 'Filters' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Filters' });
+    await waitFor(() => expect(dialog).toHaveFocus());
+
+    // The button keeps its own id.
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Help' }));
+    expect(await screen.findByRole('dialog', { name: 'Help' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Help' })).toHaveAttribute(
+      'id',
+      'own-id',
+    );
+  });
 });

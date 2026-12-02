@@ -969,7 +969,11 @@ export function OrderFilters() {
   Use it for simple questions, also from menus and from a `Modal`'s
   `onDismiss`. Use `Dialog` when it must wait for the server.
 - `Popover`: `content`, optional `title`; the child is the button that
-  opens it.
+  opens it. Opened with a keyboard or a mouse, focus goes to the first
+  field, or to a field with `autoFocus`. Opened by touch, focus goes to the
+  popover itself, so a phone does not open its keyboard, and Tab moves into
+  it. A field with `autoFocus` still gets focus. Pass `title`: it names the
+  popover. Without one, the button's name is used.
 - `Tooltip`: `title`; the child is the element it describes. On touch
   screens it shows on a long press for buttons and links, and on a tap for
   other content.

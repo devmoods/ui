@@ -34,7 +34,13 @@ button.passwordToggle {
   }
 }
 
-// The pickers behind the settings button in the phone header.
+// The pickers behind the settings button in the phone header, with more
+// padding than a plain popover. The role makes the rule win over the
+// popover's own padding, whatever order the CSS loads in.
+[role='dialog'].settingsPopover {
+  padding: var(--spacing-m);
+}
+
 .settings {
   min-width: 260px;
 }
