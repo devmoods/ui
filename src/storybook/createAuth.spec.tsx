@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 
-import { createAuth, parseJwt } from './useAuth';
+import { createAuth } from './createAuth';
 
 interface User {
   name: string;
@@ -146,21 +146,4 @@ test('useAuth throws without an AuthProvider', () => {
     'AuthProvider missing',
   );
   consoleError.mockRestore();
-});
-
-test('parseJwt reads the payload of a token', () => {
-  const payload = { sub: '42', name: 'Åse' };
-  const base64Url = btoa(
-    String.fromCharCode(...new TextEncoder().encode(JSON.stringify(payload))),
-  )
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-
-  expect(parseJwt(`header.${base64Url}.signature`)).toEqual(payload);
-});
-
-test('parseJwt returns null without a token', () => {
-  expect(parseJwt(null)).toBeNull();
-  expect(parseJwt('')).toBeNull();
 });

@@ -1,8 +1,8 @@
 import { createContext, type ReactNode, useRef, useState, use } from 'react';
 
-import { CircularProgress } from './CircularProgress';
-import { Stack } from './Layout';
-import { useQuery } from './useQuery';
+import { CircularProgress } from '../CircularProgress';
+import { Stack } from '../Layout';
+import { useQuery } from '../useQuery';
 
 export interface AuthContextValue<
   User extends { [key: string]: any },
@@ -108,21 +108,4 @@ export function createAuth<
   }
 
   return { AuthProvider, useAuth };
-}
-
-export function parseJwt<T>(token: string | null): T | null {
-  if (!token) {
-    return null;
-  }
-
-  const base64Url = token.split('.')[1];
-  const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-  const payload = decodeURIComponent(
-    atob(base64)
-      .split('')
-      .map((c) => `%${`00${c.charCodeAt(0).toString(16)}`.slice(-2)}`)
-      .join(''),
-  );
-
-  return JSON.parse(payload);
 }
