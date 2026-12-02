@@ -2,6 +2,7 @@ import styles from './Tooltip.module.scss';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { createPortal } from 'react-dom';
 
 import { Tooltip } from './Tooltip';
 
@@ -192,6 +193,32 @@ describe('on touch screens', () => {
 
     touch(screen.getByText('Theme'), 'pointerDown');
     expect(isShown()).toBe(true);
+  });
+
+  test('a touch in a portal from inside the anchor is left alone', async () => {
+    const onClick = vi.fn();
+    render(
+      <Tooltip title="Change locale">
+        <div>
+          Locale
+          {createPortal(
+            <button type="button" onClick={onClick}>
+              nb-NO
+            </button>,
+            document.body,
+          )}
+        </div>
+      </Tooltip>,
+    );
+    const option = screen.getByRole('button', { name: 'nb-NO' });
+
+    touch(option, 'pointerDown');
+    expect(isShown()).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(isShown()).toBe(false);
+    touch(option, 'pointerUp');
+    fireEvent.click(option);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   test('moving the finger or a cancel stops the long press', async () => {
