@@ -408,6 +408,36 @@ describe('<TimePicker /> opening and closing', () => {
     expect(screen.getByRole('dialog', { name: 'Time picker' })).toBeVisible();
   });
 
+  test('calls the user onBlur when the field loses focus', async () => {
+    const user = userEvent.setup();
+    const onBlur = vi.fn();
+    render(
+      <>
+        <TimePicker label="Time" onBlur={onBlur} />
+        <button type="button">Other</button>
+      </>,
+    );
+
+    await user.click(screen.getByLabelText('Time'));
+    await user.click(screen.getByRole('button', { name: 'Other' }));
+
+    expect(onBlur).toHaveBeenCalledTimes(1);
+    expect(onBlur.mock.calls[0][0].target).toBe(screen.getByLabelText('Time'));
+  });
+
+  test('saves typed text and calls the user onBlur', async () => {
+    const user = userEvent.setup();
+    const onBlur = vi.fn();
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" onBlur={onBlur} onChange={onChange} />);
+
+    await user.type(screen.getByLabelText('Time'), '14:30');
+    await user.tab();
+
+    expect(onChange).toHaveBeenCalledWith('14:30');
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
   test('Enter opens the picker and moves focus to the hours', async () => {
     const user = userEvent.setup();
     render(<TimePicker label="Time" value="10:00" />);
