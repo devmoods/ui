@@ -164,7 +164,8 @@
 }
 
 // The neighbor months sit outside, 16px away (MONTH_GAP in useSwipeMonth),
-// and are cut off while they slide in.
+// and are cut off while they slide in. The height follows the month that
+// slides in, so its last week shows too.
 .days {
   position: relative;
 

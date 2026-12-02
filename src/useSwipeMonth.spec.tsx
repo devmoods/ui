@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 
 import { Calendar, DateRangeCalendar } from './Calendar';
 import { DatePicker } from './DatePicker';
+import { useSwipeToClose } from './useSwipeToClose';
 
 const value = new Date(2026, 9, 17);
 
@@ -242,6 +243,7 @@ test('<Calendar /> follows only the finger that started the swipe', () => {
   drag(250, 100);
   move(0, 100, 2);
   up(2);
+  fireEvent.pointerCancel(grid(), { pointerId: 2 });
   expect(track().style.transform).toBe('translateX(-150px)');
 
   up();
@@ -249,40 +251,59 @@ test('<Calendar /> follows only the finger that started the swipe', () => {
   expect(shownMonth()).toBe('November 2026');
 });
 
-test('<Calendar /> keeps its swipe from a panel around it', () => {
-  const onPointerMove = vi.fn();
-  const onPointerUp = vi.fn();
-  const onPointerCancel = vi.fn();
+function SwipeablePanel({
+  onClose,
+  children,
+}: {
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const handlers = useSwipeToClose({ enabled: true, onClose, panelRef });
+  return (
+    <div ref={panelRef} {...handlers}>
+      {children}
+    </div>
+  );
+}
+
+test('<Calendar /> keeps its swipes from a panel that closes by swiping', () => {
+  const onClose = vi.fn();
   render(
-    <div
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
-    >
+    <SwipeablePanel onClose={onClose}>
       <Calendar value={value} />
-    </div>,
+    </SwipeablePanel>,
   );
 
-  // Before the calendar knows it is a swipe, the moves go on.
+  // The second swipe starts while the days still slide.
+  drag(250, 100);
+  up();
+  drag(250, 100);
+  up();
+  settle();
+
+  expect(shownMonth()).toBe('December 2026');
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+test('<Calendar /> lets a panel around it let go of the touch', () => {
+  render(
+    <SwipeablePanel onClose={vi.fn()}>
+      <Calendar value={value} />
+    </SwipeablePanel>,
+  );
+
+  // The panel sees the first small move, before the calendar takes it.
   down(200);
   move(195);
-  expect(onPointerMove).toHaveBeenCalledTimes(1);
-
   move(150);
   up();
   settle();
-  drag(250, 100);
-  fireEvent.pointerCancel(grid(), { pointerId: 1 });
-  settle();
 
-  expect(onPointerMove).toHaveBeenCalledTimes(1);
-  expect(onPointerUp).not.toHaveBeenCalled();
-  expect(onPointerCancel).not.toHaveBeenCalled();
-
-  // A tap is not a swipe, so it goes on.
-  down(100);
-  up();
-  expect(onPointerUp).toHaveBeenCalledTimes(1);
+  // So the panel no longer stops the page from scrolling.
+  const touchMove = new Event('touchmove', { cancelable: true });
+  document.dispatchEvent(touchMove);
+  expect(touchMove.defaultPrevented).toBe(false);
 });
 
 test('<Calendar /> springs back when the browser cancels the swipe', () => {
@@ -305,17 +326,20 @@ test('<Calendar /> springs back when the browser cancels the swipe', () => {
 test('<Calendar /> does not pick the day a swipe ends on', async () => {
   const onChange = vi.fn();
   render(<Calendar value={value} onChange={onChange} />);
-  const day = screen.getByRole('gridcell', { name: 'October 14th, 2026' });
 
   drag(150, 50);
   up();
-  fireEvent.click(day);
+  fireEvent.click(screen.getByRole('gridcell', { name: 'October 14th, 2026' }));
   expect(onChange).not.toHaveBeenCalled();
 
-  // Taps while the days slide are lost too.
-  fireEvent.click(day);
+  // A tap while the days slide ends the slide, and picks nothing.
+  down(100);
+  up();
+  expect(shownMonth()).toBe('November 2026');
+  fireEvent.click(
+    screen.getByRole('gridcell', { name: 'November 14th, 2026' }),
+  );
   expect(onChange).not.toHaveBeenCalled();
-  settle();
 
   // A later tap picks the day.
   vi.useRealTimers();
@@ -325,15 +349,93 @@ test('<Calendar /> does not pick the day a swipe ends on', async () => {
   expect(onChange).toHaveBeenCalledWith(new Date(2026, 10, 14));
 });
 
-test('<Calendar /> can not catch the days while they slide', () => {
+test('<Calendar /> picks the day of a click after a canceled swipe', async () => {
+  const onChange = vi.fn();
+  render(<Calendar value={value} onChange={onChange} />);
+
+  drag(250, 100);
+  fireEvent.pointerCancel(grid(), { pointerId: 1 });
+  settle();
+
+  vi.useRealTimers();
+  await userEvent.click(
+    screen.getByRole('gridcell', { name: 'October 14th, 2026' }),
+  );
+  expect(onChange).toHaveBeenCalledWith(new Date(2026, 9, 14));
+});
+
+test('<Calendar /> starts a new swipe while the days still slide', () => {
   render(<Calendar value={value} />);
 
   drag(250, 100);
   up();
-  drag(100, 250);
+  drag(250, 100);
+  // The first month is done, and the next one follows the finger.
+  expect(shownMonth()).toBe('November 2026');
+  expect(track().style.transform).toBe('translateX(-150px)');
+  up();
   settle();
 
+  expect(shownMonth()).toBe('December 2026');
+});
+
+test('<Calendar /> follows the height of the month that slides in', () => {
+  render(<Calendar value={value} />);
+  const viewport = grid().children[1] as HTMLElement;
+  Object.defineProperty(viewport, 'offsetHeight', { value: 250 });
+
+  down(250);
+  now += 50;
+  move(240);
+  // October has five weeks and November six, with Monday first.
+  const november = grid().querySelector('[data-month-step="1"]')!;
+  Object.defineProperty(november, 'offsetHeight', { value: 300 });
+  now += 50;
+  // Half way: 158px of 300px and the 16px gap.
+  move(92);
+  expect(viewport.style.height).toBe('275px');
+  expect(viewport.style.transition).toBe('none');
+
+  up();
+  expect(viewport.style.height).toBe('300px');
+  expect(viewport.style.transition).toMatch(/^height \d+ms/);
+
+  settle();
   expect(shownMonth()).toBe('November 2026');
+  expect(viewport.getAttribute('style')).toBeFalsy();
+});
+
+test('<Calendar /> keeps its height when it stretches at the last month', () => {
+  render(<Calendar value={value} maxDate={new Date(2026, 9, 31)} />);
+  const viewport = grid().children[1] as HTMLElement;
+  Object.defineProperty(viewport, 'offsetHeight', { value: 250 });
+
+  drag(250, 100);
+  expect(viewport.style.height).toBe('250px');
+  up();
+  settle();
+
+  expect(viewport.getAttribute('style')).toBeFalsy();
+});
+
+test.each([
+  ['Calendar', (date: Date) => <Calendar value={date} />],
+  [
+    'DateRangeCalendar',
+    (date: Date) => <DateRangeCalendar value={{ start: date, end: null }} />,
+  ],
+])('<%s /> shows a date set from outside while the days slide', (_, ui) => {
+  const { rerender } = render(ui(value));
+
+  drag(250, 100);
+  up();
+  rerender(ui(new Date(2026, 5, 15)));
+  expect(shownMonth()).toBe('June 2026');
+  settle();
+
+  expect(shownMonth()).toBe('June 2026');
+  expect(track().getAttribute('style')).toBeFalsy();
+  expect(neighbors()).toHaveLength(0);
 });
 
 test('<Calendar /> stretches at the last month, and stays there', () => {

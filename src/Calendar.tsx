@@ -227,6 +227,7 @@ function MonthDays({
       className={step < 0 ? styles.previousMonth : styles.nextMonth}
       aria-hidden="true"
       inert
+      data-month-step={step}
     >
       {renderWeeks(startOfMonth(addMonths(month, step)), false)}
     </div>
@@ -519,6 +520,7 @@ function SingleCalendar({
   const { swiping, swipeHandlers } = useSwipeMonth({
     viewportRef,
     trackRef,
+    month: visibleMonth,
     canGo,
     onSwipe: (step) => {
       // A swipe moves focus along only when it is in the days already. It
@@ -931,6 +933,7 @@ function RangeCalendar({
   const { swiping, swipeHandlers } = useSwipeMonth({
     viewportRef,
     trackRef,
+    month: visibleMonth,
     canGo,
     onSwipe: (step) => {
       // A swipe moves focus along only when it is in the days already. It

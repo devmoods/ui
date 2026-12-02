@@ -2,16 +2,19 @@ import { useState } from 'react';
 
 import { Calendar, DateRangeCalendar, type DateRange } from './Calendar';
 import { Stack } from './Layout';
+import { Intro } from './storybook/Playground';
 
 export const category = 'forms';
 
-// Change month with the arrow buttons, PageUp and PageDown, or on a touch
-// screen by swiping the days left or right.
 export function Basic() {
   const [value, setValue] = useState<Date | null>(new Date());
 
   return (
     <Stack spacing="m">
+      <Intro>
+        Change month with the arrow buttons, Page Up and Page Down, or on a
+        touch screen by swiping the days left or right.
+      </Intro>
       <Calendar value={value} onChange={setValue} />
       <div>Selected: {value ? value.toDateString() : 'None'}</div>
     </Stack>

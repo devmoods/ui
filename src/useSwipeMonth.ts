@@ -43,10 +43,18 @@ export interface UseSwipeMonthOptions {
   viewportRef: RefObject<HTMLElement | null>;
   /** The element that follows the finger. */
   trackRef: RefObject<HTMLElement | null>;
+  /** The month that is shown. A slide that has not ended stops when it
+   * changes, like when the parent sets another date. */
+  month: Date;
   /** False when the month that way is out of bounds. */
   canGo: (step: MonthStep) => boolean;
   /** Called when a swipe ends on the month that way. */
   onSwipe: (step: MonthStep) => void;
+}
+
+interface Settling {
+  timeout: ReturnType<typeof setTimeout>;
+  step: MonthStep | null;
 }
 
 interface Gesture {
@@ -72,8 +80,12 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
   const { viewportRef, trackRef } = options;
   const [swiping, setSwiping] = useState(false);
   const gesture = useRef<Gesture | null>(null);
-  const wasDragged = useRef(false);
-  const settling = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The click after a swipe, or after a tap on moving days, picks nothing.
+  const suppressClick = useRef(false);
+  const settling = useRef<Settling | null>(null);
+  // The height of the days when the swipe started, so the height can follow
+  // the month that slides in. 0 when it is not known.
+  const baseHeight = useRef(0);
   // The new month is rendered, so the track can go back to the middle.
   const resetOnRender = useRef(false);
 
@@ -90,35 +102,69 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
     }
   });
 
+  // Another month was shown before the slide ended, so the slide is old.
+  const monthTime = options.month.getTime();
+  const shownMonth = useRef(monthTime);
+  useSafeLayoutEffect(() => {
+    if (shownMonth.current === monthTime) {
+      return;
+    }
+    shownMonth.current = monthTime;
+    if (settling.current) {
+      clearTimeout(settling.current.timeout);
+      settling.current = null;
+      setTransform(null);
+      setSwiping(false);
+    }
+  }, [monthTime]);
+
   useEffect(
     () => () => {
       if (settling.current) {
-        clearTimeout(settling.current);
+        clearTimeout(settling.current.timeout);
       }
     },
     [],
   );
 
   // Moves the track with inline styles, so dragging does not re-render.
-  // `null` removes them again.
+  // The height goes along from the current month to the one sliding in, as
+  // months have four to six weeks. `null` removes the styles again.
   const setTransform = (offset: number | null, duration = 0) => {
-    // The track is there while the calendar can be touched.
+    // Both are there while the calendar can be touched.
     const track = trackRef.current!;
+    const viewport = viewportRef.current!;
     if (offset == null) {
-      track.style.removeProperty('transition');
-      track.style.removeProperty('transform');
+      for (const style of [track.style, viewport.style]) {
+        style.removeProperty('transition');
+        style.removeProperty('transform');
+        style.removeProperty('height');
+      }
       return;
     }
-    track.style.transition = duration
-      ? `transform ${duration}ms ${EASING}`
-      : 'none';
+    const transition = (property: string) =>
+      duration ? `${property} ${duration}ms ${EASING}` : 'none';
+    track.style.transition = transition('transform');
     track.style.transform = `translateX(${offset}px)`;
+
+    const base = baseHeight.current;
+    if (base) {
+      const step: MonthStep = offset < 0 ? 1 : -1;
+      const neighbor = Array.from(track.children).find(
+        (child) => child.getAttribute('data-month-step') === String(step),
+      ) as HTMLElement | undefined;
+      const target = neighbor ? neighbor.offsetHeight : base;
+      const progress = Math.min(1, Math.abs(offset) / (getWidth() + MONTH_GAP));
+      viewport.style.transition = transition('height');
+      viewport.style.height = `${base + (target - base) * progress}px`;
+    }
   };
 
   const getWidth = () => viewportRef.current?.offsetWidth || FALLBACK_WIDTH;
 
   const finish = (step: MonthStep | null) => {
     settling.current = null;
+    baseHeight.current = 0;
     if (step) {
       // The track is cleared after the new month has rendered, so the old
       // month does not flash back for a frame.
@@ -153,20 +199,27 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
       ),
     );
     setTransform(target, duration);
-    settling.current = setTimeout(() => finish(step), duration);
+    settling.current = {
+      timeout: setTimeout(() => finish(step), duration),
+      step,
+    };
   };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
-    // A month on its way in cannot be caught.
-    if (
-      e.pointerType === 'mouse' ||
-      !e.isPrimary ||
-      e.defaultPrevented ||
-      settling.current
-    ) {
+    if (!e.isPrimary) {
       return;
     }
-    wasDragged.current = false;
+    // A touch while the days slide ends the slide at once, so the next
+    // swipe can start. The tap itself picks nothing, as the days moved.
+    const wasSettling = settling.current;
+    if (wasSettling) {
+      clearTimeout(wasSettling.timeout);
+      finish(wasSettling.step);
+    }
+    suppressClick.current = wasSettling != null;
+    if (e.pointerType === 'mouse' || e.defaultPrevented) {
+      return;
+    }
     gesture.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -195,13 +248,15 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
         return;
       }
       current.dragging = true;
-      wasDragged.current = true;
+      suppressClick.current = true;
+      baseHeight.current = viewportRef.current!.offsetHeight;
       e.currentTarget.setPointerCapture?.(e.pointerId);
       setSwiping(true);
     }
 
     // The swipe is ours. A panel around the calendar that closes by
-    // swiping, like the mobile menu, must not move too.
+    // swiping, like the mobile menu, must not move too. Pointer up and
+    // cancel still go on, so the panel can let go of the touch.
     e.stopPropagation();
 
     // Dragging left shows the next month.
@@ -230,7 +285,6 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
     if (!current.dragging) {
       return;
     }
-    e.stopPropagation();
 
     // The speed over the last moments of the gesture, so a drag that stops
     // before it is let go is not a flick.
@@ -263,18 +317,20 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
 
   const onPointerCancel = (e: ReactPointerEvent<HTMLElement>) => {
     const current = gesture.current;
+    if (current == null || e.pointerId !== current.pointerId) {
+      return;
+    }
     gesture.current = null;
-    if (current?.dragging) {
-      e.stopPropagation();
+    // No click comes after a cancel.
+    suppressClick.current = false;
+    if (current.dragging) {
       settle(current.offset, 0, 0, null);
     }
   };
 
-  // A swipe that ends on a day must not pick it, and neither must a tap
-  // while the days are still moving.
   const onClickCapture = (e: ReactMouseEvent<HTMLElement>) => {
-    if (wasDragged.current || settling.current) {
-      wasDragged.current = false;
+    if (suppressClick.current) {
+      suppressClick.current = false;
       e.preventDefault();
       e.stopPropagation();
     }
