@@ -159,3 +159,45 @@ test('<Sparkline /> shows the last value when the data gets shorter', async () =
   await user.keyboard('{ArrowLeft}');
   expect(chart).toHaveAccessibleDescription('5.0');
 });
+
+test('<Sparkline /> leaves out values that are not numbers', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <Sparkline
+      data={[1, NaN, 3, Infinity]}
+      labels={['Mon', 'Tue', 'Wed', 'Thu']}
+      aria-label="Chart"
+    />,
+  );
+  const chart = screen.getByRole('img');
+  stubWidth(chart);
+
+  // The scale is made from 1 and 3, and the line joins the points around
+  // the missing ones.
+  expect(chart.querySelector('polyline')).toHaveAttribute(
+    'points',
+    '0,100 66.66666666666666,0',
+  );
+  expect(chart).toHaveAccessibleDescription('Thu: No value');
+  expect(chart.querySelector('[style*="top"]')).not.toBeInTheDocument();
+
+  await user.tab();
+  await user.keyboard('{Home}{ArrowRight}');
+  expect(chart).toHaveAccessibleDescription('Tue: No value');
+  expect(document.querySelector('[aria-hidden] strong')).toHaveTextContent(
+    'No value',
+  );
+  await user.keyboard('{ArrowRight}');
+  expect(chart).toHaveAccessibleDescription('Wed: 3');
+
+  rerender(<Sparkline variant="bar" data={[2, NaN, 4]} aria-label="Chart" />);
+  const bars = chart.querySelectorAll<HTMLElement>('[aria-hidden] > div');
+  expect([...bars].map((bar) => bar.style.height)).toEqual([
+    '50%',
+    '0px',
+    '100%',
+  ]);
+
+  rerender(<Sparkline data={[NaN, NaN]} aria-label="Chart" />);
+  expect(chart.querySelector('polyline')).toHaveAttribute('points', '');
+});

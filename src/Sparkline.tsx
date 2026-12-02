@@ -12,10 +12,14 @@ import {
 } from 'react';
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { useText } from './useText';
 import { cx } from './utils';
 
 export interface SparklineProps {
-  /** The values, oldest first. */
+  /**
+   * The values, oldest first. A value that is not a finite number, like
+   * `NaN`, is left out of the chart.
+   */
   data: number[];
   /** A label for each value, like a date. Shown with the value on hover. */
   labels?: ReactNode[];
@@ -50,6 +54,7 @@ export function Sparkline({
   className,
   style,
 }: SparklineProps) {
+  const t = useText();
   const [active, setActive] = useState<number | null>(null);
   const descriptionId = useId();
   const ref = useRef<HTMLDivElement>(null);
@@ -76,9 +81,14 @@ export function Sparkline({
     };
   }, [isActive]);
 
+  // One NaN would make the whole scale NaN, so only finite values count.
+  const values = data.filter(Number.isFinite);
   const min =
-    minProp ?? (variant === 'bar' ? Math.min(0, ...data) : Math.min(...data));
-  const max = maxProp ?? Math.max(...data);
+    minProp ??
+    (variant === 'bar' || values.length === 0
+      ? Math.min(0, ...values)
+      : Math.min(...values));
+  const max = maxProp ?? (values.length === 0 ? min : Math.max(...values));
   const range = max - min || 1;
 
   // Positions in percent of the chart, from the left and from the top.
@@ -131,7 +141,13 @@ export function Sparkline({
     );
   }
 
-  const points = data.map((value, index) => `${x(index)},${y(value)}`);
+  const points = data.flatMap((value, index) =>
+    Number.isFinite(value) ? [`${x(index)},${y(value)}`] : [],
+  );
+  const hasValue = Number.isFinite(data[shown]);
+  const shownValue = hasValue
+    ? formatValue(data[shown])
+    : t('sparkline.noValue');
 
   return (
     <>
@@ -178,7 +194,11 @@ export function Sparkline({
                 key={index}
                 className={styles.bar}
                 data-current={index === shown || undefined}
-                style={{ height: `${Math.max(2, 100 - y(value))}%` }}
+                style={{
+                  height: Number.isFinite(value)
+                    ? `${Math.max(2, 100 - y(value))}%`
+                    : 0,
+                }}
               />
             ))}
           </div>
@@ -193,11 +213,13 @@ export function Sparkline({
                 aria-hidden="true"
               />
             )}
-            <div
-              className={styles.dot}
-              style={{ left: `${x(shown)}%`, top: `${y(data[shown])}%` }}
-              aria-hidden="true"
-            />
+            {hasValue && (
+              <div
+                className={styles.dot}
+                style={{ left: `${x(shown)}%`, top: `${y(data[shown])}%` }}
+                aria-hidden="true"
+              />
+            )}
           </>
         )}
 
@@ -213,7 +235,7 @@ export function Sparkline({
             }
             aria-hidden="true"
           >
-            <strong>{formatValue(data[shown])}</strong>
+            <strong>{shownValue}</strong>
             {labels?.[shown] != null && <span>{labels[shown]}</span>}
           </div>
         )}
@@ -222,7 +244,7 @@ export function Sparkline({
           image, as the content of an image is not read. */}
       <span id={descriptionId} className={styles.hidden} aria-live="polite">
         {labels?.[shown] != null && <>{labels[shown]}: </>}
-        {formatValue(data[shown])}
+        {shownValue}
       </span>
     </>
   );
