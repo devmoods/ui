@@ -1,5 +1,7 @@
 .viewport {
-  background: var(--colors-surface);
+  // No background: stories sit on the page, like the rest of it. A surface
+  // color here only shows in themes with their own page background (such
+  // as a gradient), and there it paints a flat box behind each story.
 
   &.mobile {
     width: 375px;
