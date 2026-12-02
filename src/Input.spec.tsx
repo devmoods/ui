@@ -151,6 +151,25 @@ describe('<Input />', () => {
     expect(element).toHaveAttribute('aria-invalid', 'true');
   });
 
+  test('keeps aria-invalid from an error shown outside the field', () => {
+    render(
+      <>
+        <Input label="Email" aria-invalid aria-describedby="email-error" />
+        <p id="email-error">Email is taken</p>
+      </>,
+    );
+    const element = screen.getByRole('textbox', { name: 'Email' });
+
+    expect(element).toHaveAttribute('aria-invalid', 'true');
+    expect(element).toHaveAccessibleDescription('Email is taken');
+  });
+
+  test('error wins over aria-invalid={false}', () => {
+    render(<Input aria-label="Email" aria-invalid={false} error="Required" />);
+
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
+  });
+
   test('startAdornment={}', () => {
     render(<Input {...defaultProps} startAdornment={<span>Start</span>} />);
 

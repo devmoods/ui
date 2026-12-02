@@ -94,7 +94,7 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
             !!hint && `${inputId}_hint`,
             !!error && `${inputId}_error`,
           )}
-          aria-invalid={!!error}
+          aria-invalid={error ? true : (props['aria-invalid'] ?? false)}
           className={cx(
             styles.input,
             autoGrow && styles.autoGrow,
