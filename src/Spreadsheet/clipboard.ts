@@ -87,3 +87,42 @@ function findQuoteEnd(text: string, from: number) {
   }
   return -1;
 }
+
+// Marks a table on the clipboard as a copy from a sheet.
+const CLIP_ATTRIBUTE = 'data-devmoods-spreadsheet';
+const CLIP_ID_PATTERN = new RegExp(
+  `<table\\b[^>]*\\s${CLIP_ATTRIBUTE}=["']([^"']*)["']`,
+);
+
+const escapeHtml = (text: string) =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+/**
+ * The cells as an HTML table, like Excel and Google Sheets put on the
+ * clipboard, so Word or a mail gets a table. `id` is kept on the table,
+ * since some browsers drop our own type from the clipboard, but keep HTML.
+ */
+export function toHtmlTable(rows: string[][], id: string): string {
+  const body = rows
+    .map(
+      (cells) =>
+        `<tr>${cells
+          .map(
+            (cell) =>
+              `<td>${escapeHtml(cell).replace(/\r\n|\r|\n/g, '<br>')}</td>`,
+          )
+          .join('')}</tr>`,
+    )
+    .join('');
+  // The id has only letters, digits and dashes.
+  return `<table ${CLIP_ATTRIBUTE}="${id}">${body}</table>`;
+}
+
+/** The `id` from `toHtmlTable`, or `''` for HTML from other apps. */
+export function clipIdFromHtml(html: string): string {
+  return CLIP_ID_PATTERN.exec(html)?.[1] ?? '';
+}

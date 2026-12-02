@@ -1250,6 +1250,41 @@ describe('Spreadsheet', () => {
       expect(cellEditor()).toHaveValue('=SUM(C2:C3)');
     });
 
+    it('puts a table on the clipboard for apps that paste HTML', async () => {
+      const { user } = setup();
+      await user.click(cell(1, 0));
+      await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+      clipboard('copy');
+      expect(copiedData['text/html']).toBe(
+        `<table data-devmoods-spreadsheet="${copiedData[CLIP_TYPE_FOR_TEST]}">` +
+          '<tr><td>Coffee</td><td>49</td></tr></table>',
+      );
+    });
+
+    it('keeps the formulas when the browser drops our own type but keeps the HTML', async () => {
+      const { user } = setup();
+      await user.click(cell(3, 1));
+      clipboard('copy');
+      const { [CLIP_TYPE_FOR_TEST]: _, ...textAndHtml } = copiedData;
+      await user.click(cell(3, 2));
+      clipboard('paste', textAndHtml);
+      await user.keyboard('{F2}');
+      expect(cellEditor()).toHaveValue('=SUM(C2:C3)');
+    });
+
+    it('pastes the values of an older copy, also from the HTML', async () => {
+      const { user } = setup();
+      await user.click(cell(3, 1));
+      clipboard('copy');
+      const { [CLIP_TYPE_FOR_TEST]: _, ...older } = copiedData;
+      await user.click(cell(1, 0));
+      clipboard('copy');
+      await user.click(cell(3, 2));
+      clipboard('paste', older);
+      await user.keyboard('{F2}');
+      expect(cellEditor()).toHaveValue('79');
+    });
+
     it('fills the selection with copies when it fits', async () => {
       const { user } = setup({ defaultValue: [['a', 'b']] });
       await user.click(cell(0, 0));

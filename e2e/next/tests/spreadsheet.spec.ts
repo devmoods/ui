@@ -18,6 +18,7 @@ const CLIP_TYPE = 'application/x-devmoods-spreadsheet';
 interface ClipboardRecord {
   type: string;
   text: string;
+  html: string;
   id: string;
   // False for events made by a script.
   trusted: boolean;
@@ -38,6 +39,7 @@ async function recordClipboard(page: Page) {
         records.push({
           type,
           text: data.getData('text/plain'),
+          html: data.getData('text/html'),
           id: data.getData(clipType),
           trusted: event.isTrusted,
           prevented: event.defaultPrevented,
@@ -103,6 +105,7 @@ test.describe('with a mouse', () => {
     expect((await clipboardRecords(page))[0]).toEqual({
       type: 'copy',
       text: 'Coffee\t49\nTea\t30',
+      html: expect.stringContaining('<td>Coffee</td><td>49</td>'),
       id: expect.stringMatching(/./),
       trusted: true,
       prevented: true,
@@ -123,6 +126,7 @@ test.describe('with a mouse', () => {
     expect((await clipboardRecords(page))[0]).toEqual({
       type: 'cut',
       text: 'Tea',
+      html: expect.stringContaining('<td>Tea</td>'),
       id: expect.stringMatching(/./),
       trusted: true,
       prevented: true,
@@ -134,6 +138,8 @@ test.describe('with a mouse', () => {
     await expect(cell(page, 4, 0)).toHaveText('Tea');
   });
 
+  // Headless Firefox keeps only text and HTML on the clipboard, so there
+  // the grid finds its copy from the HTML.
   test('pastes its own copy with the formulas', async ({ page }) => {
     await expectCleanHydration(page, '/spreadsheet');
     await cell(page, 3, 1).click();
@@ -143,6 +149,24 @@ test.describe('with a mouse', () => {
     // =SUM(B2:B3) moved one column: the formula came along, not the text 79.
     await expect(formulaBar(page)).toHaveValue('=SUM(C2:C3)');
     await expect(cell(page, 3, 2)).toHaveText('0');
+  });
+
+  test('pastes its own copy with the formulas from the HTML', async ({
+    page,
+  }) => {
+    // Like headless Firefox: the paste has no type of our own.
+    await page.addInitScript((clipType) => {
+      const getData = DataTransfer.prototype.getData;
+      DataTransfer.prototype.getData = function (format) {
+        return format === clipType ? '' : getData.call(this, format);
+      };
+    }, CLIP_TYPE);
+    await expectCleanHydration(page, '/spreadsheet');
+    await cell(page, 3, 1).click();
+    await page.keyboard.press('ControlOrMeta+c');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(formulaBar(page)).toHaveValue('=SUM(C2:C3)');
   });
 
   test('pastes text from outside the grid', async ({ page }) => {
