@@ -10,7 +10,6 @@ import {
   type ReactNode,
   type Ref,
   type UIEvent,
-  startTransition,
   useCallback,
   useEffect,
   useId,
@@ -68,7 +67,10 @@ interface PickerBaseProps {
   /** The id of the form the value belongs to, when it is outside the form. */
   form?: string;
   required?: boolean;
-  /** Lets the browser fill in the value, like `autoComplete="country"`. */
+  /**
+   * Set on the hidden native select, like `autoComplete="country"`, so the
+   * browser can fill in the value. Browsers may skip a hidden select.
+   */
   autoComplete?: string;
   /** The id of the field. Defaults to a generated id. */
   id?: string;
@@ -243,6 +245,7 @@ export function Picker(props: PickerProps) {
   const fieldId = id || reactId;
   const hintId = `${fieldId}_hint`;
   const errorId = `${fieldId}_error`;
+  const sheetTitleId = `${fieldId}_sheet_title`;
   const itemId = (option: PickerOption) =>
     `${reactId}-option-${optionIndex.get(option)}`;
 
@@ -309,17 +312,21 @@ export function Picker(props: PickerProps) {
 
   // Search
   const [search, setSearch] = useState('');
+  // The labels made ready for search and typing, once per options list.
   const searchLabels = useMemo(
-    () => options.map((option) => normalize(option.label)),
+    () => new Map(options.map((option) => [option, normalize(option.label)])),
     [options],
   );
+  // All options in the order they are shown.
+  const sortedOptions = useMemo(() => sortByGroup(options), [options]);
   const shownOptions = useMemo(() => {
     const query = normalize(search.trim());
-    const matches = query
-      ? options.filter((_, index) => searchLabels[index]!.includes(query))
-      : options;
-    return sortByGroup(matches);
-  }, [options, searchLabels, search]);
+    return query
+      ? sortedOptions.filter((option) =>
+          searchLabels.get(option)!.includes(query),
+        )
+      : sortedOptions;
+  }, [sortedOptions, searchLabels, search]);
   const total = shownOptions.length;
 
   // The window of rendered options.
@@ -329,12 +336,16 @@ export function Picker(props: PickerProps) {
   const sections = toSections(shownOptions.slice(start, end), start);
 
   const listRef = useRef<HTMLDivElement>(null);
-  // The list opens with the first chosen option in the middle.
-  // React 19 runs the cleanup instead of calling it with null.
-  const setListElement = useCallback((element: HTMLDivElement | null) => {
-    const list = element!;
+  // The list opens with the first chosen option in the middle, before it is
+  // painted. Ariakit may still be placing the popover, so it is done again
+  // on the next frame.
+  const setListElement = useCallback((list: HTMLDivElement | null) => {
     listRef.current = list;
-    const frame = requestAnimationFrame(() => {
+    // React 19 runs the cleanup instead, but Ariakit may pass null.
+    if (!list) {
+      return;
+    }
+    const center = () => {
       const option = list.querySelector<HTMLElement>('[aria-selected="true"]');
       if (option) {
         const offset =
@@ -342,7 +353,9 @@ export function Picker(props: PickerProps) {
         list.scrollTop +=
           offset - (list.clientHeight - option.offsetHeight) / 2;
       }
-    });
+    };
+    center();
+    const frame = requestAnimationFrame(center);
     return () => cancelAnimationFrame(frame);
   }, []);
   // An option that stays rendered when the window moves, and where it was.
@@ -355,11 +368,11 @@ export function Picker(props: PickerProps) {
     selectedValue: value,
     setSelectedValue: setValue,
     inputValue: search,
+    // Not in a transition: Ariakit writes `inputValue` back to the field on
+    // every render, so an old value could undo what the user typed.
     setInputValue: (next) => {
-      startTransition(() => {
-        setSearch(next);
-        setWindowStart(0);
-      });
+      setSearch(next);
+      setWindowStart(0);
     },
     resetValueOnHide: true,
     open,
@@ -505,11 +518,15 @@ export function Picker(props: PickerProps) {
     // letters look from the chosen option on.
     const repeated = [...text].every((char) => char === text[0]);
     const prefix = repeated ? e.key.toLocaleLowerCase() : text;
-    const current = options.findIndex((option) => option.value === value);
+    // In the order the options are shown, which groups can change.
+    const current = sortedOptions.findIndex((option) => option.value === value);
     const from = repeated ? current + 1 : Math.max(current, 0);
-    const match = [...options.slice(from), ...options.slice(0, from)].find(
+    const match = [
+      ...sortedOptions.slice(from),
+      ...sortedOptions.slice(0, from),
+    ].find(
       (option) =>
-        !option.disabled && normalize(option.label).startsWith(prefix),
+        !option.disabled && searchLabels.get(option)!.startsWith(prefix),
     );
     if (match && match.value !== value) {
       setValue(match.value);
@@ -518,20 +535,29 @@ export function Picker(props: PickerProps) {
 
   // A hidden native select holds the value for forms and autofill.
   const hasHiddenSelect = !!(name || required || autoComplete);
-  // A form reset puts an uncontrolled value back to the default value.
+  // A form reset puts an uncontrolled value back to the default value, as
+  // it is now. The form is found when it is reset, so a form that is
+  // rendered later, and named with `form`, works too.
   const hiddenSelectRef = useRef<HTMLSelectElement>(null);
   const defaultValueRef = useRef(props.defaultValue);
   useEffect(() => {
-    const formElement = hiddenSelectRef.current?.form;
-    if (!formElement || isControlled) {
+    defaultValueRef.current = props.defaultValue;
+  });
+  useEffect(() => {
+    if (!hasHiddenSelect || isControlled) {
       return;
     }
-    const onReset = () => {
-      setInnerValue(toStoreValue(defaultValueRef.current, multiple));
+    const onReset = (event: Event) => {
+      if (
+        !event.defaultPrevented &&
+        event.target === hiddenSelectRef.current?.form
+      ) {
+        setInnerValue(toStoreValue(defaultValueRef.current, multiple));
+      }
     };
-    formElement.addEventListener('reset', onReset);
-    return () => formElement.removeEventListener('reset', onReset);
-  }, [isControlled, multiple, form, hasHiddenSelect]);
+    document.addEventListener('reset', onReset);
+    return () => document.removeEventListener('reset', onReset);
+  }, [hasHiddenSelect, isControlled, multiple]);
 
   const nativeOptions = useMemo(
     () =>
@@ -694,7 +720,12 @@ export function Picker(props: PickerProps) {
         gutter={4}
         sameWidth={!isSheet}
         modal={isSheet}
+        // After a tap, focus stays on the field, so the keyboard stays
+        // closed. Ariakit keeps the field in reach of screen readers while
+        // the sheet is open, as a persistent element of the modal.
         autoFocusOnShow={() => !(isSheet && openedByTouch.current)}
+        aria-labelledby={isSheet && label ? sheetTitleId : undefined}
+        aria-label={isSheet && !label ? ariaLabel : undefined}
         // A tap on the backdrop closes the sheet and gives focus back to the
         // field. Ariakit does not give focus back after a click outside.
         hideOnInteractOutside={!isSheet}
@@ -739,7 +770,18 @@ export function Picker(props: PickerProps) {
         {isSheet && (
           <div className={styles.sheetHeader} {...swipe}>
             <div className={styles.handle} aria-hidden="true" />
-            {label && <div className={styles.sheetTitle}>{label}</div>}
+            <div className={styles.sheetTitle} id={sheetTitleId}>
+              {label}
+            </div>
+            {/* Without a close button of its own, Ariakit adds a hidden one
+                with an English name. */}
+            <Ariakit.ComboboxDismiss
+              store={store}
+              className={styles.sheetClose}
+              aria-label={t('close')}
+            >
+              <HiXMark aria-hidden="true" />
+            </Ariakit.ComboboxDismiss>
           </div>
         )}
         {searchable && (

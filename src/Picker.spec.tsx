@@ -210,6 +210,24 @@ test('typing on a closed field without search chooses like a native select', asy
   vi.useRealTimers();
 });
 
+test('typing on a closed field goes in the order the options are shown', async () => {
+  const options: PickerOption[] = [
+    { value: 'oslo', label: 'Oslo', group: 'Norway' },
+    { value: 'oxford', label: 'Oxford', group: 'England' },
+    { value: 'orkanger', label: 'Orkanger', group: 'Norway' },
+  ];
+  const { user, field } = renderPicker({ options });
+  act(() => field.focus());
+
+  // Shown as Oslo, Orkanger (Norway), then Oxford (England).
+  await user.keyboard('o');
+  expect(field).toHaveTextContent('Oslo');
+  await user.keyboard('o');
+  expect(field).toHaveTextContent('Orkanger');
+  await user.keyboard('o');
+  expect(field).toHaveTextContent('Oxford');
+});
+
 test('a space is part of a word typed on a closed field', async () => {
   const options: PickerOption[] = [
     { value: 'newark', label: 'Newark' },
@@ -562,6 +580,102 @@ describe('in a form', () => {
     expect(field).toHaveTextContent('Apple');
   });
 
+  test('reset uses the default value as it is now', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <form>
+        <Picker
+          label="Fruit"
+          name="fruit"
+          options={fruits}
+          defaultValue="apple"
+        />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    rerender(
+      <form>
+        <Picker
+          label="Fruit"
+          name="fruit"
+          options={fruits}
+          defaultValue="date"
+        />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+    expect(field).toHaveTextContent('Apple');
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(field).toHaveTextContent('Date');
+  });
+
+  test('reset finds a form that is rendered later, and can be stopped', async () => {
+    const user = userEvent.setup();
+    function Page({ showForm }: { showForm: boolean }) {
+      return (
+        <>
+          <Picker
+            label="Fruit"
+            name="fruit"
+            form="order"
+            options={fruits}
+            defaultValue="apple"
+            sheet={false}
+          />
+          {showForm && (
+            <form id="order">
+              <button type="reset">Reset</button>
+            </form>
+          )}
+        </>
+      );
+    }
+    const { rerender } = render(<Page showForm={false} />);
+    rerender(<Page showForm />);
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+    await user.click(field);
+    await user.click(
+      within(await listbox()).getByRole('option', { name: 'Date' }),
+    );
+
+    const form = document.getElementById('order')!;
+    const stop = (event: Event) => event.preventDefault();
+    form.addEventListener('reset', stop);
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(field).toHaveTextContent('Date');
+
+    form.removeEventListener('reset', stop);
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(field).toHaveTextContent('Apple');
+  });
+
+  test('reset of another form does not change the value', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <form>
+          <Picker
+            label="Fruit"
+            name="fruit"
+            options={fruits}
+            defaultValue="apple"
+          />
+        </form>
+        <form>
+          <button type="reset">Reset</button>
+        </form>
+      </>,
+    );
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+    fireEvent.change(document.querySelector('select')!, {
+      target: { value: 'date' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(field).toHaveTextContent('Date');
+  });
+
   test('takes a value filled in by the browser', () => {
     const onChange = vi.fn();
     const { container } = render(
@@ -734,11 +848,38 @@ describe('as a sheet', () => {
     render(<Picker label="Fruit" sheet searchable options={fruits} />);
     const field = screen.getByRole('combobox', { name: 'Fruit' });
 
+    // A real tap also focuses the field.
+    act(() => field.focus());
     fireEvent.pointerDown(field, { pointerType: 'touch' });
     fireEvent.click(field);
     const search = await screen.findByRole('combobox', { name: 'Search' });
     await user.unhover(field);
     expect(search).not.toHaveFocus();
+    expect(field).toHaveFocus();
+  });
+
+  test('is named by the label, and has its own close button', async () => {
+    const user = userEvent.setup();
+    render(<Picker label="Fruit" sheet options={fruits} />);
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+
+    await user.click(field);
+    const dialog = await screen.findByRole('dialog', { name: 'Fruit' });
+    // Ariakit adds a hidden "Dismiss popup" button when there is none.
+    expect(screen.queryByRole('button', { name: 'Dismiss popup' })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(field).toHaveFocus());
+  });
+
+  test('is named by aria-label without a label', async () => {
+    const user = userEvent.setup();
+    render(<Picker aria-label="Fruit" sheet options={fruits} />);
+
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Fruit' }),
+    ).toBeInTheDocument();
   });
 
   test('sits above the on-screen keyboard', async () => {

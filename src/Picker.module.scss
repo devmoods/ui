@@ -419,7 +419,43 @@
 }
 
 .sheetTitle {
+  // Room for the close button on both sides, so the title stays centered.
+  padding: 0 36px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+// 44px tap area, drawn with ::before so the header keeps its height.
+.sheetClose {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--colors-forms-text);
+  font-size: 22px;
+  border-radius: var(--border-radius-s);
+  cursor: var(--cursor-pointer);
+  touch-action: manipulation;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  }
+
+  &:active {
+    opacity: 0.6;
+  }
 }
