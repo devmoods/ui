@@ -1303,6 +1303,15 @@ describe('Spreadsheet', () => {
       expect(cellEditor()).toHaveValue('other');
     });
 
+    it('reads a formula in text from other apps like typed text', async () => {
+      const { user } = setup();
+      await user.click(cell(4, 0));
+      clipboard('paste', '=1+2');
+      expect(text(4, 0)).toBe('3');
+      await user.keyboard('{F2}');
+      expect(cellEditor()).toHaveValue('=1+2');
+    });
+
     it('pastes the values of an older copy, also from the HTML', async () => {
       const { user } = setup();
       await user.click(cell(3, 1));
