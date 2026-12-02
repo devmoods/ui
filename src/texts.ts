@@ -77,6 +77,14 @@ export interface ComponentTexts {
   /** The name of `PaginationControlsRowLimitSelect`. */
   'pagination.rowLimit': string;
 
+  /** Shown in `Picker` when nothing is chosen and there is no placeholder. */
+  'picker.placeholder': string;
+  /** The name and placeholder of the search field in `Picker`. */
+  'picker.search': string;
+  'picker.noMatches': string;
+  /** The button that clears the value of `Picker`. */
+  'picker.clear': string;
+
   'rating.none': string;
   /** Takes `{count}`. */
   'rating.stars': string | PluralText;
@@ -202,6 +210,10 @@ export const enTexts: ComponentTexts = {
   'pagination.rows': { one: '{count} row', other: '{count} rows' },
   'pagination.rowLimit': 'Rows per page',
 
+  'picker.placeholder': 'Choose',
+  'picker.search': 'Search',
+  'picker.noMatches': 'No matches',
+  'picker.clear': 'Clear',
   'rating.none': 'No rating',
   'rating.stars': { one: '{count} star', other: '{count} stars' },
 
@@ -294,6 +306,10 @@ export const nbTexts: ComponentTexts = {
   'pagination.rows': { one: '{count} rad', other: '{count} rader' },
   'pagination.rowLimit': 'Rader per side',
 
+  'picker.placeholder': 'Velg',
+  'picker.search': 'Søk',
+  'picker.noMatches': 'Ingen treff',
+  'picker.clear': 'Tøm',
   'rating.none': 'Ingen vurdering',
   'rating.stars': { one: '{count} stjerne', other: '{count} stjerner' },
 

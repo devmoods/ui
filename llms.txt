@@ -714,6 +714,17 @@ show it, and the field is marked invalid.
 - `SearchInput`: an input with a search icon and a clear button ("Clear search"). Keep it controlled with `value`, so the clear button shows. Escape also clears it.
 - `Select`: a native select. Children are `<option>` elements.
   `placeholder` adds an empty first option.
+- `Picker`: a select for when the native one is not enough: search, long
+  lists, icons, descriptions, groups, or more than one choice. `options` is
+  a list of `{ value, label, description?, icon?, disabled?, group? }`.
+  `value` is a string or `null`, and `onChange(value)` gets the value, not
+  an event. With `multiple` the value is a list of strings. The search
+  field shows by itself with more than 10 options (`searchable` to choose).
+  `clearable` adds a button that clears the value. With `name` the value is
+  sent with a form like a native select, and `required` and form reset
+  work. Lists of 10 000 options are fine. On
+  phones the options open in a sheet from the bottom (`sheet` changes it).
+  Use `Select` for short, plain lists and `Combobox` for free text.
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an
   async function `(search) => Promise<string[]>`. It shows at most 50
   matches, and the user types to narrow the list.
@@ -790,6 +801,54 @@ export function Settings() {
       <Checkbox {...newsletter}>Send me the newsletter</Checkbox>
       <Switch {...notifications}>Notifications</Switch>
       <DatePicker label="Birthday" value={birthday} onChange={setBirthday} />
+    </Stack>
+  );
+}
+```
+
+Pick from many options with `Picker`. Options with the same `group` are
+shown under one heading:
+
+```tsx
+import { Picker, type PickerOption, Stack } from '@devmoods/ui';
+import { useState } from 'react';
+
+const countries: PickerOption[] = [
+  { value: 'NO', label: 'Norway', icon: '🇳🇴', group: 'Nordic' },
+  { value: 'SE', label: 'Sweden', icon: '🇸🇪', group: 'Nordic' },
+  { value: 'DE', label: 'Germany', icon: '🇩🇪', group: 'Europe' },
+  { value: 'FR', label: 'France', icon: '🇫🇷', group: 'Europe' },
+];
+
+const labels: PickerOption[] = [
+  { value: 'bug', label: 'Bug', description: 'Something does not work' },
+  { value: 'feature', label: 'Feature', description: 'A new thing to do' },
+  { value: 'docs', label: 'Docs', disabled: true },
+];
+
+export function IssueForm() {
+  const [country, setCountry] = useState<string | null>('NO');
+  const [tags, setTags] = useState<string[]>([]);
+
+  return (
+    <Stack as="form" spacing="m">
+      <Picker
+        label="Country"
+        name="country"
+        options={countries}
+        value={country}
+        onChange={setCountry}
+      />
+      <Picker
+        label="Labels"
+        name="labels"
+        options={labels}
+        multiple
+        clearable
+        placeholder="No labels"
+        value={tags}
+        onChange={setTags}
+      />
     </Stack>
   );
 }

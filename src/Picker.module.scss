@@ -1,0 +1,461 @@
+.root {
+  width: 100%;
+  min-width: 100px;
+  height: fit-content;
+}
+
+.hint {
+  margin: 6px 0;
+  font-size: 90%;
+  line-height: 1;
+  color: var(--colors-forms-text);
+}
+
+.fieldContainer {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+
+// The field looks and measures like the native Select, so they line up.
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs, 8px);
+  width: 100%;
+  margin: 0;
+  border: var(--colors-forms-border-width) solid var(--colors-forms-border);
+  background: var(--colors-forms-background);
+  border-radius: var(--colors-forms-border-radius);
+  color: var(--colors-primary-text);
+  padding: var(--Select-padding, var(--colors-forms-padding, 12px));
+  // Room for the arrow, so the text never runs in under it.
+  padding-right: 36px;
+  line-height: calc(22px * var(--typography-scale, 1));
+  font-size: inherit;
+  font-family: inherit;
+  text-align: start;
+  cursor: var(--cursor-pointer);
+  appearance: none;
+  box-shadow: var(--colors-forms-shadow);
+  transition-property: border-color;
+  transition-duration: 0.1s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.field.withClear {
+  padding-right: 72px;
+}
+
+// iOS zooms in on a field with smaller text when it gets focus.
+@media (pointer: coarse) {
+  .field {
+    font-size: max(16px, 1em);
+  }
+}
+
+@media (hover: hover) {
+  .field:not(:disabled):hover {
+    background: var(--colors-forms-background-hover);
+    border-color: var(--colors-forms-border-hover);
+  }
+}
+
+.field:not(:disabled):active {
+  background: var(--colors-forms-background-hover);
+}
+
+.field[aria-invalid='true'] {
+  border-color: var(--colors-forms-border-error);
+}
+
+.field:focus-visible,
+.field[aria-expanded='true'] {
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  border-color: transparent;
+  outline: none;
+}
+
+.field:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.field:disabled {
+  background: var(--colors-forms-background-disabled);
+  color: var(--colors-forms-text-disabled);
+  border-color: var(--colors-forms-border-disabled);
+  cursor: not-allowed;
+}
+
+.value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.field[data-placeholder] .value {
+  color: var(--colors-gray-50);
+}
+
+.field:disabled .value {
+  color: inherit;
+}
+
+.arrow {
+  position: absolute;
+  right: calc(var(--colors-forms-border-width) + 2px);
+  top: var(--colors-forms-border-width);
+  bottom: var(--colors-forms-border-width);
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  font-size: 24px;
+  line-height: 1;
+  pointer-events: none;
+  color: var(--colors-forms-text);
+
+  svg {
+    opacity: 0.75;
+  }
+}
+
+// Sits inside the field, left of the arrow. The hit area is 44px, drawn
+// with ::before, so the field keeps its height.
+.clear {
+  position: absolute;
+  top: 50%;
+  right: 36px;
+  transform: translateY(-50%);
+  display: flex;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--colors-forms-text);
+  font-size: 20px;
+  border-radius: var(--border-radius-s);
+  cursor: var(--cursor-pointer);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
+  svg {
+    opacity: 0.75;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  }
+
+  &:active svg {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) {
+  .clear:hover svg {
+    opacity: 1;
+  }
+}
+
+.hiddenSelect {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25em;
+  line-height: 1;
+
+  svg,
+  img {
+    display: block;
+    width: 1em;
+    height: 1em;
+  }
+}
+
+.popover {
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  max-height: min(var(--popover-available-height, 360px), 360px);
+  background: var(--colors-surface);
+  color: var(--colors-primary-text);
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m, 4px);
+  box-shadow: var(--shadows-elevation1);
+  overflow: hidden;
+  outline: none;
+  z-index: var(--z-index-9);
+}
+
+.search {
+  flex: none;
+  padding: var(--spacing-xs, 8px);
+  border-bottom: var(--borders-width) var(--borders-style) var(--colors-border);
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 0;
+  outline: none;
+}
+
+.group + .group,
+.item + .group,
+.group + .item {
+  border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+
+.groupLabel {
+  // Stays at the top while its options scroll by.
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--colors-surface);
+  padding: 8px 12px 4px;
+  font-size: 80%;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--colors-gray-50);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  line-height: 1.25;
+  cursor: var(--cursor-pointer);
+  user-select: none;
+  outline: none;
+  scroll-margin: 4px 0;
+}
+
+.item[data-active-item] {
+  background: color-mix(
+    in srgb,
+    var(--colors-primary) 12%,
+    var(--colors-surface)
+  );
+}
+
+.item:not([aria-disabled='true']):active {
+  background: color-mix(
+    in srgb,
+    var(--colors-primary) 20%,
+    var(--colors-surface)
+  );
+}
+
+.item[aria-selected='true'] .itemLabel {
+  font-weight: 600;
+}
+
+.item[aria-disabled='true'] {
+  color: var(--colors-gray-50);
+  cursor: not-allowed;
+}
+
+.itemText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.itemLabel {
+  overflow-wrap: anywhere;
+}
+
+.description {
+  font-size: 85%;
+  color: var(--colors-gray-50);
+}
+
+.selectedMark {
+  flex-shrink: 0;
+  font-size: 18px;
+  color: var(--colors-primary);
+}
+
+// A checkbox in front of each option when more than one can be chosen.
+.check {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: var(--colors-forms-border-width, 1px) solid var(--colors-forms-border);
+  border-radius: var(--border-radius-s, 4px);
+  background: var(--colors-forms-background);
+  box-shadow: var(--colors-forms-shadow);
+  font-size: 16px;
+}
+
+.item[aria-selected='true'] .check {
+  background: var(--colors-primary);
+  border-color: var(--colors-primary);
+  color: var(--colors-on-primary);
+}
+
+.empty {
+  padding: 12px;
+  color: var(--colors-gray-50);
+}
+
+/*
+ * Bottom sheet on phones
+ */
+.popover.sheet,
+.backdrop {
+  // Fast at first and slow at the end, like the sheets in iOS.
+  --sheet-transition: 500ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: var(--z-index-9);
+  opacity: 0;
+  transition: opacity var(--sheet-transition);
+
+  &[data-enter] {
+    opacity: 1;
+  }
+}
+
+.popover.sheet {
+  width: 100%;
+  max-width: 640px;
+  min-width: 0;
+  max-height: min(
+    85dvh,
+    calc(100dvh - 32px - var(--Picker-keyboard-inset, 0px))
+  );
+  margin: 0 auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-bottom-width: 0;
+  border-radius: var(--border-radius-m) var(--border-radius-m) 0 0;
+  overflow: visible;
+  // Ariakit sets data-enter while open, and waits for the transition before
+  // it hides the sheet.
+  transform: translateY(100%);
+  transition: transform var(--sheet-transition);
+
+  &[data-enter] {
+    transform: translateY(0);
+  }
+
+  // Fills the gap below the sheet when it is pulled up.
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 100px;
+    background: inherit;
+  }
+
+  .list {
+    padding-bottom: 8px;
+  }
+
+  .search {
+    padding: 4px 16px 12px;
+  }
+}
+
+.sheetHeader {
+  position: relative;
+  flex: none;
+  padding: 20px 16px 8px;
+  // The swipe to close starts here. It must not scroll the page.
+  touch-action: none;
+  text-align: center;
+  font-weight: 600;
+  min-height: 28px;
+}
+
+.handle {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--colors-primary-text) 25%, transparent);
+}
+
+.sheetTitle {
+  // Room for the close button on both sides, so the title stays centered.
+  padding: 0 36px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// 44px tap area, drawn with ::before so the header keeps its height.
+.sheetClose {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--colors-forms-text);
+  font-size: 22px;
+  border-radius: var(--border-radius-s);
+  cursor: var(--cursor-pointer);
+  touch-action: manipulation;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  }
+
+  &:active {
+    opacity: 0.6;
+  }
+}
