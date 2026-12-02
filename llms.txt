@@ -912,6 +912,7 @@ export function OrderFilters() {
 - `Popover`: `content`, optional `title`; the child is the button that
   opens it. When it opens, focus goes to the popover itself, not to the
   first field, so a phone does not open its keyboard. Tab moves into it.
+  Pass `title`: it names the dialog that gets focus.
 - `Tooltip`: `title`; the child is the element it describes. On touch
   screens it shows on a long press for buttons and links, and on a tap for
   other content.
