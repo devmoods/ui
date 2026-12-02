@@ -123,10 +123,14 @@ test('<Sparkline /> takes min and max, and handles one or no values', () => {
   const { rerender } = render(
     <Sparkline data={[5]} min={0} max={10} aria-label="One" />,
   );
-  expect(screen.getByRole('img').querySelector('polyline')).toHaveAttribute(
+  const one = screen.getByRole('img');
+  expect(one.querySelector('polyline')).toHaveAttribute('points', '50,50');
+  // One value is a dot in the middle, with no area around it.
+  expect(one.querySelector('polygon')).toHaveAttribute(
     'points',
-    '50,50',
+    '50,100 50,50 50,100',
   );
+  expect(one.querySelector('[style*="top: 50%"]')).toBeInTheDocument();
 
   rerender(<Sparkline data={[4, 4]} aria-label="Flat" />);
   expect(screen.getByRole('img').querySelector('polyline')).toHaveAttribute(
