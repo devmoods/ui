@@ -2299,11 +2299,11 @@ const pairedDarkThemes: Partial<Record<ThemeKey, Theme>> = {
  * darkened automatically. Themes that are dark already stay as they are.
  */
 /**
- * The stored theme, or the first theme when it is not one. A name like
- * "toString" is not a theme either.
+ * The stored theme, or the first theme when it is not one. Storage can hold
+ * any JSON, and a name like "toString" is not a theme either.
  */
-export function toThemeKey(value: string): ThemeKey {
-  return Object.hasOwn(themes, value)
+export function toThemeKey(value: unknown): ThemeKey {
+  return typeof value === 'string' && Object.hasOwn(themes, value)
     ? (value as ThemeKey)
     : (Object.keys(themes)[0] as ThemeKey);
 }

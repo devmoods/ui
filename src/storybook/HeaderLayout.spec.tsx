@@ -154,7 +154,7 @@ test('the locale picker in the header goes back to no locale with Default', asyn
   expect(JSON.parse(localStorage.getItem('locale') ?? '""')).toBe('');
 });
 
-test.each(['"gone"', '"toString"'])(
+test.each(['"gone"', '"toString"', '["github"]', '{"toString":null}'])(
   'the theme picker shows the first theme when the stored theme %s is not a theme',
   async (stored) => {
     localStorage.setItem('theme', stored);
