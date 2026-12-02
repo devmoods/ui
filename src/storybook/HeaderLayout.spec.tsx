@@ -141,3 +141,18 @@ test('the locale picker in the header goes back to no locale with Default', asyn
   await waitFor(() => expect(locale).toHaveTextContent('Default'));
   expect(JSON.parse(localStorage.getItem('locale') ?? '""')).toBe('');
 });
+
+test.each(['"gone"', '"toString"'])(
+  'the theme picker shows the first theme when the stored theme %s is not a theme',
+  async (stored) => {
+    localStorage.setItem('theme', stored);
+    render(
+      <Providers>
+        <WithLayout>Content</WithLayout>
+      </Providers>,
+    );
+
+    const theme = screen.getByRole('combobox', { name: 'Theme' });
+    await waitFor(() => expect(theme).toHaveTextContent('Default'));
+  },
+);

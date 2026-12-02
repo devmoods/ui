@@ -2328,7 +2328,7 @@ export function themeLabel(key: ThemeKey) {
 
 /**
  * Short taglines for the theme gallery on the front page. Themes without a
- * tagline are only listed in the theme select.
+ * tagline are only listed in the theme picker in the header.
  */
 export const themeTaglines: Partial<Record<ThemeKey, string>> = {
   default: 'Deep teal, orange and round corners. The out-of-the-box look.',

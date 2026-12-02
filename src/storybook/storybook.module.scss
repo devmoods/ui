@@ -58,6 +58,20 @@ button.passwordToggle {
   }
 }
 
+// The header is full on tablets, so the theme picker is wider only where
+// there is room for the whole name.
+.themePicker {
+  width: 150px;
+
+  @media (min-width: 1024px) {
+    width: 170px;
+  }
+}
+
+.localePicker {
+  width: 110px;
+}
+
 // The surface and primary color of a theme, in the theme picker.
 .themeSwatch {
   display: block;

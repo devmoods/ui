@@ -461,8 +461,8 @@ const localeOptions: PickerOption[] = [
 
 // Picker does not take the props a Tooltip gives its child, so the tooltip
 // is on a wrapper. The wrapper also sets the width.
-function pickerBox(picker: ReactNode, width: number, tooltip?: string) {
-  const box = <div style={{ width }}>{picker}</div>;
+function pickerBox(picker: ReactNode, className: string, tooltip?: string) {
+  const box = <div className={className}>{picker}</div>;
   return tooltip ? <Tooltip title={tooltip}>{box}</Tooltip> : box;
 }
 
@@ -487,7 +487,11 @@ function ThemePicker({ tooltip = true }: { tooltip?: boolean }) {
     />
   );
 
-  return pickerBox(picker, 170, tooltip ? 'Change color theme' : undefined);
+  return pickerBox(
+    picker,
+    styles.themePicker,
+    tooltip ? 'Change color theme' : undefined,
+  );
 }
 
 function LocalePicker({ tooltip = true }: { tooltip?: boolean }) {
@@ -507,7 +511,11 @@ function LocalePicker({ tooltip = true }: { tooltip?: boolean }) {
     />
   );
 
-  return pickerBox(picker, 110, tooltip ? 'Change locale' : undefined);
+  return pickerBox(
+    picker,
+    styles.localePicker,
+    tooltip ? 'Change locale' : undefined,
+  );
 }
 
 function LayoutPicker({ tooltip = true }: { tooltip?: boolean }) {
