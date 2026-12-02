@@ -162,6 +162,22 @@ describe('<Input />', () => {
 
     expect(element).toHaveAttribute('aria-invalid', 'true');
     expect(element).toHaveAccessibleDescription('Email is taken');
+    // The field shows the error border too, like Select and Picker.
+    expect(element.closest(`.${styles.root}`)).toHaveAttribute(
+      'data-error',
+      'true',
+    );
+  });
+
+  test('aria-invalid="false" does not show the error border', () => {
+    render(<Input aria-label="Email" aria-invalid="false" />);
+    const element = screen.getByRole('textbox');
+
+    expect(element).toHaveAttribute('aria-invalid', 'false');
+    expect(element.closest(`.${styles.root}`)).toHaveAttribute(
+      'data-error',
+      'false',
+    );
   });
 
   test('error wins over aria-invalid={false}', () => {

@@ -67,12 +67,13 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
 
   const reactId = useId();
   const inputId = id || reactId;
+  const invalid = error ? true : (props['aria-invalid'] ?? false);
 
   return (
     <div
       className={cx(styles.root, className)}
       style={{ maxWidth: size, ...style }}
-      data-error={!!error}
+      data-error={invalid === true || invalid === 'true'}
       aria-disabled={!!disabled}
       id={id ? `${id}-container` : undefined}
       ref={wrapperRef}
@@ -94,7 +95,7 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
             !!hint && `${inputId}_hint`,
             !!error && `${inputId}_error`,
           )}
-          aria-invalid={error ? true : (props['aria-invalid'] ?? false)}
+          aria-invalid={invalid}
           className={cx(
             styles.input,
             autoGrow && styles.autoGrow,
