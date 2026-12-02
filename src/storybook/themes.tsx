@@ -2298,6 +2298,16 @@ const pairedDarkThemes: Partial<Record<ThemeKey, Theme>> = {
  * The theme to use in dark mode. Returns `undefined` when the theme should be
  * darkened automatically. Themes that are dark already stay as they are.
  */
+/**
+ * The stored theme, or the first theme when it is not one. A name like
+ * "toString" is not a theme either.
+ */
+export function toThemeKey(value: string): ThemeKey {
+  return Object.hasOwn(themes, value)
+    ? (value as ThemeKey)
+    : (Object.keys(themes)[0] as ThemeKey);
+}
+
 export function getDarkTheme(themeKey: ThemeKey): Theme | undefined {
   return pairedDarkThemes[themeKey];
 }

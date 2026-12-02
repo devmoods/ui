@@ -9,7 +9,7 @@ import {
   LocaleStore,
 } from './store';
 import { useThemeFonts } from './themeFonts';
-import { getDarkTheme, themes, type ThemeKey } from './themes';
+import { getDarkTheme, themes, toThemeKey } from './themes';
 
 import { ErrorBoundary } from '../ErrorBoundary';
 import { LocaleProvider } from '../LocaleProvider';
@@ -18,7 +18,7 @@ import { ThemeProvider } from '../theme';
 import { ToastProvider } from '../Toast';
 
 function Inner() {
-  const themeKey = DefaultThemeStore.useValue() as ThemeKey;
+  const themeKey = toThemeKey(DefaultThemeStore.useValue());
   const theme = themes[themeKey];
   const locale = LocaleStore.useValue();
 
