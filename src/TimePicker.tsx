@@ -92,10 +92,8 @@ function parseUserInput(input: string): {
   minutes: number;
   seconds: number;
 } | null {
+  // The caller handles empty text.
   const trimmed = input.trim().toUpperCase();
-  if (!trimmed) {
-    return null;
-  }
 
   // Check for AM/PM suffix
   let isPM = false;
@@ -493,6 +491,14 @@ export function TimePicker({
 
   // Parse and commit from text input
   const commitFromText = useCallback(() => {
+    // An empty field clears the value. Text that is not a time is different:
+    // it is thrown away below.
+    if (textValue.trim() === '') {
+      onChange?.(null);
+      setHasUserInput(false);
+      return;
+    }
+
     const parsed = parseUserInput(textValue);
     if (!parsed) {
       // Invalid input - reset to previous value

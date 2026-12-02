@@ -251,7 +251,6 @@ describe('<TimePicker /> typing', () => {
 
   test.each([
     ['nonsense', 'abc'],
-    ['blank', '   '],
     ['too many parts', '1:2:3:4'],
     ['13 pm', '13 pm'],
     ['0 am', '0 am'],
@@ -271,6 +270,41 @@ describe('<TimePicker /> typing', () => {
 
     expect(onChange).not.toHaveBeenCalled();
     expect(input).toHaveValue('08:00');
+  });
+
+  test.each([
+    ['emptied', ''],
+    ['only spaces', '   '],
+  ])('clears the value when the field is %s', async (_, typed) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" value="10:00" onChange={onChange} />);
+    const input = screen.getByLabelText('Time');
+
+    await user.clear(input);
+    if (typed) {
+      await user.type(input, typed);
+    }
+    await user.tab();
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(null);
+  });
+
+  test('clears the value with Enter in an emptied field', async () => {
+    const user = userEvent.setup();
+    render(<Controlled />);
+    const input = screen.getByLabelText('Time');
+
+    await user.clear(input);
+    await user.keyboard('{Enter}');
+    expect(input).toHaveValue('');
+
+    // The field stays empty after blur, and a new time can be typed.
+    await user.tab();
+    expect(input).toHaveValue('');
+    await user.type(input, '11:15{Enter}');
+    expect(input).toHaveValue('11:15');
   });
 
   test('throws away a time outside min and max', async () => {
