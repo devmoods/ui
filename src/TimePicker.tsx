@@ -92,10 +92,8 @@ function parseUserInput(input: string): {
   minutes: number;
   seconds: number;
 } | null {
+  // The caller handles empty text.
   const trimmed = input.trim().toUpperCase();
-  if (!trimmed) {
-    return null;
-  }
 
   // Check for AM/PM suffix
   let isPM = false;
@@ -486,13 +484,25 @@ export function TimePicker({
 
   // Clear the value
   const clearValue = useCallback(() => {
-    onChange?.(null);
+    // The value can already be null: emptying the field and clicking Clear
+    // clears it on blur, before the click.
+    if (value !== null) {
+      onChange?.(null);
+    }
     setHasUserInput(false);
     setOpen(false);
-  }, [onChange]);
+  }, [value, onChange]);
 
   // Parse and commit from text input
   const commitFromText = useCallback(() => {
+    // An empty field clears the value. Text that is not a time is different:
+    // it is thrown away below.
+    if (textValue.trim() === '') {
+      onChange?.(null);
+      setHasUserInput(false);
+      return;
+    }
+
     const parsed = parseUserInput(textValue);
     if (!parsed) {
       // Invalid input - reset to previous value

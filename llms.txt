@@ -800,7 +800,8 @@ export function PriceRange() {
 - `Slider`, `Rating`, `FileInput` (drop area or file dialog, `accept`,
   `multiple`).
 - `DatePicker` (value is a `Date` or `null`), `TimePicker` (value is a
-  `"HH:mm"` string), `Calendar`, `DateRangeCalendar`. They follow
+  `"HH:mm"` string or `null`), `Calendar`, `DateRangeCalendar`. Emptying
+  the field of either picker sets the value to `null`. They follow
   `LocaleProvider` (see Setup). `DatePicker` reads typed dates in the
   locale's order with any separator, and ISO dates like `2026-10-20`. For a
   fixed format, pass both `formatDate` and `parseInput`.
