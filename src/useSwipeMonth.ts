@@ -83,9 +83,6 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
   // The click after a swipe, or after a tap on moving days, picks nothing.
   const suppressClick = useRef(false);
   const settling = useRef<Settling | null>(null);
-  // The height of the days when the swipe started, so the height can follow
-  // the month that slides in. 0 when it is not known.
-  const baseHeight = useRef(0);
   // The new month is rendered, so the track can go back to the middle.
   const resetOnRender = useRef(false);
 
@@ -128,43 +125,25 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
   );
 
   // Moves the track with inline styles, so dragging does not re-render.
-  // The height goes along from the current month to the one sliding in, as
-  // months have four to six weeks. `null` removes the styles again.
+  // `null` removes them again.
   const setTransform = (offset: number | null, duration = 0) => {
-    // Both are there while the calendar can be touched.
+    // The track is there while the calendar can be touched.
     const track = trackRef.current!;
-    const viewport = viewportRef.current!;
     if (offset == null) {
-      for (const style of [track.style, viewport.style]) {
-        style.removeProperty('transition');
-        style.removeProperty('transform');
-        style.removeProperty('height');
-      }
+      track.style.removeProperty('transition');
+      track.style.removeProperty('transform');
       return;
     }
-    const transition = (property: string) =>
-      duration ? `${property} ${duration}ms ${EASING}` : 'none';
-    track.style.transition = transition('transform');
+    track.style.transition = duration
+      ? `transform ${duration}ms ${EASING}`
+      : 'none';
     track.style.transform = `translateX(${offset}px)`;
-
-    const base = baseHeight.current;
-    if (base) {
-      const step: MonthStep = offset < 0 ? 1 : -1;
-      const neighbor = Array.from(track.children).find(
-        (child) => child.getAttribute('data-month-step') === String(step),
-      ) as HTMLElement | undefined;
-      const target = neighbor ? neighbor.offsetHeight : base;
-      const progress = Math.min(1, Math.abs(offset) / (getWidth() + MONTH_GAP));
-      viewport.style.transition = transition('height');
-      viewport.style.height = `${base + (target - base) * progress}px`;
-    }
   };
 
   const getWidth = () => viewportRef.current?.offsetWidth || FALLBACK_WIDTH;
 
   const finish = (step: MonthStep | null) => {
     settling.current = null;
-    baseHeight.current = 0;
     if (step) {
       // The track is cleared after the new month has rendered, so the old
       // month does not flash back for a frame.
@@ -249,7 +228,6 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
       }
       current.dragging = true;
       suppressClick.current = true;
-      baseHeight.current = viewportRef.current!.offsetHeight;
       e.currentTarget.setPointerCapture?.(e.pointerId);
       setSwiping(true);
     }

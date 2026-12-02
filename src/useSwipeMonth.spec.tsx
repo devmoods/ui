@@ -379,45 +379,6 @@ test('<Calendar /> starts a new swipe while the days still slide', () => {
   expect(shownMonth()).toBe('December 2026');
 });
 
-test('<Calendar /> follows the height of the month that slides in', () => {
-  render(<Calendar value={value} />);
-  const viewport = grid().children[1] as HTMLElement;
-  Object.defineProperty(viewport, 'offsetHeight', { value: 250 });
-
-  down(250);
-  now += 50;
-  move(240);
-  // October has five weeks and November six, with Monday first.
-  const november = grid().querySelector('[data-month-step="1"]')!;
-  Object.defineProperty(november, 'offsetHeight', { value: 300 });
-  now += 50;
-  // Half way: 158px of 300px and the 16px gap.
-  move(92);
-  expect(viewport.style.height).toBe('275px');
-  expect(viewport.style.transition).toBe('none');
-
-  up();
-  expect(viewport.style.height).toBe('300px');
-  expect(viewport.style.transition).toMatch(/^height \d+ms/);
-
-  settle();
-  expect(shownMonth()).toBe('November 2026');
-  expect(viewport.getAttribute('style')).toBeFalsy();
-});
-
-test('<Calendar /> keeps its height when it stretches at the last month', () => {
-  render(<Calendar value={value} maxDate={new Date(2026, 9, 31)} />);
-  const viewport = grid().children[1] as HTMLElement;
-  Object.defineProperty(viewport, 'offsetHeight', { value: 250 });
-
-  drag(250, 100);
-  expect(viewport.style.height).toBe('250px');
-  up();
-  settle();
-
-  expect(viewport.getAttribute('style')).toBeFalsy();
-});
-
 test.each([
   ['Calendar', (date: Date) => <Calendar value={date} />],
   [

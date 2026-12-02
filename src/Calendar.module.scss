@@ -13,9 +13,21 @@
   margin-bottom: var(--spacing-xs);
 }
 
+// All month names sit in the same place, and only the shown one is
+// visible, so the widest one sets the width.
 .monthLabel {
+  display: grid;
   font-weight: 600;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.monthSizer {
+  visibility: hidden;
 }
 
 .navButtons {
@@ -167,8 +179,8 @@
 }
 
 // The neighbor months sit outside, 16px away (MONTH_GAP in useSwipeMonth),
-// and are cut off while they slide in. The height follows the month that
-// slides in, so its last week shows too.
+// and are cut off while they slide in. All months have six weeks, so they
+// have the same height.
 .days {
   position: relative;
 

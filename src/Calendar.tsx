@@ -182,14 +182,15 @@ function isDisabled(
   return false;
 }
 
-// The days of the weeks that show a month, from the first day of the week.
+// Always six weeks, the most a month can need, from the first day of the
+// week. So the calendar keeps its height when the month changes.
 function getWeeks(
   month: Date,
   weekStartsOn: WeekDay,
   locale: DateLocale | undefined,
 ) {
   const start = startOfWeek(startOfMonth(month), { weekStartsOn });
-  const end = endOfWeek(endOfMonth(month), { weekStartsOn });
+  const end = addDays(start, 6 * 7 - 1);
 
   const days: DayCell[] = [];
   let current = start;
@@ -227,9 +228,40 @@ function MonthDays({
       className={step < 0 ? styles.previousMonth : styles.nextMonth}
       aria-hidden="true"
       inert
-      data-month-step={step}
     >
       {renderWeeks(startOfMonth(addMonths(month, step)), false)}
+    </div>
+  );
+}
+
+// The longest month name sets the width, so the calendar, and the date
+// picker around it, keep their width when the month changes. The names use
+// a fixed year, so the server and the browser render the same. Digits have
+// the same width (`tabular-nums`), so the year does not matter.
+function MonthLabel({
+  id,
+  locale,
+  children,
+}: {
+  id?: string;
+  locale: DateLocale | undefined;
+  children?: ReactNode;
+}) {
+  const names = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, month) =>
+        formatCalendarText(new Date(2000, month, 1), 'month', locale),
+      ),
+    [locale],
+  );
+  return (
+    <div className={styles.monthLabel}>
+      <span id={id}>{children}</span>
+      {names.map((name) => (
+        <span key={name} className={styles.monthSizer} aria-hidden="true">
+          {name}
+        </span>
+      ))}
     </div>
   );
 }
@@ -269,7 +301,7 @@ function CalendarPlaceholder({
       role="group"
     >
       <div className={styles.header}>
-        <div className={styles.monthLabel} />
+        <MonthLabel locale={locale} />
         <div className={styles.navButtons} aria-hidden="true">
           <button type="button" className={styles.navButton} disabled>
             <IoIosArrowBack aria-hidden />
@@ -288,8 +320,8 @@ function CalendarPlaceholder({
             </div>
           ))}
         </div>
-        {/* Most months have five weeks. */}
-        {Array.from({ length: 5 }, (_, index) => (
+        {/* As many weeks as the calendar always shows. */}
+        {Array.from({ length: 6 }, (_, index) => (
           <div key={index} className={styles.gridRow}>
             <div className={styles.placeholderDay} />
           </div>
@@ -592,9 +624,9 @@ function SingleCalendar({
       onPointerDownCapture={markInteracted}
     >
       <div className={styles.header}>
-        <div className={styles.monthLabel} id={labelId}>
+        <MonthLabel id={labelId} locale={locale}>
           {monthLabel}
-        </div>
+        </MonthLabel>
         <div className={styles.navButtons}>
           <button
             type="button"
@@ -1016,9 +1048,9 @@ function RangeCalendar({
       onPointerDownCapture={markInteracted}
     >
       <div className={styles.header}>
-        <div className={styles.monthLabel} id={labelId}>
+        <MonthLabel id={labelId} locale={locale}>
           {monthLabel}
-        </div>
+        </MonthLabel>
         <div className={styles.navButtons}>
           <button
             type="button"
