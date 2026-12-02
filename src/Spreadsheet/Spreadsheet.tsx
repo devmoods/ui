@@ -676,16 +676,18 @@ export function Spreadsheet({
     }
   }, [readOnly]);
 
-  // A fill is stopped when the data, `readOnly` or the size changes, since
-  // it would write from old state. A drag that only selects goes on, also
-  // when the click that started it saved an edit. All drags stop when the
-  // sheet unmounts.
+  // A fill is stopped when the data or the size changes, or the whole sheet
+  // turns read only, since it would write from old state. A new `readOnly`
+  // function does not stop it: it is often an inline prop that is new on
+  // every render. The fill uses the locks from when it ends. A drag that only
+  // selects goes on, also when the click that started it saved an edit. All
+  // drags stop when the sheet unmounts.
   const drag = useRef<{ mode: DragMode; stop: () => void } | null>(null);
   useSafeLayoutEffect(() => {
     if (drag.current?.mode === 'fill') {
       drag.current.stop();
     }
-  }, [data, readOnly, rowCount, colCount]);
+  }, [data, sheetReadOnly, rowCount, colCount]);
   useSafeLayoutEffect(() => () => drag.current?.stop(), []);
 
   // An edit of a cell that is no longer in the sheet is closed.
@@ -724,6 +726,10 @@ export function Spreadsheet({
     history.current.redo = [];
     applyData(next);
   };
+  const commitRef = useRef(commit);
+  useSafeLayoutEffect(() => {
+    commitRef.current = commit;
+  });
 
   const travel = (from: 'undo' | 'redo') => {
     if (sheetReadOnly) {
@@ -1318,8 +1324,9 @@ export function Spreadsheet({
         stop();
       }
     };
-    // A change to the data or `readOnly` stops the drag first, so the state
-    // this function sees is still current.
+    // A change to the data or the size stops the drag first, so the state
+    // this function sees is still current. The locks can change during the
+    // drag, so the latest `commit` writes the cells.
     const onUp = (event: globalThis.PointerEvent) => {
       if (event.pointerId !== pointerId) {
         return;
@@ -1328,7 +1335,7 @@ export function Spreadsheet({
       stop();
       if (target) {
         const cells = readRange(data, range);
-        commit(
+        commitRef.current(
           tileCells(cells, {
             alignAt: range.start,
             target,
