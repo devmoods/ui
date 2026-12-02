@@ -34,9 +34,15 @@ button.passwordToggle {
   }
 }
 
-// The pickers behind the settings button in the phone header.
+// The pickers behind the settings button in the phone header. More room
+// than a plain popover, so the rows are easy to tap.
+.settingsPopover {
+  padding: var(--spacing-m);
+}
+
 .settings {
   min-width: 260px;
+  margin-top: var(--spacing-s);
 }
 
 // The logo in the header. CSS sets the size, so it is right in

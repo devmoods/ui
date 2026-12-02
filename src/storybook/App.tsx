@@ -930,12 +930,14 @@ function SettingsPopover() {
       placement="bottom-end"
       // Names the dialog that gets focus when it opens.
       title="Settings"
+      className={styles.settingsPopover}
       content={
-        <Stack spacing="s" className={styles.settings}>
+        <Stack spacing="m" className={styles.settings}>
           {rows.map(([label, control]) => (
             <Stack
               key={label}
               horizontal
+              spacing="m"
               alignItems="center"
               justifyContent="space-between"
             >
