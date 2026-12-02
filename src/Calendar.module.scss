@@ -1,7 +1,9 @@
+// Never narrower than the header, so the month name stays on one line.
 .calendar {
   display: flex;
   flex-direction: column;
   width: 100%;
+  min-width: max-content;
 }
 
 .header {
@@ -13,6 +15,7 @@
 
 .monthLabel {
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .navButtons {

@@ -423,3 +423,13 @@ test('<DatePicker /> in a Modal: Escape closes the calendar, not the Modal', asy
     expect(screen.queryByRole('grid')).not.toBeInTheDocument(),
   );
 });
+
+test('<DatePicker /> makes the calendar wide enough for the month name on one line', async () => {
+  render(<Controlled />);
+
+  await userEvent.click(screen.getByLabelText('Date'));
+
+  // Ariakit sets the width of the input on this wrapper.
+  const wrapper = screen.getByRole('dialog').parentElement!;
+  expect(wrapper.style.minWidth).toBe('max-content');
+});
