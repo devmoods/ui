@@ -760,6 +760,8 @@ show it, and the field is marked invalid.
   server can be in another time zone or render the page on another day.
   Without a `value`, `Calendar` and `DateRangeCalendar` also show the month
   only after hydration.
+  On a touch screen, swipe the days left or right to change month. It is
+  built in, and does not need any props.
 
 ```tsx
 import {

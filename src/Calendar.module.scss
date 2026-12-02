@@ -157,3 +157,33 @@
   color: var(--colors-gray-50);
   margin-top: var(--spacing-xs);
 }
+
+// Swipe sideways to change month. Up and down still scrolls the page.
+.grid {
+  touch-action: pan-y pinch-zoom;
+}
+
+// The neighbor months sit outside, 16px away (MONTH_GAP in useSwipeMonth),
+// and are cut off while they slide in.
+.days {
+  position: relative;
+
+  &[data-swiping] {
+    overflow: clip;
+  }
+}
+
+.previousMonth,
+.nextMonth {
+  position: absolute;
+  top: 0;
+  width: 100%;
+}
+
+.previousMonth {
+  right: calc(100% + 16px);
+}
+
+.nextMonth {
+  left: calc(100% + 16px);
+}

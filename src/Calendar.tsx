@@ -36,6 +36,7 @@ import {
   type WeekDay,
 } from './dateLocale';
 import { useLocale } from './LocaleProvider';
+import { type MonthStep, useSwipeMonth } from './useSwipeMonth';
 import { useText } from './useText';
 import { VisuallyHidden } from './VisuallyHidden';
 
@@ -181,6 +182,57 @@ function isDisabled(
   return false;
 }
 
+// The days of the weeks that show a month, from the first day of the week.
+function getWeeks(
+  month: Date,
+  weekStartsOn: WeekDay,
+  locale: DateLocale | undefined,
+) {
+  const start = startOfWeek(startOfMonth(month), { weekStartsOn });
+  const end = endOfWeek(endOfMonth(month), { weekStartsOn });
+
+  const days: DayCell[] = [];
+  let current = start;
+  while (current <= end) {
+    days.push({
+      date: current,
+      key: dayKey(current),
+      isOutsideMonth: !isSameMonth(current, month),
+      label: formatCalendarText(current, 'day', locale),
+      dayOfMonth: String(current.getDate()),
+    });
+    current = addDays(current, 1);
+  }
+
+  const weeks: DayCell[][] = [];
+  for (let i = 0; i < days.length; i += 7) {
+    weeks.push(days.slice(i, i + 7));
+  }
+  return weeks;
+}
+
+// While a swipe runs, the months before and after are shown next to the
+// current one. They can not be used, and are hidden from screen readers.
+function MonthDays({
+  month,
+  step,
+  renderWeeks,
+}: {
+  month: Date;
+  step: MonthStep;
+  renderWeeks: (month: Date, current: boolean) => ReactNode;
+}) {
+  return (
+    <div
+      className={step < 0 ? styles.previousMonth : styles.nextMonth}
+      aria-hidden="true"
+      inert
+    >
+      {renderWeeks(startOfMonth(addMonths(month, step)), false)}
+    </div>
+  );
+}
+
 // Day buttons are found when needed, instead of keeping a ref to each one.
 function focusDay(grid: HTMLElement, date: Date) {
   const node = grid.querySelector<HTMLButtonElement>(
@@ -312,30 +364,10 @@ function SingleCalendar({
     setFocusedDate(normalizeDay(selectedDate));
   }
 
-  const weeks = useMemo(() => {
-    const start = startOfWeek(startOfMonth(visibleMonth), { weekStartsOn });
-    const end = endOfWeek(endOfMonth(visibleMonth), { weekStartsOn });
-
-    const days: DayCell[] = [];
-    let current = start;
-    while (current <= end) {
-      days.push({
-        date: current,
-        key: dayKey(current),
-        isOutsideMonth: !isSameMonth(current, visibleMonth),
-        label: formatCalendarText(current, 'day', locale),
-        dayOfMonth: String(current.getDate()),
-      });
-      current = addDays(current, 1);
-    }
-
-    const weeksArray: DayCell[][] = [];
-    for (let i = 0; i < days.length; i += 7) {
-      weeksArray.push(days.slice(i, i + 7));
-    }
-
-    return weeksArray;
-  }, [visibleMonth, weekStartsOn, locale]);
+  const weeks = useMemo(
+    () => getWeeks(visibleMonth, weekStartsOn, locale),
+    [visibleMonth, weekStartsOn, locale],
+  );
 
   const weekdayLabels = useMemo(
     () => formatWeekdays(startOfWeek(new Date(), { weekStartsOn }), locale),
@@ -476,6 +508,77 @@ function SingleCalendar({
     });
   };
 
+  const canGo = (step: MonthStep) => {
+    const next = startOfMonth(addMonths(visibleMonth, step));
+    return step < 0
+      ? !(minMonth && isBefore(next, minMonth))
+      : !(maxMonth && isAfter(next, maxMonth));
+  };
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const { swiping, swipeHandlers } = useSwipeMonth({
+    viewportRef,
+    trackRef,
+    canGo,
+    onSwipe: (step) => {
+      // A swipe moves focus along only when it is in the days already. It
+      // must not take focus from the date picker's input.
+      if (!gridRef.current!.contains(document.activeElement)) {
+        hasInteractedRef.current = false;
+      }
+      if (step < 0) {
+        goToPreviousMonth();
+      } else {
+        goToNextMonth();
+      }
+    },
+  });
+
+  // `current` is false for the neighbor months shown during a swipe.
+  const renderWeeks = (month: Date, current: boolean) =>
+    (current ? weeks : getWeeks(month, weekStartsOn, locale)).map(
+      (week, weekIndex) => (
+        <div key={weekIndex} className={styles.gridRow} role="row">
+          {week.map(({ date, key, isOutsideMonth, label, dayOfMonth }) => {
+            const isToday = today !== null && isSameDay(date, today);
+            const selected = selectedDate && isSameDay(date, selectedDate);
+            const disabled = isDisabled(date, minDate, maxDate, isDateDisabled);
+            const isFocused =
+              focusedDate && isSameDay(date, focusedDate) && !disabled;
+
+            return (
+              <button
+                key={key}
+                type="button"
+                role="gridcell"
+                className={styles.dayCellButton}
+                data-date={current ? key : undefined}
+                onClick={() => {
+                  onChange?.(date);
+                  setFocusedDate(date);
+                }}
+                disabled={disabled}
+                aria-selected={selected || undefined}
+                aria-label={label}
+                tabIndex={current && isFocused ? 0 : -1}
+                data-selected={selected ? 'true' : undefined}
+                data-outside={isOutsideMonth ? 'true' : undefined}
+                data-today={isToday ? 'true' : undefined}
+                data-disabled={disabled ? 'true' : undefined}
+              >
+                {dayOfMonth}
+                <VisuallyHidden as="span">
+                  {selected ? ` ${t('calendar.selected')}` : ''}
+                  {isToday ? ` ${t('calendar.today')}` : ''}
+                  {isOutsideMonth ? ` ${t('calendar.outsideMonth')}` : ''}
+                </VisuallyHidden>
+              </button>
+            );
+          })}
+        </div>
+      ),
+    );
+
   const monthLabel = formatCalendarText(visibleMonth, 'month', locale);
 
   return (
@@ -518,6 +621,8 @@ function SingleCalendar({
         onKeyDown={handleKeyDown}
         // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
         tabIndex={0}
+        className={styles.grid}
+        {...swipeHandlers}
       >
         <div className={styles.weekdayRow} aria-hidden="true">
           {weekdayLabels.map((label, index) => (
@@ -528,51 +633,29 @@ function SingleCalendar({
           ))}
         </div>
 
-        {weeks.map((week, weekIndex) => (
-          <div key={weekIndex} className={styles.gridRow} role="row">
-            {week.map(({ date, key, isOutsideMonth, label, dayOfMonth }) => {
-              const isToday = today !== null && isSameDay(date, today);
-              const selected = selectedDate && isSameDay(date, selectedDate);
-              const disabled = isDisabled(
-                date,
-                minDate,
-                maxDate,
-                isDateDisabled,
-              );
-              const isFocused =
-                focusedDate && isSameDay(date, focusedDate) && !disabled;
-
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  role="gridcell"
-                  className={styles.dayCellButton}
-                  data-date={key}
-                  onClick={() => {
-                    onChange?.(date);
-                    setFocusedDate(date);
-                  }}
-                  disabled={disabled}
-                  aria-selected={selected || undefined}
-                  aria-label={label}
-                  tabIndex={isFocused ? 0 : -1}
-                  data-selected={selected ? 'true' : undefined}
-                  data-outside={isOutsideMonth ? 'true' : undefined}
-                  data-today={isToday ? 'true' : undefined}
-                  data-disabled={disabled ? 'true' : undefined}
-                >
-                  {dayOfMonth}
-                  <VisuallyHidden as="span">
-                    {selected ? ` ${t('calendar.selected')}` : ''}
-                    {isToday ? ` ${t('calendar.today')}` : ''}
-                    {isOutsideMonth ? ` ${t('calendar.outsideMonth')}` : ''}
-                  </VisuallyHidden>
-                </button>
-              );
-            })}
+        <div
+          ref={viewportRef}
+          className={styles.days}
+          data-swiping={swiping || undefined}
+        >
+          <div ref={trackRef}>
+            {swiping && canGo(-1) && (
+              <MonthDays
+                month={visibleMonth}
+                step={-1}
+                renderWeeks={renderWeeks}
+              />
+            )}
+            {renderWeeks(visibleMonth, true)}
+            {swiping && canGo(1) && (
+              <MonthDays
+                month={visibleMonth}
+                step={1}
+                renderWeeks={renderWeeks}
+              />
+            )}
           </div>
-        ))}
+        </div>
       </div>
 
       {caption && <div className={styles.caption}>{caption}</div>}
@@ -673,32 +756,10 @@ function RangeCalendar({
       ? focusedDateState.date
       : selectionBase;
 
-  const weeks = useMemo(() => {
-    const startOfVisible = startOfWeek(startOfMonth(visibleMonth), {
-      weekStartsOn,
-    });
-    const endOfVisible = endOfWeek(endOfMonth(visibleMonth), { weekStartsOn });
-
-    const days: DayCell[] = [];
-    let current = startOfVisible;
-    while (current <= endOfVisible) {
-      days.push({
-        date: current,
-        key: dayKey(current),
-        isOutsideMonth: !isSameMonth(current, visibleMonth),
-        label: formatCalendarText(current, 'day', locale),
-        dayOfMonth: String(current.getDate()),
-      });
-      current = addDays(current, 1);
-    }
-
-    const weeksArray: DayCell[][] = [];
-    for (let i = 0; i < days.length; i += 7) {
-      weeksArray.push(days.slice(i, i + 7));
-    }
-
-    return weeksArray;
-  }, [visibleMonth, weekStartsOn, locale]);
+  const weeks = useMemo(
+    () => getWeeks(visibleMonth, weekStartsOn, locale),
+    [visibleMonth, weekStartsOn, locale],
+  );
 
   const weekdayLabels = useMemo(
     () => formatWeekdays(startOfWeek(new Date(), { weekStartsOn }), locale),
@@ -856,6 +917,91 @@ function RangeCalendar({
     });
   };
 
+  const canGo = (step: MonthStep) => {
+    const next = startOfMonth(addMonths(visibleMonth, step));
+    const bound = step < 0 ? minDate : maxDate;
+    if (!bound) {
+      return true;
+    }
+    const boundMonth = startOfMonth(normalizeDay(bound));
+    return step < 0 ? !isBefore(next, boundMonth) : !isAfter(next, boundMonth);
+  };
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const { swiping, swipeHandlers } = useSwipeMonth({
+    viewportRef,
+    trackRef,
+    canGo,
+    onSwipe: (step) => {
+      // A swipe moves focus along only when it is in the days already. It
+      // must not take focus from the date picker's input.
+      if (!gridRef.current!.contains(document.activeElement)) {
+        hasInteractedRef.current = false;
+      }
+      if (step < 0) {
+        goToPreviousMonth();
+      } else {
+        goToNextMonth();
+      }
+    },
+  });
+
+  // `current` is false for the neighbor months shown during a swipe.
+  const renderWeeks = (month: Date, current: boolean) =>
+    (current ? weeks : getWeeks(month, weekStartsOn, locale)).map(
+      (week, weekIndex) => (
+        <div key={weekIndex} className={styles.gridRow} role="row">
+          {week.map(({ date, key, isOutsideMonth, label, dayOfMonth }) => {
+            const isToday = today !== null && isSameDay(date, today);
+            const disabled = isDisabled(date, minDate, maxDate, isDateDisabled);
+            const isFocused =
+              focusedDate && isSameDay(date, focusedDate) && !disabled;
+
+            const isStart = start && isSameDay(date, start);
+            const isEnd = end && isSameDay(date, end);
+            const inRange =
+              start &&
+              end &&
+              (isStart ||
+                isEnd ||
+                (isAfter(date, start) && isBefore(date, end)));
+
+            return (
+              <button
+                key={key}
+                type="button"
+                role="gridcell"
+                className={styles.dayCellButton}
+                data-date={current ? key : undefined}
+                onClick={() => commitRangeChange(date)}
+                disabled={disabled}
+                aria-selected={inRange || isStart || isEnd || undefined}
+                aria-label={label}
+                tabIndex={current && isFocused ? 0 : -1}
+                data-outside={isOutsideMonth ? 'true' : undefined}
+                data-today={isToday ? 'true' : undefined}
+                data-disabled={disabled ? 'true' : undefined}
+                data-range-start={isStart ? 'true' : undefined}
+                data-range-end={isEnd ? 'true' : undefined}
+                data-in-range={inRange ? 'true' : undefined}
+              >
+                {dayOfMonth}
+                <VisuallyHidden as="span">
+                  {isStart ? ` ${t('calendar.rangeStart')}` : ''}
+                  {isEnd ? ` ${t('calendar.rangeEnd')}` : ''}
+                  {inRange && !isStart && !isEnd
+                    ? ` ${t('calendar.inRange')}`
+                    : ''}
+                  {isToday ? ` ${t('calendar.today')}` : ''}
+                  {isOutsideMonth ? ` ${t('calendar.outsideMonth')}` : ''}
+                </VisuallyHidden>
+              </button>
+            );
+          })}
+        </div>
+      ),
+    );
+
   const monthLabel = formatCalendarText(visibleMonth, 'month', locale);
 
   return (
@@ -898,6 +1044,8 @@ function RangeCalendar({
         onKeyDown={handleKeyDown}
         // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
         tabIndex={0}
+        className={styles.grid}
+        {...swipeHandlers}
       >
         <div className={styles.weekdayRow} aria-hidden="true">
           {weekdayLabels.map((label, index) => (
@@ -908,62 +1056,29 @@ function RangeCalendar({
           ))}
         </div>
 
-        {weeks.map((week, weekIndex) => (
-          <div key={weekIndex} className={styles.gridRow} role="row">
-            {week.map(({ date, key, isOutsideMonth, label, dayOfMonth }) => {
-              const isToday = today !== null && isSameDay(date, today);
-              const disabled = isDisabled(
-                date,
-                minDate,
-                maxDate,
-                isDateDisabled,
-              );
-              const isFocused =
-                focusedDate && isSameDay(date, focusedDate) && !disabled;
-
-              const isStart = start && isSameDay(date, start);
-              const isEnd = end && isSameDay(date, end);
-              const inRange =
-                start &&
-                end &&
-                (isStart ||
-                  isEnd ||
-                  (isAfter(date, start) && isBefore(date, end)));
-
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  role="gridcell"
-                  className={styles.dayCellButton}
-                  data-date={key}
-                  onClick={() => commitRangeChange(date)}
-                  disabled={disabled}
-                  aria-selected={inRange || isStart || isEnd || undefined}
-                  aria-label={label}
-                  tabIndex={isFocused ? 0 : -1}
-                  data-outside={isOutsideMonth ? 'true' : undefined}
-                  data-today={isToday ? 'true' : undefined}
-                  data-disabled={disabled ? 'true' : undefined}
-                  data-range-start={isStart ? 'true' : undefined}
-                  data-range-end={isEnd ? 'true' : undefined}
-                  data-in-range={inRange ? 'true' : undefined}
-                >
-                  {dayOfMonth}
-                  <VisuallyHidden as="span">
-                    {isStart ? ` ${t('calendar.rangeStart')}` : ''}
-                    {isEnd ? ` ${t('calendar.rangeEnd')}` : ''}
-                    {inRange && !isStart && !isEnd
-                      ? ` ${t('calendar.inRange')}`
-                      : ''}
-                    {isToday ? ` ${t('calendar.today')}` : ''}
-                    {isOutsideMonth ? ` ${t('calendar.outsideMonth')}` : ''}
-                  </VisuallyHidden>
-                </button>
-              );
-            })}
+        <div
+          ref={viewportRef}
+          className={styles.days}
+          data-swiping={swiping || undefined}
+        >
+          <div ref={trackRef}>
+            {swiping && canGo(-1) && (
+              <MonthDays
+                month={visibleMonth}
+                step={-1}
+                renderWeeks={renderWeeks}
+              />
+            )}
+            {renderWeeks(visibleMonth, true)}
+            {swiping && canGo(1) && (
+              <MonthDays
+                month={visibleMonth}
+                step={1}
+                renderWeeks={renderWeeks}
+              />
+            )}
           </div>
-        ))}
+        </div>
       </div>
 
       {caption && <div className={styles.caption}>{caption}</div>}

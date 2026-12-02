@@ -5,6 +5,8 @@ import { Stack } from './Layout';
 
 export const category = 'forms';
 
+// Change month with the arrow buttons, PageUp and PageDown, or on a touch
+// screen by swiping the days left or right.
 export function Basic() {
   const [value, setValue] = useState<Date | null>(new Date());
 

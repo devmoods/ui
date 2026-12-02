@@ -1,0 +1,473 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
+
+import { Calendar, DateRangeCalendar } from './Calendar';
+import { DatePicker } from './DatePicker';
+
+const value = new Date(2026, 9, 17);
+
+let now = 0;
+beforeEach(() => {
+  now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  // The days slide into place, and the month changes after a timeout.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+const grid = () => screen.getByRole('grid');
+const monthName = () => grid().getAttribute('aria-labelledby')!;
+const shownMonth = () => document.getElementById(monthName())!.textContent;
+// The element with the days that follows the finger.
+const track = () => grid().children[1].firstElementChild as HTMLElement;
+const neighbors = () => grid().querySelectorAll('[inert]');
+
+interface PointerOptions {
+  pointerType?: string;
+  pointerId?: number;
+  isPrimary?: boolean;
+}
+
+const down = (
+  x: number,
+  y = 100,
+  {
+    pointerType = 'touch',
+    pointerId = 1,
+    isPrimary = true,
+  }: PointerOptions = {},
+) =>
+  fireEvent.pointerDown(grid(), {
+    pointerId,
+    pointerType,
+    isPrimary,
+    clientX: x,
+    clientY: y,
+  });
+
+const move = (x: number, y = 100, pointerId = 1) =>
+  fireEvent.pointerMove(grid(), { pointerId, clientX: x, clientY: y });
+
+const up = (pointerId = 1) => fireEvent.pointerUp(grid(), { pointerId });
+
+// A slow drag from `from` to `to`, 10px per step and 50ms between steps,
+// so it is not a flick.
+function drag(from: number, to: number, options?: PointerOptions) {
+  down(from, 100, options);
+  const step = from < to ? 10 : -10;
+  for (let x = from + step; step > 0 ? x <= to : x >= to; x += step) {
+    now += 50;
+    move(x, 100, options?.pointerId);
+  }
+}
+
+// Longer than the slide. Not all timers: the calendar waits for the next day.
+const settle = () => act(() => vi.advanceTimersByTime(400));
+
+test('<Calendar /> shows the next month after a swipe to the left', () => {
+  const onChange = vi.fn();
+  render(<Calendar value={value} onChange={onChange} />);
+
+  drag(250, 100);
+
+  // The days follow the finger, with the months around peeking in.
+  expect(track().style.transform).toBe('translateX(-150px)');
+  expect(track().style.transition).toBe('none');
+  expect(neighbors()).toHaveLength(2);
+  for (const neighbor of neighbors()) {
+    expect(neighbor).toHaveAttribute('aria-hidden', 'true');
+  }
+  // The neighbors are hidden, so each day is found once.
+  expect(
+    screen.getAllByRole('gridcell', { name: 'October 17th, 2026' }),
+  ).toHaveLength(1);
+
+  up();
+  // The days slide the rest of the way: the width of a month and the gap.
+  expect(track().style.transform).toBe('translateX(-316px)');
+  expect(track().style.transition).toMatch(/^transform \d+ms/);
+  expect(shownMonth()).toBe('October 2026');
+
+  settle();
+
+  expect(shownMonth()).toBe('November 2026');
+  expect(track().getAttribute('style')).toBeFalsy();
+  expect(neighbors()).toHaveLength(0);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('<Calendar /> shows the month before after a swipe to the right', () => {
+  render(<Calendar value={value} />);
+
+  drag(50, 200);
+  up();
+  settle();
+
+  expect(shownMonth()).toBe('September 2026');
+});
+
+test('<Calendar /> uses the width of the days to decide', () => {
+  render(<Calendar value={value} />);
+  Object.defineProperty(grid().children[1], 'offsetWidth', { value: 600 });
+
+  // 100px is a quarter of the fallback width, but not of 600px.
+  drag(300, 200);
+  up();
+  settle();
+  expect(shownMonth()).toBe('October 2026');
+
+  drag(400, 200);
+  up();
+  // Over a quarter of 600px.
+  expect(track().style.transform).toBe('translateX(-616px)');
+  settle();
+  expect(shownMonth()).toBe('November 2026');
+});
+
+test('<Calendar /> stays on the month after a short, slow drag', () => {
+  render(<Calendar value={value} />);
+
+  drag(200, 150);
+  up();
+  expect(track().style.transform).toBe('translateX(0px)');
+  settle();
+
+  expect(shownMonth()).toBe('October 2026');
+  expect(track().getAttribute('style')).toBeFalsy();
+  expect(neighbors()).toHaveLength(0);
+});
+
+test('<Calendar /> changes month after a short flick', () => {
+  render(<Calendar value={value} />);
+
+  down(200);
+  now += 10;
+  move(185);
+  now += 10;
+  move(170);
+  up();
+  settle();
+
+  expect(shownMonth()).toBe('November 2026');
+});
+
+test('<Calendar /> stays on the month when a flick stops before it is let go', () => {
+  render(<Calendar value={value} />);
+
+  down(200);
+  now += 10;
+  move(185);
+  now += 10;
+  move(170);
+  now += 500;
+  up();
+  settle();
+
+  expect(shownMonth()).toBe('October 2026');
+});
+
+test('<Calendar /> stays on the month when the finger moves back at the end', () => {
+  render(<Calendar value={value} />);
+
+  drag(250, 100);
+  now += 10;
+  move(140);
+  up();
+  settle();
+
+  expect(shownMonth()).toBe('October 2026');
+});
+
+test('<Calendar /> leaves moves up and down to the browser', () => {
+  render(<Calendar value={value} />);
+
+  down(100, 100);
+  move(105, 130);
+  move(250, 130);
+  up();
+  settle();
+
+  expect(track().getAttribute('style')).toBeFalsy();
+  expect(shownMonth()).toBe('October 2026');
+});
+
+test('<Calendar /> waits for a move long enough to tell the direction', () => {
+  render(<Calendar value={value} />);
+
+  down(100);
+  move(95);
+  expect(track().getAttribute('style')).toBeFalsy();
+  up();
+  settle();
+
+  expect(shownMonth()).toBe('October 2026');
+});
+
+test.each([
+  ['a mouse', { pointerType: 'mouse' }],
+  ['a second finger', { isPrimary: false }],
+])('<Calendar /> does not swipe with %s', (_, options) => {
+  render(<Calendar value={value} />);
+
+  drag(250, 100, options);
+  up();
+  settle();
+
+  expect(track().getAttribute('style')).toBeFalsy();
+  expect(shownMonth()).toBe('October 2026');
+});
+
+test('<Calendar /> does not swipe when the pointer down is handled', () => {
+  render(
+    <div onPointerDownCapture={(event) => event.preventDefault()}>
+      <Calendar value={value} />
+    </div>,
+  );
+
+  drag(250, 100);
+  up();
+  settle();
+
+  expect(shownMonth()).toBe('October 2026');
+});
+
+test('<Calendar /> follows only the finger that started the swipe', () => {
+  render(<Calendar value={value} />);
+
+  drag(250, 100);
+  move(0, 100, 2);
+  up(2);
+  expect(track().style.transform).toBe('translateX(-150px)');
+
+  up();
+  settle();
+  expect(shownMonth()).toBe('November 2026');
+});
+
+test('<Calendar /> springs back when the browser cancels the swipe', () => {
+  render(<Calendar value={value} />);
+
+  drag(250, 100);
+  fireEvent.pointerCancel(grid(), { pointerId: 1 });
+  expect(track().style.transform).toBe('translateX(0px)');
+  settle();
+
+  expect(shownMonth()).toBe('October 2026');
+  expect(track().getAttribute('style')).toBeFalsy();
+
+  // A cancel without a swipe does nothing.
+  down(100);
+  fireEvent.pointerCancel(grid(), { pointerId: 1 });
+  expect(track().getAttribute('style')).toBeFalsy();
+});
+
+test('<Calendar /> does not pick the day a swipe ends on', async () => {
+  const onChange = vi.fn();
+  render(<Calendar value={value} onChange={onChange} />);
+  const day = screen.getByRole('gridcell', { name: 'October 14th, 2026' });
+
+  drag(150, 50);
+  up();
+  fireEvent.click(day);
+  expect(onChange).not.toHaveBeenCalled();
+
+  // Taps while the days slide are lost too.
+  fireEvent.click(day);
+  expect(onChange).not.toHaveBeenCalled();
+  settle();
+
+  // A later tap picks the day.
+  vi.useRealTimers();
+  await userEvent.click(
+    screen.getByRole('gridcell', { name: 'November 14th, 2026' }),
+  );
+  expect(onChange).toHaveBeenCalledWith(new Date(2026, 10, 14));
+});
+
+test('<Calendar /> can not catch the days while they slide', () => {
+  render(<Calendar value={value} />);
+
+  drag(250, 100);
+  up();
+  drag(100, 250);
+  settle();
+
+  expect(shownMonth()).toBe('November 2026');
+});
+
+test('<Calendar /> stretches at the last month, and stays there', () => {
+  render(<Calendar value={value} maxDate={new Date(2026, 9, 31)} />);
+
+  drag(250, 50);
+  // Only the month before is shown.
+  expect(neighbors()).toHaveLength(1);
+  // The days move much less than the finger.
+  const offset = Number(/-?[\d.]+/.exec(track().style.transform)![0]);
+  expect(offset).toBeLessThan(0);
+  expect(offset).toBeGreaterThan(-60);
+
+  up();
+  settle();
+  expect(shownMonth()).toBe('October 2026');
+});
+
+test('<Calendar /> stays at the first month', () => {
+  render(<Calendar value={value} minDate={new Date(2026, 9, 1)} />);
+
+  drag(50, 250);
+  expect(neighbors()).toHaveLength(1);
+  up();
+  settle();
+
+  expect(shownMonth()).toBe('October 2026');
+});
+
+test('<Calendar /> changes month at once with reduced motion', () => {
+  const matchMedia = window.matchMedia;
+  onTestFinished(() => {
+    window.matchMedia = matchMedia;
+  });
+  window.matchMedia = (query) =>
+    ({ matches: query.includes('reduce') }) as MediaQueryList;
+  render(<Calendar value={value} />);
+
+  drag(250, 100);
+  up();
+
+  expect(shownMonth()).toBe('November 2026');
+  expect(track().getAttribute('style')).toBeFalsy();
+});
+
+test('<Calendar /> moves focus to the new month when it is in the days', () => {
+  render(<Calendar value={value} />);
+  const day = screen.getByRole('gridcell', { name: 'October 17th, 2026' });
+  act(() => day.focus());
+
+  drag(250, 100);
+  up();
+  settle();
+
+  expect(
+    screen.getByRole('gridcell', { name: 'November 17th, 2026' }),
+  ).toHaveFocus();
+});
+
+test('<Calendar /> leaves focus alone when it is outside the days', () => {
+  render(
+    <>
+      <input aria-label="Before" />
+      <Calendar value={value} />
+    </>,
+  );
+  act(() => screen.getByLabelText('Before').focus());
+
+  drag(250, 100);
+  up();
+  settle();
+
+  expect(screen.getByLabelText('Before')).toHaveFocus();
+});
+
+test('<Calendar /> stops the slide when it unmounts', () => {
+  const { unmount } = render(<Calendar value={value} />);
+
+  drag(250, 100);
+  up();
+  unmount();
+
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test('<DateRangeCalendar /> changes month with a swipe', () => {
+  const onChange = vi.fn();
+  render(
+    <DateRangeCalendar
+      value={{ start: value, end: null }}
+      onChange={onChange}
+    />,
+  );
+
+  drag(250, 100);
+  up();
+  settle();
+  expect(shownMonth()).toBe('November 2026');
+
+  drag(50, 200);
+  up();
+  settle();
+  drag(50, 200);
+  up();
+  settle();
+  expect(shownMonth()).toBe('September 2026');
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('<DateRangeCalendar /> moves focus to the new month when it is in the days', () => {
+  render(<DateRangeCalendar value={{ start: value, end: null }} />);
+  act(() =>
+    screen.getByRole('gridcell', { name: 'October 17th, 2026' }).focus(),
+  );
+
+  drag(250, 100);
+  up();
+  settle();
+
+  expect(
+    screen.getByRole('gridcell', { name: 'November 17th, 2026' }),
+  ).toHaveFocus();
+});
+
+test('<DateRangeCalendar /> stays inside minDate and maxDate', () => {
+  render(
+    <DateRangeCalendar
+      value={{ start: value, end: null }}
+      minDate={new Date(2026, 9, 1)}
+      maxDate={new Date(2026, 9, 31)}
+    />,
+  );
+
+  drag(250, 50);
+  up();
+  settle();
+  drag(50, 250);
+  up();
+  settle();
+
+  expect(shownMonth()).toBe('October 2026');
+});
+
+test('<DateRangeCalendar /> without bounds can swipe both ways', () => {
+  render(<DateRangeCalendar value={{ start: value, end: null }} />);
+
+  drag(250, 100);
+  expect(neighbors()).toHaveLength(2);
+  up();
+  settle();
+});
+
+test('<DatePicker /> keeps focus in the input and stays open after a swipe', async () => {
+  function Controlled() {
+    const [date, setDate] = useState<Date | null>(value);
+    return <DatePicker label="Date" value={date} onChange={setDate} />;
+  }
+  render(<Controlled />);
+  const input = screen.getByLabelText('Date');
+  // Ariakit opens the popover with real timers.
+  vi.useRealTimers();
+  await userEvent.click(input);
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+  drag(250, 100);
+  up();
+  settle();
+
+  expect(shownMonth()).toBe('November 2026');
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  expect(input).toHaveFocus();
+  expect(input).toHaveValue('2026-10-17');
+});
