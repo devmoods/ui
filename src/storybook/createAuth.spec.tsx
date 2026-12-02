@@ -166,10 +166,10 @@ test('an aborted refresh that resolves does not set the user', async () => {
   await act(async () => {});
   expect(pending).toHaveLength(2);
 
-  await act(async () => pending[0]({ name: 'Old' }));
-  expect(screen.queryByRole('status')).toBeNull();
-
   await act(async () => pending[1](null));
+  expect(screen.getByRole('status')).toHaveTextContent('nobody');
+
+  await act(async () => pending[0]({ name: 'Old' }));
   expect(screen.getByRole('status')).toHaveTextContent('nobody');
 });
 
