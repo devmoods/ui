@@ -90,8 +90,9 @@ function findQuoteEnd(text: string, from: number) {
 
 // Marks a table on the clipboard as a copy from a sheet.
 const CLIP_ATTRIBUTE = 'data-devmoods-spreadsheet';
+// Bounded, so a long paste from another app with many tables stays fast.
 const CLIP_ID_PATTERN = new RegExp(
-  `<table\\b[^>]*\\s${CLIP_ATTRIBUTE}=["']([^"']*)["']`,
+  `<table\\b[^>]{0,500}\\s${CLIP_ATTRIBUTE}=["']([^"']{0,100})["']`,
 );
 
 const escapeHtml = (text: string) =>
