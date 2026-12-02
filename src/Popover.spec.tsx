@@ -66,6 +66,9 @@ test('<Popover /> focuses itself when it opens, not the first field', async () =
   vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
     {},
   ] as unknown as DOMRectList);
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
   Element.prototype.scrollIntoView = vi.fn();
   const user = userEvent.setup();
   render(
@@ -85,5 +88,10 @@ test('<Popover /> focuses itself when it opens, not the first field', async () =
   await user.tab();
   expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
 
-  vi.restoreAllMocks();
+  // The same when it opens again.
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await user.click(screen.getByRole('button', { name: 'Open' }));
+  const again = await screen.findByRole('dialog', { name: 'Settings' });
+  await waitFor(() => expect(again).toHaveFocus());
 });
