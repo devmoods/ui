@@ -801,5 +801,28 @@ describe('<TimePicker /> in a Modal', () => {
     expect(picker()).toBeNull();
     expect(onDismiss).not.toHaveBeenCalled();
     expect(input).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('an Escape from another field still reaches the Modal', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    render(
+      <Modal title="Booking" onDismiss={onDismiss}>
+        <TimePicker label="Time" value="10:00" />
+        <input aria-label="Note" />
+      </Modal>,
+    );
+
+    await user.click(await screen.findByLabelText('Time'));
+    expect(picker()).toBeInTheDocument();
+    // Tab out of the field does not close the picker (yet).
+    act(() => screen.getByLabelText('Note').focus());
+
+    await user.keyboard('{Escape}');
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(picker()).toBeNull();
   });
 });
