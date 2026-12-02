@@ -215,6 +215,10 @@ test('<ToastProvider /> moves the toasts below when a toast changes size', async
     disconnect: ReturnType<typeof vi.fn>;
   }[] = [];
   const OldResizeObserver = globalThis.ResizeObserver;
+  // Not vi.unstubAllGlobals(), as that also removes the mock in setupTests.
+  onTestFinished(() => {
+    vi.stubGlobal('ResizeObserver', OldResizeObserver);
+  });
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -250,7 +254,6 @@ test('<ToastProvider /> moves the toasts below when a toast changes size', async
   expect(observers[0].disconnect).toHaveBeenCalled();
   expect(observers[1].disconnect).not.toHaveBeenCalled();
   expect(second.style.transform).toBe('translateY(0px)');
-  vi.stubGlobal('ResizeObserver', OldResizeObserver);
 });
 
 test('<ToastProvider /> shows at most five toasts', async () => {
