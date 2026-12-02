@@ -253,7 +253,6 @@ export function Picker(props: PickerProps) {
     'aria-labelledby': ariaLabelledBy,
     'aria-describedby': ariaDescribedBy,
     onKeyDown,
-    onKeyDownCapture,
     onPointerDown,
     // Read from `props` below, as their types depend on `multiple`.
     multiple: _multiple,
@@ -507,19 +506,13 @@ export function Picker(props: PickerProps) {
 
   // Typing on the closed field
   const typeahead = useRef({ text: '', time: 0 });
-  // The user's onKeyDown runs first, before Ariakit's keys. Ariakit itself
-  // prevents the default of letter keys, so it is noted here whether the
-  // user did.
-  const userPrevented = useRef(false);
-  const onFieldKeyDownCapture = (e: KeyboardEvent<HTMLButtonElement>) => {
-    onKeyDownCapture?.(e);
-    onKeyDown?.(e);
-    userPrevented.current = e.defaultPrevented;
-  };
+  // Ariakit calls this before its own keys, so the user's onKeyDown can turn
+  // them off with preventDefault.
   const onFieldKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    onKeyDown?.(e);
     openedByTouch.current = false;
     if (
-      userPrevented.current ||
+      e.defaultPrevented ||
       open ||
       e.key.length !== 1 ||
       e.altKey ||
@@ -683,13 +676,19 @@ export function Picker(props: PickerProps) {
             onPointerDown?.(e);
             openedByTouch.current = e.pointerType === 'touch';
           }}
-          onKeyDownCapture={onFieldKeyDownCapture}
           onKeyDown={onFieldKeyDown}
+          // Picker has its own typing on the closed field. Ariakit's would
+          // prevent the default of letter keys first, and then a prevented
+          // key from the user's onKeyDown could not be told apart.
+          typeahead={open}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-describedby={describedBy || undefined}
-          aria-invalid={!!error}
-          aria-required={required || undefined}
+          // `error` and `required` win over the caller's own values.
+          aria-invalid={error ? true : (fieldProps['aria-invalid'] ?? false)}
+          aria-required={
+            required ? true : (fieldProps['aria-required'] ?? undefined)
+          }
           className={cx(
             styles.field,
             clearable && hasValue && styles.withClear,

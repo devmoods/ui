@@ -958,6 +958,40 @@ test('a handler that prevents the default turns off the typing on the field', as
   expect(field).toHaveTextContent('Choose');
 });
 
+test('an onKeyDown that stops propagation keeps the keys of the field', async () => {
+  const onParentKeyDown = vi.fn();
+  const user = userEvent.setup();
+  render(
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div onKeyDown={onParentKeyDown}>
+      <Picker
+        label="Fruit"
+        sheet={false}
+        options={fruits}
+        onKeyDown={(e) => e.stopPropagation()}
+      />
+    </div>,
+  );
+  const field = screen.getByRole('combobox', { name: 'Fruit' });
+  act(() => field.focus());
+
+  await user.keyboard('d');
+  expect(field).toHaveTextContent('Date');
+
+  await user.keyboard('{ArrowDown}');
+  expect(await listbox()).toBeInTheDocument();
+  expect(onParentKeyDown).not.toHaveBeenCalled();
+});
+
+test('an onKeyDown that prevents the default turns off Arrow Down too', async () => {
+  const { user, field } = renderPicker({
+    onKeyDown: (e) => e.preventDefault(),
+  });
+  act(() => field.focus());
+  await user.keyboard('{ArrowDown}');
+  expect(screen.queryByRole('listbox')).toBeNull();
+});
+
 test('a Tooltip around a Picker sits on the field', async () => {
   const user = userEvent.setup();
   render(
@@ -973,4 +1007,32 @@ test('a Tooltip around a Picker sits on the field', async () => {
   expect(await screen.findByRole('tooltip')).toHaveTextContent('Pick a fruit');
   await user.keyboard('{Enter}');
   expect(await listbox()).toBeInTheDocument();
+});
+
+test('aria-invalid and aria-required from the caller reach the field', () => {
+  const { field, rerender } = renderPicker({
+    'aria-invalid': true,
+    'aria-required': true,
+  });
+  expect(field).toHaveAttribute('aria-invalid', 'true');
+  expect(field).toHaveAttribute('aria-required', 'true');
+
+  // `error` and `required` win.
+  rerender(
+    <Picker
+      label="Fruit"
+      sheet={false}
+      options={fruits}
+      error="Choose a fruit"
+      required
+      aria-invalid={false}
+      aria-required={false}
+    />,
+  );
+  expect(field).toHaveAttribute('aria-invalid', 'true');
+  expect(field).toHaveAttribute('aria-required', 'true');
+
+  rerender(<Picker label="Fruit" sheet={false} options={fruits} />);
+  expect(field).toHaveAttribute('aria-invalid', 'false');
+  expect(field).not.toHaveAttribute('aria-required');
 });
