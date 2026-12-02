@@ -1800,6 +1800,15 @@ To move an app from the old `@devmoods/ui/forms`:
 - The new packages have the license GPL-3.0, not MIT like this package.
   Check that your app may use it.
 
+## Login and sessions
+
+This package has no login or session code. Keep the current user in your
+app, for example in your own React context.
+
+`createAuth`, `parseJwt`, `AuthContextValue` and `AuthOptions` were
+removed. If your app imports them, copy the code you use into your app
+from the version you have now, before you upgrade.
+
 ## Theming
 
 `createTheme` takes only what you want to change. Everything else gets a
