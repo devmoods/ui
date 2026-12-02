@@ -45,11 +45,15 @@ export function createAuth<
       const authChangesAtStart = authChanges.current;
       try {
         const refreshedUser = await options.refreshUser(signal);
-        if (authChanges.current === authChangesAtStart) {
+        if (!signal?.aborted && authChanges.current === authChangesAtStart) {
           setUser(refreshedUser);
         }
       } finally {
-        setTokenRefreshed(true);
+        // An aborted refresh (StrictMode, or a hidden <Activity>) has a new
+        // refresh running after it. Wait for that one instead.
+        if (!signal?.aborted) {
+          setTokenRefreshed(true);
+        }
       }
     }, []);
 
