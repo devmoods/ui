@@ -790,7 +790,8 @@ export function PriceRange() {
 - `CheckboxGroup` with `Checkbox`, and `RadioGroup` with `Radio`: `name`,
   `value`, `onChange`. `RadioGroup variant="toggleGroup"` shows the options
   as joined buttons. `error` on the group marks all its options as invalid,
-  and an option's own `error` wins.
+  and an option's own `error` wins. An option's own `onChange` runs before
+  the group's. Call `e.preventDefault()` in it to keep the group as it is.
 - Filter chips: `variant="chips"` on `RadioGroup` (pick one) or
   `CheckboxGroup` (pick many). Separate pills that wrap over several lines,
   so do not set `as`. Use it instead of a row of `Button`s with

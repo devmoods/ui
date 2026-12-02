@@ -178,7 +178,14 @@ export function useRadioGroupContext(
     disabled: context.disabled || props.disabled,
     // The option's own error wins over the group's.
     error: props.error ?? context.error,
-    onChange: context.onChange,
+    // Call the option's own onChange too. It can call preventDefault() to
+    // keep the group from changing.
+    onChange: (e) => {
+      props.onChange?.(e);
+      if (!e.defaultPrevented) {
+        context.onChange(e);
+      }
+    },
   };
 }
 
