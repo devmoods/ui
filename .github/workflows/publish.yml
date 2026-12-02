@@ -166,9 +166,10 @@ jobs:
           path: ${{ runner.temp }}/package
 
       # The build job ran code from dependencies, so check what it made
-      # before npm reads it: one plain file, only files under package/, the
-      # right name, version and commit, and no publishConfig (it can change
-      # the registry).
+      # before npm reads it: one plain file, and the right name, version and
+      # commit, and no publishConfig (it can change the registry). The
+      # manifest is read with npm's own pacote and the options npm publish
+      # uses, so it is the same one npm publishes, however the file is made.
       - name: Check the package
         if: steps.npm.outputs.published == 'false'
         env:
@@ -179,17 +180,27 @@ jobs:
             echo "package.tgz from the build job is not a plain file"
             exit 1
           fi
-          entries=$(tar -tzf "$tarball")
-          if grep -qv '^package/' <<< "$entries" || [ "$(grep -cx 'package/package.json' <<< "$entries")" != 1 ]; then
-            echo "package.tgz has files outside package/, or not one package/package.json"
-            exit 1
-          fi
-          if ! tar -xzOf "$tarball" package/package.json | jq -e \
-            --arg version "$VERSION" --arg sha "$GITHUB_SHA" \
-            '.name == "@devmoods/ui" and .version == $version and .gitHead == $sha and (has("publishConfig") | not)' > /dev/null; then
-            echo "package.json in package.tgz must have name @devmoods/ui, version $VERSION, gitHead $GITHUB_SHA and no publishConfig"
-            exit 1
-          fi
+          PACOTE="$(npm root -g)/npm/node_modules/pacote" TARBALL="$tarball" node <<'JS'
+          const { PACOTE, TARBALL, VERSION, GITHUB_SHA } = process.env
+          require(PACOTE)
+            .manifest(`file:${TARBALL}`, { fullMetadata: true, fullReadJson: true })
+            .then((m) => {
+              const ok =
+                m.name === '@devmoods/ui' &&
+                m.version === VERSION &&
+                m.gitHead === GITHUB_SHA &&
+                !('publishConfig' in m)
+              if (!ok) {
+                console.log(`package.tgz has ${JSON.stringify({ name: m.name, version: m.version, gitHead: m.gitHead, publishConfig: m.publishConfig })}`)
+                console.log(`Expected name @devmoods/ui, version ${VERSION}, gitHead ${GITHUB_SHA} and no publishConfig`)
+                process.exit(1)
+              }
+            })
+            .catch((error) => {
+              console.log(`Could not read package.tgz: ${error.message}`)
+              process.exit(1)
+            })
+          JS
 
       # No npm token. Trusted publishing on npmjs.com allows this repo, this
       # file name (publish.yml) and the npm environment. Nothing is built
@@ -204,4 +215,24 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: v${{ steps.version.outputs.version }}
           COMMIT: ${{ steps.npm.outputs.commit }}
-        run: gh release create "$TAG" --target "$COMMIT" --title "$TAG" --generate-notes
+        run: |
+          # A re-run, or a tag made while this run waited for approval, can
+          # find the tag already there. GitHub ignores --target then, so check
+          # that the tag is on the published commit.
+          ref=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq '.[] | select(.ref == "refs/tags/" + env.TAG) | .ref')
+          if [ -n "$ref" ]; then
+            tagged=$(gh api "repos/$GH_REPO/commits/$ref" --jq .sha)
+            if [ "$tagged" != "$COMMIT" ]; then
+              echo "$TAG is on commit $tagged, but npm has $COMMIT. Fix the tag by hand."
+              exit 1
+            fi
+            if out=$(gh api "repos/$GH_REPO/releases/tags/$TAG" 2> /dev/null); then
+              echo "The release $TAG is already made"
+              exit 0
+            elif [ "$(jq -r '.status // empty' <<< "$out" 2> /dev/null)" != 404 ]; then
+              echo "$out"
+              echo "Could not check the GitHub release. Run this job again."
+              exit 1
+            fi
+          fi
+          gh release create "$TAG" --target "$COMMIT" --title "$TAG" --generate-notes
