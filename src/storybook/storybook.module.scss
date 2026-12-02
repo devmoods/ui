@@ -57,3 +57,27 @@ button.passwordToggle {
     font-size: 36px;
   }
 }
+
+// The header is full on tablets, so the theme picker is wider only where
+// there is room for the whole name. `div` wins over the width of Picker's
+// own class, whatever order the CSS loads in.
+div.themePicker {
+  width: 150px;
+
+  @media (min-width: 1024px) {
+    width: 170px;
+  }
+}
+
+div.localePicker {
+  width: 110px;
+}
+
+// The surface and primary color of a theme, in the theme picker.
+.themeSwatch {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--colors-border);
+}

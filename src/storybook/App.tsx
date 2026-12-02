@@ -60,7 +60,13 @@ import {
   StorySource,
 } from './StorySource';
 import { ThemeGallery } from './ThemeGallery';
-import { themeLabel, themes, type ThemeKey } from './themes';
+import {
+  getDarkTheme,
+  themeLabel,
+  themes,
+  toThemeKey,
+  type ThemeKey,
+} from './themes';
 
 import { Alert } from '../Alert';
 import { Avatar } from '../Avatar';
@@ -73,6 +79,7 @@ import { Spacer, Stack } from '../Layout';
 import { Loader } from '../Loader';
 import { Logo } from '../Logo';
 import { Panel as Paper } from '../Panel';
+import { Picker, type PickerOption } from '../Picker';
 import { Popover } from '../Popover';
 import { Radio, RadioGroup } from '../RadioGroup';
 import {
@@ -90,7 +97,7 @@ import { Select } from '../Select';
 import { ShareButton } from '../ShareButton';
 import { Switch } from '../Switch';
 import { Tabs, Tab, TabList, TabPanel } from '../Tabs';
-import { useBreakpoints } from '../theme';
+import { convertToDarkTheme, useBreakpoints, useDarkMode } from '../theme';
 import { useToast } from '../Toast';
 import { Tooltip } from '../Tooltip';
 import { useBoolean } from '../useBoolean';
@@ -431,35 +438,57 @@ function Sidebar() {
   );
 }
 
+// A small dot in each theme's surface and primary color, in light or dark
+// mode, like the theme gallery. Made once for each mode, when it is needed.
+const themeOptionsCache: Partial<Record<'light' | 'dark', PickerOption[]>> = {};
+function getThemeOptions(darkMode: boolean) {
+  const mode = darkMode ? 'dark' : 'light';
+  themeOptionsCache[mode] ??= (Object.keys(themes) as ThemeKey[]).map((key) => {
+    const theme = darkMode
+      ? (getDarkTheme(key) ?? convertToDarkTheme(themes[key]))
+      : themes[key];
+    const { colors } = theme.tokens;
+    return {
+      value: key,
+      label: themeLabel(key),
+      icon: (
+        <span
+          className={styles.themeSwatch}
+          style={{
+            background: `linear-gradient(135deg, ${colors.surface} 50%, ${colors.primary} 50%)`,
+          }}
+        />
+      ),
+    };
+  });
+  return themeOptionsCache[mode];
+}
+
+// The value of the "Default" option. An empty value means nothing is chosen
+// in a Picker, so the store's empty string can not be the value.
+const DEFAULT_LOCALE = 'default';
+const localeOptions: PickerOption[] = [
+  { value: DEFAULT_LOCALE, label: 'Default' },
+  ...locales.map((code) => ({ value: code, label: code })),
+];
+
 function ThemePicker({ tooltip = true }: { tooltip?: boolean }) {
   const setTheme = DefaultThemeStore.useDispatch();
-  const theme = DefaultThemeStore.useValue();
-
-  const themeKeys = Object.keys(themes);
-
-  const selectedTheme = themeKeys.includes(theme) ? theme : themeKeys[0];
-
-  const options = themeKeys.map(
-    (themeKey) => [themeKey, themeLabel(themeKey as ThemeKey)] as const,
-  );
-
-  const handleChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    startTransition(() => setTheme(e.currentTarget.value));
-  };
+  const theme = toThemeKey(DefaultThemeStore.useValue());
+  const [darkMode] = useDarkMode();
 
   const picker = (
-    <Select
+    <Picker
       aria-label="Theme"
-      onChange={handleChange}
-      value={selectedTheme}
-      style={{ width: 150 }}
-    >
-      {options.map(([value, label]) => (
-        <option key={value} value={value}>
-          {label}
-        </option>
-      ))}
-    </Select>
+      className={styles.themePicker}
+      options={getThemeOptions(darkMode)}
+      value={theme}
+      onChange={(value) => {
+        if (value) {
+          startTransition(() => setTheme(value));
+        }
+      }}
+    />
   );
 
   return tooltip ? (
@@ -473,24 +502,18 @@ function LocalePicker({ tooltip = true }: { tooltip?: boolean }) {
   const locale = LocaleStore.useValue();
   const setLocale = LocaleStore.useDispatch();
 
-  const handleChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    startTransition(() => setLocale(e.currentTarget.value));
-  };
-
   const picker = (
-    <Select
+    <Picker
       aria-label="Locale"
-      onChange={handleChange}
-      value={locales.includes(locale) ? locale : ''}
-      style={{ maxWidth: 110 }}
-    >
-      <option value="">Default</option>
-      {locales.map((code) => (
-        <option key={code} value={code}>
-          {code}
-        </option>
-      ))}
-    </Select>
+      className={styles.localePicker}
+      options={localeOptions}
+      value={locales.includes(locale) ? locale : DEFAULT_LOCALE}
+      onChange={(value) => {
+        startTransition(() =>
+          setLocale(!value || value === DEFAULT_LOCALE ? '' : value),
+        );
+      }}
+    />
   );
 
   return tooltip ? <Tooltip title="Change locale">{picker}</Tooltip> : picker;

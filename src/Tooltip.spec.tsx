@@ -2,6 +2,7 @@ import styles from './Tooltip.module.scss';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { createPortal } from 'react-dom';
 
 import { Tooltip } from './Tooltip';
 
@@ -149,6 +150,75 @@ describe('on touch screens', () => {
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(isShown()).toBe(false);
+  });
+
+  test('a wrapper around a button acts like the button: a tap presses it, a long press shows the tooltip', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onClick = vi.fn();
+    render(
+      <Tooltip title="Change color theme">
+        <div>
+          <button type="button" onClick={onClick}>
+            Theme
+          </button>
+        </div>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button');
+
+    await user.pointer({ keys: '[TouchA>]', target: button });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(isShown()).toBe(false);
+    await user.pointer({ keys: '[/TouchA]', target: button });
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(isShown()).toBe(false);
+
+    await user.pointer({ keys: '[TouchA>]', target: button });
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(isShown()).toBe(true);
+    await user.pointer({ keys: '[/TouchA]', target: button });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  test('a tap on the text next to a button in a wrapper shows the tooltip', async () => {
+    render(
+      <Tooltip title="Change color theme">
+        <div>
+          <span>Theme</span>
+          <button type="button">Open</button>
+        </div>
+      </Tooltip>,
+    );
+
+    touch(screen.getByText('Theme'), 'pointerDown');
+    expect(isShown()).toBe(true);
+  });
+
+  test('a touch in a portal from inside the anchor is left alone', async () => {
+    const onClick = vi.fn();
+    render(
+      <Tooltip title="Change locale">
+        <div>
+          Locale
+          {createPortal(
+            <button type="button" onClick={onClick}>
+              nb-NO
+            </button>,
+            document.body,
+          )}
+        </div>
+      </Tooltip>,
+    );
+    const option = screen.getByRole('button', { name: 'nb-NO' });
+
+    touch(option, 'pointerDown');
+    expect(isShown()).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(isShown()).toBe(false);
+    touch(option, 'pointerUp');
+    fireEvent.click(option);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   test('moving the finger or a cancel stops the long press', async () => {

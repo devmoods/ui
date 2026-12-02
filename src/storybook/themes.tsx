@@ -2298,6 +2298,16 @@ const pairedDarkThemes: Partial<Record<ThemeKey, Theme>> = {
  * The theme to use in dark mode. Returns `undefined` when the theme should be
  * darkened automatically. Themes that are dark already stay as they are.
  */
+/**
+ * The stored theme, or the first theme when it is not one. Storage can hold
+ * any JSON, and a name like "toString" is not a theme either.
+ */
+export function toThemeKey(value: unknown): ThemeKey {
+  return typeof value === 'string' && Object.hasOwn(themes, value)
+    ? (value as ThemeKey)
+    : (Object.keys(themes)[0] as ThemeKey);
+}
+
 export function getDarkTheme(themeKey: ThemeKey): Theme | undefined {
   return pairedDarkThemes[themeKey];
 }
@@ -2328,7 +2338,7 @@ export function themeLabel(key: ThemeKey) {
 
 /**
  * Short taglines for the theme gallery on the front page. Themes without a
- * tagline are only listed in the theme select.
+ * tagline are only listed in the theme picker in the header.
  */
 export const themeTaglines: Partial<Record<ThemeKey, string>> = {
   default: 'Deep teal, orange and round corners. The out-of-the-box look.',

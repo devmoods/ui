@@ -1,8 +1,20 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { WithLayout } from './App';
 import { Providers } from './HeaderLayout.testUtils';
+import { getDarkTheme, themes } from './themes';
+
+import { ThemeProvider } from '../theme';
+
+// The colors as jsdom writes them in a style.
+const cssColor = (color: unknown) => {
+  const element = document.createElement('span');
+  element.style.color = String(color);
+  return element.style.color;
+};
+const lightSurface = cssColor(themes.github.tokens.colors.surface);
+const darkSurface = cssColor(getDarkTheme('github')!.tokens.colors.surface);
 
 beforeEach(() => {
   // jsdom has no layout, and Ariakit only moves focus to what is visible.
@@ -97,4 +109,104 @@ test('the layout picker in the popover does not share its radio name with the he
   expect(
     within(dialog).getByRole('radio', { name: 'Phone layout' }),
   ).not.toBeChecked();
+});
+
+test('the theme picker in the header searches and chooses a theme', async () => {
+  const user = userEvent.setup();
+  render(
+    <Providers>
+      <WithLayout>Content</WithLayout>
+    </Providers>,
+  );
+
+  const theme = screen.getByRole('combobox', { name: 'Theme' });
+  expect(theme).toHaveTextContent('Default');
+
+  await user.click(theme);
+  await user.type(
+    await screen.findByRole('combobox', { name: 'Search' }),
+    'tron',
+  );
+  const options = screen.getAllByRole('option');
+  expect(options.map((option) => option.textContent)).toEqual(['Tron Legacy']);
+  await user.click(options[0]);
+
+  await waitFor(() => expect(theme).toHaveTextContent('Tron Legacy'));
+  expect(localStorage.getItem('theme')).toBe('"tron-legacy"');
+});
+
+test('the locale picker in the header goes back to no locale with Default', async () => {
+  localStorage.setItem('locale', '"nb-NO"');
+  const user = userEvent.setup();
+  render(
+    <Providers>
+      <WithLayout>Content</WithLayout>
+    </Providers>,
+  );
+
+  const locale = screen.getByRole('combobox', { name: 'Locale' });
+  await waitFor(() => expect(locale).toHaveTextContent('nb-NO'));
+
+  await user.click(locale);
+  await user.click(await screen.findByRole('option', { name: 'Default' }));
+
+  await waitFor(() => expect(locale).toHaveTextContent('Default'));
+  expect(JSON.parse(localStorage.getItem('locale') ?? '""')).toBe('');
+});
+
+test.each(['"gone"', '"toString"', '["github"]', '{"toString":null}'])(
+  'the theme picker shows the first theme when the stored theme %s is not a theme',
+  async (stored) => {
+    localStorage.setItem('theme', stored);
+    render(
+      <Providers>
+        <WithLayout>Content</WithLayout>
+      </Providers>,
+    );
+
+    const theme = screen.getByRole('combobox', { name: 'Theme' });
+    await waitFor(() => expect(theme).toHaveTextContent('Default'));
+  },
+);
+
+test('Tab goes from the theme picker straight to the locale picker, and Enter opens it', async () => {
+  const user = userEvent.setup();
+  render(
+    <Providers>
+      <WithLayout>Content</WithLayout>
+    </Providers>,
+  );
+
+  const theme = screen.getByRole('combobox', { name: 'Theme' });
+  act(() => theme.focus());
+  await user.tab();
+  expect(screen.getByRole('combobox', { name: 'Locale' })).toHaveFocus();
+
+  await user.keyboard('{Enter}');
+  expect(
+    await screen.findByRole('option', { name: 'Default' }),
+  ).toBeInTheDocument();
+});
+
+test('the theme dots follow dark mode', async () => {
+  localStorage.setItem('theme', '"github"');
+  const user = userEvent.setup();
+  render(
+    <ThemeProvider allowDarkMode>
+      <Providers>
+        <WithLayout>Content</WithLayout>
+      </Providers>
+    </ThemeProvider>,
+  );
+
+  const dot = () =>
+    screen
+      .getByRole('combobox', { name: 'Theme' })
+      .querySelector('[aria-hidden] > span')!
+      .getAttribute('style');
+  await waitFor(() => expect(dot()).toContain(lightSurface));
+
+  // The header row and the phone row both have a dark mode button.
+  await user.click(screen.getAllByRole('button', { name: 'Dark mode' })[0]);
+  await waitFor(() => expect(dot()).toContain(darkSurface));
 });

@@ -724,6 +724,9 @@ show it, and the field is marked invalid.
   sent with a form like a native select, and `required` and form reset
   work. Lists of 10 000 options are fine. On
   phones the options open in a sheet from the bottom (`sheet` changes it).
+  Other props, like `title` or `onKeyDown`, go to the field, so a
+  `Tooltip` around a `Picker` sits on the field. `className` and `style`
+  go on the outer element.
   Use `Select` for short, plain lists and `Combobox` for free text.
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an
   async function `(search) => Promise<string[]>`. It shows at most 50
@@ -976,7 +979,8 @@ export function OrderFilters() {
   popover. Without one, the button's name is used.
 - `Tooltip`: `title`; the child is the element it describes. On touch
   screens it shows on a long press for buttons and links, and on a tap for
-  other content.
+  other content. When the child wraps a button or field, a tap on that
+  control uses it, and a long press shows the tooltip.
 - `useToast()`: `toast({ title, description, intent, duration, action })`.
   Toasts can be swiped away. `action: { label: 'Undo', onClick }` adds a
   button, and the toast closes when it is clicked. To delete something,

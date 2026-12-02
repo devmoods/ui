@@ -83,8 +83,14 @@ export function Tooltip({ title, children }: TooltipProps) {
     }
     shownByLongPress.current = false;
     const anchor = e.currentTarget;
-
-    if (!anchor.closest(INTERACTIVE_SELECTOR)) {
+    // React sends events from a portal, like an open list, through the
+    // anchor. They are not on the anchor, so they are left alone.
+    if (!anchor.contains(e.target as Node)) {
+      return;
+    }
+    // The anchor can also be a wrapper around a button. What was pressed
+    // then counts.
+    if (!(e.target as Element).closest(INTERACTIVE_SELECTOR)) {
       if (store.getState().open) {
         hide();
       } else {
@@ -122,7 +128,10 @@ export function Tooltip({ title, children }: TooltipProps) {
 
   // A long press shows the tooltip. It should not also press the button.
   const onClickCapture = (e: MouseEvent<HTMLElement>) => {
-    if (shownByLongPress.current) {
+    if (
+      shownByLongPress.current &&
+      e.currentTarget.contains(e.target as Node)
+    ) {
       shownByLongPress.current = false;
       e.preventDefault();
       e.stopPropagation();
