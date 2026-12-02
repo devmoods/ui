@@ -194,6 +194,114 @@ test('<ToastProvider /> stacks toasts below each other', async () => {
   vi.restoreAllMocks();
 });
 
+test('<ToastProvider /> measures a toast once, not on every frame', async () => {
+  const user = setup();
+  const measure = vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue({ height: 50 } as DOMRect);
+  renderProvider();
+
+  await showToast(user);
+  // Let some real animation frames pass. The fake clock does not run them.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+
+  expect(measure).toHaveBeenCalledTimes(1);
+});
+
+test('<ToastProvider /> moves the toasts below when a toast changes size', async () => {
+  const user = setup();
+  const observers: {
+    callback: () => void;
+    targets: Element[];
+    disconnect: ReturnType<typeof vi.fn>;
+  }[] = [];
+  const OldResizeObserver = globalThis.ResizeObserver;
+  // Not vi.unstubAllGlobals(), as that also removes the mock in setupTests.
+  onTestFinished(() => {
+    vi.stubGlobal('ResizeObserver', OldResizeObserver);
+  });
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      targets: Element[] = [];
+      disconnect = vi.fn();
+      observe = vi.fn((target: Element) => this.targets.push(target));
+      unobserve = vi.fn();
+      constructor(public callback: () => void) {
+        observers.push(this);
+      }
+    },
+  );
+  const measure = vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue({ height: 50 } as DOMRect);
+  renderProvider();
+
+  await showToast(user);
+  await showToast(user, 'Fail');
+  const first = screen
+    .getByText(/^Toast/)
+    .closest('[style*="translateY"]') as HTMLElement;
+  const second = screen
+    .getByText('Oops')
+    .closest('[style*="translateY"]') as HTMLElement;
+  expect(second.style.transform).toBe('translateY(58px)');
+
+  // The browser reports a new size for the element the first toast observes.
+  const firstObserver = observers.find((observer) =>
+    observer.targets.includes(first.firstElementChild!),
+  )!;
+  measure.mockReturnValue({ height: 80 } as DOMRect);
+  act(() => firstObserver.callback());
+  expect(second.style.transform).toBe('translateY(88px)');
+
+  // The first toast closes, so its observer stops.
+  await user.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+  const fader = screen.getByText(/^Toast/).closest('[style*="touch-action"]')!
+    .parentElement as HTMLElement;
+  fireEvent.transitionEnd(fader);
+  expect(firstObserver.disconnect).toHaveBeenCalled();
+  expect(
+    observers.filter((observer) => !observer.disconnect.mock.calls.length),
+  ).toHaveLength(1);
+  expect(second.style.transform).toBe('translateY(0px)');
+});
+
+test('<ToastProvider /> stacks toasts that have extra fields', async () => {
+  const user = setup();
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    height: 50,
+  } as DOMRect);
+  function App() {
+    const toast = useToast();
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          // An object from the app can have more fields than the options.
+          const options = { title: 'First', description: '', toastId: 99 };
+          toast(options);
+          toast({ title: 'Second', description: '' });
+        }}
+      >
+        Show two
+      </button>
+    );
+  }
+  render(
+    <ToastProvider>
+      <App />
+    </ToastProvider>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Show two' }));
+
+  const second = screen
+    .getByText('Second')
+    .closest('[style*="translateY"]') as HTMLElement;
+  expect(second.style.transform).toBe('translateY(58px)');
+});
+
 test('<ToastProvider /> shows at most five toasts', async () => {
   const user = setup();
   renderProvider();
