@@ -1272,6 +1272,37 @@ describe('Spreadsheet', () => {
       expect(cellEditor()).toHaveValue('=SUM(C2:C3)');
     });
 
+    it('keeps the formulas from the HTML when Windows changed the line ends', async () => {
+      const { user } = setup();
+      await user.click(cell(2, 1));
+      await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
+      const copied = clipboard('copy');
+      const { [CLIP_TYPE_FOR_TEST]: _, ...textAndHtml } = copiedData;
+      await user.click(cell(2, 2));
+      clipboard('paste', {
+        ...textAndHtml,
+        'text/plain': copied.replace(/\n/g, '\r\n'),
+      });
+      await user.click(cell(3, 2));
+      await user.keyboard('{F2}');
+      expect(cellEditor()).toHaveValue('=SUM(C2:C3)');
+    });
+
+    it('pastes the text when the HTML with our id came back changed', async () => {
+      const { user } = setup();
+      await user.click(cell(3, 1));
+      clipboard('copy');
+      // The table went through an editor that kept the id, and the user
+      // changed the text there.
+      await user.click(cell(3, 2));
+      clipboard('paste', {
+        'text/html': copiedData['text/html'],
+        'text/plain': 'other',
+      });
+      await user.keyboard('{F2}');
+      expect(cellEditor()).toHaveValue('other');
+    });
+
     it('pastes the values of an older copy, also from the HTML', async () => {
       const { user } = setup();
       await user.click(cell(3, 1));

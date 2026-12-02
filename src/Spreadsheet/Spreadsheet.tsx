@@ -940,10 +940,17 @@ export function Spreadsheet({
     const clip = lastClip;
     // Our own copy keeps the formulas. Other apps, or only text, give the
     // values. Headless Firefox drops our own type, but keeps the HTML.
-    const clipId =
-      clipboardData.getData(CLIP_TYPE) ||
-      clipIdFromHtml(clipboardData.getData('text/html'));
-    const own = clip != null && clipId === clip.id;
+    // HTML can come back from an editor that kept the table's id, so there
+    // the text must be unchanged too. Windows can change the line ends.
+    const ownType = clipboardData.getData(CLIP_TYPE);
+    const sameText = (a: string, b: string) =>
+      a.replace(/\r\n?/g, '\n') === b.replace(/\r\n?/g, '\n');
+    const own =
+      clip != null &&
+      (ownType
+        ? ownType === clip.id
+        : clipIdFromHtml(clipboardData.getData('text/html')) === clip.id &&
+          sameText(text, clip.text));
     const cells: SpreadsheetCell[][] = own
       ? clip!.cells
       : parseTsv(text).map((row) =>
