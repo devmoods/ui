@@ -59,8 +59,9 @@ button.passwordToggle {
 }
 
 // The header is full on tablets, so the theme picker is wider only where
-// there is room for the whole name.
-.themePicker {
+// there is room for the whole name. `div` wins over the width of Picker's
+// own class, whatever order the CSS loads in.
+div.themePicker {
   width: 150px;
 
   @media (min-width: 1024px) {
@@ -68,7 +69,7 @@ button.passwordToggle {
   }
 }
 
-.localePicker {
+div.localePicker {
   width: 110px;
 }
 

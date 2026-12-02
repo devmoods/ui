@@ -60,7 +60,13 @@ import {
   StorySource,
 } from './StorySource';
 import { ThemeGallery } from './ThemeGallery';
-import { themeLabel, themes, type ThemeKey } from './themes';
+import {
+  getDarkTheme,
+  themeLabel,
+  themes,
+  toThemeKey,
+  type ThemeKey,
+} from './themes';
 
 import { Alert } from '../Alert';
 import { Avatar } from '../Avatar';
@@ -91,7 +97,7 @@ import { Select } from '../Select';
 import { ShareButton } from '../ShareButton';
 import { Switch } from '../Switch';
 import { Tabs, Tab, TabList, TabPanel } from '../Tabs';
-import { useBreakpoints } from '../theme';
+import { convertToDarkTheme, useBreakpoints, useDarkMode } from '../theme';
 import { useToast } from '../Toast';
 import { Tooltip } from '../Tooltip';
 import { useBoolean } from '../useBoolean';
@@ -432,10 +438,16 @@ function Sidebar() {
   );
 }
 
-// A small dot in each theme's surface and primary color.
-const themeOptions: PickerOption[] = (Object.keys(themes) as ThemeKey[]).map(
-  (key) => {
-    const { colors } = themes[key].tokens;
+// A small dot in each theme's surface and primary color, in light or dark
+// mode, like the theme gallery. Made once for each mode, when it is needed.
+const themeOptionsCache: Partial<Record<'light' | 'dark', PickerOption[]>> = {};
+function getThemeOptions(darkMode: boolean) {
+  const mode = darkMode ? 'dark' : 'light';
+  themeOptionsCache[mode] ??= (Object.keys(themes) as ThemeKey[]).map((key) => {
+    const theme = darkMode
+      ? (getDarkTheme(key) ?? convertToDarkTheme(themes[key]))
+      : themes[key];
+    const { colors } = theme.tokens;
     return {
       value: key,
       label: themeLabel(key),
@@ -448,8 +460,9 @@ const themeOptions: PickerOption[] = (Object.keys(themes) as ThemeKey[]).map(
         />
       ),
     };
-  },
-);
+  });
+  return themeOptionsCache[mode];
+}
 
 // The value of the "Default" option. An empty value means nothing is chosen
 // in a Picker, so the store's empty string can not be the value.
@@ -459,26 +472,17 @@ const localeOptions: PickerOption[] = [
   ...locales.map((code) => ({ value: code, label: code })),
 ];
 
-// Picker does not take the props a Tooltip gives its child, so the tooltip
-// is on a wrapper. The wrapper also sets the width.
-function pickerBox(picker: ReactNode, className: string, tooltip?: string) {
-  const box = <div className={className}>{picker}</div>;
-  return tooltip ? <Tooltip title={tooltip}>{box}</Tooltip> : box;
-}
-
 function ThemePicker({ tooltip = true }: { tooltip?: boolean }) {
   const setTheme = DefaultThemeStore.useDispatch();
-  const theme = DefaultThemeStore.useValue();
-
-  const selectedTheme = Object.hasOwn(themes, theme)
-    ? theme
-    : themeOptions[0].value;
+  const theme = toThemeKey(DefaultThemeStore.useValue());
+  const [darkMode] = useDarkMode();
 
   const picker = (
     <Picker
       aria-label="Theme"
-      options={themeOptions}
-      value={selectedTheme}
+      className={styles.themePicker}
+      options={getThemeOptions(darkMode)}
+      value={theme}
       onChange={(value) => {
         if (value) {
           startTransition(() => setTheme(value));
@@ -487,10 +491,10 @@ function ThemePicker({ tooltip = true }: { tooltip?: boolean }) {
     />
   );
 
-  return pickerBox(
-    picker,
-    styles.themePicker,
-    tooltip ? 'Change color theme' : undefined,
+  return tooltip ? (
+    <Tooltip title="Change color theme">{picker}</Tooltip>
+  ) : (
+    picker
   );
 }
 
@@ -501,6 +505,7 @@ function LocalePicker({ tooltip = true }: { tooltip?: boolean }) {
   const picker = (
     <Picker
       aria-label="Locale"
+      className={styles.localePicker}
       options={localeOptions}
       value={locales.includes(locale) ? locale : DEFAULT_LOCALE}
       onChange={(value) => {
@@ -511,11 +516,7 @@ function LocalePicker({ tooltip = true }: { tooltip?: boolean }) {
     />
   );
 
-  return pickerBox(
-    picker,
-    styles.localePicker,
-    tooltip ? 'Change locale' : undefined,
-  );
+  return tooltip ? <Tooltip title="Change locale">{picker}</Tooltip> : picker;
 }
 
 function LayoutPicker({ tooltip = true }: { tooltip?: boolean }) {
