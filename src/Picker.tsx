@@ -3,6 +3,7 @@ import styles from './Picker.module.scss';
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import {
+  type ButtonHTMLAttributes,
   type CSSProperties,
   type FocusEventHandler,
   type KeyboardEvent,
@@ -41,7 +42,21 @@ export interface PickerOption {
   group?: string;
 }
 
-interface PickerBaseProps {
+/**
+ * Other props go to the field, a button. So a `Tooltip` around a Picker
+ * sits on the field. `className` and `style` stay on the outer element.
+ */
+interface PickerBaseProps extends Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  | 'value'
+  | 'defaultValue'
+  | 'onChange'
+  | 'children'
+  | 'type'
+  | 'form'
+  | 'name'
+  | 'placeholder'
+> {
   options: readonly PickerOption[];
   label?: ReactNode;
   hint?: ReactNode;
@@ -237,6 +252,15 @@ export function Picker(props: PickerProps) {
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,
     'aria-describedby': ariaDescribedBy,
+    onKeyDown,
+    onKeyDownCapture,
+    onPointerDown,
+    // Read from `props` below, as their types depend on `multiple`.
+    multiple: _multiple,
+    value: _value,
+    defaultValue: _defaultValue,
+    onChange: _onChange,
+    ...fieldProps
   } = props;
   const multiple = props.multiple === true;
 
@@ -483,9 +507,19 @@ export function Picker(props: PickerProps) {
 
   // Typing on the closed field
   const typeahead = useRef({ text: '', time: 0 });
+  // The user's onKeyDown runs first, before Ariakit's keys. Ariakit itself
+  // prevents the default of letter keys, so it is noted here whether the
+  // user did.
+  const userPrevented = useRef(false);
+  const onFieldKeyDownCapture = (e: KeyboardEvent<HTMLButtonElement>) => {
+    onKeyDownCapture?.(e);
+    onKeyDown?.(e);
+    userPrevented.current = e.defaultPrevented;
+  };
   const onFieldKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     openedByTouch.current = false;
     if (
+      userPrevented.current ||
       open ||
       e.key.length !== 1 ||
       e.altKey ||
@@ -637,6 +671,7 @@ export function Picker(props: PickerProps) {
       )}
       <div className={styles.fieldContainer}>
         <Ariakit.ComboboxSelect
+          {...fieldProps}
           store={store}
           id={fieldId}
           ref={ref}
@@ -645,8 +680,10 @@ export function Picker(props: PickerProps) {
           onFocus={onFocus}
           onBlur={onBlur}
           onPointerDown={(e: PointerEvent<HTMLButtonElement>) => {
+            onPointerDown?.(e);
             openedByTouch.current = e.pointerType === 'touch';
           }}
+          onKeyDownCapture={onFieldKeyDownCapture}
           onKeyDown={onFieldKeyDown}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}

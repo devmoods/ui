@@ -10,6 +10,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 
 import { Picker, type PickerOption, type PickerProps } from './Picker';
+import { Tooltip } from './Tooltip';
 
 // jsdom has no layout. Ariakit only moves focus to elements that take up
 // room on the screen.
@@ -921,4 +922,55 @@ test('changing multiple gives the value the new shape', () => {
 
   rerender(<Picker label="Fruit" options={fruits} multiple />);
   expect(field).toHaveTextContent('Choose');
+});
+
+test('other props go to the field, and its own handlers still run', async () => {
+  const onKeyDown = vi.fn();
+  const onPointerDown = vi.fn();
+  const { user, field } = renderPicker({
+    title: 'Pick a fruit',
+    'data-testid': 'fruit',
+    onKeyDown,
+    onPointerDown,
+    onMouseEnter: vi.fn(),
+  } as Partial<PickerProps>);
+  expect(field).toHaveAttribute('title', 'Pick a fruit');
+  expect(field).toHaveAttribute('data-testid', 'fruit');
+
+  await user.click(field);
+  expect(onPointerDown).toHaveBeenCalled();
+  expect(await listbox()).toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
+  // Typing on the closed field still chooses an option.
+  await user.keyboard('d');
+  expect(onKeyDown).toHaveBeenCalled();
+  expect(field).toHaveTextContent('Date');
+});
+
+test('a handler that prevents the default turns off the typing on the field', async () => {
+  const { user, field } = renderPicker({
+    onKeyDown: (e) => e.preventDefault(),
+  });
+  act(() => field.focus());
+  await user.keyboard('d');
+  expect(field).toHaveTextContent('Choose');
+});
+
+test('a Tooltip around a Picker sits on the field', async () => {
+  const user = userEvent.setup();
+  render(
+    <Tooltip title="Pick a fruit">
+      <Picker label="Fruit" sheet={false} options={fruits} />
+    </Tooltip>,
+  );
+  const field = screen.getByRole('combobox', { name: 'Fruit' });
+
+  // No extra tab stop around the field.
+  await user.tab();
+  expect(field).toHaveFocus();
+  expect(await screen.findByRole('tooltip')).toHaveTextContent('Pick a fruit');
+  await user.keyboard('{Enter}');
+  expect(await listbox()).toBeInTheDocument();
 });

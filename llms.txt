@@ -724,6 +724,9 @@ show it, and the field is marked invalid.
   sent with a form like a native select, and `required` and form reset
   work. Lists of 10 000 options are fine. On
   phones the options open in a sheet from the bottom (`sheet` changes it).
+  Other props, like `title` or `onKeyDown`, go to the field, so a
+  `Tooltip` around a `Picker` sits on the field. `className` and `style`
+  go on the outer element.
   Use `Select` for short, plain lists and `Combobox` for free text.
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an
   async function `(search) => Promise<string[]>`. It shows at most 50
