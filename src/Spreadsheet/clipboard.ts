@@ -87,3 +87,46 @@ function findQuoteEnd(text: string, from: number) {
   }
   return -1;
 }
+
+// Marks a table on the clipboard as a copy from a sheet.
+const CLIP_ATTRIBUTE = 'data-devmoods-spreadsheet';
+// Bounded, so a long paste from another app with many tables stays fast.
+const CLIP_ID_PATTERN = new RegExp(
+  `<table\\b[^>]{0,500}\\s${CLIP_ATTRIBUTE}=["']([^"']{0,100})["']`,
+);
+
+const escapeHtml = (text: string) =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+/**
+ * The cells as an HTML table, like Excel and Google Sheets put on the
+ * clipboard, so Word or a mail gets a table. `id` is kept on the table,
+ * since some browsers drop our own type from the clipboard, but keep HTML.
+ */
+export function toHtmlTable(rows: string[][], id: string): string {
+  const body = rows
+    .map((cells) => `<tr>${cells.map(toHtmlCell).join('')}</tr>`)
+    .join('');
+  // The id has only letters, digits and dashes.
+  return `<table ${CLIP_ATTRIBUTE}="${id}">${body}</table>`;
+}
+
+// HTML joins spaces and tabs, but the grid shows them. Only cells that
+// need it get the style, so a copy of many rows stays small.
+const KEEP_SPACES = /^\s|\s$|\s\s|\t/;
+
+function toHtmlCell(cell: string) {
+  const html = escapeHtml(cell).replace(/\r\n|\r|\n/g, '<br>');
+  return KEEP_SPACES.test(cell)
+    ? `<td style="white-space:pre-wrap">${html}</td>`
+    : `<td>${html}</td>`;
+}
+
+/** The `id` from `toHtmlTable`, or `''` for HTML from other apps. */
+export function clipIdFromHtml(html: string): string {
+  return CLIP_ID_PATTERN.exec(html)?.[1] ?? '';
+}

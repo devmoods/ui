@@ -1250,6 +1250,81 @@ describe('Spreadsheet', () => {
       expect(cellEditor()).toHaveValue('=SUM(C2:C3)');
     });
 
+    it('puts a table on the clipboard for apps that paste HTML', async () => {
+      const { user } = setup();
+      await user.click(cell(1, 0));
+      await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+      clipboard('copy');
+      expect(copiedData['text/html']).toBe(
+        `<table data-devmoods-spreadsheet="${copiedData[CLIP_TYPE_FOR_TEST]}">` +
+          '<tr><td>Coffee</td><td>49</td></tr></table>',
+      );
+    });
+
+    it('keeps the formulas when the browser drops our own type but keeps the HTML', async () => {
+      const { user } = setup();
+      await user.click(cell(3, 1));
+      clipboard('copy');
+      const { [CLIP_TYPE_FOR_TEST]: _, ...textAndHtml } = copiedData;
+      await user.click(cell(3, 2));
+      clipboard('paste', textAndHtml);
+      await user.keyboard('{F2}');
+      expect(cellEditor()).toHaveValue('=SUM(C2:C3)');
+    });
+
+    it('keeps the formulas from the HTML when Windows changed the line ends', async () => {
+      const { user } = setup();
+      await user.click(cell(2, 1));
+      await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
+      const copied = clipboard('copy');
+      const { [CLIP_TYPE_FOR_TEST]: _, ...textAndHtml } = copiedData;
+      await user.click(cell(2, 2));
+      clipboard('paste', {
+        ...textAndHtml,
+        'text/plain': copied.replace(/\n/g, '\r\n'),
+      });
+      await user.click(cell(3, 2));
+      await user.keyboard('{F2}');
+      expect(cellEditor()).toHaveValue('=SUM(C2:C3)');
+    });
+
+    it('pastes the text when the HTML with our id came back changed', async () => {
+      const { user } = setup();
+      await user.click(cell(3, 1));
+      clipboard('copy');
+      // The table went through an editor that kept the id, and the user
+      // changed the text there.
+      await user.click(cell(3, 2));
+      clipboard('paste', {
+        'text/html': copiedData['text/html'],
+        'text/plain': 'other',
+      });
+      await user.keyboard('{F2}');
+      expect(cellEditor()).toHaveValue('other');
+    });
+
+    it('reads a formula in text from other apps like typed text', async () => {
+      const { user } = setup();
+      await user.click(cell(4, 0));
+      clipboard('paste', '=1+2');
+      expect(text(4, 0)).toBe('3');
+      await user.keyboard('{F2}');
+      expect(cellEditor()).toHaveValue('=1+2');
+    });
+
+    it('pastes the values of an older copy, also from the HTML', async () => {
+      const { user } = setup();
+      await user.click(cell(3, 1));
+      clipboard('copy');
+      const { [CLIP_TYPE_FOR_TEST]: _, ...older } = copiedData;
+      await user.click(cell(1, 0));
+      clipboard('copy');
+      await user.click(cell(3, 2));
+      clipboard('paste', older);
+      await user.keyboard('{F2}');
+      expect(cellEditor()).toHaveValue('79');
+    });
+
     it('fills the selection with copies when it fits', async () => {
       const { user } = setup({ defaultValue: [['a', 'b']] });
       await user.click(cell(0, 0));

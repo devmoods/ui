@@ -29,7 +29,7 @@ import {
   cellAddress,
   columnName,
 } from './address';
-import { parseTsv, toTsv } from './clipboard';
+import { clipIdFromHtml, parseTsv, toHtmlTable, toTsv } from './clipboard';
 import {
   type CellUpdate,
   dataSize,
@@ -915,6 +915,7 @@ export function Spreadsheet({
       cut,
     };
     event.clipboardData.setData('text/plain', clip.text);
+    event.clipboardData.setData('text/html', toHtmlTable(texts, clip.id));
     event.clipboardData.setData(CLIP_TYPE, clip.id);
     event.preventDefault();
     lastClip = clip;
@@ -938,8 +939,18 @@ export function Spreadsheet({
     const text = clipboardData.getData('text/plain');
     const clip = lastClip;
     // Our own copy keeps the formulas. Other apps, or only text, give the
-    // values.
-    const own = clip != null && clipboardData.getData(CLIP_TYPE) === clip.id;
+    // values. Headless Firefox drops our own type, but keeps the HTML.
+    // HTML can come back from an editor that kept the table's id, so there
+    // the text must be unchanged too. Windows can change the line ends.
+    const ownType = clipboardData.getData(CLIP_TYPE);
+    const sameText = (a: string, b: string) =>
+      a.replace(/\r\n?/g, '\n') === b.replace(/\r\n?/g, '\n');
+    const own =
+      clip != null &&
+      (ownType
+        ? ownType === clip.id
+        : clipIdFromHtml(clipboardData.getData('text/html')) === clip.id &&
+          sameText(text, clip.text));
     const cells: SpreadsheetCell[][] = own
       ? clip!.cells
       : parseTsv(text).map((row) =>

@@ -1,4 +1,4 @@
-import { parseTsv, toTsv } from './clipboard';
+import { clipIdFromHtml, parseTsv, toHtmlTable, toTsv } from './clipboard';
 
 describe('toTsv', () => {
   it('puts tabs between cells and new lines between rows', () => {
@@ -55,5 +55,56 @@ describe('parseTsv', () => {
       ['', 'plain', '"'],
     ];
     expect(parseTsv(toTsv(rows))).toEqual(rows);
+  });
+});
+
+describe('toHtmlTable', () => {
+  it('makes a table with the id, and escapes the cells', () => {
+    expect(
+      toHtmlTable(
+        [
+          ['<b>&</b>', 'say "hi"'],
+          ['line\nbreak', ''],
+        ],
+        'abc-1',
+      ),
+    ).toBe(
+      '<table data-devmoods-spreadsheet="abc-1">' +
+        '<tr><td>&lt;b&gt;&amp;&lt;/b&gt;</td><td>say &quot;hi&quot;</td></tr>' +
+        '<tr><td>line<br>break</td><td></td></tr>' +
+        '</table>',
+    );
+  });
+
+  it.each([' a', 'a ', 'a  b', 'a\tb', 'a\n b'])(
+    'keeps the spaces in %j',
+    (cell) => {
+      expect(toHtmlTable([[cell, 'plain text']], 'x')).toContain(
+        `<td style="white-space:pre-wrap">${cell.replace('\n', '<br>')}</td><td>plain text</td>`,
+      );
+    },
+  );
+});
+
+describe('clipIdFromHtml', () => {
+  it('reads the id back', () => {
+    expect(clipIdFromHtml(toHtmlTable([['a']], 'abc-1'))).toBe('abc-1');
+  });
+
+  it('reads the id after the browser changed the HTML', () => {
+    expect(
+      clipIdFromHtml(
+        "<meta charset='utf-8'><table style=\"x\" data-devmoods-spreadsheet='abc-1'><tbody>",
+      ),
+    ).toBe('abc-1');
+  });
+
+  it.each([
+    '',
+    'just text',
+    '<table><tr><td>data-devmoods-spreadsheet="abc-1"</td></tr></table>',
+    '<table x-data-devmoods-spreadsheet="abc-1">',
+  ])('gives no id for HTML from other apps: %j', (html) => {
+    expect(clipIdFromHtml(html)).toBe('');
   });
 });
