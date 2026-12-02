@@ -57,6 +57,7 @@ export function Counter({
   className,
   style,
   onFocus,
+  onBlur,
   onKeyDown,
   ref,
   decreaseIcon,
@@ -83,20 +84,24 @@ export function Counter({
   const step = Number(_step);
   const integersOnly = Number.isInteger(step) && min >= 0;
 
-  const updateValue = (newValue: string | number) => {
-    const clampedValue = clampValue(newValue, min, max);
+  // Buttons and keys clamp at once. Typed text is clamped on blur, so the
+  // user can type "25" when `min` is 18 without "2" turning into 18.
+  const updateValue = (newValue: string | number, clamp = true) => {
+    const nextValue = clamp
+      ? clampValue(newValue, min, max)
+      : toNumberOrText(newValue);
 
-    // Keep the text while the user is typing a number within the limits.
+    // Keep the text while the user is typing, like "1." or "0,5".
     const isTypedText =
       typeof newValue === 'string' &&
-      typeof clampedValue === 'number' &&
-      toNumber(newValue) === clampedValue;
-    setInputValue(isTypedText ? newValue : clampedValue);
+      typeof nextValue === 'number' &&
+      toNumber(newValue) === nextValue;
+    setInputValue(isTypedText ? newValue : nextValue);
 
     const event = new Event('change');
     const target = {
       writable: false,
-      value: { name, value: clampedValue },
+      value: { name, value: nextValue },
     };
     Object.defineProperty(event, 'target', target);
     Object.defineProperty(event, 'currentTarget', target);
@@ -129,8 +134,16 @@ export function Counter({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     // Ignore anything that cannot become a number, like letters.
     if (PARTIAL_NUMBER.test(e.target.value)) {
-      updateValue(e.target.value);
+      updateValue(e.target.value, false);
     }
+  };
+
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    const number = toNumber(inputValue);
+    if (!isNaN(number) && (number < min || number > max)) {
+      updateValue(number);
+    }
+    onBlur?.(e);
   };
 
   const handleButtonClick = (offset: number) => () => {
@@ -185,6 +198,7 @@ export function Counter({
         value={inputValue}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
+        onBlur={handleBlur}
         disabled={disabled}
         onFocus={(e) => {
           inputRef.current?.select();
@@ -251,15 +265,23 @@ function addStep(value: number, step: number) {
   return Number((value + step).toFixed(precision));
 }
 
+// The number, or the start of one, like "-" or ".", while the user types.
+function toNumberOrText(value: string | number): string | number {
+  const numberValue = toNumber(value);
+  if (isNaN(numberValue)) {
+    return typeof value === 'string' && PARTIAL_NUMBER.test(value) ? value : '';
+  }
+  return numberValue;
+}
+
 function clampValue(
   value: string | number,
   min: number,
   max: number,
 ): string | number {
-  const numberValue = typeof value === 'string' ? toNumber(value) : value;
-  if (isNaN(numberValue)) {
-    // Keep the start of a number, like "-" or ".", while the user types.
-    return typeof value === 'string' && PARTIAL_NUMBER.test(value) ? value : '';
+  const numberValue = toNumberOrText(value);
+  if (typeof numberValue === 'string') {
+    return numberValue;
   }
   return Math.max(min, Math.min(max, numberValue));
 }
