@@ -1,5 +1,6 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 
 import { Combobox } from './Combobox';
 
@@ -132,4 +133,36 @@ test('<Combobox /> places the list at the input box, not at the label', async ()
   await screen.findByRole('option', { name: 'Oslo' });
 
   expect(inputBox).toHaveBeenCalled();
+});
+
+test('<Combobox /> Escape first closes the list, then clears the text', async () => {
+  const user = userEvent.setup();
+  function Stateful() {
+    const [value, setValue] = useState('');
+    return (
+      <Combobox
+        label="Fruit"
+        suggestions={['kiwi', 'kale']}
+        value={value}
+        onChange={setValue}
+      />
+    );
+  }
+  render(<Stateful />);
+  const input = screen.getByRole('combobox', { name: 'Fruit' });
+
+  await user.type(input, 'k');
+  expect(await screen.findByRole('listbox')).toBeInTheDocument();
+  // Browsers clear a search field on Escape unless the default is prevented.
+  const prevented: boolean[] = [];
+  input.addEventListener('keydown', (e) => prevented.push(e.defaultPrevented));
+
+  await user.keyboard('{Escape}');
+  expect(prevented).toEqual([true]);
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  expect(input).toHaveValue('k');
+
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(input).toHaveValue(''));
+  expect(prevented).toEqual([true, false]);
 });

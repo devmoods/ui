@@ -126,6 +126,12 @@ export function Combobox({
             ?.parentElement?.getBoundingClientRect() ?? null
         }
         sameWidth
+        // The first Escape only closes the list. Prevent the default, so
+        // neither SearchInput nor the browser clears the text as well.
+        hideOnEscape={(event) => {
+          event.preventDefault();
+          return true;
+        }}
         className={styles.combobox}
         unmountOnHide
       >
