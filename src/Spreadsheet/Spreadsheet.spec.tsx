@@ -222,6 +222,17 @@ describe('Spreadsheet', () => {
     });
   });
 
+  it('reads a locale prop like de_DE as de-DE', () => {
+    render(
+      <Spreadsheet
+        locale="de_DE"
+        columns={[{ format: { style: 'currency', currency: 'EUR' } }]}
+        defaultValue={[['1,5'], ['=A1*2']]}
+      />,
+    );
+    expect(text(1, 0)).toMatch(/^3,00\s€$/);
+  });
+
   it('can hide the formula bar and the status bar', () => {
     setup({ formulaBar: false, statusBar: false });
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();

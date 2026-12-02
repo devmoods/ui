@@ -13,6 +13,7 @@ import {
   uses12Hours,
 } from './dateLocale';
 import { DatePicker } from './DatePicker';
+import { formatCurrency } from './format/currency';
 import { LocaleProvider, useLocale } from './LocaleProvider';
 import { Money } from './Money';
 import { TimePicker } from './TimePicker';
@@ -184,6 +185,66 @@ test('LocaleProvider gives the defaults for a tag that is not valid', () => {
     expect.stringContaining('"nb-NO,nb;q=0.9" is not a language tag'),
   );
   warn.mockRestore();
+});
+
+test('a locale prop reads en_US as en-US', () => {
+  render(
+    <LocaleProvider locale="nb-NO">
+      <DatePicker label="Date" value={date} locale="en_US" />
+      <Calendar value={date} locale="en_US" aria-label="One" />
+      <DateRangeCalendar
+        value={{ start: date, end: null }}
+        locale="en_US"
+        aria-label="Two"
+      />
+      <TimePicker label="Time" value="14:30" locale="en_US" />
+      <Money value={1234.5} currency="USD" locale="en_US" />
+    </LocaleProvider>,
+  );
+  expect(screen.getByLabelText('Date')).toHaveValue('10/05/2026');
+  const [one, two] = screen.getAllByRole('grid');
+  expect(one.textContent).toMatch(/^Sun/);
+  expect(two.textContent).toMatch(/^Sun/);
+  expect(
+    screen.getAllByRole('gridcell', { name: 'October 5, 2026' }),
+  ).toHaveLength(2);
+  expect(screen.getByLabelText('Time')).toHaveValue('02:30 PM');
+  expect(screen.getByText('$1,234.50')).toBeInTheDocument();
+});
+
+test('a locale prop that is not valid gives the defaults, also inside a provider', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  render(
+    <LocaleProvider locale="en-US">
+      <DatePicker label="Date" value={date} locale="en US" />
+      <Calendar value={date} locale="en US" />
+      <TimePicker label="Time" value="14:30" locale="en US" />
+      <Money value={1234.5} currency="USD" locale="en US" />
+    </LocaleProvider>,
+  );
+  expect(screen.getByLabelText('Date')).toHaveValue('2026-10-05');
+  expect(screen.getByRole('grid').textContent).toMatch(/^Mon/);
+  expect(screen.getByLabelText('Time')).toHaveValue('14:30');
+  // Money without a locale. Not by text, as that changes the spaces in it.
+  const money = formatCurrency(1234.5, { currency: 'USD' });
+  expect(
+    screen.getByText((_, node) => node?.textContent === money),
+  ).toBeInTheDocument();
+  // Once for the tag, not once per component.
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn).toHaveBeenCalledWith(
+    expect.stringContaining('"en US" is not a language tag'),
+  );
+  warn.mockRestore();
+});
+
+test('an empty locale prop gives the defaults', () => {
+  render(
+    <LocaleProvider locale="en-US">
+      <Calendar value={date} locale="" />
+    </LocaleProvider>,
+  );
+  expect(screen.getByRole('grid').textContent).toMatch(/^Mon/);
 });
 
 test('useLocale is undefined without a provider', () => {

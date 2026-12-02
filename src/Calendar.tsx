@@ -35,7 +35,7 @@ import {
   localeCode,
   type WeekDay,
 } from './dateLocale';
-import { useLocale } from './LocaleProvider';
+import { useLocaleProp } from './useLocaleProp';
 import { type MonthStep, useSwipeMonth } from './useSwipeMonth';
 import { useText } from './useText';
 import { VisuallyHidden } from './VisuallyHidden';
@@ -285,8 +285,7 @@ function CalendarPlaceholder({
   locale: localeProp,
   weekStartsOn: weekStartsOnProp,
 }: Pick<CalendarProps, 'aria-label' | 'caption' | 'locale' | 'weekStartsOn'>) {
-  const contextLocale = useLocale();
-  const locale = localeProp ?? contextLocale;
+  const locale = useLocaleProp(localeProp);
   const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
   const weekdayLabels = useMemo(
     () => formatWeekdays(startOfWeek(new Date(), { weekStartsOn }), locale),
@@ -373,8 +372,7 @@ function SingleCalendar({
   initialDate,
 }: CalendarProps & { today: Date | null; initialDate: Date }) {
   const t = useText();
-  const contextLocale = useLocale();
-  const locale = localeProp ?? contextLocale;
+  const locale = useLocaleProp(localeProp);
   const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
   const selectedDate = value ?? null;
   // Compared by time, so a new Date object for the same moment, for example
@@ -736,8 +734,7 @@ function RangeCalendar({
   fallbackDate,
 }: DateRangeCalendarProps & { today: Date | null; fallbackDate: Date }) {
   const t = useText();
-  const contextLocale = useLocale();
-  const locale = localeProp ?? contextLocale;
+  const locale = useLocaleProp(localeProp);
   const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
   const range = value ?? { start: null, end: null };
   const { start, end } = range;

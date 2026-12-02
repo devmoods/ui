@@ -7,7 +7,7 @@ import {
 } from 'react';
 
 import { type DateIsh, formatRelativeTime } from './format/datetime';
-import { useLocale } from './LocaleProvider';
+import { useLocaleProp } from './useLocaleProp';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useForkedRef } from './utils';
 
@@ -127,8 +127,7 @@ export function RelativeTime({
   ref,
   ...props
 }: RelativeTimeProps) {
-  const contextLocale = useLocale();
-  const locale = localeProp ?? contextLocale;
+  const locale = useLocaleProp(localeProp);
   const time = toTime(date);
   const valid = !Number.isNaN(time);
 

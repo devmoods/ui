@@ -1,7 +1,7 @@
 import styles from './Money.module.scss';
 
 import { formatCurrency, type FormatCurrencyOptions } from './format/currency';
-import { useLocale } from './LocaleProvider';
+import { useLocaleProp } from './useLocaleProp';
 import { cx, withAs } from './utils';
 
 export interface MoneyProps extends FormatCurrencyOptions {
@@ -27,8 +27,7 @@ export const Money = withAs<MoneyProps, 'span'>(function Money({
   signDisplay,
   ...props
 }) {
-  const contextLocale = useLocale();
-  const locale = localeProp ?? contextLocale;
+  const locale = useLocaleProp(localeProp);
   const amount = minorUnits ? value / 100 : value;
   return (
     <Component

@@ -53,7 +53,7 @@ import {
   typedCell,
 } from './formula';
 
-import { useLocale } from '../LocaleProvider';
+import { useLocaleProp } from '../useLocaleProp';
 import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
 import { useText } from '../useText';
 import { cx } from '../utils';
@@ -421,8 +421,7 @@ export function Spreadsheet({
   const data = isControlled ? value : innerData;
   // A new engine keeps the values the change can not touch, so an edit
   // does not compute a long chain of formulas again.
-  const providerLocale = useLocale();
-  const locale = localeProp ?? providerLocale;
+  const locale = useLocaleProp(localeProp);
   const numberStyle = numberStyleFor(locale);
   // A new language reads numbers in another way, so it starts anew.
   const engineRef = useRef<{
