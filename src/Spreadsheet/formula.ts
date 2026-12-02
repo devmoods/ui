@@ -1,5 +1,7 @@
 import { columnIndex, columnName, parseCellAddress } from './address';
 
+import { toLanguageTag } from '../languageTag';
+
 /** What a cell holds. A string that starts with `=` is a formula. */
 export type SpreadsheetCell = string | number | boolean | null | undefined;
 
@@ -518,24 +520,23 @@ function makeNumberStyle(decimal: '.' | ',', group: string): NumberStyle {
 const DOT_STYLE = makeNumberStyle('.', ',');
 const numberStyles = new Map<string, NumberStyle>();
 
-/** The number style of a language, like `nb`, from `Intl`. */
+/**
+ * The number style of a language, like `nb`, from `Intl`. A tag like `de_DE`
+ * is read as `de-DE`. A tag that is not valid writes numbers like English.
+ */
 export function numberStyleFor(locale: string | undefined): NumberStyle {
-  if (!locale) {
+  const tag = toLanguageTag(locale);
+  if (!tag) {
     return DOT_STYLE;
   }
-  let style = numberStyles.get(locale);
+  let style = numberStyles.get(tag);
   if (!style) {
-    let parts: Intl.NumberFormatPart[] = [];
-    try {
-      parts = new Intl.NumberFormat(locale).formatToParts(12345.6);
-    } catch {
-      // A tag that is not valid gets the default.
-    }
+    const parts = new Intl.NumberFormat(tag).formatToParts(12345.6);
     const decimal = parts.find((part) => part.type === 'decimal')?.value;
     const group = parts.find((part) => part.type === 'group')?.value;
     // Without a group mark, numbers are read without groups.
     style = makeNumberStyle(decimal === ',' ? ',' : '.', group ?? '');
-    numberStyles.set(locale, style);
+    numberStyles.set(tag, style);
   }
   return style;
 }
