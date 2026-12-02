@@ -1,7 +1,9 @@
+// Never narrower than the header, so the month name stays on one line.
 .calendar {
   display: flex;
   flex-direction: column;
   width: 100%;
+  min-width: max-content;
 }
 
 .header {
@@ -11,8 +13,21 @@
   margin-bottom: var(--spacing-xs);
 }
 
+// All month names sit in the same place, and only the shown one is
+// visible, so the widest one sets the width.
 .monthLabel {
+  display: grid;
   font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.monthSizer {
+  visibility: hidden;
 }
 
 .navButtons {
@@ -156,4 +171,35 @@
   font-size: calc(0.75rem * var(--typography-scale, 1));
   color: var(--colors-gray-50);
   margin-top: var(--spacing-xs);
+}
+
+// Swipe sideways to change month. Up and down still scrolls the page.
+.grid {
+  touch-action: pan-y pinch-zoom;
+}
+
+// The neighbor months sit outside, 16px away (MONTH_GAP in useSwipeMonth),
+// and are cut off while they slide in. All months have six weeks, so they
+// have the same height.
+.days {
+  position: relative;
+
+  &[data-swiping] {
+    overflow: clip;
+  }
+}
+
+.previousMonth,
+.nextMonth {
+  position: absolute;
+  top: 0;
+  width: 100%;
+}
+
+.previousMonth {
+  right: calc(100% + 16px);
+}
+
+.nextMonth {
+  left: calc(100% + 16px);
 }

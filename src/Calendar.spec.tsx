@@ -733,7 +733,8 @@ describe('server rendering', () => {
         new Date(2026, 10, 2, 12),
       );
 
-      expect(serverHtml).not.toContain('October');
+      // Only the hidden month names that set the width, with a fixed year.
+      expect(serverHtml).not.toContain('2026');
       expect(container).toHaveTextContent('November 2026');
       const today = container.querySelector('[data-today="true"]');
       expect(today).toHaveAccessibleName('November 2nd, 2026');

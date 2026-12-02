@@ -246,6 +246,9 @@ export function DatePicker({
         autoFocusOnShow={false}
         autoFocusOnHide={false}
         sameWidth
+        // As wide as the input, but wide enough for the month name and
+        // buttons on one line, like "September 2026".
+        wrapperProps={{ style: { minWidth: 'max-content' } }}
         gutter={4}
         overflowPadding={4}
         // Stay inside the window when there is no room above or below, like

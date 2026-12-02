@@ -4,7 +4,7 @@
 // React in production does not report attributes that differ between the
 // server and the browser, and does not fix them. So `data-date` is checked by
 // using the calendar, not by looking for a hydration error.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { expectCleanHydration } from './helpers';
 
@@ -63,4 +63,144 @@ test('a prerendered calendar hydrates on a later day (#20)', async ({
 
 test('a prerendered calendar hydrates on the same day', async ({ page }) => {
   await expectCleanHydration(page, '/dates-static');
+});
+
+test.describe('layout', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  const size = async (page: Page) => {
+    const box = (await page
+      .getByRole('group', { name: 'Calendar' })
+      .boundingBox())!;
+    return { width: Math.round(box.width), height: Math.round(box.height) };
+  };
+
+  test('the calendar has the same size before and after hydration', async ({
+    page,
+  }) => {
+    // November 2026 has six weeks, with Monday first.
+    await page.clock.setFixedTime('2026-11-15T12:00:00Z');
+    // Without JavaScript, the server HTML stays.
+    await page.route('**/*.js', (route) => route.abort());
+    await page.goto('/dates');
+    await expect(page.getByRole('group', { name: 'Calendar' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+    const before = await size(page);
+
+    await page.unroute('**/*.js');
+    await page.goto('/dates');
+    await page.waitForFunction(
+      () => document.documentElement.dataset.hydrated === 'true',
+    );
+    await expect(page.getByRole('grid').first()).toBeVisible();
+
+    expect(await size(page)).toEqual(before);
+  });
+
+  test('the calendar keeps its size when the month changes', async ({
+    page,
+  }) => {
+    // Months with four, five and six weeks, and short and long names.
+    await page.clock.setFixedTime('2026-01-15T12:00:00Z');
+    await page.goto('/dates');
+    await page.waitForFunction(
+      () => document.documentElement.dataset.hydrated === 'true',
+    );
+    const calendar = page.getByRole('group', { name: 'Calendar' });
+    // As narrow as it gets, so the month name sets the width, like in a
+    // date picker below a narrow input.
+    await calendar.evaluate((element) => {
+      element.parentElement!.style.width = '0px';
+    });
+    const first = await size(page);
+
+    for (let month = 0; month < 12; month++) {
+      await calendar.getByRole('button', { name: 'Next month' }).click();
+      expect(await size(page)).toEqual(first);
+    }
+  });
+});
+
+test.describe('with touch', () => {
+  test.use({
+    // Shorter than the page, so it can scroll.
+    viewport: { width: 390, height: 500 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  // Playwright can only tap, so the drag is sent over CDP (Chromium).
+  async function drag(
+    page: Page,
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+  ) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [from],
+    });
+    for (let i = 1; i <= 10; i++) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [
+          {
+            x: from.x + ((to.x - from.x) * i) / 10,
+            y: from.y + ((to.y - from.y) * i) / 10,
+          },
+        ],
+      });
+    }
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+  }
+
+  async function openCalendar(page: Page) {
+    // The 16th in the time zone of the browser, in the middle of October.
+    await page.clock.setFixedTime('2026-10-15T12:00:00Z');
+    await page.goto('/dates');
+    await page.waitForFunction(
+      () => document.documentElement.dataset.hydrated === 'true',
+    );
+    const calendar = page.getByRole('grid').first();
+    await expect(calendar).toHaveAccessibleName(/oktober 2026/);
+    const box = (await calendar.boundingBox())!;
+    return {
+      calendar,
+      center: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      box,
+    };
+  }
+
+  test('a swipe to the left on the days shows the next month', async ({
+    page,
+  }) => {
+    const { calendar, box, center } = await openCalendar(page);
+
+    await drag(
+      page,
+      { x: box.x + box.width - 20, y: center.y },
+      { x: box.x + 20, y: center.y },
+    );
+
+    await expect(calendar).toHaveAccessibleName(/november 2026/);
+    // The month before and after are gone again.
+    await expect(calendar.locator('[inert]')).toHaveCount(0);
+  });
+
+  test('a drag up on the days scrolls the page', async ({ page }) => {
+    const { calendar, center } = await openCalendar(page);
+    const scrollY = await page.evaluate(() => window.scrollY);
+
+    await drag(page, center, { x: center.x, y: center.y - 200 });
+
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(scrollY + 100);
+    await expect(calendar).toHaveAccessibleName(/oktober 2026/);
+  });
 });
