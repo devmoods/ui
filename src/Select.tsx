@@ -64,7 +64,7 @@ export function Select({
           disabled={disabled}
           value={value === null ? '' : value}
           className={cx(styles.select)}
-          aria-invalid={!!error}
+          aria-invalid={error ? true : (props['aria-invalid'] ?? false)}
           aria-describedby={cx(
             props['aria-describedby'],
             !!hint && `${inputId}_hint`,

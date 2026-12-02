@@ -1,10 +1,11 @@
 import styles from './Input.stories.module.scss';
 
-import { useState, type SubmitEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { HiOutlineEye, HiOutlineEyeSlash } from 'react-icons/hi2';
 
 import { Button } from './Button';
 import { Card } from './Card';
+import { TextErrorMessage } from './Form';
 import { Input } from './Input';
 import { Stack } from './Layout';
 import { Money } from './Money';
@@ -271,6 +272,50 @@ export function Validation() {
           startAdornment="+47"
           defaultValue="912 34 567"
         />
+      </Stack>
+    </Card>
+  );
+}
+
+/**
+ * One error for two fields. Show the message under both, set `aria-invalid`
+ * on each field, and point `aria-describedby` at the message. Screen readers
+ * read it with each field, and both fields get the error border.
+ */
+export function SharedError() {
+  const [min, setMin] = useState('5000');
+  const [max, setMax] = useState('2000');
+  const invalid = Number(min) > Number(max);
+  const errorId = useId();
+
+  return (
+    <Card className={styles.form} title="Price range">
+      <Stack spacing="xs" marginTop="s">
+        <div className={styles.row}>
+          <Input
+            label="From"
+            inputMode="numeric"
+            endAdornment="kr"
+            value={min}
+            onChange={(e) => setMin(e.currentTarget.value)}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? errorId : undefined}
+          />
+          <Input
+            label="To"
+            inputMode="numeric"
+            endAdornment="kr"
+            value={max}
+            onChange={(e) => setMax(e.currentTarget.value)}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? errorId : undefined}
+          />
+        </div>
+        {invalid && (
+          <TextErrorMessage id={errorId}>
+            "From" must be lower than "To"
+          </TextErrorMessage>
+        )}
       </Stack>
     </Card>
   );

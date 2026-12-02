@@ -44,6 +44,43 @@ test('<Select /> shows hint and error and links them to the field', () => {
   expect(screen.getByRole('alert')).toHaveTextContent('Pick a city');
 });
 
+test('<Select /> keeps aria-invalid from an error shown outside the field', () => {
+  render(
+    <>
+      <Select
+        label="City"
+        aria-invalid
+        aria-describedby="city-error"
+        value=""
+        onChange={() => {}}
+      >
+        <option value="">None</option>
+      </Select>
+      <p id="city-error">Pick a city</p>
+    </>,
+  );
+  const select = screen.getByRole('combobox', { name: 'City' });
+
+  expect(select).toHaveAttribute('aria-invalid', 'true');
+  expect(select).toHaveAccessibleDescription('Pick a city');
+});
+
+test('<Select /> error wins over aria-invalid={false}', () => {
+  render(
+    <Select
+      aria-label="City"
+      aria-invalid={false}
+      error="Pick a city"
+      value=""
+      onChange={() => {}}
+    >
+      <option value="">None</option>
+    </Select>,
+  );
+
+  expect(screen.getByRole('combobox')).toHaveAttribute('aria-invalid', 'true');
+});
+
 test('<Select /> shows a placeholder for a null value', () => {
   render(
     <Select

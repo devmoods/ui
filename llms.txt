@@ -695,6 +695,53 @@ export function Actions({ onDelete }: { onDelete: () => void }) {
 All fields take `label`, `hint` and `error`. Set `error` to a message to
 show it, and the field is marked invalid.
 
+When the message is shown somewhere else, like one error for two fields,
+leave out `error`. Set `aria-invalid` on `Input` or `Select` (or a field
+built on `Input`, like `NumberInput`), and point `aria-describedby` at the
+message's id. The field gets the error border, and screen readers read the
+message with it.
+
+```tsx
+import { Input, Stack, TextErrorMessage } from '@devmoods/ui';
+import { useId, useState } from 'react';
+
+export function PriceRange() {
+  const [min, setMin] = useState('');
+  const [max, setMax] = useState('');
+  const invalid = min !== '' && max !== '' && Number(min) > Number(max);
+  const errorId = useId();
+  const shared = {
+    inputMode: 'numeric' as const,
+    'aria-invalid': invalid,
+    'aria-describedby': invalid ? errorId : undefined,
+  };
+
+  return (
+    <Stack spacing="xs">
+      <Stack horizontal spacing="m">
+        <Input
+          label="From"
+          value={min}
+          onChange={(e) => setMin(e.currentTarget.value)}
+          {...shared}
+        />
+        <Input
+          label="To"
+          value={max}
+          onChange={(e) => setMax(e.currentTarget.value)}
+          {...shared}
+        />
+      </Stack>
+      {invalid && (
+        <TextErrorMessage id={errorId}>
+          "From" must be lower than "To"
+        </TextErrorMessage>
+      )}
+    </Stack>
+  );
+}
+```
+
 - `Input`: text fields. `multiline` for a textarea (then it takes textarea
   props, like `rows={5}` for the height), `startAdornment` and
   `endAdornment` for icons or units. `multiline autoGrow` grows with the
