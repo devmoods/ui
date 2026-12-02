@@ -1,4 +1,5 @@
-import { createAuth } from '../useAuth';
+import { createAuth } from './createAuth';
+
 import { useMutation } from '../useQuery';
 
 interface User {
