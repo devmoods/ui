@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
+import { type Mock } from 'vitest';
 
 import { FileInput, type FileInputProps } from './FileInput';
 
@@ -10,6 +11,14 @@ const png = new File(['png'], 'photo.png', { type: 'image/png' });
 function drop(element: Element, files: File[]) {
   fireEvent.dragEnter(element, { dataTransfer: { items: files, files } });
   fireEvent.drop(element, { dataTransfer: { files } });
+}
+
+// Checks each file by identity. toEqual and toHaveBeenCalledWith see all
+// jsdom File objects as equal.
+function expectLastFiles(onChange: Mock, files: File[]) {
+  const given = Array.from(onChange.mock.lastCall![0] as ArrayLike<File>);
+  expect(given).toHaveLength(files.length);
+  given.forEach((file, i) => expect(file).toBe(files[i]));
 }
 
 const dropArea = () => screen.getByText('Drop here').closest('label')!;
@@ -41,7 +50,7 @@ test('<FileInput /> accepts dropped files', () => {
 
   drop(dropArea(), [pdf]);
 
-  expect(onChange).toHaveBeenCalledWith([pdf]);
+  expectLastFiles(onChange, [pdf]);
   expect(dropArea()).toHaveAttribute('data-dragging', 'false');
 });
 
@@ -73,7 +82,7 @@ test('<FileInput /> accepts matching files and several with multiple', () => {
 
   drop(dropArea(), [pdf, png]);
 
-  expect(onChange).toHaveBeenCalledWith([pdf, png]);
+  expectLastFiles(onChange, [pdf, png]);
 });
 
 test('<FileInput /> does not get stuck dragging after a drop with no files', () => {
@@ -100,7 +109,7 @@ test('<FileInput /> accepts an exact file type', () => {
 
   drop(dropArea(), [pdf]);
 
-  expect(onChange).toHaveBeenCalledWith([pdf]);
+  expectLastFiles(onChange, [pdf]);
 });
 
 test('<FileInput /> stays in dragging state while over a child', () => {
