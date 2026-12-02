@@ -103,3 +103,23 @@ test('the clear button is hidden without a value', () => {
 
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
+
+test('Escape does not empty the field when onKeyDown prevents it', async () => {
+  const user = userEvent.setup();
+  const seen: string[] = [];
+  const onKeyDown = vi.fn((e: React.KeyboardEvent<HTMLInputElement>) => {
+    seen.push(e.currentTarget.value);
+    if (e.key === 'Escape') {
+      e.preventDefault();
+    }
+  });
+  render(<StatefulSearch onKeyDown={onKeyDown} />);
+  const input = screen.getByRole('searchbox');
+
+  await user.type(input, 'kiwi');
+  await user.keyboard('{Escape}');
+  expect(input).toHaveValue('kiwi');
+  expect(onKeyDown).toHaveBeenCalledTimes(5);
+  // The user's handler runs before the field is cleared.
+  expect(seen.at(-1)).toBe('kiwi');
+});

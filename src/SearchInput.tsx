@@ -47,10 +47,10 @@ export function SearchInput({
   };
 
   const onKeyDown: KeyboardEventHandler<HTMLInputElement> = (e) => {
-    if (e.key === 'Escape') {
+    props.onKeyDown?.(e);
+    if (e.key === 'Escape' && !e.defaultPrevented) {
       onClear();
     }
-    props.onKeyDown?.(e);
   };
 
   const isClearButtonVisible = (value ?? '').length > 0;

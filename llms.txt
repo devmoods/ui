@@ -711,7 +711,7 @@ show it, and the field is marked invalid.
   (`"digits"` or `"alphanumeric"`), `value` and `onChange` like `Input`.
   `onComplete(code)` runs when the last character is in. See the example
   below.
-- `SearchInput`: an input with a search icon and a clear button ("Clear search"). Keep it controlled with `value`, so the clear button shows. Escape also clears it.
+- `SearchInput`: an input with a search icon and a clear button ("Clear search"). Keep it controlled with `value`, so the clear button shows. Escape also clears it, unless your `onKeyDown` calls `e.preventDefault()`.
 - `Select`: a native select. Children are `<option>` elements.
   `placeholder` adds an empty first option.
 - `Picker`: a select for when the native one is not enough: search, long
@@ -730,7 +730,8 @@ show it, and the field is marked invalid.
   Use `Select` for short, plain lists and `Combobox` for free text.
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an
   async function `(search) => Promise<string[]>`. It shows at most 50
-  matches, and the user types to narrow the list.
+  matches, and the user types to narrow the list. Escape closes the
+  list. With the default input, a second Escape clears the text.
   `label`, `hint` and `error` go on the default input. With your own input
   as `children`, set them on that input.
 - `Checkbox`, `Switch`: the label is the children. For "Select all" when
