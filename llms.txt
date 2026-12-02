@@ -1648,6 +1648,11 @@ mouse, touch and keyboard, copy and paste with Excel and Google Sheets,
 undo, fill and resizable columns. Use it when users type and calculate in
 cells. To show records, use `SmartTable`.
 
+A copy puts the cells on the clipboard as text with tabs, and as an HTML
+table for Word, Google Docs or a mail. Both have the values, not the
+formulas. A paste of the last copy on the page, into the same or another
+sheet, keeps the formulas. Anything else pastes as values.
+
 ```tsx
 import { useMemo, useState } from 'react';
 
