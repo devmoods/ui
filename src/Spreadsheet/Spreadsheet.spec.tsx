@@ -1521,6 +1521,32 @@ describe('Spreadsheet', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
+    it('goes on with a fill when the parent renders with a new readOnly function', () => {
+      const onChange = vi.fn();
+      const sheet = (readOnly: (row: number, col: number) => boolean) => (
+        <Spreadsheet
+          defaultValue={[['a', 'label']]}
+          readOnly={readOnly}
+          onChange={onChange}
+        />
+      );
+      const { rerender } = render(sheet((row, col) => col === 1));
+      fireEvent.pointerDown(screen.getByTestId('spreadsheet-fill-handle'), {
+        pointerType: 'mouse',
+        button: 0,
+        pointerId: 1,
+      });
+      fireEvent.pointerMove(cell(2, 0), { pointerType: 'mouse', pointerId: 1 });
+      // The same rule in a new function, like an inline prop.
+      rerender(sheet((row, col) => col === 1));
+      expect(document.querySelector('[class*=fillPreview]')).not.toBeNull();
+      // The lock that holds when the drag ends is the one used.
+      rerender(sheet((row, col) => col === 1 || row === 2));
+      fireEvent.pointerUp(document.body, { pointerId: 1 });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(lastData(onChange)).toEqual([['a', 'label'], ['a']]);
+    });
+
     it('follows only the pointer that started the fill', () => {
       const { onChange } = setup({ defaultValue: [['a']] });
       fireEvent.pointerDown(screen.getByTestId('spreadsheet-fill-handle'), {
