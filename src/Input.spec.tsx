@@ -5,6 +5,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 
 import { Input, useInputState, type InputProps } from './Input';
+import { SharedError } from './Input.stories';
 
 const defaultProps: InputProps = {};
 
@@ -151,23 +152,30 @@ describe('<Input />', () => {
     expect(element).toHaveAttribute('aria-invalid', 'true');
   });
 
-  test('keeps aria-invalid from an error shown outside the field', () => {
-    render(
-      <>
-        <Input label="Email" aria-invalid aria-describedby="email-error" />
-        <p id="email-error">Email is taken</p>
-      </>,
-    );
-    const element = screen.getByRole('textbox', { name: 'Email' });
+  test.each([true, 'true'] as const)(
+    'keeps aria-invalid={%j} from an error shown outside the field',
+    (ariaInvalid) => {
+      render(
+        <>
+          <Input
+            label="Email"
+            aria-invalid={ariaInvalid}
+            aria-describedby="email-error"
+          />
+          <p id="email-error">Email is taken</p>
+        </>,
+      );
+      const element = screen.getByRole('textbox', { name: 'Email' });
 
-    expect(element).toHaveAttribute('aria-invalid', 'true');
-    expect(element).toHaveAccessibleDescription('Email is taken');
-    // The field shows the error border too, like Select and Picker.
-    expect(element.closest(`.${styles.root}`)).toHaveAttribute(
-      'data-error',
-      'true',
-    );
-  });
+      expect(element).toHaveAttribute('aria-invalid', 'true');
+      expect(element).toHaveAccessibleDescription('Email is taken');
+      // The field shows the error border too, like Select and Picker.
+      expect(element.closest(`.${styles.root}`)).toHaveAttribute(
+        'data-error',
+        'true',
+      );
+    },
+  );
 
   test('aria-invalid="false" does not show the error border', () => {
     render(<Input aria-label="Email" aria-invalid="false" />);
@@ -211,4 +219,25 @@ describe('<Input />', () => {
 
     expect(element).toHaveValue('hello world');
   });
+});
+
+test('SharedError story links both fields to the shared message', async () => {
+  const user = userEvent.setup();
+  render(<SharedError />);
+  const from = screen.getByRole('textbox', { name: 'From' });
+  const to = screen.getByRole('textbox', { name: 'To' });
+
+  for (const field of [from, to]) {
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription('"From" must be lower than "To"');
+  }
+
+  await user.clear(to);
+  await user.type(to, '9000');
+
+  for (const field of [from, to]) {
+    expect(field).toHaveAttribute('aria-invalid', 'false');
+    expect(field).not.toHaveAccessibleDescription();
+  }
+  expect(screen.queryByText(/must be lower/)).not.toBeInTheDocument();
 });
