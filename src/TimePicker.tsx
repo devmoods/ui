@@ -568,6 +568,9 @@ export function TimePicker({
       if (event.key !== 'Escape') {
         return;
       }
+      // This Escape only closes the picker. Preventing the default tells a
+      // Modal or other Ariakit dialog around it to stay open.
+      event.preventDefault();
       setOpen(false);
       // Move focus back to the input without opening the picker again. When
       // focus is already there, no focus event comes to clear the flag.
@@ -579,12 +582,13 @@ export function TimePicker({
 
     window.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
+    // Capture, so it runs before a dialog around the picker can stop it.
+    window.addEventListener('keydown', handleKeyDown, true);
 
     return () => {
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('mousedown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [open]);
 

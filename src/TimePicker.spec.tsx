@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Profiler, useState } from 'react';
 
+import { Modal } from './Modal';
 import { TimePicker } from './TimePicker';
 
 function Controlled() {
@@ -754,5 +755,51 @@ describe('<TimePicker /> keyboard in the columns', () => {
     await flush();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByLabelText('Time')).toHaveFocus();
+  });
+});
+
+describe('<TimePicker /> in a Modal', () => {
+  const picker = () => screen.queryByRole('dialog', { name: 'Time picker' });
+
+  test('the first Escape in the input closes only the picker', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    render(
+      <Modal title="Booking" onDismiss={onDismiss}>
+        <TimePicker label="Time" value="10:00" />
+      </Modal>,
+    );
+    const input = await screen.findByLabelText('Time');
+
+    await user.click(input);
+    expect(picker()).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(picker()).toBeNull();
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(input).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('Escape in the columns closes only the picker', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    render(
+      <Modal title="Booking" onDismiss={onDismiss}>
+        <TimePicker label="Time" value="10:00" />
+      </Modal>,
+    );
+    const input = await screen.findByLabelText('Time');
+
+    await user.click(clockButton());
+    await flush();
+    expect(option('hours', '10')).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(picker()).toBeNull();
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(input).toHaveFocus();
   });
 });
