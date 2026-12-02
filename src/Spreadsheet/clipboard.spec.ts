@@ -75,6 +75,15 @@ describe('toHtmlTable', () => {
         '</table>',
     );
   });
+
+  it.each([' a', 'a ', 'a  b', 'a\tb', 'a\n b'])(
+    'keeps the spaces in %j',
+    (cell) => {
+      expect(toHtmlTable([[cell, 'plain text']], 'x')).toContain(
+        `<td style="white-space:pre-wrap">${cell.replace('\n', '<br>')}</td><td>plain text</td>`,
+      );
+    },
+  );
 });
 
 describe('clipIdFromHtml', () => {

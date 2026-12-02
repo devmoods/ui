@@ -109,18 +109,21 @@ const escapeHtml = (text: string) =>
  */
 export function toHtmlTable(rows: string[][], id: string): string {
   const body = rows
-    .map(
-      (cells) =>
-        `<tr>${cells
-          .map(
-            (cell) =>
-              `<td>${escapeHtml(cell).replace(/\r\n|\r|\n/g, '<br>')}</td>`,
-          )
-          .join('')}</tr>`,
-    )
+    .map((cells) => `<tr>${cells.map(toHtmlCell).join('')}</tr>`)
     .join('');
   // The id has only letters, digits and dashes.
   return `<table ${CLIP_ATTRIBUTE}="${id}">${body}</table>`;
+}
+
+// HTML joins spaces and tabs, but the grid shows them. Only cells that
+// need it get the style, so a copy of many rows stays small.
+const KEEP_SPACES = /^\s|\s$|\s\s|\t/;
+
+function toHtmlCell(cell: string) {
+  const html = escapeHtml(cell).replace(/\r\n|\r|\n/g, '<br>');
+  return KEEP_SPACES.test(cell)
+    ? `<td style="white-space:pre-wrap">${html}</td>`
+    : `<td>${html}</td>`;
 }
 
 /** The `id` from `toHtmlTable`, or `''` for HTML from other apps. */

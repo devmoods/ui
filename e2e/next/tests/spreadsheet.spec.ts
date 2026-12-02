@@ -169,6 +169,27 @@ test.describe('with a mouse', () => {
     await expect(formulaBar(page)).toHaveValue('=SUM(C2:C3)');
   });
 
+  test('a copy keeps its spaces in a rich text editor', async ({ page }) => {
+    await expectCleanHydration(page, '/spreadsheet');
+    await cell(page, 4, 0).click();
+    await formulaBar(page).fill('  Part  A\tB');
+    await formulaBar(page).press('Enter');
+    await cell(page, 4, 0).click();
+    await page.keyboard.press('ControlOrMeta+c');
+    await page.evaluate(() => {
+      const richText = document.createElement('div');
+      richText.contentEditable = 'true';
+      richText.id = 'rich-text';
+      document.body.append(richText);
+    });
+    await page.locator('#rich-text').click();
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(page.locator('#rich-text td')).toHaveJSProperty(
+      'innerText',
+      '  Part  A\tB',
+    );
+  });
+
   test('pastes text from outside the grid', async ({ page }) => {
     await expectCleanHydration(page, '/spreadsheet');
     // Text from a field on the page, as if from another app.
