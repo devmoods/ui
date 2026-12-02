@@ -249,6 +249,42 @@ test('<Calendar /> follows only the finger that started the swipe', () => {
   expect(shownMonth()).toBe('November 2026');
 });
 
+test('<Calendar /> keeps its swipe from a panel around it', () => {
+  const onPointerMove = vi.fn();
+  const onPointerUp = vi.fn();
+  const onPointerCancel = vi.fn();
+  render(
+    <div
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+    >
+      <Calendar value={value} />
+    </div>,
+  );
+
+  // Before the calendar knows it is a swipe, the moves go on.
+  down(200);
+  move(195);
+  expect(onPointerMove).toHaveBeenCalledTimes(1);
+
+  move(150);
+  up();
+  settle();
+  drag(250, 100);
+  fireEvent.pointerCancel(grid(), { pointerId: 1 });
+  settle();
+
+  expect(onPointerMove).toHaveBeenCalledTimes(1);
+  expect(onPointerUp).not.toHaveBeenCalled();
+  expect(onPointerCancel).not.toHaveBeenCalled();
+
+  // A tap is not a swipe, so it goes on.
+  down(100);
+  up();
+  expect(onPointerUp).toHaveBeenCalledTimes(1);
+});
+
 test('<Calendar /> springs back when the browser cancels the swipe', () => {
   render(<Calendar value={value} />);
 

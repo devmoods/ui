@@ -200,6 +200,10 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
       setSwiping(true);
     }
 
+    // The swipe is ours. A panel around the calendar that closes by
+    // swiping, like the mobile menu, must not move too.
+    e.stopPropagation();
+
     // Dragging left shows the next month.
     const step: MonthStep = dx < 0 ? 1 : -1;
     current.offset = latest.current.canGo(step)
@@ -226,6 +230,7 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
     if (!current.dragging) {
       return;
     }
+    e.stopPropagation();
 
     // The speed over the last moments of the gesture, so a drag that stops
     // before it is let go is not a flick.
@@ -256,10 +261,11 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
     }
   };
 
-  const onPointerCancel = () => {
+  const onPointerCancel = (e: ReactPointerEvent<HTMLElement>) => {
     const current = gesture.current;
     gesture.current = null;
     if (current?.dragging) {
+      e.stopPropagation();
       settle(current.offset, 0, 0, null);
     }
   };
