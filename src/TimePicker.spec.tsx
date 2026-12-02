@@ -826,3 +826,34 @@ describe('<TimePicker /> in a Modal', () => {
     expect(picker()).toBeNull();
   });
 });
+
+test('<TimePicker /> an Escape in another field leaves focus there', async () => {
+  const user = userEvent.setup();
+  const onNoteEscape = vi.fn();
+  render(
+    <>
+      <TimePicker label="Time" value="10:00" />
+      <input
+        aria-label="Note"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            onNoteEscape();
+          }
+        }}
+      />
+    </>,
+  );
+  const note = screen.getByLabelText('Note');
+
+  await user.click(screen.getByLabelText('Time'));
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  // Tab out of the field does not close the picker (yet).
+  await user.tab();
+  expect(note).toHaveFocus();
+
+  await user.keyboard('{Escape}');
+  expect(onNoteEscape).toHaveBeenCalledTimes(1);
+  expect(note).toHaveFocus();
+  expect(screen.queryByRole('dialog')).toBeNull();
+});

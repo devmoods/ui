@@ -568,17 +568,20 @@ export function TimePicker({
       if (event.key !== 'Escape') {
         return;
       }
-      // An Escape from the field or the picker only closes the picker.
-      // Preventing the default tells a Modal or other Ariakit dialog around
-      // it to stay open. An Escape from somewhere else is left alone.
+      setOpen(false);
+      // An Escape from somewhere else only closes the picker. It keeps its
+      // default and focus stays where it is.
       const target = event.target as Node | null;
       if (
-        containerRef.current?.contains(target) ||
-        popoverRef.current?.contains(target)
+        !containerRef.current?.contains(target) &&
+        !popoverRef.current?.contains(target)
       ) {
-        event.preventDefault();
+        return;
       }
-      setOpen(false);
+      // An Escape from the field or the picker only closes the picker.
+      // Preventing the default tells a Modal or other Ariakit dialog around
+      // it to stay open.
+      event.preventDefault();
       // Move focus back to the input without opening the picker again. When
       // focus is already there, no focus event comes to clear the flag.
       if (document.activeElement !== inputRef.current) {
