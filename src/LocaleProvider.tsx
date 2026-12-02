@@ -1,29 +1,10 @@
 import { createContext, type ReactNode, use, useMemo } from 'react';
 
+import { toLanguageTag } from './languageTag';
 import { type ComponentTexts } from './texts';
 import { createFindText, TextsContext } from './useText';
 
 const LocaleContext = createContext<string | undefined>(undefined);
-
-// Tags from other systems often use `_`, like `en_US`. A tag that is still
-// not valid gives the defaults, so one bad value does not break every
-// component in the app.
-function toLanguageTag(locale: string | undefined) {
-  if (!locale) {
-    return undefined;
-  }
-  try {
-    return Intl.getCanonicalLocales(locale.replace(/_/g, '-'))[0];
-  } catch {
-    if (process.env.NODE_ENV !== 'production') {
-      // oxlint-disable-next-line no-console
-      console.warn(
-        `LocaleProvider: "${locale}" is not a language tag. Use one like "nb-NO".`,
-      );
-    }
-    return undefined;
-  }
-}
 
 export interface LocaleProviderProps {
   /**

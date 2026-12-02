@@ -17,7 +17,7 @@ import { Button } from './Button';
 import { Calendar, type CalendarProps } from './Calendar';
 import { formatShortDate, localeCode, parseShortDate } from './dateLocale';
 import { Input } from './Input';
-import { useLocale } from './LocaleProvider';
+import { useLocaleProp } from './useLocaleProp';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
@@ -75,8 +75,7 @@ export function DatePicker({
     setFocusCalendar(moveFocus);
     setOpen(true);
   };
-  const contextLocale = useLocale();
-  const locale = localeProp ?? contextLocale;
+  const locale = useLocaleProp(localeProp);
   const code = localeCode(locale);
   const formatter = useMemo(
     () =>

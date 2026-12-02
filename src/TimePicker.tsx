@@ -17,7 +17,7 @@ import { Button } from './Button';
 import { uses12Hours } from './dateLocale';
 import { canUseDOM } from './dom';
 import { Input } from './Input';
-import { useLocale } from './LocaleProvider';
+import { useLocaleProp } from './useLocaleProp';
 import { usePopoverPosition } from './usePopoverPosition';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
@@ -243,8 +243,7 @@ export function TimePicker({
   ...inputProps
 }: TimePickerProps) {
   const t = useText();
-  const contextLocale = useLocale();
-  const locale = localeProp ?? contextLocale;
+  const locale = useLocaleProp(localeProp);
   const use12Hour = use12HourProp ?? uses12Hours(locale);
   const [open, setOpen] = useState(false);
   // Focus moves into the time columns only when the picker is opened on

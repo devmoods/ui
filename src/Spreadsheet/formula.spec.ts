@@ -463,17 +463,22 @@ describe('numbers in other languages', () => {
     ['1.500', 'de', 1500],
     ['1.234,5', 'de', 1234.5],
     ['1.5', 'de', '1.5'],
+    // Tags from other systems use `_`.
+    ['1,5', 'de_DE', 1.5],
+    ['1.234,5', 'de_DE', 1234.5],
     // English: commas between thousands.
     ['1,234.5', 'en', 1234.5],
     ['1,234', undefined, 1234],
     ['1,5', 'en', '1,5'],
     ['1,5', undefined, '1,5'],
-    // A tag that is not valid writes numbers like English.
+    // A tag that is not valid is the same as no locale.
     ['1.5', 'not a tag!', 1.5],
     ['1,5', 'not a tag!', '1,5'],
-    ['1,234', 'not a tag!', '1,234'],
+    ['1,234', 'not a tag!', 1234],
   ])('reads %j in %s as %j', (cell, locale, expected) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(value(cell, locale)).toBe(expected);
+    warn.mockRestore();
   });
 
   it('shows numbers with the decimal mark of the language', () => {
@@ -500,6 +505,20 @@ describe('numbers in other languages', () => {
     expect(engine.getValue(0, 2)).toBe(4);
     expect(engine.getValue(0, 3)).toBe(2.5);
     expect(engine.getValue(0, 4)).toBe(3);
+  });
+
+  it('reads numbers without groups in a language with no group mark', () => {
+    const formatToParts = vi
+      .spyOn(Intl.NumberFormat.prototype, 'formatToParts')
+      .mockReturnValue([
+        { type: 'integer', value: '12345' },
+        { type: 'decimal', value: ',' },
+        { type: 'fraction', value: '6' },
+      ]);
+    // A tag no other test uses, so the style is not cached yet.
+    expect(value('1,5', 'nn-SJ')).toBe(1.5);
+    expect(value('1 234', 'nn-SJ')).toBe('1 234');
+    formatToParts.mockRestore();
   });
 
   it('keeps the language when updated', () => {

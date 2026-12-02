@@ -165,6 +165,15 @@ test('uses the locale from LocaleProvider, and the prop wins', () => {
   expect(screen.getByText('in 3m')).toBeInTheDocument();
 });
 
+test('reads en_US in the locale prop as en-US', () => {
+  render(
+    <LocaleProvider locale="nb-NO">
+      <RelativeTime date={NOW.getTime() - 2 * MINUTE} locale="en_US" />
+    </LocaleProvider>,
+  );
+  expect(screen.getByText('2 minutes ago')).toBeInTheDocument();
+});
+
 test('shows nothing for a missing or invalid date', () => {
   const invalid = (
     <>
