@@ -932,12 +932,11 @@ function SettingsPopover() {
       title="Settings"
       className={styles.settingsPopover}
       content={
-        <Stack spacing="m" className={styles.settings}>
+        <Stack spacing="s" className={styles.settings}>
           {rows.map(([label, control]) => (
             <Stack
               key={label}
               horizontal
-              spacing="m"
               alignItems="center"
               justifyContent="space-between"
             >
