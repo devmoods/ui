@@ -594,6 +594,117 @@ describe('<TimePicker /> picking with the mouse', () => {
     expect(onChange).toHaveBeenLastCalledWith('15:00');
   });
 
+  test('starts at the PM value in 12-hour format', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <TimePicker label="Time" value="14:30" onChange={onChange} use12Hour />,
+    );
+    await user.click(screen.getByLabelText('Time'));
+
+    expect(option('hours', '2')).toHaveAttribute('aria-selected', 'true');
+    expect(option('period', 'PM')).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onChange).toHaveBeenLastCalledWith('14:30');
+  });
+
+  test('uses 12 hours from the locale with a PM value', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <TimePicker
+        label="Time"
+        value="18:00"
+        onChange={onChange}
+        locale="en-US"
+      />,
+    );
+    await user.click(screen.getByLabelText('Time'));
+    await user.click(option('minutes', '15'));
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onChange).toHaveBeenLastCalledWith('18:15');
+  });
+
+  test('follows a PM value from the parent in 12-hour format', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <TimePicker label="Time" value="09:00" onChange={onChange} use12Hour />,
+    );
+    rerender(
+      <TimePicker label="Time" value="23:45" onChange={onChange} use12Hour />,
+    );
+    await user.click(screen.getByLabelText('Time'));
+
+    expect(option('hours', '11')).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onChange).toHaveBeenLastCalledWith('23:45');
+  });
+
+  test('starts at 12 AM without a value in 12-hour format', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" onChange={onChange} use12Hour />);
+    await user.click(screen.getByLabelText('Time'));
+
+    expect(option('hours', '12')).toHaveAttribute('aria-selected', 'true');
+    expect(option('period', 'AM')).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onChange).toHaveBeenLastCalledWith('00:00');
+  });
+
+  test.each([
+    ['17:10', false, true, '5'],
+    ['17:10', true, false, '17'],
+    ['08:10', false, true, '8'],
+  ])(
+    'keeps %s when use12Hour changes from %s to %s',
+    async (value, from, to, hourOption) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const { rerender } = render(
+        <TimePicker
+          label="Time"
+          value={value}
+          onChange={onChange}
+          use12Hour={from}
+        />,
+      );
+      rerender(
+        <TimePicker
+          label="Time"
+          value={value}
+          onChange={onChange}
+          use12Hour={to}
+        />,
+      );
+      await user.click(screen.getByLabelText('Time'));
+
+      expect(option('hours', hourOption)).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await user.click(screen.getByRole('button', { name: 'OK' }));
+      expect(onChange).toHaveBeenLastCalledWith(value);
+    },
+  );
+
+  test('uses a new value when use12Hour changes at the same time', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <TimePicker label="Time" value="17:10" onChange={onChange} />,
+    );
+    rerender(
+      <TimePicker label="Time" value="20:00" onChange={onChange} use12Hour />,
+    );
+    await user.click(screen.getByLabelText('Time'));
+
+    expect(option('hours', '8')).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onChange).toHaveBeenLastCalledWith('20:00');
+  });
+
   test('disables times outside min and max', async () => {
     const user = userEvent.setup();
     render(
