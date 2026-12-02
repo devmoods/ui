@@ -1035,7 +1035,8 @@ export function OrderFilters() {
   other content. When the child wraps a button or field, a tap on that
   control uses it, and a long press shows the tooltip.
 - `useToast()`: `toast({ title, description, intent, duration, action })`.
-  Toasts can be swiped away. `action: { label: 'Undo', onClick }` adds a
+  `duration` is in ms (default 10000). `duration: Infinity` keeps the
+  toast until the user closes it. Toasts can be swiped away. `action: { label: 'Undo', onClick }` adds a
   button, and the toast closes when it is clicked. To delete something,
   delete it at once and offer Undo in a toast, rather than asking first.
   Screen readers read new toasts. `useToast()` throws when there is no

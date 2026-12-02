@@ -358,6 +358,19 @@ test('<Toast /> closes after ten seconds by default', () => {
   expect(fader.style.opacity).toBe('0');
 });
 
+test('<Toast duration={Infinity} /> stays until it is closed', async () => {
+  const user = setup();
+  const { onClose, fader } = renderToast(Infinity);
+
+  act(() => vi.advanceTimersByTime(2 ** 32));
+  expect(fader.style.opacity).toBe('1');
+
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  expect(fader.style.opacity).toBe('0');
+  fireEvent.transitionEnd(fader);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
 test('useToast throws outside <ToastProvider />', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   function App() {
