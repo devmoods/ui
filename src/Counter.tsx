@@ -67,6 +67,9 @@ export function Counter({
   const t = useText();
   const isControlled = value !== undefined;
   const inputRef = useRef<HTMLInputElement>(null);
+  // Whether the user typed since the field got focus. Only typed text is
+  // clamped on blur.
+  const typed = useRef(false);
   const forkedRef = useForkedRef(inputRef, ref);
 
   // The text in the field. It can be a number that is not finished yet, like
@@ -134,15 +137,18 @@ export function Counter({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     // Ignore anything that cannot become a number, like letters.
     if (PARTIAL_NUMBER.test(e.target.value)) {
+      typed.current = true;
       updateValue(e.target.value, false);
     }
   };
 
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    // Only fix what the user typed. A `value` from the app is left alone.
     const number = toNumber(inputValue);
-    if (!isNaN(number) && (number < min || number > max)) {
+    if (typed.current && !isNaN(number) && (number < min || number > max)) {
       updateValue(number);
     }
+    typed.current = false;
     onBlur?.(e);
   };
 

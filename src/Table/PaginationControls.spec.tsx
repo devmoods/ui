@@ -270,6 +270,22 @@ test('<PaginationControls /> goes to the nearest page on blur when the typed pag
   expect(pages()).toEqual([3, 1]);
 });
 
+test('<PaginationControls /> keeps a page from the app when the user only tabs through', async () => {
+  const user = userEvent.setup();
+  const onPageChange = vi.fn();
+  function Pages() {
+    const pagination = usePaginationControls(null, { page: 5, onPageChange });
+    return <PaginationControls {...pagination.props} />;
+  }
+  render(<Pages />);
+  const input = screen.getByRole('spinbutton');
+
+  await user.click(input);
+  await user.tab();
+  expect(input).toHaveValue('5');
+  expect(onPageChange).not.toHaveBeenCalled();
+});
+
 test('keeps the page while the total is not known', () => {
   const onPageChange = vi.fn();
   const { result, rerender } = renderHook(

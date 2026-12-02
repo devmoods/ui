@@ -292,3 +292,22 @@ test('<Counter /> arrow keys move a typed number into the limits', async () => {
   await user.keyboard('{ArrowDown}');
   expect(input()).toHaveValue('99');
 });
+
+test('<Counter /> leaves a value from the app alone on blur', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <Counter
+      aria-label="Amount"
+      value={50}
+      min={1}
+      max={10}
+      onChange={onChange}
+    />,
+  );
+
+  await user.click(input());
+  await user.tab();
+  expect(input()).toHaveValue('50');
+  expect(onChange).not.toHaveBeenCalled();
+});
