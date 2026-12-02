@@ -151,6 +151,49 @@ describe('on touch screens', () => {
     expect(isShown()).toBe(false);
   });
 
+  test('a wrapper around a button acts like the button: a tap presses it, a long press shows the tooltip', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onClick = vi.fn();
+    render(
+      <Tooltip title="Change color theme">
+        <div>
+          <button type="button" onClick={onClick}>
+            Theme
+          </button>
+        </div>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button');
+
+    await user.pointer({ keys: '[TouchA>]', target: button });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(isShown()).toBe(false);
+    await user.pointer({ keys: '[/TouchA]', target: button });
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(isShown()).toBe(false);
+
+    await user.pointer({ keys: '[TouchA>]', target: button });
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(isShown()).toBe(true);
+    await user.pointer({ keys: '[/TouchA]', target: button });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  test('a tap on the text next to a button in a wrapper shows the tooltip', async () => {
+    render(
+      <Tooltip title="Change color theme">
+        <div>
+          <span>Theme</span>
+          <button type="button">Open</button>
+        </div>
+      </Tooltip>,
+    );
+
+    touch(screen.getByText('Theme'), 'pointerDown');
+    expect(isShown()).toBe(true);
+  });
+
   test('moving the finger or a cancel stops the long press', async () => {
     render(
       <Tooltip title="Reset state">

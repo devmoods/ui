@@ -83,8 +83,14 @@ export function Tooltip({ title, children }: TooltipProps) {
     }
     shownByLongPress.current = false;
     const anchor = e.currentTarget;
+    // The anchor can be a wrapper around a button, like a field that does
+    // not take the tooltip's props. What was pressed then counts.
+    const pressed = (e.target as Element).closest(INTERACTIVE_SELECTOR);
+    const interactive =
+      anchor.closest(INTERACTIVE_SELECTOR) != null ||
+      (pressed != null && anchor.contains(pressed));
 
-    if (!anchor.closest(INTERACTIVE_SELECTOR)) {
+    if (!interactive) {
       if (store.getState().open) {
         hide();
       } else {

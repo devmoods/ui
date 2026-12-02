@@ -976,7 +976,8 @@ export function OrderFilters() {
   popover. Without one, the button's name is used.
 - `Tooltip`: `title`; the child is the element it describes. On touch
   screens it shows on a long press for buttons and links, and on a tap for
-  other content.
+  other content. When the child wraps a button or field, a tap on that
+  control uses it, and a long press shows the tooltip.
 - `useToast()`: `toast({ title, description, intent, duration, action })`.
   Toasts can be swiped away. `action: { label: 'Undo', onClick }` adds a
   button, and the toast closes when it is clicked. To delete something,
