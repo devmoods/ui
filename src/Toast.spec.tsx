@@ -194,6 +194,65 @@ test('<ToastProvider /> stacks toasts below each other', async () => {
   vi.restoreAllMocks();
 });
 
+test('<ToastProvider /> measures a toast once, not on every frame', async () => {
+  const user = setup();
+  const measure = vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue({ height: 50 } as DOMRect);
+  renderProvider();
+
+  await showToast(user);
+  // Let some real animation frames pass. The fake clock does not run them.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+
+  expect(measure).toHaveBeenCalledTimes(1);
+});
+
+test('<ToastProvider /> moves the toasts below when a toast changes size', async () => {
+  const user = setup();
+  const observers: {
+    callback: () => void;
+    disconnect: ReturnType<typeof vi.fn>;
+  }[] = [];
+  const OldResizeObserver = globalThis.ResizeObserver;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      disconnect = vi.fn();
+      observe = vi.fn();
+      unobserve = vi.fn();
+      constructor(public callback: () => void) {
+        observers.push(this);
+      }
+    },
+  );
+  const measure = vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockReturnValue({ height: 50 } as DOMRect);
+  renderProvider();
+
+  await showToast(user);
+  await showToast(user, 'Fail');
+  const second = screen
+    .getByText('Oops')
+    .closest('[style*="translateY"]') as HTMLElement;
+  expect(second.style.transform).toBe('translateY(58px)');
+
+  measure.mockReturnValue({ height: 80 } as DOMRect);
+  act(() => observers[0].callback());
+  expect(second.style.transform).toBe('translateY(88px)');
+
+  // The first toast closes, so its observer stops.
+  await user.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+  const fader = screen.getByText(/^Toast/).closest('[style*="touch-action"]')!
+    .parentElement as HTMLElement;
+  fireEvent.transitionEnd(fader);
+  expect(observers[0].disconnect).toHaveBeenCalled();
+  expect(observers[1].disconnect).not.toHaveBeenCalled();
+  expect(second.style.transform).toBe('translateY(0px)');
+  vi.stubGlobal('ResizeObserver', OldResizeObserver);
+});
+
 test('<ToastProvider /> shows at most five toasts', async () => {
   const user = setup();
   renderProvider();

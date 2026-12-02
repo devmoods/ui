@@ -79,12 +79,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     return offset;
   };
 
-  const handleToastHeight = (toastId: number, height: number) => {
-    setHeights((prev) => ({
-      ...prev,
-      [toastId]: height,
-    }));
-  };
+  // Stable, so a toast measures only when it mounts or changes size, not on
+  // every render.
+  const handleToastHeight = useCallback((toastId: number, height: number) => {
+    setHeights((prev) =>
+      prev[toastId] === height ? prev : { ...prev, [toastId]: height },
+    );
+  }, []);
 
   return (
     <ToastContext.Provider value={addToast}>
@@ -122,7 +123,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             <ToastWithRef
               onClose={() => removeToast(toast._id)}
-              onHeight={(height) => handleToastHeight(toast._id, height)}
+              toastId={toast._id}
+              onHeight={handleToastHeight}
               {...toast}
             />
           </div>
@@ -252,22 +254,28 @@ export function Toast({
   );
 }
 
-// New wrapper component to measure height
+// Measures the toast, so the toasts below it can be moved down. It measures
+// once when it mounts, and again when its size changes, for example when the
+// text wraps on a smaller screen.
 function ToastWithRef({
+  toastId,
   onHeight,
   ...toastProps
-}: ToastProps & { onHeight: (height: number) => void }) {
+}: ToastProps & {
+  toastId: number;
+  onHeight: (toastId: number, height: number) => void;
+}) {
   const ref = useCallback(
-    (node: HTMLDivElement | null) => {
-      if (node) {
-        // Use requestAnimationFrame to avoid measuring during render
-        requestAnimationFrame(() => {
-          const height = node.getBoundingClientRect().height;
-          onHeight(height);
-        });
-      }
+    // React 19 calls the cleanup below instead of calling this with null.
+    (node: HTMLDivElement) => {
+      const measure = () =>
+        onHeight(toastId, node.getBoundingClientRect().height);
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(node);
+      return () => observer.disconnect();
     },
-    [onHeight],
+    [toastId, onHeight],
   );
 
   return (
