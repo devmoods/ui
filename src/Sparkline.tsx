@@ -141,9 +141,10 @@ export function Sparkline({
     );
   }
 
-  const points = data.flatMap((value, index) =>
-    Number.isFinite(value) ? [`${x(index)},${y(value)}`] : [],
+  const shownIndices = data.flatMap((value, index) =>
+    Number.isFinite(value) ? [index] : [],
   );
+  const points = shownIndices.map((index) => `${x(index)},${y(data[index])}`);
   const hasValue = Number.isFinite(data[shown]);
   const shownValue = hasValue
     ? formatValue(data[shown])
@@ -177,10 +178,14 @@ export function Sparkline({
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <polygon
-              className={styles.area}
-              points={`0,100 ${points.join(' ')} 100,100`}
-            />
+            {/* The area starts and ends below the first and last points,
+                so a missing value at an end does not fill a slope. */}
+            {shownIndices.length > 0 && (
+              <polygon
+                className={styles.area}
+                points={`${x(shownIndices[0])},100 ${points.join(' ')} ${x(shownIndices.at(-1)!)},100`}
+              />
+            )}
             <polyline
               className={styles.line}
               points={points.join(' ')}

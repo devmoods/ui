@@ -178,6 +178,11 @@ test('<Sparkline /> leaves out values that are not numbers', async () => {
     'points',
     '0,100 66.66666666666666,0',
   );
+  // The area ends below the last point, not at the right edge.
+  expect(chart.querySelector('polygon')).toHaveAttribute(
+    'points',
+    '0,100 0,100 66.66666666666666,0 66.66666666666666,100',
+  );
   expect(chart).toHaveAccessibleDescription('Thu: No value');
   expect(chart.querySelector('[style*="top"]')).not.toBeInTheDocument();
 
@@ -198,6 +203,13 @@ test('<Sparkline /> leaves out values that are not numbers', async () => {
     '100%',
   ]);
 
+  rerender(<Sparkline data={[NaN, 1, 3]} aria-label="Chart" />);
+  expect(chart.querySelector('polygon')).toHaveAttribute(
+    'points',
+    '50,100 50,100 100,0 100,100',
+  );
+
   rerender(<Sparkline data={[NaN, NaN]} aria-label="Chart" />);
   expect(chart.querySelector('polyline')).toHaveAttribute('points', '');
+  expect(chart.querySelector('polygon')).not.toBeInTheDocument();
 });

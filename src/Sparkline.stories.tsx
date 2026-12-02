@@ -45,7 +45,7 @@ export function Bars() {
  * and the value reads "No value".
  */
 export function MissingValues() {
-  const data = [3, 5, NaN, 6, 4, NaN, 5];
+  const data = [NaN, 3, 5, NaN, 6, 4, NaN];
   return (
     <Stack spacing="l" style={{ maxWidth: 240 }}>
       <Sparkline
