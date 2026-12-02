@@ -484,10 +484,14 @@ export function TimePicker({
 
   // Clear the value
   const clearValue = useCallback(() => {
-    onChange?.(null);
+    // The value can already be null: emptying the field and clicking Clear
+    // clears it on blur, before the click.
+    if (value !== null) {
+      onChange?.(null);
+    }
     setHasUserInput(false);
     setOpen(false);
-  }, [onChange]);
+  }, [value, onChange]);
 
   // Parse and commit from text input
   const commitFromText = useCallback(() => {

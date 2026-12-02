@@ -5,9 +5,22 @@ import { Profiler, useState } from 'react';
 import { Modal } from './Modal';
 import { TimePicker } from './TimePicker';
 
-function Controlled() {
+function Controlled({
+  onChange,
+}: {
+  onChange?: (value: string | null) => void;
+}) {
   const [value, setValue] = useState<string | null>('09:30');
-  return <TimePicker label="Time" value={value} onChange={setValue} />;
+  return (
+    <TimePicker
+      label="Time"
+      value={value}
+      onChange={(next) => {
+        setValue(next);
+        onChange?.(next);
+      }}
+    />
+  );
 }
 
 beforeAll(() => {
@@ -293,18 +306,38 @@ describe('<TimePicker /> typing', () => {
 
   test('clears the value with Enter in an emptied field', async () => {
     const user = userEvent.setup();
-    render(<Controlled />);
+    const onChange = vi.fn();
+    render(<Controlled onChange={onChange} />);
     const input = screen.getByLabelText('Time');
 
     await user.clear(input);
     await user.keyboard('{Enter}');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(null);
     expect(input).toHaveValue('');
 
-    // The field stays empty after blur, and a new time can be typed.
+    // Blur does not clear again. The field stays empty, and a new time can
+    // be typed.
     await user.tab();
+    expect(onChange).toHaveBeenCalledTimes(1);
     expect(input).toHaveValue('');
     await user.type(input, '11:15{Enter}');
     expect(input).toHaveValue('11:15');
+  });
+
+  test('clears once when the field is emptied and Clear is clicked', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Controlled onChange={onChange} />);
+    const input = screen.getByLabelText('Time');
+
+    await user.clear(input);
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(null);
+    expect(input).toHaveValue('');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   test('throws away a time outside min and max', async () => {
