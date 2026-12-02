@@ -121,11 +121,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               pointerEvents: 'all',
             }}
           >
+            {/* The toast first, so extra fields on it can not replace the
+                provider's own props. */}
             <ToastWithRef
+              {...toast}
               onClose={() => removeToast(toast._id)}
               toastId={toast._id}
               onHeight={handleToastHeight}
-              {...toast}
             />
           </div>
         ))}
