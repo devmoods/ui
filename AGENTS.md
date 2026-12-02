@@ -280,7 +280,9 @@ and the environment `npm`, so do not rename either. Only `main` can deploy
 to the `npm` environment, so a workflow changed on another branch can not
 publish. Keep the `build` job without `id-token`, and do not install or
 build in the `publish` job: code from dependencies must never run where it
-can log in to npm.
+can log in to npm. The `publish` job does not trust the `build` job: it
+reads the version from the commit, and checks the packed file (name,
+version, `gitHead`, no `publishConfig`) before npm reads it.
 
 All actions in the workflows are pinned to a full commit SHA, with the
 version in a comment. Update the SHA and the comment together.
