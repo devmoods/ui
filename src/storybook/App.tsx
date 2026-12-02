@@ -73,6 +73,7 @@ import { Spacer, Stack } from '../Layout';
 import { Loader } from '../Loader';
 import { Logo } from '../Logo';
 import { Panel as Paper } from '../Panel';
+import { Picker, type PickerOption } from '../Picker';
 import { Popover } from '../Popover';
 import { Radio, RadioGroup } from '../RadioGroup';
 import {
@@ -431,69 +432,82 @@ function Sidebar() {
   );
 }
 
+// A small dot in each theme's surface and primary color.
+const themeOptions: PickerOption[] = (Object.keys(themes) as ThemeKey[]).map(
+  (key) => {
+    const { colors } = themes[key].tokens;
+    return {
+      value: key,
+      label: themeLabel(key),
+      icon: (
+        <span
+          className={styles.themeSwatch}
+          style={{
+            background: `linear-gradient(135deg, ${colors.surface} 50%, ${colors.primary} 50%)`,
+          }}
+        />
+      ),
+    };
+  },
+);
+
+// The value of the "Default" option. An empty value means nothing is chosen
+// in a Picker, so the store's empty string can not be the value.
+const DEFAULT_LOCALE = 'default';
+const localeOptions: PickerOption[] = [
+  { value: DEFAULT_LOCALE, label: 'Default' },
+  ...locales.map((code) => ({ value: code, label: code })),
+];
+
+// Picker does not take the props a Tooltip gives its child, so the tooltip
+// is on a wrapper. The wrapper also sets the width.
+function pickerBox(picker: ReactNode, width: number, tooltip?: string) {
+  const box = <div style={{ width }}>{picker}</div>;
+  return tooltip ? <Tooltip title={tooltip}>{box}</Tooltip> : box;
+}
+
 function ThemePicker({ tooltip = true }: { tooltip?: boolean }) {
   const setTheme = DefaultThemeStore.useDispatch();
   const theme = DefaultThemeStore.useValue();
 
-  const themeKeys = Object.keys(themes);
-
-  const selectedTheme = themeKeys.includes(theme) ? theme : themeKeys[0];
-
-  const options = themeKeys.map(
-    (themeKey) => [themeKey, themeLabel(themeKey as ThemeKey)] as const,
-  );
-
-  const handleChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    startTransition(() => setTheme(e.currentTarget.value));
-  };
+  const selectedTheme = Object.hasOwn(themes, theme)
+    ? theme
+    : themeOptions[0].value;
 
   const picker = (
-    <Select
+    <Picker
       aria-label="Theme"
-      onChange={handleChange}
+      options={themeOptions}
       value={selectedTheme}
-      style={{ width: 150 }}
-    >
-      {options.map(([value, label]) => (
-        <option key={value} value={value}>
-          {label}
-        </option>
-      ))}
-    </Select>
+      onChange={(value) => {
+        if (value) {
+          startTransition(() => setTheme(value));
+        }
+      }}
+    />
   );
 
-  return tooltip ? (
-    <Tooltip title="Change color theme">{picker}</Tooltip>
-  ) : (
-    picker
-  );
+  return pickerBox(picker, 170, tooltip ? 'Change color theme' : undefined);
 }
 
 function LocalePicker({ tooltip = true }: { tooltip?: boolean }) {
   const locale = LocaleStore.useValue();
   const setLocale = LocaleStore.useDispatch();
 
-  const handleChange: ChangeEventHandler<HTMLSelectElement> = (e) => {
-    startTransition(() => setLocale(e.currentTarget.value));
-  };
-
   const picker = (
-    <Select
+    <Picker
       aria-label="Locale"
-      onChange={handleChange}
-      value={locales.includes(locale) ? locale : ''}
-      style={{ maxWidth: 110 }}
-    >
-      <option value="">Default</option>
-      {locales.map((code) => (
-        <option key={code} value={code}>
-          {code}
-        </option>
-      ))}
-    </Select>
+      options={localeOptions}
+      value={locales.includes(locale) ? locale : DEFAULT_LOCALE}
+      onChange={(value) => {
+        startTransition(() =>
+          setLocale(!value || value === DEFAULT_LOCALE ? '' : value),
+        );
+      }}
+    />
   );
 
-  return tooltip ? <Tooltip title="Change locale">{picker}</Tooltip> : picker;
+  return pickerBox(picker, 110, tooltip ? 'Change locale' : undefined);
 }
 
 function LayoutPicker({ tooltip = true }: { tooltip?: boolean }) {

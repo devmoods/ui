@@ -57,3 +57,12 @@ button.passwordToggle {
     font-size: 36px;
   }
 }
+
+// The surface and primary color of a theme, in the theme picker.
+.themeSwatch {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--colors-border);
+}

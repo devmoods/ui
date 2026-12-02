@@ -98,3 +98,46 @@ test('the layout picker in the popover does not share its radio name with the he
     within(dialog).getByRole('radio', { name: 'Phone layout' }),
   ).not.toBeChecked();
 });
+
+test('the theme picker in the header searches and chooses a theme', async () => {
+  const user = userEvent.setup();
+  render(
+    <Providers>
+      <WithLayout>Content</WithLayout>
+    </Providers>,
+  );
+
+  const theme = screen.getByRole('combobox', { name: 'Theme' });
+  expect(theme).toHaveTextContent('Default');
+
+  await user.click(theme);
+  await user.type(
+    await screen.findByRole('combobox', { name: 'Search' }),
+    'tron',
+  );
+  const options = screen.getAllByRole('option');
+  expect(options.map((option) => option.textContent)).toEqual(['Tron Legacy']);
+  await user.click(options[0]);
+
+  await waitFor(() => expect(theme).toHaveTextContent('Tron Legacy'));
+  expect(localStorage.getItem('theme')).toBe('"tron-legacy"');
+});
+
+test('the locale picker in the header goes back to no locale with Default', async () => {
+  localStorage.setItem('locale', '"nb-NO"');
+  const user = userEvent.setup();
+  render(
+    <Providers>
+      <WithLayout>Content</WithLayout>
+    </Providers>,
+  );
+
+  const locale = screen.getByRole('combobox', { name: 'Locale' });
+  await waitFor(() => expect(locale).toHaveTextContent('nb-NO'));
+
+  await user.click(locale);
+  await user.click(await screen.findByRole('option', { name: 'Default' }));
+
+  await waitFor(() => expect(locale).toHaveTextContent('Default'));
+  expect(JSON.parse(localStorage.getItem('locale') ?? '""')).toBe('');
+});
