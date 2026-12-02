@@ -237,7 +237,9 @@ test('<FileInput /> does not empty the FileList given to onChange', async () => 
   pick([pdf]);
   await user.click(input);
 
-  expect(onChange.mock.calls[0][0]).toEqual([pdf]);
+  const given = onChange.mock.calls[0][0];
+  expect(given).toHaveLength(1);
+  expect(given[0]).toBe(pdf);
 });
 
 test('<FileInput /> keeps the chosen file when cancel sends an empty change', async () => {
@@ -325,4 +327,19 @@ test('<FileInput /> does not put back old files after a drop', async () => {
 
   expect(input.files).toHaveLength(0);
   expect(onChange).toHaveBeenLastCalledWith([png]);
+});
+
+test('<FileInput /> puts dropped files in the input and keeps them on cancel', async () => {
+  const { user, input, pick } = setup();
+
+  pick([pdf]);
+  drop(dropArea(), [png]);
+  expect(input.files).toHaveLength(1);
+  expect(input.files![0]).toBe(png);
+
+  await user.click(input);
+  cancel(input);
+
+  expect(input.files).toHaveLength(1);
+  expect(input.files![0]).toBe(png);
 });

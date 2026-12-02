@@ -122,6 +122,13 @@ export function FileInput({
       (props.multiple || files.length === 1) &&
       Array.from(files).every((file) => isAccepted(file, props.accept));
     if (allowed) {
+      // Put the dropped files in the input too, so a form submit sends them
+      // and a cancelled dialog puts them back. Use a copy, as the input may
+      // empty its list later.
+      const copy = copyFiles(files);
+      if (copy) {
+        inputRef.current!.files = copy;
+      }
       previousFiles.current = null;
       onChange?.(files);
     }
