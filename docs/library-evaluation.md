@@ -88,7 +88,8 @@ already-tracked locale/RTL issues `#164`–`#172`).
 ## Suggested fix order
 
 All issues below were confirmed with failing Vitest tests on `main`, except the
-three CSS-only items (`#181`, `#191`, `#203`) verified directly from source.
+manifest issue (`#175`) and CSS-only checks (`#181`, `#185`, `#191`, `#203`,
+plus the CSS token parts of `#199`) verified directly from source.
 
 ### Phase 1: High-severity crashes, accessibility & broken interactions (18 issues)
 
