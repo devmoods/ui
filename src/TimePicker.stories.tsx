@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { Input } from './Input';
 import { Stack } from './Layout';
 import { TimePicker } from './TimePicker';
 
@@ -11,6 +12,8 @@ export function Basic() {
   return (
     <Stack spacing="m" style={{ maxWidth: 260 }}>
       <TimePicker label="Meeting time" value={value} onChange={setValue} />
+      {/* Tab from the time goes on to this field and closes the picker. */}
+      <Input label="Note" />
       <div>Selected time: {value ?? 'None'}</div>
     </Stack>
   );
