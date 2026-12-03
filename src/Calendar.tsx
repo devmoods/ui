@@ -292,13 +292,45 @@ function dayForKey(
   return isDisabled(target, minDate, maxDate, predicate) ? focusedDate : target;
 }
 
+// Where keyboard focus goes when the focused day is disabled. The nearest
+// allowed day in the month on screen wins, so the month does not change
+// under the user. Without one, focus goes to the nearest allowed day in
+// another month, unless the user picked this month with the month buttons
+// or a swipe: then they see the month they asked for, with no day to focus.
+function allowedFocusDay(
+  focusedDate: Date,
+  visibleMonth: Date,
+  monthChosen: boolean,
+  minDate?: Date,
+  maxDate?: Date,
+  predicate?: (date: Date) => boolean,
+) {
+  const monthStart = startOfMonth(visibleMonth);
+  const monthEnd = normalizeDay(endOfMonth(visibleMonth));
+  const minDay = minDate && normalizeDay(minDate);
+  const maxDay = maxDate && normalizeDay(maxDate);
+  const min = minDay && isAfter(minDay, monthStart) ? minDay : monthStart;
+  const max = maxDay && isBefore(maxDay, monthEnd) ? maxDay : monthEnd;
+  const inMonth = nearestAllowedDay(focusedDate, min, max, predicate);
+  if (!isDisabled(inMonth, min, max, predicate)) {
+    return inMonth;
+  }
+  const monthOutOfBounds = isAfter(min, max);
+  if (monthChosen && !monthOutOfBounds) {
+    return focusedDate;
+  }
+  return nearestAllowedDay(focusedDate, minDate, maxDate, predicate);
+}
+
 // Keyboard focus must be on a day that can take focus. A disabled day has
-// no tabIndex, so keyboard users could not get into the days. Returns the
-// nearest allowed day when the focused day is disabled: on mount, and after
-// the value, minDate, maxDate or isDateDisabled change. The search is kept
-// until one of them changes.
+// no tabIndex, so keyboard users could not get into the days. Returns an
+// allowed day when the focused day is disabled: on mount, and after the
+// value, the month, minDate, maxDate or isDateDisabled change. The search
+// is kept until one of them changes.
 function useAllowedFocus(
   focusedDate: Date,
+  visibleMonth: Date,
+  monthChosen: boolean,
   minDate?: Date,
   maxDate?: Date,
   predicate?: (date: Date) => boolean,
@@ -309,14 +341,24 @@ function useAllowedFocus(
   return useMemo(
     () =>
       disabled
-        ? nearestAllowedDay(
+        ? allowedFocusDay(
             focusedDate,
+            visibleMonth,
+            monthChosen,
             minTime === undefined ? undefined : new Date(minTime),
             maxTime === undefined ? undefined : new Date(maxTime),
             predicate,
           )
         : focusedDate,
-    [disabled, focusedDate, minTime, maxTime, predicate],
+    [
+      disabled,
+      focusedDate,
+      visibleMonth,
+      monthChosen,
+      minTime,
+      maxTime,
+      predicate,
+    ],
   );
 }
 
@@ -532,11 +574,16 @@ function SingleCalendar({
     startOfMonth(initialDate),
   );
 
+  // True when the user picked the month with the month buttons or a swipe.
+  const [monthChosen, setMonthChosen] = useState(false);
+
   const [focusedDate, setFocusedDate] = useState<Date>(() =>
     normalizeDay(initialDate),
   );
   const allowedFocus = useAllowedFocus(
     focusedDate,
+    visibleMonth,
+    monthChosen,
     minDate,
     maxDate,
     isDateDisabled,
@@ -545,12 +592,14 @@ function SingleCalendar({
   if (selectedDate && selectedTime !== prevSelectedTime) {
     setPrevSelectedTime(selectedTime);
     setVisibleMonth(startOfMonth(selectedDate));
+    setMonthChosen(false);
     // Arrow keys continue from the new date, not from where focus was.
     setFocusedDate(normalizeDay(selectedDate));
   } else if (allowedFocus.getTime() !== focusedDate.getTime()) {
     setFocusedDate(allowedFocus);
     if (!isSameMonth(allowedFocus, visibleMonth)) {
       setVisibleMonth(startOfMonth(allowedFocus));
+      setMonthChosen(false);
     }
   }
 
@@ -622,6 +671,7 @@ function SingleCalendar({
     event.preventDefault();
     setFocusedDate(nextDate);
     setVisibleMonth(startOfMonth(nextDate));
+    setMonthChosen(false);
   };
 
   const minMonth = useMemo(
@@ -649,6 +699,7 @@ function SingleCalendar({
   );
 
   const goToPreviousMonth = () => {
+    setMonthChosen(true);
     setVisibleMonth((month) => {
       const next = startOfMonth(addMonths(month, -1));
       if (minMonth && isBefore(next, minMonth)) {
@@ -660,6 +711,7 @@ function SingleCalendar({
   };
 
   const goToNextMonth = () => {
+    setMonthChosen(true);
     setVisibleMonth((month) => {
       const next = startOfMonth(addMonths(month, 1));
       if (maxMonth && isAfter(next, maxMonth)) {
@@ -893,9 +945,12 @@ function RangeCalendar({
       : null;
   const currentRangeKey = pendingRangeKey ?? propRangeKey;
 
+  // `chosen` is true when the user picked the month with the month buttons
+  // or a swipe.
   const [visibleMonthState, setVisibleMonthState] = useState<{
     month: Date;
     ownerKey: string;
+    chosen?: boolean;
   }>(() => ({
     month: derivedVisibleMonth,
     ownerKey: propRangeKey,
@@ -909,10 +964,11 @@ function RangeCalendar({
     ownerKey: propRangeKey,
   }));
 
-  const visibleMonth =
-    visibleMonthState.ownerKey === currentRangeKey
-      ? visibleMonthState.month
-      : derivedVisibleMonth;
+  const ownsVisibleMonth = visibleMonthState.ownerKey === currentRangeKey;
+  const visibleMonth = ownsVisibleMonth
+    ? visibleMonthState.month
+    : derivedVisibleMonth;
+  const monthChosen = ownsVisibleMonth && !!visibleMonthState.chosen;
 
   const focusedDate =
     focusedDateState.ownerKey === currentRangeKey
@@ -920,6 +976,8 @@ function RangeCalendar({
       : selectionBase;
   const allowedFocus = useAllowedFocus(
     focusedDate,
+    visibleMonth,
+    monthChosen,
     minDate,
     maxDate,
     isDateDisabled,
@@ -1027,7 +1085,11 @@ function RangeCalendar({
       return;
     }
 
-    setVisibleMonthState({ month: next, ownerKey: currentRangeKey });
+    setVisibleMonthState({
+      month: next,
+      ownerKey: currentRangeKey,
+      chosen: true,
+    });
     setFocusedDateState((prev) => {
       const endOfNextMonth = endOfMonth(next);
       const dayInMonth = Math.min(
@@ -1052,7 +1114,11 @@ function RangeCalendar({
       return;
     }
 
-    setVisibleMonthState({ month: next, ownerKey: currentRangeKey });
+    setVisibleMonthState({
+      month: next,
+      ownerKey: currentRangeKey,
+      chosen: true,
+    });
     setFocusedDateState((prev) => {
       const endOfNextMonth = endOfMonth(next);
       const dayInMonth = Math.min(

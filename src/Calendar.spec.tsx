@@ -450,6 +450,33 @@ describe('<Calendar />', () => {
     expect(day('October 20th, 2026')).toHaveAttribute('tabindex', '0');
   });
 
+  test('shows the month the user asked for when its first allowed day is far', async () => {
+    // Weekends are off. February 28th, 2027 is a Sunday, and March 1st is
+    // nearer than February 26th.
+    render(
+      <Calendar
+        value={new Date(2027, 0, 29)}
+        isDateDisabled={(date) => date.getDay() === 0 || date.getDay() === 6}
+      />,
+    );
+
+    await userEvent.click(navButtons().next);
+    expect(screen.getByText('February 2027')).toBeInTheDocument();
+    expect(day('February 26th, 2027')).toHaveAttribute('tabindex', '0');
+  });
+
+  test('shows a month where no day is allowed', async () => {
+    const isJuly = (date: Date) => date.getMonth() === 6;
+    render(<Calendar value={new Date(2026, 5, 15)} isDateDisabled={isJuly} />);
+
+    await userEvent.click(navButtons().next);
+    expect(screen.getByText('July 2026')).toBeInTheDocument();
+
+    await userEvent.click(navButtons().next);
+    expect(screen.getByText('August 2026')).toBeInTheDocument();
+    expect(day('August 15th, 2026')).toHaveAttribute('tabindex', '0');
+  });
+
   test('keeps the month on screen when the nearest allowed days tie', () => {
     // October 31st is disabled. The 30th wins over November 1st.
     render(
@@ -805,6 +832,31 @@ describe('<DateRangeCalendar />', () => {
 
     expect(screen.getByText('November 2026')).toBeInTheDocument();
     expect(day('November 3rd, 2026')).toHaveAttribute('tabindex', '0');
+  });
+
+  test('shows the month the user asked for when its first allowed day is far', async () => {
+    render(
+      <DateRangeCalendar
+        value={{ start: new Date(2027, 0, 29), end: null }}
+        isDateDisabled={(date) => date.getDay() === 0 || date.getDay() === 6}
+      />,
+    );
+
+    await userEvent.click(navButtons().next);
+    expect(screen.getByText('February 2027')).toBeInTheDocument();
+    expect(day('February 26th, 2027')).toHaveAttribute('tabindex', '0');
+  });
+
+  test('shows a month where no day is allowed', async () => {
+    render(
+      <DateRangeCalendar
+        value={{ start: new Date(2026, 5, 15), end: null }}
+        isDateDisabled={(date) => date.getMonth() === 6}
+      />,
+    );
+
+    await userEvent.click(navButtons().next);
+    expect(screen.getByText('July 2026')).toBeInTheDocument();
   });
 
   test('starts keyboard focus on maxDate when today is after it', () => {
