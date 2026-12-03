@@ -182,6 +182,32 @@ function isDisabled(
   return false;
 }
 
+// How far to look for an allowed day, in each direction.
+const NEAREST_ALLOWED_DAY_LIMIT = 366;
+
+// The allowed day closest to `date`, so keyboard focus can start on a day
+// that can take focus. A day after wins over a day before at the same
+// distance. When no day near it is allowed, `date` within the bounds.
+function nearestAllowedDay(
+  date: Date,
+  minDate?: Date,
+  maxDate?: Date,
+  predicate?: (date: Date) => boolean,
+) {
+  const start = clampToBounds(date, minDate, maxDate);
+  if (!isDisabled(start, minDate, maxDate, predicate)) {
+    return start;
+  }
+  for (let offset = 1; offset <= NEAREST_ALLOWED_DAY_LIMIT; offset++) {
+    for (const candidate of [addDays(start, offset), addDays(start, -offset)]) {
+      if (!isDisabled(candidate, minDate, maxDate, predicate)) {
+        return candidate;
+      }
+    }
+  }
+  return start;
+}
+
 // Always six weeks, the most a month can need, from the first day of the
 // week. So the calendar keeps its height when the month changes.
 function getWeeks(
@@ -380,19 +406,29 @@ function SingleCalendar({
   const selectedTime = selectedDate?.getTime() ?? null;
   const [prevSelectedTime, setPrevSelectedTime] = useState<number | null>(null);
 
-  const [visibleMonth, setVisibleMonth] = useState<Date>(() =>
-    startOfMonth(initialDate),
+  // Focus starts on an allowed day. A disabled day can not take focus, so
+  // keyboard users could not get into the days.
+  const [initialFocus] = useState(() =>
+    nearestAllowedDay(initialDate, minDate, maxDate, isDateDisabled),
   );
 
-  const [focusedDate, setFocusedDate] = useState<Date>(() =>
-    normalizeDay(initialDate),
+  const [visibleMonth, setVisibleMonth] = useState<Date>(() =>
+    startOfMonth(initialFocus),
   );
+
+  const [focusedDate, setFocusedDate] = useState<Date>(initialFocus);
 
   if (selectedDate && selectedTime !== prevSelectedTime) {
     setPrevSelectedTime(selectedTime);
-    setVisibleMonth(startOfMonth(selectedDate));
     // Arrow keys continue from the new date, not from where focus was.
-    setFocusedDate(normalizeDay(selectedDate));
+    const nextFocus = nearestAllowedDay(
+      selectedDate,
+      minDate,
+      maxDate,
+      isDateDisabled,
+    );
+    setVisibleMonth(startOfMonth(nextFocus));
+    setFocusedDate(nextFocus);
   }
 
   const weeks = useMemo(
@@ -435,12 +471,9 @@ function SingleCalendar({
       return;
     }
     hasAutoFocusedRef.current = true;
-    if (selectedDate) {
-      focusDay(gridRef.current!, selectedDate);
-    } else {
-      focusDay(gridRef.current!, focusedDate);
-    }
-  }, [autoFocus, selectedDate, focusedDate]);
+    // The selected day, or the nearest allowed day when it is disabled.
+    focusDay(gridRef.current!, focusedDate);
+  }, [autoFocus, focusedDate]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     let nextDate: Date;
@@ -739,9 +772,18 @@ function RangeCalendar({
   const range = value ?? { start: null, end: null };
   const { start, end } = range;
 
+  // Focus starts on an allowed day. A disabled day can not take focus.
+  // Compared by time, so a new `isDateDisabled` function on each render does
+  // not make new dates.
+  const selectionBaseTime = nearestAllowedDay(
+    start ?? end ?? fallbackDate,
+    minDate,
+    maxDate,
+    isDateDisabled,
+  ).getTime();
   const selectionBase = useMemo(
-    () => normalizeDay(start ?? end ?? fallbackDate),
-    [start, end, fallbackDate],
+    () => new Date(selectionBaseTime),
+    [selectionBaseTime],
   );
   const derivedVisibleMonth = useMemo(
     () => startOfMonth(selectionBase),

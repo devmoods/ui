@@ -6,6 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { addDays, format } from 'date-fns';
 import { Profiler, useState } from 'react';
 
 import { DatePicker } from './DatePicker';
@@ -46,6 +47,61 @@ test('<DatePicker /> moves focus into the calendar on ArrowDown', async () => {
   await userEvent.keyboard('{ArrowRight}');
   expect(
     screen.getByRole('gridcell', { name: 'October 18th, 2026' }),
+  ).toHaveFocus();
+});
+
+// The day keyboard focus is on, as `yyyy-mm-dd`.
+const focusedDay = () => document.activeElement?.getAttribute('data-date');
+const dayKey = (date: Date) => format(date, 'yyyy-MM-dd');
+
+test.each([
+  ['minDate is after today', { minDate: addDays(new Date(), 1) }, 1],
+  ['maxDate is before today', { maxDate: addDays(new Date(), -1) }, -1],
+])(
+  '<DatePicker /> moves focus into the calendar on ArrowDown when %s',
+  async (_, bounds, days) => {
+    render(<DatePicker label="Date" value={null} {...bounds} />);
+
+    await userEvent.click(screen.getByLabelText('Date'));
+    await userEvent.keyboard('{ArrowDown}');
+
+    expect(focusedDay()).toBe(dayKey(addDays(new Date(), days)));
+  },
+);
+
+test('<DatePicker /> moves focus to maxDate on ArrowDown when the value is after it', async () => {
+  render(
+    <DatePicker
+      label="Date"
+      value={new Date(2026, 9, 17)}
+      maxDate={new Date(2026, 8, 30)}
+    />,
+  );
+
+  await userEvent.click(screen.getByLabelText('Date'));
+  await userEvent.keyboard('{ArrowDown}');
+
+  expect(
+    screen.getByRole('gridcell', { name: 'September 30th, 2026' }),
+  ).toHaveFocus();
+});
+
+test('<DatePicker /> moves focus to the nearest allowed day on ArrowDown', async () => {
+  // October 17th, 2026 is a Saturday.
+  const isWeekend = (date: Date) => date.getDay() === 0 || date.getDay() === 6;
+  render(
+    <DatePicker
+      label="Date"
+      value={new Date(2026, 9, 17)}
+      isDateDisabled={isWeekend}
+    />,
+  );
+
+  await userEvent.click(screen.getByLabelText('Date'));
+  await userEvent.keyboard('{ArrowDown}');
+
+  expect(
+    screen.getByRole('gridcell', { name: 'October 16th, 2026' }),
   ).toHaveFocus();
 });
 
