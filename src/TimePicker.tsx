@@ -610,14 +610,27 @@ export function TimePicker({
       }
     };
 
+    // Close when focus moves somewhere else, for example with Tab.
+    const handleFocusIn = (event: FocusEvent) => {
+      const target = event.target as Node | null;
+      if (
+        !containerRef.current?.contains(target) &&
+        !popoverRef.current?.contains(target)
+      ) {
+        setOpen(false);
+      }
+    };
+
     window.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('focusin', handleFocusIn);
     // Capture, so it runs before a dialog around the picker can stop it.
     window.addEventListener('keydown', handleKeyDown, true);
 
     return () => {
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('focusin', handleFocusIn);
       window.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [open]);
@@ -819,12 +832,15 @@ export function TimePicker({
           const columns = getColumnOrder();
           const colIndex = columns.indexOf(column);
           if (event.shiftKey) {
+            event.preventDefault();
             if (colIndex > 0) {
-              event.preventDefault();
               const prevColumn = columns[colIndex - 1];
               setTimeout(() => focusCurrentColumn(prevColumn), 0);
+            } else {
+              // The picker is at the end of the page, so the browser would
+              // move focus away from the field. Go back to the input.
+              inputRef.current?.focus();
             }
-            // else let Tab go to input
           } else {
             if (colIndex < columns.length - 1) {
               event.preventDefault();
@@ -1112,7 +1128,22 @@ export function TimePicker({
             >
               {t('timePicker.now')}
             </button>
-            <Button type="button" size="s" onClick={commitSelection}>
+            <Button
+              type="button"
+              size="s"
+              onClick={commitSelection}
+              onKeyDown={(event) => {
+                // OK is the last thing in the picker, which is at the end of
+                // the page. Tab would leave the page, so close the picker and
+                // go back to the input. The next Tab goes to the next field.
+                if (event.key === 'Tab' && !event.shiftKey) {
+                  event.preventDefault();
+                  setOpen(false);
+                  skipOpenOnFocusRef.current = true;
+                  inputRef.current?.focus();
+                }
+              }}
+            >
               {t('timePicker.ok')}
             </Button>
           </div>

@@ -479,6 +479,78 @@ describe('<TimePicker /> opening and closing', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  test('closes when Tab moves focus to the next field', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <TimePicker label="Time" value="10:00" />
+        <input aria-label="Note" />
+      </>,
+    );
+
+    await user.click(screen.getByLabelText('Time'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await user.tab();
+    expect(screen.getByLabelText('Note')).toHaveFocus();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('Shift+Tab in the hours goes back to the input, not the page after it', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <TimePicker label="Time" value="10:00" />
+        <input aria-label="Note" />
+      </>,
+    );
+
+    await user.click(clockButton());
+    await flush();
+    expect(option('hours', '10')).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(screen.getByLabelText('Time')).toHaveFocus();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  test('Tab from OK closes the picker, and the next Tab goes on', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <>
+        <TimePicker label="Time" value="10:00" onChange={onChange} />
+        <input aria-label="Note" />
+      </>,
+    );
+    const input = screen.getByLabelText('Time');
+
+    await user.click(clockButton());
+    await flush();
+    act(() => screen.getByRole('button', { name: 'OK' }).focus());
+
+    await user.tab();
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+
+    await user.tab();
+    expect(screen.getByLabelText('Note')).toHaveFocus();
+  });
+
+  test('Shift+Tab from OK stays in the picker', async () => {
+    const user = userEvent.setup();
+    render(<TimePicker label="Time" value="10:00" />);
+
+    await user.click(clockButton());
+    await flush();
+    act(() => screen.getByRole('button', { name: 'OK' }).focus());
+
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Now' })).toHaveFocus();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
   test('other keys outside the input do not close it', async () => {
     const user = userEvent.setup();
     render(<TimePicker label="Time" />);
@@ -1014,6 +1086,27 @@ describe('<TimePicker /> in a Modal', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
+  test('an Escape with focus on the page still reaches the Modal', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    render(
+      <Modal title="Booking" onDismiss={onDismiss}>
+        <TimePicker label="Time" value="10:00" />
+      </Modal>,
+    );
+
+    const input = await screen.findByLabelText('Time');
+    await user.click(input);
+    // Focus goes to the body, for example when a click lands on text. The
+    // picker stays open, but the Escape is not for it.
+    act(() => input.blur());
+    expect(picker()).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(picker()).toBeNull();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
   test('an Escape from another field still reaches the Modal', async () => {
     const user = userEvent.setup();
     const onDismiss = vi.fn();
@@ -1026,8 +1119,10 @@ describe('<TimePicker /> in a Modal', () => {
 
     await user.click(await screen.findByLabelText('Time'));
     expect(picker()).toBeInTheDocument();
-    // Tab out of the field does not close the picker (yet).
+    // Focus that moves out closes the picker. The Escape then goes to the
+    // Modal as normal.
     act(() => screen.getByLabelText('Note').focus());
+    expect(picker()).toBeNull();
 
     await user.keyboard('{Escape}');
     expect(onDismiss).toHaveBeenCalledTimes(1);
@@ -1056,9 +1151,9 @@ test('<TimePicker /> an Escape in another field leaves focus there', async () =>
 
   await user.click(screen.getByLabelText('Time'));
   expect(screen.getByRole('dialog')).toBeInTheDocument();
-  // Tab out of the field does not close the picker (yet).
   await user.tab();
   expect(note).toHaveFocus();
+  expect(screen.queryByRole('dialog')).toBeNull();
 
   await user.keyboard('{Escape}');
   expect(onNoteEscape).toHaveBeenCalledTimes(1);
