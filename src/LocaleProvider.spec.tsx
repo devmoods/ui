@@ -208,7 +208,7 @@ test('a locale prop reads en_US as en-US', () => {
   expect(
     screen.getAllByRole('gridcell', { name: 'October 5, 2026' }),
   ).toHaveLength(2);
-  expect(screen.getByLabelText('Time')).toHaveValue('02:30 PM');
+  expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
   expect(screen.getByText('$1,234.50')).toBeInTheDocument();
 });
 
@@ -341,7 +341,7 @@ test('<TimePicker /> uses AM and PM when the locale does', () => {
       <TimePicker label="Time" value="14:30" />
     </LocaleProvider>,
   );
-  expect(screen.getByLabelText('Time')).toHaveValue('02:30 PM');
+  expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
 
   rerender(
     <LocaleProvider locale="en-US">
@@ -357,7 +357,7 @@ test('<TimePicker locale /> wins over LocaleProvider', () => {
       <TimePicker label="Time" value="14:30" locale="en-US" />
     </LocaleProvider>,
   );
-  expect(screen.getByLabelText('Time')).toHaveValue('02:30 PM');
+  expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
 });
 
 test('<Money /> uses the locale from LocaleProvider', () => {

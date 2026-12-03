@@ -70,6 +70,30 @@ export function TwelveHourFormat() {
   );
 }
 
+/**
+ * With a locale that uses 12 hours, the field and the period list use the
+ * locale's names for AM and PM, before or after the time. Typed text is read
+ * with those names, and with `AM` and `PM`.
+ */
+export function InOtherLanguages() {
+  const [value, setValue] = useState<string | null>('14:30');
+
+  return (
+    <Stack spacing="m" style={{ maxWidth: 260 }}>
+      {['en-US', 'ko-KR', 'zh-TW', 'es-MX', 'ar-EG', 'nb-NO'].map((locale) => (
+        <TimePicker
+          key={locale}
+          label={locale}
+          locale={locale}
+          value={value}
+          onChange={setValue}
+        />
+      ))}
+      <div>Selected time: {value ?? 'None'}</div>
+    </Stack>
+  );
+}
+
 export function WithSeconds() {
   const [value, setValue] = useState<string | null>('09:30:45');
 
