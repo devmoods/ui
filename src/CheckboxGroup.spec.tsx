@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { vi } from 'vitest';
 
 import { Checkbox } from './Checkbox';
 import {
@@ -182,3 +183,43 @@ test.each(['normal', 'chips'] as const)(
     expect(screen.getByLabelText('Extra')).toBeValid();
   },
 );
+
+test("an option's own onChange runs, and the group still updates", async () => {
+  const user = userEvent.setup();
+  const onGroupChange = vi.fn();
+  const onCheese = vi.fn();
+  const onExtra = vi.fn();
+  render(
+    <CheckboxGroup name="toppings" value={[]} onChange={onGroupChange}>
+      <Checkbox value="cheese" onChange={onCheese}>
+        Cheese
+      </Checkbox>
+      <Switch value="extra" onChange={onExtra}>
+        Extra
+      </Switch>
+    </CheckboxGroup>,
+  );
+
+  await user.click(screen.getByLabelText('Cheese'));
+  expect(onCheese).toHaveBeenCalledTimes(1);
+  expect(onGroupChange).toHaveBeenLastCalledWith(['cheese']);
+
+  await user.click(screen.getByLabelText('Extra'));
+  expect(onExtra).toHaveBeenCalledTimes(1);
+  expect(onGroupChange).toHaveBeenLastCalledWith(['extra']);
+});
+
+test('an option can stop the group change with preventDefault', async () => {
+  const user = userEvent.setup();
+  const onGroupChange = vi.fn();
+  render(
+    <CheckboxGroup name="toppings" value={[]} onChange={onGroupChange}>
+      <Checkbox value="cheese" onChange={(e) => e.preventDefault()}>
+        Cheese
+      </Checkbox>
+    </CheckboxGroup>,
+  );
+
+  await user.click(screen.getByLabelText('Cheese'));
+  expect(onGroupChange).not.toHaveBeenCalled();
+});

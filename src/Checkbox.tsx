@@ -106,7 +106,14 @@ export function useCheckboxGroupContext(
     checked: context.isChecked(props.value as unknown as string),
     // A single option can be disabled even when the group is not.
     disabled: context.disabled || props.disabled,
-    onChange: context.onChange,
+    // Call the option's own onChange too. It can call preventDefault() to
+    // keep the group from changing.
+    onChange: (e) => {
+      props.onChange?.(e);
+      if (!e.defaultPrevented) {
+        context.onChange(e);
+      }
+    },
   };
 }
 

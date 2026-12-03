@@ -210,3 +210,37 @@ test('chips have no radio dot and are not in a Stack', () => {
   expect(label.querySelector('[aria-hidden]')).toBeNull();
   expect(screen.getByRole('radiogroup')).not.toHaveAttribute('style');
 });
+
+test('<Radio onChange /> runs, and the group still updates', async () => {
+  const user = userEvent.setup();
+  const onGroupChange = vi.fn();
+  const onSpaghetti = vi.fn();
+  render(
+    <RadioGroup name="best-food" value="PIZZA" onChange={onGroupChange}>
+      <Radio value="PIZZA">Pizza</Radio>
+      <Radio value="SPAGHETTI" onChange={onSpaghetti}>
+        Spaghetti
+      </Radio>
+    </RadioGroup>,
+  );
+
+  await user.click(screen.getByText('Spaghetti'));
+  expect(onSpaghetti).toHaveBeenCalledTimes(1);
+  expect(onGroupChange).toHaveBeenCalledTimes(1);
+});
+
+test('<Radio onChange /> can stop the group change with preventDefault', async () => {
+  const user = userEvent.setup();
+  const onGroupChange = vi.fn();
+  render(
+    <RadioGroup name="best-food" value="PIZZA" onChange={onGroupChange}>
+      <Radio value="PIZZA">Pizza</Radio>
+      <Radio value="SPAGHETTI" onChange={(e) => e.preventDefault()}>
+        Spaghetti
+      </Radio>
+    </RadioGroup>,
+  );
+
+  await user.click(screen.getByText('Spaghetti'));
+  expect(onGroupChange).not.toHaveBeenCalled();
+});
