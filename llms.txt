@@ -751,6 +751,8 @@ export function PriceRange() {
   to `min`/`max` when leaving the field. Use `value` and `onChange`, or
   `defaultValue` for a start value. With `value`, the field shows the
   parent's number, so `onChange` can change or reject what was typed.
+  `onChange` gives `''` for an empty field or partial input such as "-";
+  store `''` as it is (not as 0), or the user can not clear the field.
 - `Counter`: a number with − and + buttons. `min`, `max`, `step`. The
   buttons and arrow keys stay inside `min` and `max`. A typed number is
   kept as it is while the user types, and moved inside the limits on blur.
