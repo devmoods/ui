@@ -238,29 +238,37 @@ export function ImageLightbox({
     }
   }, [open, shownIndex]);
 
-  // Where focus was in the lightbox: in the thumbnail strip or not. Null
-  // until focus comes in, so it never takes focus by itself.
-  const focusWasInStrip = useRef<boolean | null>(null);
+  // The element in the lightbox that last had focus, and if it was in the
+  // thumbnail strip. Null until focus comes in, so it never takes focus by
+  // itself.
+  const lastFocus = useRef<{ element: Element; inStrip: boolean } | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
-    focusWasInStrip.current = !!stripRef.current?.contains(event.target);
+    lastFocus.current = {
+      element: event.target,
+      inStrip: !!stripRef.current?.contains(event.target),
+    };
   };
   // When photos are removed, the focused button can go with them, and the
   // browser puts focus on the body. Move it to the current thumbnail, so
-  // arrow keys still work, or else to the close button.
+  // arrow keys still work, or else to the close button. Focus that was
+  // moved away on purpose, for example a field that blurs itself, is left
+  // alone.
   useSafeLayoutEffect(() => {
     if (!open) {
-      focusWasInStrip.current = null;
+      lastFocus.current = null;
       return;
     }
+    const last = lastFocus.current;
     const active = document.activeElement;
     if (
-      focusWasInStrip.current == null ||
+      last == null ||
+      last.element.isConnected ||
       (active != null && active !== document.body)
     ) {
       return;
     }
-    const thumbnail = focusWasInStrip.current
+    const thumbnail = last.inStrip
       ? (stripRef.current?.children[shownIndex] as HTMLElement | undefined)
       : undefined;
     (thumbnail ?? closeButtonRef.current)?.focus({ preventScroll: true });
@@ -281,16 +289,16 @@ export function ImageLightbox({
 
   useEffect(() => () => clearTimeout(dismissTimeout.current), []);
 
-  // When the last image is removed, the lightbox closes. Tell the parent,
-  // or it opens again by itself when an image is added. Not on mount, as
-  // the images may still be loading.
-  const hadImages = useRef(hasImages);
+  // When the last image is removed from an open lightbox, it closes. Tell
+  // the parent, or it opens again by itself when an image is added. Not
+  // when it was not open yet, as the images may still be loading.
+  const wasOpen = useRef(open);
   useEffect(() => {
-    if (hadImages.current && !hasImages && openProp) {
+    if (wasOpen.current && !hasImages && openProp) {
       onClose();
     }
-    hadImages.current = hasImages;
-  }, [hasImages, openProp, onClose]);
+    wasOpen.current = open;
+  }, [open, hasImages, openProp, onClose]);
 
   // After a swipe, the new image is now in the middle of the row. Move the
   // row so it is still where it was on screen, then let it slide to the

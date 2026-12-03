@@ -308,6 +308,53 @@ describe('<ImageLightbox />', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  test('opens a new gallery that is still loading, without calling onClose', async () => {
+    const props = { onImageChange: vi.fn(), currentImage: 0, onClose: vi.fn() };
+    const { rerender } = render(
+      <ImageLightbox {...props} open={false} images={['old.jpg']} />,
+    );
+    rerender(<ImageLightbox {...props} open images={[]} />);
+    rerender(
+      <ImageLightbox
+        {...props}
+        open
+        images={[{ src: 'new.jpg', alt: 'New' }]}
+      />,
+    );
+
+    expect(await screen.findByRole('dialog')).toBeVisible();
+    expect(screen.getByRole('img')).toHaveAccessibleName('New');
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
+  test('leaves focus alone when a caption field blurs itself', async () => {
+    const { rerender } = await renderLightbox({
+      images: [
+        {
+          src: 'a.jpg',
+          caption: (
+            <input
+              aria-label="Note"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.currentTarget.blur();
+                }
+              }}
+            />
+          ),
+        },
+      ],
+      currentImage: 0,
+    });
+    await userEvent.click(screen.getByRole('textbox', { name: 'Note' }));
+    await userEvent.keyboard('{Enter}');
+    expect(document.body).toHaveFocus();
+
+    rerender({});
+    expect(screen.getByRole('button', { name: 'Close' })).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
+  });
+
   test('does not call onClose when it has no images while closed', () => {
     const props = { onImageChange: vi.fn(), currentImage: 0 };
     const onClose = vi.fn();
