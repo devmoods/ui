@@ -40,7 +40,7 @@ sorting (`Intl.Collator`).
 
 1. **`NumberInput` reads thousands separators as decimals** (tested).
    `1,234.5` (en-US) gives `1.234`, and `1.234,5` (de) gives `1.234`. The
-   value is 1000 times too small, with no error. `parseNumber` turns every
+   value is 1000 times too small, with no error. `parseNumber` turns the first
    `,` into `.` and `parseFloat` stops at the second `.`. It does not take a
    `locale` either. Fix: read with the locale's decimal and group marks, like
    `numberStyleFor` in `Spreadsheet/formula.ts` does.
@@ -74,23 +74,29 @@ sorting (`Intl.Collator`).
 
 1. **Right-to-left (RTL).** Nothing sets or reads `dir`. About 120 CSS rules
    use `left`/`right` (`Modal`, `Picker`, `Select`, `Switch`, `Input`
-   adornments, `ResponsiveSidebarApp`), against 5 files with logical
-   properties (`inline-start`). Back and forward icons do not flip
+   adornments, `ResponsiveSidebarApp`), Only 2 files use start and
+   end sides (`inline-start`, `inline-end`): `Divider` and `DropdownMenu`.
+   Three more use `margin-inline`/`padding-inline`, which is the same on
+   both sides. Back and forward icons do not flip
    (`Calendar`, `ImageLightbox`, `PaginationControls`). Arrow keys do not
    flip in `Calendar`, `TimePicker`, `ImageLightbox`, `Sparkline` and
    `Spreadsheet`. In RTL, Left should move forward. The storybook offers
    `ar-EG`, so today it shows Arabic text in a left-to-right layout. This is
    the biggest gap, and the biggest job.
-2. **Locale-aware date formatting for apps.** `formatDate`, `formatDateTime`
-   and `formatTime` only give `yyyy-MM-dd` and `HH:mm`. An app that shows a
-   date in a table must write its own `Intl` code, while `llms.txt` tells
+2. **Locale-aware date formatting for apps.** `formatDate` and
+   `formatDateTime` default to `yyyy-MM-dd` and `HH:mm`. They take a date-fns
+   `format` string but no locale, so month names are always English, and
+   `formatTime` is always `HH:mm`. An app that shows a date in a table must
+   write its own `Intl` code, while `llms.txt` tells
    agents not to do that for numbers. Add a `locale` option (and
    `dateStyle`/`timeStyle`), or a `useFormat()` hook that reads
    `LocaleProvider`.
 3. **`lang` on translated content.** `LocaleProvider` does not set `lang`.
    Screen readers then read Norwegian texts with an English voice, if the
-   page says `lang="en"`. Our own Next.js test app does this
-   (`e2e/next/app/layout.tsx`: `lang="en"` with `nb-NO`). At least say in
+   page says `lang="en"`. Our own Next.js test app has `lang="en"` with
+   `nb-NO` (`e2e/next/app/layout.tsx`). It has no `nbTexts`, so only the
+   month and weekday names are Norwegian there, and `lang="en"` is right for
+   its words. At least say in
    `llms.txt` that the app must set `<html lang>` (and `dir`). Maybe give
    `LocaleProvider` an `as` prop that renders an element with `lang`.
 4. **Nynorsk (`nnTexts`).** Norwegian has two written forms. A Norwegian
@@ -135,10 +141,11 @@ sorting (`Intl.Collator`).
 1. `NumberInput` thousands separators (data bug, silent).
 2. `TimePicker` day period from `Intl`.
 3. One fallback for numbers and money (pick English or Norwegian, use it
-   everywhere, and say it in `llms.txt`). This changes output, so it needs a
-   minor release and a note.
+   everywhere, and say it in `llms.txt`). Moving away from `no`/`NOK` changes
+   a documented default, so it is a breaking change: a major release (made
+   by hand, only when the user asks), or keep `no` and only document it.
 4. `Counter`, pagination, `Sparkline`: format numbers with the locale.
-5. `lang`/`dir` guidance in `llms.txt`, and fix the e2e app.
+5. `lang`/`dir` guidance in `llms.txt`.
 6. Locale option on `formatDate` and friends.
 7. `nnTexts`, accent-free search.
 8. RTL: first decide if we want it. If yes, move CSS to logical properties,
