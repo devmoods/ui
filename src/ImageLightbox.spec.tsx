@@ -713,3 +713,70 @@ test('<ImageLightbox /> keeps the thumbnails while it fades out', async () => {
     expect(screen.queryByRole('toolbar', { hidden: true })).toBeNull(),
   );
 });
+
+describe('<ImageLightbox /> with missing images', () => {
+  test('renders nothing when there are no images, open or closed', () => {
+    const props = {
+      images: [],
+      currentImage: 0,
+      onClose: vi.fn(),
+      onImageChange: vi.fn(),
+    };
+    const { rerender } = render(<ImageLightbox open={false} {...props} />);
+    rerender(<ImageLightbox open {...props} />);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('shows the last image when the open one is removed', async () => {
+    const { rerender, onImageChange } = await renderLightbox({
+      images: ['a.jpg', 'b.jpg'],
+      currentImage: 1,
+    });
+
+    rerender({ images: ['a.jpg'] });
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'a.jpg');
+    expect(screen.getByRole('img')).toHaveAccessibleName('Image 1 of 1');
+    expect(onImageChange).not.toHaveBeenCalled();
+  });
+
+  test('clamps an index out of range, and the buttons go on from there', async () => {
+    const { rerender, onImageChange } = await renderLightbox({
+      currentImage: 5,
+    });
+
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'c.jpg');
+    expect(screen.getByText('3 / 3')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Image 3 of 3' }),
+    ).toHaveAttribute('aria-current', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Next image' }));
+    expect(onImageChange).toHaveBeenLastCalledWith(0);
+
+    rerender({ currentImage: -1 });
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'a.jpg');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Previous image' }),
+    );
+    expect(onImageChange).toHaveBeenLastCalledWith(2);
+
+    rerender({ currentImage: Number.NaN });
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'a.jpg');
+  });
+
+  test('closes when the last image is removed while open, and comes back', async () => {
+    const { rerender } = await renderLightbox();
+
+    rerender({ images: [] });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    rerender({ images: ['d.jpg'] });
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'd.jpg');
+    // The dialog takes focus after the next paint.
+    await waitFor(() =>
+      expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(
+        true,
+      ),
+    );
+  });
+});

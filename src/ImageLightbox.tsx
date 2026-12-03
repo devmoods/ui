@@ -58,6 +58,7 @@ export interface ImageLightboxProps {
 
   /** The image URLs, or objects with alt text and a caption. */
   images: (string | ImageLightboxImage)[];
+  /** The index of the image to show. Out of range shows the nearest image. */
   currentImage: number;
   onImageChange: (index: number) => void;
   /** Show a strip of thumbnails at the bottom when there are many images. */
@@ -95,14 +96,22 @@ export function ImageLightbox({
   open,
   onClose,
   images,
-  currentImage,
+  currentImage: requestedImage,
   onImageChange,
   thumbnails = true,
 }: ImageLightboxProps) {
   const t = useText();
+  const isEmpty = images.length === 0;
   const hasMany = images.length > 1;
+  // The parent may remove the open image, or still have an old index.
+  // Show the nearest image then.
+  const currentImage = Math.min(
+    Math.max(Math.trunc(requestedImage) || 0, 0),
+    images.length - 1,
+  );
   const dialog = Ariakit.useDialogStore({
-    open,
+    // Nothing to show, for example before the photos have loaded.
+    open: open && !isEmpty,
     // Only Escape, a click outside and the close button change it, as
     // nothing in the lightbox opens it.
     setOpen: () => onClose(),
@@ -450,6 +459,10 @@ export function ImageLightbox({
     gesture.current = null;
     resetDrag();
   };
+
+  if (isEmpty) {
+    return null;
+  }
 
   const image = toImage(images[currentImage]);
   return (

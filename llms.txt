@@ -1067,7 +1067,9 @@ export function OrderFilters() {
   does not load the big images, or `thumbnails={false}` to hide it. Drag
   the image down (or up) to close. `onClose` should set `open` to false
   at once; if the lightbox is still open half a second later, the image
-  comes back.
+  comes back. With an empty `images` it renders nothing, so it can be
+  mounted before the photos load. A `currentImage` out of range shows the
+  nearest image.
 
 ```tsx
 import {
