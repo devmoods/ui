@@ -237,6 +237,7 @@ export function TimePicker({
   locale: localeProp,
   ref,
   onFocus,
+  onBlur,
   onClick,
   onKeyDown,
   inputClassName,
@@ -1132,10 +1133,11 @@ export function TimePicker({
           setHasUserInput(true);
           setTextValue(event.currentTarget.value);
         }}
-        onBlur={() => {
+        onBlur={(event) => {
           if (hasUserInput) {
             commitFromText();
           }
+          onBlur?.(event);
         }}
         onFocus={(event) => {
           if (skipOpenOnFocusRef.current) {
