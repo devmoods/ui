@@ -121,6 +121,45 @@ test.describe('layout', () => {
       expect(await size(page)).toEqual(first);
     }
   });
+
+  test.describe('on a wide screen', () => {
+    test.use({ viewport: { width: 1280, height: 900 } });
+
+    test('the calendar stops at 21rem', async ({ page }) => {
+      await page.goto('/dates');
+      await page.waitForFunction(
+        () => document.documentElement.dataset.hydrated === 'true',
+      );
+      // 7 days of 48px. Before, it filled the page, with 100px+ days.
+      expect((await size(page)).width).toBe(336);
+    });
+  });
+
+  test.describe('on a small phone', () => {
+    test.use({ viewport: { width: 320, height: 700 } });
+
+    test('the date picker popup fits, with days of about 44px', async ({
+      page,
+    }) => {
+      await page.goto('/dates');
+      await page.waitForFunction(
+        () => document.documentElement.dataset.hydrated === 'true',
+      );
+      await page.getByRole('button', { name: 'Choose date' }).click();
+      const popup = page.getByRole('dialog');
+      await expect(popup.getByRole('grid')).toBeVisible();
+
+      const box = (await popup.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+
+      // Before, the popup was as narrow as the month name, with 32px days.
+      const day = (await popup
+        .getByRole('gridcell', { name: /^15\./ })
+        .boundingBox())!;
+      expect(day.width).toBeGreaterThanOrEqual(40);
+    });
+  });
 });
 
 test.describe('with touch', () => {
