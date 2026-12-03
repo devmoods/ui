@@ -241,3 +241,90 @@ test('NumberInput starts with defaultValue and lets the user change it', async (
   expect(consoleError).not.toHaveBeenCalled();
   consoleError.mockRestore();
 });
+
+test('controlled NumberInput shows the value when the parent rejects a change', async () => {
+  const onBlur = vi.fn();
+  function Controlled() {
+    const [value, setValue] = useState('10');
+    return (
+      <NumberInput
+        value={value}
+        onBlur={onBlur}
+        onChange={(event) =>
+          setValue(String(Math.min(10, +event.target.value)))
+        }
+      />
+    );
+  }
+  render(<Controlled />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  await user.type(input, '5');
+  expect(input).toHaveValue('10');
+
+  await user.tab();
+  expect(input).toHaveValue('10');
+  expect(onBlur).toHaveBeenCalledTimes(1);
+});
+
+test('controlled NumberInput shows the value when the parent changes it', async () => {
+  function Controlled() {
+    const [value, setValue] = useState('');
+    return (
+      <NumberInput
+        value={value}
+        onChange={(event) =>
+          setValue(
+            event.target.value === ''
+              ? ''
+              : String(Math.round(+event.target.value)),
+          )
+        }
+      />
+    );
+  }
+  render(<Controlled />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  await user.type(input, '2.6');
+  expect(input).toHaveValue('3');
+
+  await user.clear(input);
+  expect(input).toHaveValue('');
+});
+
+test('NumberInput with a fixed value and no onChange keeps the value', async () => {
+  render(<NumberInput value={7} />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  await user.type(input, '1');
+  expect(input).toHaveValue('7');
+});
+
+test('controlled NumberInput shows 0 when the parent stores an empty field as 0', async () => {
+  function Controlled() {
+    const [value, setValue] = useState(5);
+    return (
+      <NumberInput
+        min={-10}
+        value={value}
+        onChange={(event) => setValue(+event.target.value)}
+      />
+    );
+  }
+  render(<Controlled />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  await user.clear(input);
+  expect(input).toHaveValue('0');
+
+  await user.type(input, '-', {
+    initialSelectionStart: 0,
+    initialSelectionEnd: 1,
+  });
+  expect(input).toHaveValue('0');
+});
