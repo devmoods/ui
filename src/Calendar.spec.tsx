@@ -387,6 +387,19 @@ describe('<Calendar />', () => {
     expect(day('October 19th, 2026')).toHaveAttribute('tabindex', '0');
   });
 
+  test('keeps the month on screen when the nearest allowed days tie', () => {
+    // October 31st is disabled. The 30th wins over November 1st.
+    render(
+      <Calendar
+        value={new Date(2026, 9, 31)}
+        isDateDisabled={(date) => date.getDate() === 31}
+      />,
+    );
+
+    expect(screen.getByText('October 2026')).toBeInTheDocument();
+    expect(day('October 30th, 2026')).toHaveAttribute('tabindex', '0');
+  });
+
   test('moves keyboard focus inside minDate when the value is set before it', () => {
     const minDate = new Date(2026, 10, 3);
     const { rerender } = render(

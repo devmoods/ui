@@ -186,8 +186,9 @@ function isDisabled(
 const NEAREST_ALLOWED_DAY_LIMIT = 366;
 
 // The allowed day closest to `date`, so keyboard focus can start on a day
-// that can take focus. A day after wins over a day before at the same
-// distance. When no day near it is allowed, `date` within the bounds.
+// that can take focus. On a tie, the day in the same month wins, so the
+// month of `date` stays on screen, and else the day after. When no day near
+// it is allowed, `date` within the bounds.
 function nearestAllowedDay(
   date: Date,
   minDate?: Date,
@@ -199,7 +200,13 @@ function nearestAllowedDay(
     return start;
   }
   for (let offset = 1; offset <= NEAREST_ALLOWED_DAY_LIMIT; offset++) {
-    for (const candidate of [addDays(start, offset), addDays(start, -offset)]) {
+    const after = addDays(start, offset);
+    const before = addDays(start, -offset);
+    const candidates =
+      isSameMonth(before, start) && !isSameMonth(after, start)
+        ? [before, after]
+        : [after, before];
+    for (const candidate of candidates) {
       if (!isDisabled(candidate, minDate, maxDate, predicate)) {
         return candidate;
       }
