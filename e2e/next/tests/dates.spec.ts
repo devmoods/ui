@@ -121,6 +121,121 @@ test.describe('layout', () => {
       expect(await size(page)).toEqual(first);
     }
   });
+
+  test.describe('on a wide screen', () => {
+    test.use({ viewport: { width: 1280, height: 900 } });
+
+    test('the calendar stops at 21rem', async ({ page }) => {
+      await page.goto('/dates');
+      await page.waitForFunction(
+        () => document.documentElement.dataset.hydrated === 'true',
+      );
+      // 7 days of 48px. Before, it filled the page, with 100px+ days.
+      expect((await size(page)).width).toBe(336);
+    });
+
+    test('a long caption wraps, and does not make the calendar wider', async ({
+      page,
+    }) => {
+      // A month with a short name, so the caption is the widest part.
+      await page.clock.setFixedTime('2026-05-15T12:00:00Z');
+      await page.goto('/dates');
+      await page.waitForFunction(
+        () => document.documentElement.dataset.hydrated === 'true',
+      );
+      const box = (await page
+        .getByRole('group', { name: 'Delivery day' })
+        .boundingBox())!;
+      expect(Math.round(box.width)).toBe(336);
+    });
+
+    test('an open date picker does not take clicks beside it', async ({
+      page,
+    }) => {
+      await page.goto('/dates');
+      await page.waitForFunction(
+        () => document.documentElement.dataset.hydrated === 'true',
+      );
+      // The input is as wide as the page, and the popup only 21rem. With
+      // the input at the top, the popup opens below it, next to the button.
+      // A click in the input opens the popup and keeps focus there, so the
+      // page does not scroll after the button is measured.
+      const input = page.getByLabel('Date', { exact: true });
+      await input.evaluate((element) =>
+        element.scrollIntoView({ block: 'start' }),
+      );
+      await input.click();
+      const popup = page.getByRole('dialog');
+      await expect(popup.getByRole('grid')).toBeVisible();
+      const popupBox = (await popup.boundingBox())!;
+      const buttonBox = (await page
+        .getByRole('button', { name: 'Clicked 0' })
+        .boundingBox())!;
+      expect(popupBox.y + popupBox.height).toBeGreaterThan(buttonBox.y);
+      expect(popupBox.x + popupBox.width).toBeLessThan(buttonBox.x);
+
+      // One real click at the middle of the button, with no retries.
+      await page.mouse.click(
+        buttonBox.x + buttonBox.width / 2,
+        buttonBox.y + buttonBox.height / 2,
+      );
+      await expect(
+        page.getByRole('button', { name: 'Clicked 1' }),
+      ).toBeVisible();
+    });
+  });
+
+  test.describe('on a small phone', () => {
+    test.use({ viewport: { width: 320, height: 700 } });
+
+    test('the date picker popup fits, with days of about 44px', async ({
+      page,
+    }) => {
+      await page.goto('/dates');
+      await page.waitForFunction(
+        () => document.documentElement.dataset.hydrated === 'true',
+      );
+      await page.getByRole('button', { name: 'Choose date' }).click();
+      const popup = page.getByRole('dialog');
+      await expect(popup.getByRole('grid')).toBeVisible();
+
+      const box = (await popup.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+
+      // Before, the popup was as narrow as the month name, with 32px days.
+      const day = (await popup
+        .getByRole('gridcell', { name: /^15\./ })
+        .boundingBox())!;
+      expect(day.width).toBeGreaterThanOrEqual(40);
+    });
+
+    test('a long caption wraps inside a narrow parent', async ({ page }) => {
+      await page.clock.setFixedTime('2026-05-15T12:00:00Z');
+      await page.goto('/dates');
+      await page.waitForFunction(
+        () => document.documentElement.dataset.hydrated === 'true',
+      );
+      await page.getByTestId('caption-parent').evaluate((element) => {
+        element.style.width = '250px';
+      });
+      const box = (await page
+        .getByRole('group', { name: 'Delivery day' })
+        .boundingBox())!;
+      expect(Math.round(box.width)).toBe(250);
+      // The long booking reference breaks too, and stays inside.
+      const caption = page
+        .getByRole('group', { name: 'Delivery day' })
+        .getByText(/Booking reference/);
+      const { scrollWidth, clientWidth } = await caption.evaluate(
+        (element) => ({
+          scrollWidth: element.scrollWidth,
+          clientWidth: element.clientWidth,
+        }),
+      );
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    });
+  });
 });
 
 test.describe('with touch', () => {

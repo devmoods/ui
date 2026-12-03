@@ -249,10 +249,9 @@ export function DatePicker({
         // with the button or ArrowDown, and back to the input on Escape.
         autoFocusOnShow={false}
         autoFocusOnHide={false}
-        sameWidth
-        // As wide as the input, but wide enough for the month name and
-        // buttons on one line, like "September 2026".
-        wrapperProps={{ style: { minWidth: 'max-content' } }}
+        // Not as wide as the input: the calendar stops at 21rem, and a wider
+        // wrapper would leave an empty strip next to it that takes clicks.
+        // The width is set in DatePicker.module.scss.
         gutter={4}
         overflowPadding={4}
         // Stay inside the window when there is no room above or below, like

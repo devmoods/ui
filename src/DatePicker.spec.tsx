@@ -382,20 +382,6 @@ test('<DatePicker /> toggles the calendar with the button', async () => {
   await waitForClose();
 });
 
-test('<DatePicker /> makes the calendar as wide as the input', async () => {
-  const user = userEvent.setup();
-  render(<DatePicker label="Date" />);
-  const input = screen.getByLabelText('Date');
-  vi.spyOn(input, 'getBoundingClientRect').mockReturnValue(
-    new DOMRect(20, 100, 240, 40),
-  );
-
-  await user.click(input);
-
-  const wrapper = screen.getByRole('dialog').parentElement!;
-  await waitFor(() => expect(wrapper).toHaveStyle({ width: '240px' }));
-});
-
 test('<DatePicker /> does not render again when the page scrolls', async () => {
   const user = userEvent.setup();
   const onRender = vi.fn();
@@ -524,16 +510,6 @@ test('<DatePicker /> in a Modal: Escape closes the calendar, not the Modal', asy
   await waitFor(() =>
     expect(screen.queryByRole('grid')).not.toBeInTheDocument(),
   );
-});
-
-test('<DatePicker /> makes the calendar wide enough for the month name on one line', async () => {
-  render(<Controlled />);
-
-  await userEvent.click(screen.getByLabelText('Date'));
-
-  // Ariakit sets the width of the input on this wrapper.
-  const wrapper = screen.getByRole('dialog').parentElement!;
-  expect(wrapper.style.minWidth).toBe('max-content');
 });
 
 test('<DatePicker /> shows an empty field for an Invalid Date', async () => {

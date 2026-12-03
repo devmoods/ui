@@ -847,8 +847,9 @@ export function PriceRange() {
   on the "Next month" or "Previous month" button keeps focus on the button,
   so the user can press it again. A click or tap moves focus to the same day
   in the new month, if that day can be picked.
-  The calendars always show six weeks, and are as wide as the longest month
-  name, so they keep their size when the month changes.
+  The calendars always show six weeks, so they keep their size when the
+  month changes. They fill the width of their container, up to 21rem (days
+  of 48px), and are never narrower than the longest month name.
   Keyboard focus (Arrow Down in `DatePicker`) starts on the value, or on
   today. When that day is not allowed by `minDate`, `maxDate` or
   `isDateDisabled`, it starts on the nearest allowed day in the same month,
