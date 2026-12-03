@@ -1210,8 +1210,8 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
 - `Loader`: shows its child (for example `CircularProgress`) only after
   `delay` ms, so fast loads do not flash.
 - `ProgressBar` (`value` from 0 to 1). Values outside are kept at 0 or 1,
-  and `NaN` (like `0 / 0`) shows an empty bar. It is a `progressbar` for screen
-  readers: name it with `aria-label` or `aria-labelledby`, and add
+  and `NaN` (like `0 / 0`) shows an empty bar. It is a `progressbar` for
+  screen readers: name it with `aria-label` or `aria-labelledby`, and add
   `aria-valuetext` when a percent is not the best words ("Step 2 of 4").
 - `CircularProgress` (`value` from 0 to 100, or none for a spinner).
   Values outside are kept at 0 or 100, and `NaN` shows an empty ring.
