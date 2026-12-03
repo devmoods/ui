@@ -3,7 +3,6 @@ import {
   commitSpreadsheetEngine,
   createSpreadsheetEngine,
   dependencyCount,
-  numberStyleFor,
   updateSpreadsheetEngine,
   FormulaError,
   formatSpreadsheetValue,
@@ -15,6 +14,8 @@ import {
   type SpreadsheetValue,
   typedCell,
 } from './formula';
+
+import { numberStyleFor } from '../numberStyle';
 
 // The value of a formula in A1 of a sheet.
 function evaluate(formula: string, data: SpreadsheetData = []) {

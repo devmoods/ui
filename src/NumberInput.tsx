@@ -9,6 +9,8 @@ import {
 } from 'react';
 
 import { Input } from './Input';
+import { NUMERIC, numberStyleFor, type NumberStyle } from './numberStyle';
+import { useLocaleProp } from './useLocaleProp';
 import { withAs } from './utils';
 
 export interface NumberInputProps {
@@ -19,20 +21,96 @@ export interface NumberInputProps {
   multiline?: boolean;
   startAdornment?: ReactNode;
   endAdornment?: ReactNode;
+  /**
+   * How numbers are typed and shown, like `nb` for `1 234,5`. Defaults to
+   * the `LocaleProvider` locale. Without a locale, `,` and `.` are both
+   * decimal marks.
+   */
+  locale?: string;
 }
 
-const parseNumber = (value: string) => {
-  if (value.trim() === '') {
+// Without a locale, `,` and `.` are both decimal marks, so `1,5` and `1.5`
+// are 1.5. Spaces and other characters are left out. Text with more than one
+// mark, like `1,234.5`, is not read, so it never becomes a smaller number.
+const readWithoutLocale = (text: string) => {
+  const digits = text.replace(/[^0-9,.]/g, '');
+  if ((digits.match(/[,.]/g)?.length ?? 0) > 1) {
     return '';
   }
-  // A comma counts as a decimal point, as in many European locales.
-  const numberValue = parseFloat(
-    value.replace(/[^0-9,.]/g, '').replace(',', '.'),
-  );
+  const numberValue = parseFloat(digits.replace(',', '.'));
   if (isNaN(numberValue)) {
     return '';
   }
-  return value.trimStart().startsWith('-') ? -numberValue : numberValue;
+  return text.startsWith('-') ? -numberValue : numberValue;
+};
+
+/** Reads typed text as a number, or gives `''` for text that is not one. */
+const readNumber = (value: string, style: NumberStyle | undefined) => {
+  // A minus sign (−) from formatted text counts as `-`.
+  const text = value.trim().replace(/\u2212/g, '-');
+  if (text === '') {
+    return '';
+  }
+  if (!style) {
+    return readWithoutLocale(text);
+  }
+  // A decimal mark at the end is still being typed, like `1 234,`. Not when
+  // there is one before it, like `1,5,`. A `1.` in `nb` is read as it is.
+  const marks = style.dotToo ? [style.decimal, '.'] : [style.decimal];
+  const rest = text.slice(0, -1);
+  const typing =
+    /\d$/.test(rest) &&
+    text.at(-1) === style.decimal &&
+    !marks.some((mark) => rest.includes(mark));
+  const numberValue = style.read(typing ? rest : text);
+  return numberValue != null && Number.isFinite(numberValue) ? numberValue : '';
+};
+
+/**
+ * Reads `value` or `defaultValue` from the parent. A JavaScript number as
+ * text, like the `1.5` that `onChange` gives, is read in every locale.
+ */
+const readValue = (value: unknown, style: NumberStyle | undefined) => {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : '';
+  }
+  const text = `${value ?? ''}`.trim();
+  return NUMERIC.test(text) ? Number(text) : readNumber(text, style);
+};
+
+/** Writes a number with the locale's decimal mark, without groups. */
+const formatNumber = (value: number, style: NumberStyle | undefined) =>
+  style ? `${value}`.replace('.', style.decimal) : `${value}`;
+
+/**
+ * The text to show for `value` or `defaultValue`. A JavaScript number gets
+ * the locale's decimal mark, and `NaN` an empty field. Other text is shown
+ * as it is.
+ */
+const valueText = (value: unknown, style: NumberStyle | undefined) => {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? formatNumber(value, style) : '';
+  }
+  const text = `${value ?? ''}`;
+  return style && NUMERIC.test(text.trim())
+    ? text.replace('.', style.decimal)
+    : text;
+};
+
+/**
+ * The `pattern` for form validation. With a locale it matches the same text
+ * as `readNumber`, so text the field can not read, like `1,5` in `en-US`,
+ * makes the field `:invalid`.
+ */
+const patternFor = (style: NumberStyle | undefined) => {
+  if (!style) {
+    return '[\\-\\u2212]?[0-9\\s]*([.,][0-9]*)?';
+  }
+  const marks = `[${style.dotToo ? `${style.decimal}.` : style.decimal}]`;
+  const plain = `([0-9]+${marks}?[0-9]*|${marks}[0-9]+)([eE][+\\-]?[0-9]+)?`;
+  const grouped = `[0-9]{1,3}([${style.groups}][0-9]{3})+([${style.decimal}][0-9]*)?`;
+  const number = style.groups ? `(${plain}|${grouped})` : plain;
+  return `\\s*[+\\-\\u2212]?${number}\\s*`;
 };
 
 export const NumberInput = withAs<NumberInputProps, 'input'>(
@@ -43,13 +121,29 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     onBlur,
     min: initialMinimum,
     max: initialMaximum,
+    locale: localeProp,
     ...props
   }) => {
     const minimum = +(initialMinimum ?? 0);
     const maximum = +(initialMaximum ?? Number.MAX_SAFE_INTEGER);
 
-    const [text, setText] = useState(`${value ?? defaultValue ?? ''}`);
+    const locale = useLocaleProp(localeProp);
+    const style = locale ? numberStyleFor(locale) : undefined;
+
+    const [text, setText] = useState(() =>
+      valueText(value ?? defaultValue, style),
+    );
     const previousValueRef = useRef(value);
+
+    // When the locale changes, write the typed number in the new locale.
+    const [previousStyle, setPreviousStyle] = useState(style);
+    if (previousStyle !== style) {
+      setPreviousStyle(style);
+      const typedValue = readNumber(text, previousStyle);
+      if (typedValue !== '') {
+        setText(formatNumber(typedValue, style));
+      }
+    }
 
     useEffect(() => {
       // Only follow `value` when it changes, so `defaultValue` is kept.
@@ -57,22 +151,21 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         return;
       }
       previousValueRef.current = value;
-      // Keep partial input such as "-" and "-0." when the parent echoes the
+      // Keep partial input such as "-" and "-0," when the parent echoes the
       // number it got.
-      const nextText = `${value ?? ''}`;
       setText((currentText) =>
-        parseNumber(currentText) === parseNumber(nextText)
+        readNumber(currentText, style) === readValue(value, style)
           ? currentText
-          : nextText,
+          : valueText(value, style),
       );
-    }, [value]);
+    }, [value, style]);
 
     // A controlled field shows the typed text only while it means the same
     // number as `value`. When the parent changes or rejects the number, show
     // the parent's value.
     const shownText =
-      value != null && parseNumber(text) !== parseNumber(`${value}`)
-        ? `${value}`
+      value != null && readNumber(text, style) !== readValue(value, style)
+        ? valueText(value, style)
         : text;
 
     const emitChange = (name: string, parsedValue: number | '') => {
@@ -87,11 +180,11 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
       const eventValue = e.currentTarget.value;
       setText(eventValue);
-      emitChange(e.target.name, parseNumber(eventValue));
+      emitChange(e.target.name, readNumber(eventValue, style));
     };
 
     const handleBlur: FocusEventHandler<HTMLInputElement> = (e) => {
-      const parsedValue = parseNumber(shownText);
+      const parsedValue = readNumber(shownText, style);
       if (typeof parsedValue === 'number') {
         // Only limits passed in by the user are enforced. The default
         // minimum of 0 is not, so negative numbers still work.
@@ -102,8 +195,11 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         if (clampedValue !== parsedValue) {
           emitChange(e.target.name, clampedValue);
         }
-        setText(`${clampedValue}`);
-      } else {
+        setText(formatNumber(clampedValue, style));
+      } else if (!/\d/.test(shownText)) {
+        // Partial input like "-" is cleared. Text with digits is kept, like
+        // `1,5` in `en-US`, so the user can fix it. `pattern` marks it
+        // invalid.
         setText('');
       }
       onBlur?.(e);
@@ -113,7 +209,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
       <Input
         type="tel"
         inputMode="decimal"
-        pattern="-?[0-9]*([.,][0-9]*)?"
+        pattern={patternFor(style)}
         autoComplete="off"
         value={shownText}
         onChange={handleChange}

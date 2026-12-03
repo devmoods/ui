@@ -2,9 +2,14 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 
+import { LocaleProvider } from './LocaleProvider';
 import { NumberInput, type NumberInputProps } from './NumberInput';
 
 const defaultProps: NumberInputProps = {};
+
+// The value that the last `onChange` gave.
+const lastValue = (onChange: ReturnType<typeof vi.fn>) =>
+  onChange.mock.lastCall?.[0].target.value;
 
 describe('<NumberInput />', () => {
   test('default', async () => {
@@ -22,7 +27,7 @@ describe('<NumberInput />', () => {
         inputmode="decimal"
         max="9007199254740991"
         min="0"
-        pattern="-?[0-9]*([.,][0-9]*)?"
+        pattern="[\\-\\u2212]?[0-9\\s]*([.,][0-9]*)?"
         type="tel"
         value=""
       />
@@ -150,6 +155,18 @@ test('NumberInput follows external negative values and resets', async () => {
   expect(input).toHaveValue('-24');
   rerender(<NumberInput value={undefined} />);
   expect(input).toHaveValue('');
+});
+
+test('NumberInput shows an empty field for NaN', async () => {
+  const onChange = vi.fn();
+  render(<NumberInput value={NaN} onChange={onChange} />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+  expect(input).toHaveValue('');
+
+  await user.type(input, '-');
+  expect(input).toHaveValue('-');
+  expect(lastValue(onChange)).toBe('');
 });
 
 test('NumberInput preserves an explicit maximum of zero', () => {
@@ -327,4 +344,294 @@ test('controlled NumberInput shows 0 when the parent stores an empty field as 0'
     initialSelectionEnd: 1,
   });
   expect(input).toHaveValue('0');
+});
+
+describe('NumberInput with a locale', () => {
+  test.each([
+    ['en-US', '1,234.5', '1234.5'],
+    ['de', '1.234,5', '1234,5'],
+    ['nb', '1 234,5', '1234,5'],
+    ['nb', '1\u00a0234,5', '1234,5'],
+    ['nb', '\u22121 234,5', '-1234,5'],
+    ['en-US', '1,234.', '1234'],
+  ])('%s reads %j', async (locale, typed, afterBlur) => {
+    const onChange = vi.fn();
+    render(<NumberInput locale={locale} onChange={onChange} />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, typed);
+    expect(lastValue(onChange)).toBe(
+      afterBlur.startsWith('-') ? '-1234.5' : afterBlur.replace(',', '.'),
+    );
+    expect(input).toBeValid();
+
+    // Written back with the locale's decimal mark, without groups.
+    await user.tab();
+    expect(input).toHaveValue(afterBlur);
+  });
+
+  test('keeps 1,5 in nb after blur', async () => {
+    const onChange = vi.fn();
+    render(<NumberInput locale="nb" onChange={onChange} />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '1,5');
+    expect(lastValue(onChange)).toBe('1.5');
+    await user.tab();
+    expect(input).toHaveValue('1,5');
+  });
+
+  test('reads 1.5 from an API in nb, and German 1.500 as 1500', async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <NumberInput locale="nb" onChange={onChange} />,
+    );
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '1.5');
+    expect(lastValue(onChange)).toBe('1.5');
+
+    rerender(<NumberInput locale="de" onChange={onChange} />);
+    await user.clear(input);
+    await user.type(input, '1.500');
+    expect(lastValue(onChange)).toBe('1500');
+  });
+
+  test.each([
+    ['en-US', '1,2,3'],
+    ['en-US', '1.234.5'],
+    ['en-US', '1,23'],
+    ['de', '1,2,3'],
+    ['nb', '1,2,3'],
+    ['nb', '1e999'],
+    ['nb', '1,,'],
+    ['nb', '1,5,'],
+    ['nb', '1.5,'],
+    ['en-US', '1.5.'],
+    ['en-US', '1,234.5.'],
+    [undefined, '1,234.5'],
+    [undefined, '1.234,5'],
+    [undefined, '1.2.3'],
+  ])('%s gives an empty value for %j', async (locale, typed) => {
+    const onChange = vi.fn();
+    render(<NumberInput locale={locale} onChange={onChange} />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, typed);
+    expect(input).toHaveValue(typed);
+    expect(lastValue(onChange)).toBe('');
+
+    // The text is kept on blur, so the user can fix it.
+    await user.tab();
+    expect(input).toHaveValue(typed);
+  });
+
+  test('keeps text in another style on blur and marks it invalid', async () => {
+    const onChange = vi.fn();
+    render(<NumberInput locale="en-US" onChange={onChange} />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '1,5');
+    await user.tab();
+    expect(input).toHaveValue('1,5');
+    expect(input).toBeInvalid();
+    expect(lastValue(onChange)).toBe('');
+  });
+
+  test('a controlled field with kept text is cleared with a new key', async () => {
+    function Controlled() {
+      const [value, setValue] = useState('');
+      const [key, setKey] = useState(0);
+      return (
+        <>
+          <NumberInput
+            key={key}
+            locale="en-US"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <output data-testid="value">{value}</output>
+          <button
+            type="button"
+            onClick={() => {
+              setValue('');
+              setKey((current) => current + 1);
+            }}
+          >
+            Clear
+          </button>
+        </>
+      );
+    }
+    render(<Controlled />);
+    const user = userEvent.setup();
+
+    await user.type(screen.getByRole('textbox'), '1,5');
+    await user.tab();
+    expect(screen.getByRole('textbox')).toHaveValue('1,5');
+    expect(screen.getByTestId('value')).toHaveTextContent('');
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByRole('textbox')).toHaveValue('');
+    expect(screen.getByRole('textbox')).toBeValid();
+  });
+
+  test('reads numbers without groups in a locale with no group mark', async () => {
+    // No real locale leaves out the group mark, so `Intl` is mocked here.
+    const numberFormat = vi
+      .spyOn(Intl, 'NumberFormat')
+      .mockImplementation(function () {
+        return {
+          formatToParts: () => [
+            { type: 'integer', value: '12345' },
+            { type: 'decimal', value: ',' },
+            { type: 'fraction', value: '6' },
+          ],
+        } as unknown as Intl.NumberFormat;
+      });
+    try {
+      const onChange = vi.fn();
+      render(<NumberInput locale="zu" onChange={onChange} />);
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, '12345,6');
+      expect(lastValue(onChange)).toBe('12345.6');
+      expect(input).toBeValid();
+
+      await user.clear(input);
+      await user.type(input, '12 345,6');
+      expect(lastValue(onChange)).toBe('');
+      expect(input).toBeInvalid();
+    } finally {
+      numberFormat.mockRestore();
+    }
+  });
+
+  // `1e999` is left out: the pattern can not tell that it is too large.
+  const texts = [
+    ...['1', '1,5', '1.5', '1,234.5', '1.234,5', '1 234,5', '1\u00a0234,5'],
+    ...['1,2,3', '1.234.5', '12 3456', '1 2', ',5', '.5', '1,', '1.', ','],
+    ...['1,5,', '1.5,', '1 234,', '1 234.', '1,234.', '1.234,', '1,,'],
+    ...['-1,5', '+1,5', '\u22121 234,5', '1e3', '1,5e3', ' 12 ', 'abc', '1a'],
+  ];
+
+  test.each(['nb', 'de', 'en-US', 'fr', 'de-CH'])(
+    '%s pattern matches the text the field reads',
+    async (locale) => {
+      const onChange = vi.fn();
+      render(<NumberInput locale={locale} onChange={onChange} />);
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+      const pattern = new RegExp(`^(?:${input.getAttribute('pattern')})$`, 'v');
+
+      for (const text of texts) {
+        await user.clear(input);
+        await user.type(input, text);
+        expect([text, pattern.test(text)]).toEqual([
+          text,
+          lastValue(onChange) !== '',
+        ]);
+      }
+    },
+  );
+
+  test('takes the locale from LocaleProvider', async () => {
+    const onChange = vi.fn();
+    render(
+      <LocaleProvider locale="nb-NO">
+        <NumberInput onChange={onChange} />
+      </LocaleProvider>,
+    );
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '1 234,5');
+    expect(lastValue(onChange)).toBe('1234.5');
+    await user.tab();
+    expect(input).toHaveValue('1234,5');
+  });
+
+  test('shows the value from the parent with the decimal mark of the locale', () => {
+    const { rerender } = render(<NumberInput locale="nb" value={1.5} />);
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveValue('1,5');
+
+    rerender(<NumberInput locale="nb" value="2.5" />);
+    expect(input).toHaveValue('2,5');
+
+    rerender(<NumberInput locale="de" value="1234.5" />);
+    expect(input).toHaveValue('1234,5');
+
+    rerender(<NumberInput locale="nb" value="3,5" />);
+    expect(input).toHaveValue('3,5');
+  });
+
+  test('starts with defaultValue in the locale', () => {
+    render(<NumberInput locale="nb" defaultValue={0.25} />);
+    expect(screen.getByRole('textbox')).toHaveValue('0,25');
+  });
+
+  test('keeps the typed text when the parent echoes the number', async () => {
+    function Controlled() {
+      const [value, setValue] = useState('');
+      return (
+        <NumberInput
+          locale="de"
+          min={-10000}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+        />
+      );
+    }
+    render(<Controlled />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '-0,');
+    expect(input).toHaveValue('-0,');
+    await user.clear(input);
+    await user.type(input, '1.234,5');
+    expect(input).toHaveValue('1.234,5');
+    await user.tab();
+    expect(input).toHaveValue('1234,5');
+  });
+
+  test('writes the typed number in a new locale', async () => {
+    const { rerender } = render(<NumberInput locale="nb" />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '1 234,5');
+    rerender(<NumberInput locale="en-US" />);
+    expect(input).toHaveValue('1234.5');
+
+    await user.clear(input);
+    await user.type(input, 'abc');
+    rerender(<NumberInput locale="nb" />);
+    expect(input).toHaveValue('abc');
+  });
+
+  test.each([
+    [undefined, ['1,5', '-1.5', '1 234,5', '\u22123'], ['1,234.5', 'abc']],
+    ['nb', ['1 234,5', '1.5', '-1,5', '1e3'], ['1,234.5', '12 3456', 'abc']],
+    ['de', ['1.234,5', '+1,5'], ['1,234.5', '1.5']],
+    ['en-US', ['1,234.5', '.5'], ['1,5', '1,2,3', '1,5.0.0', 'abc']],
+  ])('%s pattern', (locale, valid, invalid) => {
+    render(<NumberInput locale={locale} />);
+    const pattern = screen.getByRole('textbox').getAttribute('pattern')!;
+    // Browsers read `pattern` with the `v` flag.
+    const regex = new RegExp(`^(?:${pattern})$`, 'v');
+    for (const text of valid) {
+      expect(regex.test(text)).toBe(true);
+    }
+    for (const text of invalid) {
+      expect(regex.test(text)).toBe(false);
+    }
+  });
 });

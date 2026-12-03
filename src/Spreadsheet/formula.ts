@@ -1,6 +1,6 @@
 import { columnIndex, columnName, parseCellAddress } from './address';
 
-import { toLanguageTag } from '../languageTag';
+import { DOT_STYLE, type NumberStyle, numberStyleFor } from '../numberStyle';
 
 /** What a cell holds. A string that starts with `=` is a formula. */
 export type SpreadsheetCell = string | number | boolean | null | undefined;
@@ -469,77 +469,6 @@ function parseCached(formula: string, row: number, col: number): ParsedFormula {
 
 // ---------------------------------------------------------------------------
 // Values
-
-const NUMERIC = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
-
-/**
- * How a language writes numbers in cells. Only cell values follow it.
- * Formulas always use `.` for decimals, and `,` or `;` between arguments.
- */
-export interface NumberStyle {
-  /** The decimal mark, `.` or `,`. */
-  decimal: '.' | ',';
-  /** Reads a number in this style, or gives `null`. */
-  read: (text: string) => number | null;
-}
-
-const escapeRegex = (text: string) =>
-  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-function makeNumberStyle(decimal: '.' | ',', group: string): NumberStyle {
-  // A space between groups can be typed as a normal space too.
-  const groups = (/\s/.test(group) ? [' ', '\u00a0', '\u202f'] : [group])
-    .filter((mark) => mark !== decimal)
-    .map(escapeRegex)
-    .join('');
-  const point = escapeRegex(decimal);
-  const plain = new RegExp(
-    `^[+-]?(?:\\d+${point}?\\d*|${point}\\d+)(?:[eE][+-]?\\d+)?$`,
-  );
-  const grouped = new RegExp(
-    `^[+-]?\\d{1,3}(?:[${groups}]\\d{3})+(?:${point}\\d+)?$`,
-  );
-  const anyGroup = new RegExp(`[${groups}]`, 'g');
-  // A `.` is also read as a decimal mark, like 1.5 from an API, unless the
-  // language puts it between groups, like German 1.500.
-  const dotToo = decimal === ',' && !groups.includes('.');
-  return {
-    decimal,
-    read: (text) => {
-      if (plain.test(text)) {
-        return Number(text.replace(decimal, '.'));
-      }
-      if (grouped.test(text)) {
-        return Number(text.replace(anyGroup, '').replace(decimal, '.'));
-      }
-      return dotToo && NUMERIC.test(text) ? Number(text) : null;
-    },
-  };
-}
-
-const DOT_STYLE = makeNumberStyle('.', ',');
-const numberStyles = new Map<string, NumberStyle>();
-
-/**
- * The number style of a language, like `nb`, from `Intl`. A tag like `de_DE`
- * is read as `de-DE`. A tag that is not valid writes numbers like English.
- */
-export function numberStyleFor(locale: string | undefined): NumberStyle {
-  const tag = toLanguageTag(locale);
-  if (!tag) {
-    return DOT_STYLE;
-  }
-  let style = numberStyles.get(tag);
-  if (!style) {
-    const parts = new Intl.NumberFormat(tag).formatToParts(12345.6);
-    const decimal = parts.find((part) => part.type === 'decimal')?.value;
-    const group = parts.find((part) => part.type === 'group')?.value;
-    // Without a group mark, numbers are read without groups.
-    style = makeNumberStyle(decimal === ',' ? ',' : '.', group ?? '');
-    numberStyles.set(tag, style);
-  }
-  return style;
-}
 
 // The style of the engine that is reading values now. Engines set it while
 // they work, which is never at the same time.

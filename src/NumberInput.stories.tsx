@@ -56,3 +56,37 @@ export function NegativeNumbers() {
     </Stack>
   );
 }
+
+export function Locales() {
+  const [value, setValue] = useState('');
+  return (
+    <Stack>
+      <p>
+        The field reads numbers the way the locale writes them, from the{' '}
+        <code>locale</code> prop or <code>LocaleProvider</code>. Type{' '}
+        <code>1 234,5</code> in Norwegian or <code>1,234.5</code> in English.
+        Leave the field to see the number written back without groups.{' '}
+        <code>onChange</code> gives the same value in every locale.
+      </p>
+      <NumberInput
+        label="Beløp (nb)"
+        locale="nb"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+      />
+      <NumberInput
+        label="Amount (en-US)"
+        locale="en-US"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+      />
+      <NumberInput
+        label="Betrag (de)"
+        locale="de"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+      />
+      <p>Value: {value === '' ? "''" : value}</p>
+    </Stack>
+  );
+}

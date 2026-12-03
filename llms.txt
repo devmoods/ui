@@ -47,11 +47,12 @@ export function Providers({ children }: { children: ReactNode }) {
 - `ToastProvider` is needed for `useToast`, and `ConfirmProvider` for
   `useConfirm`.
 - `LocaleProvider` sets the language and region, like `nb-NO` or `en-US`.
-  `DatePicker`, `Calendar`, `TimePicker` and `Money` follow it: date
-  format (`20.10.2026` or `10/20/2026`), month and weekday names, first day
-  of the week, 12 or 24 hours (`2:30 PM`, `오후 2:30` or `14:30`), and
-  number format. In an app with many languages, pass the user's current
-  language, and the components update when it changes. `en_US` works too. A `locale` prop on any of these
+  `DatePicker`, `Calendar`, `TimePicker`, `Money` and `NumberInput`
+  follow it: date format (`20.10.2026` or `10/20/2026`), month and weekday
+  names, first day of the week, 12 or 24 hours (`2:30 PM`, `오후 2:30` or
+  `14:30`), and number format. In an app with many languages, pass the
+  user's current language, and the components update when it changes.
+  `en_US` works too. A `locale` prop on any of these
   components wins (`TimePicker` also takes `use12Hour`). Without a valid
   locale (`undefined`, or a tag that is not valid), dates are `2026-10-20`,
   names are English, weeks start on Monday and times use 24 hours.
@@ -750,12 +751,25 @@ export function PriceRange() {
   `endAdornment` for icons or units. `multiline autoGrow` grows with the
   text, from `rows` to half the screen. Good on phones, where a textarea
   can not be dragged larger.
-- `NumberInput`: numbers as text, reads a comma as a decimal point, clamps
-  to `min`/`max` when leaving the field. Use `value` and `onChange`, or
-  `defaultValue` for a start value. With `value`, the field shows the
-  parent's number, so `onChange` can change or reject what was typed.
-  `onChange` gives `''` for an empty field or partial input such as "-";
-  store `''` as it is (not as 0), or the user can not clear the field.
+- `NumberInput`: numbers as text, clamps to `min`/`max` when leaving the
+  field. It reads numbers the way the locale writes them (`locale` prop or
+  `LocaleProvider`): `1 234,5` in `nb`, `1.234,5` in `de`, `1,234.5` in
+  `en-US`. In `nb`, `1.5` is read as 1.5 too. When leaving the field, the
+  number is written with the locale's decimal mark and no groups, like
+  `1234,5`. Without a locale, `,` and `.` are both decimal marks, so `1,5`
+  is 1.5. Use `value` and `onChange`, or `defaultValue` for a start value.
+  With `value`, the field shows the parent's number, so `onChange` can
+  change or reject what was typed. `onChange` gives the number as
+  JavaScript text, like `1234.5`, in every locale, and `''` for an empty
+  field or partial input such as "-"; store `''` as it is (not as 0), or
+  the user can not clear the field.
+  Text that is not a number in the locale, like `1,2,3` or `1,234.5`
+  without a locale, gives `''`, never a smaller number. The text stays
+  after blur so the user can fix it, and with a locale the field is
+  `:invalid` (`pattern`). Text with no digits, like "-", is cleared on
+  blur. Setting `value` to `''` does not remove such text when `value` is
+  already `''`. To clear the field, for example after a submit, also give
+  it a new `key`.
 - `Counter`: a number with − and + buttons. `min`, `max`, `step`. The
   buttons and arrow keys stay inside `min` and `max`. A typed number is
   kept as it is while the user types, and moved inside the limits on blur.
