@@ -436,7 +436,9 @@ describe('<TimePicker /> in other languages', () => {
         { type: 'literal', value: ':' },
         { type: 'minute', value: '30' },
       ]);
-    render(<TimePicker label="Time" value="14:30" locale="sv-SE" use12Hour />);
+    // The names are cached per locale, so this uses a tag no other test
+    // uses. Its cache entry is fake from here on.
+    render(<TimePicker label="Time" value="14:30" locale="en-ZZ" use12Hour />);
     spy.mockRestore();
     expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
   });
