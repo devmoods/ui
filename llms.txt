@@ -809,7 +809,9 @@ export function PriceRange() {
   the field of either picker sets the value to `null`. `TimePicker` opens
   when the field gets focus, and Tab from the field goes on to the next
   field. A time chosen in the columns is saved with Enter or OK. Escape, Tab
-  from OK or a click outside closes the picker without a change. They follow
+  from OK or a click outside closes the picker without a change. After OK,
+  Now, Clear, Enter or Escape, focus goes back to the field (not after a
+  tap, so no on-screen keyboard opens). They follow
   `LocaleProvider` (see Setup). `DatePicker` reads typed dates in the
   locale's order with any separator, and ISO dates like `2026-10-20`. For a
   fixed format, pass both `formatDate` and `parseInput`.

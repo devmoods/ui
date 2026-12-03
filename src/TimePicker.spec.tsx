@@ -638,6 +638,117 @@ describe('<TimePicker /> opening and closing', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(input).toHaveFocus();
   });
+
+  test('Enter in the columns saves the time and gives focus back to the input', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Controlled onChange={onChange} />);
+    const input = screen.getByLabelText('Time');
+
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    await flush();
+    expect(option('hours', '09')).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onChange).toHaveBeenCalledWith('10:30');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('10:30');
+
+    // Focus came back without opening the picker again.
+    await flush();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test.each([
+    ['OK', '09:30'],
+    ['Now', expect.stringMatching(/^\d\d:\d\d$/)],
+    ['Clear', null],
+  ])(
+    '%s with the keyboard gives focus back to the input',
+    async (name, expected) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Controlled onChange={onChange} />);
+      const input = screen.getByLabelText('Time');
+
+      await user.tab();
+      await user.keyboard('{ArrowDown}');
+      await flush();
+      act(() => screen.getByRole('button', { name }).focus());
+
+      await user.keyboard('{Enter}');
+      expect(onChange).toHaveBeenCalledWith(expected);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(input).toHaveFocus();
+
+      await flush();
+      expect(screen.queryByRole('dialog')).toBeNull();
+    },
+  );
+
+  test('OK with the mouse gives focus back to the input', async () => {
+    const user = userEvent.setup();
+    render(<Controlled />);
+    const input = screen.getByLabelText('Time');
+
+    await user.click(clockButton());
+    await flush();
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(input).toHaveFocus();
+  });
+
+  test('OK with a touch does not focus the input, so no keyboard opens', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Controlled onChange={onChange} />);
+    const input = screen.getByLabelText('Time');
+
+    await user.click(clockButton());
+    await flush();
+    await user.pointer({
+      keys: '[TouchA]',
+      target: screen.getByRole('button', { name: 'OK' }),
+    });
+    expect(onChange).toHaveBeenCalledWith('09:30');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(input).not.toHaveFocus();
+  });
+
+  test('a key after a touch gives focus back to the input again', async () => {
+    const user = userEvent.setup();
+    render(<Controlled />);
+    const input = screen.getByLabelText('Time');
+
+    await user.click(clockButton());
+    await flush();
+    await user.pointer({ keys: '[TouchA]', target: option('hours', '10') });
+    act(() => option('hours', '10').focus());
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(input).toHaveFocus();
+  });
+
+  test('a touch in an earlier picker does not stop focus coming back', async () => {
+    const user = userEvent.setup();
+    render(<Controlled />);
+    const input = screen.getByLabelText('Time');
+
+    await user.click(clockButton());
+    await flush();
+    await user.pointer({
+      keys: '[TouchA]',
+      target: screen.getByRole('button', { name: 'OK' }),
+    });
+
+    // A screen reader click sends no pointer or key events.
+    await user.click(clockButton());
+    await flush();
+    act(() => fireEvent.click(screen.getByRole('button', { name: 'OK' })));
+    expect(input).toHaveFocus();
+  });
 });
 
 describe('<TimePicker /> position', () => {

@@ -332,6 +332,28 @@ export function TimePicker({
     }
   }
 
+  // Move focus to the input without opening the picker again. When focus is
+  // already there, no focus event comes to clear the flag.
+  const focusInput = useCallback(() => {
+    if (document.activeElement !== inputRef.current) {
+      skipOpenOnFocusRef.current = true;
+      inputRef.current?.focus();
+    }
+  }, []);
+
+  // Set when the last press in the picker was a touch. Focus in the input
+  // would then open the on-screen keyboard.
+  const touchInPickerRef = useRef(false);
+
+  // Close the picker after a choice, and give focus back to the input, so
+  // keyboard and screen reader users keep their place in the form.
+  const closeAndFocusInput = useCallback(() => {
+    setOpen(false);
+    if (!touchInPickerRef.current) {
+      focusInput();
+    }
+  }, [focusInput]);
+
   const openPicker = (moveFocus: boolean) => {
     setFocusColumnsOnOpen(moveFocus);
     if (open) {
@@ -343,6 +365,7 @@ export function TimePicker({
     setSelectedMinute(parsedValue?.minutes ?? 0);
     setSelectedSecond(parsedValue?.seconds ?? 0);
     setSelectedPeriod(parsedValue && parsedValue.hours >= 12 ? 'PM' : 'AM');
+    touchInPickerRef.current = false;
     setOpen(true);
   };
 
@@ -459,7 +482,7 @@ export function TimePicker({
     );
     onChange?.(timeString);
     setHasUserInput(false);
-    setOpen(false);
+    closeAndFocusInput();
   }, [
     getActualHour,
     selectedHour,
@@ -470,6 +493,7 @@ export function TimePicker({
     minParsed,
     maxParsed,
     onChange,
+    closeAndFocusInput,
   ]);
 
   // Set to current time
@@ -501,7 +525,7 @@ export function TimePicker({
     const timeString = formatTime(hours, minutes, seconds, showSeconds);
     onChange?.(timeString);
     setHasUserInput(false);
-    setOpen(false);
+    closeAndFocusInput();
   }, [
     minuteStep,
     step,
@@ -510,6 +534,7 @@ export function TimePicker({
     use12Hour,
     showSeconds,
     onChange,
+    closeAndFocusInput,
   ]);
 
   // Clear the value
@@ -520,8 +545,8 @@ export function TimePicker({
       onChange?.(null);
     }
     setHasUserInput(false);
-    setOpen(false);
-  }, [value, onChange]);
+    closeAndFocusInput();
+  }, [value, onChange, closeAndFocusInput]);
 
   // Parse and commit from text input
   const commitFromText = useCallback(() => {
@@ -618,12 +643,7 @@ export function TimePicker({
       // Preventing the default tells a Modal or other Ariakit dialog around
       // it to stay open.
       event.preventDefault();
-      // Move focus back to the input without opening the picker again. When
-      // focus is already there, no focus event comes to clear the flag.
-      if (document.activeElement !== inputRef.current) {
-        skipOpenOnFocusRef.current = true;
-        inputRef.current?.focus();
-      }
+      focusInput();
     };
 
     // Close when focus moves somewhere else, for example with Tab.
@@ -650,7 +670,7 @@ export function TimePicker({
       document.removeEventListener('focusin', handleFocusIn, true);
       window.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [open]);
+  }, [open, focusInput]);
 
   usePopoverPosition(open, inputRef, popoverRef);
 
@@ -941,6 +961,13 @@ export function TimePicker({
         role="dialog"
         aria-modal="false"
         aria-label={t('timePicker.label')}
+        onPointerDown={(event) => {
+          touchInPickerRef.current = event.pointerType === 'touch';
+        }}
+        // Capture, so it is set before a column or button handles the key.
+        onKeyDownCapture={() => {
+          touchInPickerRef.current = false;
+        }}
       >
         <div className={styles.popoverInner}>
           <div className={styles.timeColumns}>
@@ -1161,9 +1188,7 @@ export function TimePicker({
                 // go back to the input. The next Tab goes to the next field.
                 if (event.key === 'Tab' && !event.shiftKey) {
                   event.preventDefault();
-                  setOpen(false);
-                  skipOpenOnFocusRef.current = true;
-                  inputRef.current?.focus();
+                  closeAndFocusInput();
                 }
               }}
             >
