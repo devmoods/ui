@@ -55,12 +55,12 @@ const readNumber = (value: string, style: NumberStyle | undefined) => {
     return readWithoutLocale(text);
   }
   // A decimal mark at the end is still being typed, like `1 234,`. Not when
-  // there is one before it, like `1,5,`.
+  // there is one before it, like `1,5,`. A `1.` in `nb` is read as it is.
   const marks = style.dotToo ? [style.decimal, '.'] : [style.decimal];
   const rest = text.slice(0, -1);
   const typing =
     /\d$/.test(rest) &&
-    marks.includes(text.at(-1)!) &&
+    text.at(-1) === style.decimal &&
     !marks.some((mark) => rest.includes(mark));
   const numberValue = style.read(typing ? rest : text);
   return numberValue != null && Number.isFinite(numberValue) ? numberValue : '';
@@ -97,13 +97,20 @@ const valueText = (value: unknown, style: NumberStyle | undefined) => {
     : text;
 };
 
-/** The `pattern` for form validation: what `readNumber` can read. */
+/**
+ * The `pattern` for form validation. With a locale it matches the same text
+ * as `readNumber`, so text the field can not read, like `1,5` in `en-US`,
+ * makes the field `:invalid`.
+ */
 const patternFor = (style: NumberStyle | undefined) => {
   if (!style) {
     return '[\\-\\u2212]?[0-9\\s]*([.,][0-9]*)?';
   }
-  const marks = style.dotToo ? `${style.decimal}.` : style.decimal;
-  return `[+\\-\\u2212]?[0-9${style.groups}]*([${marks}][0-9]*)?([eE][+\\-]?[0-9]+)?`;
+  const marks = `[${style.dotToo ? `${style.decimal}.` : style.decimal}]`;
+  const plain = `([0-9]+${marks}?[0-9]*|${marks}[0-9]+)([eE][+\\-]?[0-9]+)?`;
+  const grouped = `[0-9]{1,3}([${style.groups}][0-9]{3})+([${style.decimal}][0-9]*)?`;
+  const number = style.groups ? `(${plain}|${grouped})` : plain;
+  return `\\s*[+\\-\\u2212]?${number}\\s*`;
 };
 
 export const NumberInput = withAs<NumberInputProps, 'input'>(
@@ -189,7 +196,10 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
           emitChange(e.target.name, clampedValue);
         }
         setText(formatNumber(clampedValue, style));
-      } else {
+      } else if (!/\d/.test(shownText)) {
+        // Partial input like "-" is cleared. Text with digits is kept, like
+        // `1,5` in `en-US`, so the user can fix it. `pattern` marks it
+        // invalid.
         setText('');
       }
       onBlur?.(e);

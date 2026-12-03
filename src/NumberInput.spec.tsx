@@ -424,7 +424,52 @@ describe('NumberInput with a locale', () => {
     await user.type(input, typed);
     expect(input).toHaveValue(typed);
     expect(lastValue(onChange)).toBe('');
+
+    // The text is kept on blur, so the user can fix it.
+    await user.tab();
+    expect(input).toHaveValue(typed);
   });
+
+  test('keeps text in another style on blur and marks it invalid', async () => {
+    const onChange = vi.fn();
+    render(<NumberInput locale="en-US" onChange={onChange} />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '1,5');
+    await user.tab();
+    expect(input).toHaveValue('1,5');
+    expect(input).toBeInvalid();
+    expect(lastValue(onChange)).toBe('');
+  });
+
+  // `1e999` is left out: the pattern can not tell that it is too large.
+  const texts = [
+    ...['1', '1,5', '1.5', '1,234.5', '1.234,5', '1 234,5', '1\u00a0234,5'],
+    ...['1,2,3', '1.234.5', '12 3456', '1 2', ',5', '.5', '1,', '1.', ','],
+    ...['1,5,', '1.5,', '1 234,', '1 234.', '1,234.', '1.234,', '1,,'],
+    ...['-1,5', '+1,5', '\u22121 234,5', '1e3', '1,5e3', ' 12 ', 'abc', '1a'],
+  ];
+
+  test.each(['nb', 'de', 'en-US', 'fr', 'de-CH'])(
+    '%s pattern matches the text the field reads',
+    async (locale) => {
+      const onChange = vi.fn();
+      render(<NumberInput locale={locale} onChange={onChange} />);
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+      const pattern = new RegExp(`^(?:${input.getAttribute('pattern')})$`, 'v');
+
+      for (const text of texts) {
+        await user.clear(input);
+        await user.type(input, text);
+        expect([text, pattern.test(text)]).toEqual([
+          text,
+          lastValue(onChange) !== '',
+        ]);
+      }
+    },
+  );
 
   test('takes the locale from LocaleProvider', async () => {
     const onChange = vi.fn();
@@ -504,9 +549,9 @@ describe('NumberInput with a locale', () => {
 
   test.each([
     [undefined, ['1,5', '-1.5', '1 234,5', '\u22123'], ['1,234.5', 'abc']],
-    ['nb', ['1 234,5', '1.5', '-1,5', '1e3'], ['1,234.5', 'abc']],
-    ['de', ['1.234,5', '+1,5'], ['1,234.5']],
-    ['en-US', ['1,234.5', '.5'], ['1,5.0.0', 'abc']],
+    ['nb', ['1 234,5', '1.5', '-1,5', '1e3'], ['1,234.5', '12 3456', 'abc']],
+    ['de', ['1.234,5', '+1,5'], ['1,234.5', '1.5']],
+    ['en-US', ['1,234.5', '.5'], ['1,5', '1,2,3', '1,5.0.0', 'abc']],
   ])('%s pattern', (locale, valid, invalid) => {
     render(<NumberInput locale={locale} />);
     const pattern = screen.getByRole('textbox').getAttribute('pattern')!;

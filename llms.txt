@@ -757,11 +757,12 @@ export function PriceRange() {
   number is written with the locale's decimal mark and no groups, like
   `1234,5`. Without a locale, `,` and `.` are both decimal marks, so `1,5`
   is 1.5. Text that is not a number in the locale, like `1,2,3` or
-  `1,234.5` without a locale, gives `''`, never a smaller number. Use
-  `value` and `onChange`, or `defaultValue` for a start value. With
-  `value`, the field shows the parent's number, so `onChange` can change
-  or reject what was typed.
-  `onChange` gives the number as JavaScript text, like `1234.5`, in every
+  `1,234.5` without a locale, gives `''`, never a smaller number. The
+  text stays after blur so the user can fix it, and with a locale the
+  field is `:invalid` (`pattern`). Text with no digits, like "-", is
+  cleared on blur. Use `value` and `onChange`, or `defaultValue` for a
+  start value. With `value`, the field shows the parent's number, so
+  `onChange` can change or reject what was typed. `onChange` gives the number as JavaScript text, like `1234.5`, in every
   locale, and `''` for an empty field or partial input such as "-";
   store `''` as it is (not as 0), or the user can not clear the field.
 - `Counter`: a number with − and + buttons. `min`, `max`, `step`. The
