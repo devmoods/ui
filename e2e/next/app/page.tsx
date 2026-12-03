@@ -8,6 +8,7 @@ const pages = [
   '/images',
   '/chips',
   '/lightbox',
+  '/lightbox-delete',
   '/responsive',
   '/storage',
   '/dates',

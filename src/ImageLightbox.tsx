@@ -3,6 +3,7 @@ import styles from './ImageLightbox.module.scss';
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import {
+  type FocusEvent,
   type KeyboardEventHandler,
   type MouseEventHandler,
   type PointerEvent,
@@ -235,6 +236,34 @@ export function ImageLightbox({
       centerThumbnailRef.current(true);
     }
   }, [open, shownIndex]);
+
+  // Where focus was in the lightbox: in the thumbnail strip or not. Null
+  // until focus comes in, so it never takes focus by itself.
+  const focusWasInStrip = useRef<boolean | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
+    focusWasInStrip.current = !!stripRef.current?.contains(event.target);
+  };
+  // When photos are removed, the focused button can go with them, and the
+  // browser puts focus on the body. Move it to the current thumbnail, so
+  // arrow keys still work, or else to the close button.
+  useSafeLayoutEffect(() => {
+    if (!open) {
+      focusWasInStrip.current = null;
+      return;
+    }
+    const active = document.activeElement;
+    if (
+      focusWasInStrip.current == null ||
+      (active != null && active !== document.body)
+    ) {
+      return;
+    }
+    const thumbnail = focusWasInStrip.current
+      ? (stripRef.current?.children[shownIndex] as HTMLElement | undefined)
+      : undefined;
+    (thumbnail ?? closeButtonRef.current)?.focus({ preventScroll: true });
+  });
 
   // The strip mounts after the dialog opens, so observe it from its ref.
   const observeStrip = useCallback((strip: HTMLDivElement) => {
@@ -473,6 +502,7 @@ export function ImageLightbox({
       className={styles.container}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
+      onFocus={handleFocus}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -575,6 +605,7 @@ export function ImageLightbox({
       )}
 
       <Ariakit.DialogDismiss
+        ref={closeButtonRef}
         className={styles.closeButton}
         aria-label={t('close')}
       >

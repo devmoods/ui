@@ -84,3 +84,29 @@ test('dragging the photo down closes the lightbox', async ({ page }) => {
   await drag(page, start, down(250));
   await expect(dialog).toBeHidden();
 });
+
+test.describe('deleting photos while the lightbox is open', () => {
+  test.use({ hasTouch: false, isMobile: false });
+
+  test('shows the nearest photo, and gives focus back after the last', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/lightbox-delete');
+    const opener = page.getByRole('button', { name: 'Show photos' });
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+
+    // Go to the last photo, then delete it. The app keeps the index.
+    await page.keyboard.press('End');
+    await expect(dialog.getByRole('img', { name: 'Photo 3' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Delete Photo 3' }).click();
+    await expect(dialog.getByRole('img', { name: 'Photo 2' })).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Delete Photo 2' }).click();
+    await dialog.getByRole('button', { name: 'Delete Photo 1' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+});

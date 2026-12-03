@@ -237,6 +237,38 @@ describe('<ImageLightbox />', () => {
     expect(onImageChange).toHaveBeenLastCalledWith(2);
   });
 
+  test('moves focus to the current thumbnail when the focused one is removed', async () => {
+    const images = ['a.jpg', 'b.jpg', 'c.jpg'];
+    const { rerender, onImageChange } = await renderLightbox({
+      images,
+      currentImage: 2,
+    });
+    act(() => screen.getByRole('button', { name: 'Image 3 of 3' }).focus());
+
+    rerender({ images: images.slice(0, 2), currentImage: 2 });
+    expect(screen.getByRole('button', { name: 'Image 2 of 2' })).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(onImageChange).toHaveBeenLastCalledWith(0);
+  });
+
+  test('moves focus to the close button when the focused button is removed', async () => {
+    const { rerender } = await renderLightbox({ images: ['a.jpg', 'b.jpg'] });
+    act(() => screen.getByRole('button', { name: 'Next image' }).focus());
+
+    rerender({ images: ['a.jpg'] });
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+  });
+
+  test('leaves focus alone when it is still on something', async () => {
+    const { rerender } = await renderLightbox({ currentImage: 0 });
+    const thumbnail = screen.getByRole('button', { name: 'Image 1 of 3' });
+    act(() => thumbnail.focus());
+
+    rerender({ images: ['a.jpg', 'b.jpg'], currentImage: 0 });
+    expect(thumbnail).toHaveFocus();
+  });
+
   test('closes when all images are removed', async () => {
     const onClose = vi.fn();
     function Gallery({ images }: { images: string[] }) {
