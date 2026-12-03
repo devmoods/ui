@@ -48,9 +48,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     const minimum = +(initialMinimum ?? 0);
     const maximum = +(initialMaximum ?? Number.MAX_SAFE_INTEGER);
 
-    const initialValue = value ?? defaultValue ?? '';
-    const [inputValue, setInputValue] = useState<typeof value>(initialValue);
-    const parsedValueRef = useRef<number | ''>(parseNumber(`${initialValue}`));
+    const [text, setText] = useState(`${value ?? defaultValue ?? ''}`);
     const previousValueRef = useRef(value);
 
     useEffect(() => {
@@ -59,15 +57,25 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         return;
       }
       previousValueRef.current = value;
-      // Keep partial input such as "-" and "-0." when the parent echoes its value.
-      if (`${value ?? ''}` !== `${parsedValueRef.current}`) {
-        setInputValue(`${value ?? ''}`);
-        parsedValueRef.current = parseNumber(`${value ?? ''}`);
-      }
+      // Keep partial input such as "-" and "-0." when the parent echoes the
+      // number it got.
+      const nextText = `${value ?? ''}`;
+      setText((currentText) =>
+        parseNumber(currentText) === parseNumber(nextText)
+          ? currentText
+          : nextText,
+      );
     }, [value]);
 
+    // A controlled field shows the typed text only while it means the same
+    // number as `value`. When the parent changes or rejects the number, show
+    // the parent's value.
+    const shownText =
+      value != null && parseNumber(text) !== parseNumber(`${value}`)
+        ? `${value}`
+        : text;
+
     const emitChange = (name: string, parsedValue: number | '') => {
-      parsedValueRef.current = parsedValue;
       const event = new Event('change');
       Object.defineProperty(event, 'target', {
         writable: false,
@@ -78,12 +86,12 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
 
     const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
       const eventValue = e.currentTarget.value;
-      setInputValue(eventValue);
+      setText(eventValue);
       emitChange(e.target.name, parseNumber(eventValue));
     };
 
     const handleBlur: FocusEventHandler<HTMLInputElement> = (e) => {
-      const parsedValue = parsedValueRef.current;
+      const parsedValue = parseNumber(shownText);
       if (typeof parsedValue === 'number') {
         // Only limits passed in by the user are enforced. The default
         // minimum of 0 is not, so negative numbers still work.
@@ -94,9 +102,9 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         if (clampedValue !== parsedValue) {
           emitChange(e.target.name, clampedValue);
         }
-        setInputValue(`${clampedValue}`);
+        setText(`${clampedValue}`);
       } else {
-        setInputValue('');
+        setText('');
       }
       onBlur?.(e);
     };
@@ -107,7 +115,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         inputMode="decimal"
         pattern="-?[0-9]*([.,][0-9]*)?"
         autoComplete="off"
-        value={inputValue}
+        value={shownText}
         onChange={handleChange}
         onBlur={handleBlur}
         min={minimum}
