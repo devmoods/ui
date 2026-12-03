@@ -138,7 +138,8 @@ export function DatePicker({
   };
 
   const commitFromText = () => {
-    const nextDate = parseFromText();
+    // A custom parser like `(text) => new Date(text)` can give an Invalid Date.
+    const nextDate = validDate(parseFromText());
     if (!nextDate) {
       // Text that is not a date is not the same as an empty field.
       if (textValue.trim() !== '') {

@@ -564,3 +564,24 @@ test('<DatePicker /> shows an empty field for an Invalid Date', async () => {
   expect(input).toHaveValue('');
   expect(onChange).not.toHaveBeenCalled();
 });
+
+test('<DatePicker /> treats an Invalid Date from parseInput as text that is not a date', async () => {
+  const onChange = vi.fn();
+  render(
+    <DatePicker
+      label="Date"
+      value={new Date(2026, 9, 17)}
+      onChange={onChange}
+      parseInput={(text) => new Date(text)}
+    />,
+  );
+  const input = screen.getByLabelText('Date');
+
+  await userEvent.clear(input);
+  await userEvent.type(input, 'nope{Enter}');
+  expect(input).toHaveValue('nope');
+
+  await userEvent.tab();
+  expect(input).toHaveValue('2026-10-17');
+  expect(onChange).not.toHaveBeenCalled();
+});
