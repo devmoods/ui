@@ -1,6 +1,6 @@
 # Library evaluation
 
-Date: 2026-12-03
+Date: 2026-12-03 · Audited commit: `41455e1`
 
 An evaluation of `@devmoods/ui` across all component areas, hooks, theming,
 build/packaging, SSR/hydration, and documentation, answering **"Is this a good
@@ -16,16 +16,18 @@ widely used open-source libraries.
 
 What holds it back from 5/5 is **unevenness between newer and older
 primitives**, plus a concrete set of **accessibility, `readOnly`/`disabled`,
-and edge-value bugs** (61 issues filed as `#175`–`#235`, alongside the 9
-already-tracked locale/RTL issues `#164`–`#172`).
+and edge-value bugs** (61 issues filed as `#175`–`#235`, alongside the 7
+remaining locale/RTL issues `#166`–`#172`; `#164` and `#165` landed on `main`
+after `41455e1`).
 
 ## Strengths
 
 - **Build, RSC, and packaging**: `rollup.config.js` emits
-  `preserveModules: true`, and `postbuild.sh` verifies `'use client'`
-  boundaries (`scripts/check-use-client.mjs`), tree-shaking
-  (`scripts/check-tree-shaking.mjs`), and package exports/types
-  (`attw --pack .`).
+  `preserveModules: true`, and `postbuild.sh` enforces `'use client'`
+  boundaries (`scripts/check-use-client.mjs`) and tree-shaking
+  (`scripts/check-tree-shaking.mjs`). It also runs `attw --pack .` to check
+  package exports/types, though `postbuild.sh` ends with `exit 0` so `attw`
+  failures are currently advisory rather than failing the build.
 - **Real SSR & hydration tests**: `e2e/next/` runs Playwright against a built
   Next.js app for hydration, no-JS behavior, timezone mismatches, images,
   storage, tables, and spreadsheet. `useStorageState` and `Calendar` use
@@ -35,8 +37,12 @@ already-tracked locale/RTL issues `#164`–`#172`).
   (with `cascade-layers: false` in PostCSS so specificity is not inflated).
   Component styles consistently use theme custom properties and `color-mix()`
   across ~30 themes with contrast-aware derived tokens (`dangerText`,
-  `focusRing`, `onPrimary`). No hard-coded colors or `--colors-white` surfaces
-  turned up in component SCSS.
+  `focusRing`, `onPrimary`). No `--colors-white` surfaces or off-theme
+  component fills turned up in component SCSS, with deliberate literal-color
+  exceptions only for photo/overlay chrome (`ImageLightbox.module.scss`
+  white/black controls and scrim; `rgba(0, 0, 0, ...)` backdrops/shadows in
+  `Modal.module.scss`, `Picker.module.scss`,
+  `ResponsiveSidebarApp.module.scss`, and `Slider.module.scss`).
 - **Mobile & touch ergonomics**: `touch-action: manipulation`,
   `-webkit-user-select: none`, `@media (hover: hover)` with `:active` states,
   `@media (pointer: coarse)` 16px inputs to prevent iOS zoom, 44px tap targets,
@@ -46,9 +52,11 @@ already-tracked locale/RTL issues `#164`–`#172`).
   engine + virtualized 100k-row grid), `Table`/`SmartTable` (cached
   locale-aware sorting), `ConfirmProvider` (React 19 StrictMode/Suspense-safe),
   `ImageLightbox`, and `PullToRefresh`.
-- **Tests & docs**: ~1,970 Vitest tests, 0 `oxlint` warnings/errors, 0 `tsc`
-  errors, and `llms.txt` whose `tsx` examples are type-checked on every build
-  (`scripts/check-docs.mjs`) and rendered in Next.js E2E.
+- **Tests & docs**: ~1,970 Vitest tests at `41455e1`, 0 `oxlint`
+  warnings/errors, 0 `tsc` errors, and `llms.txt` whose `tsx` examples are
+  type-checked in push CI (`.github/workflows/main.yml` runs `pnpm run
+  check:docs` before `pnpm run build`, though `pnpm build` itself does not run
+  it) and rendered in `pnpm run test:e2e:next` on pushes to `main`.
 
 ## Structural weaknesses
 
@@ -65,25 +73,26 @@ already-tracked locale/RTL issues `#164`–`#172`).
    so missing rules (`.hasError` in `Form.module.scss`, error border in
    `Switch.module.scss`, missing WebKit focus ring in `Slider.module.scss`,
    missing `:focus-visible` on `Modal`'s close button) pass unit tests silently.
-4. **Locale & RTL**: Already tracked in `#164`–`#172`.
+4. **Locale & RTL**: Remaining work tracked in `#166`–`#172` (`#164` and `#165`
+   landed on `main` after `41455e1`).
 
 ## Area scorecard
 
-| Area                            |  Score  | Summary                                                                                                                                             |
-| ------------------------------- | :-----: | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Build, RSC, SSR & Docs          | **5/5** | Best-in-class build/export/doc verification. One `package.json` `@types/react` fix (`#175`).                                                        |
-| Spreadsheet                     | **4/5** | Impressive formula engine and virtualization; minor formula-UX and `VLOOKUP` edge cases (`#222`–`#225`).                                            |
-| Theme & i18n                    | **4/5** | Strong SSR dark mode and token design; a few dark-surface and contrast edge cases (`#226`–`#229`, plus `#164`–`#172`).                              |
-| Overlays & Gestures             | **4/5** | Solid Ariakit base and mobile physics; subtle pointer/timer cleanup bugs (`#201`–`#205`).                                                           |
-| Calendar & DatePicker           | **4/5** | Great hydration, swipe, and keyboard grid; `DatePicker` `disabled`/`readOnly` and `onBlur` click loss (`#187`–`#191`).                              |
-| TimePicker                      | **4/5** | Clean theming and 101 tests; `min`/`max` keyboard picking and `readOnly` bugs (`#192`–`#196`).                                                      |
-| Picker, Combobox & DropdownMenu | **4/5** | Strong `Picker` (minor `PageDown`/`PageUp` and sheet `aria-labelledby` bugs); `DropdownMenu` and `Combobox` need polish (`#197`–`#200`).            |
-| Layout & Shells                 | **4/5** | Strong new primitives (`Grid`, `Card`, `Text`); older `Tabs`, `Accordion`, `Spacer`, `Stack`, and mobile drawer gaps (`#206`–`#211`).               |
-| Media & Feedback                | **4/5** | Strong `ImageLightbox`, `PullToRefresh`, `Sparkline`; `Avatar`, `CircularProgress`, `ShareButton` edge cases (`#212`–`#215`).                       |
-| Table                           | **4/5** | Great sorting engine; `total={NaN}` crash and `useTableRowSelection` edge cases (`#216`–`#221`).                                                    |
-| Basic Forms                     | **4/5** | Consistent API and theming; `Legend`, `RadioGroup` `name`, `Button as="a"`, `SearchInput`/`FileInput` gaps (`#176`–`#181`).                         |
-| Hooks & Utils                   | **4/5** | Strong newer hooks (`useStorageState`, `useForkedRef`); `useMutation` stale closure and older timer hooks (`#230`–`#235`).                          |
-| Numeric Forms                   | **3/5** | Strong `OtpInput` and `Money`; `NumberInput` `currentTarget`, `Counter` `readOnly`, uncontrolled `Rating`, and `Slider` focus ring (`#182`–`#186`). |
+| Area                            |  Score  | Summary                                                                                                                                                    |
+| ------------------------------- | :-----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build, RSC, SSR & Docs          | **4/5** | Strong build/export/doc checks; two gaps: `@types/react` in `dependencies` (`#175`) and `postbuild.sh` swallowing `attw --pack .` exit codes via `exit 0`. |
+| Spreadsheet                     | **4/5** | Impressive formula engine and virtualization; minor formula-UX and `VLOOKUP` edge cases (`#222`–`#225`).                                                   |
+| Theme & i18n                    | **4/5** | Strong SSR dark mode and token design; a few dark-surface and contrast edge cases (`#226`–`#229`, plus `#166`–`#172`; `#164`/`#165` fixed on `main`).      |
+| Overlays & Gestures             | **4/5** | Solid Ariakit base and mobile physics; subtle pointer/timer cleanup bugs (`#201`–`#205`).                                                                  |
+| Calendar & DatePicker           | **4/5** | Great hydration, swipe, and keyboard grid; `DatePicker` `disabled`/`readOnly` and `onBlur` click loss (`#187`–`#191`).                                     |
+| TimePicker                      | **4/5** | Clean theming and 101 tests at `41455e1`; `min`/`max` keyboard picking and `readOnly` bugs (`#192`–`#196`).                                                |
+| Picker, Combobox & DropdownMenu | **4/5** | Strong `Picker` (minor `PageDown`/`PageUp` and sheet `aria-labelledby` bugs); `DropdownMenu` and `Combobox` need polish (`#197`–`#200`).                   |
+| Layout & Shells                 | **4/5** | Strong new primitives (`Grid`, `Card`, `Text`); older `Tabs`, `Accordion`, `Spacer`, `Stack`, and mobile drawer gaps (`#206`–`#211`).                      |
+| Media & Feedback                | **4/5** | Strong `ImageLightbox`, `PullToRefresh`, `Sparkline`; `Avatar`, `CircularProgress`, `ShareButton` edge cases (`#212`–`#215`).                              |
+| Table                           | **4/5** | Great sorting engine; `total={NaN}` crash and `useTableRowSelection` edge cases (`#216`–`#221`).                                                           |
+| Basic Forms                     | **4/5** | Consistent API and theming; `Legend`, `RadioGroup` `name`, `Button as="a"`, `SearchInput`/`FileInput` gaps (`#176`–`#181`).                                |
+| Hooks & Utils                   | **4/5** | Strong newer hooks (`useStorageState`, `useForkedRef`); `useMutation` stale closure and older timer hooks (`#230`–`#235`).                                 |
+| Numeric Forms                   | **3/5** | Strong `OtpInput` and `Money`; `NumberInput` `currentTarget`, `Counter` `readOnly`, uncontrolled `Rating`, and `Slider` focus ring (`#182`–`#186`).        |
 
 ## Suggested fix order
 
@@ -133,4 +142,5 @@ plus the CSS token parts of `#199`) verified directly from source.
 - `#229` (`ThemeProvider` `meta[name="theme-color"]` for `oklch()`)
 - `#235` (`useCopyableText` restart timeout on consecutive copies)
 
-_(Plus `#164`–`#172` for locale and RTL support.)_
+_(Plus `#166`–`#172` for remaining locale and RTL support; `#164` and `#165`
+landed on `main` after `41455e1`.)_
