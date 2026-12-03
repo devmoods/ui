@@ -13,7 +13,9 @@ export function Basic() {
     <Stack spacing="m">
       <Intro>
         Change month with the arrow buttons, Page Up and Page Down, or on a
-        touch screen by swiping the days left or right.
+        touch screen by swiping the days left or right. With the keyboard, Enter
+        or Space on an arrow button keeps focus on it, so you can press it again
+        to go on.
       </Intro>
       <Calendar value={value} onChange={setValue} />
       <div>Selected: {value ? value.toDateString() : 'None'}</div>

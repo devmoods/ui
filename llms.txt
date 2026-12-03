@@ -813,7 +813,9 @@ export function PriceRange() {
   Without a `value`, `Calendar` and `DateRangeCalendar` also show the month
   only after hydration.
   On a touch screen, swipe the days left or right to change month. It is
-  built in, and does not need any props.
+  built in, and does not need any props. With the keyboard, Enter or Space
+  on the "Next month" or "Previous month" button keeps focus on the button,
+  so the user can press it again. A click or tap moves focus to the days.
   The calendars always show six weeks, and are as wide as the longest month
   name, so they keep their size when the month changes.
 

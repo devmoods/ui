@@ -320,10 +320,12 @@ describe('<Calendar />', () => {
     expect(previous).toHaveFocus();
     expect(onChange).not.toHaveBeenCalled();
 
-    // The day that keeps the place in the new month is next in the tab
-    // order, and arrow keys move focus again from there.
-    expect(day('February 15th, 2026')).toHaveAttribute('tabindex', '0');
-    act(() => day('February 15th, 2026').focus());
+    // Tab goes on to the days, and arrow keys move focus again from the
+    // day that keeps the place in the new month.
+    await user.tab();
+    expect(next).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('grid')).toHaveFocus();
     await user.keyboard('{ArrowRight}');
     expect(day('February 16th, 2026')).toHaveFocus();
   });
@@ -655,10 +657,12 @@ describe('<DateRangeCalendar />', () => {
     expect(previous).toHaveFocus();
     expect(onChange).not.toHaveBeenCalled();
 
-    // The day that keeps the place in the new month is next in the tab
-    // order, and arrow keys move focus again from there.
-    expect(day('February 15th, 2026')).toHaveAttribute('tabindex', '0');
-    act(() => day('February 15th, 2026').focus());
+    // Tab goes on to the days, and arrow keys move focus again from the
+    // day that keeps the place in the new month.
+    await user.tab();
+    expect(next).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('grid')).toHaveFocus();
     await user.keyboard('{ArrowRight}');
     expect(day('February 16th, 2026')).toHaveFocus();
   });
