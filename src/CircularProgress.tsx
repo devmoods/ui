@@ -38,14 +38,17 @@ export function CircularProgress({
   }
 
   if (typeof value === 'number') {
+    // Keep it from 0 to 100, like aria-valuemin and aria-valuemax say.
+    // NaN (like 0 / 0) shows an empty ring.
+    const percent = Number.isNaN(value) ? 0 : Math.min(100, Math.max(0, value));
     const circumference = 2 * Math.PI * ((size - thickness) / 2);
     circleStyle.strokeDasharray = circumference.toFixed(3);
-    rootProps['aria-valuenow'] = Math.round(value);
+    rootProps['aria-valuenow'] = Math.round(percent);
     rootProps['aria-valuemin'] = 0;
     rootProps['aria-valuemax'] = 100;
 
     circleStyle.strokeDashoffset = `${(
-      ((100 - value) / 100) *
+      ((100 - percent) / 100) *
       circumference
     ).toFixed(3)}px`;
   }

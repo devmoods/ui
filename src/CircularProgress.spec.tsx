@@ -111,3 +111,38 @@ test('<CircularProgress /> spinner is named Loading by default', () => {
     screen.getByRole('progressbar', { name: 'Fetching' }),
   ).not.toHaveAttribute('aria-label');
 });
+
+test('<CircularProgress value /> keeps the value between 0 and 100', () => {
+  const offset = () =>
+    screen.getByRole('progressbar').querySelectorAll('circle')[1].style
+      .strokeDashoffset;
+  const { rerender } = render(<CircularProgress value={0} aria-label="Goal" />);
+  const empty = offset();
+
+  rerender(<CircularProgress value={150} aria-label="Goal" />);
+  expect(screen.getByRole('progressbar')).toHaveAttribute(
+    'aria-valuenow',
+    '100',
+  );
+  expect(parseFloat(offset())).toBe(0);
+
+  rerender(<CircularProgress value={-20} aria-label="Goal" />);
+  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+  expect(offset()).toBe(empty);
+
+  rerender(<CircularProgress value={Infinity} aria-label="Goal" />);
+  expect(screen.getByRole('progressbar')).toHaveAttribute(
+    'aria-valuenow',
+    '100',
+  );
+});
+
+test('<CircularProgress value /> shows an empty ring when the value is not a number', () => {
+  const { rerender } = render(<CircularProgress value={0} aria-label="Goal" />);
+  const circle = screen.getByRole('progressbar').querySelectorAll('circle')[1];
+  const empty = circle.style.strokeDashoffset;
+
+  rerender(<CircularProgress value={0 / 0} aria-label="Goal" />);
+  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+  expect(circle.style.strokeDashoffset).toBe(empty);
+});

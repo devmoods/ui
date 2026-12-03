@@ -48,3 +48,11 @@ test('<ProgressBar /> takes aria-labelledby, aria-valuetext, className and style
   expect(bar).toHaveClass('custom');
   expect(bar.style.marginTop).toBe('4px');
 });
+
+test('<ProgressBar /> shows an empty bar when the value is not a number', () => {
+  render(<ProgressBar value={0 / 0} aria-label="Uploading" />);
+
+  const bar = screen.getByRole('progressbar');
+  expect(bar).toHaveAttribute('aria-valuenow', '0');
+  expect((bar.firstChild as HTMLElement).style.width).toBe('0%');
+});
