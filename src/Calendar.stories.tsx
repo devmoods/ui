@@ -38,8 +38,9 @@ export function Range() {
   return (
     <Stack spacing="m">
       <Intro>
-        The first click sets the start, and the second click sets the end. Click
-        again to start a new range.
+        The first click sets the start. Then click the same day or a later day
+        to set the end, or an earlier day to move the start. When the range has
+        an end, the next click starts a new range.
       </Intro>
       <DateRangeCalendar value={value} onChange={setValue} />
       <div>

@@ -172,9 +172,11 @@
 }
 
 // The caption does not count in the width of the calendar, so a long
-// sentence wraps instead of making the days bigger.
+// sentence wraps instead of making the days bigger. A long word, like a
+// booking reference or a URL, breaks instead of running off the screen.
 .caption {
   contain: inline-size;
+  overflow-wrap: anywhere;
   font-size: calc(0.75rem * var(--typography-scale, 1));
   color: var(--colors-gray-50);
   margin-top: var(--spacing-xs);

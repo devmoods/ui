@@ -28,7 +28,7 @@ export function Calendars() {
       <div data-testid="caption-parent">
         <Calendar
           aria-label="Delivery day"
-          caption="We deliver on weekdays between eight and four, and send a text message the day before, so someone can be home to take the package."
+          caption="We deliver on weekdays between eight and four, and send a text message the day before, so someone can be home to take the package. Booking reference: DLV-2026-00000000000000000000000000000000000000."
         />
       </div>
     </Stack>

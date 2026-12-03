@@ -223,6 +223,17 @@ test.describe('layout', () => {
         .getByRole('group', { name: 'Delivery day' })
         .boundingBox())!;
       expect(Math.round(box.width)).toBe(250);
+      // The long booking reference breaks too, and stays inside.
+      const caption = page
+        .getByRole('group', { name: 'Delivery day' })
+        .getByText(/Booking reference/);
+      const { scrollWidth, clientWidth } = await caption.evaluate(
+        (element) => ({
+          scrollWidth: element.scrollWidth,
+          clientWidth: element.clientWidth,
+        }),
+      );
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
     });
   });
 });
