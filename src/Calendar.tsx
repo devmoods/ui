@@ -34,6 +34,7 @@ import {
   formatWeekdays,
   getWeekStart,
   localeCode,
+  validDate,
   type WeekDay,
 } from './dateLocale';
 import { useLocaleProp } from './useLocaleProp';
@@ -539,7 +540,7 @@ export function Calendar(props: CalendarProps) {
   const t = useText();
   const ariaLabel = props['aria-label'] ?? t('calendar.label');
   const today = useToday();
-  const initialDate = props.value ?? today;
+  const initialDate = validDate(props.value) ?? today;
   if (!initialDate) {
     return (
       <CalendarPlaceholder
@@ -577,7 +578,8 @@ function SingleCalendar({
   const t = useText();
   const locale = useLocaleProp(localeProp);
   const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
-  const selectedDate = value ?? null;
+  // An Invalid Date, like `new Date(badApiText)`, counts as no date.
+  const selectedDate = validDate(value);
   // Compared by time, so a new Date object for the same moment, for example
   // from a parent re-render, does not count as a change.
   const selectedTime = selectedDate?.getTime() ?? null;
@@ -906,7 +908,8 @@ export function DateRangeCalendar(props: DateRangeCalendarProps) {
   const t = useText();
   const ariaLabel = props['aria-label'] ?? t('calendar.rangeLabel');
   const today = useToday();
-  const fallbackDate = today ?? props.value?.start ?? props.value?.end;
+  const fallbackDate =
+    today ?? validDate(props.value?.start) ?? validDate(props.value?.end);
   if (!fallbackDate) {
     return (
       <CalendarPlaceholder
@@ -943,8 +946,9 @@ function RangeCalendar({
   const t = useText();
   const locale = useLocaleProp(localeProp);
   const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
-  const range = value ?? { start: null, end: null };
-  const { start, end } = range;
+  // An Invalid Date, like `new Date(badApiText)`, counts as no date.
+  const start = validDate(value?.start);
+  const end = validDate(value?.end);
 
   const selectionBase = useMemo(
     () => normalizeDay(start ?? end ?? fallbackDate),

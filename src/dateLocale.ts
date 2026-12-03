@@ -10,6 +10,14 @@ export function localeCode(locale: DateLocale | undefined) {
   return typeof locale === 'string' ? locale : locale?.code;
 }
 
+/**
+ * The date, or `null` for a missing date or an Invalid Date, like
+ * `new Date('not a date')`. Formatting an Invalid Date throws.
+ */
+export function validDate(date: Date | null | undefined) {
+  return date && !Number.isNaN(date.getTime()) ? date : null;
+}
+
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
 
 function dateTimeFormat(locale: string, options: Intl.DateTimeFormatOptions) {
