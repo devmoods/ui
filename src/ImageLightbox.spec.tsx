@@ -269,7 +269,7 @@ describe('<ImageLightbox />', () => {
     expect(thumbnail).toHaveFocus();
   });
 
-  test('closes when all images are removed', async () => {
+  test('closes and calls onClose when all images are removed', async () => {
     const onClose = vi.fn();
     function Gallery({ images }: { images: string[] }) {
       const [open, setOpen] = useState(false);
@@ -280,7 +280,10 @@ describe('<ImageLightbox />', () => {
           </button>
           <ImageLightbox
             open={open}
-            onClose={onClose}
+            onClose={() => {
+              onClose();
+              setOpen(false);
+            }}
             images={images}
             currentImage={0}
             onImageChange={() => {}}
@@ -289,8 +292,7 @@ describe('<ImageLightbox />', () => {
       );
     }
     const { rerender } = render(<Gallery images={['a.jpg']} />);
-    const opener = screen.getByRole('button', { name: 'Open' });
-    await userEvent.click(opener);
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
     const dialog = await screen.findByRole('dialog');
     await waitFor(() =>
       expect(dialog.contains(document.activeElement)).toBe(true),
@@ -298,6 +300,28 @@ describe('<ImageLightbox />', () => {
 
     rerender(<Gallery images={[]} />);
     await waitFor(() => expect(dialog).not.toBeVisible());
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // A new photo later does not open it again by itself.
+    rerender(<Gallery images={['b.jpg']} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not call onClose when it has no images while closed', () => {
+    const props = { onImageChange: vi.fn(), currentImage: 0 };
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <ImageLightbox
+        {...props}
+        onClose={onClose}
+        open={false}
+        images={['a.jpg']}
+      />,
+    );
+    rerender(
+      <ImageLightbox {...props} onClose={onClose} open={false} images={[]} />,
+    );
     expect(onClose).not.toHaveBeenCalled();
   });
 

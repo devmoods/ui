@@ -1068,8 +1068,9 @@ export function OrderFilters() {
   the image down (or up) to close. `onClose` should set `open` to false
   at once; if the lightbox is still open half a second later, the image
   comes back. It is fine to mount it before the photos have loaded: with
-  no images it stays closed. If `currentImage` is out of range, for
-  example after the open photo was deleted, the nearest image is shown.
+  no images it stays closed. If the last image is removed while it is
+  open, it closes and calls `onClose`. If `currentImage` is out of range,
+  for example after the open photo was deleted, the nearest image is shown.
 
 ```tsx
 import {

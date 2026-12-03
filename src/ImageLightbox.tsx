@@ -104,7 +104,8 @@ export function ImageLightbox({
   const hasMany = images.length > 1;
   // Apps often mount a closed lightbox before the photos have loaded. With
   // no images it stays closed, and it closes if they are all removed.
-  const open = openProp && images.length > 0;
+  const hasImages = images.length > 0;
+  const open = openProp && hasImages;
   // The images can change under an open lightbox, for example when the
   // open photo is deleted. Then show the nearest one, rather than crash.
   const shownIndex = Math.max(
@@ -279,6 +280,17 @@ export function ImageLightbox({
   }, []);
 
   useEffect(() => () => clearTimeout(dismissTimeout.current), []);
+
+  // When the last image is removed, the lightbox closes. Tell the parent,
+  // or it opens again by itself when an image is added. Not on mount, as
+  // the images may still be loading.
+  const hadImages = useRef(hasImages);
+  useEffect(() => {
+    if (hadImages.current && !hasImages && openProp) {
+      onClose();
+    }
+    hadImages.current = hasImages;
+  }, [hasImages, openProp, onClose]);
 
   // After a swipe, the new image is now in the middle of the row. Move the
   // row so it is still where it was on screen, then let it slide to the
