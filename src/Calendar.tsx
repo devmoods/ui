@@ -20,6 +20,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   useId,
   useCallback,
@@ -436,7 +437,11 @@ function MonthLabel({
   );
   return (
     <div className={styles.monthLabel}>
-      <span id={id}>{children}</span>
+      {/* Tells screen readers about a new month, also when focus stays on
+          the month buttons. */}
+      <span id={id} aria-live="polite">
+        {children}
+      </span>
       {names.map((name) => (
         <span key={name} className={styles.monthSizer} aria-hidden="true">
           {name}
@@ -464,6 +469,14 @@ function focusDay(grid: HTMLElement, date: Date) {
   if (node && node !== document.activeElement) {
     node.focus();
   }
+}
+
+// Enter or Space on a button makes a click with `detail` 0. Then focus stays
+// on the month button, as in the WAI-ARIA date picker pattern, so the user can
+// press it again. A click with the mouse or a tap moves focus to the same day
+// in the new month, if that day can be picked.
+function isKeyboardClick(event: MouseEvent<HTMLButtonElement>) {
+  return event.detail === 0;
 }
 
 // Without a value, the month to show depends on today. Until today is known,
@@ -814,7 +827,12 @@ function SingleCalendar({
             type="button"
             className={styles.navButton}
             aria-label={t('calendar.previousMonth')}
-            onClick={goToPreviousMonth}
+            onClick={(event) => {
+              if (isKeyboardClick(event)) {
+                hasInteractedRef.current = false;
+              }
+              goToPreviousMonth();
+            }}
           >
             <IoIosArrowBack aria-hidden />
           </button>
@@ -822,7 +840,12 @@ function SingleCalendar({
             type="button"
             className={styles.navButton}
             aria-label={t('calendar.nextMonth')}
-            onClick={goToNextMonth}
+            onClick={(event) => {
+              if (isKeyboardClick(event)) {
+                hasInteractedRef.current = false;
+              }
+              goToNextMonth();
+            }}
           >
             <IoIosArrowForward aria-hidden />
           </button>
@@ -1242,7 +1265,12 @@ function RangeCalendar({
             type="button"
             className={styles.navButton}
             aria-label={t('calendar.previousMonth')}
-            onClick={goToPreviousMonth}
+            onClick={(event) => {
+              if (isKeyboardClick(event)) {
+                hasInteractedRef.current = false;
+              }
+              goToPreviousMonth();
+            }}
           >
             <IoIosArrowBack aria-hidden />
           </button>
@@ -1250,7 +1278,12 @@ function RangeCalendar({
             type="button"
             className={styles.navButton}
             aria-label={t('calendar.nextMonth')}
-            onClick={goToNextMonth}
+            onClick={(event) => {
+              if (isKeyboardClick(event)) {
+                hasInteractedRef.current = false;
+              }
+              goToNextMonth();
+            }}
           >
             <IoIosArrowForward aria-hidden />
           </button>
