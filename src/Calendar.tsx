@@ -283,7 +283,8 @@ function focusDay(grid: HTMLElement, date: Date) {
 
 // Enter or Space on a button makes a click with `detail` 0. Then focus stays
 // on the month button, as in the WAI-ARIA date picker pattern, so the user can
-// press it again. A click with the mouse or a tap moves focus to the days.
+// press it again. A click with the mouse or a tap moves focus to the same day
+// in the new month, if that day can be picked.
 function isKeyboardClick(event: MouseEvent<HTMLButtonElement>) {
   return event.detail === 0;
 }
