@@ -295,6 +295,34 @@ describe('<Calendar />', () => {
     expect(day('January 28th, 2026')).toHaveFocus();
   });
 
+  test('keeps focus on the month buttons when used with the keyboard', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Calendar value={new Date(2026, 0, 15)} onChange={onChange} />);
+
+    const { previous, next } = navButtons();
+    next.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('February 2026')).toBeInTheDocument();
+    expect(next).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('March 2026')).toBeInTheDocument();
+    expect(next).toHaveFocus();
+
+    previous.focus();
+    await user.keyboard(' ');
+    expect(screen.getByText('February 2026')).toBeInTheDocument();
+    expect(previous).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+
+    // The day that keeps the place in the new month is next in the tab
+    // order, and arrow keys move focus again from there.
+    expect(day('February 15th, 2026')).toHaveAttribute('tabindex', '0');
+    act(() => day('February 15th, 2026').focus());
+    await user.keyboard('{ArrowRight}');
+    expect(day('February 16th, 2026')).toHaveFocus();
+  });
+
   test('does not go past the months of minDate and maxDate', async () => {
     render(
       <Calendar
@@ -590,6 +618,39 @@ describe('<DateRangeCalendar />', () => {
     await userEvent.click(previous);
     expect(screen.getByText('December 2025')).toBeInTheDocument();
     expect(day('December 28th, 2025')).toHaveFocus();
+  });
+
+  test('keeps focus on the month buttons when used with the keyboard', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <DateRangeCalendar
+        value={{ start: new Date(2026, 0, 15), end: null }}
+        onChange={onChange}
+      />,
+    );
+
+    const { previous, next } = navButtons();
+    next.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('February 2026')).toBeInTheDocument();
+    expect(next).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('March 2026')).toBeInTheDocument();
+    expect(next).toHaveFocus();
+
+    previous.focus();
+    await user.keyboard(' ');
+    expect(screen.getByText('February 2026')).toBeInTheDocument();
+    expect(previous).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+
+    // The day that keeps the place in the new month is next in the tab
+    // order, and arrow keys move focus again from there.
+    expect(day('February 15th, 2026')).toHaveAttribute('tabindex', '0');
+    act(() => day('February 15th, 2026').focus());
+    await user.keyboard('{ArrowRight}');
+    expect(day('February 16th, 2026')).toHaveFocus();
   });
 
   test('does not go past the months of minDate and maxDate', async () => {
