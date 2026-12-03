@@ -303,7 +303,12 @@ describe('<Calendar />', () => {
     const { previous, next } = navButtons();
     next.focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByText('February 2026')).toBeInTheDocument();
+    // Focus stays on the button, so the month label tells screen readers
+    // that the month changed.
+    expect(screen.getByText('February 2026')).toHaveAttribute(
+      'aria-live',
+      'polite',
+    );
     expect(next).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(screen.getByText('March 2026')).toBeInTheDocument();
@@ -633,7 +638,12 @@ describe('<DateRangeCalendar />', () => {
     const { previous, next } = navButtons();
     next.focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByText('February 2026')).toBeInTheDocument();
+    // Focus stays on the button, so the month label tells screen readers
+    // that the month changed.
+    expect(screen.getByText('February 2026')).toHaveAttribute(
+      'aria-live',
+      'polite',
+    );
     expect(next).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(screen.getByText('March 2026')).toBeInTheDocument();

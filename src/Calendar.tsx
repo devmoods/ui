@@ -257,7 +257,11 @@ function MonthLabel({
   );
   return (
     <div className={styles.monthLabel}>
-      <span id={id}>{children}</span>
+      {/* Tells screen readers about a new month, also when focus stays on
+          the month buttons. */}
+      <span id={id} aria-live="polite">
+        {children}
+      </span>
       {names.map((name) => (
         <span key={name} className={styles.monthSizer} aria-hidden="true">
           {name}
