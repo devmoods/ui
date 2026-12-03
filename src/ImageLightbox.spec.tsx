@@ -203,6 +203,7 @@ describe('<ImageLightbox />', () => {
     rerender(<ImageLightbox {...props} open images={['a.jpg', 'b.jpg']} />);
     expect(await screen.findByRole('dialog')).toBeVisible();
     expect(screen.getByRole('img')).toHaveAccessibleName('Image 1 of 2');
+    expect(props.onClose).not.toHaveBeenCalled();
   });
 
   test('shows the last image when the open one is removed', async () => {
