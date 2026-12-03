@@ -1,6 +1,7 @@
 import styles from './FileInput.module.scss';
 
 import {
+  useEffect,
   useRef,
   type HTMLProps,
   type ReactNode,
@@ -9,7 +10,7 @@ import {
   type ChangeEventHandler,
 } from 'react';
 
-import { cx } from './utils';
+import { cx, useForkedRef } from './utils';
 
 export interface FileInputProps extends Omit<
   HTMLProps<HTMLInputElement>,
@@ -41,6 +42,20 @@ function isAccepted(file: File, accept: string | undefined) {
     });
 }
 
+// A new FileList with the same files. Returns null in browsers that can not
+// create one. Old Safari has DataTransfer, but throws on `new`.
+function copyFiles(files: FileList) {
+  try {
+    const data = new DataTransfer();
+    for (const file of Array.from(files)) {
+      data.items.add(file);
+    }
+    return data.files;
+  } catch {
+    return null;
+  }
+}
+
 export function FileInput({
   onChange,
   name,
@@ -48,8 +63,14 @@ export function FileInput({
   children,
   className,
   style,
+  ref,
   ...props
 }: FileInputProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const forkedRef = useForkedRef(ref, inputRef);
+  // The files chosen before the dialog was opened, to put back if the user
+  // cancels it.
+  const previousFiles = useRef<FileList | null>(null);
   const dragCounter = useRef(0);
   const [dragging, setDragging] = useState(false);
 
@@ -101,14 +122,46 @@ export function FileInput({
       (props.multiple || files.length === 1) &&
       Array.from(files).every((file) => isAccepted(file, props.accept));
     if (allowed) {
+      // Put the dropped files in the input too, so a form submit sends them
+      // and a cancelled dialog puts them back. Use a copy, as the input may
+      // empty its list later.
+      const copy = copyFiles(files);
+      if (copy) {
+        inputRef.current!.files = copy;
+      }
+      previousFiles.current = null;
       onChange?.(files);
     }
   };
 
+  // Put back the files from before the dialog was opened, if it was closed
+  // without picking any.
+  const restoreFiles = (input: HTMLInputElement) => {
+    const previous = previousFiles.current;
+    previousFiles.current = null;
+    if (previous && previous.length > 0 && !input.files?.length) {
+      input.files = previous;
+    }
+  };
+
+  // React does not pass on the cancel event of an input, so listen to it
+  // here.
+  useEffect(() => {
+    const input = inputRef.current!;
+    const handleCancel = () => restoreFiles(input);
+    input.addEventListener('cancel', handleCancel);
+    return () => input.removeEventListener('cancel', handleCancel);
+  }, []);
+
   const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
     const files = e.currentTarget.files;
     if (files && files.length > 0) {
+      previousFiles.current = null;
       onChange?.(files);
+    } else {
+      // Some browsers send a change with no files when the dialog is
+      // cancelled.
+      restoreFiles(e.currentTarget);
     }
   };
 
@@ -120,12 +173,25 @@ export function FileInput({
       onChange={handleChange}
       className="dmk-visually-hidden"
       {...props}
+      ref={forkedRef}
       onClick={(e) => {
-        // Clear the old selection when the file dialog opens, so picking
-        // the same file again counts as a change. It is not cleared right
-        // after onChange, as some browsers would then empty that FileList.
-        e.currentTarget.value = '';
         props.onClick?.(e);
+        if (e.defaultPrevented) {
+          return;
+        }
+        // Clear the old selection when the file dialog opens, so picking
+        // the same file again counts as a change. Clearing empties the
+        // FileList in place in some browsers, and the app may still hold it
+        // from onChange. So give the input a copy to clear, and keep the
+        // first list, to put back if the dialog is cancelled.
+        const target = e.currentTarget;
+        const files = target.files;
+        const copy = files?.length ? copyFiles(files) : null;
+        if (copy) {
+          target.files = copy;
+          previousFiles.current = files;
+        }
+        target.value = '';
       }}
     />
   );

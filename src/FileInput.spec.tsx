@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { createRef } from 'react';
+import { type Mock } from 'vitest';
 
-import { FileInput } from './FileInput';
+import { FileInput, type FileInputProps } from './FileInput';
 
 const pdf = new File(['%PDF'], 'report.pdf', { type: 'application/pdf' });
 const png = new File(['png'], 'photo.png', { type: 'image/png' });
@@ -9,6 +11,14 @@ const png = new File(['png'], 'photo.png', { type: 'image/png' });
 function drop(element: Element, files: File[]) {
   fireEvent.dragEnter(element, { dataTransfer: { items: files, files } });
   fireEvent.drop(element, { dataTransfer: { files } });
+}
+
+// Checks each file by identity. toEqual and toHaveBeenCalledWith see all
+// jsdom File objects as equal.
+function expectLastFiles(onChange: Mock, files: File[]) {
+  const given = Array.from(onChange.mock.lastCall![0] as ArrayLike<File>);
+  expect(given).toHaveLength(files.length);
+  given.forEach((file, i) => expect(file).toBe(files[i]));
 }
 
 const dropArea = () => screen.getByText('Drop here').closest('label')!;
@@ -40,7 +50,7 @@ test('<FileInput /> accepts dropped files', () => {
 
   drop(dropArea(), [pdf]);
 
-  expect(onChange).toHaveBeenCalledWith([pdf]);
+  expectLastFiles(onChange, [pdf]);
   expect(dropArea()).toHaveAttribute('data-dragging', 'false');
 });
 
@@ -72,7 +82,7 @@ test('<FileInput /> accepts matching files and several with multiple', () => {
 
   drop(dropArea(), [pdf, png]);
 
-  expect(onChange).toHaveBeenCalledWith([pdf, png]);
+  expectLastFiles(onChange, [pdf, png]);
 });
 
 test('<FileInput /> does not get stuck dragging after a drop with no files', () => {
@@ -99,7 +109,7 @@ test('<FileInput /> accepts an exact file type', () => {
 
   drop(dropArea(), [pdf]);
 
-  expect(onChange).toHaveBeenCalledWith([pdf]);
+  expectLastFiles(onChange, [pdf]);
 });
 
 test('<FileInput /> stays in dragging state while over a child', () => {
@@ -157,4 +167,188 @@ test('<FileInput disabled /> marks the drop area as disabled', () => {
 
   rerender(<FileInput disabled>Drop here</FileInput>);
   expect(dropArea()).toHaveAttribute('data-disabled', 'true');
+});
+
+// jsdom has no DataTransfer, which the browser uses to copy a FileList.
+class FakeDataTransfer {
+  files = [] as unknown as FileList;
+  items = { add: (file: File) => (this.files as unknown as File[]).push(file) };
+}
+
+// Acts like a file input in Chrome: `files` can be set to a FileList, and
+// setting `value` to '' empties that same FileList in place. jsdom can not
+// create a FileList, and the one from userEvent.upload can not be assigned
+// back.
+function browserFiles(input: HTMLInputElement) {
+  let files = [] as unknown as FileList;
+  Object.defineProperties(input, {
+    files: {
+      configurable: true,
+      get: () => files,
+      set: (value: FileList) => {
+        files = value;
+      },
+    },
+    value: {
+      configurable: true,
+      get: () => (files.length ? `C:\\fakepath\\${files[0].name}` : ''),
+      set: (value: string) => {
+        if (value === '') {
+          (files as unknown as File[]).length = 0;
+        }
+      },
+    },
+  });
+  return {
+    pick(picked: File[]) {
+      files = [...picked] as unknown as FileList;
+      fireEvent.change(input);
+    },
+  };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function setup(props: Partial<FileInputProps> = {}) {
+  vi.stubGlobal('DataTransfer', FakeDataTransfer);
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <FileInput onChange={onChange} {...props}>
+      Drop here
+    </FileInput>,
+  );
+  const input = screen.getByLabelText('Drop here') as HTMLInputElement;
+  return { user, onChange, input, ...browserFiles(input) };
+}
+
+const cancel = (input: HTMLInputElement) =>
+  fireEvent(input, new Event('cancel', { bubbles: true }));
+
+test('<FileInput /> keeps the chosen file when the dialog is cancelled', async () => {
+  const { user, onChange, input, pick } = setup();
+
+  pick([pdf]);
+  await user.click(input);
+  expect(input.files).toHaveLength(0);
+  cancel(input);
+
+  expect(input.files).toHaveLength(1);
+  expect(input.files![0]).toBe(pdf);
+  expect(onChange).toHaveBeenCalledTimes(1);
+});
+
+test('<FileInput /> does not empty the FileList given to onChange', async () => {
+  const { user, onChange, input, pick } = setup();
+
+  pick([pdf]);
+  await user.click(input);
+
+  const given = onChange.mock.calls[0][0];
+  expect(given).toHaveLength(1);
+  expect(given[0]).toBe(pdf);
+});
+
+test('<FileInput /> keeps the chosen file when cancel sends an empty change', async () => {
+  const { user, onChange, input, pick } = setup();
+
+  pick([pdf]);
+  await user.click(input);
+  pick([]);
+
+  expect(input.files![0]).toBe(pdf);
+  expect(onChange).toHaveBeenCalledTimes(1);
+});
+
+test('<FileInput /> does not put back old files after a new pick', async () => {
+  const { user, onChange, input, pick } = setup();
+
+  pick([pdf]);
+  await user.click(input);
+  pick([png]);
+  cancel(input);
+
+  expect(input.files![0]).toBe(png);
+  expect(onChange).toHaveBeenCalledTimes(2);
+});
+
+test('<FileInput /> leaves an empty input empty when cancelled', async () => {
+  const { user, onChange, input } = setup();
+
+  await user.click(input);
+  cancel(input);
+
+  expect(input.files).toHaveLength(0);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('<FileInput /> keeps the files when onClick prevents the dialog', async () => {
+  const { user, input, pick } = setup({
+    onClick: (e) => e.preventDefault(),
+  });
+
+  pick([pdf]);
+  await user.click(input);
+
+  expect(input.files![0]).toBe(pdf);
+});
+
+test.each([
+  ['there is no DataTransfer', undefined],
+  [
+    'DataTransfer throws on new',
+    class {
+      constructor() {
+        throw new TypeError('Illegal constructor');
+      }
+    },
+  ],
+])('<FileInput /> still clears the input when %s', async (_, dataTransfer) => {
+  const { user, onChange, input, pick } = setup();
+  vi.stubGlobal('DataTransfer', dataTransfer);
+
+  pick([pdf]);
+  await user.click(input);
+  cancel(input);
+
+  expect(input.files).toHaveLength(0);
+  pick([pdf]);
+  expect(onChange).toHaveBeenCalledTimes(2);
+});
+
+test('<FileInput /> passes the input to ref', () => {
+  const ref = createRef<HTMLInputElement>();
+  render(<FileInput ref={ref}>Drop here</FileInput>);
+
+  expect(ref.current).toBe(screen.getByLabelText('Drop here'));
+});
+
+test('<FileInput /> does not put back old files after a drop', async () => {
+  const { user, onChange, input, pick } = setup();
+
+  pick([pdf]);
+  await user.click(input);
+  // The dialog closed without any event, then the user dropped a file.
+  drop(dropArea(), [png]);
+  pick([]);
+
+  expect(input.files).toHaveLength(0);
+  expectLastFiles(onChange, [png]);
+});
+
+test('<FileInput /> puts dropped files in the input and keeps them on cancel', async () => {
+  const { user, input, pick } = setup();
+
+  pick([pdf]);
+  drop(dropArea(), [png]);
+  expect(input.files).toHaveLength(1);
+  expect(input.files![0]).toBe(png);
+
+  await user.click(input);
+  cancel(input);
+
+  expect(input.files).toHaveLength(1);
+  expect(input.files![0]).toBe(png);
 });
