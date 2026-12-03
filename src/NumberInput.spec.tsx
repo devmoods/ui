@@ -443,6 +443,44 @@ describe('NumberInput with a locale', () => {
     expect(lastValue(onChange)).toBe('');
   });
 
+  test('a controlled field with kept text is cleared with a new key', async () => {
+    function Controlled() {
+      const [value, setValue] = useState('');
+      const [key, setKey] = useState(0);
+      return (
+        <>
+          <NumberInput
+            key={key}
+            locale="en-US"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <output data-testid="value">{value}</output>
+          <button
+            type="button"
+            onClick={() => {
+              setValue('');
+              setKey((current) => current + 1);
+            }}
+          >
+            Clear
+          </button>
+        </>
+      );
+    }
+    render(<Controlled />);
+    const user = userEvent.setup();
+
+    await user.type(screen.getByRole('textbox'), '1,5');
+    await user.tab();
+    expect(screen.getByRole('textbox')).toHaveValue('1,5');
+    expect(screen.getByTestId('value')).toHaveTextContent('');
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByRole('textbox')).toHaveValue('');
+    expect(screen.getByRole('textbox')).toBeValid();
+  });
+
   // `1e999` is left out: the pattern can not tell that it is too large.
   const texts = [
     ...['1', '1,5', '1.5', '1,234.5', '1.234,5', '1 234,5', '1\u00a0234,5'],
