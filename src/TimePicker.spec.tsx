@@ -218,6 +218,10 @@ describe('<TimePicker /> typing', () => {
     ['12p', '12:00'],
     ['9a', '09:00'],
     ['7.15', '07:15'],
+    ['14:', '14:00'],
+    ['14.', '14:00'],
+    ['2:30:', '02:30'],
+    ['2: pm', '14:00'],
     ['2:30 P.M.', '14:30'],
     ['2:30 p. m.', '14:30'],
     ['pm 2:30', '14:30'],
@@ -282,6 +286,8 @@ describe('<TimePicker /> typing', () => {
     ['letters after the time', '14:30x'],
     ['a space in the time', '2 30'],
     ['only a period', 'pm'],
+    ['a sign', '+14:30'],
+    ['two colons at the end', '14::'],
   ])('throws away %s and shows the old value', async (_, typed) => {
     const user = userEvent.setup();
     const onChange = vi.fn();

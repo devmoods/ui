@@ -298,7 +298,10 @@ export function parseTypedTime(
   text: string,
   periods: DayPeriods,
 ): { hours: number; minutes: number; seconds: number } | null {
-  const match = /^(\D*?)(\d+(?:\s*[:.]\s*\d+){0,2})(\D*)$/.exec(text.trim());
+  // A `:` at the end is allowed, as in `14:` when typing stopped halfway.
+  const match = /^(\D*?)(\d+(?:\s*[:.]\s*\d+){0,2}(?:\s*:)?)(\D*)$/.exec(
+    text.trim(),
+  );
   if (!match) {
     return null;
   }
