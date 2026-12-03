@@ -3,6 +3,7 @@ import styles from './ImageLightbox.module.scss';
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import {
+  type FocusEvent,
   type KeyboardEventHandler,
   type MouseEventHandler,
   type PointerEvent,
@@ -92,7 +93,7 @@ function prefersReducedMotion() {
 }
 
 export function ImageLightbox({
-  open,
+  open: openProp,
   onClose,
   images,
   currentImage,
@@ -101,6 +102,16 @@ export function ImageLightbox({
 }: ImageLightboxProps) {
   const t = useText();
   const hasMany = images.length > 1;
+  // Apps often mount a closed lightbox before the photos have loaded. With
+  // no images it stays closed, and it closes if they are all removed.
+  const hasImages = images.length > 0;
+  const open = openProp && hasImages;
+  // The images can change under an open lightbox, for example when the
+  // open photo is deleted. Then show the nearest one, rather than crash.
+  const shownIndex = Math.max(
+    0,
+    Math.min(Math.floor(currentImage) || 0, images.length - 1),
+  );
   const dialog = Ariakit.useDialogStore({
     open,
     // Only Escape, a click outside and the close button change it, as
@@ -132,7 +143,7 @@ export function ImageLightbox({
     t('imageLightbox.image', { number: index + 1, total: images.length });
 
   const indexFrom = (delta: number) =>
-    (currentImage + delta + images.length) % images.length;
+    (shownIndex + delta + images.length) % images.length;
 
   // Buttons, keys and thumbnails change the image without a slide.
   const changeImage = (index: number) => {
@@ -200,7 +211,7 @@ export function ImageLightbox({
   // size, for example when the lightbox opens.
   const centerThumbnail = (smooth: boolean) => {
     const strip = stripRef.current;
-    const thumbnail = strip?.children[currentImage] as HTMLElement | undefined;
+    const thumbnail = strip?.children[shownIndex] as HTMLElement | undefined;
     if (strip == null || thumbnail == null) {
       return;
     }
@@ -225,7 +236,43 @@ export function ImageLightbox({
     if (open) {
       centerThumbnailRef.current(true);
     }
-  }, [open, currentImage]);
+  }, [open, shownIndex]);
+
+  // The element in the lightbox that last had focus, and if it was in the
+  // thumbnail strip. Null until focus comes in, so it never takes focus by
+  // itself.
+  const lastFocus = useRef<{ element: Element; inStrip: boolean } | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
+    lastFocus.current = {
+      element: event.target,
+      inStrip: !!stripRef.current?.contains(event.target),
+    };
+  };
+  // When photos are removed, the focused button can go with them, and the
+  // browser puts focus on the body. Move it to the current thumbnail, so
+  // arrow keys still work, or else to the close button. Focus that was
+  // moved away on purpose, for example a field that blurs itself, is left
+  // alone.
+  useSafeLayoutEffect(() => {
+    if (!open) {
+      lastFocus.current = null;
+      return;
+    }
+    const last = lastFocus.current;
+    const active = document.activeElement;
+    if (
+      last == null ||
+      last.element.isConnected ||
+      (active != null && active !== document.body)
+    ) {
+      return;
+    }
+    const thumbnail = last.inStrip
+      ? (stripRef.current?.children[shownIndex] as HTMLElement | undefined)
+      : undefined;
+    (thumbnail ?? closeButtonRef.current)?.focus({ preventScroll: true });
+  });
 
   // The strip mounts after the dialog opens, so observe it from its ref.
   const observeStrip = useCallback((strip: HTMLDivElement) => {
@@ -242,6 +289,17 @@ export function ImageLightbox({
 
   useEffect(() => () => clearTimeout(dismissTimeout.current), []);
 
+  // When the last image is removed from an open lightbox, it closes. Tell
+  // the parent, or it opens again by itself when an image is added. Not
+  // when it was not open yet, as the images may still be loading.
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current && !hasImages && openProp) {
+      onClose();
+    }
+    wasOpen.current = open;
+  }, [open, hasImages, openProp, onClose]);
+
   // After a swipe, the new image is now in the middle of the row. Move the
   // row so it is still where it was on screen, then let it slide to the
   // middle. This runs before the browser paints, so nothing jumps.
@@ -249,7 +307,7 @@ export function ImageLightbox({
     const from = slideFrom.current;
     slideFrom.current = null;
     const track = trackRef.current;
-    if (from == null || from.index !== currentImage || track == null) {
+    if (from == null || from.index !== shownIndex || track == null) {
       return;
     }
     track.style.setProperty('transition', 'none');
@@ -268,7 +326,7 @@ export function ImageLightbox({
       `transform ${SLIDE_DURATION}ms cubic-bezier(${x1.toFixed(3)}, ${y1.toFixed(3)}, 0.3, 1)`,
     );
     track.style.removeProperty('transform');
-  }, [currentImage]);
+  }, [shownIndex]);
 
   // Moves the images with inline styles while dragging, so it does not
   // re-render. A sideways swipe moves the row of images, so the next one
@@ -451,7 +509,7 @@ export function ImageLightbox({
     resetDrag();
   };
 
-  const image = toImage(images[currentImage]);
+  const image = images.length > 0 ? toImage(images[shownIndex]) : null;
   return (
     <Ariakit.Dialog
       ref={containerRef}
@@ -464,6 +522,7 @@ export function ImageLightbox({
       className={styles.container}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
+      onFocus={handleFocus}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -478,14 +537,16 @@ export function ImageLightbox({
             />
           )}
           <div ref={stageRef} className={styles.stage}>
-            <Image
-              className={styles.image}
-              src={image.src}
-              alt={imageAlt(image, currentImage)}
-              fit="contain"
-              draggable={false}
-            />
-            {image.caption != null && (
+            {image != null && (
+              <Image
+                className={styles.image}
+                src={image.src}
+                alt={imageAlt(image, shownIndex)}
+                fit="contain"
+                draggable={false}
+              />
+            )}
+            {image?.caption != null && (
               <div className={styles.caption}>{image.caption}</div>
             )}
           </div>
@@ -528,7 +589,7 @@ export function ImageLightbox({
         >
           {images.map((item, index) => {
             const thumbnail = toImage(item);
-            const isCurrent = index === currentImage;
+            const isCurrent = index === shownIndex;
             return (
               <button
                 key={index}
@@ -559,11 +620,12 @@ export function ImageLightbox({
 
       {hasMany && (
         <div className={styles.counter} aria-hidden="true">
-          {currentImage + 1} / {images.length}
+          {shownIndex + 1} / {images.length}
         </div>
       )}
 
       <Ariakit.DialogDismiss
+        ref={closeButtonRef}
         className={styles.closeButton}
         aria-label={t('close')}
       >

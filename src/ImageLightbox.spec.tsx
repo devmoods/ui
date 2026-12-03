@@ -7,6 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 
 import { ImageLightbox, type ImageLightboxProps } from './ImageLightbox';
 
@@ -185,6 +186,191 @@ describe('<ImageLightbox />', () => {
     expect(screen.queryByRole('button', { name: 'Next image' })).toBeNull();
     expect(screen.queryByText('1 / 1')).toBeNull();
     expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+
+  test('can be mounted with no images, and opens when they come', async () => {
+    const props = {
+      onClose: vi.fn(),
+      onImageChange: vi.fn(),
+      currentImage: 0,
+    };
+    const { rerender } = render(
+      <ImageLightbox {...props} open={false} images={[]} />,
+    );
+    rerender(<ImageLightbox {...props} open images={[]} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    rerender(<ImageLightbox {...props} open images={['a.jpg', 'b.jpg']} />);
+    expect(await screen.findByRole('dialog')).toBeVisible();
+    expect(screen.getByRole('img')).toHaveAccessibleName('Image 1 of 2');
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
+  test('shows the last image when the open one is removed', async () => {
+    const { rerender, onImageChange } = await renderLightbox({
+      images: ['a.jpg', 'b.jpg'],
+      currentImage: 1,
+    });
+
+    rerender({ images: ['a.jpg'], currentImage: 1 });
+    expect(screen.getByRole('img')).toHaveAccessibleName('Image 1 of 1');
+    expect(onImageChange).not.toHaveBeenCalled();
+  });
+
+  test('moves on from the nearest image when the index is out of range', async () => {
+    const { rerender, onImageChange } = await renderLightbox({
+      currentImage: 5,
+    });
+    expect(screen.getByText('3 / 3')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('toolbar')).getByRole('button', {
+        current: true,
+      }),
+    ).toHaveAccessibleName('Image 3 of 3');
+    await userEvent.click(screen.getByRole('button', { name: 'Next image' }));
+    expect(onImageChange).toHaveBeenLastCalledWith(0);
+
+    rerender({ currentImage: -1 });
+    expect(screen.getByText('1 / 3')).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Previous image' }),
+    );
+    expect(onImageChange).toHaveBeenLastCalledWith(2);
+  });
+
+  test('moves focus to the current thumbnail when the focused one is removed', async () => {
+    const images = ['a.jpg', 'b.jpg', 'c.jpg'];
+    const { rerender, onImageChange } = await renderLightbox({
+      images,
+      currentImage: 2,
+    });
+    act(() => screen.getByRole('button', { name: 'Image 3 of 3' }).focus());
+
+    rerender({ images: images.slice(0, 2), currentImage: 2 });
+    expect(screen.getByRole('button', { name: 'Image 2 of 2' })).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(onImageChange).toHaveBeenLastCalledWith(0);
+  });
+
+  test('moves focus to the close button when the focused button is removed', async () => {
+    const { rerender } = await renderLightbox({ images: ['a.jpg', 'b.jpg'] });
+    act(() => screen.getByRole('button', { name: 'Next image' }).focus());
+
+    rerender({ images: ['a.jpg'] });
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+  });
+
+  test('leaves focus alone when it is still on something', async () => {
+    const { rerender } = await renderLightbox({ currentImage: 0 });
+    const thumbnail = screen.getByRole('button', { name: 'Image 1 of 3' });
+    act(() => thumbnail.focus());
+
+    rerender({ images: ['a.jpg', 'b.jpg'], currentImage: 0 });
+    expect(thumbnail).toHaveFocus();
+  });
+
+  test('closes and calls onClose when all images are removed', async () => {
+    const onClose = vi.fn();
+    function Gallery({ images }: { images: string[] }) {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open
+          </button>
+          <ImageLightbox
+            open={open}
+            onClose={() => {
+              onClose();
+              setOpen(false);
+            }}
+            images={images}
+            currentImage={0}
+            onImageChange={() => {}}
+          />
+        </>
+      );
+    }
+    const { rerender } = render(<Gallery images={['a.jpg']} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() =>
+      expect(dialog.contains(document.activeElement)).toBe(true),
+    );
+
+    rerender(<Gallery images={[]} />);
+    await waitFor(() => expect(dialog).not.toBeVisible());
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // A new photo later does not open it again by itself.
+    rerender(<Gallery images={['b.jpg']} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('opens a new gallery that is still loading, without calling onClose', async () => {
+    const props = { onImageChange: vi.fn(), currentImage: 0, onClose: vi.fn() };
+    const { rerender } = render(
+      <ImageLightbox {...props} open={false} images={['old.jpg']} />,
+    );
+    rerender(<ImageLightbox {...props} open images={[]} />);
+    rerender(
+      <ImageLightbox
+        {...props}
+        open
+        images={[{ src: 'new.jpg', alt: 'New' }]}
+      />,
+    );
+
+    expect(await screen.findByRole('dialog')).toBeVisible();
+    expect(screen.getByRole('img')).toHaveAccessibleName('New');
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
+  test('leaves focus alone when a caption field blurs itself', async () => {
+    const { rerender } = await renderLightbox({
+      images: [
+        {
+          src: 'a.jpg',
+          caption: (
+            <input
+              aria-label="Note"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.currentTarget.blur();
+                }
+              }}
+            />
+          ),
+        },
+      ],
+      currentImage: 0,
+    });
+    await userEvent.click(screen.getByRole('textbox', { name: 'Note' }));
+    await userEvent.keyboard('{Enter}');
+    expect(document.body).toHaveFocus();
+
+    rerender({});
+    expect(screen.getByRole('button', { name: 'Close' })).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
+  });
+
+  test('does not call onClose when it has no images while closed', () => {
+    const props = { onImageChange: vi.fn(), currentImage: 0 };
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <ImageLightbox
+        {...props}
+        onClose={onClose}
+        open={false}
+        images={['a.jpg']}
+      />,
+    );
+    rerender(
+      <ImageLightbox {...props} onClose={onClose} open={false} images={[]} />,
+    );
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   test('swipe left shows the next image, swipe right the previous', async () => {
