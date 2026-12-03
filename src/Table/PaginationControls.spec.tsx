@@ -242,6 +242,50 @@ test('<PaginationControls /> only changes to whole pages', async () => {
   expect(input).toHaveValue('2');
 });
 
+test('<PaginationControls /> goes to the nearest page on blur when the typed page does not exist', async () => {
+  const user = userEvent.setup();
+  const onPageChange = vi.fn();
+  function Pages() {
+    const pagination = usePaginationControls(25, { onPageChange });
+    return <PaginationControls {...pagination.props} />;
+  }
+  render(<Pages />);
+  const input = screen.getByRole('spinbutton');
+  const pages = () => onPageChange.mock.calls.map(([page]) => page);
+
+  await user.clear(input);
+  await user.type(input, '9');
+  expect(input).toHaveValue('9');
+  expect(pages()).toEqual([]);
+
+  await user.tab();
+  expect(input).toHaveValue('3');
+  expect(pages()).toEqual([3]);
+
+  await user.clear(input);
+  await user.type(input, '0');
+  expect(pages()).toEqual([3]);
+  await user.tab();
+  expect(input).toHaveValue('1');
+  expect(pages()).toEqual([3, 1]);
+});
+
+test('<PaginationControls /> keeps a page from the app when the user only tabs through', async () => {
+  const user = userEvent.setup();
+  const onPageChange = vi.fn();
+  function Pages() {
+    const pagination = usePaginationControls(null, { page: 5, onPageChange });
+    return <PaginationControls {...pagination.props} />;
+  }
+  render(<Pages />);
+  const input = screen.getByRole('spinbutton');
+
+  await user.click(input);
+  await user.tab();
+  expect(input).toHaveValue('5');
+  expect(onPageChange).not.toHaveBeenCalled();
+});
+
 test('keeps the page while the total is not known', () => {
   const onPageChange = vi.fn();
   const { result, rerender } = renderHook(

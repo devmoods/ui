@@ -159,8 +159,10 @@ export function PaginationControls({
   const isEmptyPage = offset >= total;
   const from = isEmptyPage ? 0 : offset + 1;
   const to = isEmptyPage ? 0 : Math.min(offset + limit, total);
-  // Text that is not a page, like an empty field or `1.5`, keeps the page,
-  // so the user can fix it. On blur the field shows the page again.
+  // Text that is not a page, like an empty field, `1.5` or a page after the
+  // last one, keeps the page, so the user can fix it. On blur the Counter
+  // moves a number outside the pages to the nearest page, and the field
+  // shows the page again.
   const [draft, setDraft] = useState<string | number | null>(null);
 
   return (
@@ -171,7 +173,12 @@ export function PaginationControls({
         value={draft ?? page}
         onChange={(e) => {
           const value = e.currentTarget.value;
-          if (typeof value === 'number' && Number.isInteger(value)) {
+          if (
+            typeof value === 'number' &&
+            Number.isInteger(value) &&
+            value >= 1 &&
+            value <= maxPage
+          ) {
             setDraft(null);
             onPageChange(value);
           } else {

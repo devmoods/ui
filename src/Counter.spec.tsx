@@ -54,7 +54,7 @@ test('<Counter /> reads a comma as a decimal point', async () => {
   );
 });
 
-test('<Counter /> ignores letters and clamps to min and max', async () => {
+test('<Counter /> ignores letters and clamps to min and max on blur', async () => {
   render(<Controlled min={0} max={10} />);
 
   await userEvent.type(input(), '5a');
@@ -62,6 +62,8 @@ test('<Counter /> ignores letters and clamps to min and max', async () => {
 
   await userEvent.clear(input());
   await userEvent.type(input(), '15');
+  expect(input()).toHaveValue('15');
+  await userEvent.tab();
   expect(input()).toHaveValue('10');
 });
 
@@ -215,4 +217,97 @@ test('<Counter /> leaves out min and max when they are not set', () => {
   const field = screen.getByRole('spinbutton', { name: 'Guests' });
   expect(field).not.toHaveAttribute('min');
   expect(field).not.toHaveAttribute('max');
+});
+
+test('<Counter /> lets you type a number below min, and clamps it on blur', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const onBlur = vi.fn();
+  function Field() {
+    const state = useCounterState('');
+    return (
+      <Counter
+        aria-label="Age"
+        min={18}
+        max={99}
+        value={state.value}
+        onChange={(e) => {
+          onChange(e.target.value);
+          state.onChange?.(e);
+        }}
+        onBlur={onBlur}
+      />
+    );
+  }
+  render(<Field />);
+
+  await user.type(input(), '25');
+  expect(input()).toHaveValue('25');
+  expect(onChange).toHaveBeenLastCalledWith(25);
+
+  await user.clear(input());
+  await user.type(input(), '5');
+  expect(input()).toHaveValue('5');
+  await user.tab();
+  expect(input()).toHaveValue('18');
+  expect(onChange).toHaveBeenLastCalledWith(18);
+  expect(onBlur).toHaveBeenCalledTimes(1);
+
+  await user.clear(input());
+  await user.type(input(), '150');
+  expect(input()).toHaveValue('150');
+  await user.tab();
+  expect(input()).toHaveValue('99');
+  expect(onChange).toHaveBeenLastCalledWith(99);
+});
+
+test('<Counter /> leaves a number within the limits alone on blur', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<Counter aria-label="Amount" min={1} max={9} onChange={onChange} />);
+
+  await user.type(input(), '5');
+  await user.tab();
+  expect(input()).toHaveValue('5');
+  expect(onChange).toHaveBeenCalledTimes(1);
+
+  await user.clear(input());
+  await user.type(input(), '-');
+  await user.tab();
+  expect(input()).toHaveValue('-');
+});
+
+test('<Counter /> arrow keys move a typed number into the limits', async () => {
+  const user = userEvent.setup();
+  render(<Controlled min={18} max={99} />);
+
+  await user.type(input(), '2');
+  expect(screen.getByRole('button', { name: 'Decrease' })).toBeDisabled();
+  await user.keyboard('{ArrowUp}');
+  expect(input()).toHaveValue('18');
+
+  await user.clear(input());
+  await user.type(input(), '150');
+  expect(screen.getByRole('button', { name: 'Increase' })).toBeDisabled();
+  await user.keyboard('{ArrowDown}');
+  expect(input()).toHaveValue('99');
+});
+
+test('<Counter /> leaves a value from the app alone on blur', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <Counter
+      aria-label="Amount"
+      value={50}
+      min={1}
+      max={10}
+      onChange={onChange}
+    />,
+  );
+
+  await user.click(input());
+  await user.tab();
+  expect(input()).toHaveValue('50');
+  expect(onChange).not.toHaveBeenCalled();
 });

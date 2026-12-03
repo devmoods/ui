@@ -750,7 +750,9 @@ export function PriceRange() {
 - `NumberInput`: numbers as text, reads a comma as a decimal point, clamps
   to `min`/`max` when leaving the field. Use `value` and `onChange`, or
   `defaultValue` for a start value.
-- `Counter`: a number with − and + buttons. `min`, `max`, `step`.
+- `Counter`: a number with − and + buttons. `min`, `max`, `step`. The
+  buttons and arrow keys stay inside `min` and `max`. A typed number is
+  kept as it is while the user types, and moved inside the limits on blur.
 - `OtpInput`: a one-time code from SMS or email, one box per character.
   Use it instead of `Input` or `NumberInput` for login codes: it keeps
   leading zeros, the phone fills it in from the message, and pasting
