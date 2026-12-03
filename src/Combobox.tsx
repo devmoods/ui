@@ -105,25 +105,16 @@ export function Combobox({
       <Ariakit.Combobox
         placeholder={placeholder}
         render={
-          children ||
-          (({ ref, ...props }) => (
-            <SearchInput
-              wrapperRef={ref}
-              label={label}
-              hint={hint}
-              error={error}
-              {...props}
-            />
-          ))
+          children || <SearchInput label={label} hint={hint} error={error} />
         }
       />
       <Ariakit.ComboboxPopover
-        // The anchor is the whole field. Place the list at the input box, not
-        // at the label above it or the error below it.
-        getAnchorRect={(anchor) =>
-          anchor
-            ?.querySelector('input')
-            ?.parentElement?.getBoundingClientRect() ?? null
+        // The anchor is the input. With the default input, place the list at
+        // the box around it, so it lines up with the icon and clear button.
+        getAnchorRect={
+          children
+            ? undefined
+            : (anchor) => anchor?.parentElement?.getBoundingClientRect() ?? null
         }
         sameWidth
         // The first Escape only closes the list. Prevent the default, so
