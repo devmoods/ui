@@ -764,11 +764,13 @@ describe('<ImageLightbox /> with missing images', () => {
     expect(screen.getByRole('img')).toHaveAttribute('src', 'a.jpg');
   });
 
-  test('closes when the last image is removed while open, and comes back', async () => {
-    const { rerender } = await renderLightbox();
+  test('hides when the last image is removed while open, and comes back', async () => {
+    const { rerender, onClose } = await renderLightbox();
 
     rerender({ images: [] });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // The parent still has it open, so it is not asked to close.
+    expect(onClose).not.toHaveBeenCalled();
 
     rerender({ images: ['d.jpg'] });
     expect(screen.getByRole('img')).toHaveAttribute('src', 'd.jpg');
