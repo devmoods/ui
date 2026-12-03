@@ -527,7 +527,7 @@ test('<SmartTable manual /> leaves sorting and paging to the server', async () =
 
   await user.click(screen.getByRole('button', { name: '10 per page' }));
   await user.click(
-    await screen.findByRole('menuitem', { name: '50 per page' }),
+    await screen.findByRole('menuitemcheckbox', { name: '50 per page' }),
   );
   expect(onFetch).toHaveBeenLastCalledWith({
     sort: ['name'],

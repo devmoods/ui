@@ -160,7 +160,8 @@
     summary,
     [role='button'],
     [role='tab'],
-    [role='menuitem']
+    [role='menuitem'],
+    [role='menuitemcheckbox']
   ) {
     touch-action: manipulation;
   }
@@ -168,7 +169,14 @@
   // A long press on a phone, or a double click, must not select the text in
   // a button. iOS Safari needs the -webkit- prefix. The storybook does not
   // add prefixes, so write it here.
-  :where(button, summary, [role='button'], [role='tab'], [role='menuitem']) {
+  :where(
+    button,
+    summary,
+    [role='button'],
+    [role='tab'],
+    [role='menuitem'],
+    [role='menuitemcheckbox']
+  ) {
     -webkit-user-select: none;
     user-select: none;
   }

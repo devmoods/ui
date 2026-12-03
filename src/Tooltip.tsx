@@ -17,7 +17,7 @@ const LONG_PRESS_DELAY = 500;
 const TOUCH_HIDE_DELAY = 2000;
 const MOVE_TOLERANCE = 10;
 const INTERACTIVE_SELECTOR =
-  'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [data-sortable]';
+  'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [data-sortable]';
 
 export interface TooltipProps {
   title?: ReactNode;

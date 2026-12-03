@@ -13,6 +13,9 @@ export interface DropdownMenuItem {
   label: ReactNode;
   action?: () => void;
   separator?: boolean;
+  /** Makes the item a choice with a check mark, read as checked or not
+   * checked. Set it on every choice: `true` on the chosen ones, `false` on
+   * the rest. Leave it out on plain actions. */
   selected?: boolean;
   /** An icon in front of the label. It is hidden from screen readers. */
   icon?: ReactNode;
@@ -94,13 +97,17 @@ export function DropdownMenu({
                 className={styles.listItem}
                 data-intent={itemIntent}
                 disabled={disabled || !action}
+                {...(selected !== undefined && {
+                  role: 'menuitemcheckbox',
+                  'aria-checked': selected,
+                })}
               >
                 {icon != null && (
                   <span className={styles.icon} aria-hidden>
                     {icon}
                   </span>
                 )}
-                {itemLabel} {selected && <IoIosCheckmark />}
+                {itemLabel} {selected && <IoIosCheckmark aria-hidden />}
               </Ariakit.MenuItem>
             ),
         )}

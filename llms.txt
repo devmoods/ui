@@ -74,9 +74,9 @@ export function Providers({ children }: { children: ReactNode }) {
   defaults, like the link color, win over Tailwind's reset, and Tailwind
   classes win over `dmk`.
 - In `global.css`, the text in buttons can not be selected (`button`,
-  `summary`, and `role` `button`, `tab` or `menuitem`), so a long press on
-  a phone does not select it. To allow it on one element, set
-  `-webkit-user-select: text; user-select: text;` on it.
+  `summary`, and `role` `button`, `tab`, `menuitem` or `menuitemcheckbox`),
+  so a long press on a phone does not select it. To allow it on one
+  element, set `-webkit-user-select: text; user-select: text;` on it.
 - The library needs a browser from 2023 or later: Safari 16.2, Chrome 111,
   Firefox 113. The component styles use `color-mix()`, and a browser
   without CSS layers (before Safari 15.4) skips the reset and the page
@@ -659,8 +659,11 @@ Prefer `Stack` props over margin classes for space between elements.
   selected, icon, intent, disabled }`. `icon` goes in front of the label,
   `intent: 'danger'` is for Delete and the like, and an item without
   `action` or with `disabled` can not be chosen. `{ label: null,
-  separator: true }` is a line between groups. `buttonProps` go to the button: `variant`, `size` and any
-  button prop. A button with only an icon needs a name:
+  separator: true }` is a line between groups. For a choice, like a sort
+  order, set `selected` on every option: `true` on the chosen one and
+  `false` on the rest. They get a check mark, and screen readers say
+  "checked" or "not checked". `buttonProps` go to the button: `variant`,
+  `size` and any button prop. A button with only an icon needs a name:
   `label={<Icon aria-hidden />}` with `buttonProps={{ 'aria-label': 'Actions' }}`.
 - `ShareButton`: `title` and `url`. Uses the native share sheet on phones.
 - `DarkModeSwitch`: toggles dark mode. Needs `allowDarkMode` on

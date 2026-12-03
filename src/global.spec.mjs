@@ -149,7 +149,7 @@ test('stops text selection on buttons, weaker than any class', () => {
   });
 
   const selector =
-    ':where(button,summary,[role=button],[role=tab],[role=menuitem])';
+    ':where(button,summary,[role=button],[role=tab],[role=menuitem],[role=menuitemcheckbox])';
   expect(values[selector]).toEqual({
     '-webkit-user-select': 'none',
     '-moz-user-select': 'none',
