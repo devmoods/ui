@@ -24,13 +24,23 @@ export function Basic() {
 }
 
 export function Range() {
-  const [value, setValue] = useState<DateRange | null>({
-    start: null,
-    end: null,
+  const [value, setValue] = useState<DateRange | null>(() => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth();
+    const day = today.getDate();
+    return {
+      start: new Date(year, month, day - 2),
+      end: new Date(year, month, day + 3),
+    };
   });
 
   return (
     <Stack spacing="m">
+      <Intro>
+        The first click sets the start, and the second click sets the end. Click
+        again to start a new range.
+      </Intro>
       <DateRangeCalendar value={value} onChange={setValue} />
       <div>
         Range: {value?.start ? value.start.toDateString() : 'Start not set'}{' '}
@@ -58,6 +68,10 @@ export function WithMinMax() {
 
   return (
     <Stack spacing="m">
+      <Intro>
+        Only the five days before and after today can be picked. Use
+        isDateDisabled to turn off other days, like weekends.
+      </Intro>
       <Calendar value={value} onChange={setValue} minDate={min} maxDate={max} />
       <div>Selected within range: {value ? value.toDateString() : 'None'}</div>
     </Stack>

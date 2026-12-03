@@ -1,8 +1,11 @@
-// Never narrower than the header, so the month name stays on one line.
+// Fills a narrow container, like a phone screen, but stops at 7 days of
+// 48px, so the days do not grow into big circles on a wide page. Never
+// narrower than the header, so the month name stays on one line.
 .calendar {
   display: flex;
   flex-direction: column;
   width: 100%;
+  max-width: calc(7 * 3rem);
   min-width: max-content;
 }
 
@@ -93,7 +96,8 @@
   border-radius: 9999px;
   border: none;
   background: transparent;
-  font-size: calc(0.875rem * var(--typography-scale, 1));
+  font-size: calc(1rem * var(--typography-scale, 1));
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   display: flex;
   align-items: center;
