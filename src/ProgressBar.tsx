@@ -15,7 +15,10 @@ export const ProgressBar = withAs<ProgressBarProps, 'div'>(
     className,
     ...props
   }) {
-    const percent = Math.min(100, Math.max(0, value * 100));
+    // NaN (like 0 / 0) shows an empty bar.
+    const percent = Number.isNaN(value)
+      ? 0
+      : Math.min(100, Math.max(0, value * 100));
     return (
       <Component
         ref={ref}
