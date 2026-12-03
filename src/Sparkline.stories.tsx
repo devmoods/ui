@@ -39,6 +39,30 @@ export function Bars() {
   );
 }
 
+/**
+ * Missing values. A value that is not a number, like `NaN` for a day with no
+ * data, is left out. The line joins the points around it, the bar is empty,
+ * and the value reads "No value".
+ */
+export function MissingValues() {
+  const data = [NaN, 3, 5, NaN, 6, 4, NaN];
+  return (
+    <Stack spacing="l" style={{ maxWidth: 240 }}>
+      <Sparkline
+        data={data}
+        labels={DAYS}
+        aria-label="Steps per day in thousands, last week"
+      />
+      <Sparkline
+        variant="bar"
+        data={data}
+        labels={DAYS}
+        aria-label="Steps per day in thousands, last week"
+      />
+    </Stack>
+  );
+}
+
 /** In a list, next to the latest value. */
 export function InAList() {
   const stocks = [

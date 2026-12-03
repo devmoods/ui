@@ -101,6 +101,9 @@ export interface ComponentTexts {
   /** The name of `HamburgerButton`, also in `ResponsiveSidebarAppLayout`. */
   'sidebar.menu': string;
 
+  /** Shown in `Sparkline` for a value that is not a number, like `NaN`. */
+  'sparkline.noValue': string;
+
   /** The name of the grid in `Spreadsheet`. */
   'spreadsheet.label': string;
   /** The field with the address of the selected cells, like `B3`. */
@@ -227,6 +230,8 @@ export const enTexts: ComponentTexts = {
 
   'sidebar.menu': 'Menu',
 
+  'sparkline.noValue': 'No value',
+
   'spreadsheet.label': 'Spreadsheet',
   'spreadsheet.cellAddress': 'Cell address',
   'spreadsheet.cellContent': 'Cell content',
@@ -322,6 +327,8 @@ export const nbTexts: ComponentTexts = {
   'shareButton.copied': 'Kopiert!',
 
   'sidebar.menu': 'Meny',
+
+  'sparkline.noValue': 'Ingen verdi',
 
   'spreadsheet.label': 'Regneark',
   'spreadsheet.cellAddress': 'Celleadresse',

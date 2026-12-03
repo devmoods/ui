@@ -1207,8 +1207,10 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   `data` (oldest first), `aria-label` (what it shows, required), `labels`
   and `formatValue` for the value shown on hover, touch and arrow keys,
   `variant` (`line` for change over time, `bar` for amounts per day or
-  week), `height` (default 40), `min`, `max`. It fills the width of its
-  parent. For full charts with axes, use a chart library.
+  week), `height` (default 40), `min`, `max`. A value that is not a
+  finite number, like `NaN` for a missing day, is left out of the chart and
+  reads "No value". It fills the width of its parent. For full charts with
+  axes, use a chart library.
 - `Stat`: one key number. `label`, `value` (format it first, for example
   with `Money`), `change` (with its sign, like `+2.4%`), `trend` (`up`,
   `down`, `flat`), `upIsGood` (set it to false when lower is better, like
