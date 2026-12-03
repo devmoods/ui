@@ -571,6 +571,44 @@ describe('selection colors', () => {
     expect(selection).toEqual({ background: '#ffeb76', text: '#111827' });
   });
 
+  test('measures a light rgb() primary color', () => {
+    const { selection } = createTheme({
+      colors: { primary: 'rgb(248 225 108)' },
+    }).tokens.colors;
+
+    expect(selection.background).toBe(
+      'color-mix(in srgb, rgb(248 225 108), white 3.92%)',
+    );
+    expect(selection.text).toBe('#111827');
+  });
+
+  test('measures a see-through background on top of the surface', () => {
+    const onDark = createTheme({
+      colors: { surface: '#101010', selection: { background: '#ffffff1a' } },
+    }).tokens.colors.selection;
+    const onLight = createTheme({
+      colors: { primary: '#1e3a8a80' },
+    }).tokens.colors.selection;
+    const onUnknown = createTheme({
+      colors: {
+        surface: 'var(--page)',
+        selection: { background: 'rgb(0 0 0 / 10%)' },
+      },
+    }).tokens.colors.selection;
+
+    expect(onDark.text).toBe('#fff');
+    expect(onLight.text).toBe('#111827');
+    expect(onUnknown.text).toBe('#fff');
+  });
+
+  test('measures a see-through background on a dark theme', () => {
+    const dark = convertToDarkTheme(
+      createTheme({ colors: { selection: { background: '#0f766e33' } } }),
+    );
+
+    expect(dark.tokens.colors.selection.text).toBe('#fff');
+  });
+
   test('keeps white text for a color it cannot measure', () => {
     const { selection } = createTheme({
       colors: { primary: 'var(--brand)' },

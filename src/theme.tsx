@@ -271,10 +271,9 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
     colors.surface,
     colors.primaryText,
   );
-  colors.selection.text = contrastTextColor(
+  colors.selection.text = selectionTextColor(
     colors.selection.background,
-    '#111827',
-    '#fff',
+    colors.surface,
     colors.selection.text,
   );
 
@@ -352,7 +351,9 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   const white = '#fff';
   const black = '#000';
   // Text on the selection is picked for its background, so selected text
-  // stays readable on a light primary color.
+  // stays readable on a light primary color. For a primary like `rgb()`,
+  // the background is a `color-mix()`, so the same color is measured as hex.
+  const primaryRgba = parseCssColor(primary);
   const selectionBackground =
     selectionOverrides?.background ?? adjustColor(primary, 10);
   const selection = {
@@ -360,7 +361,14 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     background: selectionBackground,
     text:
       selectionOverrides?.text ??
-      contrastTextColor(selectionBackground, '#111827', white, white),
+      selectionTextColor(
+        selectionOverrides?.background ??
+          (primaryRgba == null
+            ? selectionBackground
+            : adjustColor(RGBAArrayToHex(primaryRgba), 10)),
+        surface,
+        white,
+      ),
   };
   const surfaceRgba = parseCssColor(surface);
   const darkSurface =
@@ -999,6 +1007,36 @@ function contrastTextColor(
     return relativeLuminance(rgba) > 0.179 ? '#000' : '#fff';
   }
   return darkContrast >= lightContrast ? dark : light;
+}
+
+/**
+ * Text for selected text on `background`. A see-through background is
+ * measured on top of `surface`, as that is the color the user sees.
+ * `unknown` is used when the colors can not be measured.
+ */
+function selectionTextColor(
+  background: string,
+  surface: string,
+  unknown: string,
+) {
+  const rgba = parseCssColor(background);
+  if (rgba == null || rgba[3] === 1) {
+    return contrastTextColor(background, '#111827', '#fff', unknown);
+  }
+  const surfaceRgba = parseCssColor(surface);
+  if (surfaceRgba == null) {
+    return unknown;
+  }
+  const alpha = rgba[3];
+  const seen = [0, 1, 2].map(
+    (i) => rgba[i] * alpha + surfaceRgba[i] * (1 - alpha),
+  );
+  return contrastTextColor(
+    RGBAArrayToHex([...seen, 1]),
+    '#111827',
+    '#fff',
+    unknown,
+  );
 }
 
 /**
