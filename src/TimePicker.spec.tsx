@@ -717,6 +717,20 @@ describe('<TimePicker /> opening and closing', () => {
     expect(input).not.toHaveFocus();
   });
 
+  test('OK with a pen does not focus the input either', async () => {
+    const user = userEvent.setup();
+    render(<Controlled />);
+    const input = screen.getByLabelText('Time');
+
+    await user.click(clockButton());
+    await flush();
+    const ok = screen.getByRole('button', { name: 'OK' });
+    fireEvent.pointerDown(ok, { pointerType: 'pen' });
+    act(() => fireEvent.click(ok));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(input).not.toHaveFocus();
+  });
+
   test('a key after a touch gives focus back to the input again', async () => {
     const user = userEvent.setup();
     render(<Controlled />);

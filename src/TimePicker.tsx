@@ -341,8 +341,8 @@ export function TimePicker({
     }
   }, []);
 
-  // Set when the last press in the picker was a touch. Focus in the input
-  // would then open the on-screen keyboard.
+  // Set when the last press in the picker was a touch or a pen. Focus in the
+  // input would then open the on-screen keyboard.
   const touchInPickerRef = useRef(false);
 
   // Close the picker after a choice, and give focus back to the input, so
@@ -962,7 +962,7 @@ export function TimePicker({
         aria-modal="false"
         aria-label={t('timePicker.label')}
         onPointerDown={(event) => {
-          touchInPickerRef.current = event.pointerType === 'touch';
+          touchInPickerRef.current = event.pointerType !== 'mouse';
         }}
         // Capture, so it is set before a column or button handles the key.
         onKeyDownCapture={() => {
