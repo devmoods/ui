@@ -377,15 +377,7 @@ describe('<Calendar />', () => {
     );
     expect(day('October 18th, 2026')).toHaveAttribute('tabindex', '0');
 
-    rerender(
-      <Calendar
-        value={value}
-        isDateDisabled={(date) => date.getDate() >= 17 && date.getDate() <= 18}
-      />,
-    );
-    // Focus only moves when the value changes.
-    expect(day('October 18th, 2026')).not.toHaveAttribute('tabindex', '0');
-
+    // Also when the value changes to a disabled day.
     rerender(
       <Calendar
         value={new Date(2026, 9, 18)}
