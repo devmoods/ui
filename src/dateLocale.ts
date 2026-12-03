@@ -184,3 +184,159 @@ export function uses12Hours(locale: string | undefined) {
   }).resolvedOptions();
   return hourCycle === 'h11' || hourCycle === 'h12';
 }
+
+/** Day periods are `'AM'` (before noon) or `'PM'` (from noon). */
+export type DayPeriod = 'AM' | 'PM';
+
+export interface DayPeriods {
+  /** The names, like `AM` and `PM`, or `오전` and `오후` in `ko`. */
+  names: Record<DayPeriod, string>;
+  /** Whether the name comes before the time, like `오후 2:30`. */
+  first: boolean;
+  /** What goes between the name and the time: a space or nothing. */
+  separator: string;
+}
+
+const englishDayPeriods: DayPeriods = {
+  names: { AM: 'AM', PM: 'PM' },
+  first: false,
+  separator: ' ',
+};
+
+const dayPeriodCache = new Map<string, DayPeriods>();
+
+// Direction marks, which `ar` and others put around words and numbers.
+const directionMarks = /[‎‏؜]/g;
+
+/**
+ * How the locale writes a 12-hour time: the names of AM and PM, and where
+ * they go. Without a locale it is `2:30 PM`.
+ */
+export function getDayPeriods(locale: string | undefined): DayPeriods {
+  if (!locale) {
+    return englishDayPeriods;
+  }
+  let periods = dayPeriodCache.get(locale);
+  if (periods == null) {
+    const formatter = dateTimeFormat(locale, {
+      hour: 'numeric',
+      minute: '2-digit',
+      hourCycle: 'h12',
+      numberingSystem: 'latn',
+    });
+    const partsAt = (hour: number) =>
+      formatter.formatToParts(new Date(2000, 0, 1, hour));
+    // Browsers and Node can differ in the kind of space, like a narrow
+    // no-break space in `2:30 PM`. A plain space is the same everywhere, so
+    // the server and the browser render the same text.
+    const clean = (text: string) =>
+      text.replace(directionMarks, '').replace(/\s+/g, ' ').trim();
+    const nameIn = (parts: Intl.DateTimeFormatPart[]) =>
+      clean(parts.find((part) => part.type === 'dayPeriod')?.value ?? '');
+
+    const pmParts = partsAt(14);
+    const am = nameIn(partsAt(9));
+    const pm = nameIn(pmParts);
+    const types = pmParts.map((part) => part.type);
+    const periodIndex = types.indexOf('dayPeriod');
+    const hourIndex = types.indexOf('hour');
+    const minuteIndex = types.indexOf('minute');
+    const first = periodIndex < hourIndex;
+    const between = first
+      ? pmParts.slice(periodIndex + 1, hourIndex)
+      : pmParts.slice(minuteIndex + 1, periodIndex);
+    periods =
+      am && pm && am !== pm
+        ? {
+            names: { AM: am, PM: pm },
+            first,
+            separator: between.some((part) =>
+              /\s/.test(part.value.replace(directionMarks, '')),
+            )
+              ? ' '
+              : '',
+          }
+        : englishDayPeriods;
+    dayPeriodCache.set(locale, periods);
+  }
+  return periods;
+}
+
+/**
+ * A 12-hour time as the locale writes it, like `2:30 PM` or `오후 2:30`. The
+ * hour has no leading zero.
+ */
+export function formatTime12(
+  hours: number,
+  minutes: number,
+  seconds: number | null,
+  periods: DayPeriods,
+) {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  let time = `${hours % 12 || 12}:${pad(minutes)}`;
+  if (seconds != null) {
+    time += `:${pad(seconds)}`;
+  }
+  const name = periods.names[hours >= 12 ? 'PM' : 'AM'];
+  return periods.first
+    ? `${name}${periods.separator}${time}`
+    : `${time}${periods.separator}${name}`;
+}
+
+// Lower case, without spaces, dots and direction marks, so `P. M.` is `pm`.
+function normalizePeriod(text: string) {
+  return text.toLowerCase().replace(directionMarks, '').replace(/[\s.]/g, '');
+}
+
+/**
+ * Reads a typed time, like `14:30`, `2:30 pm`, `9a`, `7.15` or `오후 2:30`.
+ * The period can be the locale's name, or `AM`/`PM`/`A`/`P` in any case,
+ * with or without dots, before or after the time. Returns the time in 24
+ * hours, or `null` when the text is not a time.
+ */
+export function parseTypedTime(
+  text: string,
+  periods: DayPeriods,
+): { hours: number; minutes: number; seconds: number } | null {
+  const match = /^(\D*?)(\d+(?:\s*[:.]\s*\d+){0,2})(\D*)$/.exec(text.trim());
+  if (!match) {
+    return null;
+  }
+  const [, before, time, after] = match;
+  const periodText = normalizePeriod(before + after);
+  if (normalizePeriod(before) && normalizePeriod(after)) {
+    return null;
+  }
+  let period: DayPeriod | null = null;
+  if (periodText) {
+    const known: Record<string, DayPeriod> = {
+      a: 'AM',
+      am: 'AM',
+      p: 'PM',
+      pm: 'PM',
+      [normalizePeriod(periods.names.AM)]: 'AM',
+      [normalizePeriod(periods.names.PM)]: 'PM',
+    };
+    period = known[periodText] ?? null;
+    if (!period) {
+      return null;
+    }
+  }
+
+  const [hourText, minuteText = '0', secondText = '0'] =
+    time.split(/\s*[:.]\s*/);
+  let hours = Number(hourText);
+  const minutes = Number(minuteText);
+  const seconds = Number(secondText);
+
+  if (period) {
+    if (hours < 1 || hours > 12) {
+      return null;
+    }
+    hours = (hours % 12) + (period === 'PM' ? 12 : 0);
+  }
+  if (hours > 23 || minutes > 59 || seconds > 59) {
+    return null;
+  }
+  return { hours, minutes, seconds };
+}

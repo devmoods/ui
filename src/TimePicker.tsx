@@ -14,7 +14,13 @@ import { createPortal } from 'react-dom';
 import { IoMdTime } from 'react-icons/io';
 
 import { Button } from './Button';
-import { uses12Hours } from './dateLocale';
+import {
+  type DayPeriod,
+  formatTime12,
+  getDayPeriods,
+  parseTypedTime,
+  uses12Hours,
+} from './dateLocale';
 import { canUseDOM } from './dom';
 import { Input } from './Input';
 import { useLocaleProp } from './useLocaleProp';
@@ -84,72 +90,6 @@ function toMinutes(hours: number, minutes: number): number {
 }
 
 /**
- * Parse user input text into a time object.
- * Supports various formats: HH:mm, HH:mm:ss, H:mm, 12-hour with AM/PM, etc.
- */
-function parseUserInput(input: string): {
-  hours: number;
-  minutes: number;
-  seconds: number;
-} | null {
-  // The caller handles empty text.
-  const trimmed = input.trim().toUpperCase();
-
-  // Check for AM/PM suffix
-  let isPM = false;
-  let isAM = false;
-  let timeStr = trimmed;
-
-  if (trimmed.endsWith('PM') || trimmed.endsWith('P')) {
-    isPM = true;
-    timeStr = trimmed.replace(/\s*(PM|P)$/, '').trim();
-  } else if (trimmed.endsWith('AM') || trimmed.endsWith('A')) {
-    isAM = true;
-    timeStr = trimmed.replace(/\s*(AM|A)$/, '').trim();
-  }
-
-  // Split by : or .
-  const parts = timeStr.split(/[:.]/);
-  if (parts.length < 1 || parts.length > 3) {
-    return null;
-  }
-
-  let hours = parseInt(parts[0], 10);
-  const minutes = parts[1] ? parseInt(parts[1], 10) : 0;
-  const seconds = parts[2] ? parseInt(parts[2], 10) : 0;
-
-  if (isNaN(hours) || isNaN(minutes) || isNaN(seconds)) {
-    return null;
-  }
-
-  // Convert 12-hour to 24-hour if AM/PM was specified
-  if (isPM || isAM) {
-    if (hours < 1 || hours > 12) {
-      return null;
-    }
-    if (isPM && hours !== 12) {
-      hours += 12;
-    } else if (isAM && hours === 12) {
-      hours = 0;
-    }
-  }
-
-  // Validate ranges
-  if (
-    hours < 0 ||
-    hours > 23 ||
-    minutes < 0 ||
-    minutes > 59 ||
-    seconds < 0 ||
-    seconds > 59
-  ) {
-    return null;
-  }
-
-  return { hours, minutes, seconds };
-}
-
-/**
  * Check if a time is within min/max bounds.
  */
 function isTimeInBounds(
@@ -198,8 +138,9 @@ export interface TimePickerProps extends Omit<
    */
   showSeconds?: boolean;
   /**
-   * Use 12-hour format with AM/PM. Defaults to what is normal in the locale,
-   * or 24 hours without a locale.
+   * Use 12-hour format, with the locale's names for AM and PM, like
+   * `2:30 PM` or `오후 2:30`. Defaults to what is normal in the locale, or 24
+   * hours without a locale.
    */
   use12Hour?: boolean;
   /**
@@ -215,7 +156,7 @@ function toPickerHour(hours: number, use12Hour: boolean): number {
 }
 
 /** A 1-12 hour and a period as a 0-23 hour. */
-function to24Hour(hour: number, period: 'AM' | 'PM'): number {
+function to24Hour(hour: number, period: DayPeriod): number {
   return (hour % 12) + (period === 'PM' ? 12 : 0);
 }
 
@@ -246,6 +187,7 @@ export function TimePicker({
   const t = useText();
   const locale = useLocaleProp(localeProp);
   const use12Hour = use12HourProp ?? uses12Hours(locale);
+  const dayPeriods = getDayPeriods(locale);
   const [open, setOpen] = useState(false);
   // Focus moves into the time columns only when the picker is opened on
   // purpose, with the button or the keyboard. When the input is clicked or
@@ -276,13 +218,15 @@ export function TimePicker({
     }
     const { hours, minutes, seconds } = parsedValue;
     if (use12Hour) {
-      const period = hours >= 12 ? 'PM' : 'AM';
-      const h12 = hours % 12 || 12;
-      const base = formatTime(h12, minutes, seconds, showSeconds);
-      return `${base} ${period}`;
+      return formatTime12(
+        hours,
+        minutes,
+        showSeconds ? seconds : null,
+        dayPeriods,
+      );
     }
     return formatTime(hours, minutes, seconds, showSeconds);
-  }, [parsedValue, use12Hour, showSeconds]);
+  }, [parsedValue, use12Hour, showSeconds, dayPeriods]);
 
   // Track user text input state
   const [hasUserInput, setHasUserInput] = useState(false);
@@ -302,7 +246,7 @@ export function TimePicker({
   const [selectedSecond, setSelectedSecond] = useState<number>(
     parsedValue?.seconds ?? 0,
   );
-  const [selectedPeriod, setSelectedPeriod] = useState<'AM' | 'PM'>(
+  const [selectedPeriod, setSelectedPeriod] = useState<DayPeriod>(
     parsedValue && parsedValue.hours >= 12 ? 'PM' : 'AM',
   );
 
@@ -407,7 +351,7 @@ export function TimePicker({
 
   // Convert 12-hour selection to 24-hour for validation/output
   const getActualHour = useCallback(
-    (hour: number, period: 'AM' | 'PM'): number => {
+    (hour: number, period: DayPeriod): number => {
       return use12Hour ? to24Hour(hour, period) : hour;
     },
     [use12Hour],
@@ -444,7 +388,7 @@ export function TimePicker({
   );
 
   const isPeriodDisabled = useCallback(
-    (period: 'AM' | 'PM'): boolean => {
+    (period: DayPeriod): boolean => {
       // Check if any hour/minute combination is valid for this period
       return !hourOptions.some((hour) => {
         const actualHour = getActualHour(hour, period);
@@ -558,7 +502,7 @@ export function TimePicker({
       return;
     }
 
-    const parsed = parseUserInput(textValue);
+    const parsed = parseTypedTime(textValue, dayPeriods);
     if (!parsed) {
       // Invalid input - reset to previous value
       setHasUserInput(false);
@@ -595,6 +539,7 @@ export function TimePicker({
     setSelectedSecond(seconds);
   }, [
     textValue,
+    dayPeriods,
     formattedValue,
     minParsed,
     maxParsed,
@@ -1153,7 +1098,7 @@ export function TimePicker({
                             )
                           }
                         >
-                          {period}
+                          {dayPeriods.names[period]}
                         </button>
                       );
                     })}

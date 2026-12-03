@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Profiler, useState } from 'react';
 
+import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
 import { TimePicker } from './TimePicker';
 
@@ -178,9 +179,7 @@ describe('<TimePicker /> display', () => {
     ['18:30', '6:30 PM'],
   ])('shows %s as %s in 12-hour format', (value, expected) => {
     render(<TimePicker label="Time" value={value} use12Hour />);
-    expect(screen.getByLabelText('Time')).toHaveValue(
-      expected.replace(/^(\d):/, '0$1:'),
-    );
+    expect(screen.getByLabelText('Time')).toHaveValue(expected);
   });
 
   test.each([
@@ -219,6 +218,11 @@ describe('<TimePicker /> typing', () => {
     ['12p', '12:00'],
     ['9a', '09:00'],
     ['7.15', '07:15'],
+    ['2:30 P.M.', '14:30'],
+    ['2:30 p. m.', '14:30'],
+    ['pm 2:30', '14:30'],
+    ['AM12:05', '00:05'],
+    [' 9 : 15 ', '09:15'],
   ])('reads "%s" as %s on blur', async (typed, expected) => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -273,6 +277,11 @@ describe('<TimePicker /> typing', () => {
     ['out of range', '24:00'],
     ['bad seconds', '10:00:61'],
     ['bad minutes', '10:xx'],
+    ['an unknown period', '2:30 xm'],
+    ['a period on both sides', 'am 2:30 pm'],
+    ['letters after the time', '14:30x'],
+    ['a space in the time', '2 30'],
+    ['only a period', 'pm'],
   ])('throws away %s and shows the old value', async (_, typed) => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -393,6 +402,92 @@ describe('<TimePicker /> typing', () => {
     // The input still has focus, so a click opens the picker again.
     await user.click(input);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('<TimePicker /> in other languages', () => {
+  test.each([
+    ['en-US', '2:30 PM'],
+    ['ko-KR', '오후 2:30'],
+    ['zh-TW', '下午2:30'],
+    ['ar-EG', '2:30 م'],
+    ['hi-IN', '2:30 pm'],
+    ['es-MX', '2:30 p.m.'],
+    ['nb-NO', '14:30'],
+  ])('shows 14:30 in %s as %s', (locale, expected) => {
+    render(
+      <LocaleProvider locale={locale}>
+        <TimePicker label="Time" value="14:30" />
+      </LocaleProvider>,
+    );
+    expect(screen.getByLabelText('Time')).toHaveValue(expected);
+  });
+
+  test('uses the names of the locale with use12Hour', () => {
+    render(<TimePicker label="Time" value="09:05" locale="nb" use12Hour />);
+    expect(screen.getByLabelText('Time')).toHaveValue('9:05 a.m.');
+  });
+
+  test('uses AM and PM when the locale has no names for them', () => {
+    const spy = vi
+      .spyOn(Intl.DateTimeFormat.prototype, 'formatToParts')
+      .mockReturnValue([
+        { type: 'hour', value: '2' },
+        { type: 'literal', value: ':' },
+        { type: 'minute', value: '30' },
+      ]);
+    render(<TimePicker label="Time" value="14:30" locale="sv-SE" use12Hour />);
+    spy.mockRestore();
+    expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
+  });
+
+  test('puts seconds before the period', () => {
+    const { rerender } = render(
+      <TimePicker label="Time" value="14:30:15" locale="ko-KR" showSeconds />,
+    );
+    expect(screen.getByLabelText('Time')).toHaveValue('오후 2:30:15');
+    rerender(
+      <TimePicker label="Time" value="14:30:15" locale="en-US" showSeconds />,
+    );
+    expect(screen.getByLabelText('Time')).toHaveValue('2:30:15 PM');
+  });
+
+  test('shows the names of the locale in the period list', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Controlled locale="ko-KR" onChange={onChange} />);
+    await user.click(screen.getByLabelText('Time'));
+
+    expect(
+      within(column('period'))
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['오전', '오후']);
+    await user.click(option('period', '오후'));
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onChange).toHaveBeenLastCalledWith('21:30');
+    expect(screen.getByLabelText('Time')).toHaveValue('오후 9:30');
+  });
+
+  test.each([
+    ['ko-KR', '오전 9:15', '09:15'],
+    ['ko-KR', '오후9:15', '21:15'],
+    ['ko-KR', '9:15 PM', '21:15'],
+    ['zh-TW', '下午2:30', '14:30'],
+    ['ar-EG', '2:30 م', '14:30'],
+    ['ar-EG', '2:30 \u200fص', '02:30'],
+    ['es-MX', '2:30 p. m.', '14:30'],
+    ['es-MX', '2:30 PM', '14:30'],
+    ['es-MX', '14:30', '14:30'],
+  ])('reads typed text in %s: "%s" is %s', async (locale, typed, expected) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" onChange={onChange} locale={locale} />);
+
+    await user.type(screen.getByLabelText('Time'), typed);
+    await user.tab();
+
+    expect(onChange).toHaveBeenCalledWith(expected);
   });
 });
 
