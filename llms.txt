@@ -779,8 +779,9 @@ export function PriceRange() {
   Use `Select` for short, plain lists and `Combobox` for free text.
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an
   async function `(search) => Promise<string[]>`. It shows at most 50
-  matches, and the user types to narrow the list. Escape closes the
-  list. With the default input, a second Escape clears the text.
+  matches, and the user types to narrow the list. Arrow keys mark a
+  suggestion while focus stays in the field, so the user can keep typing.
+  Escape closes the list. With the default input, a second Escape clears the text.
   `label`, `hint` and `error` go on the default input. With your own input
   as `children`, set them on that input.
 - `Checkbox`, `Switch`: the label is the children. For "Select all" when
