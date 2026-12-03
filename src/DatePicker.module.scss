@@ -4,7 +4,13 @@
   width: 100%;
 }
 
+// Wide enough for 44px days, as wide as the Calendar can grow, but never
+// wider than the room next to the field. A long month name can still make
+// it wider, so the calendar is never cut off.
 .popover {
+  width: calc(7 * 3rem);
+  max-width: var(--popover-available-width, 100vw);
+  min-width: max-content;
   z-index: var(--z-index-8);
   background-color: var(--colors-surface);
   border-radius: 8px;
