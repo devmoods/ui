@@ -74,7 +74,7 @@ sorting (`Intl.Collator`).
 
 1. **Right-to-left (RTL).** Nothing sets or reads `dir`. About 120 CSS rules
    use `left`/`right` (`Modal`, `Picker`, `Select`, `Switch`, `Input`
-   adornments, `ResponsiveSidebarApp`), Only 2 files use start and
+   adornments, `ResponsiveSidebarApp`). Only 2 files use start and
    end sides (`inline-start`, `inline-end`): `Divider` and `DropdownMenu`.
    Three more use `margin-inline`/`padding-inline`, which is the same on
    both sides. Back and forward icons do not flip
