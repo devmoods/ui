@@ -601,6 +601,84 @@ describe('selection colors', () => {
     expect(onUnknown.text).toBe('#fff');
   });
 
+  test('measures a light rgb() primary color on a dark theme', () => {
+    const dark = convertToDarkTheme(
+      createTheme({ colors: { primary: 'rgb(248 225 108)' } }),
+    );
+
+    expect(dark.tokens.colors.selection).toEqual({
+      background: 'color-mix(in srgb, #f1dc73, white 3.92%)',
+      text: '#111827',
+    });
+  });
+
+  test('measures the mix with white that the theme outputs', () => {
+    // Mixed with 3.92% white, this gray has 4.76:1 with white text, but
+    // 109 + 10 would only have 4.41:1
+    const { selection } = createTheme({
+      colors: { primary: 'rgb(109 109 109)' },
+    }).tokens.colors;
+
+    expect(selection.text).toBe('#fff');
+  });
+
+  test.each([
+    'hsl(240 100% 50%)',
+    'hsl(240deg 100% 50%)',
+    'hsl(0.6667turn 100% 50%)',
+    'hsl(4.1888rad 100% 50%)',
+    'hsl(266.67grad 100% 50%)',
+    'hsl(-120deg 100% 50%)',
+    'hsl(600deg 100% 50%)',
+    'oklch(45% 0.31 0.73turn)',
+  ])('reads the hue of %s as blue', (background) => {
+    const { selection } = createTheme({ colors: { selection: { background } } })
+      .tokens.colors;
+
+    expect(selection.text).toBe('#fff');
+  });
+
+  test.each([
+    ['color-mix(in srgb, white 70%, black)', '#111827'],
+    ['color-mix(in srgb, 30% black, white)', '#111827'],
+    ['color-mix(in srgb, rgb(0, 0, 0) 80%, #fff)', '#fff'],
+    ['color-mix(in srgb, white, black)', '#000'],
+    ['color-mix(in srgb, black 40%, black 40%)', '#fff'],
+    ['color-mix(in srgb, black 60%, white 60%)', '#000'],
+    ['color-mix(in srgb, rgb(0 0 0 / 0) 20%, black)', '#fff'],
+    ['color-mix(in srgb, transparent, transparent)', '#111827'],
+  ])('measures %s', (background, text) => {
+    const { selection } = createTheme({ colors: { selection: { background } } })
+      .tokens.colors;
+
+    expect(selection.text).toBe(text);
+  });
+
+  test.each([
+    'color-mix(in oklch, white, black)',
+    'color-mix(in srgb, var(--brand), white)',
+    'color-mix(in srgb, white, black, red)',
+    'color-mix(in srgb, 50% white 50%, black)',
+    'color-mix(in srgb, white 120%, black)',
+    'color-mix(in srgb, white 0%, black 0%)',
+    'hsl(240unknown 100% 50%)',
+  ])('keeps white text for %s, which it cannot measure', (background) => {
+    const { selection } = createTheme({
+      colors: { primary: '#f8e16c', selection: { background } },
+    }).tokens.colors;
+
+    expect(selection.text).toBe('#fff');
+  });
+
+  test('keeps white text on a see-through surface', () => {
+    // The page under a nested theme can be dark
+    const { selection } = createTheme({
+      colors: { surface: '#ffffff00', selection: { background: '#ffffff1a' } },
+    }).tokens.colors;
+
+    expect(selection.text).toBe('#fff');
+  });
+
   test('measures a see-through background on a dark theme', () => {
     const dark = convertToDarkTheme(
       createTheme({ colors: { selection: { background: '#0f766e33' } } }),

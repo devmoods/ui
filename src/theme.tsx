@@ -351,9 +351,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   const white = '#fff';
   const black = '#000';
   // Text on the selection is picked for its background, so selected text
-  // stays readable on a light primary color. For a primary like `rgb()`,
-  // the background is a `color-mix()`, so the same color is measured as hex.
-  const primaryRgba = parseCssColor(primary);
+  // stays readable on a light primary color.
   const selectionBackground =
     selectionOverrides?.background ?? adjustColor(primary, 10);
   const selection = {
@@ -361,14 +359,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     background: selectionBackground,
     text:
       selectionOverrides?.text ??
-      selectionTextColor(
-        selectionOverrides?.background ??
-          (primaryRgba == null
-            ? selectionBackground
-            : adjustColor(RGBAArrayToHex(primaryRgba), 10)),
-        surface,
-        white,
-      ),
+      selectionTextColor(selectionBackground, surface, white),
   };
   const surfaceRgba = parseCssColor(surface);
   const darkSurface =
@@ -1019,15 +1010,19 @@ function selectionTextColor(
   surface: string,
   unknown: string,
 ) {
-  const rgba = parseCssColor(background);
-  if (rgba == null || rgba[3] === 1) {
-    return contrastTextColor(background, '#111827', '#fff', unknown);
-  }
-  const surfaceRgba = parseCssColor(surface);
-  if (surfaceRgba == null) {
+  const rgba = measureColor(background);
+  if (rgba == null) {
     return unknown;
   }
   const alpha = rgba[3];
+  if (alpha === 1) {
+    return contrastTextColor(RGBAArrayToHex(rgba), '#111827', '#fff', unknown);
+  }
+  // Under a see-through surface is a color we do not know
+  const surfaceRgba = measureColor(surface);
+  if (surfaceRgba == null || surfaceRgba[3] !== 1) {
+    return unknown;
+  }
   const seen = [0, 1, 2].map(
     (i) => rgba[i] * alpha + surfaceRgba[i] * (1 - alpha),
   );
@@ -1037,6 +1032,90 @@ function selectionTextColor(
     '#fff',
     unknown,
   );
+}
+
+/**
+ * Like `parseCssColor`, but also reads `color-mix(in srgb, …)` of two colors
+ * it can read, like the ones `adjustColor` and `convertToDarkTheme` make.
+ */
+function measureColor(value: string): RGBA | null {
+  const rgba = parseCssColor(value);
+  if (rgba != null) {
+    return rgba;
+  }
+
+  const match = value.trim().match(/^color-mix\(\s*in\s+srgb\s*,(.*)\)$/i);
+  if (match == null) {
+    return null;
+  }
+  const parts = splitTopLevel(match[1]).map(readMixPart);
+  if (parts.length !== 2 || parts.some((part) => part == null)) {
+    return null;
+  }
+  const [[first, firstPercent], [second, secondPercent]] = parts as [
+    [RGBA, number | null],
+    [RGBA, number | null],
+  ];
+
+  // Missing percentages, and percentages that do not add up to 100%, work
+  // like in CSS: the sum is scaled to 100%, and a sum below that is
+  // used for the alpha.
+  const p1 = firstPercent ?? 100 - (secondPercent ?? 50);
+  const p2 = secondPercent ?? 100 - p1;
+  const sum = p1 + p2;
+  if (p1 < 0 || p2 < 0 || sum <= 0) {
+    return null;
+  }
+  const [w1, w2] = [p1 / sum, p2 / sum];
+
+  // Mixed with premultiplied alpha, like the browser does
+  const alpha = first[3] * w1 + second[3] * w2;
+  const channels = [0, 1, 2].map((i) =>
+    alpha === 0
+      ? 0
+      : (first[i] * first[3] * w1 + second[i] * second[3] * w2) / alpha,
+  );
+  return [
+    channels[0],
+    channels[1],
+    channels[2],
+    alpha * Math.min(1, sum / 100),
+  ];
+}
+
+const namedMixColors: Record<string, RGBA> = {
+  white: [255, 255, 255, 1],
+  black: [0, 0, 0, 1],
+  transparent: [0, 0, 0, 0],
+};
+
+/** A color with an optional percentage before or after it. */
+function readMixPart(part: string): [RGBA, number | null] | null {
+  const match = part
+    .trim()
+    .match(/^(?:(\d*\.?\d+)%\s+)?(.*?)(?:\s+(\d*\.?\d+)%)?$/);
+  const [, before, color, after] = match!;
+  if (before != null && after != null) {
+    return null;
+  }
+  const rgba = namedMixColors[color.toLowerCase()] ?? parseCssColor(color);
+  const percent = before ?? after;
+  return rgba == null ? null : [rgba, percent == null ? null : +percent];
+}
+
+/** Splits at commas that are not inside parentheses. */
+function splitTopLevel(value: string) {
+  const parts = [''];
+  let depth = 0;
+  for (const char of value) {
+    if (char === ',' && depth === 0) {
+      parts.push('');
+      continue;
+    }
+    depth += char === '(' ? 1 : char === ')' ? -1 : 0;
+    parts[parts.length - 1] += char;
+  }
+  return parts;
 }
 
 /**
@@ -1123,8 +1202,8 @@ function parseCssColor(value: string): RGBA | null {
   const rgb = type.startsWith('rgb')
     ? [read(first, 255), read(second, 255), read(third, 255)]
     : type.startsWith('hsl')
-      ? HSLToRGB(parseFloat(first), parseFloat(second), parseFloat(third))
-      : OKLCHToRGB(read(first, 1), read(second, 0.4), parseFloat(third));
+      ? HSLToRGB(readHue(first), parseFloat(second), parseFloat(third))
+      : OKLCHToRGB(read(first, 1), read(second, 0.4), readHue(third));
   const alpha = parts[3] == null ? 1 : read(parts[3], 1);
 
   if ([...rgb, alpha].some((channel) => Number.isNaN(channel))) {
@@ -1135,6 +1214,18 @@ function parseCssColor(value: string): RGBA | null {
     Math.round(Math.min(255, Math.max(0, channel))),
   );
   return [r, g, b, alpha];
+}
+
+/**
+ * A CSS hue in degrees from 0 to 360. It can also be in `turn`, `rad` or
+ * `grad`.
+ */
+function readHue(value: string) {
+  const unit = value.match(/[a-z]+$/i)?.[0].toLowerCase() ?? 'deg';
+  const degrees =
+    parseFloat(value) *
+    ({ deg: 1, turn: 360, rad: 180 / Math.PI, grad: 0.9 }[unit] ?? NaN);
+  return ((degrees % 360) + 360) % 360;
 }
 
 /**
