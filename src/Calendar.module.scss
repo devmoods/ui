@@ -171,7 +171,10 @@
   }
 }
 
+// The caption does not count in the width of the calendar, so a long
+// sentence wraps instead of making the days bigger.
 .caption {
+  contain: inline-size;
   font-size: calc(0.75rem * var(--typography-scale, 1));
   color: var(--colors-gray-50);
   margin-top: var(--spacing-xs);
