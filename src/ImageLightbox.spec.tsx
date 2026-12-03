@@ -7,6 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 
 import { ImageLightbox, type ImageLightboxProps } from './ImageLightbox';
 
@@ -185,6 +186,87 @@ describe('<ImageLightbox />', () => {
     expect(screen.queryByRole('button', { name: 'Next image' })).toBeNull();
     expect(screen.queryByText('1 / 1')).toBeNull();
     expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+
+  test('can be mounted with no images, and opens when they come', async () => {
+    const props = {
+      onClose: vi.fn(),
+      onImageChange: vi.fn(),
+      currentImage: 0,
+    };
+    const { rerender } = render(
+      <ImageLightbox {...props} open={false} images={[]} />,
+    );
+    rerender(<ImageLightbox {...props} open images={[]} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    rerender(<ImageLightbox {...props} open images={['a.jpg', 'b.jpg']} />);
+    expect(await screen.findByRole('dialog')).toBeVisible();
+    expect(screen.getByRole('img')).toHaveAccessibleName('Image 1 of 2');
+  });
+
+  test('shows the last image when the open one is removed', async () => {
+    const { rerender, onImageChange } = await renderLightbox({
+      images: ['a.jpg', 'b.jpg'],
+      currentImage: 1,
+    });
+
+    rerender({ images: ['a.jpg'], currentImage: 1 });
+    expect(screen.getByRole('img')).toHaveAccessibleName('Image 1 of 1');
+    expect(onImageChange).not.toHaveBeenCalled();
+  });
+
+  test('moves on from the nearest image when the index is out of range', async () => {
+    const { rerender, onImageChange } = await renderLightbox({
+      currentImage: 5,
+    });
+    expect(screen.getByText('3 / 3')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('toolbar')).getByRole('button', {
+        current: true,
+      }),
+    ).toHaveAccessibleName('Image 3 of 3');
+    await userEvent.click(screen.getByRole('button', { name: 'Next image' }));
+    expect(onImageChange).toHaveBeenLastCalledWith(0);
+
+    rerender({ currentImage: -1 });
+    expect(screen.getByText('1 / 3')).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Previous image' }),
+    );
+    expect(onImageChange).toHaveBeenLastCalledWith(2);
+  });
+
+  test('closes when all images are removed', async () => {
+    const onClose = vi.fn();
+    function Gallery({ images }: { images: string[] }) {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open
+          </button>
+          <ImageLightbox
+            open={open}
+            onClose={onClose}
+            images={images}
+            currentImage={0}
+            onImageChange={() => {}}
+          />
+        </>
+      );
+    }
+    const { rerender } = render(<Gallery images={['a.jpg']} />);
+    const opener = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(opener);
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() =>
+      expect(dialog.contains(document.activeElement)).toBe(true),
+    );
+
+    rerender(<Gallery images={[]} />);
+    await waitFor(() => expect(dialog).not.toBeVisible());
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   test('swipe left shows the next image, swipe right the previous', async () => {
