@@ -481,6 +481,38 @@ describe('NumberInput with a locale', () => {
     expect(screen.getByRole('textbox')).toBeValid();
   });
 
+  test('reads numbers without groups in a locale with no group mark', async () => {
+    // No real locale leaves out the group mark, so `Intl` is mocked here.
+    const numberFormat = vi
+      .spyOn(Intl, 'NumberFormat')
+      .mockImplementation(function () {
+        return {
+          formatToParts: () => [
+            { type: 'integer', value: '12345' },
+            { type: 'decimal', value: ',' },
+            { type: 'fraction', value: '6' },
+          ],
+        } as unknown as Intl.NumberFormat;
+      });
+    try {
+      const onChange = vi.fn();
+      render(<NumberInput locale="zu" onChange={onChange} />);
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, '12345,6');
+      expect(lastValue(onChange)).toBe('12345.6');
+      expect(input).toBeValid();
+
+      await user.clear(input);
+      await user.type(input, '12 345,6');
+      expect(lastValue(onChange)).toBe('');
+      expect(input).toBeInvalid();
+    } finally {
+      numberFormat.mockRestore();
+    }
+  });
+
   // `1e999` is left out: the pattern can not tell that it is too large.
   const texts = [
     ...['1', '1,5', '1.5', '1,234.5', '1.234,5', '1 234,5', '1\u00a0234,5'],
