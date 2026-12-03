@@ -7,12 +7,15 @@ import { TimePicker } from './TimePicker';
 
 function Controlled({
   onChange,
-}: {
-  onChange?: (value: string | null) => void;
+  initialValue = '09:30',
+  ...props
+}: Omit<React.ComponentProps<typeof TimePicker>, 'value' | 'label'> & {
+  initialValue?: string | null;
 }) {
-  const [value, setValue] = useState<string | null>('09:30');
+  const [value, setValue] = useState<string | null>(initialValue);
   return (
     <TimePicker
+      {...props}
       label="Time"
       value={value}
       onChange={(next) => {
@@ -496,6 +499,59 @@ describe('<TimePicker /> opening and closing', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  test('Tab goes past the picker when the field is the last one', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Before</button>
+        <TimePicker label="Time" value="10:00" />
+      </>,
+    );
+
+    await user.click(screen.getByLabelText('Time'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await user.tab();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('Time')).not.toHaveFocus();
+  });
+
+  test('closes when focus moves to a field that stops the focus event', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <TimePicker label="Time" value="10:00" />
+        <input aria-label="Note" onFocus={(e) => e.stopPropagation()} />
+      </>,
+    );
+    const note = screen.getByLabelText('Note');
+
+    await user.click(screen.getByLabelText('Time'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    act(() => note.focus());
+    expect(note).toHaveFocus();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('closes when the field turns disabled, and opens again after', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<TimePicker label="Time" value="10:00" />);
+
+    await user.click(clockButton());
+    await flush();
+    expect(option('hours', '10')).toHaveFocus();
+
+    rerender(<TimePicker label="Time" value="10:00" disabled />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(clockButton()).toBeDisabled();
+
+    rerender(<TimePicker label="Time" value="10:00" />);
+    await user.tab();
+    expect(screen.getByLabelText('Time')).toHaveFocus();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
   test('Shift+Tab in the hours goes back to the input, not the page after it', async () => {
     const user = userEvent.setup();
     render(
@@ -527,6 +583,7 @@ describe('<TimePicker /> opening and closing', () => {
 
     await user.click(clockButton());
     await flush();
+    await user.click(option('hours', '11'));
     act(() => screen.getByRole('button', { name: 'OK' }).focus());
 
     await user.tab();
@@ -534,6 +591,14 @@ describe('<TimePicker /> opening and closing', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onChange).not.toHaveBeenCalled();
 
+    // The hour that was not saved is gone when the picker opens again.
+    await user.keyboard('{ArrowDown}');
+    await flush();
+    expect(option('hours', '10')).toHaveFocus();
+    expect(option('hours', '10')).toHaveAttribute('aria-selected', 'true');
+    expect(option('minutes', '00')).toHaveAttribute('aria-selected', 'true');
+
+    await user.keyboard('{Escape}');
     await user.tab();
     expect(screen.getByLabelText('Note')).toHaveFocus();
   });
@@ -675,9 +740,7 @@ describe('<TimePicker /> picking with the mouse', () => {
   test('picks AM and PM in 12-hour format', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(
-      <TimePicker label="Time" value="10:00" onChange={onChange} use12Hour />,
-    );
+    render(<Controlled initialValue="10:00" onChange={onChange} use12Hour />);
     await user.click(screen.getByLabelText('Time'));
 
     expect(screen.getByText('Hour')).toBeInTheDocument();
@@ -890,7 +953,7 @@ describe('<TimePicker /> Now in 12-hour format', () => {
   ])('selects the right hour and period', async (now, period, hour) => {
     const user = userEvent.setup();
     vi.setSystemTime(now);
-    render(<TimePicker label="Time" use12Hour showSeconds />);
+    render(<Controlled initialValue={null} use12Hour showSeconds />);
     await user.click(screen.getByLabelText('Time'));
     await user.click(screen.getByRole('button', { name: 'Now' }));
     await user.click(screen.getByLabelText('Time'));
