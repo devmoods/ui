@@ -8,6 +8,7 @@
 // wider than the room next to the field. A long month name can still make
 // it wider, so the calendar is never cut off.
 .popover {
+  box-sizing: border-box;
   width: calc(7 * 3rem);
   max-width: var(--popover-available-width, 100vw);
   min-width: max-content;
