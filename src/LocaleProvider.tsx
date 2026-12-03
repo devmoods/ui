@@ -25,8 +25,8 @@ export interface LocaleProviderProps {
 /**
  * Sets the language and region for the components inside, for example the
  * date format in `DatePicker`, month names in `Calendar`, 12 or 24 hours in
- * `TimePicker` and number format in `Money`. A `locale` prop on a component
- * wins over this.
+ * `TimePicker` and number format in `Money` and `NumberInput`. A `locale`
+ * prop on a component wins over this.
  *
  * `texts` sets the words in the components, like "Close". They are English
  * until you set them, also with another `locale`. A prop on a component, like

@@ -45,14 +45,13 @@ import {
   updateSpreadsheetEngine,
   FormulaError,
   formatSpreadsheetValue,
-  type NumberStyle,
-  numberStyleFor,
   type SpreadsheetCell,
   type SpreadsheetData,
   type SpreadsheetEngine,
   typedCell,
 } from './formula';
 
+import { type NumberStyle, numberStyleFor } from '../numberStyle';
 import { useLocaleProp } from '../useLocaleProp';
 import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
 import { useText } from '../useText';
