@@ -297,7 +297,7 @@ test('classicTheme gives the old default look', () => {
           "secondaryLight": "#b6d562",
           "selection": {
             "background": "#0a7ee3",
-            "text": "#fff",
+            "text": "#000",
           },
           "success": "#047857",
           "successLight": "#d4edda",
@@ -525,6 +525,58 @@ describe('default focus ring', () => {
     expect(
       createTheme({ focusRing: { color: 'red' } }).tokens.focusRing.color,
     ).toBe('red');
+  });
+});
+
+describe('selection colors', () => {
+  test('uses dark text on a light primary color', () => {
+    const { selection } = createTheme({ colors: { primary: '#f8e16c' } }).tokens
+      .colors;
+
+    expect(selection.background).toBe('#ffeb76');
+    expect(selection.text).toBe('#111827');
+  });
+
+  test('uses white text on a dark primary color', () => {
+    const { selection } = createTheme({ colors: { primary: '#1e3a8a' } }).tokens
+      .colors;
+
+    expect(selection.text).toBe('#fff');
+  });
+
+  test('picks text for a selection background set by the theme', () => {
+    const { selection } = createTheme({
+      colors: { primary: '#1e3a8a', selection: { background: '#00d9f5' } },
+    }).tokens.colors;
+
+    expect(selection).toEqual({ background: '#00d9f5', text: '#111827' });
+  });
+
+  test('keeps selection text set by the theme', () => {
+    const { selection } = createTheme({
+      colors: { primary: '#f8e16c', selection: { text: '#ffffff' } },
+    }).tokens.colors;
+
+    expect(selection).toEqual({ background: '#ffeb76', text: '#ffffff' });
+  });
+
+  test('ignores selection colors set to undefined', () => {
+    const { selection } = createTheme({
+      colors: {
+        primary: '#f8e16c',
+        selection: { background: undefined, text: undefined },
+      },
+    }).tokens.colors;
+
+    expect(selection).toEqual({ background: '#ffeb76', text: '#111827' });
+  });
+
+  test('keeps white text for a color it cannot measure', () => {
+    const { selection } = createTheme({
+      colors: { primary: 'var(--brand)' },
+    }).tokens.colors;
+
+    expect(selection.text).toBe('#fff');
   });
 });
 

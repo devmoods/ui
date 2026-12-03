@@ -351,6 +351,17 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
 
   const white = '#fff';
   const black = '#000';
+  // Text on the selection is picked for its background, so selected text
+  // stays readable on a light primary color.
+  const selectionBackground =
+    selectionOverrides?.background ?? adjustColor(primary, 10);
+  const selection = {
+    ...selectionOverrides,
+    background: selectionBackground,
+    text:
+      selectionOverrides?.text ??
+      contrastTextColor(selectionBackground, '#111827', white, white),
+  };
   const surfaceRgba = parseCssColor(surface);
   const darkSurface =
     surfaceRgba != null && relativeLuminance(surfaceRgba) < 0.179;
@@ -477,11 +488,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         formsTextPlaceholder: darkSurface ? gray[40] : gray[50],
         formsError: red[60],
         formsShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
-        selection: {
-          background: adjustColor(primary, 10),
-          text: '#fff',
-          ...selectionOverrides,
-        },
+        selection,
         ...restColors,
       },
       shadows: {
