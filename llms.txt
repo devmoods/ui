@@ -816,6 +816,12 @@ export function PriceRange() {
   built in, and does not need any props.
   The calendars always show six weeks, and are as wide as the longest month
   name, so they keep their size when the month changes.
+  Keyboard focus (Arrow Down in `DatePicker`) starts on the value, or on
+  today. When that day is not allowed by `minDate`, `maxDate` or
+  `isDateDisabled`, it starts on the nearest allowed day in the same month,
+  or in another month when that month has none. The value does not change
+  until the user picks a day. Arrow keys skip days that are not allowed.
+  The month buttons always show the month asked for.
 
 ```tsx
 import {

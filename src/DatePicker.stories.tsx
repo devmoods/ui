@@ -52,6 +52,33 @@ export function WithLimits() {
 }
 
 /**
+ * A booking that starts tomorrow at the earliest. Today can not be picked,
+ * so the calendar opens with focus on the first day that can. Click the
+ * field and press Arrow Down to try it with the keyboard.
+ */
+export function FromTomorrow() {
+  const [value, setValue] = useState<Date | null>(null);
+  const today = new Date();
+  const tomorrow = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() + 1,
+  );
+
+  return (
+    <Stack spacing="m" style={{ maxWidth: 260, paddingBottom: 320 }}>
+      <DatePicker
+        label="Check-in"
+        value={value}
+        onChange={setValue}
+        minDate={tomorrow}
+      />
+      <div>Selected: {value ? value.toDateString() : 'None'}</div>
+    </Stack>
+  );
+}
+
+/**
  * Put `LocaleProvider` at the root of the app and give it the user's
  * language. The date format, month names, first day of the week, 12 or 24
  * hours and money all follow it. Type a date in any separator, or as
