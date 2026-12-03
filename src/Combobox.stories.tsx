@@ -35,7 +35,11 @@ async function getUsers(searchValue: string) {
   );
 }
 
-/** Suggestions from an async search. The user can also pick the text they typed. */
+/**
+ * Suggestions from an async search. The user can also pick the text they
+ * typed. Arrow keys mark a suggestion while focus stays in the field: type
+ * "Ke", press ArrowDown, then type "i" to keep narrowing the list.
+ */
 export function Basic() {
   const [selectedValue, setSelectedValue] = useState('');
   return (

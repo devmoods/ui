@@ -166,3 +166,66 @@ test('<Combobox /> Escape first closes the list, then clears the text', async ()
   await waitFor(() => expect(input).toHaveValue(''));
   expect(prevented).toEqual([true, false]);
 });
+
+describe('<Combobox /> keeps focus in the default input', () => {
+  // jsdom has no layout. Ariakit only moves focus to elements that take up
+  // room on the screen.
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(
+      () => [new DOMRect(0, 0, 100, 20)] as unknown as DOMRectList,
+    );
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function Stateful({ onChange }: { onChange?: (value: string) => void }) {
+    const [value, setValue] = useState('');
+    return (
+      <Combobox
+        label="Fruit"
+        suggestions={['apple', 'apricot']}
+        value={value}
+        onChange={(next) => {
+          setValue(next);
+          onChange?.(next);
+        }}
+      />
+    );
+  }
+
+  test('after arrow keys, so typing still works', async () => {
+    const user = userEvent.setup();
+    render(<Stateful />);
+    const input = screen.getByRole('combobox', { name: 'Fruit' });
+
+    await user.type(input, 'ap');
+    await screen.findByRole('option', { name: 'apple' });
+    await user.keyboard('{ArrowDown}');
+
+    expect(input).toHaveFocus();
+    await waitFor(() =>
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'apple' }).id,
+      ),
+    );
+
+    await user.keyboard('r');
+    expect(input).toHaveValue('apr');
+  });
+
+  test('after picking an option with the pointer', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Stateful onChange={onChange} />);
+    const input = screen.getByRole('combobox', { name: 'Fruit' });
+
+    await user.type(input, 'ap');
+    await user.click(await screen.findByRole('option', { name: 'apricot' }));
+
+    expect(onChange).toHaveBeenLastCalledWith('apricot');
+    expect(input).toHaveFocus();
+  });
+});
