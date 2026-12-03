@@ -24,6 +24,10 @@ export interface ToastAction {
 interface ToastOptions {
   title: ReactNode;
   description: ReactNode;
+  /**
+   * How long the toast shows, in ms. Default 10000. `Infinity` keeps it
+   * until the user closes it.
+   */
   duration?: number;
   intent?: AlertProps['intent'];
   /** A button in the toast, like "Undo". The toast closes when it is clicked. */

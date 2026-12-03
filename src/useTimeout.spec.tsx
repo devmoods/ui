@@ -62,3 +62,35 @@ test('is cancelled on unmount', () => {
 
   expect(callback).not.toHaveBeenCalled();
 });
+
+test('an Infinity delay never runs', () => {
+  const callback = vi.fn();
+  renderHook(() => useTimeout(callback, Infinity));
+
+  vi.advanceTimersByTime(2 ** 32);
+
+  expect(callback).not.toHaveBeenCalled();
+});
+
+test('a delay longer than setTimeout allows runs after the full delay', () => {
+  const callback = vi.fn();
+  const delay = 2 ** 31 + 1000;
+  renderHook(() => useTimeout(callback, delay));
+
+  vi.advanceTimersByTime(delay - 1);
+  expect(callback).not.toHaveBeenCalled();
+
+  vi.advanceTimersByTime(1);
+  expect(callback).toHaveBeenCalledTimes(1);
+});
+
+test('a delay longer than setTimeout allows is cancelled on unmount', () => {
+  const callback = vi.fn();
+  const { unmount } = renderHook(() => useTimeout(callback, 2 ** 31 + 1000));
+
+  vi.advanceTimersByTime(2 ** 31);
+  unmount();
+  vi.advanceTimersByTime(2 ** 31);
+
+  expect(callback).not.toHaveBeenCalled();
+});
