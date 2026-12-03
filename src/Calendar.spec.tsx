@@ -1072,6 +1072,29 @@ describe('server rendering', () => {
     );
   });
 
+  test.each([
+    ['<Calendar />', <Calendar key="calendar" value={new Date('x')} />],
+    [
+      '<DateRangeCalendar />',
+      <DateRangeCalendar
+        key="range"
+        value={{ start: new Date('x'), end: null }}
+      />,
+    ],
+  ])(
+    '%s with an Invalid Date waits for today, like without a value',
+    async (_, element) => {
+      const { container, serverHtml } = await hydrateLater(
+        element,
+        new Date(2026, 10, 2, 12),
+      );
+
+      expect(serverHtml).toContain('aria-busy="true"');
+      expect(container).toHaveTextContent('November 2026');
+      expect(container.querySelector('[aria-selected="true"]')).toBeNull();
+    },
+  );
+
   test('keeps the label and caption before today is known', () => {
     const html = renderToString(
       <Calendar aria-label="Pick a day" caption="Choose wisely" />,
@@ -1114,4 +1137,7 @@ test('<DateRangeCalendar /> keeps the valid end when the start is invalid', () =
   );
 
   expect(screen.getByText('October 2026')).toBeVisible();
+  expect(screen.getByRole('gridcell', { selected: true })).toHaveAccessibleName(
+    'October 17th, 2026',
+  );
 });
