@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { DropdownMenu } from './DropdownMenu';
@@ -9,7 +9,7 @@ test('<DropdownMenu /> opens and runs the action of an item', async () => {
   render(
     <DropdownMenu
       items={[
-        { label: 'Edit', action: onEdit, selected: true },
+        { label: 'Edit', action: onEdit },
         { label: '', separator: true },
         { label: 'Delete' },
       ]}
@@ -98,4 +98,38 @@ test('<DropdownMenu /> items take intent, icon and disabled', async () => {
   expect(remove).toHaveAttribute('data-intent', 'danger');
   await user.click(remove);
   expect(onDelete).toHaveBeenCalledTimes(1);
+});
+
+test('<DropdownMenu /> tells screen readers which items are selected', async () => {
+  const user = userEvent.setup();
+  const onSort = vi.fn();
+  render(
+    <DropdownMenu
+      label="Sort"
+      items={[
+        { label: 'Name', action: () => onSort('name'), selected: true },
+        { label: 'Date', action: () => onSort('date'), selected: false },
+        { label: '', separator: true },
+        { label: 'Reset', action: () => onSort(null) },
+      ]}
+    />,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Sort' }));
+  const name = await screen.findByRole('menuitemcheckbox', { name: 'Name' });
+  expect(name).toHaveAttribute('aria-checked', 'true');
+  expect(name.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+
+  const date = screen.getByRole('menuitemcheckbox', { name: 'Date' });
+  expect(date).toHaveAttribute('aria-checked', 'false');
+  expect(date.querySelector('svg')).toBeNull();
+
+  // A plain action has no checked state.
+  const reset = screen.getByRole('menuitem', { name: 'Reset' });
+  expect(reset).not.toHaveAttribute('aria-checked');
+
+  // Choosing an item runs its action and closes the menu, like any item.
+  await user.click(date);
+  expect(onSort).toHaveBeenCalledWith('date');
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 });
