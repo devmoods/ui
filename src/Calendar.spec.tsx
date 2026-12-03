@@ -37,6 +37,23 @@ test('<DateRangeCalendar /> does not format every day again when its parent rend
   expect(format).toHaveBeenCalledTimes(1);
 });
 
+test.each([
+  ['<Calendar />', Calendar],
+  ['<DateRangeCalendar />', DateRangeCalendar],
+] as const)(
+  '%s does not look for an allowed day again when its parent renders',
+  (_, Component) => {
+    const isDateDisabled = vi.fn(() => true);
+    const { rerender } = render(<Component isDateDisabled={isDateDisabled} />);
+    isDateDisabled.mockClear();
+
+    rerender(<Component isDateDisabled={isDateDisabled} />);
+
+    // The 42 days on screen, and the focused day.
+    expect(isDateDisabled).toHaveBeenCalledTimes(43);
+  },
+);
+
 test('<Calendar /> does not take focus when it mounts', () => {
   render(
     <>
@@ -241,7 +258,7 @@ describe('<Calendar />', () => {
     expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 19));
   });
 
-  test('does not select disabled days', async () => {
+  test('skips disabled days with the arrow keys', async () => {
     const onChange = vi.fn();
     const isDateDisabled = (date: Date) => date.getDate() === 18;
     render(
@@ -256,7 +273,24 @@ describe('<Calendar />', () => {
     expect(day('October 18th, 2026')).toHaveAttribute('data-disabled', 'true');
 
     await userEvent.click(day('October 17th, 2026'));
-    onChange.mockClear();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(day('October 19th, 2026')).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(day('October 17th, 2026')).toHaveFocus();
+  });
+
+  test('does not select a day when no day is allowed', async () => {
+    const onChange = vi.fn();
+    render(
+      <Calendar
+        value={value}
+        onChange={onChange}
+        isDateDisabled={() => true}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('grid'));
     await userEvent.keyboard('{ArrowRight}{Enter}');
 
     expect(onChange).not.toHaveBeenCalled();
@@ -385,6 +419,35 @@ describe('<Calendar />', () => {
       />,
     );
     expect(day('October 19th, 2026')).toHaveAttribute('tabindex', '0');
+  });
+
+  test('moves focus to an allowed day when minDate changes', async () => {
+    const { rerender } = render(
+      <>
+        <input aria-label="Other" />
+        <Calendar value={value} />
+      </>,
+    );
+    await userEvent.click(day('October 17th, 2026'));
+
+    rerender(
+      <>
+        <input aria-label="Other" />
+        <Calendar value={value} minDate={new Date(2026, 9, 18)} />
+      </>,
+    );
+    expect(day('October 18th, 2026')).toHaveFocus();
+
+    // Not when focus is outside the calendar.
+    await userEvent.click(screen.getByLabelText('Other'));
+    rerender(
+      <>
+        <input aria-label="Other" />
+        <Calendar value={value} minDate={new Date(2026, 9, 20)} />
+      </>,
+    );
+    expect(screen.getByLabelText('Other')).toHaveFocus();
+    expect(day('October 20th, 2026')).toHaveAttribute('tabindex', '0');
   });
 
   test('keeps the month on screen when the nearest allowed days tie', () => {
@@ -619,17 +682,33 @@ describe('<DateRangeCalendar />', () => {
     });
   });
 
-  test('does not select disabled days', async () => {
-    const onChange = vi.fn();
+  test('skips disabled days with the arrow keys', async () => {
     render(
       <DateRangeCalendar
         value={{ start: new Date(2026, 9, 17), end: null }}
-        onChange={onChange}
         isDateDisabled={(date) => date.getDate() === 18}
       />,
     );
 
     expect(day('October 18th, 2026')).toBeDisabled();
+    await userEvent.click(screen.getByRole('grid'));
+    await userEvent.keyboard('{ArrowRight}');
+    expect(day('October 19th, 2026')).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(day('October 17th, 2026')).toHaveFocus();
+  });
+
+  test('does not select a day when no day is allowed', async () => {
+    const onChange = vi.fn();
+    render(
+      <DateRangeCalendar
+        value={{ start: new Date(2026, 9, 17), end: null }}
+        onChange={onChange}
+        isDateDisabled={() => true}
+      />,
+    );
+
     await userEvent.click(screen.getByRole('grid'));
     await userEvent.keyboard('{ArrowRight}{Enter}');
     expect(onChange).not.toHaveBeenCalled();

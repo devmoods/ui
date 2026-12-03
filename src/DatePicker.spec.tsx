@@ -52,22 +52,68 @@ test('<DatePicker /> moves focus into the calendar on ArrowDown', async () => {
 
 // The day keyboard focus is on, as `yyyy-mm-dd`.
 const focusedDay = () => document.activeElement?.getAttribute('data-date');
-const dayKey = (date: Date) => format(date, 'yyyy-MM-dd');
 
+// Today is October 31st, so the allowed day is in another month.
 test.each([
-  ['minDate is after today', { minDate: addDays(new Date(), 1) }, 1],
-  ['maxDate is before today', { maxDate: addDays(new Date(), -1) }, -1],
+  ['minDate is after today', { minDate: new Date(2026, 10, 1) }, '2026-11-01'],
+  ['maxDate is before today', { maxDate: new Date(2026, 9, 30) }, '2026-10-30'],
 ])(
   '<DatePicker /> moves focus into the calendar on ArrowDown when %s',
-  async (_, bounds, days) => {
-    render(<DatePicker label="Date" value={null} {...bounds} />);
+  async (_, bounds, expected) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 31, 12));
+    try {
+      render(<DatePicker label="Date" value={null} {...bounds} />);
 
-    await userEvent.click(screen.getByLabelText('Date'));
-    await userEvent.keyboard('{ArrowDown}');
+      await userEvent.click(screen.getByLabelText('Date'));
+      await userEvent.keyboard('{ArrowDown}');
 
-    expect(focusedDay()).toBe(dayKey(addDays(new Date(), days)));
+      expect(focusedDay()).toBe(expected);
+    } finally {
+      vi.useRealTimers();
+    }
   },
 );
+
+test('<DatePicker /> moves focus to an allowed day when minDate changes while it is open', async () => {
+  const value = new Date(2026, 9, 17);
+  const { rerender } = render(<DatePicker label="Date" value={value} />);
+  const input = screen.getByLabelText('Date');
+
+  await userEvent.click(input);
+  rerender(
+    <DatePicker label="Date" value={value} minDate={new Date(2026, 9, 18)} />,
+  );
+  expect(input).toHaveFocus();
+
+  await userEvent.keyboard('{ArrowDown}');
+  expect(
+    screen.getByRole('gridcell', { name: 'October 18th, 2026' }),
+  ).toHaveFocus();
+});
+
+test('<DatePicker /> finds the only allowed day at the end of a long window', async () => {
+  const onChange = vi.fn();
+  const minDate = new Date(2026, 9, 17);
+  const maxDate = addDays(minDate, 367);
+  render(
+    <DatePicker
+      label="Date"
+      value={minDate}
+      onChange={onChange}
+      minDate={minDate}
+      maxDate={maxDate}
+      isDateDisabled={(date) => date < maxDate}
+    />,
+  );
+
+  await userEvent.click(screen.getByLabelText('Date'));
+  await userEvent.keyboard('{ArrowDown}');
+  expect(focusedDay()).toBe(format(maxDate, 'yyyy-MM-dd'));
+
+  await userEvent.keyboard('{Enter}');
+  expect(onChange).toHaveBeenLastCalledWith(maxDate);
+});
 
 test('<DatePicker /> moves focus to maxDate on ArrowDown when the value is after it', async () => {
   render(
