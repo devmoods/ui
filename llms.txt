@@ -812,7 +812,10 @@ export function PriceRange() {
   `multiple`).
 - `DatePicker` (value is a `Date` or `null`), `TimePicker` (value is a
   `"HH:mm"` string or `null`), `Calendar`, `DateRangeCalendar`. Emptying
-  the field of either picker sets the value to `null`. `TimePicker` opens
+  the field of either picker sets the value to `null`. An Invalid Date,
+  like `new Date('bad text')`, counts as no date: the field is empty and
+  nothing is selected. In a `DateRangeCalendar`, an invalid start or end
+  counts as missing, and a valid one still sets the month. `TimePicker` opens
   when the field gets focus, and Tab from the field goes on to the next
   field. A time chosen in the columns is saved with Enter or OK. Escape, Tab
   from OK or a click outside closes the picker without a change. After OK,

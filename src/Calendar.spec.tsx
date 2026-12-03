@@ -1072,6 +1072,29 @@ describe('server rendering', () => {
     );
   });
 
+  test.each([
+    ['<Calendar />', <Calendar key="calendar" value={new Date('x')} />],
+    [
+      '<DateRangeCalendar />',
+      <DateRangeCalendar
+        key="range"
+        value={{ start: new Date('x'), end: null }}
+      />,
+    ],
+  ])(
+    '%s with an Invalid Date waits for today, like without a value',
+    async (_, element) => {
+      const { container, serverHtml } = await hydrateLater(
+        element,
+        new Date(2026, 10, 2, 12),
+      );
+
+      expect(serverHtml).toContain('aria-busy="true"');
+      expect(container).toHaveTextContent('November 2026');
+      expect(container.querySelector('[aria-selected="true"]')).toBeNull();
+    },
+  );
+
   test('keeps the label and caption before today is known', () => {
     const html = renderToString(
       <Calendar aria-label="Pick a day" caption="Choose wisely" />,
@@ -1086,4 +1109,35 @@ describe('server rendering', () => {
     expect(container.firstElementChild).toHaveAttribute('aria-busy', 'true');
     expect(container).toHaveTextContent('Choose wisely');
   });
+});
+
+test('<Calendar /> shows the current month for an Invalid Date', () => {
+  render(<Calendar value={new Date('x')} />);
+
+  expect(screen.getByText(format(new Date(), 'MMMM yyyy'))).toBeVisible();
+  expect(screen.queryByRole('gridcell', { selected: true })).toBeNull();
+});
+
+test.each([
+  ['start', { start: new Date('x'), end: null }],
+  ['end', { start: null, end: new Date('x') }],
+  ['start and end', { start: new Date('x'), end: new Date('x') }],
+])('<DateRangeCalendar /> ignores an Invalid Date as %s', (_, range) => {
+  render(<DateRangeCalendar value={range} />);
+
+  expect(screen.getByText(format(new Date(), 'MMMM yyyy'))).toBeVisible();
+  expect(screen.queryByRole('gridcell', { selected: true })).toBeNull();
+});
+
+test('<DateRangeCalendar /> keeps the valid end when the start is invalid', () => {
+  render(
+    <DateRangeCalendar
+      value={{ start: new Date('x'), end: new Date(2026, 9, 17) }}
+    />,
+  );
+
+  expect(screen.getByText('October 2026')).toBeVisible();
+  expect(screen.getByRole('gridcell', { selected: true })).toHaveAccessibleName(
+    'October 17th, 2026',
+  );
 });

@@ -22,6 +22,27 @@ export function Basic() {
   );
 }
 
+// An API can send text that is not a date. `new Date(text)` is then an
+// Invalid Date. The picker shows an empty field, and picking a day replaces
+// the bad value.
+export function InvalidValue() {
+  const [value, setValue] = useState<Date | null>(new Date('not a date'));
+
+  return (
+    <Stack spacing="m" style={{ maxWidth: 260, paddingBottom: 320 }}>
+      <DatePicker label="Date from the API" value={value} onChange={setValue} />
+      <div>
+        Selected:{' '}
+        {value === null
+          ? 'None'
+          : Number.isNaN(value.getTime())
+            ? 'Invalid Date'
+            : value.toDateString()}
+      </div>
+    </Stack>
+  );
+}
+
 export function WithLimits() {
   const today = new Date();
   const [value, setValue] = useState<Date | null>(today);

@@ -15,7 +15,12 @@ import { IoIosCalendar } from 'react-icons/io';
 
 import { Button } from './Button';
 import { Calendar, type CalendarProps } from './Calendar';
-import { formatShortDate, localeCode, parseShortDate } from './dateLocale';
+import {
+  formatShortDate,
+  localeCode,
+  parseShortDate,
+  validDate,
+} from './dateLocale';
 import { Input } from './Input';
 import { useLocaleProp } from './useLocaleProp';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -44,7 +49,7 @@ export interface DatePickerProps
 }
 
 export function DatePicker({
-  value,
+  value: valueProp,
   onChange,
   minDate,
   maxDate,
@@ -62,6 +67,8 @@ export function DatePicker({
   ...inputProps
 }: DatePickerProps) {
   const t = useText();
+  // An Invalid Date, like `new Date(badApiText)`, shows an empty field.
+  const value = validDate(valueProp);
   const [open, setOpen] = useState(false);
   // Focus moves into the calendar only when it is opened on purpose, with the
   // button or the keyboard. When the input is clicked or focused, focus stays
@@ -84,10 +91,7 @@ export function DatePicker({
         : (date: Date | null) => (date ? formatShortDate(date, code) : ''),
     [formatDate, code],
   );
-  const formattedValue = useMemo(
-    () => formatter(value ?? null),
-    [formatter, value],
-  );
+  const formattedValue = useMemo(() => formatter(value), [formatter, value]);
 
   const [hasUserInput, setHasUserInput] = useState(false);
   const [textValue, setTextValue] = useState(formattedValue);
@@ -134,7 +138,8 @@ export function DatePicker({
   };
 
   const commitFromText = () => {
-    const nextDate = parseFromText();
+    // A custom parser like `(text) => new Date(text)` can give an Invalid Date.
+    const nextDate = validDate(parseFromText());
     if (!nextDate) {
       // Text that is not a date is not the same as an empty field.
       if (textValue.trim() !== '') {
@@ -173,7 +178,7 @@ export function DatePicker({
     if (event.key === 'Escape') {
       setOpen(false);
       setHasUserInput(false);
-      setTextValue(formatter(value ?? null));
+      setTextValue(formatter(value));
     }
     onKeyDown?.(event);
   };
@@ -209,7 +214,7 @@ export function DatePicker({
           // not allowed is reset to the current value.
           if (hasUserInput && !commitFromText()) {
             setHasUserInput(false);
-            setTextValue(formatter(value ?? null));
+            setTextValue(formatter(value));
           }
           onBlur?.(event);
         }}

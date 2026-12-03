@@ -535,3 +535,53 @@ test('<DatePicker /> makes the calendar wide enough for the month name on one li
   const wrapper = screen.getByRole('dialog').parentElement!;
   expect(wrapper.style.minWidth).toBe('max-content');
 });
+
+test('<DatePicker /> shows an empty field for an Invalid Date', async () => {
+  const onChange = vi.fn();
+  const formatDate = vi.fn((date: Date | null) => (date ? 'a date' : ''));
+  render(
+    <>
+      <DatePicker label="Date" value={new Date('x')} onChange={onChange} />
+      <DatePicker
+        label="Custom"
+        value={new Date('x')}
+        formatDate={formatDate}
+      />
+    </>,
+  );
+  const input = screen.getByLabelText('Date');
+
+  expect(input).toHaveValue('');
+  expect(screen.getByLabelText('Custom')).toHaveValue('');
+  expect(formatDate).not.toHaveBeenCalledWith(expect.any(Date));
+
+  // The calendar opens on the current month, with nothing selected.
+  await userEvent.click(input);
+  expect(screen.getByText(format(new Date(), 'MMMM yyyy'))).toBeVisible();
+  expect(screen.queryByRole('gridcell', { selected: true })).toBeNull();
+
+  await userEvent.keyboard('{Escape}');
+  expect(input).toHaveValue('');
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('<DatePicker /> treats an Invalid Date from parseInput as text that is not a date', async () => {
+  const onChange = vi.fn();
+  render(
+    <DatePicker
+      label="Date"
+      value={new Date(2026, 9, 17)}
+      onChange={onChange}
+      parseInput={(text) => new Date(text)}
+    />,
+  );
+  const input = screen.getByLabelText('Date');
+
+  await userEvent.clear(input);
+  await userEvent.type(input, 'nope{Enter}');
+  expect(input).toHaveValue('nope');
+
+  await userEvent.tab();
+  expect(input).toHaveValue('2026-10-17');
+  expect(onChange).not.toHaveBeenCalled();
+});
