@@ -48,6 +48,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/images.spec.ts`: `Image` with a broken `src` (#31).
 - `tests/chips.spec.ts`: the colors of chips with an error and in forced
   colors, and of partly checked chips, which jsdom can not see.
+- `tests/error-styles.spec.ts`: styles that win by the order of their CSS
+  rules: range days from another month (#191), and the error look of a
+  checked `Switch` and a `Label` (#181).
 - `tests/toast.spec.ts`: a mouse press on a toast that is let go outside
   it. The toast still closes, and does not follow the mouse after (#202).
   Runs in Chromium, Firefox and WebKit, as pointer events differ.
