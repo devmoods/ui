@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 
 import { FieldSet, HelperText, Label, Legend, TextErrorMessage } from './Form';
+import { Input } from './Input';
 
 test.each([
   ['FieldSet', FieldSet],
@@ -31,6 +33,57 @@ test('<FieldSet /> renders a group', () => {
   render(<FieldSet aria-label="Address" />);
 
   expect(screen.getByRole('group', { name: 'Address' })).toBeInTheDocument();
+});
+
+test('<Legend /> names its <FieldSet />', () => {
+  render(
+    <FieldSet>
+      <Legend>Shipping address</Legend>
+      <Input label="Street" />
+    </FieldSet>,
+  );
+
+  expect(
+    screen.getByRole('group', { name: 'Shipping address' }),
+  ).toBeInTheDocument();
+});
+
+test('<Legend /> renders a legend element and forwards ref', () => {
+  const ref = createRef<HTMLLegendElement>();
+  render(
+    <FieldSet>
+      <Legend ref={ref}>
+        <span>Shipping</span> <span>(optional)</span>
+      </Legend>
+    </FieldSet>,
+  );
+
+  expect(ref.current).toBeInstanceOf(HTMLLegendElement);
+  expect(
+    screen.getByRole('group', { name: 'Shipping (optional)' }),
+  ).toBeInTheDocument();
+});
+
+test('<Legend /> handles empty children and dangerouslySetInnerHTML', () => {
+  const { rerender } = render(
+    <FieldSet>
+      <Legend data-testid="legend" />
+    </FieldSet>,
+  );
+
+  expect(screen.getByTestId('legend')).toBeInstanceOf(HTMLLegendElement);
+  expect(screen.getByTestId('legend')).toBeEmptyDOMElement();
+
+  rerender(
+    <FieldSet>
+      <Legend
+        data-testid="legend"
+        dangerouslySetInnerHTML={{ __html: '<strong>Billing</strong>' }}
+      />
+    </FieldSet>,
+  );
+
+  expect(screen.getByRole('group', { name: 'Billing' })).toBeInTheDocument();
 });
 
 test('<Label /> labels a field', () => {

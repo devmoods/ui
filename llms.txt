@@ -811,6 +811,10 @@ export function PriceRange() {
   the end of the row, and `description` adds a second line of muted text.
   Screen readers read the description after the label.
   `<Switch labelPosition="start" description="Every Sunday">Weekly summary</Switch>`
+- `FieldSet` and `Legend`: group related fields (such as an address, or a
+  `RadioGroup` or `CheckboxGroup`) under one heading. `Legend` renders a
+  `<legend>` element, so putting it first inside `FieldSet` gives the group
+  its accessible name.
 - `CheckboxGroup` with `Checkbox`, and `RadioGroup` with `Radio`: `name`,
   `value`, `onChange`. `RadioGroup variant="toggleGroup"` shows the options
   as joined buttons. `error` on the group marks all its options as invalid,

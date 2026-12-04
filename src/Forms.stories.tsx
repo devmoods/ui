@@ -5,7 +5,7 @@ import { Button } from './Button';
 import { Checkbox } from './Checkbox';
 import { CheckboxGroup, useCheckboxGroupState } from './CheckboxGroup';
 import { Counter, useCounterState } from './Counter';
-import { Label, Legend, TextErrorMessage } from './Form';
+import { FieldSet, Label, Legend, TextErrorMessage } from './Form';
 import { Input, useInputState } from './Input';
 import { Spacer, Stack } from './Layout';
 import { Modal, useModalState } from './Modal';
@@ -167,7 +167,7 @@ export function Survey() {
         disabled={disabled}
         error={errorMessage}
       />
-      <div>
+      <FieldSet>
         <Legend>What do you prefer?</Legend>
         <RadioGroup
           name="role"
@@ -195,8 +195,8 @@ export function Survey() {
           </Radio>
         </RadioGroup>
         {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
-      </div>
-      <div>
+      </FieldSet>
+      <FieldSet>
         <Legend>Do you know any of these?</Legend>
         <CheckboxGroup
           name="tech"
@@ -209,7 +209,7 @@ export function Survey() {
           <Checkbox value="fullstack">TypeScript</Checkbox>
         </CheckboxGroup>
         {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
-      </div>
+      </FieldSet>
 
       <div>
         <Label htmlFor={counterId}>Years of experience</Label>
@@ -239,10 +239,10 @@ export function Survey() {
         <option value="c">C</option>
       </Select>
 
-      <div>
+      <FieldSet>
         <Legend>Rate this experience</Legend>
         <Rating name="rating" {...ratingState} disabled={disabled} />
-      </div>
+      </FieldSet>
 
       <Switch {...subscribeState} disabled={disabled} error={!!errorMessage}>
         Subscribe to the newsletter
