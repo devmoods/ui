@@ -96,6 +96,18 @@ describe('dates and times in a locale', () => {
     );
   });
 
+  test('a tag with _ works, and a tag that is not valid counts as none', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(formatDate(date, { locale: 'nb_NO' })).toBe('20.10.2026');
+    expect(formatDate(date, { locale: 'not a tag' })).toBe('2026-10-20');
+    expect(formatDateTime(date, { locale: 'not a tag' })).toBe(
+      '2026-10-20 14:30',
+    );
+    expect(formatTime(date, { locale: 'not a tag' })).toBe('14:30');
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   test('missing and invalid dates are the same as without a locale', () => {
     for (const value of [null, 'not a date', new Date('nope')]) {
       expect(formatDate(value, { locale: 'nb-NO' })).toBe('');

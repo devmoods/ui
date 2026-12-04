@@ -1,6 +1,7 @@
 import { format, isValid, parseISO } from 'date-fns';
 
 import { dateTimeFormat, formatShortDate, shortDate } from './intl.js';
+import { toLanguageTag } from './languageTag.js';
 
 export type DateIsh = Date | string | undefined | null;
 
@@ -52,6 +53,7 @@ export interface FormatDateTimeOptions {
   /**
    * A language tag, like `nb-NO`. Gives the date and time as the locale
    * writes them, like `20.10.2026, 14:30`. Without it, `yyyy-MM-dd HH:mm`.
+   * `en_US` works too. A tag that is not valid counts as none.
    */
   locale?: string;
   /** With `locale`: `long` gives `20. oktober 2026 kl. 14:30` in `nb`. */
@@ -62,9 +64,15 @@ export interface FormatDateTimeOptions {
 
 export function formatDateTime(
   date: DateIsh,
-  { format: pattern, locale, dateStyle, timeStyle }: FormatDateTimeOptions = {},
+  {
+    format: pattern,
+    locale: localeOption,
+    dateStyle,
+    timeStyle,
+  }: FormatDateTimeOptions = {},
 ) {
   const value = toDate(date);
+  const locale = toLanguageTag(localeOption);
   if (!value) {
     return '';
   }
@@ -88,6 +96,7 @@ export interface FormatDateOptions {
   /**
    * A language tag, like `nb-NO`. Gives the short date of the locale, like
    * `20.10.2026`, the same as `DatePicker` shows. Without it, `yyyy-MM-dd`.
+   * `en_US` works too. A tag that is not valid counts as none.
    */
   locale?: string;
   /** With `locale`: `long` gives `20. oktober 2026` in `nb`. */
@@ -96,9 +105,10 @@ export interface FormatDateOptions {
 
 export function formatDate(
   date: DateIsh,
-  { format: pattern, locale, dateStyle }: FormatDateOptions = {},
+  { format: pattern, locale: localeOption, dateStyle }: FormatDateOptions = {},
 ) {
   const value = toDate(date);
+  const locale = toLanguageTag(localeOption);
   if (!value) {
     return '';
   }
@@ -116,6 +126,7 @@ export interface FormatTimeOptions {
   /**
    * A language tag, like `en-US`. Gives the time as the locale writes it,
    * like `2:30 PM`. Without it, `HH:mm`.
+   * `en_US` works too. A tag that is not valid counts as none.
    */
   locale?: string;
   /** With `locale`. Defaults to `short`, or `medium` with `seconds`. */
@@ -124,9 +135,10 @@ export interface FormatTimeOptions {
 
 export function formatTime(
   date: DateIsh,
-  { seconds, locale, timeStyle }: FormatTimeOptions = {},
+  { seconds, locale: localeOption, timeStyle }: FormatTimeOptions = {},
 ) {
   const value = toDate(date);
+  const locale = toLanguageTag(localeOption);
   if (!value) {
     return seconds ? '--:--:--' : '--:--';
   }
