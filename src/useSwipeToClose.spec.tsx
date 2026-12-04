@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useRef } from 'react';
+import { Activity, useRef } from 'react';
 
 import { useSwipeToClose } from './useSwipeToClose';
 
@@ -380,6 +380,22 @@ test('ignores other pointers during a swipe', () => {
   expect(onClose).not.toHaveBeenCalled();
 });
 
+test('a cancelled second pointer does not end a swipe', () => {
+  const onClose = vi.fn();
+  render(<Menu onClose={onClose} />);
+  const panel = screen.getByTestId('panel');
+
+  down(panel);
+  move(panel, 120);
+  fireEvent.pointerCancel(panel, { pointerId: 2 });
+  expect(panel.style.transform).toBe('translateX(-80px)');
+
+  move(panel, 100);
+  expect(panel.style.transform).toBe('translateX(-100px)');
+  up(panel);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
 test('cancel resets the panel without closing', () => {
   const onClose = vi.fn();
   render(<Menu onClose={onClose} />);
@@ -461,6 +477,71 @@ test('fades the overlay even before the panel is mounted', () => {
   expect(overlay.style.opacity).toBe('1');
   move(overlay, 140);
   expect(overlay.style.opacity).toBe('0');
+});
+
+test('hiding the panel during a release leaves no inline styles', () => {
+  const onClose = vi.fn();
+  const { rerender } = render(
+    <Activity mode="visible">
+      <Menu onClose={onClose} />
+    </Activity>,
+  );
+  const panel = screen.getByTestId('panel');
+  const overlay = screen.getByTestId('overlay');
+
+  swipe(panel, [{ x: -120 }]);
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(panel.style.transform).toBe('translateX(-100%)');
+
+  // Hiding runs the effect cleanup but keeps the DOM, so the panel must
+  // not stay where the swipe left it when it is shown again.
+  rerender(
+    <Activity mode="hidden">
+      <Menu onClose={onClose} />
+    </Activity>,
+  );
+  vi.runAllTimers();
+  rerender(
+    <Activity mode="visible">
+      <Menu onClose={onClose} />
+    </Activity>,
+  );
+  expect(panel.style.transform).toBe('');
+  expect(panel.style.transition).toBe('');
+  expect(overlay.style.opacity).toBe('');
+});
+
+test('hiding the panel during a drag leaves no inline styles', () => {
+  const onClose = vi.fn();
+  const { rerender } = render(
+    <Activity mode="visible">
+      <Menu onClose={onClose} />
+    </Activity>,
+  );
+  const panel = screen.getByTestId('panel');
+  const overlay = screen.getByTestId('overlay');
+
+  down(panel);
+  move(panel, 150);
+  expect(panel.style.transform).toBe('translateX(-50px)');
+
+  rerender(
+    <Activity mode="hidden">
+      <Menu onClose={onClose} />
+    </Activity>,
+  );
+  rerender(
+    <Activity mode="visible">
+      <Menu onClose={onClose} />
+    </Activity>,
+  );
+  expect(panel.style.transform).toBe('');
+  expect(overlay.style.opacity).toBe('');
+
+  // The old drag is over, so its pointer up does nothing.
+  up(panel);
+  expect(onClose).not.toHaveBeenCalled();
+  expect(panel.style.transform).toBe('');
 });
 
 function Toast({
@@ -553,6 +634,37 @@ test('catches a panel on the axis it springs back along', () => {
   down(toast);
   move(toast, 215);
   expect(toast.style.transform).toBe('translateX(15px)');
+});
+
+test('the spring back on one axis does not stop a drag on the other', () => {
+  render(<Toast onClose={vi.fn()} directions={['left', 'right', 'up']} />);
+  const toast = screen.getByTestId('toast');
+
+  // A short swipe up springs back.
+  swipe(toast, [{ x: 0, y: -40 }]);
+  expect(toast.style.transform).toBe('translateY(0px)');
+
+  // A drag sideways starts before the spring back is done.
+  down(toast);
+  move(toast, 230);
+  expect(toast.style.transform).toBe('translateX(30px)');
+
+  // The end of the spring back must not reset the drag.
+  vi.runAllTimers();
+  expect(toast.style.transform).toBe('translateX(30px)');
+  expect(toast.style.transition).toBe('none');
+  move(toast, 240);
+  expect(toast.style.transform).toBe('translateX(40px)');
+});
+
+test('the spring back stops when the panel is removed', () => {
+  const { unmount } = render(<Toast onClose={vi.fn()} />);
+  const toast = screen.getByTestId('toast');
+
+  swipe(toast, [{ x: -40 }]);
+  expect(vi.getTimerCount()).toBe(1);
+  unmount();
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 function Sheet({

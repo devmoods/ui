@@ -82,6 +82,23 @@ test.each([
   expect(fader.style.opacity).toBe('0');
 });
 
+test.each(['pointerUp', 'pointerCancel'] as const)(
+  '<Toast /> stays while one finger is down and another gets %s',
+  (end) => {
+    const { swipeArea, fader } = renderToast();
+
+    fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
+    fireEvent.pointerDown(swipeArea, { pointerId: 2, isPrimary: false });
+    fireEvent[end](swipeArea, { pointerId: 2 });
+    act(() => vi.advanceTimersByTime(5000));
+    expect(fader.style.opacity).toBe('1');
+
+    fireEvent[end](swipeArea, { pointerId: 1 });
+    act(() => vi.advanceTimersByTime(1000));
+    expect(fader.style.opacity).toBe('0');
+  },
+);
+
 test('<Toast /> can be swiped away', () => {
   const { onClose, swipeArea } = renderToast();
 

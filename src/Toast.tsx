@@ -171,6 +171,16 @@ export function Toast({
   const [isHovered, setIsHovered] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
   const [hasFocus, setHasFocus] = useState(false);
+  // The fingers on the toast. It stays until the last one is lifted.
+  const pressedPointers = useRef(new Set<number>());
+  const press = (pointerId: number) => {
+    pressedPointers.current.add(pointerId);
+    setIsPressed(true);
+  };
+  const release = (pointerId: number) => {
+    pressedPointers.current.delete(pointerId);
+    setIsPressed(pressedPointers.current.size > 0);
+  };
   const isPaused = isHovered || isPressed || hasFocus;
 
   useTimeout(
@@ -220,17 +230,17 @@ export function Toast({
         onFocus={() => setHasFocus(true)}
         onBlur={() => setHasFocus(false)}
         onPointerDown={(e) => {
-          setIsPressed(true);
+          press(e.pointerId);
           swipe.onPointerDown(e);
         }}
         onPointerMove={swipe.onPointerMove}
         onPointerUp={(e) => {
-          setIsPressed(false);
+          release(e.pointerId);
           swipe.onPointerUp(e);
         }}
-        onPointerCancel={() => {
-          setIsPressed(false);
-          swipe.onPointerCancel();
+        onPointerCancel={(e) => {
+          release(e.pointerId);
+          swipe.onPointerCancel(e);
         }}
         onClickCapture={swipe.onClickCapture}
       >

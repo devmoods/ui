@@ -87,6 +87,8 @@ export function useSwipeToClose({
   const gesture = useRef<Gesture | null>(null);
   const wasDragged = useRef(false);
   const releasing = useRef<Release | null>(null);
+  // The elements that have inline styles from a drag or a release.
+  const styled = useRef(new Set<HTMLElement>());
 
   // Stops the browser from scrolling while the panel follows the finger.
   // React adds touch listeners as passive, so they cannot do this. It must be
@@ -104,6 +106,34 @@ export function useSwipeToClose({
     return () => document.removeEventListener('touchmove', onTouchMove);
   }, [enabled]);
 
+  // Stops the timer that removes the inline styles after a release.
+  const stopRelease = () => {
+    if (releasing.current) {
+      clearTimeout(releasing.current.timeout);
+      releasing.current = null;
+    }
+  };
+
+  // When the panel is removed, or hidden by <Activity> which keeps the DOM,
+  // stop the drag and the release, and let the CSS place it again. The refs
+  // can be gone by now, so this uses the elements that were styled.
+  useEffect(() => {
+    const elements = styled.current;
+    return () => {
+      gesture.current = null;
+      clearTimeout(releasing.current?.timeout);
+      releasing.current = null;
+      removeStyles(elements);
+      elements.clear();
+    };
+  }, []);
+
+  // Removes the inline styles, so the CSS takes over.
+  const clearStyles = () => {
+    removeStyles([...styled.current, panelRef.current, overlayRef?.current]);
+    styled.current.clear();
+  };
+
   // Moves the panel with inline styles, so dragging does not re-render.
   // `null` removes them again, and the CSS takes over.
   const setOffset = (axis: 'x' | 'y', offset: number | null) => {
@@ -111,14 +141,11 @@ export function useSwipeToClose({
     const overlay = overlayRef?.current;
 
     if (offset == null) {
-      for (const element of [panel, overlay]) {
-        element?.style.removeProperty('transition');
-        element?.style.removeProperty('transform');
-        element?.style.removeProperty('opacity');
-      }
+      clearStyles();
       return;
     }
 
+    markStyled(panel, overlay);
     panel?.style.setProperty('transition', 'none');
     panel?.style.setProperty('transform', translate(axis, `${offset}px`));
     if (overlay) {
@@ -126,6 +153,14 @@ export function useSwipeToClose({
       const distance = isAllowed(axis, offset) ? Math.abs(offset) : 0;
       overlay.style.transition = 'none';
       overlay.style.opacity = `${1 - Math.min(1, distance / getSize(axis))}`;
+    }
+  };
+
+  const markStyled = (...elements: (HTMLElement | null | undefined)[]) => {
+    for (const element of elements) {
+      if (element) {
+        styled.current.add(element);
+      }
     }
   };
 
@@ -169,6 +204,7 @@ export function useSwipeToClose({
     const y1 = Math.min(1, slope * x1);
     const easing = `${duration}ms cubic-bezier(${round(x1)}, ${round(y1)}, 0, 1)`;
 
+    markStyled(panel, overlay);
     panel?.style.setProperty('transition', `transform ${easing}`);
     panel?.style.setProperty(
       'transform',
@@ -182,6 +218,7 @@ export function useSwipeToClose({
       overlay.style.opacity = closing ? '0' : '1';
     }
 
+    stopRelease();
     releasing.current = {
       axis,
       closing,
@@ -294,14 +331,14 @@ export function useSwipeToClose({
       e.currentTarget.setPointerCapture?.(e.pointerId);
 
       // The panel is still springing back. Catch it where it is, so it does
-      // not jump to the finger.
+      // not jump to the finger. On the other axis it starts from 0. Either
+      // way the end of the spring back must not reset the new drag.
       if (releasing.current?.axis === axis) {
-        clearTimeout(releasing.current.timeout);
-        releasing.current = null;
         current.base =
           unclampOffset(axis, getCurrentOffset(axis)) -
           (axis === 'x' ? dx : dy);
       }
+      stopRelease();
     }
 
     current.offset = clampOffset(
@@ -361,8 +398,12 @@ export function useSwipeToClose({
     }
   };
 
-  const onPointerCancel = () => {
+  const onPointerCancel = (e: ReactPointerEvent<HTMLElement>) => {
     const current = gesture.current;
+    // Another finger that is cancelled does not end the swipe.
+    if (current && e.pointerId !== current.pointerId) {
+      return;
+    }
     gesture.current = null;
     if (current?.axis && current.offset !== 0) {
       release(current.axis, current.offset, 0, false);
@@ -387,6 +428,14 @@ export function useSwipeToClose({
     onPointerCancel,
     onClickCapture,
   };
+}
+
+function removeStyles(elements: Iterable<HTMLElement | null | undefined>) {
+  for (const element of elements) {
+    element?.style.removeProperty('transition');
+    element?.style.removeProperty('transform');
+    element?.style.removeProperty('opacity');
+  }
 }
 
 const translate = (axis: 'x' | 'y', value: string) =>
