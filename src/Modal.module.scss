@@ -140,8 +140,10 @@
   z-index: var(--z-index-1);
 }
 
-.closeButton:focus {
-  outline: none;
+.closeButton:focus-visible {
+  // Inside the button, so the modal header does not cut it off.
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-width) * -1);
 }
 
 .closeButton::-moz-focus-inner {
