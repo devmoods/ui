@@ -37,6 +37,9 @@ async function copyText(value: string): Promise<boolean> {
  */
 export function useCopyableText(value: string) {
   const [isCopied, setIsCopied] = useState(false);
+  // Counts successful copies, so a new copy restarts the timeout even when
+  // `isCopied` is already true.
+  const [copyCount, setCopyCount] = useState(0);
 
   useEffect(() => {
     if (!isCopied) {
@@ -44,11 +47,14 @@ export function useCopyableText(value: string) {
     }
     const timeout = setTimeout(() => setIsCopied(false), COPIED_DURATION);
     return () => clearTimeout(timeout);
-  }, [isCopied]);
+  }, [isCopied, copyCount]);
 
   const onCopy = useCallback(async () => {
     const copied = await copyText(value);
     setIsCopied(copied);
+    if (copied) {
+      setCopyCount((count) => count + 1);
+    }
     return copied;
   }, [value]);
 
