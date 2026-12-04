@@ -108,6 +108,34 @@ function isTimeInBounds(
   return true;
 }
 
+/**
+ * The time in the columns that is inside min and max and nearest to `time`,
+ * or null when no time is allowed.
+ */
+function nearestTimeInBounds(
+  time: { hours: number; minutes: number },
+  minuteOptions: number[],
+  min?: { hours: number; minutes: number },
+  max?: { hours: number; minutes: number },
+): { hours: number; minutes: number } | null {
+  const target = toMinutes(time.hours, time.minutes);
+  let nearest: { hours: number; minutes: number } | null = null;
+  let nearestDistance = Infinity;
+  for (let hours = 0; hours < 24; hours++) {
+    for (const minutes of minuteOptions) {
+      const distance = Math.abs(toMinutes(hours, minutes) - target);
+      if (
+        distance < nearestDistance &&
+        isTimeInBounds(hours, minutes, min, max)
+      ) {
+        nearest = { hours, minutes };
+        nearestDistance = distance;
+      }
+    }
+  }
+  return nearest;
+}
+
 export interface TimePickerProps extends Omit<
   ComponentProps<typeof Input>,
   'type' | 'value' | 'onChange'
@@ -314,11 +342,32 @@ export function TimePicker({
       return;
     }
     // Start from the value each time the picker opens. A choice that was
-    // not saved with OK is thrown away when the picker closes.
-    setSelectedHour(toPickerHour(parsedValue?.hours ?? 0, use12Hour));
-    setSelectedMinute(parsedValue?.minutes ?? 0);
-    setSelectedSecond(parsedValue?.seconds ?? 0);
-    setSelectedPeriod(parsedValue && parsedValue.hours >= 12 ? 'PM' : 'AM');
+    // not saved with OK is thrown away when the picker closes. Without a
+    // value, or with one outside min and max, start at the nearest time
+    // that can be picked, so not every option is disabled.
+    let start = parsedValue ?? { hours: 0, minutes: 0, seconds: 0 };
+    if (
+      !isTimeInBounds(
+        start.hours,
+        start.minutes,
+        minParsed ?? undefined,
+        maxParsed ?? undefined,
+      )
+    ) {
+      const nearest = nearestTimeInBounds(
+        start,
+        minuteOptions,
+        minParsed ?? undefined,
+        maxParsed ?? undefined,
+      );
+      if (nearest) {
+        start = { ...nearest, seconds: 0 };
+      }
+    }
+    setSelectedHour(toPickerHour(start.hours, use12Hour));
+    setSelectedMinute(start.minutes);
+    setSelectedSecond(start.seconds);
+    setSelectedPeriod(start.hours >= 12 ? 'PM' : 'AM');
     touchInPickerRef.current = false;
     setOpen(true);
   };

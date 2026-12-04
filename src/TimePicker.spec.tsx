@@ -1223,7 +1223,9 @@ describe('<TimePicker /> picking with the mouse', () => {
   test('OK does nothing when the picked time is not allowed', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(<TimePicker label="Time" min="10:00" onChange={onChange} />);
+    render(
+      <TimePicker label="Time" min="12:00" max="11:00" onChange={onChange} />,
+    );
     await user.click(screen.getByLabelText('Time'));
 
     await user.click(screen.getByRole('button', { name: 'OK' }));
@@ -1403,9 +1405,30 @@ describe('<TimePicker /> keyboard in the columns', () => {
     expect(onChange).toHaveBeenCalledWith('11:00');
   });
 
-  test('focuses the first allowed hour when the selected one is disabled', async () => {
-    await openWithKeyboard(<TimePicker label="Time" min="10:00" />);
-    expect(option('hours', '10')).toHaveFocus();
+  test.each([
+    // An afternoon min in 12-hour format starts at PM.
+    [{ min: '13:00', use12Hour: true }, '1', '13:00'],
+    [{ min: '09:15', step: 900 }, '09', '09:15'],
+    [{ value: '22:00', max: '17:30' }, '17', '17:30'],
+  ])(
+    'starts at the nearest allowed time without a value, or with one outside min and max (%o)',
+    async (props, hour, time) => {
+      const onChange = vi.fn();
+      await openWithKeyboard(
+        <TimePicker label="Time" {...props} onChange={onChange} />,
+      );
+      expect(option('hours', hour)).toHaveFocus();
+      await key('{Enter}');
+      expect(onChange).toHaveBeenCalledWith(time);
+    },
+  );
+
+  test('focuses the first minute when the selected one is not a step', async () => {
+    await openWithKeyboard(
+      <TimePicker label="Time" value="09:07" step={300} />,
+    );
+    await key('{ArrowRight}');
+    expect(option('minutes', '00')).toHaveFocus();
   });
 
   test('does nothing when the picker closed before the focus moved', async () => {
