@@ -655,6 +655,47 @@ describe('<TimePicker /> opening and closing', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  test('Enter in a form opens the picker or saves the time, and does not submit (#195)', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: { preventDefault: () => void }) =>
+      event.preventDefault(),
+    );
+    const onChange = vi.fn();
+    render(
+      <form onSubmit={onSubmit}>
+        <Controlled onChange={onChange} />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    const input = screen.getByLabelText('Time');
+
+    await user.click(input);
+    await user.keyboard('{Escape}{Enter}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    await user.clear(input);
+    await user.type(input, '11:15{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith('11:15');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  test('onKeyDown with preventDefault stops the keys of the field (#195)', async () => {
+    const user = userEvent.setup();
+    render(
+      <TimePicker
+        label="Time"
+        value="10:00"
+        onKeyDown={(event) => event.preventDefault()}
+      />,
+    );
+    await user.click(screen.getByLabelText('Time'));
+    await user.keyboard('{Escape}{ArrowDown}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   test('a read-only field does not open the picker (#194)', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
