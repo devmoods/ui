@@ -655,6 +655,29 @@ describe('<TimePicker /> opening and closing', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  test('a read-only field does not open the picker (#194)', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <TimePicker label="Time" value="10:00" onChange={onChange} />,
+    );
+    await user.click(clockButton());
+    await flush();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    rerender(
+      <TimePicker label="Time" value="10:00" onChange={onChange} readOnly />,
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(clockButton()).toBeDisabled();
+
+    const input = screen.getByLabelText('Time');
+    await user.click(input);
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   test('Shift+Tab in the hours goes back to the input, not the page after it', async () => {
     const user = userEvent.setup();
     render(
