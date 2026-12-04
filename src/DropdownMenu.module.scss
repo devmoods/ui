@@ -12,13 +12,11 @@
   width: auto;
   min-width: 200px;
   background: var(--colors-surface);
+  color: var(--colors-primary-text);
   box-shadow: var(--shadows-elevation1);
   border: var(--borders-width) var(--borders-style) var(--colors-border);
   border-radius: 4px;
   overflow: hidden;
-  margin-top: 8px;
-  margin-left: -8px;
-  position: absolute;
   z-index: var(--z-index-8);
 }
 
@@ -30,6 +28,7 @@
   cursor: var(--cursor-pointer);
   font-size: 90%;
   background: var(--colors-surface);
+  color: var(--colors-primary-text);
   border: 0;
   display: flex;
   align-items: center;
@@ -45,7 +44,7 @@
 }
 
 .listItem[data-intent='danger'] {
-  color: var(--colors-danger);
+  color: var(--colors-danger-text);
 }
 
 .listItem[aria-disabled='true'] {
