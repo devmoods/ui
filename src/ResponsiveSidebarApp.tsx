@@ -101,7 +101,7 @@ export function ResponsiveSidebarAppLayout({
     sidebarRef.current?.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
         closeMenu();
       }
     };
