@@ -70,3 +70,16 @@ test('<NotificationBadge /> writes the count as the locale does', () => {
   expect(screen.getByText('Inbox')).toHaveTextContent('Inbox1 500');
   expect(screen.getByText('Sent')).toHaveTextContent('Sent1 000+');
 });
+
+test('<NotificationBadge /> writes the count in English without a locale', () => {
+  render(
+    <>
+      <NotificationBadge count={1500}>Inbox</NotificationBadge>
+      <NotificationBadge count={1500} max={1000}>
+        Sent
+      </NotificationBadge>
+    </>,
+  );
+  expect(screen.getByText('Inbox')).toHaveTextContent('Inbox1,500');
+  expect(screen.getByText('Sent')).toHaveTextContent('Sent1,000+');
+});

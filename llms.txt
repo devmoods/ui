@@ -60,8 +60,8 @@ export function Providers({ children }: { children: ReactNode }) {
   in every locale unless you set `currency`, so without a locale they give
   `NOK 1,234.50`, and in `nb` `1 234,50 kr`.
   Counts and numbers in `Counter`, `PaginationControls`, `Sparkline`,
-  `NotificationBadge` and the texts (`12 345` in `nb-NO`, `12,345` in
-  `en-US`) follow it too, and are plain (`12345`, `2.5`) without one.
+  `NotificationBadge` and the texts follow it too: `12 345` in `nb-NO`,
+  and `12,345` in `en-US` and without a locale.
   `useLocale()` reads the locale.
 - The words in the components are English until you set `texts` on
   `LocaleProvider` (see "Language of the components").
