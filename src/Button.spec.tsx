@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import { Button, type ButtonProps } from './Button';
 
@@ -106,6 +106,34 @@ test('<Button isPending /> shows a spinner and can not be clicked', async () => 
 
   await userEvent.click(button);
   expect(onClick).not.toHaveBeenCalled();
+});
+
+test.each([
+  ['disabled', { disabled: true }],
+  ['pending', { isPending: true }],
+])('a %s <Button as="a" /> can not be clicked (#178)', async (_, props) => {
+  const user = userEvent.setup();
+  const onClick = vi.fn();
+  const followed = vi.fn();
+  render(
+    <Button as="a" href="/next" onClick={onClick} {...props}>
+      Next
+    </Button>,
+  );
+  const link = screen.getByRole('link', { name: 'Next' });
+  const listener = (event: Event) => followed(!event.defaultPrevented);
+  document.addEventListener('click', listener);
+  onTestFinished(() => document.removeEventListener('click', listener));
+
+  expect(link).toHaveAttribute('aria-disabled', 'true');
+  expect(link).not.toHaveAttribute('disabled');
+
+  await user.click(link);
+  link.focus();
+  await user.keyboard('{Enter}');
+  expect(onClick).not.toHaveBeenCalled();
+  expect(followed).toHaveBeenCalledTimes(2);
+  expect(followed).not.toHaveBeenCalledWith(true);
 });
 
 test('<Button size /> takes a responsive value', () => {

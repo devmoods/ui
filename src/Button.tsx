@@ -1,6 +1,11 @@
 import styles from './Button.module.scss';
 
-import { type CSSProperties, type ComponentProps, type ReactNode } from 'react';
+import {
+  type CSSProperties,
+  type ComponentProps,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 
 import { CircularProgress } from './CircularProgress';
 import { adjustColor } from './color';
@@ -88,6 +93,20 @@ export const Button = withAs<ButtonProps, 'button'>(
     /* c8 ignore next 1 */
     const onTouchStart = () => {};
 
+    // Only form controls can be disabled. A link, or a component like a
+    // router link, gets aria-disabled, and its clicks do nothing.
+    const isDisabled = !!(disabled || isPending);
+    const canBeDisabled = Component === 'button' || Component === 'input';
+    const block = (event: MouseEvent) => event.preventDefault();
+    const linkProps =
+      isDisabled && !canBeDisabled
+        ? {
+            'aria-disabled': true,
+            onClick: block,
+            onAuxClick: block,
+          }
+        : {};
+
     return (
       <Component
         data-state={isPending ? 'pending' : 'initial'}
@@ -95,7 +114,8 @@ export const Button = withAs<ButtonProps, 'button'>(
         onTouchStart={onTouchStart}
         {...props}
         {...styleProps}
-        disabled={disabled || isPending}
+        disabled={canBeDisabled ? isDisabled : undefined}
+        {...linkProps}
       >
         <span className={styles.content}>
           {iconOnly ? (

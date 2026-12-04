@@ -42,20 +42,20 @@
 
 @media (hover: hover) {
   a.root,
-  a.root:not(:disabled):hover {
+  a.root:not(:disabled, [aria-disabled='true']):hover {
     text-decoration: none !important;
   }
 
-  .root:not(:disabled):hover {
+  .root:not(:disabled, [aria-disabled='true']):hover {
     background: var(--color-hover);
   }
 }
 
-.root:not(:disabled):active {
+.root:not(:disabled, [aria-disabled='true']):active {
   transform: scale(0.98);
 }
 
-.contained:not(:disabled):active {
+.contained:not(:disabled, [aria-disabled='true']):active {
   background: var(--color-active);
 }
 
@@ -70,12 +70,14 @@ body [data-dmk-focus='true']:focus {
   border: 0;
 }
 
-.root:disabled {
+// A link can not be disabled, so it has aria-disabled instead.
+.root:disabled,
+.root[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 0.8;
 }
 
-.root[data-state='pending']:disabled {
+.root[data-state='pending']:is(:disabled, [aria-disabled='true']) {
   cursor: default;
   opacity: 0.95;
 }
@@ -104,8 +106,8 @@ body [data-dmk-focus='true']:focus {
 }
 
 @media (hover: hover) {
-  .text:not(:disabled):hover,
-  .text:not(:disabled):active {
+  .text:not(:disabled, [aria-disabled='true']):hover,
+  .text:not(:disabled, [aria-disabled='true']):active {
     background: color-mix(in srgb, var(--colors-primary-text) 4%, transparent);
   }
 }
@@ -121,13 +123,13 @@ body [data-dmk-focus='true']:focus {
 }
 
 @media (hover: hover) {
-  .outlined:not(:disabled):hover {
+  .outlined:not(:disabled, [aria-disabled='true']):hover {
     background: color-mix(in srgb, var(--colors-primary-text) 2%, transparent);
     color: var(--color-hover);
     border-color: var(--color-hover);
   }
 
-  .outlined:not(:disabled):active {
+  .outlined:not(:disabled, [aria-disabled='true']):active {
     background: transparent;
     color: var(--color-active);
     border-color: var(--color-active);
