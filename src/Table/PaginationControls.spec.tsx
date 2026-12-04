@@ -313,6 +313,35 @@ test('keeps the page while the total is not known', () => {
   expect(onPageChange).toHaveBeenCalledTimes(2);
 });
 
+test('a total that is not a number counts as not known', () => {
+  const onPageChange = vi.fn();
+  const { result, rerender } = renderHook(
+    ({ total }: { total: number | null }) =>
+      usePaginationControls(total, { onPageChange }),
+    { initialProps: { total: NaN as number | null } },
+  );
+  expect(result.current.props).toMatchObject({ page: 1, total: 0 });
+
+  rerender({ total: 42 });
+  act(() => result.current.props.onPageChange(3));
+
+  // For example `Number(header)` when the header is missing.
+  rerender({ total: NaN });
+  expect(result.current.props).toMatchObject({ page: 3, total: 42 });
+
+  rerender({ total: Infinity });
+  expect(result.current.props).toMatchObject({ page: 3, total: 42 });
+
+  rerender({ total: 120 });
+  expect(result.current.props).toMatchObject({ page: 3, total: 120 });
+  expect(onPageChange).toHaveBeenCalledTimes(1);
+});
+
+test('a negative total counts as 0', () => {
+  const { result } = renderHook(() => usePaginationControls(-5));
+  expect(result.current.props).toMatchObject({ page: 1, total: 0 });
+});
+
 test('<PaginationControls /> shows the current page again when left empty', async () => {
   const user = userEvent.setup();
   render(<Pagination total={25} />);

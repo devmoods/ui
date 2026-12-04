@@ -584,6 +584,23 @@ test('<SmartTable manual /> starts at 0 of 0 before anything loads', () => {
   expect(screen.getByText(/to/).parentElement).toHaveTextContent('0 to 0 of 0');
 });
 
+test('<SmartTable manual /> keeps the last total when the total is NaN', () => {
+  const { rerender } = render(
+    <SmartTable manual items={fruits} total={30} columns={fruitColumns} />,
+  );
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent(
+    '1 to 10 of 30',
+  );
+
+  // For example `Number(header)` when the header is missing.
+  rerender(
+    <SmartTable manual items={fruits} total={NaN} columns={fruitColumns} />,
+  );
+  expect(screen.getByText(/to/).parentElement).toHaveTextContent(
+    '1 to 10 of 30',
+  );
+});
+
 function LoadingServerTable({
   onPageChange,
 }: {

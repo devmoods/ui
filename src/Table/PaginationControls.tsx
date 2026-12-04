@@ -28,7 +28,8 @@ const pageCount = (total: number, limit: number) =>
 /**
  * State for `PaginationControls`. `total` is the number of rows on all
  * pages, or `null` while it is not known, for example while the server
- * loads the next page. Pass `page` and `limit` to hold the state yourself.
+ * loads the next page. `NaN` and `Infinity` also count as not known, and a
+ * negative total as 0. Pass `page` and `limit` to hold the state yourself.
  */
 export function usePaginationControls(
   totalArg: number | null,
@@ -40,13 +41,21 @@ export function usePaginationControls(
   const isPageControlled = options.page !== undefined;
   const isLimitControlled = options.limit !== undefined;
 
+  // A total that is not a finite number, like `NaN` from a missing header,
+  // counts as not known. Comparing `NaN` with itself would also set state
+  // on every render.
+  const knownTotal =
+    typeof totalArg === 'number' && Number.isFinite(totalArg)
+      ? Math.max(0, totalArg)
+      : null;
+
   // While the total is not known, show the last one.
-  const [lastTotal, setLastTotal] = useState(totalArg ?? 0);
-  if (totalArg != null && totalArg !== lastTotal) {
-    setLastTotal(totalArg);
+  const [lastTotal, setLastTotal] = useState(knownTotal ?? 0);
+  if (knownTotal != null && knownTotal !== lastTotal) {
+    setLastTotal(knownTotal);
   }
-  const isTotalKnown = totalArg != null;
-  const total = totalArg ?? lastTotal;
+  const isTotalKnown = knownTotal != null;
+  const total = knownTotal ?? lastTotal;
   const maxPage = pageCount(total, limit);
 
   let page: number;
