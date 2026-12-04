@@ -138,6 +138,13 @@ type DefinitionValue<
   Key extends PropertyKey,
 > = Key extends keyof Definition ? NonNullable<Definition[Key]> : {};
 
+// The type of what `withZeroUnitKeys` gives back: `0` and `'0'` become
+// `'0px'` in the given keys.
+type WithZeroUnit<Group, Keys extends PropertyKey = keyof Group> = {
+  [Key in keyof Group]: Key extends Keys ? ZeroUnit<Group[Key]> : Group[Key];
+};
+type ZeroUnit<Value> = Value extends 0 | '0' ? '0px' : Value;
+
 export type FullThemeDefinition<
   Definition extends ThemeDefinition = ThemeDefinition,
 > = ReturnType<typeof _createTheme<Definition>>;
@@ -562,21 +569,24 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     tokens: typeof result.tokens &
       Omit<Definition, ThemeOptionKey> & {
         colors: typeof result.tokens.colors &
-          DefinitionValue<Definition, 'colors'>;
+          WithZeroUnit<
+            DefinitionValue<Definition, 'colors'>,
+            'formsBorderWidth' | 'formsBorderRadius' | 'formsPadding'
+          >;
         spacing: typeof result.tokens.spacing &
-          DefinitionValue<Definition, 'spacing'>;
+          WithZeroUnit<DefinitionValue<Definition, 'spacing'>>;
         fonts: typeof result.tokens.fonts &
           DefinitionValue<Definition, 'fonts'>;
         borderRadius: typeof result.tokens.borderRadius &
-          DefinitionValue<Definition, 'borderRadius'>;
+          WithZeroUnit<DefinitionValue<Definition, 'borderRadius'>>;
         shadows: typeof result.tokens.shadows &
           DefinitionValue<Definition, 'shadows'>;
         focusRing: typeof result.tokens.focusRing &
-          DefinitionValue<Definition, 'focusRing'>;
+          WithZeroUnit<DefinitionValue<Definition, 'focusRing'>, 'width'>;
         cursor: typeof result.tokens.cursor &
           DefinitionValue<Definition, 'cursor'>;
         borders: typeof result.tokens.borders &
-          DefinitionValue<Definition, 'borders'>;
+          WithZeroUnit<DefinitionValue<Definition, 'borders'>, 'width'>;
         typography: typeof result.tokens.typography &
           DefinitionValue<Definition, 'typography'>;
         button: typeof result.tokens.button &

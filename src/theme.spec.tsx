@@ -1940,3 +1940,23 @@ test('a zero radius or spacing gets a unit, so the tokens work in calc() and max
   expect(theme.tokens.colors.formsPadding).toBe('8px');
   expect(theme.tokens.colors.formsError).toBe('#000');
 });
+
+test('the theme type says 0px for a zero length', () => {
+  const theme = createTheme({
+    spacing: { s: 0, m: '12px' },
+    borderRadius: { s: '0' },
+    borders: { width: '0', style: 'dashed' },
+    focusRing: { width: '0' },
+    colors: { formsBorderWidth: '0', formsPadding: '0', primary: '#000' },
+  } as const);
+  expectTypeOf(theme.tokens.spacing.s).toEqualTypeOf<'0px'>();
+  expectTypeOf(theme.tokens.spacing.m).toEqualTypeOf<'12px'>();
+  expectTypeOf(theme.tokens.borderRadius.s).toEqualTypeOf<'0px'>();
+  expectTypeOf(theme.tokens.borders.width).toEqualTypeOf<'0px'>();
+  expectTypeOf(theme.tokens.borders.style).toEqualTypeOf<'dashed'>();
+  expectTypeOf(theme.tokens.focusRing.width).toEqualTypeOf<'0px'>();
+  expectTypeOf(theme.tokens.colors.formsBorderWidth).toEqualTypeOf<'0px'>();
+  expectTypeOf(theme.tokens.colors.formsPadding).toEqualTypeOf<'0px'>();
+  expectTypeOf(theme.tokens.colors.primary).toEqualTypeOf<'#000'>();
+  expect(theme.tokens.focusRing.width).toBe('0px');
+});
