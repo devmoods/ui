@@ -4,6 +4,7 @@ import {
   type ReactNode,
   useReducer,
   useCallback,
+  useEffect,
   useState,
   use,
   useRef,
@@ -182,6 +183,22 @@ export function Toast({
     setIsPressed(pressedPointers.current.size > 0);
   };
   const isPaused = isHovered || isPressed || hasFocus;
+
+  // A finger or mouse can be lifted outside the toast, and then the toast
+  // gets no pointerup. Listen on the window too, so it does not stay forever.
+  // Capture, so a handler that stops the event on the page can not hide it.
+  useEffect(() => {
+    if (!isPressed) {
+      return;
+    }
+    const onRelease = (e: PointerEvent) => release(e.pointerId);
+    window.addEventListener('pointerup', onRelease, true);
+    window.addEventListener('pointercancel', onRelease, true);
+    return () => {
+      window.removeEventListener('pointerup', onRelease, true);
+      window.removeEventListener('pointercancel', onRelease, true);
+    };
+  }, [isPressed]);
 
   useTimeout(
     () => {
