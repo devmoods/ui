@@ -298,7 +298,17 @@ export function TimePicker({
     }
   }, [focusInput]);
 
+  // A disabled or read-only field can not be changed, so the picker does
+  // not open, and closes when the field turns disabled or read-only.
+  const fieldLocked = !!(inputProps.disabled || inputProps.readOnly);
+  if (fieldLocked && open) {
+    setOpen(false);
+  }
+
   const openPicker = (moveFocus: boolean) => {
+    if (fieldLocked) {
+      return;
+    }
     setFocusColumnsOnOpen(moveFocus);
     if (open) {
       return;
@@ -312,12 +322,6 @@ export function TimePicker({
     touchInPickerRef.current = false;
     setOpen(true);
   };
-
-  // A field that turns disabled can not keep its picker open.
-  const fieldDisabled = !!inputProps.disabled;
-  if (fieldDisabled && open) {
-    setOpen(false);
-  }
 
   // Generate hour options
   const hourOptions = useMemo(() => {
@@ -1182,7 +1186,7 @@ export function TimePicker({
         endAdornment={
           <Button
             tabIndex={-1}
-            disabled={fieldDisabled}
+            disabled={fieldLocked}
             aria-label={t('timePicker.choose')}
             variant="text"
             style={{ fontSize: 24, lineHeight: 1, padding: 0 }}
