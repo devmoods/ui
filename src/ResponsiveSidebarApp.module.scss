@@ -148,6 +148,10 @@ $mobile: sidebar-mobile;
   }
 }
 
+.headerSlot {
+  display: contents;
+}
+
 .header {
   padding: var(--spacing-m);
   box-shadow: var(--header-shadow);
