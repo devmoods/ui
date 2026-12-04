@@ -81,6 +81,13 @@ test('keeps the popover inside the window', () => {
   expect(popover.style.left).toBe('720px');
 });
 
+test('keeps the popover inside the left edge of the window', () => {
+  anchorRect = rect({ top: 100, bottom: 140, left: -50, width: 200 });
+  render(<Example />);
+
+  expect(screen.getByTestId('popover').style.left).toBe('4px');
+});
+
 test('can match the width of the anchor', () => {
   render(<Example matchWidth />);
 
