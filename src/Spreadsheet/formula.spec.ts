@@ -887,6 +887,7 @@ describe('functions', () => {
     ['=COUNTIF(B1:B2, ">4")', 0],
     ['=COUNTIF(B1:B2, "<=1")', 1],
     ['=VLOOKUP("PEAR", B3:C4, 2)', 20],
+    ['=VLOOKUP("PEAR", B3:C4, 2.9)', 20],
     ['=sum(1; 2)', 3],
   ])('%s is %s', (formula, expected) => {
     expect(evaluate(formula, data)).toBe(expected);
@@ -924,6 +925,7 @@ describe('functions', () => {
     ];
     expect(evaluate('=SUMIF(B1:B2, "b", D1:D2)', errorData)).toBe(7);
     expect(evaluate('=VLOOKUP("b", B1:D2, 3)', errorData)).toBe(7);
+    expect(code(evaluate('=VLOOKUP(B1, Z1:Z2, 1)', errorData))).toBe('#DIV/0!');
     expect(code(evaluate('=CONCAT(B1:B2)', errorData))).toBe('#DIV/0!');
     expect(code(evaluate('=AND(B1:B2)', errorData))).toBe('#DIV/0!');
   });

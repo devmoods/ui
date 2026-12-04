@@ -1033,8 +1033,13 @@ const functions: Record<string, FormulaFunction> = {
   },
   VLOOKUP: (args) => {
     const needle = scalar(args[0]);
+    // An error to look for is passed on, even when there are no rows.
+    if (needle instanceof FormulaError) {
+      throw needle;
+    }
     const table = rangeArg(args[1]);
-    const col = num(args[2]);
+    // Like Excel, 2.5 means column 2.
+    const col = Math.trunc(num(args[2]));
     if (col < 1 || col > table.cols) {
       throw errors.ref;
     }
