@@ -1,4 +1,7 @@
+import path from 'node:path';
+
 import { fireEvent, render, screen } from '@testing-library/react';
+import { compile } from 'sass';
 
 import { Slider, useSliderState } from './Slider';
 
@@ -50,4 +53,18 @@ test('<Slider value /> without onChange stays where it is', () => {
 
   fireEvent.change(slider, { target: { value: '80' } });
   expect(slider).toHaveValue('30');
+});
+
+test('Slider styles show a focus ring on the thumb in every browser', () => {
+  // jsdom does not draw, so check the compiled CSS. Each thumb needs its own
+  // rule: a browser drops a whole rule with a pseudo-element it does not know.
+  const { css } = compile(path.join(__dirname, 'Slider.module.scss'));
+  const rules = css.split('}').map((rule) => rule.replace(/\s+/g, ' '));
+
+  for (const thumb of ['::-webkit-slider-thumb', '::-moz-range-thumb']) {
+    const rule = rules.find((r) => r.includes(`:focus-visible${thumb} {`));
+    expect(rule, thumb).toMatch(
+      /^ *\.root\[type=range\]:focus-visible::\S+ \{ outline: solid var\(--focus-ring-width\) var\(--focus-ring-color\);/,
+    );
+  }
 });

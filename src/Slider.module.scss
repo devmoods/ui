@@ -9,11 +9,19 @@
   background: transparent;
   -webkit-tap-highlight-color: transparent;
 
+  // The focus ring goes on the thumb, not around the whole input. Keep the
+  // two thumb rules apart: a browser drops a whole rule when it does not
+  // know one of its pseudo-elements.
   &:focus {
     outline: none;
   }
 
-  &:focus::-moz-range-thumb {
+  &:focus-visible::-webkit-slider-thumb {
+    outline: solid var(--focus-ring-width) var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  &:focus-visible::-moz-range-thumb {
     outline: solid var(--focus-ring-width) var(--focus-ring-color);
     outline-offset: 2px;
   }
