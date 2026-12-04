@@ -154,7 +154,8 @@ const defaultBreakpoints = [
 
 type RGBA = readonly [number, number, number, number];
 
-const cssColorPattern = /#[\da-f]{3,8}\b|(?:rgba?|hsla?|oklch)\([^()]*\)/gi;
+const cssColorPattern =
+  /#[\da-f]{3,8}\b|(?:rgba?|hsla?|oklch|oklab|color)\([^()]*\)/gi;
 
 /**
  * Flips the lightness of a color. With `keepLightAccents`, saturated colors
@@ -701,6 +702,9 @@ export function ThemeProvider({
   const themeVariables = getThemeVariables(currentTheme);
 
   const themeColor = currentTheme.tokens.colors.base;
+  const parsedThemeColor = parseCssColor(themeColor);
+  const directMetaColor =
+    parsedThemeColor == null ? undefined : RGBAArrayToHex(parsedThemeColor);
 
   // The server cannot know the system setting or the saved choice. Until
   // hydration is done, the CSS has both modes and picks one with a media
@@ -713,16 +717,20 @@ export function ThemeProvider({
       : null;
 
   useEffect(() => {
-    if (!hydrated) {
+    if (!hydrated || directMetaColor != null) {
       return;
     }
-    const div = document.createElement('div');
-    div.style.background = themeColor;
-    document.body.appendChild(div);
-    const color = window.getComputedStyle(div).backgroundColor;
-    document.body.removeChild(div);
-    updateGlobalTheme(providerId.current, { metaColor: RGBAToHex(color) });
-  }, [themeColor, darkMode, hydrated]);
+    probeGlobalTheme(providerId.current);
+    // `currentTheme` and `injectCssCustomProperties` keep this effect in sync
+    // with the insertion effect below, which marks probed bases for resolution
+    // and may update CSS variables that `themeColor` references.
+  }, [
+    directMetaColor,
+    currentTheme,
+    injectCssCustomProperties,
+    darkMode,
+    hydrated,
+  ]);
 
   useInsertionEffect(() => {
     registerGlobalTheme(providerId.current, depth);
@@ -738,7 +746,8 @@ export function ThemeProvider({
       variables: injectCssCustomProperties ? themeVariables : {},
       mode: darkMode ? 'dark' : 'light',
       themeColor,
-      metaColor: themeColor.startsWith('#') ? themeColor : undefined,
+      metaColor: directMetaColor,
+      needsMetaProbe: directMetaColor == null,
     });
   }, [currentTheme, injectCssCustomProperties, darkMode, hydrated]);
 
@@ -857,6 +866,7 @@ interface GlobalThemeState {
   mode?: 'light' | 'dark';
   themeColor?: string;
   metaColor?: string;
+  needsMetaProbe?: boolean;
 }
 
 const globalThemes = new Map<symbol, GlobalThemeState>();
@@ -867,6 +877,41 @@ const originalProperties = new Map<
 let originalMode: string | null;
 let originalMeta: { element: Element | null; content: string | null } | null =
   null;
+
+function getActiveGlobalTheme() {
+  return Array.from(globalThemes.values()).reduce<GlobalThemeState | undefined>(
+    (current, state) =>
+      current == null || state.depth >= current.depth ? state : current,
+    undefined,
+  );
+}
+
+function probeMetaColor(themeColor: string) {
+  const div = document.createElement('div');
+  div.style.background = themeColor;
+  document.body.appendChild(div);
+  let color: string;
+  try {
+    color = window.getComputedStyle(div).backgroundColor;
+  } finally {
+    div.remove();
+  }
+  const parsed = parseCssColor(color);
+  return parsed == null ? undefined : RGBAArrayToHex(parsed);
+}
+
+function probeActiveGlobalTheme(active: GlobalThemeState) {
+  active.needsMetaProbe = false;
+  active.metaColor = probeMetaColor(active.themeColor!);
+  applyGlobalTheme();
+}
+
+function probeGlobalTheme(id: symbol) {
+  const active = getActiveGlobalTheme();
+  if (active === globalThemes.get(id) && active?.needsMetaProbe) {
+    probeActiveGlobalTheme(active);
+  }
+}
 
 function registerGlobalTheme(id: symbol, depth: number) {
   if (globalThemes.size === 0) {
@@ -893,21 +938,17 @@ function updateGlobalTheme(id: symbol, change: Partial<GlobalThemeState>) {
 
 function unregisterGlobalTheme(id: symbol) {
   globalThemes.delete(id);
-  applyGlobalTheme();
-  if (globalThemes.size === 0) {
+  const active = applyGlobalTheme();
+  if (active == null) {
     originalProperties.clear();
     originalMeta = null;
+  } else if (active.needsMetaProbe) {
+    probeActiveGlobalTheme(active);
   }
 }
 
 function applyGlobalTheme() {
-  const active = Array.from(globalThemes.values()).reduce<
-    GlobalThemeState | undefined
-  >(
-    (current, state) =>
-      current == null || state.depth >= current.depth ? state : current,
-    undefined,
-  );
+  const active = getActiveGlobalTheme();
   const root = document.documentElement;
   const variables = active?.variables ?? {};
   const properties: Record<string, string | number | boolean> = {
@@ -967,6 +1008,7 @@ function applyGlobalTheme() {
   if (active == null && originalMeta?.element == null) {
     meta?.remove();
   }
+  return active;
 }
 
 function restoreStyleProperty(
@@ -1174,57 +1216,164 @@ export function hexToRGBA(hex: string) {
   return color;
 }
 
+const numberPattern = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/;
+
+function splitColorArgs(
+  inner: string,
+  expectedChannels: number,
+  allowComma: boolean,
+): { channels: string[]; alpha: string | undefined; legacy: boolean } | null {
+  const trimmed = inner.trim();
+  if (trimmed.includes(',')) {
+    if (!allowComma || trimmed.includes('/')) {
+      return null;
+    }
+    const parts = trimmed.split(',').map((part) => part.trim());
+    if (
+      (parts.length !== expectedChannels &&
+        parts.length !== expectedChannels + 1) ||
+      parts.some((part) => part === '' || /\s/.test(part))
+    ) {
+      return null;
+    }
+    return {
+      channels: parts.slice(0, expectedChannels),
+      alpha: parts[expectedChannels],
+      legacy: true,
+    };
+  }
+  const slashParts = trimmed.split('/');
+  if (slashParts.length > 2) {
+    return null;
+  }
+  const channels = slashParts[0].trim().split(/\s+/).filter(Boolean);
+  if (channels.length !== expectedChannels) {
+    return null;
+  }
+  if (slashParts.length === 1) {
+    return { channels, alpha: undefined, legacy: false };
+  }
+  const alpha = slashParts[1].trim();
+  if (alpha === '' || /\s/.test(alpha)) {
+    return null;
+  }
+  return { channels, alpha, legacy: false };
+}
+
 /**
- * Parses hex, `rgb()`, `hsl()` and `oklch()` colors. Returns `null` for
- * anything else, such as named colors or `var()`.
+ * Parses hex, `rgb()`, `hsl()`, `oklch()`, `oklab()` and `color(srgb ...)`
+ * colors. Returns `null` for anything else, such as named colors or `var()`.
  */
 function parseCssColor(value: string): RGBA | null {
-  const hex = parseHexColor(value);
-  if (hex != null) {
-    return hex;
+  const trimmed = value.trim();
+  if (trimmed.startsWith('#')) {
+    return parseHexColor(trimmed);
   }
 
-  const match = value.trim().match(/^(rgba?|hsla?|oklch)\(([^()]*)\)$/i);
+  const match = trimmed.match(/^(rgba?|hsla?|oklch|oklab|color)\(([^()]*)\)$/i);
   if (match == null) {
     return null;
   }
 
-  const parts = match[2].split(/[\s,/]+/).filter(Boolean);
-  if (parts.length < 3 || parts.length > 4) {
+  const type = match[1].toLowerCase();
+  const isColorFn = type === 'color';
+  const args = splitColorArgs(
+    match[2],
+    isColorFn ? 4 : 3,
+    type.startsWith('rgb') || type.startsWith('hsl'),
+  );
+  if (args == null) {
     return null;
   }
 
-  // `50%` is half of `max`, a plain number is used as is
-  const read = (part: string, max: number) =>
-    part.endsWith('%') ? (parseFloat(part) / 100) * max : parseFloat(part);
-  const [first, second, third] = parts;
-  const type = match[1].toLowerCase();
+  let { channels } = args;
+  if (isColorFn) {
+    if (channels[0].toLowerCase() !== 'srgb') {
+      return null;
+    }
+    channels = channels.slice(1);
+  }
+
+  const allowNone = !args.legacy;
+  // `50%` is half of `max`, a plain number is used as is, `none` is 0
+  const read = (part: string, max: number) => {
+    const lower = part.toLowerCase();
+    if (lower === 'none') {
+      return allowNone ? 0 : NaN;
+    }
+    const isPercent = lower.endsWith('%');
+    const raw = isPercent ? lower.slice(0, -1) : lower;
+    if (!numberPattern.test(raw)) {
+      return NaN;
+    }
+    const number = Number(raw);
+    return isPercent ? (number / 100) * max : number;
+  };
+
+  const [first, second, third] = channels;
+  if (args.legacy) {
+    if (type.startsWith('rgb')) {
+      const percentCount = channels.filter((part) => part.endsWith('%')).length;
+      if (percentCount !== 0 && percentCount !== 3) {
+        return null;
+      }
+    } else if (!second.endsWith('%') || !third.endsWith('%')) {
+      return null;
+    }
+  }
+
   const rgb = type.startsWith('rgb')
     ? [read(first, 255), read(second, 255), read(third, 255)]
-    : type.startsWith('hsl')
-      ? HSLToRGB(readHue(first), parseFloat(second), parseFloat(third))
-      : OKLCHToRGB(read(first, 1), read(second, 0.4), readHue(third));
-  const alpha = parts[3] == null ? 1 : read(parts[3], 1);
+    : isColorFn
+      ? [read(first, 1) * 255, read(second, 1) * 255, read(third, 1) * 255]
+      : type.startsWith('hsl')
+        ? HSLToRGB(
+            readHue(first, allowNone),
+            read(second, 100),
+            read(third, 100),
+          )
+        : type === 'oklab'
+          ? OKLabToRGB(read(first, 1), read(second, 0.4), read(third, 0.4))
+          : OKLCHToRGB(
+              read(first, 1),
+              Math.max(0, read(second, 0.4)),
+              readHue(third, allowNone),
+            );
+  const alpha = args.alpha == null ? 1 : read(args.alpha, 1);
 
-  if ([...rgb, alpha].some((channel) => Number.isNaN(channel))) {
+  if ([...rgb, alpha].some((channel) => !Number.isFinite(channel))) {
     return null;
   }
 
   const [r, g, b] = rgb.map((channel) =>
     Math.round(Math.min(255, Math.max(0, channel))),
   );
-  return [r, g, b, alpha];
+  return [r, g, b, Math.min(1, Math.max(0, alpha))];
 }
 
+const hueScale = {
+  deg: 1,
+  turn: 360,
+  rad: 180 / Math.PI,
+  grad: 0.9,
+} as const;
+
 /**
- * A CSS hue in degrees from 0 to 360. It can also be in `turn`, `rad` or
- * `grad`.
+ * A CSS hue in degrees from 0 to 360. It can also be in `turn`, `rad`,
+ * `grad` or `none`.
  */
-function readHue(value: string) {
-  const unit = value.match(/[a-z]+$/i)?.[0].toLowerCase() ?? 'deg';
-  const degrees =
-    parseFloat(value) *
-    ({ deg: 1, turn: 360, rad: 180 / Math.PI, grad: 0.9 }[unit] ?? NaN);
+function readHue(value: string, allowNone: boolean) {
+  const lower = value.toLowerCase();
+  if (lower === 'none') {
+    return allowNone ? 0 : NaN;
+  }
+  const unitMatch = lower.match(/(deg|rad|grad|turn)$/);
+  const raw = unitMatch == null ? lower : lower.slice(0, -unitMatch[0].length);
+  if (!numberPattern.test(raw)) {
+    return NaN;
+  }
+  const unit = (unitMatch?.[1] ?? 'deg') as keyof typeof hueScale;
+  const degrees = Number(raw) * hueScale[unit];
   return ((degrees % 360) + 360) % 360;
 }
 
@@ -1232,8 +1381,9 @@ function readHue(value: string) {
  * `s` and `l` are percentages from 0 to 100. Returns channels from 0 to 255.
  */
 function HSLToRGB(h: number, s: number, l: number) {
-  s /= 100;
-  l /= 100;
+  h = ((h % 360) + 360) % 360;
+  s = Math.min(100, Math.max(0, s)) / 100;
+  l = Math.min(100, Math.max(0, l)) / 100;
   const a = s * Math.min(l, 1 - l);
   const channel = (n: number) => {
     const k = (n + h / 30) % 12;
@@ -1243,12 +1393,22 @@ function HSLToRGB(h: number, s: number, l: number) {
 }
 
 /**
- * OKLCH to sRGB, see https://bottosson.github.io/posts/oklab/
+ * OKLab / OKLCH to sRGB, see https://bottosson.github.io/posts/oklab/
  */
-function OKLCHToRGB(lightness: number, chroma: number, hue: number) {
-  const radians = (hue * Math.PI) / 180;
-  const a = chroma * Math.cos(radians);
-  const b = chroma * Math.sin(radians);
+function OKLabToRGB(lightness: number, a: number, b: number) {
+  if (
+    !Number.isFinite(lightness) ||
+    !Number.isFinite(a) ||
+    !Number.isFinite(b)
+  ) {
+    return [NaN, NaN, NaN];
+  }
+  if (lightness <= 0) {
+    return [0, 0, 0];
+  }
+  if (lightness >= 1) {
+    return [255, 255, 255];
+  }
   const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
@@ -1261,6 +1421,15 @@ function OKLCHToRGB(lightness: number, chroma: number, hue: number) {
   ];
 }
 
+function OKLCHToRGB(lightness: number, chroma: number, hue: number) {
+  const radians = (hue * Math.PI) / 180;
+  return OKLabToRGB(
+    lightness,
+    chroma * Math.cos(radians),
+    chroma * Math.sin(radians),
+  );
+}
+
 function RGBAArrayToHex([r, g, b, a]: readonly number[]) {
   const toHex = (n: number) =>
     Math.round(Math.min(255, Math.max(0, n)))
@@ -1270,30 +1439,8 @@ function RGBAArrayToHex([r, g, b, a]: readonly number[]) {
 }
 
 export function RGBAToHex(rgba: string): string {
-  // Extract RGBA values using regex
-  const match = rgba.match(
-    /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d*\.?\d+))?\)/,
-  );
-  if (!match) {
-    return '#ffffff';
-  }
-
-  const [, r, g, b, a] = match.map(Number);
-
-  // Convert RGB components to hex
-  const toHex = (n: number) => {
-    const hex = Math.round(n).toString(16);
-    return hex.length === 1 ? `0${hex}` : hex;
-  };
-
-  // If alpha is 1 or not specified, return RGB hex
-  if (a == null || isNaN(a) || a === 1) {
-    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-  }
-
-  // Include alpha channel if it's not 1
-  const alpha = Math.round(a * 255);
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}${toHex(alpha)}`;
+  const parsed = parseCssColor(rgba);
+  return parsed == null ? '#ffffff' : RGBAArrayToHex(parsed);
 }
 
 export function RGBAToHSLA(r: number, g: number, b: number, a: number) {
