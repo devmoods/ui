@@ -86,3 +86,16 @@ test('<Avatar src name /> has the initials to show when the photo fails', () => 
   expect(image).toHaveAttribute('data-state', 'error');
   expect(image.nextElementSibling).toHaveTextContent('KN');
 });
+
+test('<Avatar /> starts over when src changes', () => {
+  const { container, rerender } = render(<Avatar src="kari.jpg" name="Kari" />);
+  const first = container.querySelector('img')!;
+  fireEvent.load(first);
+  expect(first).toHaveAttribute('data-state', 'loaded');
+
+  rerender(<Avatar src="ola.jpg" name="Ola" />);
+  const second = container.querySelector('img')!;
+  // A "loaded" state from the last photo would hide the new initials.
+  expect(second).toHaveAttribute('src', 'ola.jpg');
+  expect(second).not.toHaveAttribute('data-state', 'loaded');
+});
