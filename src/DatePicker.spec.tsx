@@ -642,3 +642,36 @@ test('<DatePicker /> saves a typed date when the calendar closes after focus mov
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 22));
   expect(input).toHaveValue('2026-10-22');
 });
+
+test('<DatePicker /> saves a typed date when the button closes the calendar after a press in it', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<WithSpy onChange={onChange} />);
+  const input = screen.getByLabelText('Date');
+
+  await user.clear(input);
+  await user.type(input, '2026-10-22');
+  await user.click(screen.getByRole('button', { name: /next month/i }));
+  await user.click(screen.getByRole('button', { name: 'Choose date' }));
+
+  await waitForClose();
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 22));
+  expect(input).toHaveValue('2026-10-22');
+});
+
+test('<DatePicker /> throws away a typed date on Escape after a press in the calendar', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<WithSpy onChange={onChange} />);
+  const input = screen.getByLabelText('Date');
+
+  await user.clear(input);
+  await user.type(input, '2026-10-22');
+  await user.click(screen.getByRole('dialog'));
+  await user.keyboard('{Escape}');
+
+  await waitForClose();
+  expect(onChange).not.toHaveBeenCalled();
+  expect(input).toHaveValue('2026-10-17');
+});

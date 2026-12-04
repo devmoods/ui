@@ -120,15 +120,8 @@ export function DatePicker({
   // room, and closes it on Escape and on clicks and focus outside.
   const popover = Ariakit.usePopoverStore({
     open,
-    setOpen: (next) => {
-      // Text typed before focus moved into the calendar, when the calendar
-      // closes without a pick, like on a click outside.
-      if (!next && saveOnCloseRef.current) {
-        saveOnCloseRef.current = false;
-        finishTyping();
-      }
-      setOpen(next);
-    },
+    // Like on a click outside: a close that saves the typed text.
+    setOpen: (next) => (next ? setOpen(true) : closeCalendar(true)),
     placement: 'bottom-start',
   });
   useSafeLayoutEffect(() => {
@@ -189,13 +182,32 @@ export function DatePicker({
     return true;
   };
 
+  const discardTyping = () => {
+    setHasUserInput(false);
+    setTextValue(formatter(value));
+  };
+
   // Save a typed date when the user leaves the field. A date that is not
   // allowed is reset to the current value.
   const finishTyping = () => {
     if (hasUserInput && !commitFromText()) {
-      setHasUserInput(false);
-      setTextValue(formatter(value));
+      discardTyping();
     }
+  };
+
+  // Every close goes here. Text typed before focus moved into the calendar
+  // is saved, or thrown away on Escape, so the field never shows a date the
+  // app did not get.
+  const closeCalendar = (save: boolean) => {
+    if (saveOnCloseRef.current) {
+      saveOnCloseRef.current = false;
+      if (save) {
+        finishTyping();
+      } else {
+        discardTyping();
+      }
+    }
+    setOpen(false);
   };
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -208,8 +220,7 @@ export function DatePicker({
     }
     if (event.key === 'Escape') {
       setOpen(false);
-      setHasUserInput(false);
-      setTextValue(formatter(value));
+      discardTyping();
     }
     onKeyDown?.(event);
   };
@@ -264,7 +275,7 @@ export function DatePicker({
             style={{ fontSize: 24, lineHeight: 1, padding: 0 }}
             onClick={() => {
               if (open) {
-                setOpen(false);
+                closeCalendar(true);
               } else {
                 openPicker(true);
               }
@@ -295,6 +306,9 @@ export function DatePicker({
         // on a phone with the keyboard open.
         overlap
         hideOnEscape={() => {
+          // Before focus goes back to the input, which forgets the typed
+          // text that is waiting.
+          closeCalendar(false);
           focusInput();
           return true;
         }}
