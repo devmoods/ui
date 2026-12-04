@@ -221,15 +221,21 @@ test('<Sparkline /> leaves out values that are not numbers', async () => {
 
 test.each([
   // Intl puts a no-break space between the groups.
-  ['nb-NO', '1\u00a0234,5'],
-  [undefined, '1234.5'],
-])('<Sparkline /> shows the value as %s writes it', (locale, value) => {
-  render(
-    <LocaleProvider locale={locale}>
-      <Sparkline data={[1, 1234.5]} aria-label="Sales" />
-    </LocaleProvider>,
-  );
-  expect(
-    screen.getByRole('img', { name: 'Sales' }),
-  ).toHaveAccessibleDescription(value);
-});
+  ['nb-NO', 1234.5, '1\u00a0234,5'],
+  [undefined, 1234.5, '1234.5'],
+  // All the digits, not only 3.
+  ['nb-NO', 0.00012, '0,00012'],
+  ['nb-NO', 1.23456, '1,23456'],
+])(
+  '<Sparkline /> shows the value as %s writes it (%s)',
+  (locale, last, value) => {
+    render(
+      <LocaleProvider locale={locale}>
+        <Sparkline data={[1, last]} aria-label="Sales" />
+      </LocaleProvider>,
+    );
+    expect(
+      screen.getByRole('img', { name: 'Sales' }),
+    ).toHaveAccessibleDescription(value);
+  },
+);
