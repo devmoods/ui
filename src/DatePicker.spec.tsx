@@ -675,3 +675,30 @@ test('<DatePicker /> throws away a typed date on Escape after a press in the cal
   expect(onChange).not.toHaveBeenCalled();
   expect(input).toHaveValue('2026-10-17');
 });
+
+test('Enter in a read-only <DatePicker /> keeps a value set from outside', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <DatePicker
+      label="Date"
+      value={new Date(2026, 9, 17)}
+      onChange={onChange}
+      readOnly
+    />,
+  );
+  rerender(
+    <DatePicker
+      label="Date"
+      value={new Date(2027, 1, 2)}
+      onChange={onChange}
+      readOnly
+    />,
+  );
+  const input = screen.getByLabelText('Date');
+  await user.click(input);
+  await user.keyboard('{Enter}');
+
+  expect(onChange).not.toHaveBeenCalled();
+  expect(input).toHaveValue('2027-02-02');
+});

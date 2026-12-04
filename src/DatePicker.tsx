@@ -215,7 +215,9 @@ export function DatePicker({
       event.preventDefault();
       openPicker(true);
     }
-    if (event.key === 'Enter') {
+    // Only typed text is saved. Without it, the text may be older than the
+    // value, which can have changed from outside.
+    if (event.key === 'Enter' && hasUserInput && !locked) {
       commitFromText();
     }
     if (event.key === 'Escape') {
