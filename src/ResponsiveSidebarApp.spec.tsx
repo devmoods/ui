@@ -230,6 +230,18 @@ describe('on a phone', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
+  test('<ResponsiveSidebarAppLayout /> stays open when a control in it handles Escape', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openMobileMenu(user);
+    // Like a SearchInput or popover in the sidebar that uses the Escape.
+    getSidebar().addEventListener('keydown', (e) => e.preventDefault());
+
+    await user.keyboard('{Escape}');
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
+  });
+
   test('<ResponsiveSidebarAppLayout /> closes the menu from the button in the sidebar', async () => {
     const user = userEvent.setup();
     render(<App />);
