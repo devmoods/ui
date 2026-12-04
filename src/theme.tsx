@@ -296,12 +296,24 @@ function withZeroUnit<T extends ThemeScale | undefined>(scale: T): T {
   if (scale == null) {
     return scale;
   }
-  return Object.fromEntries(
-    Object.entries(scale).map(([key, value]) => [
-      key,
-      value === 0 || value === '0' ? '0px' : value,
-    ]),
-  ) as T;
+  return withZeroUnitKeys(scale, Object.keys(scale));
+}
+
+// The same for some of the tokens in a group, like `borders.width`.
+function withZeroUnitKeys<T extends object | undefined>(
+  group: T,
+  keys: string[],
+): T {
+  if (group == null) {
+    return group;
+  }
+  const result: Record<string, unknown> = { ...group };
+  for (const key of keys) {
+    if (result[key] === 0 || result[key] === '0') {
+      result[key] = '0px';
+    }
+  }
+  return result as T;
 }
 
 export function createTheme<Definition extends ThemeDefinition>(
@@ -489,7 +501,11 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         formsError: red[60],
         formsShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
         selection,
-        ...restColors,
+        ...withZeroUnitKeys(restColors, [
+          'formsBorderWidth',
+          'formsBorderRadius',
+          'formsPadding',
+        ]),
       },
       shadows: {
         elevation0: 'none',
@@ -509,7 +525,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         // Fields hide their border on focus, so the ring must be visible on
         // its own: 3:1 on the surface, also for a light primary color.
         color: readableColor(primary, surface, primaryText, 3),
-        ...focusRing,
+        ...withZeroUnitKeys(focusRing, ['width']),
       },
       zIndex: zIndex ?? Array.from({ length: 10 }).map((_, i) => i * 100),
       cursor: {
@@ -519,7 +535,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
       borders: {
         width: '1px',
         style: 'solid',
-        ...borders,
+        ...withZeroUnitKeys(borders, ['width']),
       },
       typography: {
         scale: 1,

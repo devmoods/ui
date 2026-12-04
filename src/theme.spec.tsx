@@ -1920,9 +1920,23 @@ test('a zero radius or spacing gets a unit, so the tokens work in calc() and max
     id: 'zero',
     borderRadius: { s: '0', m: 0 },
     spacing: { s: '0', m: '12px' },
+    borders: { width: '0' },
+    focusRing: { width: '0' },
+    colors: {
+      formsBorderWidth: '0',
+      formsBorderRadius: '0',
+      formsPadding: '8px',
+      formsError: '#000',
+    },
   });
   expect(theme.tokens.borderRadius.s).toBe('0px');
   expect(theme.tokens.borderRadius.m).toBe('0px');
   expect(theme.tokens.spacing.s).toBe('0px');
   expect(theme.tokens.spacing.m).toBe('12px');
+  expect(theme.tokens.borders.width).toBe('0px');
+  expect(theme.tokens.focusRing.width).toBe('0px');
+  expect(theme.tokens.colors.formsBorderWidth).toBe('0px');
+  expect(theme.tokens.colors.formsBorderRadius).toBe('0px');
+  expect(theme.tokens.colors.formsPadding).toBe('8px');
+  expect(theme.tokens.colors.formsError).toBe('#000');
 });
