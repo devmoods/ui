@@ -116,7 +116,7 @@ export function Counter({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(e);
-    if (e.defaultPrevented) {
+    if (e.defaultPrevented || props.readOnly) {
       return;
     }
     if (e.key === 'Home' && min > -Infinity) {
@@ -173,7 +173,7 @@ export function Counter({
         type="button"
         onClick={handleButtonClick(-step)}
         className={cx(styles.button)}
-        disabled={disabled || currentNumber() <= min}
+        disabled={disabled || props.readOnly || currentNumber() <= min}
         aria-label={t('counter.decrease')}
         tabIndex={-1}
       >
@@ -215,7 +215,7 @@ export function Counter({
         type="button"
         onClick={handleButtonClick(step)}
         className={styles.button}
-        disabled={disabled || currentNumber() >= max}
+        disabled={disabled || props.readOnly || currentNumber() >= max}
         aria-label={t('counter.increase')}
         tabIndex={-1}
       >
