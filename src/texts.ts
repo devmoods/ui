@@ -60,6 +60,8 @@ export interface ComponentTexts {
   'errorBoundary.title': string;
   'errorBoundary.message': string;
 
+  /** The name of the `ImageLightbox` dialog. */
+  'imageLightbox.label': string;
   /** The alt text of an image without one. Takes `{number}` and `{total}`. */
   'imageLightbox.image': string;
   'imageLightbox.previous': string;
@@ -202,6 +204,7 @@ export const enTexts: ComponentTexts = {
   'errorBoundary.title': 'Error',
   'errorBoundary.message': 'An error occurred',
 
+  'imageLightbox.label': 'Image viewer',
   'imageLightbox.image': 'Image {number} of {total}',
   'imageLightbox.previous': 'Previous image',
   'imageLightbox.next': 'Next image',
@@ -300,6 +303,7 @@ export const nbTexts: ComponentTexts = {
   'errorBoundary.title': 'Feil',
   'errorBoundary.message': 'Det oppstod en feil',
 
+  'imageLightbox.label': 'Bildevisning',
   'imageLightbox.image': 'Bilde {number} av {total}',
   'imageLightbox.previous': 'Forrige bilde',
   'imageLightbox.next': 'Neste bilde',

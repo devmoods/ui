@@ -514,6 +514,7 @@ export function ImageLightbox({
     <Ariakit.Dialog
       ref={containerRef}
       store={dialog}
+      aria-label={t('imageLightbox.label')}
       backdrop={<div ref={backdropRef} className={styles.backdrop} />}
       modal
       hideOnEscape={() => !isDismissing()}
