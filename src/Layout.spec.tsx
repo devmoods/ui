@@ -303,6 +303,49 @@ test('<Spacer horizontal /> takes one height for every screen size', () => {
   );
 });
 
+test('<Spacer /> passes HTML props, className, style and ref on', () => {
+  const ref = { current: null as HTMLDivElement | null };
+  const { container } = render(
+    <Spacer
+      ref={ref}
+      className="mine"
+      style={{ background: 'red' }}
+      aria-hidden
+      data-testid="spacer"
+      height={12}
+    />,
+  );
+  const spacer = container.firstChild as HTMLDivElement;
+
+  expect(ref.current).toBe(spacer);
+  expect(spacer).toHaveClass('mine');
+  expect(spacer).toHaveAttribute('aria-hidden', 'true');
+  expect(spacer).toHaveAttribute('data-testid', 'spacer');
+  expect(spacer.style.background).toBe('red');
+  expect(spacer.style.height).toBe('12px');
+  expect(spacer.style.flexShrink).toBe('0');
+});
+
+test('<Spacer horizontal /> with a responsive direction keeps HTML props and style', () => {
+  const { container } = render(
+    <Spacer
+      horizontal={[false, true, true]}
+      height={10}
+      className="mine"
+      style={{ background: 'red' }}
+      data-testid="spacer"
+    />,
+  );
+  const spacer = container.firstChild as HTMLDivElement;
+
+  expect(spacer).toHaveClass('mine');
+  expect(spacer).toHaveAttribute('data-testid', 'spacer');
+  expect(spacer.style.background).toBe('red');
+  expect(spacer.style.width).toBe(
+    'var(--dmk-bp-0, auto) var(--dmk-bp-1, 10px) var(--dmk-bp-2, 10px)',
+  );
+});
+
 test('<Stack /> leaves out alignment set to null', () => {
   // Plain JavaScript users can pass null, which skips the defaults.
   const { container } = render(
