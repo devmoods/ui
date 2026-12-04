@@ -883,6 +883,21 @@ describe('as a sheet', () => {
     ).toBeInTheDocument();
   });
 
+  test('is named by aria-labelledby without a label', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <h2 id="fruit-heading">Fruit</h2>
+        <Picker aria-labelledby="fruit-heading" sheet options={fruits} />
+      </>,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Fruit' }),
+    ).toBeInTheDocument();
+  });
+
   test('sits above the on-screen keyboard', async () => {
     // Ariakit listens to the viewport too.
     const listeners: Record<string, (() => void)[]> = {};

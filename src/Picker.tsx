@@ -760,7 +760,9 @@ export function Picker(props: PickerProps) {
         // closed. Ariakit keeps the field in reach of screen readers while
         // the sheet is open, as a persistent element of the modal.
         autoFocusOnShow={() => !(isSheet && openedByTouch.current)}
-        aria-labelledby={isSheet && label ? sheetTitleId : undefined}
+        aria-labelledby={
+          isSheet ? (label ? sheetTitleId : ariaLabelledBy) : undefined
+        }
         aria-label={isSheet && !label ? ariaLabel : undefined}
         // A tap on the backdrop closes the sheet and gives focus back to the
         // field. Ariakit does not give focus back after a click outside.
