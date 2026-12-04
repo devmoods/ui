@@ -55,7 +55,10 @@ export function Providers({ children }: { children: ReactNode }) {
   `en_US` works too. A `locale` prop on any of these
   components wins (`TimePicker` also takes `use12Hour`). Without a valid
   locale (`undefined`, or a tag that is not valid), dates are `2026-10-20`,
-  names are English, weeks start on Monday and times use 24 hours.
+  names are English, weeks start on Monday, times use 24 hours, and
+  numbers are English (`1,234.5`). `Money` and `formatCurrency` use `NOK`
+  in every locale unless you set `currency`, so without a locale they give
+  `NOK 1,234.50`, and in `nb` `1 234,50 kr`.
   `useLocale()` reads the locale.
 - The words in the components are English until you set `texts` on
   `LocaleProvider` (see "Language of the components").
@@ -1257,12 +1260,14 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   the normal `<img>` props too, like `loading="lazy"` for images below the
   fold, `fetchPriority="high"` for the main image at the top, `width`,
   `height`, `srcSet` and `sizes`.
-- `Money`: an amount, like `1 234,50 kr`. `value`, `currency` (default
-  `NOK`), `locale`, `fractionDigits`, `signDisplay="exceptZero"` for a `+`
-  on changes, and `minorUnits` when the value is in øre or cents. Digits
-  have the same width, so amounts line up. Negative amounts get
-  `data-negative`, but no color. To color money out, style it in your
-  own CSS, mixed with the text color so it stays readable:
+- `Money`: an amount, like `1 234,50 kr` in `nb`, or `NOK 1,234.50`
+  without a locale. `value`, `currency` (default `NOK` in every locale,
+  so set it for other currencies), `locale`, `fractionDigits`,
+  `signDisplay="exceptZero"` for a `+` on changes, and `minorUnits` when
+  the value is in øre or cents. Digits have the same width, so amounts
+  line up. Negative amounts get `data-negative`, but no color. To color
+  money out, style it in your own CSS, mixed with the text color so it
+  stays readable:
   `.amount[data-negative] { color: color-mix(in srgb, var(--colors-danger) 80%, var(--colors-primary-text)); }`
 - `RelativeTime`: how long ago something happened, like `5 minutes ago`,
   or `in 2 days` for a time ahead. Use it for "updated", "sent" and
@@ -1779,7 +1784,8 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   `formatCurrency` and `formatNumber` from `@devmoods/ui/format`.
   `formatNumber` takes all `Intl.NumberFormat` options, like
   `{ maximumFractionDigits: 1 }`, `{ style: 'percent' }` or
-  `{ notation: 'compact' }`. The locale defaults to `no`. These are plain
+  `{ notation: 'compact' }`. The locale defaults to `en` (`1,234.5`), and
+  the currency to `NOK` (`NOK 1,234.50`). These are plain
   functions, so they do not read `LocaleProvider`. Pass
   `{ locale: useLocale() }` to `formatNumber` and `formatCurrency`
   yourself. `formatDate` and friends always use `yyyy-MM-dd`. Do not write your own number

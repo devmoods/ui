@@ -11,7 +11,9 @@ export interface MoneyProps extends FormatCurrencyOptions {
 }
 
 /**
- * An amount of money, like `kr 1 234,50`. Digits have the same width, so
+ * An amount of money, like `1 234,50 kr` in `nb`. It follows the locale from
+ * `LocaleProvider`, or else English (`NOK 1,234.50`). The currency is `NOK`
+ * unless you set `currency`. Digits have the same width, so
  * amounts line up in lists and tables, and the amount never breaks over two
  * lines. Negative amounts get `data-negative`, with no color, so apps can
  * style them with `[data-negative]`.
