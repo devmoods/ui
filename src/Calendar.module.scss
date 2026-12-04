@@ -124,6 +124,12 @@
   aspect-ratio: 1 / 1;
 }
 
+// Before the selected and range rules, so their text color wins on days
+// from the next or previous month.
+.dayCellButton[data-outside='true'] {
+  color: var(--colors-gray-50);
+}
+
 .dayCellButton[data-selected='true'] {
   background-color: var(--colors-primary);
   color: var(--colors-on-primary);
@@ -150,10 +156,6 @@
   height: 4px;
   border-radius: 9999px;
   background-color: currentColor;
-}
-
-.dayCellButton[data-outside='true'] {
-  color: var(--colors-gray-50);
 }
 
 .dayCellButton[data-disabled='true'] {
