@@ -979,7 +979,7 @@ describe('<ThemeProvider />', () => {
     expect(document.documentElement).toHaveStyle({ colorScheme: 'light' });
   });
 
-  test('a dark theme is dark without dark mode', () => {
+  test('a dark theme gets a dark color-scheme without dark mode', () => {
     const theme = createTheme({ colors: { surface: '#06131c' } });
 
     const { unmount } = render(
@@ -988,16 +988,20 @@ describe('<ThemeProvider />', () => {
       </ThemeProvider>,
     );
 
-    expect(document.body).toHaveAttribute('data-mode', 'dark');
     expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
     expect(document.querySelector('style[data-dmk-theme]')).toHaveTextContent(
       'color-scheme:dark;',
     );
+    // `[data-mode='dark']` styles use the gray scale that only dark mode
+    // flips. This theme keeps light grays, and Modal would get a light
+    // background under its light text.
+    expect(document.body).toHaveAttribute('data-mode', 'light');
     unmount();
     expect(document.body).not.toHaveAttribute('data-mode');
+    expect(document.documentElement.style.colorScheme).toBe('');
   });
 
-  test('a dark theme stays dark when dark mode is turned off', async () => {
+  test('a dark theme keeps a dark color-scheme when dark mode is turned off', async () => {
     const theme = createTheme({ colors: { surface: '#06131c' } });
 
     render(
@@ -1006,12 +1010,14 @@ describe('<ThemeProvider />', () => {
       </ThemeProvider>,
     );
 
-    expect(document.body).toHaveAttribute('data-mode', 'dark');
-    await userEvent.click(screen.getByRole('button'));
-    expect(document.body).toHaveAttribute('data-mode', 'dark');
-    await userEvent.click(screen.getByRole('button'));
-    expect(document.body).toHaveAttribute('data-mode', 'dark');
     expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
+    expect(document.body).toHaveAttribute('data-mode', 'light');
+    await userEvent.click(screen.getByRole('button'));
+    expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
+    expect(document.body).toHaveAttribute('data-mode', 'dark');
+    await userEvent.click(screen.getByRole('button'));
+    expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
+    expect(document.body).toHaveAttribute('data-mode', 'light');
   });
 
   test('uses an explicitly supplied dark theme', async () => {

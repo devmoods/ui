@@ -1996,9 +1996,9 @@ export const theme = createTheme({
   the header and browser theme color.
 - Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you
   with `convertToDarkTheme`. A theme that is dark already stays as it is.
-  A dark theme (see `isDarkTheme`) gets `color-scheme: dark` and
-  `data-mode="dark"` on `<body>`, also without `allowDarkMode`, so scroll
-  bars and native inputs match it.
+  A dark theme (see `isDarkTheme`) gets `color-scheme: dark`, also
+  without `allowDarkMode`, so scroll bars and native inputs match it.
+  `data-mode="dark"` on `<body>` means dark mode is on.
   Pass `darkTheme={createTheme({...})}` to design it yourself.
   `useDarkMode()` returns `[darkMode, setDarkMode]`. The choice is saved
   in `localStorage`. `respectDefaultDarkMode` follows the system setting

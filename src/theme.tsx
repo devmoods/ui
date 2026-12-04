@@ -700,8 +700,9 @@ export function ThemeProvider({
   const darkMode = allowDarkMode && darkModePreference;
   const currentTheme = darkMode ? darkThemeDefinition : currentThemeDefinition;
   // A theme that is dark by itself gets dark scroll bars and native inputs
-  // too, also without dark mode.
-  const mode = getColorScheme(currentTheme, darkMode);
+  // too, also without dark mode. `data-mode` stays with dark mode: CSS for
+  // `[data-mode='dark']` counts on the gray scale that dark mode flips.
+  const colorScheme = getColorScheme(currentTheme, darkMode);
   const themeVariables = getThemeVariables(currentTheme);
 
   const themeColor = currentTheme.tokens.colors.base;
@@ -747,12 +748,19 @@ export function ThemeProvider({
     }
     updateGlobalTheme(providerId.current, {
       variables: injectCssCustomProperties ? themeVariables : {},
-      mode,
+      mode: darkMode ? 'dark' : 'light',
+      colorScheme,
       themeColor,
       metaColor: directMetaColor,
       needsMetaProbe: directMetaColor == null,
     });
-  }, [currentTheme, injectCssCustomProperties, mode, hydrated]);
+  }, [
+    currentTheme,
+    injectCssCustomProperties,
+    darkMode,
+    colorScheme,
+    hydrated,
+  ]);
 
   const value = useMemo(
     () => ({
@@ -871,6 +879,7 @@ interface GlobalThemeState {
   depth: number;
   variables?: Record<string, string | number | boolean>;
   mode?: 'light' | 'dark';
+  colorScheme?: 'light' | 'dark';
   themeColor?: string;
   metaColor?: string;
   needsMetaProbe?: boolean;
@@ -965,7 +974,9 @@ function applyGlobalTheme() {
     ...(active?.themeColor == null
       ? {}
       : { '--theme-color': active.themeColor }),
-    ...(active?.mode == null ? {} : { 'color-scheme': active.mode }),
+    ...(active?.colorScheme == null
+      ? {}
+      : { 'color-scheme': active.colorScheme }),
   };
 
   for (const property of Object.keys(properties)) {
