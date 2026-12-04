@@ -108,33 +108,40 @@ test('<Button isPending /> shows a spinner and can not be clicked', async () => 
   expect(onClick).not.toHaveBeenCalled();
 });
 
-test.each([
-  ['disabled', { disabled: true }],
-  ['pending', { isPending: true }],
-])('a %s <Button as="a" /> can not be clicked (#178)', async (_, props) => {
-  const user = userEvent.setup();
-  const onClick = vi.fn();
-  const followed = vi.fn();
-  render(
-    <Button as="a" href="/next" onClick={onClick} {...props}>
-      Next
-    </Button>,
-  );
-  const link = screen.getByRole('link', { name: 'Next' });
-  const listener = (event: Event) => followed(!event.defaultPrevented);
-  document.addEventListener('click', listener);
-  onTestFinished(() => document.removeEventListener('click', listener));
+test.each(['disabled', 'pending'])(
+  'a %s <Button as="a" /> can not be clicked (#178)',
+  async (state) => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const followed = vi.fn();
+    // Written out, so the props are type-checked like in an app.
+    render(
+      state === 'disabled' ? (
+        <Button as="a" href="/next" onClick={onClick} disabled>
+          Next
+        </Button>
+      ) : (
+        <Button as="a" href="/next" onClick={onClick} isPending>
+          Next
+        </Button>
+      ),
+    );
+    const link = screen.getByRole('link', { name: 'Next' });
+    const listener = (event: Event) => followed(!event.defaultPrevented);
+    document.addEventListener('click', listener);
+    onTestFinished(() => document.removeEventListener('click', listener));
 
-  expect(link).toHaveAttribute('aria-disabled', 'true');
-  expect(link).not.toHaveAttribute('disabled');
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).not.toHaveAttribute('disabled');
 
-  await user.click(link);
-  link.focus();
-  await user.keyboard('{Enter}');
-  expect(onClick).not.toHaveBeenCalled();
-  expect(followed).toHaveBeenCalledTimes(2);
-  expect(followed).not.toHaveBeenCalledWith(true);
-});
+    await user.click(link);
+    link.focus();
+    await user.keyboard('{Enter}');
+    expect(onClick).not.toHaveBeenCalled();
+    expect(followed).toHaveBeenCalledTimes(2);
+    expect(followed).not.toHaveBeenCalledWith(true);
+  },
+);
 
 test('<Button size /> takes a responsive value', () => {
   render(<Button size={['l', 'm', 'm']}>Save</Button>);

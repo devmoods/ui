@@ -232,3 +232,21 @@ test('<Tab as /> gets the to, like a router link', async () => {
     '/one',
   );
 });
+
+test('<Tab as="a" disabled /> can not be selected', async () => {
+  const user = userEvent.setup();
+  render(
+    <Tabs defaultSelectedId="one">
+      <TabList aria-label="Pages">
+        <Tab to="one">One</Tab>
+        <Tab as="a" href="#two" to="two" disabled>
+          Two
+        </Tab>
+      </TabList>
+    </Tabs>,
+  );
+  const two = await screen.findByRole('tab', { name: 'Two' });
+  expect(two).toHaveAttribute('aria-disabled', 'true');
+  await user.click(two);
+  expect(two).toHaveAttribute('aria-selected', 'false');
+});

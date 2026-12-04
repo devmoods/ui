@@ -24,6 +24,8 @@ export interface ButtonProps {
   color?: string;
   size?: ResponsiveValue<ButtonSize>;
   style?: CSSProperties;
+  /** Also for a link (`as="a"`), which then gets `aria-disabled`. */
+  disabled?: boolean;
   isPending?: boolean;
   /** An icon in front of the text. */
   startIcon?: ReactNode;
