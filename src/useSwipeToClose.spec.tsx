@@ -361,6 +361,54 @@ test('does nothing when disabled or for secondary pointers', () => {
   expect(onClose).not.toHaveBeenCalled();
 });
 
+test('a mouse let go outside the panel does not drag it later', () => {
+  const onClose = vi.fn();
+  render(<Menu onClose={onClose} />);
+  const panel = screen.getByTestId('panel');
+
+  fireEvent.pointerDown(panel, {
+    pointerId: 1,
+    isPrimary: true,
+    pointerType: 'mouse',
+    buttons: 1,
+    clientX: 200,
+    clientY: 200,
+  });
+  // The button is let go outside, so the panel gets no pointerup.
+  fireEvent.pointerUp(document.body, { pointerId: 1, pointerType: 'mouse' });
+  // Back over the panel with no button held.
+  fireEvent.pointerMove(panel, {
+    pointerId: 1,
+    pointerType: 'mouse',
+    buttons: 0,
+    clientX: 50,
+    clientY: 200,
+  });
+  fireEvent.pointerUp(panel, { pointerId: 1, pointerType: 'mouse' });
+
+  expect(panel.style.transform).toBe('');
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+test('a mouse drag with the button held still swipes', () => {
+  const onClose = vi.fn();
+  render(<Menu onClose={onClose} />);
+  const panel = screen.getByTestId('panel');
+
+  const mouse = { pointerId: 1, pointerType: 'mouse', buttons: 1 };
+  fireEvent.pointerDown(panel, {
+    ...mouse,
+    isPrimary: true,
+    clientX: 200,
+    clientY: 200,
+  });
+  fireEvent.pointerMove(panel, { ...mouse, clientX: 50, clientY: 200 });
+  expect(panel.style.transform).not.toBe('');
+  fireEvent.pointerUp(panel, { ...mouse, buttons: 0 });
+
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
 test('ignores other pointers during a swipe', () => {
   const onClose = vi.fn();
   render(<Menu onClose={onClose} />);

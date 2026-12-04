@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { Toast, ToastProvider, useToast } from './Toast';
@@ -98,6 +104,62 @@ test.each(['pointerUp', 'pointerCancel'] as const)(
     expect(fader.style.opacity).toBe('0');
   },
 );
+
+test.each(['pointerUp', 'pointerCancel'] as const)(
+  '<Toast /> closes after a press that gets %s outside the toast',
+  (end) => {
+    const { swipeArea, fader } = renderToast();
+
+    fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
+    act(() => vi.advanceTimersByTime(5000));
+    expect(fader.style.opacity).toBe('1');
+
+    fireEvent[end](document.body, { pointerId: 1 });
+    act(() => vi.advanceTimersByTime(1000));
+    expect(fader.style.opacity).toBe('0');
+  },
+);
+
+test('<Toast /> sees a release outside even when the page stops it', () => {
+  const { swipeArea, fader } = renderToast();
+  const outside = document.createElement('div');
+  document.body.append(outside);
+  onTestFinished(() => outside.remove());
+  outside.addEventListener('pointerup', (e) => e.stopPropagation());
+
+  fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
+  fireEvent.pointerUp(outside, { pointerId: 1 });
+  act(() => vi.advanceTimersByTime(1000));
+  expect(fader.style.opacity).toBe('0');
+});
+
+test('<Toast /> stays when another pointer is released outside', () => {
+  const { swipeArea, fader } = renderToast();
+
+  fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
+  fireEvent.pointerUp(document.body, { pointerId: 2 });
+  act(() => vi.advanceTimersByTime(5000));
+  expect(fader.style.opacity).toBe('1');
+});
+
+test('<Toast /> stops listening on the window when unmounted while pressed', () => {
+  const removeListener = vi.spyOn(window, 'removeEventListener');
+  const { swipeArea } = renderToast();
+
+  fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
+  cleanup();
+
+  expect(removeListener).toHaveBeenCalledWith(
+    'pointerup',
+    expect.any(Function),
+    true,
+  );
+  expect(removeListener).toHaveBeenCalledWith(
+    'pointercancel',
+    expect.any(Function),
+    true,
+  );
+});
 
 test('<Toast /> can be swiped away', () => {
   const { onClose, swipeArea } = renderToast();

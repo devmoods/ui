@@ -16,6 +16,7 @@ const pages = [
   '/stream',
   '/legacy',
   '/links',
+  '/toast',
 ];
 
 export default function Home() {
