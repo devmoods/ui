@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, type ComponentProps } from 'react';
+import { renderToString } from 'react-dom/server';
 import { onTestFinished, vi } from 'vitest';
 
 import { Button, type ButtonProps } from './Button';
@@ -133,13 +134,71 @@ test.each(['disabled', 'pending'])(
 
     expect(link).toHaveAttribute('aria-disabled', 'true');
     expect(link).not.toHaveAttribute('disabled');
+    // No href, so it can not be followed without JavaScript or from the
+    // context menu. It can still get focus.
+    expect(link).not.toHaveAttribute('href');
 
     await user.click(link);
-    link.focus();
+    expect(onClick).not.toHaveBeenCalled();
+    expect(followed).toHaveBeenCalledTimes(1);
+    expect(followed).not.toHaveBeenCalledWith(true);
+
+    await user.tab({ shift: true });
+    await user.tab();
+    expect(link).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(onClick).not.toHaveBeenCalled();
-    expect(followed).toHaveBeenCalledTimes(2);
-    expect(followed).not.toHaveBeenCalledWith(true);
+  },
+);
+
+test('a disabled <Button as="a" /> has no href in the server HTML', () => {
+  const disabled = renderToString(
+    <Button as="a" href="/next" disabled>
+      Next
+    </Button>,
+  );
+  expect(disabled).not.toContain('href');
+  expect(disabled).toContain('role="link"');
+
+  const enabled = renderToString(
+    <Button as="a" href="/next">
+      Next
+    </Button>,
+  );
+  expect(enabled).toContain('href="/next"');
+  expect(enabled).not.toContain('aria-disabled');
+});
+
+test.each(['disabled', 'pending'])(
+  'a %s <Button as /> component that renders a button gets disabled',
+  async (state) => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    function NativeButton(props: ComponentProps<'button'>) {
+      return <button {...props} />;
+    }
+    render(
+      <>
+        <input aria-label="Before" />
+        {state === 'disabled' ? (
+          <Button as={NativeButton} onClick={onClick} disabled>
+            Save
+          </Button>
+        ) : (
+          <Button as={NativeButton} onClick={onClick} isPending>
+            Save
+          </Button>
+        )}
+      </>,
+    );
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).toBeDisabled();
+
+    await user.click(button);
+    await user.click(screen.getByLabelText('Before'));
+    await user.tab();
+    expect(button).not.toHaveFocus();
+    expect(onClick).not.toHaveBeenCalled();
   },
 );
 

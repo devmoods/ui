@@ -658,7 +658,8 @@ Prefer `Stack` props over margin classes for space between elements.
   and `aria-label`: `<Button icon={<HiOutlineTrash />} aria-label="Delete"
   variant="text" />`. It is square, and its tap area is at least 44px.
   `as="a"` with `href` makes it a link. A link with `disabled` or
-  `isPending` gets `aria-disabled`, and clicks on it do nothing.
+  `isPending` gets `aria-disabled` and no `href`, so it can not be
+  followed.
 - `DropdownMenu`: `label`, and `items` with `{ label, action, separator,
   selected, icon, intent, disabled }`. `icon` goes in front of the label,
   `intent: 'danger'` is for Delete and the like, and an item without
