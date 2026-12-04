@@ -22,6 +22,7 @@ import { HiCheck, HiChevronUpDown, HiXMark } from 'react-icons/hi2';
 
 import { Label, TextErrorMessage } from './Form';
 import { SearchInput } from './SearchInput';
+import { searchText } from './searchText';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
@@ -140,10 +141,6 @@ function toStoreValue(
     return Array.isArray(value) ? [...value] : [];
   }
   return typeof value === 'string' ? value : '';
-}
-
-function normalize(text: string) {
-  return text.toLocaleLowerCase().normalize('NFC');
 }
 
 // Options with a group are shown under it, where the group is first used.
@@ -337,13 +334,13 @@ export function Picker(props: PickerProps) {
   const [search, setSearch] = useState('');
   // The labels made ready for search and typing, once per options list.
   const searchLabels = useMemo(
-    () => new Map(options.map((option) => [option, normalize(option.label)])),
+    () => new Map(options.map((option) => [option, searchText(option.label)])),
     [options],
   );
   // All options in the order they are shown.
   const sortedOptions = useMemo(() => sortByGroup(options), [options]);
   const shownOptions = useMemo(() => {
-    const query = normalize(search.trim());
+    const query = searchText(search.trim());
     return query
       ? sortedOptions.filter((option) =>
           searchLabels.get(option)!.includes(query),
@@ -566,12 +563,12 @@ export function Picker(props: PickerProps) {
       now - typeahead.current.time < TYPEAHEAD_TIMEOUT
         ? typeahead.current.text
         : '';
-    const text = previous + normalize(e.key);
+    const text = previous + searchText(e.key);
     typeahead.current = { text, time: now };
     // Pressing one letter again goes to the next option with it. More
     // letters look from the chosen option on.
     const repeated = [...text].every((char) => char === text[0]);
-    const prefix = repeated ? e.key.toLocaleLowerCase() : text;
+    const prefix = repeated ? searchText(e.key) : text;
     // In the order the options are shown, which groups can change.
     const current = sortedOptions.findIndex((option) => option.value === value);
     const from = repeated ? current + 1 : Math.max(current, 0);

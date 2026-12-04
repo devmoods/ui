@@ -5,6 +5,7 @@ import * as Ariakit from '@ariakit/react';
 import {
   startTransition,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactElement,
@@ -12,6 +13,7 @@ import {
 } from 'react';
 
 import { SearchInput } from './SearchInput';
+import { searchText } from './searchText';
 import { useQuery } from './useQuery';
 import { RichText, useText } from './useText';
 import { useThrottle } from './useThrottle';
@@ -32,12 +34,6 @@ export interface ComboboxProps {
 // Rendering thousands of options makes every keystroke slow. The user can
 // type to narrow the list instead.
 const maxShownSuggestions = 50;
-
-const defaultFilter = (values: string[], searchValue: string) => {
-  return values.filter((x) =>
-    x.toLocaleLowerCase().includes(searchValue.toLocaleLowerCase()),
-  );
-};
 
 type SuggestionsFn = (
   searchValue: string,
@@ -66,9 +62,22 @@ function useComboboxSuggestions(
     [throttledSearchValue, isAsync],
   );
 
-  // A list is filtered right away, so a new list is shown at once.
+  // The suggestions made ready for search, once per list, not on every key.
+  const searchable = useMemo(
+    () =>
+      isAsync
+        ? []
+        : suggestions.map((item) => ({ item, text: searchText(item) })),
+    [isAsync, suggestions],
+  );
+
+  // A list is filtered right away, so a new list is shown at once. Accents
+  // are ignored. A function gets the text as typed.
   if (!isAsync) {
-    return defaultFilter(suggestions, searchValue);
+    const search = searchText(searchValue);
+    return searchable
+      .filter(({ text }) => text.includes(search))
+      .map(({ item }) => item);
   }
   return query.data ?? [];
 }

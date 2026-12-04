@@ -143,6 +143,46 @@ test('searches the options, and the search is empty when it opens again', async 
   expect(screen.getAllByRole('option')).toHaveLength(4);
 });
 
+test('search ignores accents, and shows the labels as they are', async () => {
+  const { user, field } = renderPicker({
+    searchable: true,
+    options: [
+      { value: 'malmo', label: 'Malmö' },
+      { value: 'cafe', label: 'Café' },
+      { value: 'tromso', label: 'Tromsø' },
+    ],
+  });
+  await user.click(field);
+  const search = await screen.findByRole('combobox', { name: 'Search' });
+
+  await user.type(search, 'malmo');
+  expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+    'Malmö',
+  ]);
+  await user.clear(search);
+  await user.type(search, 'CAFE');
+  expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+    'Café',
+  ]);
+  // ø is a letter of its own.
+  await user.clear(search);
+  await user.type(search, 'Tromso');
+  expect(screen.queryAllByRole('option')).toHaveLength(0);
+});
+
+test('typing on a closed field ignores accents', async () => {
+  const { user, field } = renderPicker({
+    searchable: false,
+    options: [
+      { value: 'oslo', label: 'Oslo' },
+      { value: 'alesund', label: 'Ålesund' },
+    ],
+  });
+  act(() => field.focus());
+  await user.keyboard('al');
+  expect(field).toHaveTextContent('Ålesund');
+});
+
 test('shows search by itself for more than 10 options', async () => {
   const user = userEvent.setup();
   const { rerender } = render(
