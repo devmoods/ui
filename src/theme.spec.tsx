@@ -1258,6 +1258,34 @@ describe('<ThemeProvider />', () => {
     },
   );
 
+  test('does not fall back to #ffffff when a probed color cannot be parsed', () => {
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'theme-color');
+    meta.setAttribute('content', '#123456');
+    document.head.appendChild(meta);
+
+    const getComputedStyleSpy = vi
+      .spyOn(window, 'getComputedStyle')
+      .mockReturnValue({
+        backgroundColor: 'color(display-p3 1 0 0)',
+      } as CSSStyleDeclaration);
+    try {
+      const { unmount } = render(
+        <ThemeProvider
+          theme={createTheme({ colors: { base: 'var(--brand)' } })}
+        >
+          <div />
+        </ThemeProvider>,
+      );
+
+      expect(meta).toHaveAttribute('content', '#123456');
+      unmount();
+    } finally {
+      getComputedStyleSpy.mockRestore();
+      meta.remove();
+    }
+  });
+
   test('keeps the meta tag color when another token changes on a probed base color', () => {
     const first = createTheme({
       colors: { base: 'rebeccapurple', primary: '#111111' },

@@ -729,7 +729,13 @@ export function ThemeProvider({
     } finally {
       div.remove();
     }
-    updateGlobalTheme(providerId.current, { metaColor: RGBAToHex(color) });
+    const parsed = parseCssColor(color);
+    updateGlobalTheme(providerId.current, {
+      metaColor: parsed == null ? undefined : RGBAArrayToHex(parsed),
+    });
+    // `currentTheme` and `injectCssCustomProperties` keep this effect in sync
+    // with the insertion effect below, which clears `metaColor` for probed
+    // bases and may update CSS variables that `themeColor` references.
   }, [
     themeColor,
     directMetaColor,
