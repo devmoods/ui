@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { compile } from 'sass';
+import { onTestFinished } from 'vitest';
 
 import { Slider, useSliderState } from './Slider';
 
@@ -121,4 +122,27 @@ test('<Slider /> track follows a defaultValue given later, until the slider is m
   rerender(<Slider aria-label="Volume" defaultValue={60} />);
   expect(slider).toHaveValue('30');
   expect(track(slider)).toBe('30%');
+});
+
+test('<Slider /> track follows a form reset in a shadow root', async () => {
+  const user = userEvent.setup();
+  const host = document.createElement('div');
+  document.body.append(host);
+  onTestFinished(() => host.remove());
+  const container = document.createElement('div');
+  host.attachShadow({ mode: 'open' }).append(container);
+  render(
+    <form>
+      <Slider aria-label="Volume" defaultValue={20} />
+      <button type="reset">Reset</button>
+    </form>,
+    { container },
+  );
+  const slider = container.querySelector('input')!;
+  fireEvent.change(slider, { target: { value: '70' } });
+  expect(track(slider)).toBe('70%');
+
+  await user.click(container.querySelector('button')!);
+  expect(slider).toHaveValue('20');
+  await waitFor(() => expect(track(slider)).toBe('20%'));
 });

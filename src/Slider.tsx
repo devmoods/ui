@@ -52,7 +52,8 @@ export function Slider(props: SliderProps) {
   }, [isControlled, defaultValue]);
 
   // A form reset moves the input back to `defaultValue`. The listener is on
-  // the document, so it follows the input's current form. The check waits until all reset handlers have
+  // the document, or the shadow root the input is in, so it follows the
+  // input's current form. The check waits until all reset handlers have
   // run, as one of them may cancel it.
   useEffect(() => {
     if (isControlled) {
@@ -69,9 +70,9 @@ export function Slider(props: SliderProps) {
         }
       });
     };
-    const doc = input.ownerDocument;
-    doc.addEventListener('reset', onReset, true);
-    return () => doc.removeEventListener('reset', onReset, true);
+    const root = input.getRootNode();
+    root.addEventListener('reset', onReset, true);
+    return () => root.removeEventListener('reset', onReset, true);
   }, [isControlled]);
 
   // The share of the track that is colored. With `min` equal to `max`, or
