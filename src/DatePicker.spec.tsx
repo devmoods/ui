@@ -702,3 +702,20 @@ test('Enter in a read-only <DatePicker /> keeps a value set from outside', async
   expect(onChange).not.toHaveBeenCalled();
   expect(input).toHaveValue('2027-02-02');
 });
+
+test('<DatePicker /> throws away a waiting typed date when it turns read-only', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const props = { label: 'Date', value: new Date(2026, 9, 17), onChange };
+  const { rerender } = render(<DatePicker {...props} />);
+  const input = screen.getByLabelText('Date');
+
+  await user.clear(input);
+  await user.type(input, '2026-10-22');
+  await user.click(screen.getByRole('dialog'));
+  rerender(<DatePicker {...props} readOnly />);
+
+  await waitForClose();
+  expect(onChange).not.toHaveBeenCalled();
+  expect(input).toHaveValue('2026-10-17');
+});
