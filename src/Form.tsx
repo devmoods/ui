@@ -50,9 +50,8 @@ export function Legend({
   className,
   ...props
 }: Props<HTMLLegendElement>) {
-  // <legend> can not be flex containers.
   return (
-    <div
+    <legend
       {...props}
       className={cx(styles.legend, error && styles.hasError, className)}
     />
