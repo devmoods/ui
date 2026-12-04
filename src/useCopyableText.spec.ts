@@ -89,3 +89,33 @@ test.each([
   expect(copied).toBe(false);
   expect(result.current.isCopied).toBe(false);
 });
+
+test('shows copied for the full time again after a second copy', async () => {
+  setClipboard({ writeText: vi.fn(async () => {}) });
+  const { result } = renderHook(() => useCopyableText('test'));
+
+  await act(() => result.current.onCopy());
+  act(() => vi.advanceTimersByTime(800));
+  await act(() => result.current.onCopy());
+
+  // 400ms after the second copy, 1200ms after the first.
+  act(() => vi.advanceTimersByTime(400));
+  expect(result.current.isCopied).toBe(true);
+
+  act(() => vi.advanceTimersByTime(600));
+  expect(result.current.isCopied).toBe(false);
+});
+
+test('hides copied at once when a second copy fails', async () => {
+  const writeText = vi.fn(async () => {});
+  setClipboard({ writeText });
+  const { result } = renderHook(() => useCopyableText('test'));
+
+  await act(() => result.current.onCopy());
+  expect(result.current.isCopied).toBe(true);
+
+  writeText.mockRejectedValueOnce(new Error('Not allowed'));
+  document.execCommand = vi.fn(() => false);
+  await act(() => result.current.onCopy());
+  expect(result.current.isCopied).toBe(false);
+});
