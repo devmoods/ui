@@ -306,6 +306,13 @@ export function useSwipeToClose({
     if (current == null || e.pointerId !== current.pointerId) {
       return;
     }
+    // The mouse button was let go where the panel did not see it, outside
+    // the panel before the swipe started. End the gesture, so moving the
+    // mouse back over the panel does not drag it.
+    if (e.pointerType === 'mouse' && e.buttons === 0) {
+      onPointerCancel(e);
+      return;
+    }
 
     const dx = e.clientX - current.startX;
     const dy = e.clientY - current.startY;
