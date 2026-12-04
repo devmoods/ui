@@ -49,7 +49,15 @@ export const Avatar = withAs<AvatarProps, 'div'>(function Avatar({
       style={{ ['--avatar-size' as any]: `${size}px`, ...style }}
     >
       {src ? (
-        <Image src={src} alt="" fit="cover" className={styles.image} />
+        // A new photo gets a new Image, so it starts as loading and the
+        // initials show until it loads, not the state of the last photo.
+        <Image
+          key={src}
+          src={src}
+          alt=""
+          fit="cover"
+          className={styles.image}
+        />
       ) : null}
       {/* With a photo, CSS shows the initials only while it loads, and in
           its place when it fails. */}
