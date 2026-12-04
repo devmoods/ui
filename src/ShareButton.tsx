@@ -38,6 +38,9 @@ export function ShareButton({ title, url }: ShareButtonProps) {
 
   const handleCopy: SubmitEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
+    // The modal is portaled, but React still bubbles the submit event to a
+    // <form> around the ShareButton. Do not let it submit that form.
+    e.stopPropagation();
     inputRef.current?.select();
     onCopy();
   };

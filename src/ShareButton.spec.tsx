@@ -43,6 +43,21 @@ test('<ShareButton /> shows a dialog to copy the URL without native share', asyn
   expect(screen.getByRole('button', { name: 'Copied!' })).toBeInTheDocument();
 });
 
+test('<ShareButton /> does not submit a form around it when copying', async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn((e) => e.preventDefault());
+  render(
+    <form onSubmit={onSubmit}>
+      <ShareButton title="Page" url="https://example.com" />
+    </form>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Share' }));
+  await user.click(await screen.findByRole('button', { name: 'Copy URL' }));
+
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
 test('<ShareButton /> renders on the server, where there is no navigator', () => {
   vi.stubGlobal('navigator', undefined);
   try {
