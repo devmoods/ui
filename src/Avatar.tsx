@@ -49,8 +49,11 @@ export const Avatar = withAs<AvatarProps, 'div'>(function Avatar({
       style={{ ['--avatar-size' as any]: `${size}px`, ...style }}
     >
       {src ? (
-        <Image src={src} alt="" />
-      ) : name ? (
+        <Image src={src} alt="" fit="cover" className={styles.image} />
+      ) : null}
+      {/* With a photo, CSS shows the initials only while it loads, and in
+          its place when it fails. */}
+      {name ? (
         <span className={styles.fallback}>{getInitials(name)}</span>
       ) : null}
     </Component>
