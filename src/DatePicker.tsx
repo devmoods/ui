@@ -77,12 +77,7 @@ export function DatePicker({
   // When a day is picked with the keyboard, focus goes back to the input. A
   // tap or click leaves focus alone, so a phone does not open its keyboard.
   const returnFocusRef = useRef(false);
-  // A disabled or read-only field can not be changed, so the calendar does
-  // not open, and closes if it was open.
   const locked = !!(inputProps.disabled || inputProps.readOnly);
-  if (locked && open) {
-    setOpen(false);
-  }
   const openPicker = (moveFocus: boolean) => {
     if (locked) {
       return;
@@ -104,6 +99,16 @@ export function DatePicker({
 
   const [hasUserInput, setHasUserInput] = useState(false);
   const [textValue, setTextValue] = useState(formattedValue);
+
+  // A disabled or read-only field can not be changed, so the calendar does
+  // not open, and closes if it was open. Typed text that was waiting for
+  // the calendar to close is thrown away, as onChange can not run here.
+  if (locked && open) {
+    setOpen(false);
+  }
+  if (locked && hasUserInput) {
+    setHasUserInput(false);
+  }
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
