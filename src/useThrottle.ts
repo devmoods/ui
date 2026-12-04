@@ -6,14 +6,15 @@ export function useThrottle<T>(value: T, limit: number) {
   const lastRan = useRef(Date.now());
 
   useEffect(() => {
+    // The timer is the only check. Timers can fire a little before
+    // Date.now() says the time is up, and checking again here would drop
+    // the update with nothing left to retry it.
     const timeoutId = setTimeout(
       () => {
-        if (Date.now() - lastRan.current >= limit) {
-          setThrottledValue(value);
-          lastRan.current = Date.now();
-        }
+        setThrottledValue(value);
+        lastRan.current = Date.now();
       },
-      limit - (Date.now() - lastRan.current),
+      Math.max(0, limit - (Date.now() - lastRan.current)),
     );
 
     return () => {
