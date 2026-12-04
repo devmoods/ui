@@ -1423,6 +1423,44 @@ describe('<TimePicker /> keyboard in the columns', () => {
     },
   );
 
+  test('a new hour keeps the minute inside min, so Enter saves', async () => {
+    const onChange = vi.fn();
+    await openWithKeyboard(
+      <TimePicker label="Time" value="10:15" min="09:30" onChange={onChange} />,
+    );
+    await key('{ArrowUp}');
+    expect(option('hours', '09')).toHaveFocus();
+    expect(option('minutes', '30')).toHaveAttribute('aria-selected', 'true');
+    await key('{Enter}');
+    expect(onChange).toHaveBeenCalledWith('09:30');
+  });
+
+  test('a new period keeps the time inside max', async () => {
+    const onChange = vi.fn();
+    await openWithKeyboard(
+      <TimePicker
+        label="Time"
+        value="10:15"
+        max="17:00"
+        use12Hour
+        onChange={onChange}
+      />,
+    );
+    await key('{ArrowRight}{ArrowRight}{ArrowDown}');
+    expect(option('period', 'PM')).toHaveFocus();
+    await key('{Enter}');
+    expect(onChange).toHaveBeenCalledWith('17:00');
+  });
+
+  test('Shift+Tab from Clear stops in a column without a selected step', async () => {
+    await openWithKeyboard(
+      <TimePicker label="Time" value="09:07" step={300} />,
+    );
+    act(() => screen.getByRole('button', { name: 'Clear' }).focus());
+    await key('{Shift>}{Tab}{/Shift}');
+    expect(option('minutes', '00')).toHaveFocus();
+  });
+
   test('focuses the first minute when the selected one is not a step', async () => {
     await openWithKeyboard(
       <TimePicker label="Time" value="09:07" step={300} />,

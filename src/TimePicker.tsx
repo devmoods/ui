@@ -458,6 +458,35 @@ export function TimePicker({
     [hourOptions, minuteOptions, getActualHour, minParsed, maxParsed],
   );
 
+  // A new hour or period can put the picked minute outside min or max. The
+  // time then moves to the nearest allowed one, so OK and Enter still work.
+  const selectTime = (hour: number, period: DayPeriod) => {
+    const hours = getActualHour(hour, period);
+    const nearest = isTimeInBounds(
+      hours,
+      selectedMinute,
+      minParsed ?? undefined,
+      maxParsed ?? undefined,
+    )
+      ? null
+      : nearestTimeInBounds(
+          { hours, minutes: selectedMinute },
+          minuteOptions,
+          minParsed ?? undefined,
+          maxParsed ?? undefined,
+        );
+    if (nearest) {
+      setSelectedHour(toPickerHour(nearest.hours, use12Hour));
+      setSelectedPeriod(nearest.hours >= 12 ? 'PM' : 'AM');
+      setSelectedMinute(nearest.minutes);
+      return;
+    }
+    setSelectedHour(hour);
+    setSelectedPeriod(period);
+  };
+  const selectHour = (hour: number) => selectTime(hour, selectedPeriod);
+  const selectPeriod = (period: DayPeriod) => selectTime(selectedHour, period);
+
   // Commit the current selection
   const commitSelection = useCallback(() => {
     const actualHour = getActualHour(selectedHour, selectedPeriod);
@@ -963,6 +992,30 @@ export function TimePicker({
       return null;
     }
 
+    // Tab and Shift+Tab stop at one option in each column: the selected
+    // one, or the first allowed one when the selected one is disabled or
+    // not one of the steps.
+    const tabStop = <T,>(
+      options: T[],
+      selected: T,
+      isDisabled: (option: T) => boolean = () => false,
+    ) =>
+      options.includes(selected) && !isDisabled(selected)
+        ? selected
+        : options.find((option) => !isDisabled(option));
+    const hourTabStop = tabStop(hourOptions, selectedHour, isHourDisabled);
+    const minuteTabStop = tabStop(
+      minuteOptions,
+      selectedMinute,
+      isMinuteDisabled,
+    );
+    const secondTabStop = tabStop(secondOptions, selectedSecond);
+    const periodTabStop = tabStop<DayPeriod>(
+      ['AM', 'PM'],
+      selectedPeriod,
+      isPeriodDisabled,
+    );
+
     return createPortal(
       <div
         ref={popoverRef}
@@ -1005,15 +1058,15 @@ export function TimePicker({
                       data-disabled={disabled || undefined}
                       aria-selected={selected}
                       disabled={disabled}
-                      tabIndex={selected && !disabled ? 0 : -1}
-                      onClick={() => setSelectedHour(hour)}
+                      tabIndex={hour === hourTabStop ? 0 : -1}
+                      onClick={() => selectHour(hour)}
                       onKeyDown={(e) =>
                         handleColumnKeyDown(
                           e,
                           'hours',
                           hour,
                           hourOptions,
-                          setSelectedHour,
+                          selectHour,
                           isHourDisabled,
                         )
                       }
@@ -1052,7 +1105,7 @@ export function TimePicker({
                       data-disabled={disabled || undefined}
                       aria-selected={selected}
                       disabled={disabled}
-                      tabIndex={selected && !disabled ? 0 : -1}
+                      tabIndex={minute === minuteTabStop ? 0 : -1}
                       onClick={() => setSelectedMinute(minute)}
                       onKeyDown={(e) =>
                         handleColumnKeyDown(
@@ -1097,7 +1150,7 @@ export function TimePicker({
                           data-value={second}
                           data-selected={selected || undefined}
                           aria-selected={selected}
-                          tabIndex={selected ? 0 : -1}
+                          tabIndex={second === secondTabStop ? 0 : -1}
                           onClick={() => setSelectedSecond(second)}
                           onKeyDown={(e) =>
                             handleColumnKeyDown(
@@ -1149,15 +1202,15 @@ export function TimePicker({
                           data-disabled={disabled || undefined}
                           aria-selected={selected}
                           disabled={disabled}
-                          tabIndex={selected && !disabled ? 0 : -1}
-                          onClick={() => setSelectedPeriod(period)}
+                          tabIndex={period === periodTabStop ? 0 : -1}
+                          onClick={() => selectPeriod(period)}
                           onKeyDown={(e) =>
                             handleColumnKeyDown(
                               e,
                               'period',
                               period,
                               ['AM', 'PM'],
-                              setSelectedPeriod,
+                              selectPeriod,
                               isPeriodDisabled,
                             )
                           }
