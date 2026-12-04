@@ -122,6 +122,28 @@ test('<Counter /> lets onKeyDown stop the default handling', async () => {
   expect(input()).toHaveValue('1');
 });
 
+test('<Counter readOnly /> can not be changed with buttons or keys', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <Counter
+      aria-label="Amount"
+      defaultValue={5}
+      min={1}
+      max={9}
+      readOnly
+      onChange={onChange}
+    />,
+  );
+
+  expect(screen.getByRole('button', { name: 'Increase' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Decrease' })).toBeDisabled();
+  await user.click(input());
+  await user.keyboard('{ArrowUp}{ArrowDown}{Home}{End}');
+  expect(input()).toHaveValue('5');
+  expect(onChange).not.toHaveBeenCalled();
+});
+
 test('<Counter ref /> gets the input', () => {
   const ref = createRef<HTMLInputElement>();
   render(<Counter aria-label="Amount" defaultValue={1} ref={ref} />);
