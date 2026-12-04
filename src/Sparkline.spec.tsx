@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { LocaleProvider } from './LocaleProvider';
 import { Sparkline } from './Sparkline';
 
 function stubWidth(element: HTMLElement, width = 100) {
@@ -216,4 +217,19 @@ test('<Sparkline /> leaves out values that are not numbers', async () => {
   rerender(<Sparkline data={[NaN, NaN]} aria-label="Chart" />);
   expect(chart.querySelector('polyline')).toHaveAttribute('points', '');
   expect(chart.querySelector('polygon')).not.toBeInTheDocument();
+});
+
+test.each([
+  // Intl puts a no-break space between the groups.
+  ['nb-NO', '1\u00a0234,5'],
+  [undefined, '1234.5'],
+])('<Sparkline /> shows the value as %s writes it', (locale, value) => {
+  render(
+    <LocaleProvider locale={locale}>
+      <Sparkline data={[1, 1234.5]} aria-label="Sales" />
+    </LocaleProvider>,
+  );
+  expect(
+    screen.getByRole('img', { name: 'Sales' }),
+  ).toHaveAccessibleDescription(value);
 });

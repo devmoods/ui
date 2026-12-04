@@ -2,6 +2,8 @@ import styles from './Badge.module.scss';
 
 import { type ReactNode } from 'react';
 
+import { useLocale } from './LocaleProvider';
+import { numberText } from './numberText';
 import { cx, withAs } from './utils';
 
 export type BadgeIntent = 'danger' | 'warning' | 'success' | 'none';
@@ -64,6 +66,7 @@ export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
     style,
     ...props
   }) {
+    const locale = useLocale();
     return (
       <Component
         ref={ref}
@@ -79,7 +82,10 @@ export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
             data-dot={dot}
             className={cx(pulse && 'dmk-animate-pulse')}
           >
-            {!dot && <>{max && count > max ? <>{max}+</> : <>{count}</>}</>}
+            {!dot &&
+              (max && count > max
+                ? `${numberText(max, locale)}+`
+                : numberText(count, locale))}
           </Badge>
         )}
       </Component>

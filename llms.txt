@@ -56,6 +56,9 @@ export function Providers({ children }: { children: ReactNode }) {
   components wins (`TimePicker` also takes `use12Hour`). Without a valid
   locale (`undefined`, or a tag that is not valid), dates are `2026-10-20`,
   names are English, weeks start on Monday and times use 24 hours.
+  Counts and numbers in `Counter`, `PaginationControls`, `Sparkline`,
+  `NotificationBadge` and the texts (`12 345` in `nb-NO`, `12,345` in
+  `en-US`) follow it too, and are plain (`12345`, `2.5`) without one.
   `useLocale()` reads the locale.
 - The words in the components are English until you set `texts` on
   `LocaleProvider` (see "Language of the components").
@@ -141,7 +144,8 @@ export function Language({
 - Names in braces, like `{count}`, are replaced with values. A text with a
   `{count}` can have one form per plural category of the language: `zero`,
   `one`, `two`, `few`, `many` and `other`. Only `other` must be there. The
-  form follows the `locale` next to the `texts`.
+  form follows the `locale` next to the `texts`. A number in `{count}` is
+  written as the `LocaleProvider` locale does, like `1 234 rader`.
 - Texts are strings and plain objects, so they can come from a JSON file. A
   Server Component can give `nbTexts` or its own object to `LocaleProvider`,
   and can read and spread `nbTexts`.
@@ -1284,7 +1288,8 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   readers read it each time it changes.
 - `Sparkline`: a small chart with no axes, for a trend next to a number.
   `data` (oldest first), `aria-label` (what it shows, required), `labels`
-  and `formatValue` for the value shown on hover, touch and arrow keys,
+  and `formatValue` for the value shown on hover, touch and arrow keys
+  (the number as the locale writes it by default),
   `variant` (`line` for change over time, `bar` for amounts per day or
   week), `height` (default 40), `min`, `max`. A value that is not a
   finite number, like `NaN` for a missing day, is left out of the chart and
