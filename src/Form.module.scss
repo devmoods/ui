@@ -40,3 +40,12 @@
   padding: 0;
   min-width: 0;
 }
+
+// `error` on a Label, Legend or HelperText, or on the FieldSet around a
+// Legend.
+.label.hasError,
+.legend.hasError,
+.helperText.hasError,
+.fieldSet.hasError > .legend {
+  color: var(--colors-danger-text);
+}
