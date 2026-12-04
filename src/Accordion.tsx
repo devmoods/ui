@@ -44,8 +44,8 @@ export interface AccordionRowProps {
   title: ReactNode;
   children: ReactNode;
   /**
-   * Names the row, so `defaultValue` on the Accordion can open it. Rows
-   * without a `value` get their own id.
+   * Names the row, so `defaultValue` on the Accordion can open it. Use a
+   * different value for each row. Rows without a `value` get their own id.
    */
   value?: string;
   /** Set by Accordion. The place of the row, used by `initialIndex`. */
