@@ -26,17 +26,48 @@ const switchLook = (page: Page, id: string) =>
     };
   });
 
-test('a day from the next month in the range has the range text color (#191)', async ({
-  page,
-}) => {
-  const outside = 'button[data-outside="true"][data-in-range="true"]';
-  const inside = 'button[data-in-range="true"]:not([data-outside])';
-  await expect(page.locator(outside).first()).toBeVisible();
+// The contrast of a day's text on its own background. Colors go through a
+// canvas, as Chromium can give `color-mix()` results as `color(srgb …)`.
+const dayContrast = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((element) => {
+    const context = document.createElement('canvas').getContext('2d', {
+      willReadFrequently: true,
+    })!;
+    const luminance = (cssColor: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = cssColor;
+      context.fillRect(0, 0, 1, 1);
+      const channels = [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+      const [r, g, b] = channels.map((channel) => {
+        const value = channel / 255;
+        return value <= 0.04045
+          ? value / 12.92
+          : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const css = getComputedStyle(element);
+    const [a, b] = [luminance(css.color), luminance(css.backgroundColor)];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
 
-  expect(await color(page, `${outside} >> nth=0`)).toBe(
-    await color(page, `${inside} >> nth=0`),
-  );
-});
+const rangeDays = {
+  'a day in the range':
+    'button[data-in-range="true"]:not([data-outside], [data-range-start])',
+  'a day from the next month in the range (#191)':
+    'button[data-in-range="true"][data-outside="true"]',
+  'the first day of the range': 'button[data-range-start="true"]',
+};
+
+for (const [name, selector] of Object.entries(rangeDays)) {
+  test(`${name} has readable text`, async ({ page }) => {
+    const day = page.locator(selector).first();
+    await expect(day).toBeVisible();
+    expect(
+      await dayContrast(page, `${selector} >> nth=0`),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+}
 
 for (const prefix of ['', 'no-border-']) {
   test(`a Switch with an error shows it, on and off (${prefix || 'border'}) (#181)`, async ({

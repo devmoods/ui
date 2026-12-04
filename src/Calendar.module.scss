@@ -135,9 +135,15 @@
   color: var(--colors-on-primary);
 }
 
+// A light tint, so the text color of the other days is readable on it in
+// every theme. The start and end days below have the full primary color.
 .dayCellButton[data-in-range='true'] {
-  background-color: var(--colors-primary-light);
-  color: var(--colors-on-primary);
+  background-color: color-mix(
+    in srgb,
+    var(--colors-primary) 15%,
+    var(--colors-surface)
+  );
+  color: var(--colors-forms-text);
 }
 
 .dayCellButton[data-range-start='true'],
