@@ -64,7 +64,7 @@ test('Slider styles show a focus ring on the thumb in every browser', () => {
   for (const thumb of ['::-webkit-slider-thumb', '::-moz-range-thumb']) {
     const rule = rules.find((r) => r.includes(`:focus-visible${thumb} {`));
     expect(rule, thumb).toMatch(
-      /^ *\.root\[type=range\]:focus-visible::\S+ \{ outline: solid var\(--focus-ring-width\)/,
+      /^ *\.root\[type=range\]:focus-visible::\S+ \{ outline: solid var\(--focus-ring-width\) var\(--focus-ring-color\);/,
     );
   }
 });
