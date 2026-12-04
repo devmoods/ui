@@ -48,12 +48,18 @@ export function SearchInput({
 
   const onKeyDown: KeyboardEventHandler<HTMLInputElement> = (e) => {
     props.onKeyDown?.(e);
-    if (e.key === 'Escape' && !e.defaultPrevented) {
+    if (
+      e.key === 'Escape' &&
+      !e.defaultPrevented &&
+      !props.readOnly &&
+      !props.disabled
+    ) {
       onClear();
     }
   };
 
-  const isClearButtonVisible = (value ?? '').length > 0;
+  // A read-only field can not be cleared.
+  const isClearButtonVisible = (value ?? '').length > 0 && !props.readOnly;
 
   return (
     <Input
