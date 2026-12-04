@@ -653,8 +653,21 @@ export function Spreadsheet({
   // another file, the old history would undo into the wrong sheet.
   // An open edit would write into the new sheet, so it is closed too.
   const knownData = useRef(data);
+  // A change in a controlled sheet that the parent has not passed back as
+  // `value` yet. The parent can say no to it by not passing it back, so it
+  // goes into the history only when it comes back.
+  const pending = useRef<{ data: SpreadsheetData; accept: () => void } | null>(
+    null,
+  );
   useSafeLayoutEffect(() => {
     if (data !== knownData.current) {
+      const waiting = pending.current;
+      pending.current = null;
+      if (waiting?.data === data) {
+        knownData.current = data;
+        waiting.accept();
+        return;
+      }
       // An edit goes on when its cell is the same in the new data, so a
       // parent that makes a new array with the same cells loses no typing.
       const current = editingRef.current;
@@ -698,9 +711,13 @@ export function Spreadsheet({
     }
   }, [rowCount, colCount]);
 
-  const applyData = (next: SpreadsheetData) => {
-    knownData.current = next;
-    if (!isControlled) {
+  // `accept` updates the history. It runs when the change is shown.
+  const applyData = (next: SpreadsheetData, accept: () => void) => {
+    if (isControlled) {
+      pending.current = { data: next, accept };
+    } else {
+      knownData.current = next;
+      accept();
       setInnerData(next);
     }
     onChange?.(next);
@@ -718,13 +735,15 @@ export function Spreadsheet({
     if (next === data) {
       return;
     }
-    const { undo } = history.current;
-    undo.push({ data, selection });
-    if (undo.length > HISTORY_LIMIT) {
-      undo.shift();
-    }
-    history.current.redo = [];
-    applyData(next);
+    const snapshot = { data, selection };
+    applyData(next, () => {
+      const { undo } = history.current;
+      undo.push(snapshot);
+      if (undo.length > HISTORY_LIMIT) {
+        undo.shift();
+      }
+      history.current.redo = [];
+    });
   };
   const commitRef = useRef(commit);
   useSafeLayoutEffect(() => {
@@ -735,14 +754,17 @@ export function Spreadsheet({
     if (sheetReadOnly) {
       return;
     }
-    const snapshot = history.current[from].pop();
+    const snapshot = history.current[from].at(-1);
     if (!snapshot) {
       return;
     }
+    const current = { data, selection };
     const to = from === 'undo' ? 'redo' : 'undo';
-    history.current[to].push({ data, selection });
     setSelection(snapshot.selection);
-    applyData(snapshot.data);
+    applyData(snapshot.data, () => {
+      history.current[from].pop();
+      history.current[to].push(current);
+    });
     scrollToCell(snapshot.selection.anchor);
   };
 
@@ -1943,9 +1965,11 @@ export function Spreadsheet({
           : !isSingleCell &&
             t('spreadsheet.selected', { range: rangeAddress(range) })}
       </VisuallyHidden>
-      {statusBar && stats && (
+      {/* Stays while the stats of a big selection are summed, so the page
+          does not jump. */}
+      {statusBar && (
         <div className={styles.statusBar}>
-          {stats.numbers > 1 && (
+          {stats && stats.numbers > 1 && (
             <>
               <span>
                 {t('spreadsheet.sum', { value: formatStat(stats.sum) })}
@@ -1957,7 +1981,7 @@ export function Spreadsheet({
               </span>
             </>
           )}
-          {stats.count > 1 && (
+          {stats && stats.count > 1 && (
             <span>{t('spreadsheet.count', { value: stats.count })}</span>
           )}
         </div>
