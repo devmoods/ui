@@ -55,13 +55,24 @@ export function Providers({ children }: { children: ReactNode }) {
   `en_US` works too. A `locale` prop on any of these
   components wins (`TimePicker` also takes `use12Hour`). Without a valid
   locale (`undefined`, or a tag that is not valid), dates are `2026-10-20`,
-  names are English, weeks start on Monday and times use 24 hours.
+  names are English, weeks start on Monday, times use 24 hours, and
+  numbers are English (`1,234.5`). `Money` and `formatCurrency` use `NOK`
+  in every locale unless you set `currency`, so without a locale they give
+  `NOK 1,234.50`, and in `nb` `1 234,50 kr`.
   Counts and numbers in `Counter`, `PaginationControls`, `Sparkline`,
-  `NotificationBadge` and the texts (`12 345` in `nb-NO`, `12,345` in
-  `en-US`) follow it too, and are plain (`12345`, `2.5`) without one.
+  `NotificationBadge` and the texts follow it too: `12 345` in `nb-NO`,
+  and `12,345` in `en-US` and without a locale.
   `useLocale()` reads the locale.
 - The words in the components are English until you set `texts` on
   `LocaleProvider` (see "Language of the components").
+- Set `lang` on `<html>` to the language of the words on the page, like
+  `<html lang="nb">` with `nbTexts`. `LocaleProvider` does not set it.
+  Screen readers pick their voice from `lang`, so with `lang="en"` the
+  Norwegian "Lukk" is read with an English voice.
+- Right-to-left languages, like Arabic and Hebrew, are not supported. Their
+  dates, times and numbers are right, but the layout, arrow keys, swipes
+  and back and forward icons stay left to right, also with `dir="rtl"` on
+  the page.
 - The default font is Inter, with Plus Jakarta Sans for headings. The
   library does not load fonts. Load them yourself (for example from Google
   Fonts), or set `fonts.base` in the theme. Without Plus Jakarta Sans,
@@ -149,6 +160,40 @@ export function Language({
 - Texts are strings and plain objects, so they can come from a JSON file. A
   Server Component can give `nbTexts` or its own object to `LocaleProvider`,
   and can read and spread `nbTexts`.
+
+Set `lang` on `<html>` to the language of the texts, not of `locale`. An
+English page with Norwegian dates (`locale="nb-NO"`, no `texts`) is still
+`lang="en"`. In the Next.js App Router, `app/layout.tsx` is a Server
+Component that can do both:
+
+```tsx
+import { LocaleProvider, enTexts, nbTexts } from '@devmoods/ui';
+import { type ReactNode } from 'react';
+
+// Read it from your own settings, like a cookie or the URL.
+const language: 'nb' | 'en' = 'nb';
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang={language}>
+      <body>
+        <LocaleProvider
+          locale={language === 'nb' ? 'nb-NO' : 'en-GB'}
+          texts={language === 'nb' ? nbTexts : enTexts}
+        >
+          {children}
+        </LocaleProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+- When a part of the page has another language than the page, like a
+  nested `LocaleProvider` with English `texts` on a Norwegian page, wrap it
+  in an element with `lang`: `<div lang="en">`. `LocaleProvider` renders no
+  element of its own.
+- Leave `dir` out. Right-to-left languages are not supported (see Setup).
 
 ### Next.js and Server Components
 
@@ -1272,12 +1317,14 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   the normal `<img>` props too, like `loading="lazy"` for images below the
   fold, `fetchPriority="high"` for the main image at the top, `width`,
   `height`, `srcSet` and `sizes`.
-- `Money`: an amount, like `1 234,50 kr`. `value`, `currency` (default
-  `NOK`), `locale`, `fractionDigits`, `signDisplay="exceptZero"` for a `+`
-  on changes, and `minorUnits` when the value is in øre or cents. Digits
-  have the same width, so amounts line up. Negative amounts get
-  `data-negative`, but no color. To color money out, style it in your
-  own CSS, mixed with the text color so it stays readable:
+- `Money`: an amount, like `1 234,50 kr` in `nb`, or `NOK 1,234.50`
+  without a locale. `value`, `currency` (default `NOK` in every locale,
+  so set it for other currencies), `locale`, `fractionDigits`,
+  `signDisplay="exceptZero"` for a `+` on changes, and `minorUnits` when
+  the value is in øre or cents. Digits have the same width, so amounts
+  line up. Negative amounts get `data-negative`, but no color. To color
+  money out, style it in your own CSS, mixed with the text color so it
+  stays readable:
   `.amount[data-negative] { color: color-mix(in srgb, var(--colors-danger) 80%, var(--colors-primary-text)); }`
 - `RelativeTime`: how long ago something happened, like `5 minutes ago`,
   or `in 2 days` for a time ahead. Use it for "updated", "sent" and
@@ -1795,7 +1842,8 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   `formatCurrency` and `formatNumber` from `@devmoods/ui/format`.
   `formatNumber` takes all `Intl.NumberFormat` options, like
   `{ maximumFractionDigits: 1 }`, `{ style: 'percent' }` or
-  `{ notation: 'compact' }`. The locale defaults to `no`. These are plain
+  `{ notation: 'compact' }`. The locale defaults to `en` (`1,234.5`), and
+  the currency to `NOK` (`NOK 1,234.50`). These are plain
   functions, so they do not read `LocaleProvider`. Pass
   `{ locale: useLocale() }` to them yourself. Do not write your own number
   or date formatting.

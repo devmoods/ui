@@ -555,7 +555,8 @@ test('<PaginationControlsRowLimitSelect /> has a name and keeps your props', () 
 test.each([
   ['nb-NO', '1 til 10 av 12 345'],
   ['en-US', '1 to 10 of 12,345'],
-  [undefined, '1 to 10 of 12345'],
+  // English without a locale, like formatNumber and Money.
+  [undefined, '1 to 10 of 12,345'],
 ])('numbers follow the locale %s', (locale, text) => {
   const { container } = render(
     <LocaleProvider
@@ -572,6 +573,19 @@ test.each([
     </LocaleProvider>,
   );
   expect(container).toHaveTextContent(text);
+});
+
+test('a {count} in the texts is English without a locale', () => {
+  render(
+    <PaginationControlsRowLimitSelect
+      value={1}
+      onChange={() => {}}
+      options={[1, 1234]}
+    />,
+  );
+  expect(
+    screen.getByRole('option', { name: '1,234 rows' }),
+  ).toBeInTheDocument();
 });
 
 test('the plural form is picked from the number, not the formatted text', () => {

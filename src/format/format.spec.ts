@@ -118,7 +118,9 @@ describe('dates and times in a locale', () => {
 });
 
 test('formatCurrency', () => {
-  expect(formatCurrency(1234.5)).toMatch(/1\s234,50/);
+  expect(formatCurrency(1234.5, { locale: 'nb' })).toBe(
+    '1\u00a0234,50\u00a0kr',
+  );
   expect(formatCurrency(10, { locale: 'en-US', currency: 'USD' })).toBe(
     '$10.00',
   );
@@ -135,8 +137,17 @@ test('formatCurrency without Intl falls back to the plain number', () => {
   }
 });
 
+test('formatCurrency without a locale is English, in NOK', () => {
+  // Pinned, so the fallback does not change by accident.
+  expect(formatCurrency(1234.5)).toBe('NOK\u00a01,234.50');
+  expect(formatCurrency(1234.5, { locale: undefined })).toBe(
+    'NOK\u00a01,234.50',
+  );
+  expect(formatCurrency(10, { currency: 'USD' })).toBe('$10.00');
+});
+
 test('formatCurrency takes decimals and a sign', () => {
-  expect(formatCurrency(1234.5, { fractionDigits: 0 })).toMatch(/1\s235/);
+  expect(formatCurrency(1234.5, { fractionDigits: 0 })).toBe('NOK\u00a01,235');
   expect(
     formatCurrency(10, {
       locale: 'en-US',
@@ -147,10 +158,8 @@ test('formatCurrency takes decimals and a sign', () => {
 });
 
 test('formatNumber', () => {
-  expect(formatNumber(1234.567)).toMatch(/^1\s234,567$/);
-  expect(formatNumber(1234.567, { maximumFractionDigits: 1 })).toMatch(
-    /^1\s234,6$/,
-  );
+  expect(formatNumber(1234.567, { locale: 'nb' })).toBe('1\u00a0234,567');
+  expect(formatNumber(1234.567, { maximumFractionDigits: 1 })).toBe('1,234.6');
   expect(formatNumber(0.125, { style: 'percent', locale: 'en-US' })).toBe(
     '13%',
   );
@@ -161,6 +170,13 @@ test('formatNumber', () => {
   expect(formatNumber(1500, { notation: 'compact', locale: 'en-US' })).toBe(
     '1.5K',
   );
+});
+
+test('formatNumber without a locale is English', () => {
+  // Pinned, so the fallback does not change by accident.
+  expect(formatNumber(1234.5)).toBe('1,234.5');
+  expect(formatNumber(1234.5, { locale: undefined })).toBe('1,234.5');
+  expect(formatNumber(-0.5, { style: 'percent' })).toBe('-50%');
 });
 
 describe('formatRelativeTime', () => {

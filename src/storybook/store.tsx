@@ -54,7 +54,6 @@ export const locales = [
   'de-DE',
   'fr-FR',
   'ja-JP',
-  'ar-EG',
 ];
 export const LayoutStore = createStore<
   'ResponsiveMobileAppLayout' | 'ResponsiveSidebarAppLayout'

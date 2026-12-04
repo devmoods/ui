@@ -118,7 +118,7 @@ test('<Combobox /> shows at most 50 suggestions', async () => {
 
   expect(screen.getAllByRole('option')).toHaveLength(50);
   expect(
-    screen.getByText('2950 more. Type to narrow the list.'),
+    screen.getByText('2,950 more. Type to narrow the list.'),
   ).toBeInTheDocument();
 });
 

@@ -10,6 +10,10 @@
 //   can import an example by name, like `../../examples/LinkButton`.
 // - examples/manifest.json: the list of pages, read by the tests.
 //
+// A root layout (a block that renders <html>) gets no page, as the app has a
+// root layout already. `next build` still type-checks it, and
+// src/llmsLanguage.spec.tsx in the library renders it.
+//
 // Props for components that need them are in docs-props.tsx.
 
 /* eslint-disable no-console -- a command line script that prints results */
@@ -34,6 +38,9 @@ const manifest = [];
 blocks.forEach((code, n) => {
   const source = code.replace(/^import '@devmoods\/ui\/[^']*\.css';.*\n/gm, '');
   fs.writeFileSync(path.join(examplesDir, `ex${n}.tsx`), source);
+  if (/<html[\s>]/.test(source)) {
+    return;
+  }
 
   const modulePath = `../../../examples/ex${n}`;
   const exported = [
@@ -94,4 +101,6 @@ fs.writeFileSync(
   path.join(examplesDir, 'manifest.json'),
   `${JSON.stringify(manifest, null, 2)}\n`,
 );
-console.log(`Made ${blocks.length} pages from the examples in llms.txt.`);
+console.log(
+  `Made ${manifest.length} pages from the ${blocks.length} examples in llms.txt.`,
+);

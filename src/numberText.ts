@@ -2,12 +2,11 @@ import { formatNumber } from './format/number';
 
 /**
  * A number as the locale writes it, like `12 345` or `2,5` in `nb`. Without
- * a locale it is written as JavaScript does, like `12345` and `2.5`.
+ * a locale it is English, like `12,345` and `2.5`, the same as
+ * `formatNumber`.
  */
 export function numberText(value: number, locale: string | undefined) {
-  // All the digits, like without a locale. Intl keeps 3 by default. 20 is
-  // the most Safari 16 takes.
-  return locale
-    ? formatNumber(value, { locale, maximumFractionDigits: 20 })
-    : String(value);
+  // All the digits, not only the 3 Intl keeps by default. 20 is the most
+  // Safari 16 takes.
+  return formatNumber(value, { locale, maximumFractionDigits: 20 });
 }

@@ -1,7 +1,10 @@
 const formatterCache = new Map<string, Intl.NumberFormat>();
 
 export interface FormatNumberOptions extends Intl.NumberFormatOptions {
-  /** Defaults to `no`, which gives `1 234,5`. */
+  /**
+   * Defaults to `en`, which gives `1,234.5`. Pass `useLocale()` to follow
+   * `LocaleProvider`, for example `nb` gives `1 234,5`.
+   */
   locale?: string;
 }
 
@@ -13,7 +16,7 @@ export interface FormatNumberOptions extends Intl.NumberFormatOptions {
  */
 export function formatNumber(
   value: number,
-  { locale = 'no', ...options }: FormatNumberOptions = {},
+  { locale = 'en', ...options }: FormatNumberOptions = {},
 ): string {
   if (typeof Intl === 'undefined' || typeof Intl.NumberFormat === 'undefined') {
     return value.toString();
