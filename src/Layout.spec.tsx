@@ -68,8 +68,8 @@ test('<Stack padding /> sets padding on all sides', () => {
   expect((container.firstChild as HTMLElement).style.padding).toBe('8px');
 });
 
-test('<Stack padding margin /> lets the side props win', () => {
-  const { container } = render(
+test('<Stack padding margin /> lets the side props win, also on rerender', () => {
+  const { container, rerender } = render(
     <Stack padding={px(8)} paddingTop={px(1)} margin={px(8)} marginX={px(2)}>
       Content
     </Stack>,
@@ -80,6 +80,17 @@ test('<Stack padding margin /> lets the side props win', () => {
   expect(stack.style.paddingBottom).toBe('8px');
   expect(stack.style.marginLeft).toBe('2px');
   expect(stack.style.marginTop).toBe('8px');
+
+  // Only the shorthand changes.
+  rerender(
+    <Stack padding={px(9)} paddingTop={px(1)} margin={px(9)} marginX={px(2)}>
+      Content
+    </Stack>,
+  );
+  expect(stack.style.paddingTop).toBe('1px');
+  expect(stack.style.paddingBottom).toBe('9px');
+  expect(stack.style.marginLeft).toBe('2px');
+  expect(stack.style.marginTop).toBe('9px');
 });
 
 test('<Stack /> sets each margin side', () => {
@@ -156,7 +167,7 @@ test('<Stack /> lets CSS pick responsive values for the screen size', () => {
   );
   const stack = container.firstChild as HTMLElement;
 
-  expect(stack.style.padding).toBe(
+  expect(stack.style.paddingTop).toBe(
     'var(--dmk-bp-0, 1px) var(--dmk-bp-1, 2px) var(--dmk-bp-2, 3px)',
   );
   expect(stack.style.justifyContent).toBe(
