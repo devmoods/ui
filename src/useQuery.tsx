@@ -1,9 +1,16 @@
-import { useReducer, useState, type DependencyList } from 'react';
+import {
+  useCallback,
+  useReducer,
+  useRef,
+  useState,
+  type DependencyList,
+} from 'react';
 import {
   useAbortablePromise,
   useMutation as _useMutation,
 } from 'use-abortable-promise';
 
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { isDeepEqual } from './utils';
 
 export function useQuery<T>(
@@ -39,7 +46,18 @@ export function useQuery<T>(
 export function useMutation<Input, ReturnValue>(
   mutationFn: (value: Input) => Promise<ReturnValue>,
 ) {
-  const [result, mutate, reset] = _useMutation(mutationFn);
+  // `_useMutation` captures its argument once in `useCallback(..., [])`, so
+  // keep the latest `mutationFn` in a ref and pass a stable wrapper.
+  const latestMutationFn = useRef(mutationFn);
+  useSafeLayoutEffect(() => {
+    latestMutationFn.current = mutationFn;
+  }, [mutationFn]);
+
+  const runMutation = useCallback(
+    (value: Input) => latestMutationFn.current(value),
+    [],
+  );
+  const [result, mutate, reset] = _useMutation(runMutation);
   return {
     ...result,
     isPending: result.loading,

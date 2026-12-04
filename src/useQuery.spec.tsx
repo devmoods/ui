@@ -1,4 +1,5 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
+import { useEffect } from 'react';
 
 import { hashKey, useMutation, useQuery } from './useQuery';
 
@@ -92,4 +93,147 @@ test('useMutation runs the mutation and can be reset', async () => {
 
   act(() => result.current.reset());
   expect(result.current.data).toBeNull();
+});
+
+test('useMutation uses the latest closure after props change', async () => {
+  const deleted: Array<{ userId: number; item: string }> = [];
+  const { result, rerender } = renderHook(
+    ({ userId }) =>
+      useMutation(async (item: string) => {
+        deleted.push({ userId, item });
+        return `${userId}:${item}`;
+      }),
+    { initialProps: { userId: 1 } },
+  );
+
+  const initialMutate = result.current.mutate;
+  const initialReset = result.current.reset;
+
+  rerender({ userId: 2 });
+  expect(result.current.mutate).toBe(initialMutate);
+  expect(result.current.reset).toBe(initialReset);
+
+  // Calling either the current or previously captured mutate runs the latest closure.
+  let response: string | undefined;
+  await act(async () => {
+    response = await initialMutate('todo-1');
+  });
+  expect(response).toBe('2:todo-1');
+  expect(deleted).toEqual([{ userId: 2, item: 'todo-1' }]);
+  expect(result.current.data).toBe('2:todo-1');
+
+  rerender({ userId: 3 });
+  await act(async () => {
+    response = await result.current.mutate('todo-2');
+  });
+  expect(response).toBe('3:todo-2');
+  expect(deleted).toEqual([
+    { userId: 2, item: 'todo-1' },
+    { userId: 3, item: 'todo-2' },
+  ]);
+  expect(result.current.data).toBe('3:todo-2');
+});
+
+test('useMutation uses the latest closure when retrying after an error', async () => {
+  const { result, rerender } = renderHook(
+    ({ token }) =>
+      useMutation(async (name: string) => {
+        if (token === 'expired') {
+          throw new Error('Unauthorized');
+        }
+        return `${token}:${name}`;
+      }),
+    { initialProps: { token: 'expired' } },
+  );
+
+  await act(async () => {
+    await expect(result.current.mutate('Ola')).rejects.toThrow('Unauthorized');
+  });
+  expect(result.current.error).toBeInstanceOf(Error);
+  expect(result.current.error?.message).toBe('Unauthorized');
+  expect(result.current.data).toBeNull();
+  expect(result.current.isPending).toBe(false);
+
+  rerender({ token: 'valid' });
+  await act(async () => {
+    await expect(result.current.mutate('Ola')).resolves.toBe('valid:Ola');
+  });
+  expect(result.current.error).toBeNull();
+  expect(result.current.data).toBe('valid:Ola');
+  expect(result.current.isPending).toBe(false);
+});
+
+test('useMutation updates the closure for the next call while a request is in flight', async () => {
+  const first = deferred<string>();
+  const calls: Array<{ userId: number; value: undefined }> = [];
+
+  const { result, rerender } = renderHook(
+    ({ userId }) =>
+      useMutation(async (value: undefined) => {
+        calls.push({ userId, value });
+        if (userId === 1) {
+          return first.promise;
+        }
+        return `user-${userId}`;
+      }),
+    { initialProps: { userId: 1 } },
+  );
+
+  let pendingPromise!: Promise<string>;
+  act(() => {
+    pendingPromise = result.current.mutate(undefined);
+  });
+  expect(result.current.isPending).toBe(true);
+
+  rerender({ userId: 2 });
+
+  await act(async () => {
+    first.resolve('user-1');
+    await expect(pendingPromise).resolves.toBe('user-1');
+  });
+  expect(result.current.data).toBe('user-1');
+  expect(result.current.isPending).toBe(false);
+
+  await act(async () => {
+    await expect(result.current.mutate(undefined)).resolves.toBe('user-2');
+  });
+  expect(calls).toEqual([
+    { userId: 1, value: undefined },
+    { userId: 2, value: undefined },
+  ]);
+  expect(result.current.data).toBe('user-2');
+});
+
+test('useMutation updates the ref before child useEffect runs', async () => {
+  const seen: number[] = [];
+
+  function Child({
+    userId,
+    run,
+  }: {
+    userId: number;
+    run: (value: undefined) => Promise<number>;
+  }) {
+    useEffect(() => {
+      if (userId > 1) {
+        void run(undefined);
+      }
+    }, [userId, run]);
+    return null;
+  }
+
+  function Parent({ userId }: { userId: number }) {
+    const mutation = useMutation(async () => {
+      seen.push(userId);
+      return userId;
+    });
+    return <Child userId={userId} run={mutation.mutate} />;
+  }
+
+  const { rerender } = render(<Parent userId={1} />);
+  await act(async () => {
+    rerender(<Parent userId={2} />);
+  });
+
+  expect(seen).toEqual([2]);
 });
