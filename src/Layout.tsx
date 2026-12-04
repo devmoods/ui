@@ -168,7 +168,12 @@ function useLayoutStyles(props: LayoutProps) {
   const marginYValue = space(marginY);
   const marginValue = space(margin);
 
+  // The shorthand comes first, so the side props win over it.
   const style: CSSProperties = {};
+
+  if (paddingValue != null) {
+    style.padding = paddingValue;
+  }
 
   if (paddingXValue != null) {
     style.paddingLeft = paddingXValue;
@@ -196,8 +201,8 @@ function useLayoutStyles(props: LayoutProps) {
     style.paddingBottom = paddingBottomValue;
   }
 
-  if (paddingValue != null) {
-    style.padding = paddingValue;
+  if (marginValue != null) {
+    style.margin = marginValue;
   }
 
   if (marginXValue != null) {
@@ -224,10 +229,6 @@ function useLayoutStyles(props: LayoutProps) {
 
   if (marginBottomValue != null) {
     style.marginBottom = marginBottomValue;
-  }
-
-  if (marginValue != null) {
-    style.margin = marginValue;
   }
 
   if (displayValue != null) {
