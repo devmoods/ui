@@ -96,6 +96,45 @@ describe('useThrottle', () => {
     expect(result.current).toBe('c');
   });
 
+  it.each([Infinity, -Infinity, NaN])(
+    'keeps the value when the limit is %s',
+    (limit) => {
+      const { result, rerender } = renderHook(
+        ({ value }) => useThrottle(value, limit),
+        {
+          initialProps: { value: 'a' },
+        },
+      );
+
+      rerender({ value: 'b' });
+      advance(1);
+      expect(result.current).toBe('a');
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+
+  it.each([2 ** 31, 2 ** 32 + 5])(
+    'waits the full limit when it is longer than setTimeout allows (%s)',
+    (limit) => {
+      const { result, rerender } = renderHook(
+        ({ value }) => useThrottle(value, limit),
+        {
+          initialProps: { value: 'a' },
+        },
+      );
+
+      rerender({ value: 'b' });
+      advance(1);
+      expect(result.current).toBe('a');
+
+      advance(limit - 2);
+      expect(result.current).toBe('a');
+
+      advance(1);
+      expect(result.current).toBe('b');
+    },
+  );
+
   it('clears the timer on unmount', () => {
     const { rerender, unmount } = renderHook(
       ({ value }) => useThrottle(value, 100),
