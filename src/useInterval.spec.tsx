@@ -48,12 +48,81 @@ test('restarts when the delay changes', () => {
 
 test('a null delay pauses the interval', () => {
   const callback = vi.fn();
-  // The type says number, but null is the documented way to pause.
-  renderHook(() => useInterval(callback, null as unknown as number));
+  renderHook(() => useInterval(callback, null));
 
   vi.advanceTimersByTime(1000);
 
   expect(callback).not.toHaveBeenCalled();
+});
+
+test.each([NaN, Infinity, -Infinity])(
+  'a %s delay pauses the interval',
+  (delay) => {
+    const callback = vi.fn();
+    renderHook(() => useInterval(callback, delay));
+
+    vi.advanceTimersByTime(1000);
+
+    expect(callback).not.toHaveBeenCalled();
+  },
+);
+
+test('resumes when the delay goes from null to a number', () => {
+  const callback = vi.fn();
+  const { rerender } = renderHook(
+    ({ delay }: { delay: number | null }) => useInterval(callback, delay),
+    { initialProps: { delay: null as number | null } },
+  );
+
+  vi.advanceTimersByTime(500);
+  rerender({ delay: 100 });
+  vi.advanceTimersByTime(250);
+
+  expect(callback).toHaveBeenCalledTimes(2);
+});
+
+const MAX_DELAY = 2 ** 31 - 1;
+
+test('a delay longer than setInterval allows waits the full time', () => {
+  const callback = vi.fn();
+  const delay = MAX_DELAY * 2 + 10;
+  renderHook(() => useInterval(callback, delay));
+
+  vi.advanceTimersByTime(delay - 1);
+  expect(callback).not.toHaveBeenCalled();
+
+  vi.advanceTimersByTime(1);
+  expect(callback).toHaveBeenCalledTimes(1);
+
+  vi.advanceTimersByTime(delay - 1);
+  expect(callback).toHaveBeenCalledTimes(1);
+
+  vi.advanceTimersByTime(1);
+  expect(callback).toHaveBeenCalledTimes(2);
+});
+
+test('a long delay stops on unmount', () => {
+  const callback = vi.fn();
+  const { unmount } = renderHook(() => useInterval(callback, MAX_DELAY + 1));
+
+  vi.advanceTimersByTime(MAX_DELAY);
+  unmount();
+  vi.advanceTimersByTime(MAX_DELAY * 2);
+
+  expect(callback).not.toHaveBeenCalled();
+});
+
+test('a long delay stops when the callback unmounts', () => {
+  let unmount = () => {};
+  const callback = vi.fn(() => unmount());
+  ({ unmount } = renderHook(() => useInterval(callback, MAX_DELAY + 1)));
+
+  vi.advanceTimersByTime(MAX_DELAY + 1);
+  expect(callback).toHaveBeenCalledTimes(1);
+
+  vi.advanceTimersByTime(MAX_DELAY * 4);
+  expect(callback).toHaveBeenCalledTimes(1);
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 test('stops on unmount', () => {
