@@ -170,10 +170,13 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
 
     const emitChange = (name: string, parsedValue: number | '') => {
       const event = new Event('change');
-      Object.defineProperty(event, 'target', {
+      const target = {
         writable: false,
         value: { name, value: `${parsedValue}` },
-      });
+      };
+      // Handlers often read e.currentTarget.value, like useInputState.
+      Object.defineProperty(event, 'target', target);
+      Object.defineProperty(event, 'currentTarget', target);
       onChange?.(event as unknown as ChangeEvent<HTMLInputElement>);
     };
 

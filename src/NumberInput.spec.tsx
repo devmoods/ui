@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 
+import { useInputState } from './Input';
 import { LocaleProvider } from './LocaleProvider';
 import { NumberInput, type NumberInputProps } from './NumberInput';
 
@@ -634,4 +635,15 @@ describe('NumberInput with a locale', () => {
       expect(regex.test(text)).toBe(false);
     }
   });
+});
+
+test('NumberInput works with useInputState', async () => {
+  const user = userEvent.setup();
+  function Example() {
+    return <NumberInput aria-label="Amount" {...useInputState('')} />;
+  }
+  render(<Example />);
+
+  await user.type(screen.getByRole('textbox'), '12');
+  expect(screen.getByRole('textbox')).toHaveValue('12');
 });
