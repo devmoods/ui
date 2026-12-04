@@ -17,7 +17,8 @@ pnpm test:e2e:next -g Image   # arguments go to `playwright test`
    `'use client'` banners, not `src/`
 2. installs the app (its own pnpm project, not part of the library)
 3. makes one page per ` ```tsx ` example in `llms.txt`
-   (`scripts/gen-docs.mjs`)
+   (`scripts/gen-docs.mjs`). A root layout example, which renders `<html>`,
+   gets no page, but is still type-checked
 4. runs `next build`, then the tests against `next start`
 
 Run it when you change something that can behave differently on the server:
