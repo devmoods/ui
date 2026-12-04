@@ -1494,6 +1494,8 @@ export function Todos({ userId }: { userId: number }) {
   while a new request loads. It also gives `loading`, `error` and
   `refetch`.
 - `useMutation(fn)` gives `mutate`, `isPending`, `error` and `reset`.
+  `mutate` keeps the same identity across renders and always calls the
+  latest `fn`.
 - `useStorageState(key, default)` is like `useState`, but saved in
   `localStorage` and synced between tabs. The server does not know the
   saved value, so with server rendering the first render uses `default`,
