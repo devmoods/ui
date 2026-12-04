@@ -48,7 +48,7 @@ export function usePopoverPosition(
       }
 
       const maxLeft = window.innerWidth - popoverRect.width - margin;
-      const left = Math.min(anchorRect.left, Math.max(margin, maxLeft));
+      const left = Math.max(margin, Math.min(anchorRect.left, maxLeft));
 
       popover.style.top = `${top}px`;
       popover.style.left = `${left}px`;
