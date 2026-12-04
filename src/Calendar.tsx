@@ -22,6 +22,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
   useId,
   useCallback,
   useSyncExternalStore,
@@ -650,22 +651,7 @@ function SingleCalendar({
     focusDayInCalendar(calendarRef.current!, focusedDate);
   }, [focusedDate]);
 
-  // Optionally autofocus when the calendar is first mounted, or when
-  // `autoFocus` turns on. Only once, so arrow keys can move focus away from
-  // the selected day afterwards.
-  const hasAutoFocusedRef = useRef(false);
-  useEffect(() => {
-    if (!autoFocus) {
-      hasAutoFocusedRef.current = false;
-      return;
-    }
-    if (hasAutoFocusedRef.current) {
-      return;
-    }
-    hasAutoFocusedRef.current = true;
-    // The selected day, or the nearest allowed day when it is disabled.
-    focusDay(gridRef.current!, focusedDate);
-  }, [autoFocus, focusedDate]);
+  useAutoFocusDay(autoFocus, gridRef, focusedDate);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -934,6 +920,31 @@ export function DateRangeCalendar(props: DateRangeCalendarProps) {
   );
 }
 
+/**
+ * Focuses the day when the calendar is first mounted with `autoFocus`, or
+ * when `autoFocus` turns on. Only once, so arrow keys can move focus away
+ * from the selected day afterwards.
+ */
+function useAutoFocusDay(
+  autoFocus: boolean,
+  gridRef: RefObject<HTMLDivElement | null>,
+  focusedDate: Date,
+) {
+  const hasAutoFocusedRef = useRef(false);
+  useEffect(() => {
+    if (!autoFocus) {
+      hasAutoFocusedRef.current = false;
+      return;
+    }
+    if (hasAutoFocusedRef.current) {
+      return;
+    }
+    hasAutoFocusedRef.current = true;
+    // The selected day, or the nearest allowed day when it is disabled.
+    focusDay(gridRef.current!, focusedDate);
+  }, [autoFocus, gridRef, focusedDate]);
+}
+
 function RangeCalendar({
   value,
   onChange,
@@ -944,6 +955,7 @@ function RangeCalendar({
   weekStartsOn: weekStartsOnProp,
   'aria-label': ariaLabel,
   caption,
+  autoFocus = false,
   today,
   fallbackDate,
 }: DateRangeCalendarProps & { today: Date | null; fallbackDate: Date }) {
@@ -1051,6 +1063,8 @@ function RangeCalendar({
     focusDayInCalendar(calendarRef.current!, focusedDate);
   }, [focusedDate]);
 
+  useAutoFocusDay(autoFocus, gridRef, focusedDate);
+
   const commitRangeChange = (nextDate: Date) => {
     const committed = normalizeDay(nextDate);
     if (isDisabled(committed, minDate, maxDate, isDateDisabled)) {
@@ -1123,10 +1137,11 @@ function RangeCalendar({
     });
     setFocusedDateState((prev) => {
       const endOfNextMonth = endOfMonth(next);
-      const dayInMonth = Math.min(
-        prev.date.getDate(),
-        endOfNextMonth.getDate(),
-      );
+      // The day of the month focus is on now. After a new value from
+      // outside, that is the day of the value, not the old focus.
+      const from =
+        prev.ownerKey === currentRangeKey ? prev.date : selectionBase;
+      const dayInMonth = Math.min(from.getDate(), endOfNextMonth.getDate());
       const candidate = normalizeDay(
         new Date(next.getFullYear(), next.getMonth(), dayInMonth),
       );
@@ -1152,10 +1167,11 @@ function RangeCalendar({
     });
     setFocusedDateState((prev) => {
       const endOfNextMonth = endOfMonth(next);
-      const dayInMonth = Math.min(
-        prev.date.getDate(),
-        endOfNextMonth.getDate(),
-      );
+      // The day of the month focus is on now. After a new value from
+      // outside, that is the day of the value, not the old focus.
+      const from =
+        prev.ownerKey === currentRangeKey ? prev.date : selectionBase;
+      const dayInMonth = Math.min(from.getDate(), endOfNextMonth.getDate());
       const candidate = normalizeDay(
         new Date(next.getFullYear(), next.getMonth(), dayInMonth),
       );

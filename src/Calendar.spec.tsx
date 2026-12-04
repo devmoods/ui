@@ -990,6 +990,40 @@ describe('<DateRangeCalendar />', () => {
     expect(screen.getByText('May 2027')).toBeInTheDocument();
     expect(day('May 10th, 2027')).toHaveFocus();
   });
+
+  test('changes month from the day of a value set from outside (#189)', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <DateRangeCalendar value={{ start: new Date(2026, 0, 31), end: null }} />,
+    );
+    rerender(
+      <DateRangeCalendar value={{ start: new Date(2026, 2, 5), end: null }} />,
+    );
+
+    await user.click(navButtons().next);
+    expect(screen.getByText('April 2026')).toBeInTheDocument();
+    expect(day('April 5th, 2026')).toHaveFocus();
+
+    rerender(
+      <DateRangeCalendar value={{ start: new Date(2026, 6, 31), end: null }} />,
+    );
+    rerender(
+      <DateRangeCalendar value={{ start: new Date(2026, 7, 4), end: null }} />,
+    );
+    await user.click(navButtons().previous);
+    expect(screen.getByText('July 2026')).toBeInTheDocument();
+    expect(day('July 4th, 2026')).toHaveFocus();
+  });
+
+  test('autoFocus focuses the start (#189)', () => {
+    render(
+      <DateRangeCalendar
+        value={{ start: new Date(2026, 9, 12), end: new Date(2026, 9, 15) }}
+        autoFocus
+      />,
+    );
+    expect(day('October 12th, 2026')).toHaveFocus();
+  });
 });
 
 test.each([
