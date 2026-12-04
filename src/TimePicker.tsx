@@ -873,11 +873,12 @@ export function TimePicker({
   );
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // The user's handler runs first, and can stop what the keys do here.
-    // Escape comes here already prevented by the picker, see above.
-    const preventedBefore = event.defaultPrevented;
+    // The user's handler runs first, and it or a parent can stop what the
+    // keys do here. Escape comes here already prevented by the picker's own
+    // listener (see above), so for Escape only a new preventDefault counts.
+    const escapePrevented = event.key === 'Escape' && event.defaultPrevented;
     onKeyDown?.(event);
-    if (event.defaultPrevented && !preventedBefore) {
+    if (event.defaultPrevented && !escapePrevented) {
       return;
     }
     if (event.key === 'ArrowDown') {

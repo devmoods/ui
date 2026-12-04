@@ -696,6 +696,33 @@ describe('<TimePicker /> opening and closing', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  test('a parent that cancels a key in capture stops the keys of the field', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <div
+        onKeyDownCapture={(event) => {
+          if (event.key === 'Enter' || event.key === 'ArrowDown') {
+            event.preventDefault();
+          }
+        }}
+      >
+        <Controlled onChange={onChange} />
+      </div>,
+    );
+    const input = screen.getByLabelText('Time');
+    await user.click(input);
+    await user.keyboard('{Escape}{ArrowDown}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // A typed time is not saved either.
+    await user.clear(input);
+    await user.type(input, '11:15{Enter}');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   test('a read-only field does not open the picker (#194)', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
