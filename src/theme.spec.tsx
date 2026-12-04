@@ -1960,3 +1960,10 @@ test('the theme type says 0px for a zero length', () => {
   expectTypeOf(theme.tokens.colors.primary).toEqualTypeOf<'#000'>();
   expect(theme.tokens.focusRing.width).toBe('0px');
 });
+
+test('the theme type says a number token can be 0px', () => {
+  const amount: number = 0;
+  const theme = createTheme({ spacing: { gap: amount, row: 4 } });
+  expectTypeOf(theme.tokens.spacing.gap).toEqualTypeOf<number | '0px'>();
+  expect(theme.tokens.spacing.gap).toBe('0px');
+});
