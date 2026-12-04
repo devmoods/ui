@@ -2,13 +2,15 @@ import styles from './Accordion.module.scss';
 
 import {
   type ReactNode,
-  createContext,
   type ReactElement,
+  createContext,
   type Dispatch,
   type SetStateAction,
   useState,
   Children,
+  Fragment,
   cloneElement,
+  isValidElement,
   use,
   useId,
 } from 'react';
@@ -16,9 +18,19 @@ import { IoIosArrowDown } from 'react-icons/io';
 
 import { withAs } from './utils';
 
-type Toggle = Dispatch<SetStateAction<number | null>>;
+/**
+ * The open row. `undefined` means the user has not opened or closed a row
+ * yet, so the row at `initialIndex` is open.
+ */
+type Active = string | null | undefined;
 
-const AccordionContext = createContext<[number | null, Toggle] | null>(null);
+interface AccordionContextValue {
+  active: Active;
+  setActive: Dispatch<SetStateAction<Active>>;
+  initialIndex: number | undefined;
+}
+
+const AccordionContext = createContext<AccordionContextValue | null>(null);
 
 function useAccordion() {
   const context = use(AccordionContext);
@@ -31,22 +43,37 @@ function useAccordion() {
 export interface AccordionRowProps {
   title: ReactNode;
   children: ReactNode;
+  /**
+   * Names the row, so `defaultValue` on the Accordion can open it. Rows
+   * without a `value` get their own id.
+   */
+  value?: string;
+  /** Set by Accordion. The place of the row, used by `initialIndex`. */
   index?: number;
 }
 
-export function AccordionRow({ title, children, index }: AccordionRowProps) {
-  const [activeIndex, setActiveIndex] = useAccordion();
-  const active = index === activeIndex;
-  const toggle = () => setActiveIndex(active ? null : index!);
+export function AccordionRow({
+  title,
+  children,
+  value,
+  index,
+}: AccordionRowProps) {
+  const { active, setActive, initialIndex } = useAccordion();
   const id = useId();
+  const rowValue = value ?? id;
+  const isActive =
+    active === undefined
+      ? index != null && index === initialIndex
+      : active === rowValue;
+  const toggle = () => setActive(isActive ? null : rowValue);
   const buttonId = `${id}button`;
   const panelId = `${id}panel`;
   return (
-    <div data-expanded={active} className={styles.accordionRow}>
+    <div data-expanded={isActive} className={styles.accordionRow}>
       <button
         type="button"
         id={buttonId}
-        aria-expanded={active}
+        aria-expanded={isActive}
         aria-controls={panelId}
         onClick={toggle}
         className={styles.accordionHeader}
@@ -61,18 +88,53 @@ export function AccordionRow({ title, children, index }: AccordionRowProps) {
         id={panelId}
         role="region"
         aria-labelledby={buttonId}
-        hidden={!active}
+        hidden={!isActive}
         className={styles.accordionContent}
       >
-        {active && children}
+        {isActive && children}
       </div>
     </div>
   );
 }
 
+/**
+ * Gives each AccordionRow its place, for `initialIndex`. Looks inside
+ * arrays and Fragments. Rows inside other components get no place, but they
+ * still work. Other children are kept as they are.
+ */
+function numberRows(children: ReactNode, counter: { next: number }): ReactNode {
+  return Children.map(children, (child) => {
+    if (!isValidElement<{ children?: ReactNode }>(child)) {
+      return child;
+    }
+    if (child.type === Fragment) {
+      return cloneElement(
+        child,
+        undefined,
+        numberRows(child.props.children, counter),
+      );
+    }
+    if (child.type === AccordionRow) {
+      return cloneElement(child as ReactElement<AccordionRowProps>, {
+        index: counter.next++,
+      });
+    }
+    return child;
+  });
+}
+
 export interface AccordionProps {
-  children: ReactElement<AccordionRowProps>[] | ReactElement<AccordionRowProps>;
+  children?: ReactNode;
+  /**
+   * The place of the row that is open at start, counting the rows written
+   * in the Accordion (also inside Fragments).
+   */
   initialIndex?: number;
+  /**
+   * The `value` of the row that is open at start. Use it for rows that are
+   * made by your own components. Wins over `initialIndex`.
+   */
+  defaultValue?: string;
   [key: string]: any;
 }
 
@@ -80,20 +142,15 @@ export const Accordion = withAs<AccordionProps, 'div'>(function Accordion({
   as: Component = 'div',
   children,
   initialIndex,
+  defaultValue,
   ref,
   ...componentProps
 }) {
-  const value = useState<number | null>(initialIndex ?? null);
+  const [active, setActive] = useState<Active>(defaultValue);
   return (
     <Component ref={ref} {...componentProps}>
-      <AccordionContext value={value}>
-        {Children.toArray(children)
-          .filter((child) => (child as any).type === AccordionRow)
-          .map((child, index) => {
-            return cloneElement(child as any, {
-              index,
-            });
-          })}
+      <AccordionContext value={{ active, setActive, initialIndex }}>
+        {numberRows(children, { next: 0 })}
       </AccordionContext>
     </Component>
   );

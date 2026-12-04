@@ -220,3 +220,42 @@ export function InACard() {
     </Card>
   );
 }
+
+function AdminRow() {
+  return (
+    <AccordionRow title="Admin notes" value="admin">
+      Customer asked to ship before Friday.
+    </AccordionRow>
+  );
+}
+
+/**
+ * Rows can come from your own components, and from a Fragment that shows
+ * some rows only sometimes. Give a row a `value` to open it at start with
+ * `defaultValue`.
+ */
+export function RowsFromComponents() {
+  const [isAdmin, setIsAdmin] = useState(true);
+  return (
+    <Stack spacing="m" style={{ maxWidth: 520 }}>
+      <div>
+        <Button onClick={() => setIsAdmin((value) => !value)}>
+          {isAdmin ? 'Hide admin rows' : 'Show admin rows'}
+        </Button>
+      </div>
+      <Panel padding="none">
+        <Accordion defaultValue="admin">
+          <AccordionRow title="Delivery">2 to 4 work days.</AccordionRow>
+          {isAdmin && (
+            <>
+              <AdminRow />
+              <AccordionRow title="Payment log">
+                Paid with Vipps at 10:42.
+              </AccordionRow>
+            </>
+          )}
+        </Accordion>
+      </Panel>
+    </Stack>
+  );
+}

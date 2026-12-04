@@ -45,16 +45,92 @@ test('<AccordionRow /> follows the WAI-ARIA accordion pattern', async () => {
   expect(region).toHaveTextContent('Ships in two days');
 });
 
-test('<Accordion initialIndex /> starts with that row open and skips other children', () => {
+test('<Accordion initialIndex /> starts with that row open and keeps other children', () => {
   render(
     <Accordion initialIndex={1}>
       <AccordionRow title="First">First content</AccordionRow>
-      {(<p>Not a row</p>) as any}
+      <p>Not a row</p>
       <AccordionRow title="Second">Second content</AccordionRow>
     </Accordion>,
   );
 
-  expect(screen.queryByText('Not a row')).not.toBeInTheDocument();
+  expect(screen.getByText('Not a row')).toBeInTheDocument();
+  expect(screen.queryByText('First content')).not.toBeInTheDocument();
+  expect(screen.getByText('Second content')).toBeInTheDocument();
+});
+
+test('<Accordion /> shows rows inside Fragments, and counts them for initialIndex', async () => {
+  const user = userEvent.setup();
+  const showMore = true;
+  render(
+    <Accordion initialIndex={2}>
+      <AccordionRow title="First">First content</AccordionRow>
+      {showMore && (
+        <>
+          <AccordionRow title="Second">Second content</AccordionRow>
+          <AccordionRow title="Third">Third content</AccordionRow>
+        </>
+      )}
+      {false}
+      {null}
+    </Accordion>,
+  );
+
+  expect(screen.getAllByRole('button')).toHaveLength(3);
+  expect(screen.getByText('Third content')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Second' }));
+  expect(screen.getByText('Second content')).toBeInTheDocument();
+  expect(screen.queryByText('Third content')).not.toBeInTheDocument();
+});
+
+function ShippingRow() {
+  return (
+    <AccordionRow title="Shipping" value="shipping">
+      Ships in two days
+    </AccordionRow>
+  );
+}
+
+function ReturnsRow() {
+  return <AccordionRow title="Returns">Within 30 days</AccordionRow>;
+}
+
+test('<Accordion /> shows rows made by other components, one open at a time', async () => {
+  const user = userEvent.setup();
+  render(
+    <Accordion defaultValue="shipping">
+      <ShippingRow />
+      <ReturnsRow />
+      <AccordionRow title="Payment">Card or invoice</AccordionRow>
+    </Accordion>,
+  );
+
+  expect(screen.getByText('Ships in two days')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Returns' }));
+  expect(screen.queryByText('Ships in two days')).not.toBeInTheDocument();
+  expect(screen.getByText('Within 30 days')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Payment' }));
+  expect(screen.queryByText('Within 30 days')).not.toBeInTheDocument();
+  expect(screen.getByText('Card or invoice')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Shipping' }));
+  expect(screen.getByText('Ships in two days')).toBeInTheDocument();
+  expect(screen.queryByText('Card or invoice')).not.toBeInTheDocument();
+});
+
+test('<Accordion initialIndex /> does not count rows inside other components', () => {
+  render(
+    <Accordion initialIndex={1}>
+      <ReturnsRow />
+      <AccordionRow title="First">First content</AccordionRow>
+      <AccordionRow title="Second">Second content</AccordionRow>
+    </Accordion>,
+  );
+
+  expect(screen.queryByText('Within 30 days')).not.toBeInTheDocument();
   expect(screen.getByText('Second content')).toBeInTheDocument();
 });
 
