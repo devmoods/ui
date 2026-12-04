@@ -140,6 +140,25 @@ describe('<TimePicker /> Now', () => {
     expect(onChange).toHaveBeenCalledWith(expected);
   });
 
+  test.each([
+    ['before a min with seconds', { min: '23:00:30' }, '23:00:30'],
+    ['after a max with seconds', { max: '17:00:15' }, '17:00:15'],
+    // A step that would never get to the next option counts as 60.
+    ['with step 0', { step: 0 }, '22:07:42'],
+    ['with a step below 0', { step: -5 }, '22:07:42'],
+    ['with step NaN', { step: NaN }, '22:07:42'],
+  ])('uses the current time %s', async (_, props, expected) => {
+    const onChange = vi.fn();
+    render(
+      <TimePicker label="Time" onChange={onChange} showSeconds {...props} />,
+    );
+
+    await userEvent.click(screen.getByLabelText('Time'));
+    await userEvent.click(screen.getByRole('button', { name: 'Now' }));
+
+    expect(onChange).toHaveBeenCalledWith(expected);
+  });
+
   test('rounds the seconds to the step', async () => {
     const onChange = vi.fn();
     render(
@@ -1211,6 +1230,35 @@ describe('<TimePicker /> picking with the mouse', () => {
     await user.click(option('period', 'PM'));
     expect(option('hours', '6')).toBeDisabled();
     expect(option('hours', '5')).toBeEnabled();
+  });
+
+  test('disables seconds outside min and max', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <TimePicker
+        label="Time"
+        min="09:00:30"
+        max="17:00:15"
+        showSeconds
+        onChange={onChange}
+      />,
+    );
+    await user.click(screen.getByLabelText('Time'));
+
+    // It opens at min.
+    expect(option('seconds', '30')).toHaveAttribute('aria-selected', 'true');
+    expect(option('seconds', '29')).toBeDisabled();
+    expect(option('minutes', '01')).toBeEnabled();
+    await user.click(option('minutes', '01'));
+    expect(option('seconds', '00')).toBeEnabled();
+
+    await user.click(option('hours', '17'));
+    expect(option('minutes', '01')).toBeDisabled();
+    expect(option('seconds', '15')).toBeEnabled();
+    expect(option('seconds', '16')).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onChange).toHaveBeenCalledWith('17:00:15');
   });
 
   test('disables a period with no allowed time', async () => {

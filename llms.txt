@@ -849,7 +849,10 @@ export function PriceRange() {
   from OK or a click outside closes the picker without a change. After OK,
   Now, Clear, Enter or Escape, focus goes back to the field (not after a
   tap or a pen, so no on-screen keyboard opens). Enter in the field does
-  not submit the form. With `disabled` or `readOnly`, neither picker
+  not submit the form. `TimePicker` `min` and `max` (`"HH:mm"` or
+  `"HH:mm:ss"`) disable the times outside them, and the picker opens at
+  the nearest allowed time. `step` is in seconds (`300` shows every fifth
+  minute). With `disabled` or `readOnly`, neither picker
   opens. They follow
   `LocaleProvider` (see Setup). `DatePicker` reads typed dates in the
   locale's order with any separator, and ISO dates like `2026-10-20`. For a
