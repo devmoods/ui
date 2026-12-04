@@ -213,6 +213,9 @@ describe('on a phone', () => {
     expect(getSidebar()).toHaveFocus();
     expect(document.body.style.overflow).toBe('hidden');
     expect(getMenuButtons()).toHaveLength(2);
+    // The page behind the menu is out of reach.
+    expect(screen.getByRole('main', { hidden: true })).toHaveAttribute('inert');
+    expect(opener.closest('[inert]')).not.toBeNull();
   });
 
   test('<ResponsiveSidebarAppLayout /> closes the menu on Escape and gives focus back', async () => {
@@ -228,6 +231,8 @@ describe('on a phone', () => {
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
     expect(opener).toHaveFocus();
     expect(document.body.style.overflow).toBe('');
+    expect(screen.getByRole('main')).not.toHaveAttribute('inert');
+    expect(opener.closest('[inert]')).toBeNull();
   });
 
   test('<ResponsiveSidebarAppLayout /> stays open when a control in it handles Escape', async () => {

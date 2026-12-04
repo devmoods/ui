@@ -128,7 +128,11 @@ export function ResponsiveSidebarAppLayout({
           ...style,
         }}
       >
-        {header}
+        {/* The open mobile menu covers the header and the page. Keep them
+            out of reach of the keyboard and screen readers. */}
+        <div className={styles.headerSlot} inert={isMobileMenuOpen}>
+          {header}
+        </div>
         {isMobile && (
           // Stays in the page while closed, so it can fade in and out with
           // the menu.
@@ -163,7 +167,7 @@ export function ResponsiveSidebarAppLayout({
           {sidebar}
         </aside>
 
-        <main className={styles.contentContainer}>
+        <main className={styles.contentContainer} inert={isMobileMenuOpen}>
           <div className={styles.content}>{children}</div>
         </main>
       </div>
