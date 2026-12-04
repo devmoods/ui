@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useRef } from 'react';
+import { Activity, useRef } from 'react';
 
 import { useSwipeToClose } from './useSwipeToClose';
 
@@ -477,6 +477,71 @@ test('fades the overlay even before the panel is mounted', () => {
   expect(overlay.style.opacity).toBe('1');
   move(overlay, 140);
   expect(overlay.style.opacity).toBe('0');
+});
+
+test('hiding the panel during a release leaves no inline styles', () => {
+  const onClose = vi.fn();
+  const { rerender } = render(
+    <Activity mode="visible">
+      <Menu onClose={onClose} />
+    </Activity>,
+  );
+  const panel = screen.getByTestId('panel');
+  const overlay = screen.getByTestId('overlay');
+
+  swipe(panel, [{ x: -120 }]);
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(panel.style.transform).toBe('translateX(-100%)');
+
+  // Hiding runs the effect cleanup but keeps the DOM, so the panel must
+  // not stay where the swipe left it when it is shown again.
+  rerender(
+    <Activity mode="hidden">
+      <Menu onClose={onClose} />
+    </Activity>,
+  );
+  vi.runAllTimers();
+  rerender(
+    <Activity mode="visible">
+      <Menu onClose={onClose} />
+    </Activity>,
+  );
+  expect(panel.style.transform).toBe('');
+  expect(panel.style.transition).toBe('');
+  expect(overlay.style.opacity).toBe('');
+});
+
+test('hiding the panel during a drag leaves no inline styles', () => {
+  const onClose = vi.fn();
+  const { rerender } = render(
+    <Activity mode="visible">
+      <Menu onClose={onClose} />
+    </Activity>,
+  );
+  const panel = screen.getByTestId('panel');
+  const overlay = screen.getByTestId('overlay');
+
+  down(panel);
+  move(panel, 150);
+  expect(panel.style.transform).toBe('translateX(-50px)');
+
+  rerender(
+    <Activity mode="hidden">
+      <Menu onClose={onClose} />
+    </Activity>,
+  );
+  rerender(
+    <Activity mode="visible">
+      <Menu onClose={onClose} />
+    </Activity>,
+  );
+  expect(panel.style.transform).toBe('');
+  expect(overlay.style.opacity).toBe('');
+
+  // The old drag is over, so its pointer up does nothing.
+  up(panel);
+  expect(onClose).not.toHaveBeenCalled();
+  expect(panel.style.transform).toBe('');
 });
 
 function Toast({
