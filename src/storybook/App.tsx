@@ -226,6 +226,7 @@ export function LoginForm() {
         label="Email"
         type="email"
         autoComplete="email"
+        required
       />
 
       <Input
@@ -235,6 +236,8 @@ export function LoginForm() {
         label="Password"
         type={showPassword.value ? 'text' : 'password'}
         autoComplete="current-password"
+        required
+        minLength={4}
         endAdornment={
           <Button
             variant="text"

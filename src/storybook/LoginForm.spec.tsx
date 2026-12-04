@@ -60,3 +60,23 @@ test('the form says which email and password work in the demo', async () => {
     screen.getByText(/any email and a password with at least 4/),
   ).toBeInTheDocument();
 });
+
+test('the browser stops a sign in with empty fields', async () => {
+  const user = userEvent.setup();
+  render(
+    <AuthProvider>
+      <LoginForm />
+    </AuthProvider>,
+  );
+
+  const email = await screen.findByLabelText('Email');
+  const password = screen.getByLabelText('Password');
+  expect(email).toBeRequired();
+  expect(password).toBeRequired();
+  expect(password).toHaveAttribute('minlength', '4');
+
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(email).toBeInvalid();
+  expect(screen.queryByText('Could not sign in')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+});
