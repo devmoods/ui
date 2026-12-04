@@ -699,6 +699,9 @@ export function ThemeProvider({
   );
   const darkMode = allowDarkMode && darkModePreference;
   const currentTheme = darkMode ? darkThemeDefinition : currentThemeDefinition;
+  // A theme that is dark by itself gets dark scroll bars and native inputs
+  // too, also without dark mode.
+  const mode = getColorScheme(currentTheme, darkMode);
   const themeVariables = getThemeVariables(currentTheme);
 
   const themeColor = currentTheme.tokens.colors.base;
@@ -744,12 +747,12 @@ export function ThemeProvider({
     }
     updateGlobalTheme(providerId.current, {
       variables: injectCssCustomProperties ? themeVariables : {},
-      mode: darkMode ? 'dark' : 'light',
+      mode,
       themeColor,
       metaColor: directMetaColor,
       needsMetaProbe: directMetaColor == null,
     });
-  }, [currentTheme, injectCssCustomProperties, darkMode, hydrated]);
+  }, [currentTheme, injectCssCustomProperties, mode, hydrated]);
 
   const value = useMemo(
     () => ({
@@ -789,11 +792,15 @@ function getThemeVariables(theme: Theme) {
   );
 }
 
+function getColorScheme(theme: Theme, darkMode: boolean) {
+  return darkMode || isDarkTheme(theme) ? 'dark' : 'light';
+}
+
 function getRootCss(theme: Theme, darkMode: boolean) {
   const variables = Object.entries(getThemeVariables(theme))
     .map(([key, token]) => `--${key}:${token};`)
     .join('');
-  return `:root{${variables}--theme-color:${theme.tokens.colors.base};color-scheme:${darkMode ? 'dark' : 'light'};}`;
+  return `:root{${variables}--theme-color:${theme.tokens.colors.base};color-scheme:${getColorScheme(theme, darkMode)};}`;
 }
 
 /**
