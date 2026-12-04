@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { Tab, TabList, TabPanel, Tabs } from './Tabs';
 
@@ -171,4 +171,64 @@ test('an inline setSelectedId gets the to as a string', async () => {
 
   await user.click(screen.getByRole('tab', { name: 'Two' }));
   expect(seen).toContain('two');
+});
+
+test('arrow keys go past a disabled tab, which can not be selected (#206)', async () => {
+  const user = userEvent.setup();
+  render(
+    <Tabs defaultSelectedId="one">
+      <TabList aria-label="Pages">
+        <Tab to="one">One</Tab>
+        <Tab to="two" disabled>
+          Two
+        </Tab>
+        <Tab to="three">Three</Tab>
+      </TabList>
+    </Tabs>,
+  );
+  const one = screen.getByRole('tab', { name: 'One' });
+  expect(one).not.toHaveAttribute('to');
+
+  // Like WAI-ARIA allows, the disabled tab can get focus, so screen
+  // reader users find it.
+  await user.click(one);
+  await user.keyboard('{ArrowRight}');
+  const two = screen.getByRole('tab', { name: 'Two' });
+  expect(two).toHaveFocus();
+  expect(two).toHaveAttribute('aria-disabled', 'true');
+  await user.keyboard('{Enter}');
+  expect(two).toHaveAttribute('aria-selected', 'false');
+
+  await user.keyboard('{ArrowRight}');
+  expect(screen.getByRole('tab', { name: 'Three' })).toHaveFocus();
+});
+
+test('<Tab as /> gets the to, like a router link', async () => {
+  function Link({
+    to,
+    children,
+    ...props
+  }: {
+    to: string;
+    children?: ReactNode;
+  }) {
+    return (
+      <a href={`/${to}`} {...props}>
+        {children}
+      </a>
+    );
+  }
+  render(
+    <Tabs>
+      <TabList aria-label="Pages">
+        <Tab as={Link} to="one">
+          One
+        </Tab>
+      </TabList>
+    </Tabs>,
+  );
+  expect(await screen.findByRole('tab', { name: 'One' })).toHaveAttribute(
+    'href',
+    '/one',
+  );
 });

@@ -81,15 +81,24 @@ export const Tab = withAs<TabProps, 'button'>(function Tab({
   as: Component = 'button',
   ref,
   children,
+  to,
+  disabled,
+  className,
   ...props
 }) {
   const toId = useTabId();
   return (
     <Ariakit.Tab
-      id={toId(props.to)}
+      id={toId(to)}
       ref={ref}
-      className={cx(styles.tab, props.className)}
-      render={<Component {...props} />}
+      // Ariakit must know, so the arrow keys skip a disabled tab.
+      disabled={disabled}
+      className={cx(styles.tab, className)}
+      // `to` is only for a component like a router link. On a button it
+      // is not a valid attribute.
+      render={
+        <Component {...props} {...(typeof Component !== 'string' && { to })} />
+      }
     >
       <span>{children}</span>
     </Ariakit.Tab>
