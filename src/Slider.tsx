@@ -35,10 +35,25 @@ export function Slider(props: SliderProps) {
   );
   const currentValue = isControlled ? value : uncontrolledValue;
 
-  // A form reset moves the input back to `defaultValue`. Let the track
-  // follow. The listener is on the document, so it follows the input's
-  // current form, and the check waits until all reset handlers have run,
-  // as one of them may cancel it.
+  // The track shows the value of the input. Read it again when that can
+  // change without a change event.
+  const followInput = (input: HTMLInputElement) => {
+    const inputValue = input.value;
+    setUncontrolledValue((previous) =>
+      String(previous) === inputValue ? previous : inputValue,
+    );
+  };
+
+  // A new `defaultValue` moves the input too, until the user has moved it.
+  useEffect(() => {
+    if (!isControlled) {
+      followInput(inputRef.current!);
+    }
+  }, [isControlled, defaultValue]);
+
+  // A form reset moves the input back to `defaultValue`. The listener is on
+  // the document, so it follows the input's current form. The check waits until all reset handlers have
+  // run, as one of them may cancel it.
   useEffect(() => {
     if (isControlled) {
       return;
@@ -50,7 +65,7 @@ export function Slider(props: SliderProps) {
       }
       setTimeout(() => {
         if (!e.defaultPrevented) {
-          setUncontrolledValue(input.value);
+          followInput(input);
         }
       });
     };
