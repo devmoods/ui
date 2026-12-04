@@ -1028,6 +1028,125 @@ describe('<ThemeProvider />', () => {
     );
   });
 
+  test.each([
+    ['oklch(0.32 0.09 285)', '#2f2a5e'],
+    ['oklch(0.32 0.09 285 / 0.5)', '#2f2a5e80'],
+    ['oklch(0.5 0 none)', '#636363'],
+    ['rgb(255 0 0)', '#ff0000'],
+    ['rgb(255 0 0 / 50%)', '#ff000080'],
+    ['hsl(210 50% 40%)', '#336699'],
+    ['oklab(0.5 0 0)', '#636363'],
+    ['color(srgb 1 0 0)', '#ff0000'],
+    ['#f00', '#ff0000'],
+  ])(
+    'converts %s base color directly for the meta tag without probing the DOM',
+    (base, expected) => {
+      const getComputedStyleSpy = vi.spyOn(window, 'getComputedStyle');
+      try {
+        render(
+          <ThemeProvider theme={createTheme({ colors: { base } })}>
+            <div />
+          </ThemeProvider>,
+        );
+
+        expect(
+          document.querySelector('meta[name="theme-color"]'),
+        ).toHaveAttribute('content', expected);
+        expect(getComputedStyleSpy).not.toHaveBeenCalled();
+      } finally {
+        getComputedStyleSpy.mockRestore();
+      }
+    },
+  );
+
+  test.each([
+    ['oklch(0.32 0.09 285)', '#2f2a5e'],
+    ['oklch(0.5 0 none)', '#636363'],
+    ['rgb(255 0 0)', '#ff0000'],
+    ['color(srgb 1 0 0)', '#ff0000'],
+  ])(
+    'parses modern computed background colors (%s) for unresolved base colors',
+    (computedColor, expected) => {
+      const getComputedStyleSpy = vi
+        .spyOn(window, 'getComputedStyle')
+        .mockReturnValue({
+          backgroundColor: computedColor,
+        } as CSSStyleDeclaration);
+      try {
+        render(
+          <ThemeProvider
+            theme={createTheme({ colors: { base: 'var(--brand)' } })}
+          >
+            <div />
+          </ThemeProvider>,
+        );
+
+        expect(
+          document.querySelector('meta[name="theme-color"]'),
+        ).toHaveAttribute('content', expected);
+      } finally {
+        getComputedStyleSpy.mockRestore();
+      }
+    },
+  );
+
+  test('keeps the meta tag color when another token changes on a probed base color', () => {
+    const first = createTheme({
+      colors: { base: 'rebeccapurple', primary: '#111111' },
+    });
+    const second = createTheme({
+      colors: { base: 'rebeccapurple', primary: '#222222' },
+    });
+
+    const { rerender } = render(
+      <ThemeProvider theme={first}>
+        <div />
+      </ThemeProvider>,
+    );
+    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      '#663399',
+    );
+
+    rerender(
+      <ThemeProvider theme={second}>
+        <div />
+      </ThemeProvider>,
+    );
+    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      '#663399',
+    );
+  });
+
+  test('removes the probe element if getComputedStyle throws', () => {
+    const childCountBefore = document.body.children.length;
+    const getComputedStyleSpy = vi
+      .spyOn(window, 'getComputedStyle')
+      .mockImplementation(() => {
+        throw new Error('computed style failed');
+      });
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    try {
+      expect(() =>
+        render(
+          <ThemeProvider
+            theme={createTheme({ colors: { base: 'rebeccapurple' } })}
+          >
+            <div />
+          </ThemeProvider>,
+        ),
+      ).toThrow('computed style failed');
+      // Only Testing Library's mount container was added; no probe div leaked.
+      expect(document.body.children.length).toBe(childCountBefore + 1);
+    } finally {
+      getComputedStyleSpy.mockRestore();
+      consoleErrorSpy.mockRestore();
+    }
+  });
+
   test('can skip the CSS variables', () => {
     const { container } = render(
       <ThemeProvider
@@ -1121,7 +1240,50 @@ test.each([
   ['rgb(255, 0, 0)', '#ff0000'],
   ['rgba(255, 0, 0, 1)', '#ff0000'],
   ['rgba(255, 0, 0, 0.5)', '#ff000080'],
+  ['rgb(255 0 0)', '#ff0000'],
+  ['rgb(none 0 255)', '#0000ff'],
+  ['rgb(255 0 0 / 0.5)', '#ff000080'],
+  ['rgb(255 0 0 / 50%)', '#ff000080'],
+  ['rgb(100% 0% 0%)', '#ff0000'],
+  ['rgba(300, -10, 0, 1.5)', '#ff0000'],
+  ['rgba(255, 0, 0, -0.5)', '#ff000000'],
+  ['hsl(0 100% 50%)', '#ff0000'],
+  ['hsla(0, 100%, 50%, 0.5)', '#ff000080'],
+  ['hsl(0.5turn 100% 50%)', '#00ffff'],
+  ['hsl(200grad 100% 50%)', '#00ffff'],
+  ['hsl(3.141592653589793rad 100% 50%)', '#00ffff'],
+  ['hsl(-120 100% 50%)', '#0000ff'],
+  ['hsl(none 0% 50%)', '#808080'],
+  ['oklch(0.32 0.09 285)', '#2f2a5e'],
+  ['oklch(0.32 0.09 285deg)', '#2f2a5e'],
+  ['oklch(0.32 0.09 285 / 0.5)', '#2f2a5e80'],
+  ['oklch(0.5 0 none)', '#636363'],
+  ['oklch(50% -0.1 0.5turn)', '#636363'],
+  ['oklab(0.5 0 0)', '#636363'],
+  ['oklab(0.5 0 0 / 50%)', '#63636380'],
+  ['color(srgb 1 0 0)', '#ff0000'],
+  ['color(srgb 100% 0% 0% / 50%)', '#ff000080'],
+  ['#f00', '#ff0000'],
+  ['  #ff000080  ', '#ff000080'],
+  ['#xyz', '#ffffff'],
+  ['fade', '#ffffff'],
   ['transparent', '#ffffff'],
+  ['', '#ffffff'],
+  ['color(display-p3 1 0 0)', '#ffffff'],
+  ['color(srgb 1 0)', '#ffffff'],
+  ['rgb()', '#ffffff'],
+  ['rgb(255px, 0, 0)', '#ffffff'],
+  ['rgb(255, 0)', '#ffffff'],
+  ['rgb(255, 0, 0, 0.5, 1)', '#ffffff'],
+  ['rgb(255, 0, 0, )', '#ffffff'],
+  ['rgb(255, 0 0)', '#ffffff'],
+  ['rgb(255, 0, 0 / 0.5)', '#ffffff'],
+  ['rgb(255 0 0 /)', '#ffffff'],
+  ['rgb(255 0 0 / 0.5 1)', '#ffffff'],
+  ['rgb(255 0 / 0.5)', '#ffffff'],
+  ['rgb(255 0 / 0 / 0.5)', '#ffffff'],
+  ['oklch(0.32, 0.09, 285)', '#ffffff'],
+  ['oklch(0.32 0.09 285px)', '#ffffff'],
 ])('RGBAToHex(%s)', (input, expected) => {
   expect(RGBAToHex(input)).toBe(expected);
 });
