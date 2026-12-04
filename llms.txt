@@ -128,7 +128,8 @@ export function Language({
 }
 ```
 
-- The library has `enTexts` (the default) and `nbTexts` (Norwegian bokmål).
+- The library has `enTexts` (the default), `nbTexts` (Norwegian bokmål)
+  and `nnTexts` (Norwegian nynorsk, use it with `locale="nn-NO"`).
   For another language, make an object of the type `ComponentTexts`. Its keys
   are named after the component, like `'dialog.confirm'`, and its type lists
   them all.

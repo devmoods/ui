@@ -32,6 +32,7 @@ import {
   type ComponentTexts,
   enTexts,
   nbTexts,
+  nnTexts,
   type PluralText,
 } from './texts';
 import { createTheme, ThemeProvider } from './theme';
@@ -83,14 +84,57 @@ describe('the Norwegian texts', () => {
     );
 
   test.each(Object.keys(enTexts) as (keyof ComponentTexts)[])(
-    '%s has the same values as the English text',
+    '%s has the same values as the English text, in bokmål and nynorsk',
     (key) => {
       const [expected] = placeholders(enTexts[key]);
-      for (const actual of placeholders(nbTexts[key])) {
-        expect(actual).toEqual(expected);
+      for (const texts of [nbTexts, nnTexts]) {
+        expect(Object.keys(texts)).toHaveLength(Object.keys(enTexts).length);
+        for (const actual of placeholders(texts[key])) {
+          expect(actual).toEqual(expected);
+        }
       }
     },
   );
+
+  test('nynorsk is not bokmål where the words differ', () => {
+    const nynorsk: Partial<ComponentTexts> = {
+      loading: 'Lastar',
+      'calendar.previousMonth': 'Førre månad',
+      'calendar.nextMonth': 'Neste månad',
+      'calendar.selected': 'vald',
+      'errorBoundary.message': 'Det oppstod ein feil',
+      'picker.placeholder': 'Vel',
+      'spreadsheet.readOnlyCell': '{address} kan ikkje endrast',
+      'timePicker.now': 'No',
+    };
+    for (const [key, text] of Object.entries(nynorsk)) {
+      expect(nnTexts[key as keyof ComponentTexts]).toBe(text);
+      expect(nbTexts[key as keyof ComponentTexts]).not.toBe(text);
+    }
+    // Same words, and the same plural forms.
+    expect(nnTexts['picker.noMatches']).toBe('Ingen treff');
+    expect(nnTexts['pagination.rows']).toEqual(nbTexts['pagination.rows']);
+  });
+
+  test('nynorsk in a component, with plural forms', () => {
+    renderWithTexts(
+      <>
+        <Calendar value={new Date()} />
+        <PaginationControlsRowLimitSelect
+          value={1}
+          onChange={noop}
+          options={[1, 10]}
+        />
+      </>,
+      nnTexts,
+      'nn-NO',
+    );
+    expect(button('Førre månad')).toBeVisible();
+    expect(screen.getByRole('option', { name: '1 rad' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: '10 rader' }),
+    ).toBeInTheDocument();
+  });
 
   test('Alert', () => {
     renderWithTexts(<Alert onClose={noop}>Hei</Alert>);

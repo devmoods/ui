@@ -365,3 +365,102 @@ export const nbTexts: ComponentTexts = {
   'timePicker.now': 'Nå',
   'timePicker.ok': 'OK',
 };
+
+/** The texts in Norwegian (nynorsk). */
+export const nnTexts: ComponentTexts = {
+  close: 'Lukk',
+  loading: 'Lastar',
+
+  'calendar.label': 'Kalender',
+  'calendar.rangeLabel': 'Datoperiode',
+  'calendar.previousMonth': 'Førre månad',
+  'calendar.nextMonth': 'Neste månad',
+  'calendar.selected': 'vald',
+  'calendar.rangeStart': 'start på perioden',
+  'calendar.rangeEnd': 'slutt på perioden',
+  'calendar.inRange': 'i perioden',
+  'calendar.today': 'i dag',
+  'calendar.outsideMonth': 'utanfor denne månaden',
+
+  'combobox.create': 'Bruk {value}',
+  'combobox.more': '{count} til. Skriv for å avgrense lista.',
+
+  'counter.decrease': 'Reduser',
+  'counter.increase': 'Auk',
+
+  'darkMode.label': 'Mørk modus',
+  'darkMode.toLight': 'Byt til lys modus',
+  'darkMode.toDark': 'Byt til mørk modus',
+
+  'datePicker.choose': 'Vel dato',
+
+  'dialog.confirm': 'Stadfest',
+  'dialog.cancel': 'Avbryt',
+
+  'dropdownMenu.label': 'Meny',
+
+  'errorBoundary.title': 'Feil',
+  'errorBoundary.message': 'Det oppstod ein feil',
+
+  'imageLightbox.label': 'Biletvising',
+  'imageLightbox.image': 'Bilete {number} av {total}',
+  'imageLightbox.previous': 'Førre bilete',
+  'imageLightbox.next': 'Neste bilete',
+  'imageLightbox.thumbnails': 'Bilete',
+
+  'pagination.page': 'Side',
+  'pagination.range': '{from} til {to} av {total}',
+  'pagination.perPage': '{count} per side',
+  'pagination.rows': { one: '{count} rad', other: '{count} rader' },
+  'pagination.rowLimit': 'Rader per side',
+
+  'picker.placeholder': 'Vel',
+  'picker.search': 'Søk',
+  'picker.noMatches': 'Ingen treff',
+  'picker.clear': 'Tøm',
+  'rating.none': 'Inga vurdering',
+  'rating.stars': { one: '{count} stjerne', other: '{count} stjerner' },
+
+  'searchInput.clear': 'Tøm søket',
+
+  'shareButton.share': 'Del',
+  'shareButton.title': 'Del {title}',
+  'shareButton.link': 'Lenkje',
+  'shareButton.copy': 'Kopier lenkja',
+  'shareButton.copied': 'Kopiert!',
+
+  'sidebar.menu': 'Meny',
+
+  'sparkline.noValue': 'Ingen verdi',
+
+  'spreadsheet.label': 'Rekneark',
+  'spreadsheet.cellAddress': 'Celleadresse',
+  'spreadsheet.cellContent': 'Celleinnhald',
+  'spreadsheet.editCell': 'Rediger {address}',
+  'spreadsheet.cell': '{value} {address}',
+  'spreadsheet.selected': '{range} merkt',
+  'spreadsheet.columnWidth': 'Kolonne {column}, {width} pikslar brei',
+  'spreadsheet.readOnlyCell': '{address} kan ikkje endrast',
+  'spreadsheet.selectAll': 'Merk alt',
+  'spreadsheet.sum': 'Sum: {value}',
+  'spreadsheet.average': 'Gjennomsnitt: {value}',
+  'spreadsheet.count': 'Tal: {value}',
+
+  'tableFilter.title': 'Filter',
+
+  'tableSort.ascending': 'sortert stigande, prioritet {priority}',
+  'tableSort.descending': 'sortert søkkande, prioritet {priority}',
+
+  'themePicker.button': 'Knapp',
+
+  'timePicker.choose': 'Vel klokkeslett',
+  'timePicker.label': 'Klokkeslett',
+  'timePicker.hour': 'Time',
+  'timePicker.hours': 'TT',
+  'timePicker.minutes': 'MM',
+  'timePicker.seconds': 'SS',
+  'timePicker.period': 'Del av døgnet',
+  'timePicker.clear': 'Tøm',
+  'timePicker.now': 'No',
+  'timePicker.ok': 'OK',
+};

@@ -48,6 +48,7 @@ export const DefaultThemeStore = createStore('theme', 'default');
 export const LocaleStore = createStore('locale', '');
 export const locales = [
   'nb-NO',
+  'nn-NO',
   'en-US',
   'en-GB',
   'de-DE',
