@@ -1785,9 +1785,16 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   `{ maximumFractionDigits: 1 }`, `{ style: 'percent' }` or
   `{ notation: 'compact' }`. The locale defaults to `no`. These are plain
   functions, so they do not read `LocaleProvider`. Pass
-  `{ locale: useLocale() }` to `formatNumber` and `formatCurrency`
-  yourself. `formatDate` and friends always use `yyyy-MM-dd`. Do not write your own number
-  formatting.
+  `{ locale: useLocale() }` to them yourself. Do not write your own number
+  or date formatting.
+- `formatDate`, `formatDateTime` and `formatTime` use `yyyy-MM-dd`,
+  `yyyy-MM-dd HH:mm` and `HH:mm` without a `locale`. With one they use
+  `Intl`: `formatDate(date, { locale: 'nb-NO' })` gives `20.10.2026`, the
+  same as `DatePicker` shows, and `{ locale: 'nb-NO', dateStyle: 'long' }`
+  gives `20. oktober 2026`. `formatDateTime` takes `dateStyle` and
+  `timeStyle`, and `formatTime` takes `timeStyle` (`{ locale: 'en-US' }`
+  gives `2:30 PM`). A date-fns `format`, like `{ format: 'd. MMMM' }`,
+  wins over `locale`, and its month and day names are always English.
 - `formatRelativeTime(date, { now, locale, style })` gives the text of
   `RelativeTime` as a string, for an `aria-label` or a notification. It
   does not follow the clock, and on the server it uses the time of the

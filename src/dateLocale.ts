@@ -1,5 +1,9 @@
 import { addDays, format, type Locale } from 'date-fns';
 
+import { dateTimeFormat, formatShortDate, shortDate } from './format/intl';
+
+export { formatShortDate };
+
 /** A date-fns locale, or a language tag like `nb-NO`. */
 export type DateLocale = Locale | string;
 
@@ -16,23 +20,6 @@ export function localeCode(locale: DateLocale | undefined) {
  */
 export function validDate(date: Date | null | undefined) {
   return date && !Number.isNaN(date.getTime()) ? date : null;
-}
-
-const formatterCache = new Map<string, Intl.DateTimeFormat>();
-
-function dateTimeFormat(locale: string, options: Intl.DateTimeFormatOptions) {
-  const cacheKey = `${locale} ${JSON.stringify(options)}`;
-  let formatter = formatterCache.get(cacheKey);
-  if (formatter == null) {
-    // The calendar grid is Gregorian. Some locales, like `fa-IR` and
-    // `th-TH`, use another calendar by default.
-    formatter = new Intl.DateTimeFormat(locale, {
-      calendar: 'gregory',
-      ...options,
-    });
-    formatterCache.set(cacheKey, formatter);
-  }
-  return formatter;
 }
 
 const calendarText = {
@@ -76,34 +63,6 @@ export function formatWeekdays(start: Date, locale: DateLocale | undefined) {
     dateTimeFormat(locale, { weekday: 'narrow' }).format(date),
   );
   return new Set(narrow).size === 7 ? narrow : short;
-}
-
-const shortDate: Intl.DateTimeFormatOptions = {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  numberingSystem: 'latn',
-};
-
-/**
- * A date as the locale writes it, like `20.10.2026` for `nb` or `10/20/2026`
- * for `en-US`. Without a locale it is `2026-10-20`.
- */
-export function formatShortDate(date: Date, locale: string | undefined) {
-  if (!locale) {
-    return format(date, 'yyyy-MM-dd');
-  }
-  // Only numbers and separators, so the text can be read back. Words, like
-  // `г.` for year in `bg`, are left out. Direction marks, which `ar` puts
-  // around the separators, mix up the order of the numbers in a text field.
-  return dateTimeFormat(locale, shortDate)
-    .formatToParts(date)
-    .map((part) =>
-      part.type === 'literal' && /\p{L}/u.test(part.value) ? ' ' : part.value,
-    )
-    .join('')
-    .replace(/[\u200e\u200f\u061c]/g, '')
-    .trim();
 }
 
 // The order of day, month and year in the locale's short date, like
