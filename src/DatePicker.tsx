@@ -108,6 +108,11 @@ export function DatePicker({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const skipOpenOnFocusRef = useRef(false);
+  // Set by a press in the calendar, until the input loses or gets focus.
+  // On a phone, focus moves after the finger is lifted.
+  const pressInCalendarRef = useRef(false);
+  // Typed text that the blur did not save, as focus went into the calendar.
+  const saveOnCloseRef = useRef(false);
   const [focusAfterPick, setFocusAfterPick] = useState(false);
   const mergedRef = useForkedRef(ref, inputRef);
 
@@ -115,7 +120,15 @@ export function DatePicker({
   // room, and closes it on Escape and on clicks and focus outside.
   const popover = Ariakit.usePopoverStore({
     open,
-    setOpen,
+    setOpen: (next) => {
+      // Text typed before focus moved into the calendar, when the calendar
+      // closes without a pick, like on a click outside.
+      if (!next && saveOnCloseRef.current) {
+        saveOnCloseRef.current = false;
+        finishTyping();
+      }
+      setOpen(next);
+    },
     placement: 'bottom-start',
   });
   useSafeLayoutEffect(() => {
@@ -176,6 +189,15 @@ export function DatePicker({
     return true;
   };
 
+  // Save a typed date when the user leaves the field. A date that is not
+  // allowed is reset to the current value.
+  const finishTyping = () => {
+    if (hasUserInput && !commitFromText()) {
+      setHasUserInput(false);
+      setTextValue(formatter(value));
+    }
+  };
+
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -200,6 +222,8 @@ export function DatePicker({
         type="text"
         value={hasUserInput ? textValue : formattedValue}
         onFocus={(event) => {
+          pressInCalendarRef.current = false;
+          saveOnCloseRef.current = false;
           if (skipOpenOnFocusRef.current) {
             skipOpenOnFocusRef.current = false;
             onFocus?.(event);
@@ -219,12 +243,15 @@ export function DatePicker({
           setTextValue(event.currentTarget.value);
         }}
         onBlur={(event) => {
-          // Save a typed date when the user leaves the field. A date that is
-          // not allowed is reset to the current value.
-          if (hasUserInput && !commitFromText()) {
-            setHasUserInput(false);
-            setTextValue(formatter(value));
+          // A press in the calendar, like on a day, keeps the typed text.
+          // Saving it now would show its month, and the pressed day would be
+          // gone before the click. It is saved when the calendar closes.
+          if (pressInCalendarRef.current) {
+            saveOnCloseRef.current = true;
+          } else {
+            finishTyping();
           }
+          pressInCalendarRef.current = false;
           onBlur?.(event);
         }}
         onKeyDown={handleInputKeyDown}
@@ -285,11 +312,13 @@ export function DatePicker({
         }}
         onPointerDown={() => {
           returnFocusRef.current = false;
+          pressInCalendarRef.current = true;
         }}
       >
         <Calendar
           value={value}
           onChange={(date) => {
+            saveOnCloseRef.current = false;
             setFocusAfterPick(returnFocusRef.current);
             setOpen(false);
             setHasUserInput(false);
