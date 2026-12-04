@@ -130,6 +130,75 @@ describe('on touch screens', () => {
     expect(isShown()).toBe(false);
   });
 
+  describe('when the browser sends no click after a long press', () => {
+    const renderButton = () => {
+      const onClick = vi.fn();
+      render(
+        <Tooltip title="Reset state">
+          <button type="button" onClick={onClick}>
+            Reset
+          </button>
+        </Tooltip>,
+      );
+      return { onClick, button: screen.getByRole('button') };
+    };
+
+    const longPress = async (button: HTMLElement, end: 'up' | 'cancel') => {
+      touch(button, 'pointerDown');
+      await act(() => vi.advanceTimersByTimeAsync(600));
+      expect(isShown()).toBe(true);
+      if (end === 'up') {
+        touch(button, 'pointerUp');
+      } else {
+        fireEvent.pointerCancel(button, { pointerType: 'touch' });
+      }
+    };
+
+    test.each(['up', 'cancel'] as const)(
+      'the keyboard still presses the button (pointer %s)',
+      async (end) => {
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        const { onClick, button } = renderButton();
+
+        await longPress(button, end);
+        button.focus();
+        await user.keyboard('{Enter}');
+        expect(onClick).toHaveBeenCalledTimes(1);
+
+        await act(() => vi.advanceTimersByTimeAsync(2100));
+        expect(isShown()).toBe(false);
+      },
+    );
+
+    test('the mouse still presses the button', async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { onClick, button } = renderButton();
+
+      await longPress(button, 'cancel');
+      await user.click(button);
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    test('a later tap still presses the button', async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { onClick, button } = renderButton();
+
+      await longPress(button, 'cancel');
+      await user.pointer({ keys: '[TouchA]', target: button });
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    test('a later click without a press first is not swallowed', async () => {
+      const { onClick, button } = renderButton();
+
+      await longPress(button, 'up');
+      await act(() => vi.advanceTimersByTimeAsync(1100));
+      fireEvent.click(button, { detail: 1 });
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(fireEvent.contextMenu(button)).toBe(true);
+    });
+  });
+
   test('a short tap on a button presses it and shows nothing', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onClick = vi.fn();

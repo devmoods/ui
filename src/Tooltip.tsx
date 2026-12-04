@@ -16,6 +16,9 @@ import {
 const LONG_PRESS_DELAY = 500;
 const TOUCH_HIDE_DELAY = 2000;
 const MOVE_TOLERANCE = 10;
+// The browser sends the click from a tap a little after the finger goes up.
+// A long press only swallows a click that comes this soon.
+const CLICK_AFTER_RELEASE = 1000;
 const INTERACTIVE_SELECTOR =
   'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [data-sortable]';
 
@@ -33,6 +36,7 @@ export function Tooltip({ title, children }: TooltipProps) {
   const press = useRef<{ x: number; y: number } | null>(null);
   const longPressTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const releaseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const removeOutsideListener = useRef<() => void>(undefined);
   const shownByLongPress = useRef(false);
 
@@ -46,6 +50,7 @@ export function Tooltip({ title, children }: TooltipProps) {
     () => () => {
       clearTimeout(longPressTimer.current);
       clearTimeout(hideTimer.current);
+      clearTimeout(releaseTimer.current);
       removeOutsideListener.current?.();
     },
     [],
@@ -78,10 +83,13 @@ export function Tooltip({ title, children }: TooltipProps) {
 
   const onPointerDown = (e: PointerEvent<HTMLElement>) => {
     lastPointerType.current = e.pointerType;
+    // A new press starts over, also with a mouse. A long press before it may
+    // not have been followed by a click.
+    shownByLongPress.current = false;
+    clearTimeout(releaseTimer.current);
     if (e.pointerType !== 'touch') {
       return;
     }
-    shownByLongPress.current = false;
     const anchor = e.currentTarget;
     // React sends events from a portal, like an open list, through the
     // anchor. They are not on the anchor, so they are left alone.
@@ -119,17 +127,26 @@ export function Tooltip({ title, children }: TooltipProps) {
     }
   };
 
+  // Also on a cancel. Phones often cancel the pointer on a long press.
   const onPointerUp = () => {
     cancelLongPress();
     if (shownByLongPress.current) {
       hideLater();
+      // The browser may not send a click after a long press. Do not wait
+      // for one forever, or a later click is swallowed.
+      clearTimeout(releaseTimer.current);
+      releaseTimer.current = setTimeout(() => {
+        shownByLongPress.current = false;
+      }, CLICK_AFTER_RELEASE);
     }
   };
 
   // A long press shows the tooltip. It should not also press the button.
+  // Clicks from the keyboard (detail 0) always go through.
   const onClickCapture = (e: MouseEvent<HTMLElement>) => {
     if (
       shownByLongPress.current &&
+      e.detail !== 0 &&
       e.currentTarget.contains(e.target as Node)
     ) {
       shownByLongPress.current = false;
@@ -155,7 +172,7 @@ export function Tooltip({ title, children }: TooltipProps) {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={cancelLongPress}
+        onPointerCancel={onPointerUp}
         onClickCapture={onClickCapture}
         onContextMenu={onContextMenu}
       />
