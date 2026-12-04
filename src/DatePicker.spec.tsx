@@ -184,8 +184,17 @@ test('<DatePicker /> saves a typed date when the user leaves the field', async (
   await userEvent.type(input, '2026-10-20');
   await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
 
+  expect(onChange).toHaveBeenCalledTimes(1);
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 20));
   expect(input).toHaveValue('2026-10-20');
+
+  // The same with Tab.
+  await userEvent.clear(input);
+  await userEvent.type(input, '2026-10-21');
+  await userEvent.tab();
+  await waitForClose();
+  expect(onChange).toHaveBeenCalledTimes(2);
+  expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 21));
 });
 
 test('<DatePicker /> resets text that is not a date when the user leaves', async () => {
@@ -599,3 +608,37 @@ test.each([['disabled'], ['readOnly']])(
     expect(onChange).not.toHaveBeenCalled();
   },
 );
+
+test('<DatePicker /> picks a clicked day after a date was typed (#188)', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<WithSpy onChange={onChange} />);
+  const input = screen.getByLabelText('Date');
+
+  await user.clear(input);
+  await user.type(input, '2027-03-15');
+  await user.click(
+    screen.getByRole('gridcell', { name: 'October 20th, 2026' }),
+  );
+
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 20));
+  expect(input).toHaveValue('2026-10-20');
+});
+
+test('<DatePicker /> saves a typed date when the calendar closes after focus moved into it', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<WithSpy onChange={onChange} />);
+  const input = screen.getByLabelText('Date');
+
+  await user.clear(input);
+  await user.type(input, '2026-10-22');
+  await user.click(screen.getByRole('dialog'));
+  expect(onChange).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+  await waitForClose();
+  expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 22));
+  expect(input).toHaveValue('2026-10-22');
+});
