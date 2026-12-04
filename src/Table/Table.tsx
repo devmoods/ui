@@ -140,6 +140,10 @@ export interface SmartTableProps<T extends object> extends Omit<
   TableProps<T>,
   'renderHeaderRow' | 'renderRow' | 'numColumns'
 > {
+  /**
+   * The React key of a row. By default the row's `id`. Rows without one,
+   * or with a `null` or `undefined` id, get a key that follows the object.
+   */
   getRowId?: (row: T) => number | string;
   columns?: SmartTableDefinition<T>[];
   /**
@@ -195,12 +199,13 @@ function useColumns<T extends object>(
   }, [columns, item]);
 }
 
-// Rows without an id get a key that follows the object, also when sorted.
+// Rows without an id, or with a null or undefined id (like a draft row that
+// is not saved yet), get a key that follows the object, also when sorted.
 const rowIds = new WeakMap<object, string>();
 let nextRowId = 0;
 
 const defaultGetRowId = <T extends object>(row: T) => {
-  if ('id' in row) {
+  if ('id' in row && row.id != null) {
     return String(row.id);
   }
   let id = rowIds.get(row);

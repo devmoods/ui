@@ -1605,6 +1605,10 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
   readers), `isPending` (shows a spinner), `renderEmpty`, `renderFooter`,
   `className` and `style`. `items={null}` means not loaded yet, so the
   empty state does not show.
+- Each row is keyed by its `id` field. Rows without one, or with a `null`
+  or `undefined` id (such as a draft row that is not saved yet), keep a
+  key of their own. Use `getRowId={(row) => row.slug}` to key by another
+  field.
 - `defaultSortColumns={['-createdAt']}` sorts from the start. A column id
   sorts ascending, `-` before it sorts descending. `limits={[25, 50]}`
   sets the page sizes. The first one is the default.

@@ -236,6 +236,31 @@ test('<SmartTable /> gives each row its own key when items have no id', () => {
   consoleError.mockRestore();
 });
 
+test('<SmartTable /> gives each row its own key when the id is null or undefined', () => {
+  const consoleError = vi.spyOn(console, 'error');
+  const items: { id?: number | null; name: string }[] = [
+    { id: undefined, name: 'a' },
+    { id: undefined, name: 'b' },
+    { id: null, name: 'c' },
+    { id: null, name: 'd' },
+    { id: 0, name: 'e' },
+  ];
+  const columns: SmartTableDefinition<(typeof items)[number]>[] = [
+    { id: 'name', header: 'Name', renderCell: (item) => item.name },
+  ];
+  const { rerender } = render(<SmartTable items={items} columns={columns} />);
+
+  expect(cellsInColumn(0)).toEqual(['a', 'b', 'c', 'd', 'e']);
+  // The same objects keep their keys, also in a new order.
+  const [a, , c] = screen.getAllByRole('row').slice(1);
+  rerender(<SmartTable items={items.slice().reverse()} columns={columns} />);
+  expect(cellsInColumn(0)).toEqual(['e', 'd', 'c', 'b', 'a']);
+  expect(screen.getAllByRole('row')[5]).toBe(a);
+  expect(screen.getAllByRole('row')[3]).toBe(c);
+  expect(consoleError).not.toHaveBeenCalled();
+  consoleError.mockRestore();
+});
+
 test('<SmartTable /> renders without items', () => {
   render(<SmartTable items={null} />);
 
