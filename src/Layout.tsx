@@ -168,11 +168,15 @@ function useLayoutStyles(props: LayoutProps) {
   const marginYValue = space(marginY);
   const marginValue = space(margin);
 
-  // The shorthand comes first, so the side props win over it.
+  // The shorthand is written as the four sides, so the side props below win
+  // over it, also when only the shorthand changes on a rerender.
   const style: CSSProperties = {};
 
   if (paddingValue != null) {
-    style.padding = paddingValue;
+    style.paddingTop = paddingValue;
+    style.paddingRight = paddingValue;
+    style.paddingBottom = paddingValue;
+    style.paddingLeft = paddingValue;
   }
 
   if (paddingXValue != null) {
@@ -202,7 +206,10 @@ function useLayoutStyles(props: LayoutProps) {
   }
 
   if (marginValue != null) {
-    style.margin = marginValue;
+    style.marginTop = marginValue;
+    style.marginRight = marginValue;
+    style.marginBottom = marginValue;
+    style.marginLeft = marginValue;
   }
 
   if (marginXValue != null) {
