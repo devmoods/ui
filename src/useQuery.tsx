@@ -1,4 +1,11 @@
-import { useReducer, useState, type DependencyList } from 'react';
+import {
+  useCallback,
+  useInsertionEffect,
+  useReducer,
+  useRef,
+  useState,
+  type DependencyList,
+} from 'react';
 import {
   useAbortablePromise,
   useMutation as _useMutation,
@@ -39,7 +46,19 @@ export function useQuery<T>(
 export function useMutation<Input, ReturnValue>(
   mutationFn: (value: Input) => Promise<ReturnValue>,
 ) {
-  const [result, mutate, reset] = _useMutation(mutationFn);
+  // `_useMutation` captures its argument once in `useCallback(..., [])`, so
+  // keep the latest `mutationFn` in a ref updated before layout effects run
+  // and pass a stable wrapper.
+  const latestMutationFn = useRef(mutationFn);
+  useInsertionEffect(() => {
+    latestMutationFn.current = mutationFn;
+  }, [mutationFn]);
+
+  const runMutation = useCallback((value: Input) => {
+    const fn = latestMutationFn.current;
+    return fn(value);
+  }, []);
+  const [result, mutate, reset] = _useMutation(runMutation);
   return {
     ...result,
     isPending: result.loading,
