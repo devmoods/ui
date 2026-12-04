@@ -24,11 +24,11 @@ export interface UsePaginationControlsOptions {
 
 /**
  * A page or a limit as a whole number from 1. A value from the URL can be
- * `0`, negative, a fraction or `NaN`. Without this, `paginate` and the text
- * in `PaginationControls` would not agree on the rows.
+ * `0`, negative, a fraction, `NaN` or `Infinity`. Without this, `paginate`
+ * and the text in `PaginationControls` would not agree on the rows.
  */
 const atLeastOne = (value: number) =>
-  Number.isNaN(value) ? 1 : Math.max(1, Math.floor(value));
+  Number.isFinite(value) ? Math.max(1, Math.floor(value)) : 1;
 
 const pageCount = (total: number, limit: number) =>
   Math.max(1, Math.ceil(total / Math.max(1, limit)));

@@ -138,6 +138,18 @@ test.each([
   { page: 1, limit: 0, rows: items(25).slice(0, 1), range: '1 to 1 of 25' },
   { page: 2, limit: -5, rows: items(25).slice(1, 2), range: '2 to 2 of 25' },
   { page: 1, limit: NaN, rows: items(25).slice(0, 1), range: '1 to 1 of 25' },
+  {
+    page: Infinity,
+    limit: 10,
+    rows: items(25).slice(0, 10),
+    range: '1 to 10 of 25',
+  },
+  {
+    page: 1,
+    limit: Infinity,
+    rows: items(25).slice(0, 1),
+    range: '1 to 1 of 25',
+  },
   { page: 2, limit: 2.5, rows: items(25).slice(2, 4), range: '3 to 4 of 25' },
 ])(
   'shows the same rows as the range for page $page and limit $limit from the app',
@@ -161,7 +173,9 @@ test.each([
     expect(screen.getByRole('status')).toHaveTextContent(rows.join(','));
     expect(screen.getByText(/to/).parentElement).toHaveTextContent(range);
     const field = screen.getByRole('spinbutton');
-    expect(field).toHaveValue(String(Math.max(1, Math.floor(page) || 1)));
+    expect(field).toHaveValue(
+      String(Number.isFinite(page) ? Math.max(1, Math.floor(page)) : 1),
+    );
   },
 );
 
