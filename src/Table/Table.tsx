@@ -201,16 +201,17 @@ function useColumns<T extends object>(
 
 // Rows without an id, or with a null or undefined id (like a draft row that
 // is not saved yet), get a key that follows the object, also when sorted.
+// Real ids get another prefix, so a made-up key never equals a real id.
 const rowIds = new WeakMap<object, string>();
 let nextRowId = 0;
 
 const defaultGetRowId = <T extends object>(row: T) => {
   if ('id' in row && row.id != null) {
-    return String(row.id);
+    return `id:${String(row.id)}`;
   }
   let id = rowIds.get(row);
   if (id == null) {
-    id = `row-${nextRowId++}`;
+    id = `row:${nextRowId++}`;
     rowIds.set(row, id);
   }
   return id;
