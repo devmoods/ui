@@ -10,6 +10,7 @@ import {
   type ChangeEvent,
   type ReactNode,
   use,
+  useId,
 } from 'react';
 
 import { Stack } from './Layout';
@@ -41,16 +42,20 @@ export const RadioGroup = withAs<RadioGroupProps, 'div'>(function RadioGroup({
   error,
   ...props
 }) {
+  // Radios only form a group (one tab stop, arrow keys) when they share a
+  // name, so make one up when the user does not give one.
+  const fallbackName = useId();
+  const groupName = name || fallbackName;
   const contextValue = useMemo(
     () => ({
-      name,
+      name: groupName,
       disabled,
       error,
       variant,
       isChecked: (radioValue: RadioValue) => value === radioValue,
       onChange,
     }),
-    [name, value, onChange, disabled, error, variant],
+    [groupName, value, onChange, disabled, error, variant],
   );
 
   return (

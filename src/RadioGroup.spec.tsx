@@ -244,3 +244,22 @@ test('<Radio onChange /> can stop the group change with preventDefault', async (
   await user.click(screen.getByText('Spaghetti'));
   expect(onGroupChange).not.toHaveBeenCalled();
 });
+
+test('<RadioGroup /> without name gives its radios a shared name', () => {
+  render(
+    <>
+      <RadioGroup aria-label="First" value="a" onChange={() => {}}>
+        <Radio value="a">A</Radio>
+        <Radio value="b">B</Radio>
+      </RadioGroup>
+      <RadioGroup aria-label="Second" value="a" onChange={() => {}}>
+        <Radio value="a">A</Radio>
+      </RadioGroup>
+    </>,
+  );
+
+  const [a, b, other] = screen.getAllByRole('radio');
+  expect(a.getAttribute('name')).toBeTruthy();
+  expect(b.getAttribute('name')).toBe(a.getAttribute('name'));
+  expect(other.getAttribute('name')).not.toBe(a.getAttribute('name'));
+});
