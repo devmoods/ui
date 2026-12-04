@@ -41,12 +41,38 @@ export interface TableProps<T> extends HTMLProps<HTMLTableElement> {
   caption?: ReactNode;
   /**
    * The number of columns. When not given, the table counts the header
-   * cells in the browser. Pass it to get `colSpan` right in the server HTML.
+   * columns in the browser, with `colSpan` and `rowSpan`. Pass it to get
+   * `colSpan` right in the server HTML.
    */
   numColumns?: number;
 }
 
-// Counts the header cells, and again when the header changes.
+// Counts the columns in the header. A cell with `colSpan` counts as more
+// columns, and a cell with `rowSpan` also takes a column in the rows below.
+function countColumns(thead: HTMLTableSectionElement) {
+  const rows = Array.from(thead.rows);
+  const fromAbove = rows.map(() => 0);
+  let max = 0;
+  rows.forEach((row, index) => {
+    let count = fromAbove[index];
+    for (const cell of Array.from(row.cells)) {
+      count += cell.colSpan;
+      // rowSpan 0 means the cell goes down to the last row.
+      const rowSpan = cell.rowSpan || rows.length - index;
+      for (
+        let below = 1;
+        below < rowSpan && index + below < rows.length;
+        below++
+      ) {
+        fromAbove[index + below] += cell.colSpan;
+      }
+    }
+    max = Math.max(max, count);
+  });
+  return max;
+}
+
+// Counts the header columns, and again when the header changes.
 function useHeaderCellCount(
   tableRef: RefObject<HTMLTableElement | null>,
   enabled: boolean,
@@ -58,10 +84,14 @@ function useHeaderCellCount(
     if (!enabled || !thead) {
       return;
     }
-    const update = () => setCount(thead.querySelectorAll('th').length);
+    const update = () => setCount(countColumns(thead));
     update();
     const observer = new MutationObserver(update);
-    observer.observe(thead, { childList: true, subtree: true });
+    observer.observe(thead, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ['colspan', 'rowspan'],
+    });
     return () => observer.disconnect();
   }, [tableRef, enabled]);
 
