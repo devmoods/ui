@@ -2107,6 +2107,19 @@ describe('Spreadsheet', () => {
       expect(screen.queryByText('Sum: 30000')).not.toBeInTheDocument();
     });
 
+    it('keeps the status bar while it sums, so the page does not jump', () => {
+      setup({ defaultValue: big });
+      const bar = document.querySelector('[class*="statusBar"]');
+      expect(bar).not.toBeNull();
+      selectColumn(1);
+      expect(screen.queryByText(/Sum/)).not.toBeInTheDocument();
+      expect(document.querySelector('[class*="statusBar"]')).toBe(bar);
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(screen.getByText('Sum: 30000')).toBeVisible();
+    });
+
     it('starts over when the data changes', () => {
       const onChange = vi.fn();
       const { rerender } = render(
@@ -2177,6 +2190,31 @@ describe('Spreadsheet', () => {
       onChange.mockClear();
       await user.keyboard('{Control>}z{/Control}{Control>}y{/Control}');
       expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('a change the parent says no to can not be undone', async () => {
+      const onChange = vi.fn();
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <Spreadsheet value={[['a']]} onChange={onChange} />,
+      );
+      await user.click(cell(0, 0));
+      // The parent says no to b, and takes c.
+      await user.keyboard('b{Enter}');
+      await user.click(cell(0, 0));
+      await user.keyboard('c{Enter}');
+      rerender(<Spreadsheet value={lastData(onChange)} onChange={onChange} />);
+      expect(text(0, 0)).toBe('c');
+
+      await user.keyboard('{Control>}z{/Control}');
+      expect(lastData(onChange)).toEqual([['a']]);
+      rerender(<Spreadsheet value={lastData(onChange)} onChange={onChange} />);
+      onChange.mockClear();
+      // Only one change to undo.
+      await user.keyboard('{Control>}z{/Control}');
+      expect(onChange).not.toHaveBeenCalled();
+      await user.keyboard('{Control>}y{/Control}');
+      expect(lastData(onChange)).toEqual([['c']]);
     });
 
     it('shows what the parent gives, also when it ignores a change', async () => {

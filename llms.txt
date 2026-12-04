@@ -59,6 +59,9 @@ export function Providers({ children }: { children: ReactNode }) {
   numbers are English (`1,234.5`). `Money` and `formatCurrency` use `NOK`
   in every locale unless you set `currency`, so without a locale they give
   `NOK 1,234.50`, and in `nb` `1 234,50 kr`.
+  Counts and numbers in `Counter`, `PaginationControls`, `Sparkline`,
+  `NotificationBadge` and the texts (`12 345` in `nb-NO`, `12,345` in
+  `en-US`) follow it too, and are plain (`12345`, `2.5`) without one.
   `useLocale()` reads the locale.
 - The words in the components are English until you set `texts` on
   `LocaleProvider` (see "Language of the components").
@@ -139,7 +142,8 @@ export function Language({
 }
 ```
 
-- The library has `enTexts` (the default) and `nbTexts` (Norwegian bokmål).
+- The library has `enTexts` (the default), `nbTexts` (Norwegian bokmål)
+  and `nnTexts` (Norwegian nynorsk, use it with `locale="nn-NO"`).
   For another language, make an object of the type `ComponentTexts`. Its keys
   are named after the component, like `'dialog.confirm'`, and its type lists
   them all.
@@ -151,7 +155,8 @@ export function Language({
 - Names in braces, like `{count}`, are replaced with values. A text with a
   `{count}` can have one form per plural category of the language: `zero`,
   `one`, `two`, `few`, `many` and `other`. Only `other` must be there. The
-  form follows the `locale` next to the `texts`.
+  form follows the `locale` next to the `texts`. A number in `{count}` is
+  written as the `LocaleProvider` locale does, like `1 234 rader`.
 - Texts are strings and plain objects, so they can come from a JSON file. A
   Server Component can give `nbTexts` or its own object to `LocaleProvider`,
   and can read and spread `nbTexts`.
@@ -715,6 +720,11 @@ Prefer `Stack` props over margin classes for space between elements.
   "checked" or "not checked". `buttonProps` go to the button: `variant`,
   `size` and any button prop. A button with only an icon needs a name:
   `label={<Icon aria-hidden />}` with `buttonProps={{ 'aria-label': 'Actions' }}`.
+  The open menu is put at the end of `<body>`, so a parent with
+  `overflow: hidden` does not cut it off. CSS that reaches the menu
+  through a parent, like `.toolbar [role=menu]`, does not match it. The
+  menu is not in the page while it is closed: in tests, open it before
+  you look for its items.
 - `ShareButton`: `title` and `url`. Uses the native share sheet on phones.
 - `DarkModeSwitch`: toggles dark mode. Needs `allowDarkMode` on
   `ThemeProvider`. It is an icon button named "Dark mode", with
@@ -838,7 +848,8 @@ export function PriceRange() {
   `value` is a string or `null`, and `onChange(value)` gets the value, not
   an event. With `multiple` the value is a list of strings. The search
   field shows by itself with more than 10 options (`searchable` to choose).
-  `clearable` adds a button that clears the value. With `name` the value is
+  Search ignores case and accents: `cafe` finds `Café`, and `a` finds `å`.
+  `ø` and `æ` are letters of their own. `clearable` adds a button that clears the value. With `name` the value is
   sent with a form like a native select, and `required` and form reset
   work. Lists of 10 000 options are fine. On
   phones the options open in a sheet from the bottom (`sheet` changes it).
@@ -847,8 +858,9 @@ export function PriceRange() {
   go on the outer element.
   Use `Select` for short, plain lists and `Combobox` for free text.
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an
-  async function `(search) => Promise<string[]>`. It shows at most 50
-  matches, and the user types to narrow the list. The user can also pick
+  async function `(search) => Promise<string[]>`. A list is searched like
+  in `Picker`, without case and accents. A function gets the text as
+  typed. It shows at most 50 matches, and the user types to narrow the list. The user can also pick
   the text they typed, unless it is already a suggestion. The list stays
   closed while it has nothing to show. Arrow keys mark a suggestion while
   focus stays in the field, so the user can keep typing.
@@ -894,7 +906,10 @@ export function PriceRange() {
   from OK or a click outside closes the picker without a change. After OK,
   Now, Clear, Enter or Escape, focus goes back to the field (not after a
   tap or a pen, so no on-screen keyboard opens). Enter in the field does
-  not submit the form. With `disabled` or `readOnly`, neither picker
+  not submit the form. `TimePicker` `min` and `max` (`"HH:mm"` or
+  `"HH:mm:ss"`) disable the times outside them, and the picker opens at
+  the nearest allowed time. `step` is in seconds (`300` shows every fifth
+  minute). With `disabled` or `readOnly`, neither picker
   opens. They follow
   `LocaleProvider` (see Setup). `DatePicker` reads typed dates in the
   locale's order with any separator, and ISO dates like `2026-10-20`. For a
@@ -1325,7 +1340,8 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   readers read it each time it changes.
 - `Sparkline`: a small chart with no axes, for a trend next to a number.
   `data` (oldest first), `aria-label` (what it shows, required), `labels`
-  and `formatValue` for the value shown on hover, touch and arrow keys,
+  and `formatValue` for the value shown on hover, touch and arrow keys
+  (the number as the locale writes it by default),
   `variant` (`line` for change over time, `bar` for amounts per day or
   week), `height` (default 40), `min`, `max`. A value that is not a
   finite number, like `NaN` for a missing day, is left out of the chart and
@@ -1829,9 +1845,16 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   `{ notation: 'compact' }`. The locale defaults to `en` (`1,234.5`), and
   the currency to `NOK` (`NOK 1,234.50`). These are plain
   functions, so they do not read `LocaleProvider`. Pass
-  `{ locale: useLocale() }` to `formatNumber` and `formatCurrency`
-  yourself. `formatDate` and friends always use `yyyy-MM-dd`. Do not write your own number
-  formatting.
+  `{ locale: useLocale() }` to them yourself. Do not write your own number
+  or date formatting.
+- `formatDate`, `formatDateTime` and `formatTime` use `yyyy-MM-dd`,
+  `yyyy-MM-dd HH:mm` and `HH:mm` without a `locale`. With one they use
+  `Intl`: `formatDate(date, { locale: 'nb-NO' })` gives `20.10.2026`, the
+  same as `DatePicker` shows, and `{ locale: 'nb-NO', dateStyle: 'long' }`
+  gives `20. oktober 2026`. `formatDateTime` takes `dateStyle` and
+  `timeStyle`, and `formatTime` takes `timeStyle` (`{ locale: 'en-US' }`
+  gives `2:30 PM`). A date-fns `format`, like `{ format: 'd. MMMM' }`,
+  wins over `locale`, and its month and day names are always English.
 - `formatRelativeTime(date, { now, locale, style })` gives the text of
   `RelativeTime` as a string, for an `aria-label` or a notification. It
   does not follow the clock, and on the server it uses the time of the

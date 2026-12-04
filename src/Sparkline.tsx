@@ -11,6 +11,8 @@ import {
   useState,
 } from 'react';
 
+import { useLocale } from './LocaleProvider';
+import { numberText } from './numberText';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
 import { cx } from './utils';
@@ -23,6 +25,7 @@ export interface SparklineProps {
   data: number[];
   /** A label for each value, like a date. Shown with the value on hover. */
   labels?: ReactNode[];
+  /** Defaults to the number as the locale writes it, like `1 234,5`. */
   formatValue?: (value: number) => ReactNode;
   /** A line for change over time, bars for amounts per day or week. */
   variant?: 'line' | 'bar';
@@ -45,7 +48,7 @@ export interface SparklineProps {
 export function Sparkline({
   data,
   labels,
-  formatValue = String,
+  formatValue: formatValueProp,
   variant = 'line',
   height = 40,
   min: minProp,
@@ -55,6 +58,9 @@ export function Sparkline({
   style,
 }: SparklineProps) {
   const t = useText();
+  const locale = useLocale();
+  const formatValue =
+    formatValueProp ?? ((value: number) => numberText(value, locale));
   const [active, setActive] = useState<number | null>(null);
   const descriptionId = useId();
   const ref = useRef<HTMLDivElement>(null);

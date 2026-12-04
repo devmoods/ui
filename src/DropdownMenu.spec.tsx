@@ -133,3 +133,19 @@ test('<DropdownMenu /> tells screen readers which items are selected', async () 
   expect(onSort).toHaveBeenCalledWith('date');
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 });
+
+test('<DropdownMenu /> puts the open menu outside its parent, so overflow does not cut it off', async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <div style={{ overflow: 'hidden' }}>
+      <DropdownMenu items={[{ label: 'Edit', action: () => {} }]} />
+    </div>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Menu' }));
+  const menu = await screen.findByRole('menu');
+  expect(container).not.toContainElement(menu);
+
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+});

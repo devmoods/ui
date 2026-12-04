@@ -1,5 +1,8 @@
 import { format, isValid, parseISO } from 'date-fns';
 
+import { dateTimeFormat, formatShortDate, shortDate } from './intl.js';
+import { toLanguageTag } from './languageTag.js';
+
 export type DateIsh = Date | string | undefined | null;
 
 // Strings are read as ISO dates. A date only, like "2024-01-15", is that day
@@ -19,37 +22,132 @@ function toDate(date: DateIsh | number): Date | null {
   return isValid(value) ? value : null;
 }
 
+type DateStyle = NonNullable<Intl.DateTimeFormatOptions['dateStyle']>;
+type TimeStyle = NonNullable<Intl.DateTimeFormatOptions['timeStyle']>;
+
+// The time as fields, to go with the fields of the short date. `Intl` does
+// not take `timeStyle` together with fields.
+const timeFields: Record<TimeStyle, Intl.DateTimeFormatOptions> = {
+  short: { hour: 'numeric', minute: '2-digit' },
+  medium: { hour: 'numeric', minute: '2-digit', second: '2-digit' },
+  long: {
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZoneName: 'short',
+  },
+  full: {
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZoneName: 'long',
+  },
+};
+
 export interface FormatDateTimeOptions {
+  /**
+   * A date-fns format, like `d.M.yyyy HH:mm`. It wins over `locale`, and
+   * names of months and days in it are in English.
+   */
   format?: string;
+  /**
+   * A language tag, like `nb-NO`. Gives the date and time as the locale
+   * writes them, like `20.10.2026, 14:30`. Without it, `yyyy-MM-dd HH:mm`.
+   * `en_US` works too. A tag that is not valid counts as none.
+   */
+  locale?: string;
+  /** With `locale`: `long` gives `20. oktober 2026 kl. 14:30` in `nb`. */
+  dateStyle?: DateStyle;
+  /** With `locale`: `medium` adds the seconds. Defaults to `short`. */
+  timeStyle?: TimeStyle;
 }
 
 export function formatDateTime(
   date: DateIsh,
-  options: FormatDateTimeOptions = {},
+  {
+    format: pattern,
+    locale: localeOption,
+    dateStyle,
+    timeStyle,
+  }: FormatDateTimeOptions = {},
 ) {
   const value = toDate(date);
-  return value ? format(value, options.format ?? 'yyyy-MM-dd HH:mm') : '';
+  const locale = toLanguageTag(localeOption);
+  if (!value) {
+    return '';
+  }
+  if (pattern || !locale) {
+    return format(value, pattern ?? 'yyyy-MM-dd HH:mm');
+  }
+  return dateTimeFormat(
+    locale,
+    dateStyle
+      ? { dateStyle, timeStyle: timeStyle ?? 'short' }
+      : { ...shortDate, ...timeFields[timeStyle ?? 'short'] },
+  ).format(value);
 }
 
 export interface FormatDateOptions {
+  /**
+   * A date-fns format, like `d. MMMM yyyy`. It wins over `locale`, and
+   * names of months and days in it are in English.
+   */
   format?: string;
+  /**
+   * A language tag, like `nb-NO`. Gives the short date of the locale, like
+   * `20.10.2026`, the same as `DatePicker` shows. Without it, `yyyy-MM-dd`.
+   * `en_US` works too. A tag that is not valid counts as none.
+   */
+  locale?: string;
+  /** With `locale`: `long` gives `20. oktober 2026` in `nb`. */
+  dateStyle?: DateStyle;
 }
 
-export function formatDate(date: DateIsh, options: FormatDateOptions = {}) {
+export function formatDate(
+  date: DateIsh,
+  { format: pattern, locale: localeOption, dateStyle }: FormatDateOptions = {},
+) {
   const value = toDate(date);
-  return value ? format(value, options.format ?? 'yyyy-MM-dd') : '';
+  const locale = toLanguageTag(localeOption);
+  if (!value) {
+    return '';
+  }
+  if (pattern || !locale) {
+    return format(value, pattern ?? 'yyyy-MM-dd');
+  }
+  return dateStyle
+    ? dateTimeFormat(locale, { dateStyle }).format(value)
+    : formatShortDate(value, locale);
 }
 
 export interface FormatTimeOptions {
+  /** Shows the seconds. With `locale`, the same as `timeStyle: 'medium'`. */
   seconds?: boolean;
+  /**
+   * A language tag, like `en-US`. Gives the time as the locale writes it,
+   * like `2:30 PM`. Without it, `HH:mm`.
+   * `en_US` works too. A tag that is not valid counts as none.
+   */
+  locale?: string;
+  /** With `locale`. Defaults to `short`, or `medium` with `seconds`. */
+  timeStyle?: TimeStyle;
 }
 
-export function formatTime(date: DateIsh, options: FormatTimeOptions = {}) {
+export function formatTime(
+  date: DateIsh,
+  { seconds, locale: localeOption, timeStyle }: FormatTimeOptions = {},
+) {
   const value = toDate(date);
-  if (options.seconds) {
-    return value ? format(value, 'HH:mm:ss') : '--:--:--';
+  const locale = toLanguageTag(localeOption);
+  if (!value) {
+    return seconds ? '--:--:--' : '--:--';
   }
-  return value ? format(value, 'HH:mm') : '--:--';
+  if (!locale) {
+    return format(value, seconds ? 'HH:mm:ss' : 'HH:mm');
+  }
+  return dateTimeFormat(locale, {
+    timeStyle: timeStyle ?? (seconds ? 'medium' : 'short'),
+  }).format(value);
 }
 
 export interface FormatRelativeTimeOptions {

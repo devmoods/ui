@@ -20,8 +20,19 @@ const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 // it imports may end up in the app.
 // `without`: paths (or parts of paths) that must add no code, even though
 // `uses` imports them. For code that is expensive when it loads.
+// `notIn`: text that must not be in the bundle, like the words of texts
+// the app did not import. Only ASCII: esbuild escapes other letters.
 const cases = [
-  { code: "export { nbTexts } from '@devmoods/ui';", uses: 'dist/texts.js' },
+  {
+    code: "export { nbTexts } from '@devmoods/ui';",
+    uses: 'dist/texts.js',
+    notIn: ['Biletvising', 'Image viewer'],
+  },
+  {
+    code: "export { nnTexts } from '@devmoods/ui';",
+    uses: 'dist/texts.js',
+    notIn: ['Bildevisning', 'Image viewer'],
+  },
   {
     code: "export { Button } from '@devmoods/ui';",
     uses: 'dist/Button.js',
@@ -54,7 +65,7 @@ const external = Object.keys(pkg.peerDependencies ?? {});
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const errors = [];
 
-for (const { code, uses, without = [] } of cases) {
+for (const { code, uses, without = [], notIn = [] } of cases) {
   // The package imports itself by name, so the `exports` in package.json
   // and its "sideEffects" are used, like in an app.
   const result = await esbuild.build({
@@ -85,6 +96,13 @@ for (const { code, uses, without = [] } of cases) {
     errors.push(
       `${code}\n  and ${result.warnings.length - warnings.length} more warnings`,
     );
+  }
+
+  const text = new TextDecoder().decode(output);
+  for (const words of notIn) {
+    if (text.includes(words)) {
+      errors.push(`${code}\n  must not have the text "${words}"`);
+    }
   }
 
   if (!uses) {

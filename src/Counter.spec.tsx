@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 
 import { Counter, useCounterState } from './Counter';
+import { LocaleProvider } from './LocaleProvider';
 
 function Controlled(props: Parameters<typeof Counter>[0]) {
   const state = useCounterState('');
@@ -333,3 +334,21 @@ test('<Counter /> leaves a value from the app alone on blur', async () => {
   expect(input()).toHaveValue('50');
   expect(onChange).not.toHaveBeenCalled();
 });
+
+test.each([
+  ['nb-NO', '2,5'],
+  [undefined, '2.5'],
+])(
+  '<Counter /> shows a number with the decimal mark of %s',
+  async (locale, shown) => {
+    render(
+      <LocaleProvider locale={locale}>
+        <Counter aria-label="Amount" />
+      </LocaleProvider>,
+    );
+    await userEvent.type(input(), '1,5');
+    await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
+    expect(input()).toHaveValue(shown);
+    expect(input()).toHaveAttribute('aria-valuenow', '2.5');
+  },
+);

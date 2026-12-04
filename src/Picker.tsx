@@ -22,6 +22,7 @@ import { HiCheck, HiChevronUpDown, HiXMark } from 'react-icons/hi2';
 
 import { Label, TextErrorMessage } from './Form';
 import { SearchInput } from './SearchInput';
+import { searchText } from './searchText';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
@@ -140,10 +141,6 @@ function toStoreValue(
     return Array.isArray(value) ? [...value] : [];
   }
   return typeof value === 'string' ? value : '';
-}
-
-function normalize(text: string) {
-  return text.toLocaleLowerCase().normalize('NFC');
 }
 
 // Options with a group are shown under it, where the group is first used.
@@ -337,13 +334,13 @@ export function Picker(props: PickerProps) {
   const [search, setSearch] = useState('');
   // The labels made ready for search and typing, once per options list.
   const searchLabels = useMemo(
-    () => new Map(options.map((option) => [option, normalize(option.label)])),
+    () => new Map(options.map((option) => [option, searchText(option.label)])),
     [options],
   );
   // All options in the order they are shown.
   const sortedOptions = useMemo(() => sortByGroup(options), [options]);
   const shownOptions = useMemo(() => {
-    const query = normalize(search.trim());
+    const query = searchText(search.trim());
     return query
       ? sortedOptions.filter((option) =>
           searchLabels.get(option)!.includes(query),
@@ -480,27 +477,54 @@ export function Picker(props: PickerProps) {
       1,
       Math.floor(listRef.current!.clientHeight / 44) - 1,
     );
-    // The keys only get here from an active option, so an enabled option
-    // is always found.
     const enabled = (option: PickerOption) => !option.disabled;
-    const findLast = (test: (option: PickerOption, i: number) => boolean) =>
-      total -
-      1 -
-      [...shownOptions].reverse().findIndex((o, i) => test(o, total - 1 - i));
+    const findLast = (test: (option: PickerOption, i: number) => boolean) => {
+      for (let i = total - 1; i >= 0; i--) {
+        if (test(shownOptions[i]!, i)) {
+          return i;
+        }
+      }
+      return -1;
+    };
+    // A page down goes to the last enabled option in the next page. When
+    // all of them are disabled, it goes on to the next enabled option.
+    // Without an active option it starts above the first one.
+    const pageDown = () => {
+      const inPage = findLast(
+        (option, i) =>
+          enabled(option) && i > activeIndex && i <= activeIndex + page,
+      );
+      return inPage >= 0
+        ? inPage
+        : shownOptions.findIndex(
+            (option, i) => enabled(option) && i > activeIndex,
+          );
+    };
+    const pageUp = () => {
+      if (activeIndex < 0) {
+        return shownOptions.findIndex(enabled);
+      }
+      const inPage = shownOptions.findIndex(
+        (option, i) =>
+          enabled(option) && i < activeIndex && i >= activeIndex - page,
+      );
+      return inPage >= 0
+        ? inPage
+        : findLast((option, i) => enabled(option) && i < activeIndex);
+    };
     const keys: Record<string, () => number> = {
       Home: () => shownOptions.findIndex(enabled),
       End: () => findLast(enabled),
-      PageDown: () =>
-        findLast((option, i) => enabled(option) && i <= activeIndex + page),
-      PageUp: () =>
-        shownOptions.findIndex(
-          (option, i) => enabled(option) && i >= activeIndex - page,
-        ),
+      PageDown: pageDown,
+      PageUp: pageUp,
     };
     const target = keys[e.key]?.();
     if (target !== undefined) {
       e.preventDefault();
-      moveTo(target);
+      // -1: no enabled option that way.
+      if (target >= 0) {
+        moveTo(target);
+      }
     }
   };
 
@@ -539,12 +563,12 @@ export function Picker(props: PickerProps) {
       now - typeahead.current.time < TYPEAHEAD_TIMEOUT
         ? typeahead.current.text
         : '';
-    const text = previous + normalize(e.key);
+    const text = previous + searchText(e.key);
     typeahead.current = { text, time: now };
     // Pressing one letter again goes to the next option with it. More
     // letters look from the chosen option on.
     const repeated = [...text].every((char) => char === text[0]);
-    const prefix = repeated ? e.key.toLocaleLowerCase() : text;
+    const prefix = repeated ? searchText(e.key) : text;
     // In the order the options are shown, which groups can change.
     const current = sortedOptions.findIndex((option) => option.value === value);
     const from = repeated ? current + 1 : Math.max(current, 0);

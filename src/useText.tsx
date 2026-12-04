@@ -1,5 +1,7 @@
 import { createContext, Fragment, type ReactNode, use } from 'react';
 
+import { LocaleContext } from './localeContext';
+import { numberText } from './numberText';
 import { type ComponentTexts, enTexts, type PluralText } from './texts';
 
 type TextKey = keyof ComponentTexts;
@@ -52,10 +54,12 @@ const splitText = (text: string) => text.split(/\{(\w+)\}/);
 
 /**
  * Returns a function that gives the text from the nearest `LocaleProvider`
- * that has it. A `count` in the values picks the plural form.
+ * that has it. A `count` in the values picks the plural form. A number in
+ * `count` is shown as the locale writes it, like `1 234` in `nb`.
  */
 export function useText() {
   const findText = use(TextsContext);
+  const numberLocale = use(LocaleContext);
 
   return (key: TextKey, values: Record<string, string | number> = {}) => {
     const { text, locale } = findText(key);
@@ -63,9 +67,13 @@ export function useText() {
       typeof text === 'string'
         ? text
         : (text[pluralCategory(locale, Number(values.count))] ?? text.other);
+    const shown =
+      typeof values.count === 'number'
+        ? { ...values, count: numberText(values.count, numberLocale) }
+        : values;
     return splitText(template)
       .map((part, index) =>
-        index % 2 === 0 ? part : (values[part] ?? `{${part}}`),
+        index % 2 === 0 ? part : (shown[part] ?? `{${part}}`),
       )
       .join('');
   };

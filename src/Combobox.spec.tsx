@@ -51,6 +51,33 @@ test('<Combobox /> shows a new list of suggestions at once', async () => {
   await act(async () => {});
 });
 
+test.each([
+  ['Malmo', 'Malmö'],
+  ['cafe', 'Café'],
+  ['CAFÉ', 'café'],
+  ['sao paulo', 'São Paulo'],
+  ['alesund', 'Ålesund'],
+])('<Combobox /> search ignores accents: %s finds %s', async (value, found) => {
+  render(
+    <Combobox
+      suggestions={[found, 'Tromsø', 'Oslo']}
+      onChange={() => {}}
+      value={value}
+    />,
+  );
+  await userEvent.click(screen.getByRole('combobox'));
+  expect(screen.getByRole('option', { name: found })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'Oslo' })).toBeNull();
+});
+
+test('<Combobox /> ø is a letter of its own, not an o', async () => {
+  render(
+    <Combobox suggestions={['Tromsø']} onChange={() => {}} value="Tromso" />,
+  );
+  await userEvent.click(screen.getByRole('combobox'));
+  expect(screen.queryByRole('option', { name: 'Tromsø' })).toBeNull();
+});
+
 test('<Combobox /> loads suggestions from a function', async () => {
   const suggestions = vi.fn(async (search: string) =>
     ['kiwi', 'kale'].filter((x) => x.startsWith(search)),
@@ -62,6 +89,16 @@ test('<Combobox /> loads suggestions from a function', async () => {
     await screen.findByRole('option', { name: 'kiwi' }),
   ).toBeInTheDocument();
   expect(suggestions).toHaveBeenCalledWith('ki', expect.anything());
+});
+
+test('<Combobox /> a function gets the text with its accents', async () => {
+  const suggestions = vi.fn(async () => ['Café']);
+  render(<Combobox suggestions={suggestions} onChange={() => {}} value="Ca" />);
+  await userEvent.click(screen.getByRole('combobox'));
+  expect(
+    await screen.findByRole('option', { name: 'Café' }),
+  ).toBeInTheDocument();
+  expect(suggestions).toHaveBeenCalledWith('Ca', expect.anything());
 });
 
 test('<Combobox /> calls onChange when the user types', async () => {

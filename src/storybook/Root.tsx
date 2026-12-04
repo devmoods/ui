@@ -13,7 +13,7 @@ import { getDarkTheme, themes, toThemeKey } from './themes';
 
 import { ErrorBoundary } from '../ErrorBoundary';
 import { LocaleProvider } from '../LocaleProvider';
-import { nbTexts } from '../texts';
+import { nbTexts, nnTexts } from '../texts';
 import { ThemeProvider } from '../theme';
 import { ToastProvider } from '../Toast';
 
@@ -27,7 +27,9 @@ function Inner() {
   return (
     <LocaleProvider
       locale={locale || undefined}
-      texts={locale === 'nb-NO' ? nbTexts : undefined}
+      texts={
+        locale === 'nb-NO' ? nbTexts : locale === 'nn-NO' ? nnTexts : undefined
+      }
     >
       <ThemeProvider
         theme={theme}
