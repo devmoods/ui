@@ -4,6 +4,25 @@ import { DateRangeCalendar, Label, Stack, Switch } from '@devmoods/ui';
 
 const noop = () => {};
 
+function Switches({ prefix }: { prefix: string }) {
+  return (
+    <Stack spacing="s">
+      <Switch id={`${prefix}on`} checked onChange={noop}>
+        On
+      </Switch>
+      <Switch id={`${prefix}on-error`} checked error onChange={noop}>
+        On, invalid
+      </Switch>
+      <Switch id={`${prefix}off`} checked={false} onChange={noop}>
+        Off
+      </Switch>
+      <Switch id={`${prefix}off-error`} checked={false} error onChange={noop}>
+        Off, invalid
+      </Switch>
+    </Stack>
+  );
+}
+
 // Styles that only win because of the order of their CSS rules, to check
 // them in the published CSS. jsdom can not see this.
 export default function Page() {
@@ -18,15 +37,11 @@ export default function Page() {
         }}
         onChange={noop}
       />
-      <Switch id="switch" checked onChange={noop}>
-        Valid
-      </Switch>
-      <Switch id="switch-error" checked error onChange={noop}>
-        Invalid
-      </Switch>
-      <Switch id="switch-error-off" checked={false} error onChange={noop}>
-        Invalid off
-      </Switch>
+      <Switches prefix="" />
+      {/* Like retro-os, which draws edges with a shadow instead. */}
+      <div style={{ ['--colors-forms-border-width' as string]: '0px' }}>
+        <Switches prefix="no-border-" />
+      </div>
       <Label id="label">Label</Label>
       <Label id="label-error" error>
         Label with error

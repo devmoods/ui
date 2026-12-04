@@ -11,14 +11,19 @@ test.beforeEach(async ({ page }) => {
 const color = (page: Page, selector: string) =>
   page.locator(selector).evaluate((element) => getComputedStyle(element).color);
 
-// The box after the hidden input. Waits for the border transition.
-const switchBorder = (page: Page, id: string) =>
+// The box after the hidden input, when its transitions are done.
+const switchLook = (page: Page, id: string) =>
   page.locator(`#${id}`).evaluate(async (input) => {
     const box = input.nextElementSibling!;
     await Promise.allSettled(
       box.getAnimations().map((animation) => animation.finished),
     );
-    return getComputedStyle(box).borderTopColor;
+    const css = getComputedStyle(box);
+    return {
+      border: css.borderTopColor,
+      background: css.backgroundColor,
+      outline: `${css.outlineStyle} ${css.outlineWidth} ${css.outlineColor}`,
+    };
   });
 
 test('a day from the next month in the range has the range text color (#191)', async ({
@@ -33,15 +38,22 @@ test('a day from the next month in the range has the range text color (#191)', a
   );
 });
 
-test('a checked Switch with an error has the error border (#181)', async ({
-  page,
-}) => {
-  const valid = await switchBorder(page, 'switch');
-  const invalid = await switchBorder(page, 'switch-error');
-
-  expect(invalid).not.toBe(valid);
-  expect(invalid).toBe(await switchBorder(page, 'switch-error-off'));
-});
+for (const prefix of ['', 'no-border-']) {
+  test(`a Switch with an error shows it, on and off (${prefix || 'border'}) (#181)`, async ({
+    page,
+  }) => {
+    for (const state of ['on', 'off']) {
+      const valid = await switchLook(page, `${prefix}${state}`);
+      const invalid = await switchLook(page, `${prefix}${state}-error`);
+      expect(invalid.border).not.toBe(valid.border);
+      expect(invalid.background).not.toBe(valid.background);
+      expect(invalid.outline).toMatch(/^solid 1px /);
+      expect(valid.outline).toMatch(/^none /);
+      // The same error look, checked or not.
+      expect(invalid).toEqual(await switchLook(page, `${prefix}on-error`));
+    }
+  });
+}
 
 test('a Label with an error has another color (#181)', async ({ page }) => {
   expect(await color(page, '#label-error')).not.toBe(

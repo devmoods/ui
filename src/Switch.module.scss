@@ -104,7 +104,12 @@
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
 }
 
-// After the checked rule, so a checked switch shows the error too.
+// After the checked rule, so a checked switch shows the error too. Some
+// themes have no border (retro-os), so an outline on the edge shows it
+// too. The focus ring is a box-shadow and stays.
 .root > input[aria-invalid='true']:not(:disabled) ~ .input {
   border-color: var(--colors-forms-error);
+  background-color: var(--colors-forms-background-error);
+  outline: 1px solid var(--colors-forms-error);
+  outline-offset: calc(var(--colors-forms-border-width) * -1);
 }
