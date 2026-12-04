@@ -1242,7 +1242,9 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   `TabPanel` with `id` equal to a `to` belongs to that tab. It has no
   `tabId`. The `to` is only a key; the DOM ids are made with `useId()`.
   Leave out `active` and pass `defaultSelectedId="about"` when the app does
-  not need to know the tab.
+  not need to know the tab. A `Tab` with `disabled` can not be selected,
+  and the arrow keys go past it. With `as={Link}` the `to` also goes to
+  the link.
 - `Accordion` with `AccordionRow` (`title`, children). One row is open at
   a time. `initialIndex` opens a row at start, counting the rows written
   in the Accordion (also inside Fragments). Rows can come from your own
