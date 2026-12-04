@@ -12,5 +12,3 @@ lib
 .codex
 .entire
 .pi
-# Left by src/llmsLanguage.spec.tsx if a test run is killed.
-src/__llmsLanguage_*

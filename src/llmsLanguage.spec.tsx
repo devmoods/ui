@@ -2,8 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { transformSync } from 'esbuild';
 import { type ComponentType, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
+import * as jsxRuntime from 'react/jsx-runtime';
+
+import * as library from './index';
 
 import { Loader } from './Loader';
 
@@ -18,33 +22,44 @@ const blocks = [
     .matchAll(/```tsx\n([\s\S]*?)```/g),
 ].map(([, code]) => code);
 
-// A name of its own, so two runs at once do not share the file.
-const file = path.join(
-  src,
-  `__llmsLanguage_${process.pid}_${Math.random().toString(36).slice(2)}.tsx`,
-);
+// Compiled in memory, so no file is written. The example can only import
+// the library and the JSX runtime.
+const modules: Record<string, unknown> = {
+  '@devmoods/ui': library,
+  'react/jsx-runtime': jsxRuntime,
+};
 
-afterAll(() => fs.rmSync(file, { force: true }));
-
-async function loadExample(code: string) {
-  fs.writeFileSync(
-    file,
-    code
-      .replace(/^import '@devmoods\/ui\/[^']*\.css';.*\n/gm, '')
-      .replaceAll("'@devmoods/ui'", "'./index'"),
+function loadExample(code: string) {
+  const source = code.replace(/^import '@devmoods\/ui\/[^']*\.css';.*\n/gm, '');
+  const compiled = transformSync(source, {
+    loader: 'tsx',
+    format: 'cjs',
+    jsx: 'automatic',
+  }).code;
+  const module = { exports: {} as Record<string, unknown> };
+  const require = (name: string) => {
+    if (!(name in modules)) {
+      throw new Error(`The example imports ${name}, which this test lacks.`);
+    }
+    return modules[name];
+  };
+  new Function('module', 'exports', 'require', compiled)(
+    module,
+    module.exports,
+    require,
   );
-  return (await import(/* @vite-ignore */ file)) as {
+  return module.exports as {
     default: ComponentType<{ children: ReactNode }>;
   };
 }
 
-test('the root layout in llms.txt sets lang to the language of its texts', async () => {
+test('the root layout in llms.txt sets lang to the language of its texts', () => {
   const layouts = blocks.filter((code) =>
     /^export default function RootLayout/m.test(code),
   );
   expect(layouts).toHaveLength(1);
 
-  const { default: RootLayout } = await loadExample(layouts[0]);
+  const { default: RootLayout } = loadExample(layouts[0]);
   const html = renderToString(
     <RootLayout>
       <Loader />
