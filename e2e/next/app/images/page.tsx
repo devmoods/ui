@@ -14,6 +14,12 @@ export default function Page() {
         style={{ width: 64 }}
       />
       <Avatar id="avatar" name="Kari Nordmann" src="/test.png" size={64} />
+      <Avatar
+        id="avatar-broken"
+        name="Ola Nordmann"
+        src="/missing.png"
+        size={64}
+      />
     </Stack>
   );
 }

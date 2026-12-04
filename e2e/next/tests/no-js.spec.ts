@@ -42,6 +42,26 @@ test('images are visible (#30)', async ({ page }) => {
   }
 });
 
+test('an Avatar shows its photo, or its initials when the photo fails', async ({
+  page,
+}) => {
+  await page.goto('/images');
+  // The photo is on top of the initials.
+  const avatar = page.locator('#avatar');
+  await expect(avatar.locator('img')).toHaveJSProperty('complete', true);
+  expect(
+    await avatar.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return document.elementFromPoint(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+      )?.tagName;
+    }),
+  ).toBe('IMG');
+
+  await expect(page.locator('#avatar-broken').getByText('ON')).toBeVisible();
+});
+
 test.describe('phone', () => {
   test.use({
     viewport: { width: 390, height: 844 },
