@@ -1740,6 +1740,10 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   onLimitChange })` gives `props` for `PaginationControls` and `paginate`
   for items in the browser. Leave out the options to let the hook hold
   the state.
+- `useTableRowSelection(ids)` takes the ids of the rows on screen as
+  strings, and gives `has`, `toggle`, `toggleAll`, `select`, `length`
+  and `indeterminate`. Ids that are not in `ids` are ignored, and each id
+  counts once. When `ids` changes, rows that are gone are unselected.
 - `Table` counts the header cells for `numColumns` in the browser. Pass
   `numColumns` to get `colSpan` right in the server HTML.
 - Put `data-align="right"` on `<th>` and `<td>` to align a column.
