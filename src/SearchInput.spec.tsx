@@ -123,3 +123,21 @@ test('Escape does not empty the field when onKeyDown prevents it', async () => {
   // The user's handler runs before the field is cleared.
   expect(seen.at(-1)).toBe('kiwi');
 });
+
+test('a read-only field can not be cleared', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <SearchInput
+      aria-label="Search"
+      value="kiwi"
+      readOnly
+      onChange={onChange}
+    />,
+  );
+
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('searchbox'));
+  await user.keyboard('{Escape}');
+  expect(onChange).not.toHaveBeenCalled();
+});
