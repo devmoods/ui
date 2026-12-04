@@ -73,6 +73,8 @@ export function TabList(props: TabListProps) {
 
 export interface TabProps {
   to: string;
+  /** A disabled tab can not be selected, and the arrow keys go past it. */
+  disabled?: boolean;
   children?: ReactNode;
   className?: string;
 }
