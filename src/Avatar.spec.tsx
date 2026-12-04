@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { Avatar } from './Avatar';
 
@@ -72,4 +72,17 @@ test('<Avatar /> is empty without src and name', () => {
   const { container } = render(<Avatar name="" />);
 
   expect(container.firstChild).toBeEmptyDOMElement();
+});
+
+test('<Avatar src name /> has the initials to show when the photo fails', () => {
+  const { container } = render(
+    <Avatar src="missing.jpg" name="Kari Nordmann" />,
+  );
+  const image = container.querySelector('img')!;
+
+  expect(image).toHaveAttribute('data-fit', 'cover');
+  // CSS hides a photo with data-state="error" and shows the initials.
+  fireEvent.error(image);
+  expect(image).toHaveAttribute('data-state', 'error');
+  expect(image.nextElementSibling).toHaveTextContent('KN');
 });

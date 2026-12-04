@@ -13,6 +13,22 @@
   justify-content: center;
   text-align: center;
   flex-shrink: 0;
+  position: relative;
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+}
+
+// Image sets data-state when the photo is loading or can not be loaded.
+// Server HTML has no data-state and shows the photo.
+.image[data-state='error'] {
+  display: none;
+}
+
+.image:not([data-state='loading'], [data-state='error']) ~ .fallback {
+  display: none;
 }
 
 .fallback {
