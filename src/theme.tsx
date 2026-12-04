@@ -143,7 +143,14 @@ type DefinitionValue<
 type WithZeroUnit<Group, Keys extends PropertyKey = keyof Group> = {
   [Key in keyof Group]: Key extends Keys ? ZeroUnit<Group[Key]> : Group[Key];
 };
-type ZeroUnit<Value> = Value extends 0 | '0' ? '0px' : Value;
+// A number that can be 0, like `number`, can also come back as '0px'.
+type ZeroUnit<Value> = Value extends 0 | '0'
+  ? '0px'
+  : Value extends number
+    ? 0 extends Value
+      ? Value | '0px'
+      : Value
+    : Value;
 
 export type FullThemeDefinition<
   Definition extends ThemeDefinition = ThemeDefinition,
