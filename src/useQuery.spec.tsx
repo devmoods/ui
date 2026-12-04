@@ -79,6 +79,21 @@ test('useQuery returns null when a request resolves with null', async () => {
   await waitFor(() => expect(result.current.data).toBeNull());
 });
 
+test('useQuery refetches every time, even when the clock does not move', async () => {
+  // Browsers round performance.now(), and fake timers freeze it.
+  const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+  onTestFinished(() => now.mockRestore());
+  let calls = 0;
+  const { result } = renderHook(() => useQuery(async () => ++calls, []));
+  await waitFor(() => expect(result.current.data).toBe(1));
+
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.data).toBe(2));
+
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.data).toBe(3));
+});
+
 test('useMutation runs the mutation and can be reset', async () => {
   const save = vi.fn(async (name: string) => `saved ${name}`);
   const { result } = renderHook(() => useMutation(save));

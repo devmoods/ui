@@ -17,7 +17,7 @@ export function useQuery<T>(
   get: (signal: AbortSignal | undefined) => Promise<T>,
   inputs: DependencyList,
 ) {
-  const [counter, refetch] = useReducer(() => performance.now(), 0);
+  const [counter, refetch] = useReducer((count: number) => count + 1, 0);
   const [result, abort] = useAbortablePromise(get, [
     hashKey([...inputs, counter]),
   ]);
