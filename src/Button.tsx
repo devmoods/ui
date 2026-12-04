@@ -95,17 +95,25 @@ export const Button = withAs<ButtonProps, 'button'>(
     /* c8 ignore next 1 */
     const onTouchStart = () => {};
 
-    // Only form controls can be disabled. A link, or a component like a
-    // router link, gets aria-disabled, and its clicks do nothing.
+    // Only form controls can be disabled. Other elements, like a link, get
+    // aria-disabled, and their clicks do nothing. A link has no href then,
+    // so it does not work without JavaScript or from the context menu
+    // either. A component gets `disabled` too, as it may render a button.
     const isDisabled = !!(disabled || isPending);
+    const isElement = typeof Component === 'string';
     const canBeDisabled = Component === 'button' || Component === 'input';
     const block = (event: MouseEvent) => event.preventDefault();
-    const linkProps =
+    const disabledProps =
       isDisabled && !canBeDisabled
         ? {
             'aria-disabled': true,
             onClick: block,
             onAuxClick: block,
+            ...(Component === 'a' && {
+              href: undefined,
+              role: 'link',
+              tabIndex: props.tabIndex ?? 0,
+            }),
           }
         : {};
 
@@ -116,8 +124,8 @@ export const Button = withAs<ButtonProps, 'button'>(
         onTouchStart={onTouchStart}
         {...props}
         {...styleProps}
-        disabled={canBeDisabled ? isDisabled : undefined}
-        {...linkProps}
+        disabled={canBeDisabled || !isElement ? isDisabled : undefined}
+        {...disabledProps}
       >
         <span className={styles.content}>
           {iconOnly ? (
