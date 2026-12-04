@@ -7,15 +7,25 @@ type RowSelectionAction<T> =
   | { type: 'select'; values: T[] }
   | { type: '_reset' };
 
+/**
+ * Holds which rows are selected. Only ids in `availableIds` can be
+ * selected, and each id counts once, so `length` and `indeterminate` match
+ * the rows on screen.
+ */
 export function useTableRowSelection<T extends string>(availableIds: string[]) {
+  const available = new Set(availableIds);
+
   const [selected, dispatch] = useReducer(
     (state: string[], action: RowSelectionAction<T>) => {
       if (action.type === 'toggleAll') {
         if (state.length > 0) {
           return [];
         }
-        return availableIds;
+        return Array.from(available);
       } else if (action.type === 'toggle') {
+        if (!available.has(action.id)) {
+          return state;
+        }
         const set = new Set(state);
         if (set.has(action.id)) {
           set.delete(action.id);
@@ -26,14 +36,13 @@ export function useTableRowSelection<T extends string>(availableIds: string[]) {
       }
 
       if (action.type === 'select') {
-        return Array.from(action.values);
+        return Array.from(new Set(action.values.map(String))).filter((id) =>
+          available.has(id),
+        );
       }
 
-      if (action.type === '_reset') {
-        return state.filter((id) => availableIds.includes(id as any));
-      }
-
-      return state;
+      // '_reset': drop rows that are no longer available.
+      return state.filter((id) => available.has(id));
     },
     [],
   );
@@ -64,7 +73,6 @@ export function useTableRowSelection<T extends string>(availableIds: string[]) {
       return selected.length;
     },
     select,
-    indeterminate:
-      selected.length > 0 && selected.length !== availableIds.length,
+    indeterminate: selected.length > 0 && selected.length < available.size,
   };
 }
