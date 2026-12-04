@@ -11,7 +11,10 @@ import {
 import { useText } from './useText';
 
 export interface RatingProps {
+  /** The number of stars. Makes the rating controlled. */
   value?: number;
+  /** The first number of stars when `value` is not set. */
+  defaultValue?: number;
   onChange?: (e: { target: { name?: string; value: number } }) => void;
   name?: string;
   max?: number;
@@ -21,7 +24,8 @@ export interface RatingProps {
 }
 
 export function Rating({
-  value,
+  value: valueProp,
+  defaultValue = 0,
   name,
   labels = [],
   onChange,
@@ -34,17 +38,21 @@ export function Rating({
   // labels. The radios need a shared name to work as one group.
   const id = useId();
   const groupName = name ?? id;
+  const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
+  const value = valueProp ?? uncontrolledValue;
 
   const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
+    const newValue = parseInt(e.target.value, 10);
+    setUncontrolledValue(newValue);
     onChange?.({
       target: {
         name,
-        value: parseInt(e.target.value, 10),
+        value: newValue,
       },
     });
   };
 
-  const label = typeof value === 'number' && value > 0 ? labels[value - 1] : '';
+  const label = value > 0 ? labels[value - 1] : '';
 
   // The visible label is a star, so screen readers need a name that says
   // which star it is.

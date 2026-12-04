@@ -71,3 +71,17 @@ test('<Rating /> names each star for screen readers', () => {
     screen.getByRole('radio', { name: '2 stars, Okay' }),
   ).toBeInTheDocument();
 });
+
+test('<Rating /> without value keeps its own state', async () => {
+  const onChange = vi.fn();
+  render(<Rating name="stars" defaultValue={1} onChange={onChange} />);
+  const radios = screen.getAllByRole('radio');
+  expect(radios[1]).toBeChecked();
+
+  await userEvent.click(radios[3]);
+
+  expect(radios[3]).toBeChecked();
+  expect(onChange).toHaveBeenCalledWith({
+    target: { name: 'stars', value: 3 },
+  });
+});

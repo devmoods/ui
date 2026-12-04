@@ -24,3 +24,8 @@ export function WithShowLabel() {
     />
   );
 }
+
+/** Without `value`, Rating keeps its own state. Read it from the form. */
+export function Uncontrolled() {
+  return <Rating name="rate-3" defaultValue={3} max={5} />;
+}

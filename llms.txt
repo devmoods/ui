@@ -831,8 +831,8 @@ export function PriceRange() {
   `aria-pressed`. Put a count in the label. A radio can not be turned off by
   pressing it again, so add an "All" chip with `value=""` to clear the
   choice. Name the group with `aria-label`.
-- `Slider`, `Rating`, `FileInput` (drop area or file dialog, `accept`,
-  `multiple`).
+- `Slider`, `Rating` (`value` and `onChange`, or `defaultValue`),
+  `FileInput` (drop area or file dialog, `accept`, `multiple`).
 - `DatePicker` (value is a `Date` or `null`), `TimePicker` (value is a
   `"HH:mm"` string or `null`), `Calendar`, `DateRangeCalendar`. Emptying
   the field of either picker sets the value to `null`. An Invalid Date,
