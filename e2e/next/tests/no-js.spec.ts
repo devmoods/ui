@@ -48,7 +48,14 @@ test('an Avatar shows its photo, or its initials when the photo fails', async ({
   await page.goto('/images');
   // The photo is on top of the initials.
   const avatar = page.locator('#avatar');
-  await expect(avatar.locator('img')).toHaveJSProperty('complete', true);
+  // Loaded, not failed: a failed image is complete too.
+  await expect
+    .poll(() =>
+      avatar
+        .locator('img')
+        .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth),
+    )
+    .toBeGreaterThan(0);
   expect(
     await avatar.evaluate((element) => {
       const rect = element.getBoundingClientRect();
