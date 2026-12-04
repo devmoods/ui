@@ -372,7 +372,8 @@ export function Features() {
   `horizontal` for a line between stacked content, and `title` for text in
   the middle.
 - `Spacer`: a fixed space, `height` is a spacing token, `horizontal` for
-  width.
+  width. Other props (`className`, `style`, `ref`, `aria-*`, `data-*`) go
+  on the `div`.
 - `ListGroup` with `ListGroupItem`: a list with dividers between rows.
   Give `ListGroupItem` `start` (icon, avatar, checkbox), `title`,
   `description` and `end` (value, badge, button) for a row with two lines

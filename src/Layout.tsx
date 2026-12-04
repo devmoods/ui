@@ -67,7 +67,12 @@ export interface SpacerProps extends Omit<HTMLProps<HTMLDivElement>, 'height'> {
   horizontal?: ResponsiveValue<boolean>;
 }
 
-export function Spacer({ height = 'm', horizontal = false }: SpacerProps) {
+export function Spacer({
+  height = 'm',
+  horizontal = false,
+  style,
+  ...props
+}: SpacerProps) {
   const tokens = useTokens();
   const size = (value: number | Spacing) =>
     typeof value === 'number' ? value : tokens.spacing[value].valueOf();
@@ -75,10 +80,12 @@ export function Spacer({ height = 'm', horizontal = false }: SpacerProps) {
   if (!Array.isArray(horizontal)) {
     return (
       <div
+        {...props}
         style={{
           flexGrow: 0,
           flexShrink: 0,
           [horizontal ? 'width' : 'height']: responsiveCss(height, size),
+          ...style,
         }}
       />
     );
@@ -92,11 +99,13 @@ export function Spacer({ height = 'm', horizontal = false }: SpacerProps) {
 
   return (
     <div
+      {...props}
       style={{
         flexGrow: 0,
         flexShrink: 0,
         width: responsiveCss(sizes, (s) => (s.isHorizontal ? s.size : 'auto')),
         height: responsiveCss(sizes, (s) => (s.isHorizontal ? 'auto' : s.size)),
+        ...style,
       }}
     />
   );
