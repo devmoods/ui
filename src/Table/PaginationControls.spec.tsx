@@ -120,6 +120,74 @@ test('follows a controlled page and limit', () => {
   expect(onPageChange).not.toHaveBeenCalled();
 });
 
+test.each([
+  { page: 0, limit: 10, rows: items(25).slice(0, 10), range: '1 to 10 of 25' },
+  { page: -1, limit: 10, rows: items(25).slice(0, 10), range: '1 to 10 of 25' },
+  {
+    page: NaN,
+    limit: 10,
+    rows: items(25).slice(0, 10),
+    range: '1 to 10 of 25',
+  },
+  {
+    page: 2.5,
+    limit: 10,
+    rows: items(25).slice(10, 20),
+    range: '11 to 20 of 25',
+  },
+  { page: 1, limit: 0, rows: items(25).slice(0, 1), range: '1 to 1 of 25' },
+  { page: 2, limit: -5, rows: items(25).slice(1, 2), range: '2 to 2 of 25' },
+  { page: 1, limit: NaN, rows: items(25).slice(0, 1), range: '1 to 1 of 25' },
+  { page: 2, limit: 2.5, rows: items(25).slice(2, 4), range: '3 to 4 of 25' },
+])(
+  'shows the same rows as the range for page $page and limit $limit from the app',
+  ({ page, limit, rows, range }) => {
+    function Controlled() {
+      const pagination = usePaginationControls(25, {
+        page,
+        onPageChange: () => {},
+        limit,
+        onLimitChange: () => {},
+      });
+      return (
+        <>
+          <output>{pagination.paginate(items(25)).join(',')}</output>
+          <PaginationControls {...pagination.props} />
+        </>
+      );
+    }
+    render(<Controlled />);
+
+    expect(screen.getByRole('status')).toHaveTextContent(rows.join(','));
+    expect(screen.getByText(/to/).parentElement).toHaveTextContent(range);
+    const field = screen.getByRole('spinbutton');
+    expect(field).toHaveValue(String(Math.max(1, Math.floor(page) || 1)));
+  },
+);
+
+test.each([
+  { page: 0, limit: 10, range: '1 to 10 of 25', value: '1' },
+  { page: -1, limit: 10, range: '1 to 10 of 25', value: '1' },
+  { page: 1, limit: 0, range: '1 to 1 of 25', value: '1' },
+  { page: 2, limit: -5, range: '2 to 2 of 25', value: '2' },
+])(
+  '<PaginationControls /> shows page $page and limit $limit as a page that can be shown',
+  ({ page, limit, range, value }) => {
+    render(
+      <PaginationControls
+        page={page}
+        onPageChange={() => {}}
+        limit={limit}
+        onLimitChange={() => {}}
+        total={25}
+      />,
+    );
+
+    expect(screen.getByText(/to/).parentElement).toHaveTextContent(range);
+    expect(screen.getByRole('spinbutton')).toHaveValue(value);
+  },
+);
+
 test('<PaginationControls /> shows 0 to 0 of 0 without rows', () => {
   render(<Pagination total={0} />);
 
