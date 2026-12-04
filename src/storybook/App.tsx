@@ -290,7 +290,7 @@ function useSaveSettings(): SubmitEventHandler<HTMLFormElement> {
   };
 }
 
-function AccountSettings() {
+export function AccountSettings() {
   const auth = useAuth();
   const handleSubmit = useSaveSettings();
   return (
@@ -334,7 +334,6 @@ export function AppearanceSettings() {
       <Switch name="cursorPointer">
         Use <code>pointer</code> cursor
       </Switch>
-      <LanguageSelect />
 
       <div className="dmk-margin-top-l">
         <Button type="submit">Save changes</Button>
