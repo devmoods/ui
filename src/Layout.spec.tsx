@@ -68,6 +68,20 @@ test('<Stack padding /> sets padding on all sides', () => {
   expect((container.firstChild as HTMLElement).style.padding).toBe('8px');
 });
 
+test('<Stack padding margin /> lets the side props win', () => {
+  const { container } = render(
+    <Stack padding={px(8)} paddingTop={px(1)} margin={px(8)} marginX={px(2)}>
+      Content
+    </Stack>,
+  );
+  const stack = container.firstChild as HTMLElement;
+
+  expect(stack.style.paddingTop).toBe('1px');
+  expect(stack.style.paddingBottom).toBe('8px');
+  expect(stack.style.marginLeft).toBe('2px');
+  expect(stack.style.marginTop).toBe('8px');
+});
+
 test('<Stack /> sets each margin side', () => {
   const { container } = render(
     <Stack
