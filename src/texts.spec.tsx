@@ -263,6 +263,7 @@ describe('the Norwegian texts', () => {
       />,
     );
     await dialogIsReady();
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Bildevisning');
     expect(screen.getByAltText('Bilde 2 av 2')).toBeInTheDocument();
     expect(button('Forrige bilde')).toBeInTheDocument();
     expect(button('Neste bilde')).toBeInTheDocument();
