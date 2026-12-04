@@ -12,7 +12,7 @@ const color = (page: Page, selector: string) =>
   page.locator(selector).evaluate((element) => getComputedStyle(element).color);
 
 // The box after the hidden input, when its transitions are done.
-const switchLook = (page: Page, id: string) =>
+const boxLook = (page: Page, id: string) =>
   page.locator(`#${id}`).evaluate(async (input) => {
     const box = input.nextElementSibling!;
     await Promise.allSettled(
@@ -74,15 +74,32 @@ for (const prefix of ['', 'no-border-']) {
     page,
   }) => {
     for (const state of ['on', 'off']) {
-      const valid = await switchLook(page, `${prefix}${state}`);
-      const invalid = await switchLook(page, `${prefix}${state}-error`);
+      const valid = await boxLook(page, `${prefix}${state}`);
+      const invalid = await boxLook(page, `${prefix}${state}-error`);
       expect(invalid.border).not.toBe(valid.border);
       expect(invalid.background).not.toBe(valid.background);
       expect(invalid.outline).toMatch(/^solid 1px /);
       expect(valid.outline).toMatch(/^none /);
       // The same error look, checked or not.
-      expect(invalid).toEqual(await switchLook(page, `${prefix}on-error`));
+      expect(invalid).toEqual(await boxLook(page, `${prefix}on-error`));
     }
+  });
+}
+
+for (const prefix of ['', 'no-border-']) {
+  test(`a Checkbox and a Radio with an error show it (${prefix || 'border'})`, async ({
+    page,
+  }) => {
+    for (const name of ['checkbox', 'radio']) {
+      const valid = await boxLook(page, `${prefix}${name}`);
+      const invalid = await boxLook(page, `${prefix}${name}-error`);
+      expect(invalid.background).not.toBe(valid.background);
+      expect(invalid.outline).toMatch(/^solid 1px /);
+      expect(valid.outline).toMatch(/^none /);
+    }
+    // A checked box keeps its color, and shows the error with the outline.
+    const checked = await boxLook(page, `${prefix}checkbox-on-error`);
+    expect(checked.outline).toMatch(/^solid 1px /);
   });
 }
 

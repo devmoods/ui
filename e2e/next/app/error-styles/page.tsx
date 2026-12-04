@@ -1,6 +1,13 @@
 'use client';
 
-import { DateRangeCalendar, Label, Stack, Switch } from '@devmoods/ui';
+import {
+  Checkbox,
+  DateRangeCalendar,
+  Label,
+  Radio,
+  Stack,
+  Switch,
+} from '@devmoods/ui';
 
 const noop = () => {};
 
@@ -19,6 +26,32 @@ function Switches({ prefix }: { prefix: string }) {
       <Switch id={`${prefix}off-error`} checked={false} error onChange={noop}>
         Off, invalid
       </Switch>
+      <Checkbox id={`${prefix}checkbox`} checked={false} onChange={noop}>
+        Checkbox
+      </Checkbox>
+      <Checkbox
+        id={`${prefix}checkbox-error`}
+        checked={false}
+        error
+        onChange={noop}
+      >
+        Checkbox, invalid
+      </Checkbox>
+      <Checkbox id={`${prefix}checkbox-on-error`} checked error onChange={noop}>
+        Checkbox, checked and invalid
+      </Checkbox>
+      <Radio id={`${prefix}radio`} value="a" checked={false} onChange={noop}>
+        Radio
+      </Radio>
+      <Radio
+        id={`${prefix}radio-error`}
+        value="b"
+        checked={false}
+        error
+        onChange={noop}
+      >
+        Radio, invalid
+      </Radio>
     </Stack>
   );
 }

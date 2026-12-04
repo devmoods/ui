@@ -45,6 +45,21 @@
   border-color: var(--colors-forms-error);
 }
 
+// Some themes have no border (retro-os), so an outline on the edge shows
+// the error too, and the error background when the box is empty. With
+// :where(), the focus ring below wins.
+.hiddenCheckbox:where([aria-invalid='true']:not(:disabled)) ~ .checkbox {
+  outline: 1px solid var(--colors-forms-error);
+  outline-offset: calc(var(--colors-forms-border-width) * -1);
+}
+
+.hiddenCheckbox:where(
+    [aria-invalid='true']:not(:disabled, :checked, [data-indeterminate='true'])
+  )
+  ~ .checkbox {
+  background: var(--colors-forms-background-error);
+}
+
 // `:checked` does not match an indeterminate checkbox in Chrome.
 .hiddenCheckbox:is(:checked, [data-indeterminate='true']) ~ .checkbox {
   background: var(--Checkbox-color, var(--colors-primary));

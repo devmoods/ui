@@ -46,6 +46,15 @@
   border-color: var(--colors-forms-error);
 }
 
+// Some themes have no border (retro-os), so an outline on the edge and the
+// error background show the error too. A checked radio covers the
+// background with its dot. With :where(), the focus ring above wins.
+.input:where([aria-invalid='true']:not(:disabled)) ~ .radio {
+  background: var(--colors-forms-background-error);
+  outline: 1px solid var(--colors-forms-error);
+  outline-offset: calc(var(--colors-forms-border-width) * -1);
+}
+
 .input:checked ~ .radio {
   border: calc(var(--colors-forms-border-width) + 1px) solid
     var(--Radio-color, var(--colors-primary));
