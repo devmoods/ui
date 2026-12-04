@@ -35,6 +35,9 @@ function isAccepted(file: File, accept: string | undefined) {
       if (rule.startsWith('.')) {
         return name.endsWith(rule);
       }
+      if (rule === '*/*') {
+        return true;
+      }
       if (rule.endsWith('/*')) {
         return type.startsWith(rule.slice(0, -1));
       }
@@ -83,7 +86,9 @@ export function FileInput({
     e.preventDefault();
     e.stopPropagation();
     dragCounter.current++;
+    // A disabled field takes no files, so it must not look like it does.
     if (
+      !props.disabled &&
       e.dataTransfer &&
       e.dataTransfer.items &&
       e.dataTransfer.items.length > 0

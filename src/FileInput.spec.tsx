@@ -167,6 +167,24 @@ test('<FileInput disabled /> marks the drop area as disabled', () => {
 
   rerender(<FileInput disabled>Drop here</FileInput>);
   expect(dropArea()).toHaveAttribute('data-disabled', 'true');
+
+  fireEvent.dragEnter(dropArea(), {
+    dataTransfer: { items: [pdf], files: [pdf] },
+  });
+  expect(dropArea()).toHaveAttribute('data-dragging', 'false');
+});
+
+test('<FileInput accept="*/*" /> accepts any file', () => {
+  const onChange = vi.fn();
+  render(
+    <FileInput onChange={onChange} accept="*/*">
+      Drop here
+    </FileInput>,
+  );
+
+  drop(dropArea(), [pdf]);
+
+  expectLastFiles(onChange, [pdf]);
 });
 
 // jsdom has no DataTransfer, which the browser uses to copy a FileList.
