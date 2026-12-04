@@ -561,3 +561,41 @@ test('<DatePicker /> treats an Invalid Date from parseInput as text that is not 
   expect(input).toHaveValue('2026-10-17');
   expect(onChange).not.toHaveBeenCalled();
 });
+
+test.each([['disabled'], ['readOnly']])(
+  'a %s <DatePicker /> does not open its calendar (#187)',
+  async (prop) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <DatePicker
+        label="Date"
+        value={new Date(2026, 9, 17)}
+        onChange={onChange}
+      />,
+    );
+    await user.click(screen.getByLabelText('Date'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // It closes when it is locked while open.
+    rerender(
+      <DatePicker
+        label="Date"
+        value={new Date(2026, 9, 17)}
+        onChange={onChange}
+        {...{ [prop]: true }}
+      />,
+    );
+    await waitForClose();
+
+    const input = screen.getByLabelText('Date');
+    const button = screen.getByRole('button', { name: 'Choose date' });
+    expect(button).toBeDisabled();
+    await user.click(button);
+    await user.click(input);
+    input.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+  },
+);
