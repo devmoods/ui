@@ -228,9 +228,9 @@ export function Toast({
           setIsPressed(false);
           swipe.onPointerUp(e);
         }}
-        onPointerCancel={() => {
+        onPointerCancel={(e) => {
           setIsPressed(false);
-          swipe.onPointerCancel();
+          swipe.onPointerCancel(e);
         }}
         onClickCapture={swipe.onClickCapture}
       >

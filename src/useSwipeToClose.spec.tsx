@@ -380,6 +380,22 @@ test('ignores other pointers during a swipe', () => {
   expect(onClose).not.toHaveBeenCalled();
 });
 
+test('a cancelled second pointer does not end a swipe', () => {
+  const onClose = vi.fn();
+  render(<Menu onClose={onClose} />);
+  const panel = screen.getByTestId('panel');
+
+  down(panel);
+  move(panel, 120);
+  fireEvent.pointerCancel(panel, { pointerId: 2 });
+  expect(panel.style.transform).toBe('translateX(-80px)');
+
+  move(panel, 100);
+  expect(panel.style.transform).toBe('translateX(-100px)');
+  up(panel);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
 test('cancel resets the panel without closing', () => {
   const onClose = vi.fn();
   render(<Menu onClose={onClose} />);
@@ -553,6 +569,37 @@ test('catches a panel on the axis it springs back along', () => {
   down(toast);
   move(toast, 215);
   expect(toast.style.transform).toBe('translateX(15px)');
+});
+
+test('the spring back on one axis does not stop a drag on the other', () => {
+  render(<Toast onClose={vi.fn()} directions={['left', 'right', 'up']} />);
+  const toast = screen.getByTestId('toast');
+
+  // A short swipe up springs back.
+  swipe(toast, [{ x: 0, y: -40 }]);
+  expect(toast.style.transform).toBe('translateY(0px)');
+
+  // A drag sideways starts before the spring back is done.
+  down(toast);
+  move(toast, 230);
+  expect(toast.style.transform).toBe('translateX(30px)');
+
+  // The end of the spring back must not reset the drag.
+  vi.runAllTimers();
+  expect(toast.style.transform).toBe('translateX(30px)');
+  expect(toast.style.transition).toBe('none');
+  move(toast, 240);
+  expect(toast.style.transform).toBe('translateX(40px)');
+});
+
+test('the spring back stops when the panel is removed', () => {
+  const { unmount } = render(<Toast onClose={vi.fn()} />);
+  const toast = screen.getByTestId('toast');
+
+  swipe(toast, [{ x: -40 }]);
+  expect(vi.getTimerCount()).toBe(1);
+  unmount();
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 function Sheet({

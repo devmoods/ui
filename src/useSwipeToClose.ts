@@ -104,6 +104,17 @@ export function useSwipeToClose({
     return () => document.removeEventListener('touchmove', onTouchMove);
   }, [enabled]);
 
+  // Stops the timer that removes the inline styles after a release.
+  const stopRelease = () => {
+    if (releasing.current) {
+      clearTimeout(releasing.current.timeout);
+      releasing.current = null;
+    }
+  };
+
+  // The release timer must not touch the panel after it is gone.
+  useEffect(() => () => stopRelease(), []);
+
   // Moves the panel with inline styles, so dragging does not re-render.
   // `null` removes them again, and the CSS takes over.
   const setOffset = (axis: 'x' | 'y', offset: number | null) => {
@@ -182,6 +193,7 @@ export function useSwipeToClose({
       overlay.style.opacity = closing ? '0' : '1';
     }
 
+    stopRelease();
     releasing.current = {
       axis,
       closing,
@@ -294,14 +306,14 @@ export function useSwipeToClose({
       e.currentTarget.setPointerCapture?.(e.pointerId);
 
       // The panel is still springing back. Catch it where it is, so it does
-      // not jump to the finger.
+      // not jump to the finger. On the other axis it starts from 0. Either
+      // way the end of the spring back must not reset the new drag.
       if (releasing.current?.axis === axis) {
-        clearTimeout(releasing.current.timeout);
-        releasing.current = null;
         current.base =
           unclampOffset(axis, getCurrentOffset(axis)) -
           (axis === 'x' ? dx : dy);
       }
+      stopRelease();
     }
 
     current.offset = clampOffset(
@@ -361,8 +373,12 @@ export function useSwipeToClose({
     }
   };
 
-  const onPointerCancel = () => {
+  const onPointerCancel = (e: ReactPointerEvent<HTMLElement>) => {
     const current = gesture.current;
+    // Another finger that is cancelled does not end the swipe.
+    if (current && e.pointerId !== current.pointerId) {
+      return;
+    }
     gesture.current = null;
     if (current?.axis && current.offset !== 0) {
       release(current.axis, current.offset, 0, false);
