@@ -63,6 +63,8 @@
     "@testing-library/user-event": "^14.6.13",
     "@types/node": "^26.6.11",
     "@types/prismjs": "^1.26.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "babel-plugin-react-compiler": "1.0.0",
@@ -90,15 +92,23 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
+    "@types/react": ">=19.2",
+    "@types/react-dom": ">=19.2",
     "react": ">=19.2",
     "react-dom": ">=19.2",
     "react-icons": ">=5.0.1"
   },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    },
+    "@types/react-dom": {
+      "optional": true
+    }
+  },
   "dependencies": {
     "@ariakit/react": "^0.4.44",
     "@dr.pogodin/react-helmet": "3.3.3",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
     "classnames": "^2.5.1",
     "date-fns": "^4.4.0",
     "react-fast-compare": "^3.2.4",
