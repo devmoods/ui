@@ -22,6 +22,14 @@ export interface UsePaginationControlsOptions {
   defaultLimit?: number;
 }
 
+/**
+ * A page or a limit as a whole number from 1. A value from the URL can be
+ * `0`, negative, a fraction, `NaN` or `Infinity`. Without this, `paginate`
+ * and the text in `PaginationControls` would not agree on the rows.
+ */
+const atLeastOne = (value: number) =>
+  Number.isFinite(value) ? Math.max(1, Math.floor(value)) : 1;
+
 const pageCount = (total: number, limit: number) =>
   Math.max(1, Math.ceil(total / Math.max(1, limit)));
 
@@ -37,7 +45,7 @@ export function usePaginationControls(
 ) {
   const [ownLimit, setOwnLimit] = useState(options.defaultLimit ?? 10);
   const [ownPage, setOwnPage] = useState(1);
-  const limit = options.limit ?? ownLimit;
+  const limit = atLeastOne(options.limit ?? ownLimit);
   const isPageControlled = options.page !== undefined;
   const isLimitControlled = options.limit !== undefined;
 
@@ -62,7 +70,7 @@ export function usePaginationControls(
   if (isPageControlled) {
     // The app owns the page. Do not move it, as the total can be out of date
     // while the next page loads.
-    page = options.page!;
+    page = atLeastOne(options.page!);
   } else if (!isTotalKnown) {
     // Keep the page the user picked until the total is known.
     page = Math.max(1, ownPage);
@@ -161,8 +169,10 @@ export function PaginationControls({
   limits = defaultLimits,
 }: PaginationControlsProps) {
   const t = useText();
+  page = atLeastOne(page);
+  limit = atLeastOne(limit);
   const maxPage = pageCount(total, limit);
-  const offset = limit * (Math.max(1, page) - 1);
+  const offset = limit * (page - 1);
   // A page with no rows, like page 3 of 15 rows, or any page of 0 rows,
   // shows "0 to 0 of 15".
   const isEmptyPage = offset >= total;
