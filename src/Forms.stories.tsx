@@ -143,6 +143,7 @@ export function Survey() {
   const counterState = useCounterState();
   const subscribeState = useSwitchState();
   const counterId = useId();
+  const roleLegendId = useId();
 
   const disabledState = useSwitchState(false);
   const errorState = useSwitchState(false);
@@ -168,9 +169,10 @@ export function Survey() {
         error={errorMessage}
       />
       <FieldSet>
-        <Legend>What do you prefer?</Legend>
+        <Legend id={roleLegendId}>What do you prefer?</Legend>
         <RadioGroup
           name="role"
+          aria-labelledby={roleLegendId}
           {...roleState}
           disabled={disabled}
           error={!!errorMessage}

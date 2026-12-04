@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 
 import { FieldSet, HelperText, Label, Legend, TextErrorMessage } from './Form';
+import { Survey } from './Forms.stories';
 import { Input } from './Input';
 
 test.each([
@@ -106,4 +107,21 @@ test('<TextErrorMessage /> shows the error text', () => {
 
   expect(screen.getByRole('alert')).toHaveTextContent('Required');
   expect(screen.getByRole('alert')).toHaveClass('custom');
+});
+
+test('Survey story names its FieldSets and RadioGroup', () => {
+  render(<Survey />);
+
+  expect(
+    screen.getByRole('radiogroup', { name: 'What do you prefer?' }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('group', { name: 'What do you prefer?' }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('group', { name: 'Do you know any of these?' }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('group', { name: 'Rate this experience' }),
+  ).toBeInTheDocument();
 });
