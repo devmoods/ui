@@ -561,6 +561,37 @@ test('createCompare orders text with the given collator', () => {
   expect(compare(true, false)).toBeGreaterThan(0);
 });
 
+test('createCompare sees equal infinite numbers as equal', () => {
+  const compare = createCompare(new Intl.Collator('en'));
+  expect(compare(Infinity, Infinity)).toBe(0);
+  expect(compare(-Infinity, -Infinity)).toBe(0);
+  expect(compare(-Infinity, Infinity)).toBeLessThan(0);
+  expect(compare(Infinity, 1)).toBeGreaterThan(0);
+  expect(compare(1, 2)).toBeLessThan(0);
+});
+
+test('sort uses the next value of a list when infinite numbers are equal', () => {
+  const items = [
+    { score: Infinity, name: 'b' },
+    { score: -Infinity, name: 'd' },
+    { score: Infinity, name: 'a' },
+    { score: -Infinity, name: 'c' },
+  ];
+  expect(sorted(items, (x) => [x.score, x.name]).map((x) => x.name)).toEqual([
+    'c',
+    'd',
+    'a',
+    'b',
+  ]);
+  expect(sorted([Infinity, 1, -Infinity, Infinity, -Infinity])).toEqual([
+    -Infinity,
+    -Infinity,
+    1,
+    Infinity,
+    Infinity,
+  ]);
+});
+
 test('sort puts null from a sort function last', () => {
   const items = [2, null, 1, null, 3].map((value) => ({ value }));
   expect(sorted(items, (row) => row.value).map((x) => x.value)).toEqual([

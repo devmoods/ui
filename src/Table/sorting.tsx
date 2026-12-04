@@ -107,7 +107,8 @@ export const createCompare = (collator: Intl.Collator) => {
     }
 
     if (typeof a === 'number' && typeof b === 'number') {
-      return a - b;
+      // Not `a - b`, which is NaN for two equal infinite numbers.
+      return a < b ? -1 : a > b ? 1 : 0;
     }
 
     if (typeof a === 'boolean' && typeof b === 'boolean') {
