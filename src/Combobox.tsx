@@ -6,6 +6,7 @@ import {
   startTransition,
   useEffect,
   useRef,
+  useState,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -95,55 +96,84 @@ export function Combobox({
   const shownMatches = matches.slice(0, maxShownSuggestions);
   const hiddenCount = matches.length - shownMatches.length;
 
+  const searchValue = value.trim().toLocaleLowerCase();
+  // No create option for text that is already a suggestion.
+  const showCreateOption =
+    searchValue !== '' &&
+    !matches.some((item) => item.toLocaleLowerCase() === searchValue);
+
+  // Ariakit opens the list on click and typing. While there is nothing to
+  // show, leave the list out and tell screen readers it is closed, instead
+  // of showing an empty listbox. It shows up when suggestions arrive.
+  const [open, setOpen] = useState(false);
+  const hasOptions = shownMatches.length > 0 || showCreateOption;
+
   return (
     <Ariakit.ComboboxProvider
       inputValue={value}
+      open={open}
+      setOpen={setOpen}
       setInputValue={(nextValue: string) =>
         startTransition(() => onChange(nextValue))
       }
     >
       <Ariakit.Combobox
         placeholder={placeholder}
+        aria-expanded={open && hasOptions}
+        // Without the list, Ariakit does not see focus leave, so close it
+        // here. Otherwise suggestions that arrive later open it again.
+        onBlur={() => {
+          if (!hasOptions) {
+            setOpen(false);
+          }
+        }}
         render={
           children || <SearchInput label={label} hint={hint} error={error} />
         }
       />
-      <Ariakit.ComboboxPopover
-        // The anchor is the input. With the default input, place the list at
-        // the box around it, so it lines up with the icon and clear button.
-        getAnchorRect={
-          children
-            ? undefined
-            : (anchor) => anchor?.parentElement?.getBoundingClientRect() ?? null
-        }
-        sameWidth
-        // The first Escape only closes the list. Prevent the default, so
-        // neither SearchInput nor the browser clears the text as well.
-        hideOnEscape={(event) => {
-          event.preventDefault();
-          return true;
-        }}
-        className={styles.combobox}
-        unmountOnHide
-      >
-        {shownMatches.map((item) => (
-          <Ariakit.ComboboxItem key={item} value={item} className={styles.item}>
-            {item}
-          </Ariakit.ComboboxItem>
-        ))}
+      {hasOptions && (
+        <Ariakit.ComboboxPopover
+          // The anchor is the input. With the default input, place the list at
+          // the box around it, so it lines up with the icon and clear button.
+          getAnchorRect={
+            children
+              ? undefined
+              : (anchor) =>
+                  anchor?.parentElement?.getBoundingClientRect() ?? null
+          }
+          sameWidth
+          // The first Escape only closes the list. Prevent the default, so
+          // neither SearchInput nor the browser clears the text as well.
+          hideOnEscape={(event) => {
+            event.preventDefault();
+            return true;
+          }}
+          className={styles.combobox}
+          unmountOnHide
+        >
+          {shownMatches.map((item) => (
+            <Ariakit.ComboboxItem
+              key={item}
+              value={item}
+              className={styles.item}
+            >
+              {item}
+            </Ariakit.ComboboxItem>
+          ))}
 
-        {hiddenCount > 0 && (
-          <div className={styles.more} aria-hidden="true">
-            {t('combobox.more', { count: hiddenCount })}
-          </div>
-        )}
+          {hiddenCount > 0 && (
+            <div className={styles.more} aria-hidden="true">
+              {t('combobox.more', { count: hiddenCount })}
+            </div>
+          )}
 
-        {value.trim() !== '' && (
-          <Ariakit.ComboboxItem className={styles.item} value={value}>
-            {renderCreateOption(value)}
-          </Ariakit.ComboboxItem>
-        )}
-      </Ariakit.ComboboxPopover>
+          {showCreateOption && (
+            <Ariakit.ComboboxItem className={styles.item} value={value}>
+              {renderCreateOption(value)}
+            </Ariakit.ComboboxItem>
+          )}
+        </Ariakit.ComboboxPopover>
+      )}
     </Ariakit.ComboboxProvider>
   );
 }

@@ -229,3 +229,114 @@ describe('<Combobox /> keeps focus in the default input', () => {
     expect(input).toHaveFocus();
   });
 });
+
+test('<Combobox /> does not open an empty list', async () => {
+  const user = userEvent.setup();
+  render(
+    <Combobox label="Fruit" suggestions={[]} onChange={() => {}} value="" />,
+  );
+  const input = screen.getByRole('combobox', { name: 'Fruit' });
+
+  await user.click(input);
+  await act(async () => {});
+
+  expect(screen.queryByRole('listbox')).toBeNull();
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('<Combobox /> opens the list when suggestions arrive while focused', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <Combobox label="Fruit" suggestions={[]} onChange={() => {}} value="" />,
+  );
+  await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+  expect(screen.queryByRole('listbox')).toBeNull();
+
+  rerender(
+    <Combobox
+      label="Fruit"
+      suggestions={['kiwi']}
+      onChange={() => {}}
+      value=""
+    />,
+  );
+
+  expect(await screen.findByRole('option', { name: 'kiwi' })).toBeVisible();
+});
+
+test('<Combobox /> leaves out the create option when the text is a suggestion', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <Combobox
+      suggestions={['Apple', 'Apricot']}
+      onChange={() => {}}
+      value="apple"
+    />,
+  );
+  await user.click(screen.getByRole('combobox'));
+
+  expect(
+    (await screen.findAllByRole('option')).map((o) => o.textContent),
+  ).toEqual(['Apple']);
+
+  rerender(
+    <Combobox
+      suggestions={['Apple', 'Apricot']}
+      onChange={() => {}}
+      value="ap"
+    />,
+  );
+  expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+    'Apple',
+    'Apricot',
+    'Use ap',
+  ]);
+  await act(async () => {});
+});
+
+test('<Combobox /> does not open when suggestions arrive after the user left', async () => {
+  const user = userEvent.setup();
+  const onBlur = vi.fn();
+  const { rerender } = render(
+    <Combobox suggestions={[]} onChange={() => {}} value="">
+      <input aria-label="Fruit" onBlur={onBlur} />
+    </Combobox>,
+  );
+  await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+  await user.tab();
+  expect(onBlur).toHaveBeenCalled();
+
+  rerender(
+    <Combobox suggestions={['kiwi']} onChange={() => {}} value="">
+      <input aria-label="Fruit" onBlur={onBlur} />
+    </Combobox>,
+  );
+  await act(async () => {});
+
+  expect(screen.queryByRole('listbox')).toBeNull();
+  expect(screen.getByRole('combobox')).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+});
+
+test('<Combobox /> closes the list when the user leaves', async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <Combobox
+        label="Fruit"
+        suggestions={['kiwi']}
+        onChange={() => {}}
+        value=""
+      />
+      <button>Next</button>
+    </>,
+  );
+  await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+  expect(await screen.findByRole('listbox')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+});
