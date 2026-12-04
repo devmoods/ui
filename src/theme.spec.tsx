@@ -979,6 +979,47 @@ describe('<ThemeProvider />', () => {
     expect(document.documentElement).toHaveStyle({ colorScheme: 'light' });
   });
 
+  test('a dark theme gets a dark color-scheme without dark mode', () => {
+    const theme = createTheme({ colors: { surface: '#06131c' } });
+
+    const { unmount } = render(
+      <ThemeProvider theme={theme}>
+        <div />
+      </ThemeProvider>,
+    );
+
+    expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
+    expect(document.querySelector('style[data-dmk-theme]')).toHaveTextContent(
+      'color-scheme:dark;',
+    );
+    // `[data-mode='dark']` styles use the gray scale that only dark mode
+    // flips. This theme keeps light grays, and Modal would get a light
+    // background under its light text.
+    expect(document.body).toHaveAttribute('data-mode', 'light');
+    unmount();
+    expect(document.body).not.toHaveAttribute('data-mode');
+    expect(document.documentElement.style.colorScheme).toBe('');
+  });
+
+  test('a dark theme keeps a dark color-scheme when dark mode is turned off', async () => {
+    const theme = createTheme({ colors: { surface: '#06131c' } });
+
+    render(
+      <ThemeProvider theme={theme} allowDarkMode>
+        <DarkModeSwitch />
+      </ThemeProvider>,
+    );
+
+    expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
+    expect(document.body).toHaveAttribute('data-mode', 'light');
+    await userEvent.click(screen.getByRole('button'));
+    expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
+    expect(document.body).toHaveAttribute('data-mode', 'dark');
+    await userEvent.click(screen.getByRole('button'));
+    expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
+    expect(document.body).toHaveAttribute('data-mode', 'light');
+  });
+
   test('uses an explicitly supplied dark theme', async () => {
     const lightTheme = createTheme({ colors: { primary: '#111111' } });
     const darkTheme = createTheme({ colors: { primary: '#eeeeee' } });
@@ -1638,6 +1679,26 @@ describe('server rendering with dark mode', () => {
     ]);
     expect(rules()[0]).toContain('color-scheme: light');
     expect(media(sheet().cssRules[1])).toBe('(prefers-color-scheme: dark)');
+    expect(rules()[1]).toContain('color-scheme: dark');
+    container.remove();
+  });
+
+  test('a dark theme has a dark color-scheme in the server HTML', () => {
+    const darkTheme = createTheme({ colors: { surface: '#06131c' } });
+    expect(
+      renderToString(
+        <ThemeProvider theme={darkTheme}>
+          <div />
+        </ThemeProvider>,
+      ),
+    ).toContain('color-scheme:dark;');
+
+    const { container, rules } = loadServerHtml(
+      <ThemeProvider theme={darkTheme} allowDarkMode respectDefaultDarkMode>
+        <div />
+      </ThemeProvider>,
+    );
+    expect(rules()[0]).toContain('color-scheme: dark');
     expect(rules()[1]).toContain('color-scheme: dark');
     container.remove();
   });
