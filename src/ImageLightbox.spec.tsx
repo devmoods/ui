@@ -108,6 +108,12 @@ describe('<ImageLightbox />', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  test('has a name', async () => {
+    const { dialog } = await renderLightbox();
+
+    expect(dialog).toHaveAccessibleName('Image viewer');
+  });
+
   test('shows which image is open', async () => {
     await renderLightbox();
 
