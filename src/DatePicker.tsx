@@ -77,7 +77,16 @@ export function DatePicker({
   // When a day is picked with the keyboard, focus goes back to the input. A
   // tap or click leaves focus alone, so a phone does not open its keyboard.
   const returnFocusRef = useRef(false);
+  // A disabled or read-only field can not be changed, so the calendar does
+  // not open, and closes if it was open.
+  const locked = !!(inputProps.disabled || inputProps.readOnly);
+  if (locked && open) {
+    setOpen(false);
+  }
   const openPicker = (moveFocus: boolean) => {
+    if (locked) {
+      return;
+    }
     returnFocusRef.current = false;
     setFocusCalendar(moveFocus);
     setOpen(true);
@@ -223,6 +232,7 @@ export function DatePicker({
           <Button
             tabIndex={-1}
             aria-label={t('datePicker.choose')}
+            disabled={locked}
             variant="text"
             style={{ fontSize: 24, lineHeight: 1, padding: 0 }}
             onClick={() => {
