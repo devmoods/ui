@@ -236,6 +236,57 @@ test('<SmartTable /> gives each row its own key when items have no id', () => {
   consoleError.mockRestore();
 });
 
+test('<SmartTable /> gives each row its own key when the id is null or undefined', () => {
+  const consoleError = vi.spyOn(console, 'error');
+  const items: { id?: number | null; name: string }[] = [
+    { id: undefined, name: 'a' },
+    { id: undefined, name: 'b' },
+    { id: null, name: 'c' },
+    { id: null, name: 'd' },
+    { id: 0, name: 'e' },
+  ];
+  const columns: SmartTableDefinition<(typeof items)[number]>[] = [
+    { id: 'name', header: 'Name', renderCell: (item) => item.name },
+  ];
+  const { rerender } = render(<SmartTable items={items} columns={columns} />);
+
+  expect(cellsInColumn(0)).toEqual(['a', 'b', 'c', 'd', 'e']);
+  // The same objects keep their keys, also in a new order.
+  const [a, , c] = screen.getAllByRole('row').slice(1);
+  rerender(<SmartTable items={items.slice().reverse()} columns={columns} />);
+  expect(cellsInColumn(0)).toEqual(['e', 'd', 'c', 'b', 'a']);
+  expect(screen.getAllByRole('row')[5]).toBe(a);
+  expect(screen.getAllByRole('row')[3]).toBe(c);
+  expect(consoleError).not.toHaveBeenCalled();
+  consoleError.mockRestore();
+});
+
+test('<SmartTable /> does not give a row without id the key of a real id', () => {
+  const consoleError = vi.spyOn(console, 'error');
+  // Real ids that look like made-up keys. The made-up key of the draft
+  // row is one of them, as fewer than 100 rows in this file have no id.
+  const items: { id?: string; name: string }[] = [
+    { name: 'draft' },
+    ...Array.from({ length: 100 }, (_, i) => ({
+      id: `row-${i}`,
+      name: `saved ${i}`,
+    })),
+  ];
+  const columns: SmartTableDefinition<(typeof items)[number]>[] = [
+    {
+      id: 'name',
+      header: 'Name',
+      renderCell: (item) => item.name,
+      sort: false,
+    },
+  ];
+  render(<SmartTable items={items} columns={columns} limits={[200]} />);
+
+  expect(cellsInColumn(0)).toHaveLength(101);
+  expect(consoleError).not.toHaveBeenCalled();
+  consoleError.mockRestore();
+});
+
 test('<SmartTable /> renders without items', () => {
   render(<SmartTable items={null} />);
 
