@@ -88,6 +88,50 @@ describe('useCycle', () => {
     });
     expect(result.current.value).toEqual('a');
   });
+
+  test('next on an empty list still works when items arrive', () => {
+    const { result, rerender } = renderHook(
+      (props: { values: string[] }) => useCycle(props.values),
+      { initialProps: { values: [] as string[] } },
+    );
+    expect(result.current.value).toEqual(undefined);
+
+    act(() => {
+      result.current.next();
+    });
+    expect(result.current.value).toEqual(undefined);
+
+    rerender({ values: ['a', 'b'] });
+    expect(result.current.value).toEqual('a');
+
+    act(() => {
+      result.current.next();
+    });
+    expect(result.current.value).toEqual('b');
+  });
+
+  test('wraps around when the list gets shorter', () => {
+    const { result, rerender } = renderHook(
+      (props: { values: string[] }) => useCycle(props.values),
+      { initialProps: { values: ['a', 'b', 'c'] } },
+    );
+
+    act(() => {
+      result.current.next();
+    });
+    act(() => {
+      result.current.next();
+    });
+    expect(result.current.value).toEqual('c');
+
+    rerender({ values: ['a', 'b'] });
+    expect(result.current.value).toEqual('a');
+
+    act(() => {
+      result.current.next();
+    });
+    expect(result.current.value).toEqual('b');
+  });
 });
 
 describe('usePrevious', () => {
