@@ -625,8 +625,10 @@ export function Spreadsheet({
   const pageRows = () =>
     Math.max(1, Math.floor((viewport.height - headerHeight) / rowHeight));
 
-  // Scrolls just enough to show a cell below the sticky headers.
-  const scrollToCell = ({ row, col }: CellPosition) => {
+  // Scrolls just enough to show a cell below the sticky headers. A cell
+  // past the edge, like ZZ1 typed in the name box, is moved to the edge.
+  const scrollToCell = (position: CellPosition) => {
+    const { row, col } = clampPosition(position);
     const el = gridRef.current!;
     const top = row * rowHeight;
     const bodyHeight = el.clientHeight - headerHeight;
