@@ -1,5 +1,5 @@
 import { act, render, renderHook, waitFor } from '@testing-library/react';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 
 import { hashKey, useMutation, useQuery } from './useQuery';
 
@@ -236,4 +236,53 @@ test('useMutation updates the ref before child useEffect runs', async () => {
   });
 
   expect(seen).toEqual([2]);
+});
+
+test('useMutation updates the ref before child useLayoutEffect runs', async () => {
+  const seen: number[] = [];
+
+  function Child({
+    userId,
+    run,
+  }: {
+    userId: number;
+    run: (value: number) => Promise<number>;
+  }) {
+    useLayoutEffect(() => {
+      if (userId > 1) {
+        void run(userId);
+      }
+    }, [userId, run]);
+    return null;
+  }
+
+  function Parent({ userId }: { userId: number }) {
+    const mutation = useMutation(async (argUserId: number) => {
+      seen.push(userId);
+      return argUserId;
+    });
+    return <Child userId={userId} run={mutation.mutate} />;
+  }
+
+  const { rerender } = render(<Parent userId={1} />);
+  await act(async () => {
+    rerender(<Parent userId={2} />);
+  });
+
+  expect(seen).toEqual([2]);
+});
+
+test('useMutation invokes the callback without binding the internal ref as this', async () => {
+  const receivers: unknown[] = [];
+  async function save(this: unknown, name: string) {
+    receivers.push(this);
+    return name;
+  }
+
+  const { result } = renderHook(() => useMutation(save));
+  await act(async () => {
+    await result.current.mutate('Ola');
+  });
+
+  expect(receivers).toEqual([undefined]);
 });
