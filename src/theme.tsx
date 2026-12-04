@@ -720,24 +720,11 @@ export function ThemeProvider({
     if (!hydrated || directMetaColor != null) {
       return;
     }
-    const div = document.createElement('div');
-    div.style.background = themeColor;
-    document.body.appendChild(div);
-    let color: string;
-    try {
-      color = window.getComputedStyle(div).backgroundColor;
-    } finally {
-      div.remove();
-    }
-    const parsed = parseCssColor(color);
-    updateGlobalTheme(providerId.current, {
-      metaColor: parsed == null ? undefined : RGBAArrayToHex(parsed),
-    });
+    probeGlobalTheme(providerId.current);
     // `currentTheme` and `injectCssCustomProperties` keep this effect in sync
-    // with the insertion effect below, which clears `metaColor` for probed
-    // bases and may update CSS variables that `themeColor` references.
+    // with the insertion effect below, which marks probed bases for resolution
+    // and may update CSS variables that `themeColor` references.
   }, [
-    themeColor,
     directMetaColor,
     currentTheme,
     injectCssCustomProperties,
@@ -760,6 +747,7 @@ export function ThemeProvider({
       mode: darkMode ? 'dark' : 'light',
       themeColor,
       metaColor: directMetaColor,
+      needsMetaProbe: directMetaColor == null,
     });
   }, [currentTheme, injectCssCustomProperties, darkMode, hydrated]);
 
@@ -878,6 +866,7 @@ interface GlobalThemeState {
   mode?: 'light' | 'dark';
   themeColor?: string;
   metaColor?: string;
+  needsMetaProbe?: boolean;
 }
 
 const globalThemes = new Map<symbol, GlobalThemeState>();
@@ -888,6 +877,41 @@ const originalProperties = new Map<
 let originalMode: string | null;
 let originalMeta: { element: Element | null; content: string | null } | null =
   null;
+
+function getActiveGlobalTheme() {
+  return Array.from(globalThemes.values()).reduce<GlobalThemeState | undefined>(
+    (current, state) =>
+      current == null || state.depth >= current.depth ? state : current,
+    undefined,
+  );
+}
+
+function probeMetaColor(themeColor: string) {
+  const div = document.createElement('div');
+  div.style.background = themeColor;
+  document.body.appendChild(div);
+  let color: string;
+  try {
+    color = window.getComputedStyle(div).backgroundColor;
+  } finally {
+    div.remove();
+  }
+  const parsed = parseCssColor(color);
+  return parsed == null ? undefined : RGBAArrayToHex(parsed);
+}
+
+function probeActiveGlobalTheme(active: GlobalThemeState) {
+  active.needsMetaProbe = false;
+  active.metaColor = probeMetaColor(active.themeColor!);
+  applyGlobalTheme();
+}
+
+function probeGlobalTheme(id: symbol) {
+  const active = getActiveGlobalTheme();
+  if (active === globalThemes.get(id) && active?.needsMetaProbe) {
+    probeActiveGlobalTheme(active);
+  }
+}
 
 function registerGlobalTheme(id: symbol, depth: number) {
   if (globalThemes.size === 0) {
@@ -914,21 +938,17 @@ function updateGlobalTheme(id: symbol, change: Partial<GlobalThemeState>) {
 
 function unregisterGlobalTheme(id: symbol) {
   globalThemes.delete(id);
-  applyGlobalTheme();
-  if (globalThemes.size === 0) {
+  const active = applyGlobalTheme();
+  if (active == null) {
     originalProperties.clear();
     originalMeta = null;
+  } else if (active.needsMetaProbe) {
+    probeActiveGlobalTheme(active);
   }
 }
 
 function applyGlobalTheme() {
-  const active = Array.from(globalThemes.values()).reduce<
-    GlobalThemeState | undefined
-  >(
-    (current, state) =>
-      current == null || state.depth >= current.depth ? state : current,
-    undefined,
-  );
+  const active = getActiveGlobalTheme();
   const root = document.documentElement;
   const variables = active?.variables ?? {};
   const properties: Record<string, string | number | boolean> = {
@@ -988,6 +1008,7 @@ function applyGlobalTheme() {
   if (active == null && originalMeta?.element == null) {
     meta?.remove();
   }
+  return active;
 }
 
 function restoreStyleProperty(
@@ -1195,13 +1216,13 @@ export function hexToRGBA(hex: string) {
   return color;
 }
 
-const numberPattern = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/;
+const numberPattern = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/;
 
 function splitColorArgs(
   inner: string,
   expectedChannels: number,
   allowComma: boolean,
-): { channels: string[]; alpha: string | undefined } | null {
+): { channels: string[]; alpha: string | undefined; legacy: boolean } | null {
   const trimmed = inner.trim();
   if (trimmed.includes(',')) {
     if (!allowComma || trimmed.includes('/')) {
@@ -1218,6 +1239,7 @@ function splitColorArgs(
     return {
       channels: parts.slice(0, expectedChannels),
       alpha: parts[expectedChannels],
+      legacy: true,
     };
   }
   const slashParts = trimmed.split('/');
@@ -1229,13 +1251,13 @@ function splitColorArgs(
     return null;
   }
   if (slashParts.length === 1) {
-    return { channels, alpha: undefined };
+    return { channels, alpha: undefined, legacy: false };
   }
   const alpha = slashParts[1].trim();
   if (alpha === '' || /\s/.test(alpha)) {
     return null;
   }
-  return { channels, alpha };
+  return { channels, alpha, legacy: false };
 }
 
 /**
@@ -1272,11 +1294,12 @@ function parseCssColor(value: string): RGBA | null {
     channels = channels.slice(1);
   }
 
+  const allowNone = !args.legacy;
   // `50%` is half of `max`, a plain number is used as is, `none` is 0
   const read = (part: string, max: number) => {
     const lower = part.toLowerCase();
     if (lower === 'none') {
-      return 0;
+      return allowNone ? 0 : NaN;
     }
     const isPercent = lower.endsWith('%');
     const raw = isPercent ? lower.slice(0, -1) : lower;
@@ -1288,22 +1311,33 @@ function parseCssColor(value: string): RGBA | null {
   };
 
   const [first, second, third] = channels;
+  if (args.legacy) {
+    if (type.startsWith('rgb')) {
+      const percentCount = channels.filter((part) => part.endsWith('%')).length;
+      if (percentCount !== 0 && percentCount !== 3) {
+        return null;
+      }
+    } else if (!second.endsWith('%') || !third.endsWith('%')) {
+      return null;
+    }
+  }
+
   const rgb = type.startsWith('rgb')
     ? [read(first, 255), read(second, 255), read(third, 255)]
     : isColorFn
       ? [read(first, 1) * 255, read(second, 1) * 255, read(third, 1) * 255]
       : type.startsWith('hsl')
-        ? HSLToRGB(readHue(first), read(second, 100), read(third, 100))
+        ? HSLToRGB(
+            readHue(first, allowNone),
+            read(second, 100),
+            read(third, 100),
+          )
         : type === 'oklab'
-          ? OKLabToRGB(
-              Math.min(1, Math.max(0, read(first, 1))),
-              read(second, 0.4),
-              read(third, 0.4),
-            )
+          ? OKLabToRGB(read(first, 1), read(second, 0.4), read(third, 0.4))
           : OKLCHToRGB(
-              Math.min(1, Math.max(0, read(first, 1))),
+              read(first, 1),
               Math.max(0, read(second, 0.4)),
-              readHue(third),
+              readHue(third, allowNone),
             );
   const alpha = args.alpha == null ? 1 : read(args.alpha, 1);
 
@@ -1328,10 +1362,10 @@ const hueScale = {
  * A CSS hue in degrees from 0 to 360. It can also be in `turn`, `rad`,
  * `grad` or `none`.
  */
-function readHue(value: string) {
+function readHue(value: string, allowNone: boolean) {
   const lower = value.toLowerCase();
   if (lower === 'none') {
-    return 0;
+    return allowNone ? 0 : NaN;
   }
   const unitMatch = lower.match(/(deg|rad|grad|turn)$/);
   const raw = unitMatch == null ? lower : lower.slice(0, -unitMatch[0].length);
@@ -1362,6 +1396,19 @@ function HSLToRGB(h: number, s: number, l: number) {
  * OKLab / OKLCH to sRGB, see https://bottosson.github.io/posts/oklab/
  */
 function OKLabToRGB(lightness: number, a: number, b: number) {
+  if (
+    !Number.isFinite(lightness) ||
+    !Number.isFinite(a) ||
+    !Number.isFinite(b)
+  ) {
+    return [NaN, NaN, NaN];
+  }
+  if (lightness <= 0) {
+    return [0, 0, 0];
+  }
+  if (lightness >= 1) {
+    return [255, 255, 255];
+  }
   const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;

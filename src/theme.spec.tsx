@@ -1183,6 +1183,66 @@ describe('<ThemeProvider />', () => {
     ).toBe('#222222');
   });
 
+  test('does not let an inactive outer provider probe the inner provider variables', () => {
+    const outerFirst = createTheme({
+      colors: {
+        base: 'var(--colors-primary)',
+        primary: '#aa0000',
+        secondary: '#111111',
+      },
+    });
+    const outerSecond = createTheme({
+      colors: {
+        base: 'var(--colors-primary)',
+        primary: '#aa0000',
+        secondary: '#222222',
+      },
+    });
+    const inner = createTheme({
+      colors: { primary: '#0000bb', base: '#0000bb' },
+    });
+
+    const { rerender } = render(
+      <ThemeProvider theme={outerFirst}>
+        <ThemeProvider theme={inner}>
+          <div />
+        </ThemeProvider>
+      </ThemeProvider>,
+    );
+
+    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      '#0000bb',
+    );
+
+    rerender(
+      <ThemeProvider theme={outerSecond}>
+        <ThemeProvider theme={inner}>
+          <div />
+        </ThemeProvider>
+      </ThemeProvider>,
+    );
+
+    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      '#0000bb',
+    );
+
+    rerender(
+      <ThemeProvider theme={outerSecond}>
+        <div />
+      </ThemeProvider>,
+    );
+
+    expect(
+      document.documentElement.style.getPropertyValue('--colors-primary'),
+    ).toBe('#aa0000');
+    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      '#aa0000',
+    );
+  });
+
   test('converts a named base color to hex for the meta tag', () => {
     render(
       <ThemeProvider theme={createTheme({ colors: { base: 'rebeccapurple' } })}>
@@ -1434,9 +1494,13 @@ test('picks white text on a mid gray surface', () => {
 
 test.each([
   ['rgb(255, 0, 0)', '#ff0000'],
+  ['rgb(100%, 0%, 0%)', '#ff0000'],
   ['rgba(255, 0, 0, 1)', '#ff0000'],
   ['rgba(255, 0, 0, 0.5)', '#ff000080'],
   ['rgb(255 0 0)', '#ff0000'],
+  ['rgb(255 0% 0%)', '#ff0000'],
+  ['rgb(127.5 .5 0)', '#800100'],
+  ['rgb(2.55e2 0 0 / 5e-1)', '#ff000080'],
   ['rgb(none 0 255)', '#0000ff'],
   ['rgb(255 0 0 / 0.5)', '#ff000080'],
   ['rgb(255 0 0 / 50%)', '#ff000080'],
@@ -1444,6 +1508,7 @@ test.each([
   ['rgba(300, -10, 0, 1.5)', '#ff0000'],
   ['rgba(255, 0, 0, -0.5)', '#ff000000'],
   ['hsl(0 100% 50%)', '#ff0000'],
+  ['hsl(0 100 50)', '#ff0000'],
   ['hsla(0, 100%, 50%, 0.5)', '#ff000080'],
   ['hsl(0.5turn 100% 50%)', '#00ffff'],
   ['hsl(200grad 100% 50%)', '#00ffff'],
@@ -1455,8 +1520,15 @@ test.each([
   ['oklch(0.32 0.09 285 / 0.5)', '#2f2a5e80'],
   ['oklch(0.5 0 none)', '#636363'],
   ['oklch(50% -0.1 0.5turn)', '#636363'],
+  ['oklch(1 0.2 30)', '#ffffff'],
+  ['oklch(0 0.2 30)', '#000000'],
+  ['oklch(1 0.2 30 / 0.5)', '#ffffff80'],
+  ['oklch(0 0.2 30 / 0.5)', '#00000080'],
   ['oklab(0.5 0 0)', '#636363'],
   ['oklab(0.5 0 0 / 50%)', '#63636380'],
+  ['oklab(1 0.2 0.1)', '#ffffff'],
+  ['oklab(0 0.2 0.1)', '#000000'],
+  ['oklab(1 0.2 0.1 / 0.5)', '#ffffff80'],
   ['color(srgb 1 0 0)', '#ff0000'],
   ['color(srgb 100% 0% 0% / 50%)', '#ff000080'],
   ['#f00', '#ff0000'],
@@ -1468,6 +1540,15 @@ test.each([
   ['color(display-p3 1 0 0)', '#ffffff'],
   ['color(srgb 1 0)', '#ffffff'],
   ['rgb()', '#ffffff'],
+  ['rgb(255., 0, 0)', '#ffffff'],
+  ['rgb(0. 0 0)', '#ffffff'],
+  ['rgb(255, 0%, 0%)', '#ffffff'],
+  ['rgb(100%, 0, 0)', '#ffffff'],
+  ['rgb(none, 0, 255)', '#ffffff'],
+  ['rgba(255, 0, 0, none)', '#ffffff'],
+  ['hsl(none, 0%, 50%)', '#ffffff'],
+  ['hsl(0, 100, 50%)', '#ffffff'],
+  ['hsl(0, 100%, 50)', '#ffffff'],
   ['rgb(255px, 0, 0)', '#ffffff'],
   ['rgb(255, 0)', '#ffffff'],
   ['rgb(255, 0, 0, 0.5, 1)', '#ffffff'],
@@ -1480,8 +1561,17 @@ test.each([
   ['rgb(255 0 / 0 / 0.5)', '#ffffff'],
   ['oklch(0.32, 0.09, 285)', '#ffffff'],
   ['oklch(0.32 0.09 285px)', '#ffffff'],
+  ['oklch(0 foo 30)', '#ffffff'],
+  ['oklch(0 0.2 baddeg)', '#ffffff'],
+  ['oklch(-1e999 0.2 30)', '#ffffff'],
 ])('RGBAToHex(%s)', (input, expected) => {
   expect(RGBAToHex(input)).toBe(expected);
+});
+
+test('RGBAToHex rejects a long malformed number channel without backtracking', () => {
+  const start = performance.now();
+  expect(RGBAToHex(`rgb(${'1'.repeat(50_000)}x 0 0)`)).toBe('#ffffff');
+  expect(performance.now() - start).toBeLessThan(200);
 });
 
 test('RGBAToHSLA keeps the hue positive', () => {
