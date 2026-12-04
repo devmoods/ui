@@ -82,30 +82,78 @@ function formatTime(
   return `${h}:${m}`;
 }
 
-/**
- * Convert time to total minutes from midnight for comparison.
- */
-function toMinutes(hours: number, minutes: number): number {
-  return hours * 60 + minutes;
+interface Time {
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
+
+/** Seconds from midnight. */
+function toSeconds({ hours, minutes, seconds }: Time): number {
+  return hours * 3600 + minutes * 60 + seconds;
 }
 
 /**
- * Check if a time is within min/max bounds.
+ * Whether a time from `from` to `to` is inside min and max. With the same
+ * time for both, whether that time is.
  */
-function isTimeInBounds(
-  hours: number,
-  minutes: number,
-  min?: { hours: number; minutes: number },
-  max?: { hours: number; minutes: number },
+function isInBounds(
+  from: Time,
+  to: Time,
+  min: Time | null,
+  max: Time | null,
 ): boolean {
-  const time = toMinutes(hours, minutes);
-  if (min && time < toMinutes(min.hours, min.minutes)) {
-    return false;
+  return (
+    (!min || toSeconds(to) >= toSeconds(min)) &&
+    (!max || toSeconds(from) <= toSeconds(max))
+  );
+}
+
+/** Without the seconds column, a picked time is at :00. */
+function asPicked(time: Time, showSeconds: boolean): Time {
+  return showSeconds ? time : { ...time, seconds: 0 };
+}
+
+function isTimeInBounds(time: Time, min: Time | null, max: Time | null) {
+  return isInBounds(time, time, min, max);
+}
+
+/**
+ * The time in the columns that is inside min and max and nearest to `time`,
+ * or null when no time is allowed.
+ */
+function nearestTimeInBounds(
+  time: Time,
+  minuteOptions: number[],
+  secondOptions: number[],
+  min: Time | null,
+  max: Time | null,
+): Time | null {
+  const target = toSeconds(time);
+  const lastSecond = secondOptions[secondOptions.length - 1]!;
+  let nearest: Time | null = null;
+  let nearestDistance = Infinity;
+  for (let hours = 0; hours < 24; hours++) {
+    for (const minutes of minuteOptions) {
+      // Skip a minute when none of its seconds can be nearer.
+      const start = toSeconds({ hours, minutes, seconds: 0 });
+      const end = start + lastSecond;
+      const minuteDistance =
+        target < start ? start - target : target > end ? target - end : 0;
+      if (minuteDistance >= nearestDistance) {
+        continue;
+      }
+      for (const seconds of secondOptions) {
+        const option = { hours, minutes, seconds };
+        const distance = Math.abs(start + seconds - target);
+        if (distance < nearestDistance && isTimeInBounds(option, min, max)) {
+          nearest = option;
+          nearestDistance = distance;
+        }
+      }
+    }
   }
-  if (max && time > toMinutes(max.hours, max.minutes)) {
-    return false;
-  }
-  return true;
+  return nearest;
 }
 
 export interface TimePickerProps extends Omit<
@@ -123,6 +171,7 @@ export interface TimePickerProps extends Omit<
   /**
    * Step in seconds between selectable times. Defaults to 60 (1 minute).
    * Used to determine minute intervals (e.g., step=300 shows 5-minute intervals).
+   * A step of 0, below 0 or NaN counts as 60.
    */
   step?: number;
   /**
@@ -208,8 +257,12 @@ export function TimePicker({
   // Parse the current value
   const parsedValue = useMemo(() => parseTime(value ?? null), [value]);
 
-  // Calculate minute step (from seconds step)
-  const minuteStep = useMemo(() => Math.max(1, Math.floor(step / 60)), [step]);
+  // A step of 0, below 0 or NaN would never get to the next option, so it
+  // counts as the default of one minute.
+  const safeStep = Number.isFinite(step) && step > 0 ? step : 60;
+  // The minute step, and the second step below one minute.
+  const minuteStep = Math.max(1, Math.floor(safeStep / 60));
+  const secondStep = safeStep < 60 ? Math.max(1, Math.floor(safeStep)) : 1;
 
   // Format the display value
   const formattedValue = useMemo(() => {
@@ -314,11 +367,16 @@ export function TimePicker({
       return;
     }
     // Start from the value each time the picker opens. A choice that was
-    // not saved with OK is thrown away when the picker closes.
-    setSelectedHour(toPickerHour(parsedValue?.hours ?? 0, use12Hour));
-    setSelectedMinute(parsedValue?.minutes ?? 0);
-    setSelectedSecond(parsedValue?.seconds ?? 0);
-    setSelectedPeriod(parsedValue && parsedValue.hours >= 12 ? 'PM' : 'AM');
+    // not saved with OK is thrown away when the picker closes. Without a
+    // value, or with one outside min and max, start at the nearest time
+    // that can be picked, so not every option is disabled.
+    const start = fitInBounds(
+      parsedValue ?? { hours: 0, minutes: 0, seconds: 0 },
+    );
+    setSelectedHour(toPickerHour(start.hours, use12Hour));
+    setSelectedMinute(start.minutes);
+    setSelectedSecond(start.seconds);
+    setSelectedPeriod(start.hours >= 12 ? 'PM' : 'AM');
     touchInPickerRef.current = false;
     setOpen(true);
   };
@@ -345,13 +403,37 @@ export function TimePicker({
     if (!showSeconds) {
       return [];
     }
-    const secondStep = step < 60 ? step : 1;
     const options: number[] = [];
     for (let s = 0; s < 60; s += secondStep) {
       options.push(s);
     }
     return options;
-  }, [showSeconds, step]);
+  }, [showSeconds, secondStep]);
+  // Without the seconds column, a picked time is at :00.
+  const pickableSeconds = showSeconds ? secondOptions : [0];
+  const lastSecond = pickableSeconds[pickableSeconds.length - 1]!;
+
+  // The time itself when it is inside min and max, or else the nearest time
+  // that can be picked. Kept as it is when no time is allowed.
+  const fitInBounds = (time: Time): Time =>
+    isTimeInBounds(asPicked(time, showSeconds), minParsed, maxParsed)
+      ? time
+      : (nearestTimeInBounds(
+          time,
+          minuteOptions,
+          pickableSeconds,
+          minParsed,
+          maxParsed,
+        ) ?? time);
+
+  // A minute can be picked when one of its seconds can.
+  const isMinuteInBounds = (hours: number, minutes: number) =>
+    isInBounds(
+      { hours, minutes, seconds: 0 },
+      { hours, minutes, seconds: lastSecond },
+      minParsed,
+      maxParsed,
+    );
 
   // Convert 12-hour selection to 24-hour for validation/output
   const getActualHour = useCallback(
@@ -362,62 +444,72 @@ export function TimePicker({
   );
 
   // Check if a time option is disabled
-  const isHourDisabled = useCallback(
-    (hour: number): boolean => {
-      const actualHour = getActualHour(hour, selectedPeriod);
-      // Check if any minute in this hour is valid
-      return !minuteOptions.some((minute) =>
-        isTimeInBounds(
-          actualHour,
-          minute,
-          minParsed ?? undefined,
-          maxParsed ?? undefined,
-        ),
-      );
-    },
-    [getActualHour, selectedPeriod, minuteOptions, minParsed, maxParsed],
-  );
+  const isHourDisabled = (hour: number): boolean => {
+    const actualHour = getActualHour(hour, selectedPeriod);
+    return !minuteOptions.some((minute) =>
+      isMinuteInBounds(actualHour, minute),
+    );
+  };
 
-  const isMinuteDisabled = useCallback(
-    (minute: number): boolean => {
-      const actualHour = getActualHour(selectedHour, selectedPeriod);
-      return !isTimeInBounds(
-        actualHour,
-        minute,
-        minParsed ?? undefined,
-        maxParsed ?? undefined,
-      );
-    },
-    [getActualHour, selectedHour, selectedPeriod, minParsed, maxParsed],
-  );
+  const isMinuteDisabled = (minute: number): boolean =>
+    !isMinuteInBounds(getActualHour(selectedHour, selectedPeriod), minute);
 
-  const isPeriodDisabled = useCallback(
-    (period: DayPeriod): boolean => {
-      // Check if any hour/minute combination is valid for this period
-      return !hourOptions.some((hour) => {
-        const actualHour = getActualHour(hour, period);
-        return minuteOptions.some((minute) =>
-          isTimeInBounds(
-            actualHour,
-            minute,
-            minParsed ?? undefined,
-            maxParsed ?? undefined,
-          ),
-        );
-      });
-    },
-    [hourOptions, minuteOptions, getActualHour, minParsed, maxParsed],
-  );
+  const isSecondDisabled = (second: number): boolean =>
+    !isTimeInBounds(
+      {
+        hours: getActualHour(selectedHour, selectedPeriod),
+        minutes: selectedMinute,
+        seconds: second,
+      },
+      minParsed,
+      maxParsed,
+    );
+
+  const isPeriodDisabled = (period: DayPeriod): boolean =>
+    // Check if any hour/minute combination is valid for this period
+    !hourOptions.some((hour) => {
+      const actualHour = getActualHour(hour, period);
+      return minuteOptions.some((minute) =>
+        isMinuteInBounds(actualHour, minute),
+      );
+    });
+
+  // A new hour, minute or period can put the picked time outside min or
+  // max. It then moves to the nearest allowed time, so OK and Enter still
+  // work.
+  const selectTime = (hour: number, minutes: number, period: DayPeriod) => {
+    const time = fitInBounds({
+      hours: getActualHour(hour, period),
+      minutes,
+      seconds: selectedSecond,
+    });
+    setSelectedHour(toPickerHour(time.hours, use12Hour));
+    setSelectedPeriod(time.hours >= 12 ? 'PM' : 'AM');
+    setSelectedMinute(time.minutes);
+    setSelectedSecond(time.seconds);
+  };
+  const selectHour = (hour: number) =>
+    selectTime(hour, selectedMinute, selectedPeriod);
+  const selectMinute = (minute: number) =>
+    selectTime(selectedHour, minute, selectedPeriod);
+  const selectPeriod = (period: DayPeriod) =>
+    selectTime(selectedHour, selectedMinute, period);
 
   // Commit the current selection
   const commitSelection = useCallback(() => {
     const actualHour = getActualHour(selectedHour, selectedPeriod);
     if (
       !isTimeInBounds(
-        actualHour,
-        selectedMinute,
-        minParsed ?? undefined,
-        maxParsed ?? undefined,
+        asPicked(
+          {
+            hours: actualHour,
+            minutes: selectedMinute,
+            seconds: selectedSecond,
+          },
+          showSeconds,
+        ),
+        minParsed,
+        maxParsed,
       )
     ) {
       return;
@@ -445,25 +537,20 @@ export function TimePicker({
   ]);
 
   // Set to current time
-  const setToNow = useCallback(() => {
+  const setToNow = () => {
     const now = new Date();
-    let hours = now.getHours();
-    let minutes = Math.floor(now.getMinutes() / minuteStep) * minuteStep;
-    const secondStep = step < 60 ? step : 1;
-    let seconds = Math.floor(now.getSeconds() / secondStep) * secondStep;
-
-    // Use the nearest allowed time when now is outside min or max.
-    const nearest =
-      minParsed && !isTimeInBounds(hours, minutes, minParsed)
-        ? minParsed
-        : maxParsed && !isTimeInBounds(hours, minutes, undefined, maxParsed)
-          ? maxParsed
-          : null;
-    if (nearest) {
-      hours = nearest.hours;
-      minutes = nearest.minutes;
-      seconds = 0;
-    }
+    // Rounded down to the step. Outside min or max, the nearest allowed
+    // time is used.
+    const { hours, minutes, seconds } = fitInBounds(
+      asPicked(
+        {
+          hours: now.getHours(),
+          minutes: Math.floor(now.getMinutes() / minuteStep) * minuteStep,
+          seconds: Math.floor(now.getSeconds() / secondStep) * secondStep,
+        },
+        showSeconds,
+      ),
+    );
 
     setSelectedHour(toPickerHour(hours, use12Hour));
     setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
@@ -474,16 +561,7 @@ export function TimePicker({
     onChange?.(timeString);
     setHasUserInput(false);
     closeAndFocusInput();
-  }, [
-    minuteStep,
-    step,
-    minParsed,
-    maxParsed,
-    use12Hour,
-    showSeconds,
-    onChange,
-    closeAndFocusInput,
-  ]);
+  };
 
   // Clear the value
   const clearValue = useCallback(() => {
@@ -517,14 +595,7 @@ export function TimePicker({
     const { hours, minutes, seconds } = parsed;
 
     // Check bounds
-    if (
-      !isTimeInBounds(
-        hours,
-        minutes,
-        minParsed ?? undefined,
-        maxParsed ?? undefined,
-      )
-    ) {
+    if (!isTimeInBounds(asPicked(parsed, showSeconds), minParsed, maxParsed)) {
       // Out of bounds - reset to previous value
       setHasUserInput(false);
       setTextValue(formattedValue);
@@ -914,6 +985,34 @@ export function TimePicker({
       return null;
     }
 
+    // Tab and Shift+Tab stop at one option in each column: the selected
+    // one, or the first allowed one when the selected one is disabled or
+    // not one of the steps.
+    const tabStop = <T,>(
+      options: T[],
+      selected: T,
+      isDisabled: (option: T) => boolean,
+    ) =>
+      options.includes(selected) && !isDisabled(selected)
+        ? selected
+        : options.find((option) => !isDisabled(option));
+    const hourTabStop = tabStop(hourOptions, selectedHour, isHourDisabled);
+    const minuteTabStop = tabStop(
+      minuteOptions,
+      selectedMinute,
+      isMinuteDisabled,
+    );
+    const secondTabStop = tabStop(
+      secondOptions,
+      selectedSecond,
+      isSecondDisabled,
+    );
+    const periodTabStop = tabStop<DayPeriod>(
+      ['AM', 'PM'],
+      selectedPeriod,
+      isPeriodDisabled,
+    );
+
     return createPortal(
       <div
         ref={popoverRef}
@@ -956,15 +1055,15 @@ export function TimePicker({
                       data-disabled={disabled || undefined}
                       aria-selected={selected}
                       disabled={disabled}
-                      tabIndex={selected && !disabled ? 0 : -1}
-                      onClick={() => setSelectedHour(hour)}
+                      tabIndex={hour === hourTabStop ? 0 : -1}
+                      onClick={() => selectHour(hour)}
                       onKeyDown={(e) =>
                         handleColumnKeyDown(
                           e,
                           'hours',
                           hour,
                           hourOptions,
-                          setSelectedHour,
+                          selectHour,
                           isHourDisabled,
                         )
                       }
@@ -1003,15 +1102,15 @@ export function TimePicker({
                       data-disabled={disabled || undefined}
                       aria-selected={selected}
                       disabled={disabled}
-                      tabIndex={selected && !disabled ? 0 : -1}
-                      onClick={() => setSelectedMinute(minute)}
+                      tabIndex={minute === minuteTabStop ? 0 : -1}
+                      onClick={() => selectMinute(minute)}
                       onKeyDown={(e) =>
                         handleColumnKeyDown(
                           e,
                           'minutes',
                           minute,
                           minuteOptions,
-                          setSelectedMinute,
+                          selectMinute,
                           isMinuteDisabled,
                         )
                       }
@@ -1038,6 +1137,7 @@ export function TimePicker({
                     aria-labelledby={`${labelId}-seconds`}
                   >
                     {secondOptions.map((second) => {
+                      const disabled = isSecondDisabled(second);
                       const selected = second === selectedSecond;
                       return (
                         <button
@@ -1047,8 +1147,10 @@ export function TimePicker({
                           className={styles.timeOption}
                           data-value={second}
                           data-selected={selected || undefined}
+                          data-disabled={disabled || undefined}
                           aria-selected={selected}
-                          tabIndex={selected ? 0 : -1}
+                          disabled={disabled}
+                          tabIndex={second === secondTabStop ? 0 : -1}
                           onClick={() => setSelectedSecond(second)}
                           onKeyDown={(e) =>
                             handleColumnKeyDown(
@@ -1057,6 +1159,7 @@ export function TimePicker({
                               second,
                               secondOptions,
                               setSelectedSecond,
+                              isSecondDisabled,
                             )
                           }
                         >
@@ -1100,15 +1203,15 @@ export function TimePicker({
                           data-disabled={disabled || undefined}
                           aria-selected={selected}
                           disabled={disabled}
-                          tabIndex={selected && !disabled ? 0 : -1}
-                          onClick={() => setSelectedPeriod(period)}
+                          tabIndex={period === periodTabStop ? 0 : -1}
+                          onClick={() => selectPeriod(period)}
                           onKeyDown={(e) =>
                             handleColumnKeyDown(
                               e,
                               'period',
                               period,
                               ['AM', 'PM'],
-                              setSelectedPeriod,
+                              selectPeriod,
                               isPeriodDisabled,
                             )
                           }

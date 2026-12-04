@@ -4,6 +4,8 @@ import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 import { Counter } from '../Counter';
 import { DropdownMenu } from '../DropdownMenu';
 import { Stack } from '../Layout';
+import { useLocale } from '../LocaleProvider';
+import { numberText } from '../numberText';
 import { Select, type SelectProps } from '../Select';
 import { RichText, useText } from '../useText';
 
@@ -169,6 +171,7 @@ export function PaginationControls({
   limits = defaultLimits,
 }: PaginationControlsProps) {
   const t = useText();
+  const locale = useLocale();
   page = atLeastOne(page);
   limit = atLeastOne(limit);
   const maxPage = pageCount(total, limit);
@@ -214,9 +217,21 @@ export function PaginationControls({
         <RichText
           id="pagination.range"
           values={{
-            from: <span className="dmk-text-semibold">{from}</span>,
-            to: <span className="dmk-text-semibold">{to}</span>,
-            total: <span className="dmk-text-semibold">{total}</span>,
+            from: (
+              <span className="dmk-text-semibold">
+                {numberText(from, locale)}
+              </span>
+            ),
+            to: (
+              <span className="dmk-text-semibold">
+                {numberText(to, locale)}
+              </span>
+            ),
+            total: (
+              <span className="dmk-text-semibold">
+                {numberText(total, locale)}
+              </span>
+            ),
           }}
         />
       </span>

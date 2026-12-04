@@ -143,6 +143,46 @@ test('searches the options, and the search is empty when it opens again', async 
   expect(screen.getAllByRole('option')).toHaveLength(4);
 });
 
+test('search ignores accents, and shows the labels as they are', async () => {
+  const { user, field } = renderPicker({
+    searchable: true,
+    options: [
+      { value: 'malmo', label: 'Malmö' },
+      { value: 'cafe', label: 'Café' },
+      { value: 'tromso', label: 'Tromsø' },
+    ],
+  });
+  await user.click(field);
+  const search = await screen.findByRole('combobox', { name: 'Search' });
+
+  await user.type(search, 'malmo');
+  expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+    'Malmö',
+  ]);
+  await user.clear(search);
+  await user.type(search, 'CAFE');
+  expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+    'Café',
+  ]);
+  // ø is a letter of its own.
+  await user.clear(search);
+  await user.type(search, 'Tromso');
+  expect(screen.queryAllByRole('option')).toHaveLength(0);
+});
+
+test('typing on a closed field ignores accents', async () => {
+  const { user, field } = renderPicker({
+    searchable: false,
+    options: [
+      { value: 'oslo', label: 'Oslo' },
+      { value: 'alesund', label: 'Ålesund' },
+    ],
+  });
+  act(() => field.focus());
+  await user.keyboard('al');
+  expect(field).toHaveTextContent('Ålesund');
+});
+
 test('shows search by itself for more than 10 options', async () => {
   const user = userEvent.setup();
   const { rerender } = render(
@@ -787,6 +827,59 @@ describe('with many options', () => {
     await user.keyboard('{Enter}');
     expect(field).toHaveTextContent('Item 1');
   });
+
+  // Item 1 and Item 3 to 6 are disabled.
+  const withDisabled = () =>
+    many(1000).map((item, index) => ({
+      ...item,
+      disabled: index === 0 || (index >= 2 && index <= 5),
+    }));
+
+  test('Page Down and Page Up move past disabled options', async () => {
+    const { user, field } = renderPicker({
+      options: withDisabled(),
+      searchable: false,
+    });
+
+    await user.click(field);
+    await listbox();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() =>
+      expect(option('Item 2')).toHaveAttribute('data-active-item'),
+    );
+    // Without layout a page is one option, and all in it are disabled.
+    await user.keyboard('{PageDown}');
+    await waitFor(() =>
+      expect(option('Item 7')).toHaveAttribute('data-active-item'),
+    );
+    await user.keyboard('{PageUp}');
+    await waitFor(() =>
+      expect(option('Item 2')).toHaveAttribute('data-active-item'),
+    );
+    // Nothing enabled above: it stays.
+    await user.keyboard('{PageUp}');
+    expect(option('Item 2')).toHaveAttribute('data-active-item');
+  });
+
+  test.each(['PageDown', 'PageUp'])(
+    '%s without an active option goes to the first enabled one',
+    async (key) => {
+      const { user, field } = renderPicker({
+        options: withDisabled(),
+        searchable: false,
+        sheet: true,
+      });
+
+      await user.click(field);
+      const dialog = await screen.findByRole('dialog');
+      // A keyboard user tabs to the close button of the sheet.
+      act(() => within(dialog).getByRole('button', { name: 'Close' }).focus());
+      await user.keyboard(`{${key}}`);
+      await waitFor(() =>
+        expect(option('Item 2')).toHaveAttribute('data-active-item'),
+      );
+    },
+  );
 
   test('in the search field, Home and End go through all matches', async () => {
     const { user, field } = renderPicker({ options: many(1000) });

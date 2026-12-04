@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
 import { Badge, NotificationBadge } from './Badge';
+import { LocaleProvider } from './LocaleProvider';
 
 test('<Badge /> shows its content', () => {
   render(
@@ -55,4 +56,17 @@ test('<Badge uppercase={false} /> keeps the case of the text', () => {
 
   rerender(<Badge uppercase={false}>New</Badge>);
   expect(screen.getByText('New').className).toMatch(/badge-keepCase/);
+});
+
+test('<NotificationBadge /> writes the count as the locale does', () => {
+  render(
+    <LocaleProvider locale="nb-NO">
+      <NotificationBadge count={1500}>Inbox</NotificationBadge>
+      <NotificationBadge count={1500} max={1000}>
+        Sent
+      </NotificationBadge>
+    </LocaleProvider>,
+  );
+  expect(screen.getByText('Inbox')).toHaveTextContent('Inbox1 500');
+  expect(screen.getByText('Sent')).toHaveTextContent('Sent1 000+');
 });

@@ -1,10 +1,9 @@
-import { createContext, type ReactNode, use, useMemo } from 'react';
+import { type ReactNode, use, useMemo } from 'react';
 
 import { toLanguageTag } from './languageTag';
+import { LocaleContext } from './localeContext';
 import { type ComponentTexts } from './texts';
 import { createFindText, TextsContext } from './useText';
-
-const LocaleContext = createContext<string | undefined>(undefined);
 
 export interface LocaleProviderProps {
   /**
@@ -25,7 +24,8 @@ export interface LocaleProviderProps {
 /**
  * Sets the language and region for the components inside, for example the
  * date format in `DatePicker`, month names in `Calendar`, 12 or 24 hours in
- * `TimePicker` and number format in `Money` and `NumberInput`. A `locale`
+ * `TimePicker`, number format in `Money`, `NumberInput`, `Counter` and
+ * `PaginationControls`, and counts in the texts. A `locale`
  * prop on a component wins over this.
  *
  * `texts` sets the words in the components, like "Close". They are English

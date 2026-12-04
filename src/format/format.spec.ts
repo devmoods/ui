@@ -42,6 +42,81 @@ test('missing and invalid dates give a placeholder instead of crashing', () => {
   }
 });
 
+describe('dates and times in a locale', () => {
+  // Local time, so the text is the same in every time zone.
+  const date = new Date(2026, 9, 20, 14, 30, 7);
+  // Intl puts a narrow no-break space before AM and PM in some versions.
+  const text = (value: string) => value.replace(/[\u202f\u00a0]/g, ' ');
+
+  test.each([
+    ['nb-NO', '20.10.2026', '20. oktober 2026', '20.10.2026, 14:30', '14:30'],
+    [
+      'en-US',
+      '10/20/2026',
+      'October 20, 2026',
+      '10/20/2026, 2:30 PM',
+      '2:30 PM',
+    ],
+    ['de', '20.10.2026', '20. Oktober 2026', '20.10.2026, 14:30', '14:30'],
+  ])('%s', (locale, short, long, dateTime, time) => {
+    expect(formatDate(date, { locale })).toBe(short);
+    expect(formatDate(date, { locale, dateStyle: 'long' })).toBe(long);
+    expect(text(formatDateTime(date, { locale }))).toBe(dateTime);
+    expect(text(formatDateTime(date, { locale, timeStyle: 'short' }))).toBe(
+      dateTime,
+    );
+    expect(text(formatTime(date, { locale }))).toBe(time);
+  });
+
+  test('seconds, styles and time zones', () => {
+    const locale = 'nb-NO';
+    expect(formatTime(date, { locale, seconds: true })).toBe('14:30:07');
+    expect(formatTime(date, { locale, timeStyle: 'medium' })).toBe('14:30:07');
+    expect(formatDateTime(date, { locale, timeStyle: 'medium' })).toBe(
+      '20.10.2026, 14:30:07',
+    );
+    expect(formatDateTime(date, { locale, dateStyle: 'long' })).toBe(
+      '20. oktober 2026 kl. 14:30',
+    );
+    // The name of the time zone follows the time.
+    expect(formatDateTime(date, { locale, timeStyle: 'long' })).toMatch(
+      /^20\.10\.2026, 14:30:07 \S+/,
+    );
+    expect(formatDateTime(date, { locale, timeStyle: 'full' })).toMatch(
+      /^20\.10\.2026, 14:30:07 \S+/,
+    );
+  });
+
+  test('a date-fns format wins over the locale', () => {
+    expect(formatDate(date, { locale: 'nb-NO', format: 'd. MMMM' })).toBe(
+      '20. October',
+    );
+    expect(formatDateTime(date, { locale: 'nb-NO', format: 'd.M HH:mm' })).toBe(
+      '20.10 14:30',
+    );
+  });
+
+  test('a tag with _ works, and a tag that is not valid counts as none', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(formatDate(date, { locale: 'nb_NO' })).toBe('20.10.2026');
+    expect(formatDate(date, { locale: 'not a tag' })).toBe('2026-10-20');
+    expect(formatDateTime(date, { locale: 'not a tag' })).toBe(
+      '2026-10-20 14:30',
+    );
+    expect(formatTime(date, { locale: 'not a tag' })).toBe('14:30');
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  test('missing and invalid dates are the same as without a locale', () => {
+    for (const value of [null, 'not a date', new Date('nope')]) {
+      expect(formatDate(value, { locale: 'nb-NO' })).toBe('');
+      expect(formatDateTime(value, { locale: 'nb-NO' })).toBe('');
+      expect(formatTime(value, { locale: 'nb-NO' })).toBe('--:--');
+    }
+  });
+});
+
 test('formatCurrency', () => {
   expect(formatCurrency(1234.5)).toMatch(/1\s234,50/);
   expect(formatCurrency(10, { locale: 'en-US', currency: 'USD' })).toBe(

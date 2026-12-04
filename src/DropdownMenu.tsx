@@ -74,7 +74,15 @@ export function DropdownMenu({
         </span>
       </Ariakit.MenuButton>
 
-      <Ariakit.Menu className={styles.list}>
+      {/* Portaled, so a parent with overflow hidden (a Card, a table cell)
+          does not cut the menu off. */}
+      <Ariakit.Menu
+        className={styles.list}
+        portal
+        unmountOnHide
+        gutter={8}
+        shift={-8}
+      >
         {items.map(
           (
             {
