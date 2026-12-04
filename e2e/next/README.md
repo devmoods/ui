@@ -2,7 +2,7 @@
 
 A small Next.js app that uses `@devmoods/ui` the way an app does, and
 Playwright tests that check server rendering (SSR) and hydration in
-Chromium. The Spreadsheet tests also run in Firefox and WebKit.
+Chromium. The Spreadsheet and toast tests also run in Firefox and WebKit.
 Background: issue #16.
 
 ```sh
@@ -48,6 +48,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/images.spec.ts`: `Image` with a broken `src` (#31).
 - `tests/chips.spec.ts`: the colors of chips with an error and in forced
   colors, and of partly checked chips, which jsdom can not see.
+- `tests/toast.spec.ts`: a mouse press on a toast that is let go outside
+  it. The toast still closes, and does not follow the mouse after (#202).
+  Runs in Chromium, Firefox and WebKit, as pointer events differ.
 
 The server runs with `TZ=Pacific/Kiritimati` (UTC+14), at build time too.
 The browser uses the same time zone, except in the date tests.
