@@ -873,11 +873,22 @@ export function TimePicker({
   );
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // The user's handler runs first, and can stop what the keys do here.
+    // Escape comes here already prevented by the picker, see above.
+    const preventedBefore = event.defaultPrevented;
+    onKeyDown?.(event);
+    if (event.defaultPrevented && !preventedBefore) {
+      return;
+    }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       openPicker(true);
     }
-    if (event.key === 'Enter') {
+    // Enter saves the typed time or opens the picker. It must not also
+    // submit the form. A read-only field has nothing to do, so the form is
+    // sent as usual.
+    if (event.key === 'Enter' && !fieldLocked) {
+      event.preventDefault();
       if (hasUserInput) {
         commitFromText();
       } else {
@@ -895,7 +906,6 @@ export function TimePicker({
     if (event.key === 'Tab' && !event.shiftKey) {
       setOpen(false);
     }
-    onKeyDown?.(event);
   };
 
   const renderPopover = () => {
