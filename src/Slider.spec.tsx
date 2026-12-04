@@ -1,6 +1,7 @@
 import path from 'node:path';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { compile } from 'sass';
 
 import { Slider, useSliderState } from './Slider';
@@ -67,4 +68,42 @@ test('Slider styles show a focus ring on the thumb in every browser', () => {
       /^ *\.root\[type=range\]:focus-visible::\S+ \{ outline: solid var\(--focus-ring-width\) var\(--focus-ring-color\);/,
     );
   }
+});
+
+test('<Slider defaultValue /> goes back to it when its form is reset (#186)', async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <form>
+        <Slider aria-label="Volume" defaultValue={20} />
+        <button type="reset">Reset</button>
+      </form>
+      <form>
+        <button type="reset">Reset other</button>
+      </form>
+    </>,
+  );
+  const slider = screen.getByRole('slider');
+  fireEvent.change(slider, { target: { value: '70' } });
+
+  await user.click(screen.getByRole('button', { name: 'Reset other' }));
+  expect(track(slider)).toBe('70%');
+
+  await user.click(screen.getByRole('button', { name: 'Reset' }));
+
+  expect(slider).toHaveValue('20');
+  await waitFor(() => expect(track(slider)).toBe('20%'));
+});
+
+test('<Slider /> keeps the track between 0% and 100% (#186)', () => {
+  const { rerender } = render(
+    <Slider aria-label="Volume" value={5} min={5} max={5} readOnly />,
+  );
+  const slider = screen.getByRole('slider');
+  expect(track(slider)).toBe('0%');
+
+  rerender(<Slider aria-label="Volume" value={150} readOnly />);
+  expect(track(slider)).toBe('100%');
+  rerender(<Slider aria-label="Volume" value={-10} readOnly />);
+  expect(track(slider)).toBe('0%');
 });
