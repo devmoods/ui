@@ -107,3 +107,18 @@ test('<Slider /> keeps the track between 0% and 100% (#186)', () => {
   rerender(<Slider aria-label="Volume" value={-10} readOnly />);
   expect(track(slider)).toBe('0%');
 });
+
+test('<Slider /> track follows a defaultValue given later, until the slider is moved', () => {
+  const { rerender } = render(<Slider aria-label="Volume" />);
+  const slider = screen.getByRole('slider');
+  expect(track(slider)).toBe('50%');
+
+  rerender(<Slider aria-label="Volume" defaultValue={80} />);
+  expect(slider).toHaveValue('80');
+  expect(track(slider)).toBe('80%');
+
+  fireEvent.change(slider, { target: { value: '30' } });
+  rerender(<Slider aria-label="Volume" defaultValue={60} />);
+  expect(slider).toHaveValue('30');
+  expect(track(slider)).toBe('30%');
+});
