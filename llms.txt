@@ -62,6 +62,10 @@ export function Providers({ children }: { children: ReactNode }) {
   `useLocale()` reads the locale.
 - The words in the components are English until you set `texts` on
   `LocaleProvider` (see "Language of the components").
+- Right-to-left languages, like Arabic and Hebrew, are not supported. Their
+  dates, times and numbers are right, but the layout, arrow keys, swipes
+  and back and forward icons stay left to right, also with `dir="rtl"` on
+  the page.
 - The default font is Inter, with Plus Jakarta Sans for headings. The
   library does not load fonts. Load them yourself (for example from Google
   Fonts), or set `fonts.base` in the theme. Without Plus Jakarta Sans,
