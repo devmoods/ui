@@ -1,8 +1,14 @@
 import styles from './Slider.module.scss';
 
-import { type HTMLProps, useState, type ChangeEventHandler } from 'react';
+import {
+  type HTMLProps,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEventHandler,
+} from 'react';
 
-import { cx } from './utils';
+import { cx, useForkedRef } from './utils';
 
 export interface SliderProps extends HTMLProps<HTMLInputElement> {}
 
@@ -14,8 +20,11 @@ export function Slider(props: SliderProps) {
     max = 100,
     style,
     onChange,
+    ref: userRef,
     ...rest
   } = props;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const ref = useForkedRef(userRef, inputRef);
 
   // Without `value` the slider is uncontrolled. Its value is tracked here
   // too, so the colored track follows it. Like the native input, it starts
@@ -26,17 +35,46 @@ export function Slider(props: SliderProps) {
   );
   const currentValue = isControlled ? value : uncontrolledValue;
 
-  // Calculate the percentage for the colored track
-  const percentage =
-    ((Number(currentValue) - Number(min)) / (Number(max) - Number(min))) * 100;
+  // A form reset moves the input back to `defaultValue`. Let the track
+  // follow. The listener is on the document, so it follows the input's
+  // current form, and the check waits until all reset handlers have run,
+  // as one of them may cancel it.
+  useEffect(() => {
+    if (isControlled) {
+      return;
+    }
+    const input = inputRef.current!;
+    const onReset = (e: Event) => {
+      if (e.target !== input.form) {
+        return;
+      }
+      setTimeout(() => {
+        if (!e.defaultPrevented) {
+          setUncontrolledValue(input.value);
+        }
+      });
+    };
+    const doc = input.ownerDocument;
+    doc.addEventListener('reset', onReset, true);
+    return () => doc.removeEventListener('reset', onReset, true);
+  }, [isControlled]);
+
+  // The share of the track that is colored. With `min` equal to `max`, or
+  // a value outside them, it stays between 0% and 100%.
+  const span = Number(max) - Number(min);
+  const share = span > 0 ? (Number(currentValue) - Number(min)) / span : 0;
+  const percentage = Math.min(100, Math.max(0, share * 100 || 0));
 
   return (
     <input
       type="range"
       {...rest}
+      ref={ref}
       min={min}
       max={max}
-      {...(isControlled ? { value } : { defaultValue: uncontrolledValue })}
+      // `defaultValue` stays what the user gave, so a form reset goes back
+      // to it, not to the last value.
+      {...(isControlled ? { value } : { defaultValue })}
       onChange={(e) => {
         if (!isControlled) {
           setUncontrolledValue(e.currentTarget.value);
