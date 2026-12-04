@@ -562,6 +562,19 @@ describe('<Calendar />', () => {
     expect(screen.getByText('December 2026')).toBeInTheDocument();
     expect(day('December 20th, 2026')).toHaveAttribute('tabindex', '0');
   });
+
+  test('shows the month of a date given again after the value was cleared (#190)', async () => {
+    const user = userEvent.setup();
+    const date = new Date(2026, 9, 17);
+    const { rerender } = render(<Calendar value={date} />);
+    await user.click(navButtons().next);
+    expect(screen.getByText('November 2026')).toBeInTheDocument();
+
+    rerender(<Calendar value={null} />);
+    rerender(<Calendar value={new Date(date)} />);
+    expect(screen.getByText('October 2026')).toBeInTheDocument();
+    expect(day('October 17th, 2026')).toHaveAttribute('tabindex', '0');
+  });
 });
 
 describe('<DateRangeCalendar />', () => {

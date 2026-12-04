@@ -604,12 +604,16 @@ function SingleCalendar({
     isDateDisabled,
   );
 
-  if (selectedDate && selectedTime !== prevSelectedTime) {
+  // A cleared value is a change too, so the same date given again later
+  // shows its month again.
+  if (selectedTime !== prevSelectedTime) {
     setPrevSelectedTime(selectedTime);
-    setVisibleMonth(startOfMonth(selectedDate));
-    setMonthChosen(false);
-    // Arrow keys continue from the new date, not from where focus was.
-    setFocusedDate(normalizeDay(selectedDate));
+    if (selectedDate) {
+      setVisibleMonth(startOfMonth(selectedDate));
+      setMonthChosen(false);
+      // Arrow keys continue from the new date, not from where focus was.
+      setFocusedDate(normalizeDay(selectedDate));
+    }
   } else if (allowedFocus.getTime() !== focusedDate.getTime()) {
     setFocusedDate(allowedFocus);
     if (!isSameMonth(allowedFocus, visibleMonth)) {
