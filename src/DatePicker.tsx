@@ -126,7 +126,16 @@ export function DatePicker({
   const popover = Ariakit.usePopoverStore({
     open,
     // Like on a click outside: a close that saves the typed text.
-    setOpen: (next) => (next ? setOpen(true) : closeCalendar(true)),
+    setOpen: (next) => {
+      // The field opens the calendar itself: there is no disclosure for
+      // Ariakit to open it. An open from Ariakit is still kept.
+      /* v8 ignore else -- Ariakit only closes the calendar */
+      if (!next) {
+        closeCalendar(true);
+      } else {
+        setOpen(true);
+      }
+    },
     placement: 'bottom-start',
   });
   useSafeLayoutEffect(() => {
