@@ -2041,6 +2041,21 @@ describe('Spreadsheet', () => {
       await user.click(cell(0, 0));
       expect(address()).toBe('A1');
     });
+
+    it('scrolls to the last column for an address past the edge', async () => {
+      const { user, grid } = setup({
+        defaultValue: [],
+        rowCount: 100,
+        columnCount: 40,
+      });
+      scrollable(grid);
+      Object.defineProperty(grid, 'clientHeight', { value: 332 });
+      Object.defineProperty(grid, 'clientWidth', { value: 548 });
+      await user.click(screen.getByRole('textbox', { name: 'Cell address' }));
+      await user.keyboard('ZZ1{Enter}');
+      expect(address()).toBe('AN1');
+      expect(grid.scrollLeft).toBe(4000 - 500);
+    });
   });
 
   it('works with missing rows in the data', async () => {
