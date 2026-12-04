@@ -788,6 +788,59 @@ describe('with many options', () => {
     expect(field).toHaveTextContent('Item 1');
   });
 
+  // Item 1 and Item 3 to 6 are disabled.
+  const withDisabled = () =>
+    many(1000).map((item, index) => ({
+      ...item,
+      disabled: index === 0 || (index >= 2 && index <= 5),
+    }));
+
+  test('Page Down and Page Up move past disabled options', async () => {
+    const { user, field } = renderPicker({
+      options: withDisabled(),
+      searchable: false,
+    });
+
+    await user.click(field);
+    await listbox();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() =>
+      expect(option('Item 2')).toHaveAttribute('data-active-item'),
+    );
+    // Without layout a page is one option, and all in it are disabled.
+    await user.keyboard('{PageDown}');
+    await waitFor(() =>
+      expect(option('Item 7')).toHaveAttribute('data-active-item'),
+    );
+    await user.keyboard('{PageUp}');
+    await waitFor(() =>
+      expect(option('Item 2')).toHaveAttribute('data-active-item'),
+    );
+    // Nothing enabled above: it stays.
+    await user.keyboard('{PageUp}');
+    expect(option('Item 2')).toHaveAttribute('data-active-item');
+  });
+
+  test.each(['PageDown', 'PageUp'])(
+    '%s without an active option goes to the first enabled one',
+    async (key) => {
+      const { user, field } = renderPicker({
+        options: withDisabled(),
+        searchable: false,
+        sheet: true,
+      });
+
+      await user.click(field);
+      const dialog = await screen.findByRole('dialog');
+      // A keyboard user tabs to the close button of the sheet.
+      act(() => within(dialog).getByRole('button', { name: 'Close' }).focus());
+      await user.keyboard(`{${key}}`);
+      await waitFor(() =>
+        expect(option('Item 2')).toHaveAttribute('data-active-item'),
+      );
+    },
+  );
+
   test('in the search field, Home and End go through all matches', async () => {
     const { user, field } = renderPicker({ options: many(1000) });
 

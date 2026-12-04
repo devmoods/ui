@@ -480,27 +480,54 @@ export function Picker(props: PickerProps) {
       1,
       Math.floor(listRef.current!.clientHeight / 44) - 1,
     );
-    // The keys only get here from an active option, so an enabled option
-    // is always found.
     const enabled = (option: PickerOption) => !option.disabled;
-    const findLast = (test: (option: PickerOption, i: number) => boolean) =>
-      total -
-      1 -
-      [...shownOptions].reverse().findIndex((o, i) => test(o, total - 1 - i));
+    const findLast = (test: (option: PickerOption, i: number) => boolean) => {
+      for (let i = total - 1; i >= 0; i--) {
+        if (test(shownOptions[i]!, i)) {
+          return i;
+        }
+      }
+      return -1;
+    };
+    // A page down goes to the last enabled option in the next page. When
+    // all of them are disabled, it goes on to the next enabled option.
+    // Without an active option it starts above the first one.
+    const pageDown = () => {
+      const inPage = findLast(
+        (option, i) =>
+          enabled(option) && i > activeIndex && i <= activeIndex + page,
+      );
+      return inPage >= 0
+        ? inPage
+        : shownOptions.findIndex(
+            (option, i) => enabled(option) && i > activeIndex,
+          );
+    };
+    const pageUp = () => {
+      if (activeIndex < 0) {
+        return shownOptions.findIndex(enabled);
+      }
+      const inPage = shownOptions.findIndex(
+        (option, i) =>
+          enabled(option) && i < activeIndex && i >= activeIndex - page,
+      );
+      return inPage >= 0
+        ? inPage
+        : findLast((option, i) => enabled(option) && i < activeIndex);
+    };
     const keys: Record<string, () => number> = {
       Home: () => shownOptions.findIndex(enabled),
       End: () => findLast(enabled),
-      PageDown: () =>
-        findLast((option, i) => enabled(option) && i <= activeIndex + page),
-      PageUp: () =>
-        shownOptions.findIndex(
-          (option, i) => enabled(option) && i >= activeIndex - page,
-        ),
+      PageDown: pageDown,
+      PageUp: pageUp,
     };
     const target = keys[e.key]?.();
     if (target !== undefined) {
       e.preventDefault();
-      moveTo(target);
+      // -1: no enabled option that way.
+      if (target >= 0) {
+        moveTo(target);
+      }
     }
   };
 
