@@ -847,7 +847,9 @@ export function PriceRange() {
   field. A time chosen in the columns is saved with Enter or OK. Escape, Tab
   from OK or a click outside closes the picker without a change. After OK,
   Now, Clear, Enter or Escape, focus goes back to the field (not after a
-  tap or a pen, so no on-screen keyboard opens). They follow
+  tap or a pen, so no on-screen keyboard opens). Enter in the field does
+  not submit the form. With `disabled` or `readOnly`, neither picker
+  opens. They follow
   `LocaleProvider` (see Setup). `DatePicker` reads typed dates in the
   locale's order with any separator, and ISO dates like `2026-10-20`. For a
   fixed format, pass both `formatDate` and `parseInput`.
