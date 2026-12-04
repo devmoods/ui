@@ -779,8 +779,9 @@ describe('Spreadsheet', () => {
       await user.click(cell(1, 1));
       expect(cellEditor()).toHaveValue('=B2');
       expect(cellEditor()).toHaveFocus();
-      await user.keyboard('*');
+      await user.keyboard(' * ');
       await user.click(cell(1, 2));
+      expect(cellEditor()).toHaveValue('=B2 * C2');
       await user.keyboard('{Enter}');
       expect(text(1, 3)).toBe('98');
     });

@@ -1403,13 +1403,13 @@ export function Spreadsheet({
     }
     const current = editingRef.current;
     // Clicking a cell while typing a formula after an operator, like
-    // `=A1+`, adds the address of the cell, like in Excel.
+    // `=A1+` or `=SUM(A1, `, adds the address of the cell, like in Excel.
     if (
       current &&
       event.pointerType === 'mouse' &&
       position.row >= 0 &&
       position.col >= 0 &&
-      /^=(.*[=+\-*/^(,;:<>&])?$/.test(current.draft)
+      /^=(.*[=+\-*/^(,;:<>&])?\s*$/.test(current.draft)
     ) {
       event.preventDefault();
       setEditing({
