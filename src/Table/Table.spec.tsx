@@ -335,7 +335,7 @@ test('<Table /> counts the header cells again when the header changes', async ()
   expect(footerCell).toHaveAttribute('colspan', '2');
 
   // Rendering again with the same header does not count again.
-  const querySelectorAll = vi.spyOn(Element.prototype, 'querySelectorAll');
+  const rows = vi.spyOn(HTMLTableSectionElement.prototype, 'rows', 'get');
   rerender(
     <Table
       items={fruits.slice(0, 1)}
@@ -344,8 +344,8 @@ test('<Table /> counts the header cells again when the header changes', async ()
       renderFooter={footer}
     />,
   );
-  expect(querySelectorAll).not.toHaveBeenCalled();
-  querySelectorAll.mockRestore();
+  expect(rows).not.toHaveBeenCalled();
+  rows.mockRestore();
 
   rerender(
     <Table
@@ -356,6 +356,130 @@ test('<Table /> counts the header cells again when the header changes', async ()
     />,
   );
   await waitFor(() => expect(footerCell).toHaveAttribute('colspan', '3'));
+});
+
+const footer = ({ numColumns }: { numColumns: number }) => (
+  <tr>
+    <td colSpan={numColumns}>Footer</td>
+  </tr>
+);
+
+test('<Table /> counts columns from colSpan and rowSpan in the header', () => {
+  const { container } = render(
+    <Table
+      isPending
+      items={[]}
+      renderHeaderRow={() => (
+        <>
+          <tr>
+            <th rowSpan={2}>Name</th>
+            <th colSpan={3}>Price</th>
+          </tr>
+          <tr>
+            <th>Today</th>
+            <th>Week</th>
+            <th>Year</th>
+          </tr>
+        </>
+      )}
+      renderRow={row}
+      renderFooter={footer}
+    />,
+  );
+
+  expect(container.querySelector('td[data-align="center"]')).toHaveAttribute(
+    'colspan',
+    '4',
+  );
+  expect(screen.getByRole('cell', { name: 'Footer' })).toHaveAttribute(
+    'colspan',
+    '4',
+  );
+});
+
+test('<Table /> counts columns that rowSpan carries into a wider row', () => {
+  render(
+    <Table
+      items={[]}
+      renderHeaderRow={() => (
+        <>
+          <tr>
+            <th rowSpan={2}>Name</th>
+            <th>Price</th>
+          </tr>
+          <tr>
+            <th>Today</th>
+            <th>Week</th>
+          </tr>
+          <tr>
+            <th rowSpan={0}>Note</th>
+            <th>A</th>
+          </tr>
+          <tr>
+            <th>B</th>
+            <th>C</th>
+            <th>D</th>
+          </tr>
+        </>
+      )}
+      renderRow={row}
+      renderFooter={footer}
+    />,
+  );
+
+  expect(screen.getByRole('cell', { name: 'Footer' })).toHaveAttribute(
+    'colspan',
+    '4',
+  );
+});
+
+test('<Table /> counts again when a header colSpan changes', async () => {
+  function spanHeader(span: number) {
+    return function SpanHeader() {
+      return (
+        <tr>
+          <th colSpan={span}>Name</th>
+          <th>Price</th>
+        </tr>
+      );
+    };
+  }
+  const { rerender } = render(
+    <Table
+      items={fruits}
+      renderHeaderRow={spanHeader(1)}
+      renderRow={row}
+      renderFooter={footer}
+    />,
+  );
+  const footerCell = screen.getByRole('cell', { name: 'Footer' });
+  expect(footerCell).toHaveAttribute('colspan', '2');
+
+  rerender(
+    <Table
+      items={fruits}
+      renderHeaderRow={spanHeader(3)}
+      renderRow={row}
+      renderFooter={footer}
+    />,
+  );
+  await waitFor(() => expect(footerCell).toHaveAttribute('colspan', '4'));
+});
+
+test('<Table /> has no columns without a header row', () => {
+  render(
+    <Table
+      items={[]}
+      renderHeaderRow={() => null}
+      renderRow={row}
+      renderFooter={footer}
+    />,
+  );
+
+  expect(screen.getByRole('cell', { name: 'Footer' })).toHaveAttribute(
+    'colspan',
+    '0',
+  );
 });
 
 test('<Table /> uses the given number of columns', () => {

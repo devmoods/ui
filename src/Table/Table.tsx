@@ -41,12 +41,37 @@ export interface TableProps<T> extends HTMLProps<HTMLTableElement> {
   caption?: ReactNode;
   /**
    * The number of columns. When not given, the table counts the header
-   * cells in the browser. Pass it to get `colSpan` right in the server HTML.
+   * columns in the browser, with `colSpan` and `rowSpan`. Pass it to get
+   * `colSpan` right in the server HTML.
    */
   numColumns?: number;
 }
 
-// Counts the header cells, and again when the header changes.
+// Counts the columns in the header. A cell with `colSpan` counts as more
+// columns, and a cell with `rowSpan` also takes a column in the rows below.
+function countColumns(thead: HTMLTableSectionElement) {
+  const rows = thead.rows;
+  const fromAbove: number[] = new Array(rows.length).fill(0);
+  let max = 0;
+  for (let index = 0; index < rows.length; index++) {
+    const cells = rows[index].cells;
+    let count = fromAbove[index];
+    for (let c = 0; c < cells.length; c++) {
+      const { colSpan, rowSpan } = cells[c];
+      count += colSpan;
+      // rowSpan 0 means the cell goes down to the last row.
+      const end =
+        rowSpan === 0 ? rows.length : Math.min(rows.length, index + rowSpan);
+      for (let below = index + 1; below < end; below++) {
+        fromAbove[below] += colSpan;
+      }
+    }
+    max = Math.max(max, count);
+  }
+  return max;
+}
+
+// Counts the header columns, and again when the header changes.
 function useHeaderCellCount(
   tableRef: RefObject<HTMLTableElement | null>,
   enabled: boolean,
@@ -58,10 +83,14 @@ function useHeaderCellCount(
     if (!enabled || !thead) {
       return;
     }
-    const update = () => setCount(thead.querySelectorAll('th').length);
+    const update = () => setCount(countColumns(thead));
     update();
     const observer = new MutationObserver(update);
-    observer.observe(thead, { childList: true, subtree: true });
+    observer.observe(thead, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ['colspan', 'rowspan'],
+    });
     return () => observer.disconnect();
   }, [tableRef, enabled]);
 

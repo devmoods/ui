@@ -1760,8 +1760,9 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   strings, and gives `has`, `toggle`, `toggleAll`, `select`, `length`
   and `indeterminate`. Ids that are not in `ids` are ignored, and each id
   counts once. When `ids` changes, rows that are gone are unselected.
-- `Table` counts the header cells for `numColumns` in the browser. Pass
-  `numColumns` to get `colSpan` right in the server HTML.
+- `Table` counts the header columns for `numColumns` in the browser,
+  with `colSpan` and `rowSpan` on the header cells. Pass `numColumns` to
+  get `colSpan` right in the server HTML.
 - Put `data-align="right"` on `<th>` and `<td>` to align a column.
 - Format values with `formatDate`, `formatDateTime`, `formatTime`,
   `formatCurrency` and `formatNumber` from `@devmoods/ui/format`.
