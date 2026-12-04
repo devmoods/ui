@@ -50,25 +50,24 @@ export interface TableProps<T> extends HTMLProps<HTMLTableElement> {
 // Counts the columns in the header. A cell with `colSpan` counts as more
 // columns, and a cell with `rowSpan` also takes a column in the rows below.
 function countColumns(thead: HTMLTableSectionElement) {
-  const rows = Array.from(thead.rows);
-  const fromAbove = rows.map(() => 0);
+  const rows = thead.rows;
+  const fromAbove: number[] = new Array(rows.length).fill(0);
   let max = 0;
-  rows.forEach((row, index) => {
+  for (let index = 0; index < rows.length; index++) {
+    const cells = rows[index].cells;
     let count = fromAbove[index];
-    for (const cell of Array.from(row.cells)) {
-      count += cell.colSpan;
+    for (let c = 0; c < cells.length; c++) {
+      const { colSpan, rowSpan } = cells[c];
+      count += colSpan;
       // rowSpan 0 means the cell goes down to the last row.
-      const rowSpan = cell.rowSpan || rows.length - index;
-      for (
-        let below = 1;
-        below < rowSpan && index + below < rows.length;
-        below++
-      ) {
-        fromAbove[index + below] += cell.colSpan;
+      const end =
+        rowSpan === 0 ? rows.length : Math.min(rows.length, index + rowSpan);
+      for (let below = index + 1; below < end; below++) {
+        fromAbove[below] += colSpan;
       }
     }
     max = Math.max(max, count);
-  });
+  }
   return max;
 }
 
