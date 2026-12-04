@@ -1721,9 +1721,11 @@ export function Orders() {
 - `onPageChange` only gets whole page numbers from 1 and up, so it is safe
   to send to the API.
 - To keep the state in the URL, read `sortColumns`, `page` and `limit`
-  from it, and write them in the `on…Change` callbacks. A `page` or
-  `limit` below 1, a fraction, `NaN` or `Infinity` is shown as a whole
-  number from 1, and the rows match the text below the table.
+  from it, and write them in the `on…Change` callbacks. The table shows a
+  `page` or `limit` below 1, a fraction, `NaN` or `Infinity` as a whole
+  number from 1. With `manual`, clean the values from the URL the same way
+  before you send them to the API, so the rows match the text below the
+  table.
 - Without `manual`, you can still pass `sortColumns`, `page` and `limit`
   to hold the state yourself, and the table sorts and paginates in the
   browser.
