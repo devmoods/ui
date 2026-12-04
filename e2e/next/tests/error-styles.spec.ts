@@ -103,6 +103,32 @@ for (const prefix of ['', 'no-border-']) {
   });
 }
 
+// A toggle group hides the radio circle, so the option shows the error.
+const optionLook = (page: Page, id: string) =>
+  page.locator(`#${id} label`).evaluateAll((labels) =>
+    labels.map((label) => {
+      const css = getComputedStyle(label);
+      return { shadow: css.boxShadow, background: css.backgroundColor };
+    }),
+  );
+
+for (const prefix of ['', 'no-border-']) {
+  test(`a toggle group Radio with an error shows it (${prefix || 'border'})`, async ({
+    page,
+  }) => {
+    const [checked, unchecked] = await optionLook(page, `${prefix}toggle`);
+    const [checkedError, uncheckedError] = await optionLook(
+      page,
+      `${prefix}toggle-error`,
+    );
+    expect(checkedError.shadow).not.toBe(checked.shadow);
+    expect(uncheckedError.shadow).not.toBe(unchecked.shadow);
+    expect(uncheckedError.background).not.toBe(unchecked.background);
+    // Checked stays different from not checked.
+    expect(checkedError.background).not.toBe(uncheckedError.background);
+  });
+}
+
 test('a Label with an error has another color (#181)', async ({ page }) => {
   expect(await color(page, '#label-error')).not.toBe(
     await color(page, '#label'),

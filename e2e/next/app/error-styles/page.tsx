@@ -5,6 +5,7 @@ import {
   DateRangeCalendar,
   Label,
   Radio,
+  RadioGroup,
   Stack,
   Switch,
 } from '@devmoods/ui';
@@ -52,6 +53,20 @@ function Switches({ prefix }: { prefix: string }) {
       >
         Radio, invalid
       </Radio>
+      {[false, true].map((error) => (
+        <RadioGroup
+          key={String(error)}
+          id={`${prefix}toggle${error ? '-error' : ''}`}
+          aria-label={error ? 'Toggle, invalid' : 'Toggle'}
+          variant="toggleGroup"
+          value="a"
+          error={error}
+          onChange={noop}
+        >
+          <Radio value="a">A</Radio>
+          <Radio value="b">B</Radio>
+        </RadioGroup>
+      ))}
     </Stack>
   );
 }
