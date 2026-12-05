@@ -73,6 +73,18 @@ test('<Calendar autoFocus /> focuses the selected day', () => {
   ).toHaveFocus();
 });
 
+test('<Calendar autoFocus /> on the page scrolls the focused day into view', () => {
+  // Only the date picker's popup focuses without scrolling.
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+  render(<Calendar value={value} autoFocus />);
+
+  const day = screen.getByRole('gridcell', { name: 'October 17th, 2026' });
+  const i = focus.mock.contexts.indexOf(day);
+  expect(i).toBeGreaterThanOrEqual(0);
+  expect(focus.mock.calls[i][0]).toBeUndefined();
+  focus.mockRestore();
+});
+
 test('<Calendar /> moves focus with the arrow keys', async () => {
   render(<Calendar value={value} />);
 

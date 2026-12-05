@@ -15,6 +15,7 @@ import { IoIosCalendar } from 'react-icons/io';
 
 import { Button } from './Button';
 import { Calendar, type CalendarProps } from './Calendar';
+import { CalendarPopupContext } from './calendarPopupContext';
 import {
   formatShortDate,
   localeCode,
@@ -345,24 +346,26 @@ export function DatePicker({
           pressInCalendarRef.current = true;
         }}
       >
-        <Calendar
-          value={value}
-          onChange={(date) => {
-            saveOnCloseRef.current = false;
-            setFocusAfterPick(returnFocusRef.current);
-            setOpen(false);
-            setHasUserInput(false);
-            setTextValue(formatter(date));
-            onChange?.(date);
-          }}
-          autoFocus={focusCalendar}
-          minDate={minDate}
-          maxDate={maxDate}
-          isDateDisabled={isDateDisabled}
-          locale={locale}
-          weekStartsOn={weekStartsOn}
-          aria-label={inputProps['aria-label'] ?? t('datePicker.choose')}
-        />
+        <CalendarPopupContext value={true}>
+          <Calendar
+            value={value}
+            onChange={(date) => {
+              saveOnCloseRef.current = false;
+              setFocusAfterPick(returnFocusRef.current);
+              setOpen(false);
+              setHasUserInput(false);
+              setTextValue(formatter(date));
+              onChange?.(date);
+            }}
+            autoFocus={focusCalendar}
+            minDate={minDate}
+            maxDate={maxDate}
+            isDateDisabled={isDateDisabled}
+            locale={locale}
+            weekStartsOn={weekStartsOn}
+            aria-label={inputProps['aria-label'] ?? t('datePicker.choose')}
+          />
+        </CalendarPopupContext>
       </Ariakit.Popover>
     </div>
   );
