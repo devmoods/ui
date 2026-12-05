@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
+import { onTestFinished } from 'vitest';
 
 import { Loader } from './Loader';
 import { AddressCheck } from './Loader.stories';
@@ -27,6 +28,8 @@ test('AddressCheck story keeps the loader inside its status, as valid HTML', () 
   // A <p> can not hold the divs of Loader and CircularProgress. React warns,
   // and the browser moves them out of the status when it parses the HTML.
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  // Restored also when an assertion fails.
+  onTestFinished(() => error.mockRestore());
   const html = renderToString(<AddressCheck />);
   const container = document.createElement('div');
   container.innerHTML = html;
@@ -34,5 +37,4 @@ test('AddressCheck story keeps the loader inside its status, as valid HTML', () 
   const status = container.querySelector('[role="status"]');
   expect(status?.querySelector('[role="progressbar"]')).not.toBeNull();
   expect(error).not.toHaveBeenCalled();
-  error.mockRestore();
 });

@@ -8,6 +8,7 @@ import {
 import { userEvent } from '@testing-library/user-event';
 import { addDays, format } from 'date-fns';
 import { Profiler, useState } from 'react';
+import { onTestFinished } from 'vitest';
 
 import { DatePicker } from './DatePicker';
 import { Modal } from './Modal';
@@ -453,6 +454,8 @@ test('<DatePicker /> does not scroll the page when the button moves focus to a d
   // then jumps the page to the top.
   const user = userEvent.setup();
   const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+  // Restored also when an assertion fails.
+  onTestFinished(() => focus.mockRestore());
   render(<WithSpy onChange={vi.fn()} />);
 
   await user.click(screen.getByRole('button', { name: 'Choose date' }));
@@ -466,7 +469,6 @@ test('<DatePicker /> does not scroll the page when the button moves focus to a d
   for (const [, options] of dayCalls) {
     expect(options).toEqual({ preventScroll: true });
   }
-  focus.mockRestore();
 });
 
 test('<DatePicker /> leaves focus alone when a day is clicked after keyboard use', async () => {
