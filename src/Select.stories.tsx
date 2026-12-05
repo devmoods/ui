@@ -260,10 +260,10 @@ export function SizePicker() {
             <HiOutlineShoppingBag aria-hidden /> Add to cart
           </span>
         </Button>
-        <span className={styles.muted} aria-live="polite">
-          {added ? `Size ${added} is in your cart.` : ''}
-        </span>
       </Stack>
+      <p className={styles.status} aria-live="polite">
+        {added ? `Size ${added} is in your cart.` : ''}
+      </p>
     </Card>
   );
 }

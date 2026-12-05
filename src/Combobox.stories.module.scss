@@ -1,0 +1,13 @@
+// Styles for the Combobox stories. Colors come from the theme only.
+
+.narrow {
+  max-width: 420px;
+}
+
+// Fields on one line when there is room. They have the same height.
+.row {
+  display: grid;
+  gap: var(--spacing-m);
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  align-items: start;
+}

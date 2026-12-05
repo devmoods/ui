@@ -1,79 +1,150 @@
+import styles from './Combobox.stories.module.scss';
+
 import { useState } from 'react';
 
 import { Combobox } from './Combobox';
 import { Input } from './Input';
+import { Stack } from './Layout';
+import { Text } from './Text';
 
 export const category = 'forms';
 
-const users = Array.from(
-  new Set([
-    'John',
-    'Paul',
-    'George',
-    'Ringo',
-    'Mick',
-    'Keith',
-    'Charlie',
-    'Ronnie',
-    'Robert',
-    'Jimmy',
-    'Bonzo',
-    'Roger',
-    'David',
-    'Richard',
-    'Nick',
-    'Syd',
-    'Pete',
-    'Keith Moon',
-  ]),
-).sort();
+const COMPANIES = [
+  'Bakeriet på hjørnet AS',
+  'Bergen Sykkelservice AS',
+  'Fjordlys AS',
+  'Fjordlys Eiendom AS',
+  'Havbris Restaurant AS',
+  'Kaffebrenneriet Nord AS',
+  'Lofoten Turselskap AS',
+  'Midtbyen Tannlegesenter AS',
+  'Nordlys Bryggeri AS',
+  'Nordvik Bygg AS',
+  'Oslo Blomster AS',
+  'Polar Regnskap AS',
+  'Sjøsprøyt Seilskole AS',
+  'Solberg & Dahl Advokater AS',
+  'Stavanger Elektro AS',
+  'Tromsø Taxi AS',
+  'Vestland Rør AS',
+];
 
-async function getUsers(searchValue: string) {
-  await new Promise((resolve) => setTimeout(resolve, Math.random() * 1000));
-  return users.filter((user) =>
-    user.toLowerCase().includes(searchValue.toLowerCase()),
+// A slow search on the server, like a company register.
+async function searchCompanies(text: string) {
+  await new Promise((resolve) =>
+    setTimeout(resolve, 300 + Math.random() * 500),
+  );
+  const search = text.trim().toLocaleLowerCase('nb');
+  return COMPANIES.filter((company) =>
+    company.toLocaleLowerCase('nb').includes(search),
   );
 }
 
 /**
- * Suggestions from an async search. The user can also pick the text they
- * typed. Arrow keys mark a suggestion while focus stays in the field: type
- * "Ke", press ArrowDown, then type "i" to keep narrowing the list.
+ * The customer on an invoice. `suggestions` is an async function that
+ * searches the server as the user types. The user can also keep a name that
+ * is not in the list, for a new customer. Arrow keys mark a suggestion while
+ * focus stays in the field: type "fjord", press ArrowDown, then type " e" to
+ * keep narrowing the list.
  */
-export function Basic() {
-  const [selectedValue, setSelectedValue] = useState('');
+export function Customer() {
+  const [customer, setCustomer] = useState('');
+
   return (
-    <>
+    <Stack spacing="s" className={styles.narrow}>
       <Combobox
-        suggestions={getUsers}
-        onChange={setSelectedValue}
-        value={selectedValue}
-        label="Band member"
-        placeholder="For example Keith"
+        label="Customer"
+        hint="Search by company name, or type a new one"
+        placeholder="For example Fjordlys"
+        suggestions={searchCompanies}
+        value={customer}
+        onChange={setCustomer}
       />
-      <pre className="dmk-margin-top-m">
-        {JSON.stringify({ selectedValue })}
-      </pre>
-    </>
+      <Text muted>
+        {COMPANIES.includes(customer)
+          ? 'Existing customer'
+          : customer.trim()
+            ? 'New customer. We ask for the address on the next step.'
+            : 'No customer yet'}
+      </Text>
+    </Stack>
   );
 }
 
-/** With `children`, your own input is used. Set the label on it. */
-export function RegularInput() {
-  const [selectedValue, setSelectedValue] = useState('');
+const JOB_TITLES = [
+  'Accountant',
+  'Baker',
+  'Carpenter',
+  'Chef',
+  'Dentist',
+  'Designer',
+  'Developer',
+  'Electrician',
+  'Engineer',
+  'Lawyer',
+  'Nurse',
+  'Plumber',
+  'Project manager',
+  'Teacher',
+  'Waiter',
+];
+
+/**
+ * Free text with a short list to pick from. A list is searched without case
+ * or accents. `renderCreateOption` sets the text of the option that keeps
+ * what the user typed.
+ */
+export function JobTitle() {
+  const [title, setTitle] = useState('');
+
   return (
-    <>
+    <div className={styles.narrow}>
       <Combobox
-        suggestions={users}
-        onChange={setSelectedValue}
-        value={selectedValue}
-        placeholder="For example Keith"
-      >
-        <Input label="Band member" autoCapitalize="none" type="text" />
-      </Combobox>
-      <pre className="dmk-margin-top-m">
-        {JSON.stringify({ selectedValue })}
-      </pre>
-    </>
+        label="Job title"
+        suggestions={JOB_TITLES}
+        value={title}
+        onChange={setTitle}
+        renderCreateOption={(value) => (
+          <>
+            Use “<strong>{value}</strong>” as your title
+          </>
+        )}
+      />
+    </div>
+  );
+}
+
+const CITIES = [
+  'Bergen',
+  'Bodø',
+  'Drammen',
+  'Fredrikstad',
+  'Kristiansand',
+  'Oslo',
+  'Sandnes',
+  'Stavanger',
+  'Tromsø',
+  'Trondheim',
+  'Ålesund',
+];
+
+/**
+ * With `children`, your own input is used instead of the search field. Set
+ * the label, hint and other props on that input. Here it is a plain Input
+ * in an address form, so it looks like the fields next to it.
+ */
+export function OwnInput() {
+  const [city, setCity] = useState('');
+
+  return (
+    <Stack spacing="m" className={styles.narrow}>
+      <Input label="Street address" defaultValue="Strandkaien 4" />
+      <div className={styles.row}>
+        <Input label="Postal code" inputMode="numeric" defaultValue="5013" />
+        <Combobox suggestions={CITIES} value={city} onChange={setCity}>
+          <Input label="City" autoComplete="off" />
+        </Combobox>
+      </div>
+    </Stack>
   );
 }

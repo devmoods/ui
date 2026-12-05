@@ -1,0 +1,45 @@
+// Styles for the NumberInput stories. Colors come from the theme only.
+
+.narrow {
+  max-width: 420px;
+}
+
+// A square text button inside the field. It looks 32px, so the field keeps
+// the height of other fields, but ::before makes the tap area 44px.
+button.iconButton {
+  position: relative;
+  // Button clips its content, which would also clip the tap area.
+  overflow: visible;
+  width: 32px;
+  max-width: none;
+  height: 32px;
+  padding: 0;
+  font-size: 18px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+}
+
+.quantity {
+  max-width: 180px;
+
+  input {
+    text-align: center;
+  }
+}
+
+.summary {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--spacing-s);
+  border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+}
