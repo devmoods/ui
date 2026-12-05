@@ -28,9 +28,12 @@
 }
 
 .helperText {
-  margin: 0 0 16px 0;
+  // Room between the lines of a hint that wraps. The negative top margin and
+  // the smaller bottom margin take back the extra space (0.175em above and
+  // below), so a hint on one line sits where it did with line-height 1.
+  margin: -0.175em 0 calc(16px - 0.175em) 0;
   font-size: 90%;
-  line-height: 1;
+  line-height: 1.35;
   color: var(--colors-forms-text);
 }
 

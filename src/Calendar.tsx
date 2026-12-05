@@ -15,6 +15,7 @@ import {
   startOfWeek,
 } from 'date-fns';
 import {
+  use,
   useEffect,
   useMemo,
   useRef,
@@ -29,6 +30,7 @@ import {
 } from 'react';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 
+import { CalendarPopupContext } from './calendarPopupContext';
 import {
   type DateLocale,
   formatCalendarText,
@@ -464,12 +466,12 @@ function focusDayInCalendar(calendar: HTMLElement, date: Date) {
 }
 
 // Day buttons are found when needed, instead of keeping a ref to each one.
-function focusDay(grid: HTMLElement, date: Date) {
+function focusDay(grid: HTMLElement, date: Date, options?: FocusOptions) {
   const node = grid.querySelector<HTMLButtonElement>(
     `[data-date="${dayKey(date)}"]`,
   );
   if (node && node !== document.activeElement) {
-    node.focus();
+    node.focus(options);
   }
 }
 
@@ -931,6 +933,7 @@ function useAutoFocusDay(
   focusedDate: Date,
 ) {
   const hasAutoFocusedRef = useRef(false);
+  const inPopup = use(CalendarPopupContext);
   useEffect(() => {
     if (!autoFocus) {
       hasAutoFocusedRef.current = false;
@@ -941,8 +944,15 @@ function useAutoFocusDay(
     }
     hasAutoFocusedRef.current = true;
     // The selected day, or the nearest allowed day when it is disabled.
-    focusDay(gridRef.current!, focusedDate);
-  }, [autoFocus, gridRef, focusedDate]);
+    // In the date picker's popup without scrolling: the popup is not placed
+    // yet, and scrolling to it would jump the page to the top. A calendar
+    // on the page scrolls into view.
+    focusDay(
+      gridRef.current!,
+      focusedDate,
+      inPopup ? { preventScroll: true } : undefined,
+    );
+  }, [autoFocus, gridRef, focusedDate, inPopup]);
 }
 
 function RangeCalendar({

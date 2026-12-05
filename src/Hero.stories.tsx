@@ -94,19 +94,19 @@ export function Playground() {
 
 const FEATURES = [
   {
-    icon: HiOutlineUserGroup,
-    title: 'Shared in real time',
-    text: 'Everyone sees changes at once.',
+    icon: HiOutlineBolt,
+    title: 'Up in minutes',
+    text: 'Take a photo, set a price, and your shop is open.',
   },
   {
     icon: HiOutlineDevicePhoneMobile,
-    title: 'Works offline',
-    text: 'Add items in the shop, even without signal.',
+    title: 'Paid with Vipps',
+    text: 'Buyers pay in the app, and the money is yours the same day.',
   },
   {
-    icon: HiOutlineBolt,
-    title: 'Fast',
-    text: 'Opens in a moment, like an app.',
+    icon: HiOutlineUserGroup,
+    title: 'Buyers nearby',
+    text: 'People in your town see your things first.',
   },
 ];
 
@@ -151,7 +151,7 @@ export function FrontPage() {
         </FooterColumn>
         <FooterColumn title="Help">
           <a href="#contact">Contact</a>
-          <a href="#faq">Questions and answers</a>
+          <a href="#help">Help centre</a>
         </FooterColumn>
       </Footer>
     </Stack>

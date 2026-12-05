@@ -1,0 +1,65 @@
+// Styles for the HamburgerButton story: a phone sized page with a header.
+// Colors come from the theme.
+
+.screen {
+  max-width: 390px;
+  overflow: hidden;
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+  background: var(--colors-surface);
+}
+
+.header {
+  padding: var(--spacing-s) var(--spacing-m);
+  // The button has extra room around it to be easy to tap.
+  min-height: 56px;
+  border-bottom: var(--borders-width) var(--borders-style) var(--colors-border);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-weight: 600;
+  color: var(--colors-primary-text);
+  text-decoration: none;
+}
+
+.links {
+  margin: 0;
+  padding: var(--spacing-xs) 0;
+  list-style: none;
+  border-bottom: var(--borders-width) var(--borders-style) var(--colors-border);
+
+  a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--spacing-m);
+    color: var(--colors-primary-text);
+    text-decoration: none;
+
+    &:active {
+      background: color-mix(
+        in srgb,
+        var(--colors-primary) 10%,
+        var(--colors-surface)
+      );
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: color-mix(
+          in srgb,
+          var(--colors-primary) 6%,
+          var(--colors-surface)
+        );
+      }
+    }
+  }
+}
+
+.content {
+  padding: var(--spacing-m);
+  color: var(--colors-gray-60);
+}

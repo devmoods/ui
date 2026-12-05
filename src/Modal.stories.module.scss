@@ -1,0 +1,127 @@
+// Buttons in a modal footer: in a row at the end on wider screens, and full
+// width on phones with the main button on top, where the thumb is.
+.actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--spacing-s);
+}
+
+@media (min-width: 600px) {
+  .actions {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}
+
+// The total and the buttons at the bottom of the order.
+.orderFooter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-m);
+}
+
+@media (min-width: 600px) {
+  .orderFooter {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--spacing-s);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--spacing-xs) var(--spacing-m);
+  margin: 0;
+
+  dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Date on its own row on phones, then start and end side by side.
+.when {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-m);
+
+  > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 600px) {
+  .when {
+    grid-template-columns: 2fr 1fr 1fr;
+
+    > :first-child {
+      grid-column: auto;
+    }
+  }
+}
+
+.terms {
+  // Focused from code when the modal opens, not by the user.
+  outline: none;
+
+  h3 {
+    margin-top: var(--spacing-l);
+    margin-bottom: var(--spacing-xs);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+// A small drawn map with a route, in theme colors.
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--border-radius-m);
+  background: color-mix(
+    in srgb,
+    var(--colors-primary) 8%,
+    var(--colors-surface)
+  );
+}
+
+.road {
+  fill: none;
+  stroke: color-mix(
+    in srgb,
+    var(--colors-primary-text) 15%,
+    var(--colors-surface)
+  );
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.water {
+  fill: color-mix(in srgb, var(--colors-primary) 25%, var(--colors-surface));
+}
+
+.route {
+  fill: none;
+  stroke: var(--colors-primary);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 2 10;
+}
+
+.pin {
+  fill: var(--colors-primary);
+  stroke: var(--colors-surface);
+  stroke-width: 3;
+}

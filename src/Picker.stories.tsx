@@ -292,25 +292,49 @@ export function TimeZones() {
   );
 }
 
-const MANY = Array.from({ length: 10_000 }, (_, index) => {
-  const number = String(index + 1).padStart(5, '0');
-  return { value: `SKU-${number}`, label: `Product ${number}` };
+// 10 000 parts in a hardware store: every kind, size, length and finish.
+const KINDS = ['Bolt', 'Screw', 'Wood screw', 'Machine screw', 'Threaded rod'];
+const THREADS = [
+  'M3',
+  'M4',
+  'M5',
+  'M6',
+  'M8',
+  'M10',
+  'M12',
+  'M14',
+  'M16',
+  'M20',
+];
+const LENGTHS = Array.from({ length: 50 }, (_, index) => 6 + index * 4);
+const FINISHES = ['steel', 'stainless', 'zinc plated', 'black'];
+
+const MANY: PickerOption[] = KINDS.flatMap((kind) =>
+  THREADS.flatMap((thread) =>
+    LENGTHS.flatMap((length) =>
+      FINISHES.map((finish) => `${kind} ${thread}x${length}, ${finish}`),
+    ),
+  ),
+).map((label, index) => {
+  const sku = `SKU-${String(index + 1).padStart(5, '0')}`;
+  return { value: sku, label, description: sku };
 });
 
 /**
- * 10 000 options. Only the first ones are rendered, and more are added when
- * the user scrolls, so the list opens at once. Search goes through all of
- * them.
+ * 10 000 parts in a hardware store. Only the first options are rendered,
+ * and more are added when the user scrolls, so the list opens at once.
+ * Search goes through all of them: try "m8x30".
  */
 export function TenThousandOptions() {
-  const [product, setProduct] = useState<string | null>('SKU-05000');
+  const [part, setPart] = useState<string | null>('SKU-05000');
   return (
     <div className={styles.narrow}>
       <Picker
-        label="Product"
+        label="Part"
+        hint={`${MANY.length.toLocaleString('en')} parts`}
         options={MANY}
-        value={product}
-        onChange={setProduct}
+        value={part}
+        onChange={setPart}
       />
     </div>
   );
@@ -363,26 +387,36 @@ export function InAForm() {
             Reset
           </Button>
         </Stack>
-        <span className={styles.muted} aria-live="polite">
-          {sent ? `Sent: ${sent}` : ''}
-        </span>
       </Stack>
+      <p className={styles.status} aria-live="polite">
+        {sent ? `Sent: ${sent}` : ''}
+      </p>
     </Card>
   );
 }
 
-/** Picker has the same height as Input and Select, so they line up. */
+/**
+ * Picker has the same height as Input and Select, so they line up in a row.
+ * Here the postal code is an Input, the country a Select and the delivery
+ * option a Picker.
+ */
 export function NextToOtherFields() {
   return (
     <div className={styles.row}>
-      <Input label="Postal code" defaultValue="5013" />
-      <Select label="Select" defaultValue="NO">
+      <Input label="Postal code" inputMode="numeric" defaultValue="5013" />
+      <Select label="Country" defaultValue="NO">
         <option value="NO">Norway</option>
+        <option value="SE">Sweden</option>
+        <option value="DK">Denmark</option>
       </Select>
       <Picker
-        label="Picker"
-        options={[{ value: 'NO', label: 'Norway', icon: '🇳🇴' }]}
-        defaultValue="NO"
+        label="Delivery"
+        options={[
+          { value: 'pickup', label: 'Pick-up point', icon: '📦' },
+          { value: 'home', label: 'Home delivery', icon: '🏠' },
+          { value: 'mailbox', label: 'Mailbox', icon: '📬' },
+        ]}
+        defaultValue="pickup"
       />
     </div>
   );

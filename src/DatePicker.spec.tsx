@@ -8,6 +8,7 @@ import {
 import { userEvent } from '@testing-library/user-event';
 import { addDays, format } from 'date-fns';
 import { Profiler, useState } from 'react';
+import { onTestFinished } from 'vitest';
 
 import { DatePicker } from './DatePicker';
 import { Modal } from './Modal';
@@ -446,6 +447,28 @@ test('<DatePicker /> gives focus back to the input after a keyboard pick, also w
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 18));
   await waitForClose();
   expect(input).toHaveFocus();
+});
+
+test('<DatePicker /> does not scroll the page when the button moves focus to a day', async () => {
+  // The popup is not placed yet when the day gets focus. Scrolling to it
+  // then jumps the page to the top.
+  const user = userEvent.setup();
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+  // Restored also when an assertion fails.
+  onTestFinished(() => focus.mockRestore());
+  render(<WithSpy onChange={vi.fn()} />);
+
+  await user.click(screen.getByRole('button', { name: 'Choose date' }));
+
+  const day = await screen.findByRole('gridcell', { selected: true });
+  await waitFor(() => expect(day).toHaveFocus());
+  const dayCalls = focus.mock.contexts
+    .map((context, i) => [context, focus.mock.calls[i][0]] as const)
+    .filter(([context]) => context === day);
+  expect(dayCalls.length).toBeGreaterThan(0);
+  for (const [, options] of dayCalls) {
+    expect(options).toEqual({ preventScroll: true });
+  }
 });
 
 test('<DatePicker /> leaves focus alone when a day is clicked after keyboard use', async () => {

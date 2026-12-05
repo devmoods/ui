@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { Badge } from './Badge';
+import { Card } from './Card';
 import { DescriptionItem, DescriptionList } from './DescriptionList';
 import { Divider } from './Divider';
 import { Stack } from './Layout';
@@ -127,18 +128,24 @@ export function Totals() {
   );
 }
 
-/** Labels above the values on phones, on the left from tablets up. */
+/**
+ * An order page. `horizontal={[false, true, true]}` puts the labels above
+ * the values on phones, where there is no room next to them, and on the
+ * left from tablets up.
+ */
 export function Responsive() {
   return (
-    <DescriptionList horizontal={[false, true, true]} divided>
-      <DescriptionItem label="Order">#1042</DescriptionItem>
-      <DescriptionItem label="Customer">Kari Nordmann</DescriptionItem>
-      <DescriptionItem label="Address">Storgata 1, 0155 Oslo</DescriptionItem>
-      <DescriptionItem label="Status">
-        <Badge intent="success" pill>
-          Sent
-        </Badge>
-      </DescriptionItem>
-    </DescriptionList>
+    <Card title="Order #1042" style={{ maxWidth: 560 }}>
+      <DescriptionList horizontal={[false, true, true]} divided>
+        <DescriptionItem label="Placed">12 Nov 2026, 14:32</DescriptionItem>
+        <DescriptionItem label="Customer">Kari Nordmann</DescriptionItem>
+        <DescriptionItem label="Address">Storgata 1, 0155 Oslo</DescriptionItem>
+        <DescriptionItem label="Status">
+          <Badge intent="success" pill>
+            Sent
+          </Badge>
+        </DescriptionItem>
+      </DescriptionList>
+    </Card>
   );
 }

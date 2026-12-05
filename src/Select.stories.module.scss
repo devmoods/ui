@@ -21,3 +21,13 @@
   white-space: nowrap;
   color: var(--colors-gray-50);
 }
+
+// A live region for the result. It takes no space while it is empty.
+.status {
+  margin: 0;
+  color: var(--colors-gray-50);
+
+  &:not(:empty) {
+    margin-top: var(--spacing-m);
+  }
+}

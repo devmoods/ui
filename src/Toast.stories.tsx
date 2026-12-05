@@ -1,76 +1,173 @@
-import { useId, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { type AlertIntent } from './Alert';
 import { Button } from './Button';
-import { Label } from './Form';
-import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
-import { Slider, useSliderState } from './Slider';
+import {
+  Control,
+  Intro,
+  Playground as PlaygroundLayout,
+  Toggles,
+} from './storybook/Playground';
 import { ToastProvider, useToast } from './Toast';
 
-const messages: { intent: AlertIntent; title: string; description: string }[] =
-  [
-    {
-      intent: 'success',
-      title: 'Changes saved',
-      description: 'Your shop page is updated.',
-    },
-    {
-      intent: 'error',
-      title: 'Could not save',
-      description: 'Check your connection and try again.',
-    },
-    {
-      intent: 'warning',
-      title: 'Your card expires soon',
-      description: 'Add a new card before 1 December.',
-    },
-    {
-      intent: 'info',
-      title: 'New version',
-      description: 'Reload the page to get the latest changes.',
-    },
-    {
-      intent: 'none',
-      title: 'Link copied',
-      description: 'Paste it anywhere to share the product.',
-    },
-  ];
+export const category = 'layout';
 
-function App() {
+const MESSAGES: Record<
+  AlertIntent,
+  { button: string; title: string; description: string; action: string }
+> = {
+  success: {
+    button: 'Save changes',
+    title: 'Changes saved',
+    description: 'Your shop page is updated.',
+    action: 'View page',
+  },
+  error: {
+    button: 'Save changes',
+    title: 'Could not save',
+    description: 'Check your connection and try again.',
+    action: 'Try again',
+  },
+  warning: {
+    button: 'Check payment card',
+    title: 'Your card expires soon',
+    description: 'Add a new card before 1 January.',
+    action: 'Add card',
+  },
+  info: {
+    button: 'Check for updates',
+    title: 'New version',
+    description: 'Reload the page to get the latest changes.',
+    action: 'Reload',
+  },
+  none: {
+    button: 'Copy link',
+    title: 'Link copied',
+    description: 'Paste it anywhere to share the product.',
+    action: 'Open link',
+  },
+};
+
+// "Add card" -> "addCard", a function name for the code example.
+const camelCase = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/ (\w)/g, (_, letter: string) => letter.toUpperCase());
+
+export function Playground() {
   const toast = useToast();
-  const sliderId = useId();
-  const slider = useSliderState(2000);
-  const count = useRef(0);
-  return (
-    <Stack>
-      <div>
-        <Label htmlFor={sliderId}>Duration ({slider.value} ms)</Label>
-        <Slider id={sliderId} {...slider} step={100} max={10000} />
-      </div>
+  const [intent, setIntent] = useState<AlertIntent>('success');
+  const [duration, setDuration] = useState<'4000' | '10000' | 'Infinity'>(
+    '10000',
+  );
+  const [withAction, setWithAction] = useState<'no' | 'yes'>('no');
+  const { button, title, description, action } = MESSAGES[intent];
 
-      <Button
-        onClick={() => {
-          // One intent after the other, so each one is shown.
-          const message = messages[count.current++ % messages.length];
-          toast({ ...message, duration: slider.value });
-        }}
+  const options = [
+    `title: '${title}'`,
+    `description: '${description}'`,
+    intent !== 'success' && `intent: '${intent}'`,
+    duration !== '10000' && `duration: ${duration}`,
+    withAction === 'yes' &&
+      `action: { label: '${action}', onClick: ${camelCase(action)} }`,
+  ].filter(Boolean);
+
+  const code = `const toast = useToast();
+
+toast({
+  ${options.join(',\n  ')},
+});`;
+
+  return (
+    <>
+      <Intro>
+        A toast is a short message that comes and goes by itself, like “Changes
+        saved”. It does not stop the user. Put one <code>ToastProvider</code> at
+        the root of the app, and call <code>useToast()</code> where something
+        happens. Hover or focus a toast to keep it, and swipe it away on a
+        phone. Screen readers read it out.
+      </Intro>
+      <PlaygroundLayout
+        code={code}
+        controls={
+          <>
+            <Control label="Intent">
+              <Toggles
+                name="intent"
+                value={intent}
+                onChange={setIntent}
+                options={[
+                  ['success', 'Success'],
+                  ['error', 'Error'],
+                  ['warning', 'Warning'],
+                  ['info', 'Info'],
+                  ['none', 'None'],
+                ]}
+              />
+            </Control>
+            <Control label="Duration">
+              <Toggles
+                name="duration"
+                value={duration}
+                onChange={setDuration}
+                options={[
+                  ['4000', '4 s'],
+                  ['10000', '10 s'],
+                  ['Infinity', 'Until closed'],
+                ]}
+              />
+            </Control>
+            <Control label="Action">
+              <Toggles
+                name="action"
+                value={withAction}
+                onChange={setWithAction}
+                options={[
+                  ['no', 'No'],
+                  ['yes', 'Yes'],
+                ]}
+              />
+            </Control>
+          </>
+        }
       >
-        Show a toast
-      </Button>
-    </Stack>
+        <Button
+          onClick={() =>
+            toast({
+              title,
+              description,
+              intent,
+              duration: Number(duration),
+              action:
+                withAction === 'yes'
+                  ? { label: action, onClick: () => {} }
+                  : undefined,
+            })
+          }
+        >
+          {button}
+        </Button>
+      </PlaygroundLayout>
+    </>
   );
 }
 
-export function Basic() {
+/**
+ * Remove right away and offer to undo, instead of asking "Are you sure?"
+ * first. The toast closes when the action is clicked. The list has its own
+ * `ToastProvider`, so its Undo toasts go away with the list and can not
+ * undo into a list that is gone.
+ */
+export function WithUndo() {
   return (
     <ToastProvider>
-      <App />
+      <ShoppingList />
     </ToastProvider>
   );
 }
 
-function UndoList() {
+function ShoppingList() {
   const toast = useToast();
   const [items, setItems] = useState(['Milk', 'Bread', 'Coffee', 'Apples']);
 
@@ -100,24 +197,17 @@ function UndoList() {
           key={item}
           title={item}
           end={
-            <Button variant="text" intent="danger" onClick={() => remove(item)}>
+            <Button
+              variant="text"
+              intent="danger"
+              aria-label={`Remove ${item}`}
+              onClick={() => remove(item)}
+            >
               Remove
             </Button>
           }
         />
       ))}
     </ListGroup>
-  );
-}
-
-/**
- * Remove right away and offer to undo, instead of asking "Are you sure?"
- * first. The toast closes when the action is clicked.
- */
-export function WithUndo() {
-  return (
-    <ToastProvider>
-      <UndoList />
-    </ToastProvider>
   );
 }

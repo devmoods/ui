@@ -43,7 +43,7 @@ const OPTIONS = [
  * Let the user pick the look of their shop. `ThemeScope` shows a preview
  * of the picked theme without changing the rest of the page.
  */
-export function Basic() {
+export function ShopLook() {
   const [value, setValue] = useState('forest');
   const picked = OPTIONS.find((option) => option.value === value)!;
 
@@ -55,13 +55,16 @@ export function Basic() {
         value={value}
         onChange={setValue}
       />
-      <ThemeScope theme={picked.theme} style={{ padding: 16, borderRadius: 8 }}>
-        <Card
-          title="Oak dining table"
-          description="Seats six. Some marks on the top."
-          actions={<Button>Add to cart</Button>}
-        />
-      </ThemeScope>
+      <Stack spacing="xs">
+        <span className="dmk-text-footnote dmk-text-muted">Preview</span>
+        <ThemeScope theme={picked.theme}>
+          <Card
+            title="Oak dining table"
+            description="Seats six. Some marks on the top. 4 900 kr."
+            actions={<Button>Add to cart</Button>}
+          />
+        </ThemeScope>
+      </Stack>
     </Stack>
   );
 }

@@ -1,0 +1,68 @@
+// Styles for the Forms stories. Colors come from the theme only.
+
+// The fields fill the row, and the button sits at the end, in line with
+// the bottom of the fields. With less room the fields go two by two, and on
+// a phone under each other.
+.search {
+  container-type: inline-size;
+  max-width: 960px;
+}
+
+.searchRow {
+  display: grid;
+  gap: var(--spacing-m);
+  align-items: end;
+
+  @container (min-width: 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > button {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+  }
+
+  @container (min-width: 760px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+
+    > button {
+      grid-column: auto;
+    }
+  }
+}
+
+.muted {
+  color: var(--colors-gray-50);
+}
+
+.signIn {
+  max-width: 400px;
+}
+
+.eye {
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.between {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-s);
+}
+
+.survey {
+  max-width: 560px;
+}
+
+// The switches that change how the form is shown are not part of the form.
+.preview {
+  padding-bottom: var(--spacing-m);
+  border-bottom: var(--borders-width) var(--borders-style) var(--colors-border);
+}
+
+.submit {
+  align-self: flex-start;
+}

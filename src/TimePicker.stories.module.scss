@@ -1,0 +1,85 @@
+// Styles for the TimePicker stories. Colors come from the theme only.
+
+.field {
+  max-width: 280px;
+}
+
+.muted {
+  color: var(--colors-gray-50);
+}
+
+.form {
+  max-width: 440px;
+}
+
+// Date and time side by side, and under each other on a narrow phone.
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--spacing-m);
+  align-items: start;
+}
+
+.submit {
+  align-self: flex-start;
+}
+
+.hours {
+  max-width: 560px;
+}
+
+.week {
+  margin-top: var(--spacing-m);
+}
+
+// Day, opens and closes in three columns. On a phone the day goes on its own
+// line, with the two times under it.
+.head,
+.day {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-s) var(--spacing-m);
+  align-items: start;
+
+  > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 600px) {
+    grid-template-columns: 160px 1fr 1fr;
+
+    > :first-child {
+      grid-column: auto;
+    }
+  }
+}
+
+.head {
+  display: none;
+  padding-bottom: var(--spacing-xs);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--colors-gray-50);
+
+  @media (min-width: 600px) {
+    display: grid;
+  }
+}
+
+.day {
+  padding-block: var(--spacing-s);
+  border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+
+  @media (min-width: 600px) {
+    align-items: center;
+  }
+}
+
+.locales {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--spacing-m);
+  max-width: 720px;
+}

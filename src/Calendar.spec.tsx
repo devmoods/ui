@@ -6,6 +6,7 @@ import { addDays, format } from 'date-fns';
 import { type ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+import { onTestFinished } from 'vitest';
 
 import { Calendar, DateRangeCalendar } from './Calendar';
 
@@ -71,6 +72,21 @@ test('<Calendar autoFocus /> focuses the selected day', () => {
   expect(
     screen.getByRole('gridcell', { name: 'October 17th, 2026' }),
   ).toHaveFocus();
+});
+
+test('<Calendar autoFocus /> on the page scrolls the focused day into view', () => {
+  // Only the date picker's popup focuses without scrolling.
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+  // Restored also when an assertion fails.
+  onTestFinished(() => focus.mockRestore());
+  render(<Calendar value={value} autoFocus />);
+
+  const selected = screen.getByRole('gridcell', {
+    name: 'October 17th, 2026',
+  });
+  const i = focus.mock.contexts.indexOf(selected);
+  expect(i).toBeGreaterThanOrEqual(0);
+  expect(focus.mock.calls[i][0]).toBeUndefined();
 });
 
 test('<Calendar /> moves focus with the arrow keys', async () => {

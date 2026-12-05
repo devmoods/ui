@@ -151,10 +151,10 @@ export function Playground() {
   );
 }
 
-/** A grid of products. `Grid` fits as many columns as there is room for. */
+/** A grid of products. `Grid` fits as many columns as there is room for: two on a phone, more on a desktop. */
 export function ProductGrid() {
   return (
-    <Grid as="ul" minItemWidth={200}>
+    <Grid as="ul" minItemWidth={150}>
       {PRODUCTS.map((product) => (
         <li key={product.id} style={{ display: 'flex' }}>
           <Card
@@ -177,23 +177,46 @@ export function ProductGrid() {
   );
 }
 
+const ACTIVITIES = [
+  {
+    id: 1,
+    name: 'Morning run',
+    when: 'Today, 07:12',
+    stats: '10.2 km · 52:10 · 5:07 /km',
+    best: true,
+  },
+  {
+    id: 2,
+    name: 'Intervals at the track',
+    when: 'Yesterday, 18:30',
+    stats: '8.0 km · 36:05 · 4:31 /km',
+    best: false,
+  },
+];
+
 /** Media on the left from tablet width, on top on phones. */
 export function Horizontal() {
   return (
     <Stack spacing="m" style={{ maxWidth: 640 }}>
-      {['Morning run', 'Intervals at the track'].map((name, index) => (
+      {ACTIVITIES.map((activity) => (
         <Card
-          key={name}
+          key={activity.id}
           horizontal={[false, true, true]}
           media={<img src={image} alt="" style={{ minHeight: 140 }} />}
-          eyebrow={index === 0 ? 'Today, 07:12' : 'Yesterday, 18:30'}
-          title={<LinkOverlay href={`#activity-${index}`}>{name}</LinkOverlay>}
-          description="10.2 km · 52:10 · 5:07 /km"
+          eyebrow={activity.when}
+          title={
+            <LinkOverlay href={`#activity-${activity.id}`}>
+              {activity.name}
+            </LinkOverlay>
+          }
+          description={activity.stats}
           actions={
             <>
-              <Badge intent="success" pill>
-                Personal best
-              </Badge>
+              {activity.best && (
+                <Badge intent="success" pill>
+                  Personal best
+                </Badge>
+              )}
               <Button as="a" href="#strava" variant="outlined" size="s">
                 <span className="dmk-text-with-icon">
                   Open in Strava <HiOutlineArrowTopRightOnSquare aria-hidden />

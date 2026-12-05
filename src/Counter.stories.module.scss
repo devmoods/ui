@@ -1,0 +1,32 @@
+// Styles for the Counter stories. Colors come from the theme only.
+
+.order {
+  max-width: 440px;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-block: var(--spacing-s) var(--spacing-m);
+  border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+  font-weight: 600;
+}
+
+.pay {
+  align-self: flex-start;
+}
+
+.room {
+  max-width: 440px;
+}
+
+.guests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-l);
+}
+
+.muted {
+  color: var(--colors-gray-50);
+}

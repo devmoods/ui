@@ -1,8 +1,13 @@
+import styles from './RadioGroup.stories.module.scss';
+
 import { useId, useState } from 'react';
 
 import { Badge } from './Badge';
+import { Card } from './Card';
+import { FieldSet, Legend } from './Form';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
+import { Money } from './Money';
 import { Radio, RadioGroup } from './RadioGroup';
 import {
   Intro,
@@ -13,93 +18,157 @@ import { Switch } from './Switch';
 
 export const category = 'forms';
 
-export const API = () => {
-  const name = useId();
-  const [value, setValue] = useState<string>('first');
-  return (
-    <RadioGroup
-      name={name}
-      value={value}
-      onChange={(e) => setValue(e.target.value)}
-    >
-      <Radio value="first">First</Radio>
-      <Radio value="second">Second</Radio>
-      <Radio value="third">Third</Radio>
-    </RadioGroup>
-  );
-};
+const DELIVERY = [
+  { value: 'pickup', label: 'Pick up in store', price: 0 },
+  { value: 'home', label: 'Home delivery', price: 99 },
+  { value: 'express', label: 'Express, before 12:00', price: 199 },
+];
 
-export function Basic() {
-  const name = useId();
-  const [value, setValue] = useState<string>();
-  return (
-    <RadioGroup
-      name={name}
-      value={value}
-      onChange={(e) => setValue(e.target.value)}
-      disabled={false}
-    >
-      <Radio value="first">First</Radio>
-      <Radio value="second">Second</Radio>
-      <Radio value="third">Third</Radio>
-    </RadioGroup>
-  );
-}
+export function Playground() {
+  const [delivery, setDelivery] = useState('home');
+  const [inline, setInline] = useState(false);
+  const [disabled, setDisabled] = useState(false);
+  const [error, setError] = useState(false);
+  const legendId = useId();
 
-export function Disabled() {
-  const name = useId();
-  const [value, setValue] = useState<string>('first');
-  return (
-    <RadioGroup
-      name={name}
-      value={value}
-      onChange={(e) => setValue(e.target.value)}
-      disabled
-    >
-      <Radio value="first">First</Radio>
-      <Radio value="second">Second</Radio>
-      <Radio value="third">Third</Radio>
-    </RadioGroup>
+  const code = jsx(
+    'RadioGroup',
+    [
+      'name="delivery"',
+      'aria-labelledby={legendId}',
+      'value={delivery}',
+      'onChange={(e) => setDelivery(e.target.value)}',
+      inline && 'as={Stack}',
+      inline && 'horizontal',
+      inline && 'wrap',
+      disabled && 'disabled',
+      error && 'error',
+    ],
+    '<Radio value="pickup">Pick up in store</Radio>\n<Radio value="home">Home delivery</Radio>\n<Radio value="express" disabled>Express, before 12:00</Radio>',
   );
-}
 
-export function Inline() {
-  const name = useId();
-  const [value, setValue] = useState<string>();
   return (
-    <RadioGroup
-      as={Stack}
-      name={name}
-      value={value}
-      onChange={(e) => setValue(e.target.value)}
-      disabled={false}
-      horizontal
-    >
-      <Radio value="first">First</Radio>
-      <Radio value="second">Second</Radio>
-      <Radio value="third">Third</Radio>
-    </RadioGroup>
-  );
-}
-
-export function ToggleGroup() {
-  const name = useId();
-  const [value, setValue] = useState<string>();
-  return (
-    <div style={{ width: 140 }}>
-      <RadioGroup
-        as={Stack}
-        name={name}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        disabled={false}
-        horizontal
-        variant="toggleGroup"
+    <>
+      <Intro>
+        RadioGroup lets the user pick exactly one option, and shows all of them
+        at once. Use it for two to five choices. For more, use a Select or a
+        Picker. Start with a sensible choice when there is one. The group sets{' '}
+        <code>name</code> and <code>checked</code> on each Radio.{' '}
+        <code>disabled</code> and <code>error</code> go to all options, but an
+        option's own <code>disabled</code> wins: Express is not available here.
+      </Intro>
+      <PlaygroundLayout
+        code={code}
+        controls={
+          <>
+            <Switch
+              checked={inline}
+              onChange={(e) => setInline(e.currentTarget.checked)}
+            >
+              On one line
+            </Switch>
+            <Switch
+              checked={disabled}
+              onChange={(e) => setDisabled(e.currentTarget.checked)}
+            >
+              Disabled
+            </Switch>
+            <Switch
+              checked={error}
+              onChange={(e) => setError(e.currentTarget.checked)}
+            >
+              Error
+            </Switch>
+          </>
+        }
       >
-        <Radio value="kmh">km/h</Radio>
-        <Radio value="mph">mph</Radio>
-      </RadioGroup>
-    </div>
+        <FieldSet error={error}>
+          <Legend id={legendId}>Delivery</Legend>
+          <RadioGroup
+            name="delivery"
+            aria-labelledby={legendId}
+            value={delivery}
+            onChange={(e) => setDelivery(e.target.value)}
+            disabled={disabled}
+            error={error}
+            // The same as the default layout when not on one line.
+            as={Stack}
+            spacing={inline ? undefined : 's'}
+            horizontal={inline}
+            wrap={inline}
+          >
+            {DELIVERY.map((option) => (
+              <Radio
+                key={option.value}
+                value={option.value}
+                disabled={option.value === 'express'}
+              >
+                {option.label}{' '}
+                <span className={styles.muted}>
+                  {option.price === 0 ? (
+                    'Free'
+                  ) : (
+                    <Money value={option.price} fractionDigits={0} />
+                  )}
+                </span>
+              </Radio>
+            ))}
+          </RadioGroup>
+        </FieldSet>
+      </PlaygroundLayout>
+    </>
+  );
+}
+
+const RUN = { distance: 10.4, minutes: 52, climb: 135 };
+
+/**
+ * `variant="toggleGroup"` shows the options as joined buttons, like a
+ * segmented control. It fits a small choice that changes the view at once,
+ * like units. Set `as={Stack} horizontal` to put them on one line.
+ */
+export function ToggleGroup() {
+  const [units, setUnits] = useState('metric');
+  const metric = units === 'metric';
+  const distance = metric ? RUN.distance : RUN.distance * 0.621371;
+  const speed = distance / (RUN.minutes / 60);
+  const climb = metric ? RUN.climb : RUN.climb * 3.28084;
+
+  return (
+    <Card
+      className={styles.narrow}
+      title="Morning run"
+      description="Saturday 14 November, 07:12"
+    >
+      <Stack spacing="m" marginTop="m">
+        <RadioGroup
+          as={Stack}
+          horizontal
+          variant="toggleGroup"
+          name="units"
+          aria-label="Units"
+          value={units}
+          onChange={(e) => setUnits(e.target.value)}
+        >
+          <Radio value="metric">km</Radio>
+          <Radio value="imperial">miles</Radio>
+        </RadioGroup>
+        <ListGroup>
+          <ListGroupItem
+            title="Distance"
+            end={`${distance.toFixed(1)} ${metric ? 'km' : 'mi'}`}
+          />
+          <ListGroupItem
+            title="Average speed"
+            end={`${speed.toFixed(1)} ${metric ? 'km/h' : 'mph'}`}
+          />
+          <ListGroupItem
+            title="Climb"
+            end={`${Math.round(climb)} ${metric ? 'm' : 'ft'}`}
+          />
+        </ListGroup>
+      </Stack>
+    </Card>
   );
 }
 

@@ -77,6 +77,7 @@ function FileList() {
           title={file}
           end={
             <DropdownMenu
+              arrow={false}
               label={<HiOutlineEllipsisHorizontal aria-hidden />}
               buttonProps={{ variant: 'text', 'aria-label': `Edit ${file}` }}
               items={[

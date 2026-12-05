@@ -99,7 +99,7 @@ export function Playground() {
   );
 }
 
-/** The footer of a web shop. Four columns on a desktop, two on a phone, and contact info under the brand. */
+/** The footer of a web shop, with contact info under the brand. The columns wrap to fit: four on a desktop, fewer on a phone. */
 export function WebShop() {
   return (
     <Footer

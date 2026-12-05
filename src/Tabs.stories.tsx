@@ -8,7 +8,6 @@ import { Link, useSearchParams } from 'react-router';
 
 import { Badge } from './Badge';
 import { Button } from './Button';
-import { Card } from './Card';
 import { Input } from './Input';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
@@ -37,13 +36,14 @@ export function Playground() {
   const [active, setActive] = useState('new');
   const [counts, setCounts] = useState(true);
   const [wrap, setWrap] = useState<'none' | 'panel'>('none');
+  const [noReturns, setNoReturns] = useState(false);
 
   const tabs = jsx(
     'TabList',
     ['aria-label="Orders"'],
     ORDER_TABS.map(
       (tab) =>
-        `<Tab to="${tab.key}">${tab.label}${counts ? ` <Badge>${tab.count}</Badge>` : ''}</Tab>`,
+        `<Tab to="${tab.key}"${noReturns && tab.key === 'returned' ? ' disabled' : ''}>${tab.label}${counts ? ` <Badge>${tab.count}</Badge>` : ''}</Tab>`,
     ).join('\n'),
   );
   const code = jsx(
@@ -56,7 +56,11 @@ export function Playground() {
     <Tabs active={active} setSelectedId={setActive}>
       <TabList aria-label="Orders">
         {ORDER_TABS.map((tab) => (
-          <Tab key={tab.key} to={tab.key}>
+          <Tab
+            key={tab.key}
+            to={tab.key}
+            disabled={noReturns && tab.key === 'returned'}
+          >
             <span className="dmk-text-with-icon">
               {tab.label}
               {counts && <Badge>{tab.count}</Badge>}
@@ -82,7 +86,9 @@ export function Playground() {
         status or parts of a settings page. Each <code>Tab</code> has a{' '}
         <code>to</code> that matches the <code>id</code> of a{' '}
         <code>TabPanel</code>. The DOM ids are made for you, so two Tabs on one
-        page do not clash.
+        page do not clash. A <code>disabled</code> tab can not be picked, and
+        the arrow keys skip it. When the tabs do not fit, the list scrolls
+        sideways.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -105,6 +111,17 @@ export function Playground() {
             >
               Counts
             </Switch>
+            <Switch
+              checked={noReturns}
+              onChange={(e) => {
+                setNoReturns(e.currentTarget.checked);
+                if (active === 'returned') {
+                  setActive('new');
+                }
+              }}
+            >
+              Disable Returned
+            </Switch>
           </>
         }
       >
@@ -122,7 +139,8 @@ export function SettingsPage() {
   const [active, setActive] = useState('profile');
 
   return (
-    <Card style={{ maxWidth: 640 }}>
+    <Stack spacing="s" style={{ maxWidth: 560 }}>
+      <h2 className="dmk-text-title2">Settings</h2>
       <Tabs active={active} setSelectedId={setActive}>
         <TabList aria-label="Settings">
           <Tab to="profile">
@@ -130,9 +148,9 @@ export function SettingsPage() {
               <HiOutlineUser aria-hidden /> Profile
             </span>
           </Tab>
-          <Tab to="notifications">
+          <Tab to="emails">
             <span className="dmk-text-with-icon">
-              <HiOutlineBell aria-hidden /> Notifications
+              <HiOutlineBell aria-hidden /> Emails
             </span>
           </Tab>
           <Tab to="billing">
@@ -152,7 +170,7 @@ export function SettingsPage() {
             </div>
           </Stack>
         </TabPanel>
-        <TabPanel id="notifications">
+        <TabPanel id="emails">
           <Stack spacing="m" marginTop="m">
             <Switch defaultChecked>Email me when an order comes in</Switch>
             <Switch defaultChecked>Weekly sales report</Switch>
@@ -175,7 +193,7 @@ export function SettingsPage() {
           </Stack>
         </TabPanel>
       </Tabs>
-    </Card>
+    </Stack>
   );
 }
 
@@ -265,27 +283,49 @@ export function ManyTabs() {
 }
 
 /**
- * Tabs that keep their own state. Leave out `active` and give
- * `defaultSelectedId`, when the rest of the page does not need to know the
- * tab.
+ * A product page. The tabs keep their own state: leave out `active` and give
+ * `defaultSelectedId`, when the rest of the page does not need to know which
+ * tab is open.
  */
-export function Uncontrolled() {
+export function ProductPage() {
   return (
-    <Tabs defaultSelectedId="details">
-      <TabList aria-label="Product">
-        <Tab to="details">Details</Tab>
-        <Tab to="reviews">Reviews</Tab>
-        <Tab to="shipping">Shipping</Tab>
-      </TabList>
-      <TabPanel id="details">
-        <p className="dmk-margin-top-m">Hand-made oak chair, 46 cm seat.</p>
-      </TabPanel>
-      <TabPanel id="reviews">
-        <p className="dmk-margin-top-m">4.8 of 5 from 112 reviews.</p>
-      </TabPanel>
-      <TabPanel id="shipping">
-        <p className="dmk-margin-top-m">Ships in 2 to 4 work days.</p>
-      </TabPanel>
-    </Tabs>
+    <Stack spacing="m" style={{ maxWidth: 560 }}>
+      <Stack spacing="xs">
+        <h2 className="dmk-text-title2">Oak chair</h2>
+        <span className="dmk-text-headline">2 490 kr</span>
+      </Stack>
+      <Tabs defaultSelectedId="details">
+        <TabList aria-label="About the chair">
+          <Tab to="details">Details</Tab>
+          <Tab to="reviews">
+            <span className="dmk-text-with-icon">
+              Reviews <Badge>112</Badge>
+            </span>
+          </Tab>
+          <Tab to="delivery">Delivery</Tab>
+        </TabList>
+        <TabPanel id="details">
+          <ListGroup flush className="dmk-margin-top-s">
+            <ListGroupItem title="Material" end="Solid oak, oiled" />
+            <ListGroupItem title="Seat height" end="46 cm" />
+            <ListGroupItem title="Made in" end="Sykkylven, Norway" />
+          </ListGroup>
+        </TabPanel>
+        <TabPanel id="reviews">
+          <Stack spacing="s" marginTop="m">
+            <Stat label="Average" value="4.8 of 5" description="112 reviews" />
+            <p>
+              “Solid and simple. It fits our old table well.” – Kari, Ålesund
+            </p>
+          </Stack>
+        </TabPanel>
+        <TabPanel id="delivery">
+          <p className="dmk-margin-top-m">
+            Ships in 2 to 4 work days. Free delivery over 1 500 kr, or pick it
+            up in the shop in Ålesund.
+          </p>
+        </TabPanel>
+      </Tabs>
+    </Stack>
   );
 }

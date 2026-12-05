@@ -1,0 +1,50 @@
+// Styles for the Calendar stories. Colors come from the theme only.
+
+.appointment {
+  max-width: 720px;
+  // The columns follow the width of the card, not the screen, so they also
+  // fit when the card is narrow on a wide screen.
+  container-type: inline-size;
+}
+
+// Calendar on the left and the free times on the right. Under each other
+// when the card is narrow.
+.columns {
+  display: grid;
+  gap: var(--spacing-l);
+  margin-top: var(--spacing-m);
+
+  @container (min-width: 600px) {
+    grid-template-columns: calc(7 * 3rem) minmax(0, 1fr);
+  }
+}
+
+.heading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.book {
+  align-self: flex-start;
+}
+
+.muted {
+  color: var(--colors-gray-50);
+}
+
+.cabin {
+  max-width: 400px;
+}
+
+.summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: var(--spacing-s);
+  border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+}
+
+.total {
+  font-weight: 600;
+}

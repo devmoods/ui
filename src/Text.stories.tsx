@@ -16,15 +16,20 @@ import {
   jsx,
 } from './storybook/Playground';
 import { Switch } from './Switch';
-import { Text, TEXT_VARIANTS, TEXT_WEIGHTS, type TextVariant } from './Text';
+import {
+  Text,
+  TEXT_VARIANTS,
+  TEXT_WEIGHTS,
+  type TextVariant,
+  type TextWeight,
+} from './Text';
 
-type Weight = 'none' | 'normal' | 'semibold' | 'bold';
 type Element = 'p' | 'h2' | 'span';
 
 export function Playground() {
   const [as, setAs] = useState<Element>('h2');
   const [variant, setVariant] = useState<TextVariant | ''>('title2');
-  const [weight, setWeight] = useState<Weight>('none');
+  const [weight, setWeight] = useState<TextWeight | ''>('');
   const [muted, setMuted] = useState(false);
   const [danger, setDanger] = useState(false);
 
@@ -33,7 +38,10 @@ export function Playground() {
     [
       as !== 'p' && `as="${as}"`,
       variant && `variant="${variant}"`,
-      weight !== 'none' && `weight="${weight}"`,
+      weight !== '' &&
+        (typeof weight === 'number'
+          ? `weight={${weight}}`
+          : `weight="${weight}"`),
       muted && 'muted',
       danger && 'danger',
     ],
@@ -47,7 +55,8 @@ export function Playground() {
         element are separate: <code>variant</code> is how it looks, and{' '}
         <code>as</code> is what it is, like a heading. The default element is{' '}
         <code>p</code>. Without <code>variant</code>, the size comes from the
-        parent.
+        parent. A <code>weight</code> is a name or a number: <code>normal</code>{' '}
+        is 400 and <code>bold</code> is 700.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -67,19 +76,25 @@ export function Playground() {
                 </option>
               ))}
             </Select>
-            <Control label="Weight">
-              <Toggles
-                name="weight"
-                value={weight}
-                onChange={setWeight}
-                options={[
-                  ['none', 'None'],
-                  ['normal', 'Normal'],
-                  ['semibold', 'Semi'],
-                  ['bold', 'Bold'],
-                ]}
-              />
-            </Control>
+            <Select
+              label="Weight"
+              value={String(weight)}
+              onChange={(e) => {
+                const value = e.currentTarget.value;
+                setWeight(
+                  value === ''
+                    ? ''
+                    : (TEXT_WEIGHTS.find((w) => String(w) === value) ?? ''),
+                );
+              }}
+            >
+              <option value="">None</option>
+              {TEXT_WEIGHTS.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </Select>
             <Control label="Element">
               <Toggles
                 name="as"
@@ -110,7 +125,7 @@ export function Playground() {
         <Text
           as={as}
           variant={variant || undefined}
-          weight={weight === 'none' ? undefined : weight}
+          weight={weight === '' ? undefined : weight}
           muted={muted}
           danger={danger}
         >
@@ -135,19 +150,6 @@ export function Variants() {
             Fresh bread every morning
           </Text>
         </Stack>
-      ))}
-    </Stack>
-  );
-}
-
-/** A weight is a name or a number. `normal` is 400 and `bold` is 700. */
-export function Weights() {
-  return (
-    <Stack spacing="s">
-      {TEXT_WEIGHTS.map((weight) => (
-        <Text key={weight} variant="title3" weight={weight}>
-          {weight}
-        </Text>
       ))}
     </Stack>
   );

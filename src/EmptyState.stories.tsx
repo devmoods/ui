@@ -8,6 +8,7 @@ import {
 import { Button } from './Button';
 import { EmptyState } from './EmptyState';
 import { Stack } from './Layout';
+import { ListGroup, ListGroupItem } from './ListGroup';
 import { Panel } from './Panel';
 import { SearchInput } from './SearchInput';
 import {
@@ -82,11 +83,18 @@ export function Playground() {
   );
 }
 
+const PRODUCTS = [
+  { name: 'Oak dining table', price: '4 900 kr' },
+  { name: 'Oak chair', price: '2 490 kr' },
+  { name: 'Wool blanket, grey', price: '899 kr' },
+  { name: 'Reading lamp', price: '1 190 kr' },
+];
+
 /** A search with no results. Offer to clear the search. */
 export function NoResults() {
   const [query, setQuery] = useState('blue sofa');
-  const items = ['Oak table', 'Chairs', 'Lamp'].filter((item) =>
-    item.toLowerCase().includes(query.toLowerCase()),
+  const items = PRODUCTS.filter((item) =>
+    item.name.toLowerCase().includes(query.toLowerCase()),
   );
 
   return (
@@ -97,11 +105,11 @@ export function NoResults() {
         onChange={(e) => setQuery(e.currentTarget.value)}
       />
       {items.length > 0 ? (
-        <ul>
+        <ListGroup>
           {items.map((item) => (
-            <li key={item}>{item}</li>
+            <ListGroupItem key={item.name} title={item.name} end={item.price} />
           ))}
-        </ul>
+        </ListGroup>
       ) : (
         <EmptyState
           size="s"

@@ -16,6 +16,7 @@ import { Badge, type BadgeIntent } from './Badge';
 import { DropdownMenu, type DropdownMenuItem } from './DropdownMenu';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
+import { Panel } from './Panel';
 import { type StoryProps } from './storybook/App';
 import {
   Control,
@@ -238,12 +239,7 @@ export function SortMenu() {
   const current = SORTS.find(([key]) => key === sort)![1];
 
   return (
-    <Stack
-      horizontal
-      spacing="s"
-      alignItems="center"
-      style={{ paddingBottom: 160 }}
-    >
+    <Stack horizontal spacing="s" alignItems="center">
       <span className="dmk-text-muted">48 products</span>
       <DropdownMenu
         buttonProps={{ variant: 'outlined', size: 's' }}
@@ -264,30 +260,40 @@ export function SortMenu() {
  */
 export function AccountMenu({ action }: StoryProps) {
   return (
-    <div style={{ minHeight: 220 }}>
-      <DropdownMenu
-        arrow={false}
-        buttonProps={{ variant: 'text', 'aria-label': 'Account' }}
-        label={<Avatar as="span" aria-hidden name="Kari Nordmann" size={32} />}
-        items={[
-          {
-            label: 'Profile',
-            icon: <HiOutlineUser />,
-            action: action('Profile'),
-          },
-          {
-            label: 'Settings',
-            icon: <HiOutlineCog6Tooth />,
-            action: action('Settings'),
-          },
-          { label: null, separator: true },
-          {
-            label: 'Log out',
-            icon: <HiOutlineArrowRightOnRectangle />,
-            action: action('Log out'),
-          },
-        ]}
-      />
-    </div>
+    <Panel padding="s" style={{ maxWidth: 560 }}>
+      <Stack horizontal justifyContent="space-between" alignItems="center">
+        <strong>Fjord Bakeri</strong>
+        <DropdownMenu
+          arrow={false}
+          buttonProps={{
+            variant: 'text',
+            'aria-label': 'Account',
+            // A text button underlines its content, also the initials.
+            style: { textDecoration: 'none' },
+          }}
+          label={
+            <Avatar as="span" aria-hidden name="Kari Nordmann" size={32} />
+          }
+          items={[
+            {
+              label: 'Profile',
+              icon: <HiOutlineUser />,
+              action: action('Profile'),
+            },
+            {
+              label: 'Settings',
+              icon: <HiOutlineCog6Tooth />,
+              action: action('Settings'),
+            },
+            { label: null, separator: true },
+            {
+              label: 'Log out',
+              icon: <HiOutlineArrowRightOnRectangle />,
+              action: action('Log out'),
+            },
+          ]}
+        />
+      </Stack>
+    </Panel>
   );
 }

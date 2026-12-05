@@ -144,16 +144,18 @@ export function ExactDates() {
           key={invoice.number}
           title={`#${invoice.number} · ${invoice.customer}`}
           description={
-            <span>
-              Sent{' '}
-              <Tooltip title={invoice.exact}>
-                <time>{invoice.sent}</time>
-              </Tooltip>
-            </span>
+            <Stack horizontal wrap spacing="s" alignItems="center">
+              <span>
+                Sent{' '}
+                <Tooltip title={invoice.exact}>
+                  <time>{invoice.sent}</time>
+                </Tooltip>
+              </span>
+              {invoice.status}
+            </Stack>
           }
           end={
             <Stack horizontal spacing="xs" alignItems="center">
-              {invoice.status}
               <Tooltip title="Send again">
                 <Button
                   variant="text"

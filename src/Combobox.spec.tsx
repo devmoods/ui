@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
 import { Combobox } from './Combobox';
+import { Modal } from './Modal';
 
 test('<Combobox />', async () => {
   const suggestions = ['foo', 'bar', 'baz'];
@@ -25,6 +26,24 @@ test('<Combobox />', async () => {
   await userEvent.click(combobox);
 
   expect(screen.queryByRole('listbox')).toBeInTheDocument();
+});
+
+test('<Combobox /> places the list fixed, so a Card does not clip it', async () => {
+  const user = userEvent.setup();
+  render(
+    <div data-testid="card" style={{ overflow: 'hidden' }}>
+      <Combobox suggestions={['Oslo', 'Bergen']} onChange={() => {}} value="" />
+    </div>,
+  );
+
+  await user.click(screen.getByRole('combobox'));
+
+  const listbox = await screen.findByRole('listbox');
+  // Fixed, so `overflow: hidden` on the Card does not cut it off.
+  expect(listbox.parentElement).toHaveStyle({ position: 'fixed' });
+  // Still inside the parent, so it keeps the colors of a ThemeScope and
+  // stays in a modal <dialog> that makes the rest of the page inert.
+  expect(screen.getByTestId('card')).toContainElement(listbox);
 });
 
 test('<Combobox /> shows a new list of suggestions at once', async () => {
@@ -376,4 +395,31 @@ test('<Combobox /> closes the list when the user leaves', async () => {
   await user.click(screen.getByRole('button', { name: 'Next' }));
 
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+});
+
+test('<Combobox /> in a Modal picks a suggestion without closing the modal', async () => {
+  // With onDismiss, a click outside the modal closes it. The list must
+  // count as inside.
+  const user = userEvent.setup();
+  const onDismiss = vi.fn();
+  function City() {
+    const [city, setCity] = useState('');
+    return (
+      <Modal title="Delivery" onDismiss={onDismiss}>
+        <Combobox
+          label="City"
+          suggestions={['Oslo', 'Bergen']}
+          value={city}
+          onChange={setCity}
+        />
+      </Modal>
+    );
+  }
+  render(<City />);
+
+  await user.click(await screen.findByRole('combobox', { name: 'City' }));
+  await user.click(await screen.findByRole('option', { name: 'Bergen' }));
+
+  expect(screen.getByRole('combobox', { name: 'City' })).toHaveValue('Bergen');
+  expect(onDismiss).not.toHaveBeenCalled();
 });

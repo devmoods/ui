@@ -1,5 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
+import { onTestFinished } from 'vitest';
 
 import { FieldSet, HelperText, Label, Legend, TextErrorMessage } from './Form';
 import { Survey } from './Forms.stories';
@@ -124,4 +126,20 @@ test('Survey story names its FieldSets and RadioGroup', () => {
   expect(
     screen.getByRole('group', { name: 'Rate this experience' }),
   ).toBeInTheDocument();
+});
+
+test('Survey story sends every checked technology', async () => {
+  const user = userEvent.setup();
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  // Restored also when an assertion fails.
+  onTestFinished(() => log.mockRestore());
+  render(<Survey />);
+
+  await user.click(screen.getByRole('checkbox', { name: 'Python' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Rust' }));
+  fireEvent.submit(screen.getByRole('button', { name: 'Send application' }));
+
+  expect(log).toHaveBeenCalledWith(
+    expect.objectContaining({ tech: ['python', 'rust'] }),
+  );
 });

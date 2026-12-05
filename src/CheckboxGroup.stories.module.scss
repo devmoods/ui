@@ -1,0 +1,18 @@
+// Styles for the CheckboxGroup stories. Colors come from the theme only.
+
+.narrow {
+  max-width: 420px;
+}
+
+.list {
+  max-width: 480px;
+}
+
+// The channels sit under "All channels", indented one step.
+.indent {
+  padding-left: var(--spacing-l);
+}
+
+.muted {
+  color: var(--colors-gray-50);
+}

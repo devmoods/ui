@@ -115,7 +115,8 @@ const STATUS_LABELS: Record<string, string> = {
 
 /**
  * Filters in a toolbar. The popover holds the filters, and the button shows
- * how many are on. The popover is controlled, so Apply can close it.
+ * how many are on. The popover is controlled, so
+ * “Show results” can close it.
  */
 export function FilterToolbar() {
   const [open, setOpen] = useState(false);

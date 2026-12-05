@@ -6,8 +6,10 @@ import { HiOutlineArrowPath } from 'react-icons/hi2';
 import { Alert } from './Alert';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
+import { CircularProgress } from './CircularProgress';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
+import { Loader } from './Loader';
 import { PullToRefresh } from './PullToRefresh';
 import {
   Control,
@@ -31,15 +33,19 @@ const TEXTS = [
 ];
 
 let nextId = 1;
-const makeMessage = () => {
+const makeMessage = (minutesAgo = 0) => {
   const id = nextId++;
   return {
     id,
     name: NAMES[id % NAMES.length],
     text: TEXTS[id % TEXTS.length],
-    time: new Date(),
+    time: new Date(Date.now() - minutesAgo * 60_000),
   };
 };
+
+// Newest first, a few minutes apart.
+const makeMessages = (count: number) =>
+  Array.from({ length: count }, (_, index) => makeMessage((index + 1) * 7));
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -59,7 +65,6 @@ function Messages({ messages }: { messages: Message[] }) {
               {message.time.toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',
-                second: '2-digit',
               })}
             </span>
           }
@@ -73,9 +78,7 @@ export function Playground() {
   const [speed, setSpeed] = useState<'fast' | 'slow' | 'fails'>('slow');
   const [disabled, setDisabled] = useState(false);
   const [error, setError] = useState(false);
-  const [messages, setMessages] = useState(() =>
-    Array.from({ length: 12 }, makeMessage).reverse(),
-  );
+  const [messages, setMessages] = useState(() => makeMessages(12));
 
   const refresh = async () => {
     setError(false);
@@ -163,7 +166,7 @@ export function Playground() {
 export function WithQuery() {
   const messages = useQuery(async () => {
     await wait(1000);
-    return Array.from({ length: 8 }, makeMessage).reverse();
+    return [makeMessage(), ...makeMessages(7)];
   }, []);
 
   return (
@@ -174,7 +177,9 @@ export function WithQuery() {
         refreshing={messages.loading && messages.data != null}
       >
         {messages.data == null ? (
-          <p className="dmk-text-muted dmk-padding-y-m">Loading…</p>
+          <Loader style={{ minHeight: 200 }}>
+            <CircularProgress size={32} />
+          </Loader>
         ) : (
           <Messages messages={messages.data} />
         )}

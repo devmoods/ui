@@ -12,6 +12,7 @@ import { useRef } from 'react';
 
 import { LocaleProvider } from './LocaleProvider';
 import { Modal, useModal, useModalState, type ModalProps } from './Modal';
+import { ReviewOrder, WhatsNew } from './Modal.stories';
 import { nbTexts } from './texts';
 
 const defaultProps: ModalProps = {};
@@ -350,5 +351,38 @@ describe('<Modal />', () => {
     expect(
       await screen.findByRole('button', { name: 'Lukk' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Modal stories', () => {
+  test('WhatsNew names the dialog with its heading', async () => {
+    const user = userEvent.setup();
+    render(<WhatsNew />);
+
+    await user.click(screen.getByRole('button', { name: 'See what is new' }));
+
+    expect(
+      await screen.findByRole('dialog', {
+        name: 'Plan your route before you run',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  test('ReviewOrder keeps the button that opened the modal after paying', async () => {
+    // Focus goes back to the button that opened the modal. If paying
+    // removed it, focus would be lost. (jsdom does not move focus back, so
+    // this checks that the button is the same element.)
+    const user = userEvent.setup();
+    render(<ReviewOrder />);
+    const checkout = screen.getByRole('button', { name: 'Go to checkout' });
+
+    await user.click(checkout);
+    await user.click(await screen.findByRole('button', { name: /^Pay/ }));
+
+    expect(
+      await screen.findByText('Thank you for your order'),
+    ).toBeInTheDocument();
+    expect(checkout).toBeInTheDocument();
+    expect(checkout).toHaveTextContent('Start a new order');
   });
 });

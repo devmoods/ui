@@ -140,7 +140,7 @@ export function Playground() {
   const [wrap, setWrap] = useState(false);
   const [inline, setInline] = useState(false);
   const [padding, setPadding] = useState<Spacing>('none');
-  const [count, setCount] = useState(4);
+  const [count, setCount] = useState(3);
   const [sized, setSized] = useState(true);
 
   // Only props that differ from the defaults are shown.
@@ -218,7 +218,7 @@ export function Playground() {
               onChange={(e) => setCount(Number(e.target.value) || 1)}
             />
           </Control>
-          <Stack horizontal spacing="l">
+          <Stack horizontal wrap spacing="l">
             <Switch
               checked={wrap}
               onChange={(e) => setWrap(e.currentTarget.checked)}
@@ -287,7 +287,6 @@ export function SpacingScale() {
             >
               <Tile index={0}>A</Tile>
               <Tile index={1}>B</Tile>
-              <Tile index={2}>C</Tile>
             </Stack>
           </div>
         ))}

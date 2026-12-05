@@ -1,3 +1,5 @@
+import styles from './DatePicker.stories.module.scss';
+
 import { useState } from 'react';
 
 import { DatePicker } from './DatePicker';
@@ -5,96 +7,224 @@ import { Stack } from './Layout';
 import { LocaleProvider, useLocale } from './LocaleProvider';
 import { Money } from './Money';
 import { Select } from './Select';
+import {
+  Control,
+  Intro,
+  Playground as PlaygroundLayout,
+  Toggles,
+  jsx,
+} from './storybook/Playground';
 import { locales } from './storybook/store';
 import { CodeBlock } from './storybook/StorySource';
+import { Switch } from './Switch';
 import { TimePicker } from './TimePicker';
 
 export const category = 'forms';
 
-export function Basic() {
-  const [value, setValue] = useState<Date | null>(new Date());
+function addDays(date: Date, days: number) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+const isWeekend = (date: Date) => date.getDay() === 0 || date.getDay() === 6;
+
+const showDate = (value: Date | null) =>
+  value === null
+    ? 'null'
+    : Number.isNaN(value.getTime())
+      ? 'Invalid Date'
+      : value.toDateString();
+
+export function Playground() {
+  const [value, setValue] = useState<Date | null>(null);
+  const [limits, setLimits] = useState<'none' | 'twoWeeks' | 'tomorrow'>(
+    'twoWeeks',
+  );
+  const [noWeekends, setNoWeekends] = useState(true);
+  const [hint, setHint] = useState(true);
+  const [error, setError] = useState(false);
+  const [disabled, setDisabled] = useState(false);
+
+  const today = addDays(new Date(), 0);
+  const minDate =
+    limits === 'twoWeeks'
+      ? today
+      : limits === 'tomorrow'
+        ? addDays(today, 1)
+        : undefined;
+  const maxDate = limits === 'twoWeeks' ? addDays(today, 14) : undefined;
+
+  const code = jsx('DatePicker', [
+    'label="Delivery date"',
+    hint && 'hint="We deliver Monday to Friday."',
+    'value={date}',
+    'onChange={setDate}',
+    limits === 'twoWeeks' && 'minDate={today}',
+    limits === 'twoWeeks' && 'maxDate={addDays(today, 14)}',
+    limits === 'tomorrow' && 'minDate={addDays(today, 1)}',
+    noWeekends && 'isDateDisabled={isWeekend}',
+    error && 'error="Pick a day we deliver."',
+    disabled && 'disabled',
+  ]);
 
   return (
-    <Stack spacing="m" style={{ maxWidth: 260, paddingBottom: 320 }}>
-      <DatePicker label="Date" value={value} onChange={setValue} />
-      <div>Selected: {value ? value.toDateString() : 'None'}</div>
-    </Stack>
+    <>
+      <Intro>
+        DatePicker is a field for a date. Type it, or open the calendar with the
+        button or Arrow Down. Days outside <code>minDate</code> and{' '}
+        <code>maxDate</code>, and days where <code>isDateDisabled</code> is
+        true, can not be picked. When today can not be picked, the calendar
+        opens on the first day that can.
+      </Intro>
+      <PlaygroundLayout
+        code={code}
+        controls={
+          <>
+            <Control label="Days to pick from">
+              <Toggles
+                name="limits"
+                value={limits}
+                onChange={setLimits}
+                options={[
+                  ['none', 'All'],
+                  ['twoWeeks', '2 weeks'],
+                  ['tomorrow', 'From tomorrow'],
+                ]}
+              />
+            </Control>
+            <Switch
+              checked={noWeekends}
+              onChange={(e) => setNoWeekends(e.currentTarget.checked)}
+            >
+              No weekends
+            </Switch>
+            <Switch
+              checked={hint}
+              onChange={(e) => setHint(e.currentTarget.checked)}
+            >
+              Hint
+            </Switch>
+            <Switch
+              checked={error}
+              onChange={(e) => setError(e.currentTarget.checked)}
+            >
+              Error
+            </Switch>
+            <Switch
+              checked={disabled}
+              onChange={(e) => setDisabled(e.currentTarget.checked)}
+            >
+              Disabled
+            </Switch>
+          </>
+        }
+      >
+        <Stack spacing="s" className={styles.field}>
+          <DatePicker
+            label="Delivery date"
+            hint={hint ? 'We deliver Monday to Friday.' : undefined}
+            value={value}
+            onChange={setValue}
+            minDate={minDate}
+            maxDate={maxDate}
+            isDateDisabled={noWeekends ? isWeekend : undefined}
+            error={error ? 'Pick a day we deliver.' : undefined}
+            disabled={disabled}
+          />
+          <span className={styles.muted}>
+            Value: <code>{showDate(value)}</code>
+          </span>
+        </Stack>
+      </PlaygroundLayout>
+    </>
   );
 }
 
-// An API can send text that is not a date. `new Date(text)` is then an
-// Invalid Date. The picker shows an empty field, and picking a day replaces
-// the bad value.
-export function InvalidValue() {
-  const [value, setValue] = useState<Date | null>(new Date('not a date'));
+/**
+ * Check-in and check-out at a hotel. Check-in is tomorrow at the earliest,
+ * and check-out must be after check-in, so each field gets a `minDate`.
+ * When check-in moves past check-out, check-out is cleared. Click a field
+ * and press Arrow Down to pick with the keyboard.
+ */
+export function HotelStay() {
+  const tomorrow = addDays(new Date(), 1);
+  const [checkIn, setCheckIn] = useState<Date | null>(null);
+  const [checkOut, setCheckOut] = useState<Date | null>(null);
+  const nights =
+    checkIn && checkOut
+      ? Math.round(
+          (Date.UTC(
+            checkOut.getFullYear(),
+            checkOut.getMonth(),
+            checkOut.getDate(),
+          ) -
+            Date.UTC(
+              checkIn.getFullYear(),
+              checkIn.getMonth(),
+              checkIn.getDate(),
+            )) /
+            86_400_000,
+        )
+      : 0;
 
   return (
-    <Stack spacing="m" style={{ maxWidth: 260, paddingBottom: 320 }}>
-      <DatePicker label="Date from the API" value={value} onChange={setValue} />
-      <div>
-        Selected:{' '}
-        {value === null
-          ? 'None'
-          : Number.isNaN(value.getTime())
-            ? 'Invalid Date'
-            : value.toDateString()}
+    <Stack spacing="m" className={styles.stay}>
+      <div className={styles.pair}>
+        <DatePicker
+          label="Check-in"
+          value={checkIn}
+          onChange={(date) => {
+            setCheckIn(date);
+            if (date && checkOut && checkOut <= date) {
+              setCheckOut(null);
+            }
+          }}
+          minDate={tomorrow}
+        />
+        <DatePicker
+          label="Check-out"
+          value={checkOut}
+          onChange={setCheckOut}
+          minDate={checkIn ? addDays(checkIn, 1) : addDays(tomorrow, 1)}
+        />
+      </div>
+      <div className={styles.summary} aria-live="polite">
+        {nights > 0 ? (
+          <>
+            <span>
+              {nights} {nights === 1 ? 'night' : 'nights'}, double room
+            </span>
+            <Money value={nights * 1290} fractionDigits={0} />
+          </>
+        ) : (
+          <span className={styles.muted}>
+            Pick your dates to see the price.
+          </span>
+        )}
       </div>
     </Stack>
   );
 }
 
-export function WithLimits() {
-  const today = new Date();
-  const [value, setValue] = useState<Date | null>(today);
-
-  const min = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate() - 7,
-  );
-  const max = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate() + 7,
-  );
-
-  return (
-    <Stack spacing="m" style={{ maxWidth: 260, paddingBottom: 320 }}>
-      <DatePicker
-        label="Within two weeks"
-        value={value}
-        onChange={setValue}
-        minDate={min}
-        maxDate={max}
-      />
-      <div>Selected: {value ? value.toDateString() : 'None'}</div>
-    </Stack>
-  );
-}
-
 /**
- * A booking that starts tomorrow at the earliest. Today can not be picked,
- * so the calendar opens with focus on the first day that can. Click the
- * field and press Arrow Down to try it with the keyboard.
+ * An API can send text that is not a date, like an old profile with a
+ * broken birthday. `new Date(text)` is then an Invalid Date. The picker
+ * shows an empty field, and picking a day replaces the bad value.
  */
-export function FromTomorrow() {
-  const [value, setValue] = useState<Date | null>(null);
-  const today = new Date();
-  const tomorrow = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate() + 1,
-  );
+export function InvalidValue() {
+  const [value, setValue] = useState<Date | null>(new Date('31.02.1987'));
 
   return (
-    <Stack spacing="m" style={{ maxWidth: 260, paddingBottom: 320 }}>
+    <Stack spacing="s" className={styles.field}>
       <DatePicker
-        label="Check-in"
+        label="Date of birth"
+        hint="The old system had “31.02.1987”."
         value={value}
         onChange={setValue}
-        minDate={tomorrow}
+        maxDate={new Date()}
       />
-      <div>Selected: {value ? value.toDateString() : 'None'}</div>
+      <span className={styles.muted}>
+        Value: <code>{showDate(value)}</code>
+      </span>
     </Stack>
   );
 }
@@ -113,7 +243,7 @@ export function Locales() {
   const [time, setTime] = useState<string | null>('14:30');
 
   return (
-    <Stack spacing="m" style={{ maxWidth: 260, paddingBottom: 320 }}>
+    <Stack spacing="m" className={styles.field}>
       <Select
         label="Locale"
         value={locale}
@@ -128,7 +258,9 @@ export function Locales() {
       <LocaleProvider locale={locale}>
         <DatePicker label="Date" value={date} onChange={setDate} />
         <TimePicker label="Time" value={time} onChange={setTime} />
-        <Money value={1234.5} currency="EUR" />
+        <div>
+          Price: <Money value={1234.5} currency="EUR" />
+        </div>
       </LocaleProvider>
       <CodeBlock
         code={`<LocaleProvider locale="${locale}">\n  <App />\n</LocaleProvider>`}

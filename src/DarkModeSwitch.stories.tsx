@@ -11,7 +11,6 @@ import {
 import { Avatar } from './Avatar';
 import { Card } from './Card';
 import { DarkModeSwitch } from './DarkModeSwitch';
-import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { Intro, Playground as PlaygroundLayout } from './storybook/Playground';
 import { Switch } from './Switch';
@@ -94,7 +93,7 @@ function SettingRow({
   );
 }
 
-/** A settings page. Every row has a label here, so a `Switch` with `useDarkMode` fits better than the icon button. The toggle sits at the end of the row (`labelPosition="start"`), and a tap on the text flips it too. Both change the same setting. */
+/** A settings page. Every row has a label here, so a `Switch` with `useDarkMode` fits better than the icon button. The toggle sits at the end of the row (`labelPosition="start"`), and a tap on the text flips it too. It changes the same setting as `DarkModeSwitch`. */
 export function InSettings() {
   const [darkMode, setDarkMode] = useDarkMode();
 
@@ -119,15 +118,6 @@ export function InSettings() {
           end={<span className="dmk-text-muted">Norsk bokmål</span>}
         />
       </ListGroup>
-      <Stack
-        horizontal
-        alignItems="center"
-        spacing="s"
-        className="dmk-margin-top-m dmk-text-footnote dmk-text-muted"
-      >
-        <span>Or use the quick button:</span>
-        <DarkModeSwitch />
-      </Stack>
     </Card>
   );
 }
