@@ -464,12 +464,12 @@ function focusDayInCalendar(calendar: HTMLElement, date: Date) {
 }
 
 // Day buttons are found when needed, instead of keeping a ref to each one.
-function focusDay(grid: HTMLElement, date: Date) {
+function focusDay(grid: HTMLElement, date: Date, options?: FocusOptions) {
   const node = grid.querySelector<HTMLButtonElement>(
     `[data-date="${dayKey(date)}"]`,
   );
   if (node && node !== document.activeElement) {
-    node.focus();
+    node.focus(options);
   }
 }
 
@@ -941,7 +941,9 @@ function useAutoFocusDay(
     }
     hasAutoFocusedRef.current = true;
     // The selected day, or the nearest allowed day when it is disabled.
-    focusDay(gridRef.current!, focusedDate);
+    // Without scrolling: in a date picker the popup is not placed yet, and
+    // scrolling to it would jump the page to the top.
+    focusDay(gridRef.current!, focusedDate, { preventScroll: true });
   }, [autoFocus, gridRef, focusedDate]);
 }
 
