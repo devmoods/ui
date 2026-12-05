@@ -78,8 +78,10 @@ test('<Calendar autoFocus /> on the page scrolls the focused day into view', () 
   const focus = vi.spyOn(HTMLElement.prototype, 'focus');
   render(<Calendar value={value} autoFocus />);
 
-  const day = screen.getByRole('gridcell', { name: 'October 17th, 2026' });
-  const i = focus.mock.contexts.indexOf(day);
+  const selected = screen.getByRole('gridcell', {
+    name: 'October 17th, 2026',
+  });
+  const i = focus.mock.contexts.indexOf(selected);
   expect(i).toBeGreaterThanOrEqual(0);
   expect(focus.mock.calls[i][0]).toBeUndefined();
   focus.mockRestore();

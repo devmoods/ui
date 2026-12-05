@@ -346,7 +346,7 @@ export function DatePicker({
           pressInCalendarRef.current = true;
         }}
       >
-        <CalendarPopupContext value={true}>
+        <CalendarPopupContext value>
           <Calendar
             value={value}
             onChange={(date) => {
