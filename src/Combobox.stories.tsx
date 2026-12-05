@@ -2,6 +2,7 @@ import styles from './Combobox.stories.module.scss';
 
 import { useState } from 'react';
 
+import { Card } from './Card';
 import { Combobox } from './Combobox';
 import { Input } from './Input';
 import { Stack } from './Layout';
@@ -131,20 +132,23 @@ const CITIES = [
 /**
  * With `children`, your own input is used instead of the search field. Set
  * the label, hint and other props on that input. Here it is a plain Input
- * in an address form, so it looks like the fields next to it.
+ * in an address form, so it looks like the fields next to it. The list
+ * opens over the edge of the Card.
  */
 export function OwnInput() {
   const [city, setCity] = useState('');
 
   return (
-    <Stack spacing="m" className={styles.narrow}>
-      <Input label="Street address" defaultValue="Strandkaien 4" />
-      <div className={styles.row}>
-        <Input label="Postal code" inputMode="numeric" defaultValue="5013" />
-        <Combobox suggestions={CITIES} value={city} onChange={setCity}>
-          <Input label="City" autoComplete="off" />
-        </Combobox>
-      </div>
-    </Stack>
+    <Card title="Delivery address" className={styles.narrow}>
+      <Stack spacing="m" className="dmk-margin-top-m">
+        <Input label="Street address" defaultValue="Strandkaien 4" />
+        <div className={styles.row}>
+          <Input label="Postal code" inputMode="numeric" defaultValue="5013" />
+          <Combobox suggestions={CITIES} value={city} onChange={setCity}>
+            <Input label="City" autoComplete="off" />
+          </Combobox>
+        </div>
+      </Stack>
+    </Card>
   );
 }

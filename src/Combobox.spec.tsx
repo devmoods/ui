@@ -27,7 +27,7 @@ test('<Combobox />', async () => {
   expect(screen.queryByRole('listbox')).toBeInTheDocument();
 });
 
-test('<Combobox /> renders the list outside its parent, so a Card does not clip it', async () => {
+test('<Combobox /> places the list fixed, so a Card does not clip it', async () => {
   const user = userEvent.setup();
   render(
     <div data-testid="card" style={{ overflow: 'hidden' }}>
@@ -38,7 +38,11 @@ test('<Combobox /> renders the list outside its parent, so a Card does not clip 
   await user.click(screen.getByRole('combobox'));
 
   const listbox = await screen.findByRole('listbox');
-  expect(screen.getByTestId('card')).not.toContainElement(listbox);
+  // Fixed, so `overflow: hidden` on the Card does not cut it off.
+  expect(listbox.parentElement).toHaveStyle({ position: 'fixed' });
+  // Still inside the parent, so it keeps the colors of a ThemeScope and
+  // stays in a modal <dialog> that makes the rest of the page inert.
+  expect(screen.getByTestId('card')).toContainElement(listbox);
 });
 
 test('<Combobox /> shows a new list of suggestions at once', async () => {
