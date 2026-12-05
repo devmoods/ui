@@ -1,10 +1,15 @@
-import { useId, type SubmitEventHandler } from 'react';
-import { IoIosEye, IoIosEyeOff } from 'react-icons/io';
+import styles from './Forms.stories.module.scss';
 
+import { useId, useState, type SubmitEventHandler } from 'react';
+import { HiOutlineEye, HiOutlineEyeSlash } from 'react-icons/hi2';
+
+import { Alert } from './Alert';
 import { Button } from './Button';
+import { Card } from './Card';
 import { Checkbox } from './Checkbox';
 import { CheckboxGroup, useCheckboxGroupState } from './CheckboxGroup';
 import { Counter, useCounterState } from './Counter';
+import { DatePicker } from './DatePicker';
 import { FieldSet, Label, Legend, TextErrorMessage } from './Form';
 import { Input, useInputState } from './Input';
 import { Spacer, Stack } from './Layout';
@@ -22,248 +27,315 @@ import { useBoolean } from './useBoolean';
 
 export const category = 'forms';
 
-export const Basic = () => {
-  const error = useBoolean(false);
-  const disabled = useBoolean(false);
-  const counterState = useCounterState();
-  const radioState = useRadioGroupState();
+/**
+ * A flight search with the fields in one row. Input, DatePicker, Select and
+ * Button have the same height, so the row lines up at the bottom. On a
+ * phone the fields wrap and fill the width.
+ */
+export function FlightSearch() {
+  const tripState = useRadioGroupState('return');
+  const [depart, setDepart] = useState<Date | null>(null);
+  const [searched, setSearched] = useState(false);
 
   const handleSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
-    // eslint-disable-next-line no-console
-    console.log(new FormData(e.currentTarget));
+    setSearched(true);
   };
 
   return (
     <Stack
       as="form"
-      horizontal
-      wrap
-      alignItems="center"
       onSubmit={handleSubmit}
+      spacing="m"
+      className={styles.search}
     >
-      <Input
-        error={error.value ? 'error' : undefined}
-        disabled={disabled.value}
-        aria-label="Note"
-        placeholder="Write something..."
-        style={{ flex: '1 1 12rem' }}
-      />
-      <Select
-        aria-label="Option"
-        style={{ width: 'auto' }}
-        error={error.value ? 'error' : undefined}
-        disabled={disabled.value}
+      <RadioGroup
+        as={InlineRadioGroupLayout}
+        name="trip"
+        aria-label="Trip"
+        {...tripState}
       >
-        <option value="a">Option A</option>
-        <option value="b">Option B</option>
-        <option value="c">Option C</option>
-      </Select>
-      <Counter
-        id="counter-0"
-        name="counter-0"
-        aria-label="Guests"
-        {...counterState}
-      />
-      <Switch>Enable</Switch>
-      <Checkbox>Foo</Checkbox>
-      <RadioGroup as={InlineRadioGroupLayout} {...radioState}>
-        <Radio value="a">A</Radio>
-        <Radio value="b">B</Radio>
+        <Radio value="return">Return</Radio>
+        <Radio value="oneWay">One way</Radio>
       </RadioGroup>
-      <Button
-        style={{ minWidth: 120, alignSelf: 'start' }}
-        disabled={disabled.value}
-      >
-        Submit
-      </Button>
-    </Stack>
-  );
-};
-
-export function Login() {
-  const showPassword = useBoolean();
-
-  const submitted = useBoolean();
-  const error = submitted.value;
-
-  const onSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
-    e.preventDefault();
-    submitted.enable();
-  };
-
-  return (
-    <Stack as="form" onSubmit={onSubmit} spacing="xl">
-      <Input
-        id="username"
-        name="username"
-        label="Username"
-        autoComplete="off"
-        error={error ? 'Invalid username' : undefined}
-      />
-      <Input
-        id="password"
-        name="password"
-        label="Password"
-        hint="Choose a strong password!"
-        type={showPassword.value ? 'text' : 'password'}
-        error={error ? 'Invalid password' : undefined}
-        endAdornment={
-          <Button
-            tabIndex={-1}
-            aria-label="Show password"
-            aria-pressed={showPassword.value}
-            variant="text"
-            style={{ fontSize: 32, lineHeight: 1, padding: 0 }}
-            onClick={showPassword.toggle}
-          >
-            {showPassword.value ? <IoIosEye /> : <IoIosEyeOff />}
-          </Button>
-        }
-      />
-      <Switch id="consent" name="consent">
-        Accept the terms
-      </Switch>
-      <Button type="submit" style={{ alignSelf: 'start' }}>
-        Login
-      </Button>
-
-      <Button variant="text" onClick={() => submitted.disable()}>
-        Clear
-      </Button>
+      <div className={styles.searchRow}>
+        <Input label="From" name="from" defaultValue="Oslo (OSL)" />
+        <Input label="To" name="to" placeholder="City or airport" />
+        <DatePicker
+          label="Depart"
+          value={depart}
+          onChange={setDepart}
+          minDate={new Date()}
+        />
+        <Select label="Passengers" name="passengers" defaultValue="1">
+          <option value="1">1 adult</option>
+          <option value="2">2 adults</option>
+          <option value="3">3 adults</option>
+          <option value="4">4 adults</option>
+        </Select>
+        <Button type="submit">Search</Button>
+      </div>
+      <Checkbox name="direct">Direct flights only</Checkbox>
+      {searched && (
+        <p className={styles.muted} role="status">
+          This is a demo, so there are no flights to show.
+        </p>
+      )}
     </Stack>
   );
 }
 
+/**
+ * A sign in form in a card. The eye button shows the password, with
+ * `aria-pressed` so screen readers know if it is on. Send the form empty to
+ * see the field errors, or filled in to see the error for a wrong password.
+ */
+export function SignIn() {
+  const showPassword = useBoolean();
+  const [errors, setErrors] = useState<{
+    email?: string;
+    password?: string;
+    form?: boolean;
+  }>({});
+
+  const onSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const email = String(data.get('email') ?? '').trim();
+    const password = String(data.get('password') ?? '');
+    setErrors({
+      email: email ? undefined : 'Enter your email.',
+      password: password ? undefined : 'Enter your password.',
+      form: !!email && !!password,
+    });
+  };
+
+  return (
+    <Card
+      as="form"
+      noValidate
+      onSubmit={onSubmit}
+      className={styles.signIn}
+      title="Sign in"
+      description="Welcome back to Fjordkode."
+    >
+      <Stack spacing="m" marginTop="m">
+        {errors.form && (
+          <Alert intent="error" title="Wrong email or password">
+            Check them and try again, or reset your password.
+          </Alert>
+        )}
+        <Input
+          name="email"
+          type="email"
+          label="Email"
+          autoComplete="email"
+          error={errors.email}
+        />
+        <Input
+          name="password"
+          label="Password"
+          type={showPassword.value ? 'text' : 'password'}
+          autoComplete="current-password"
+          error={errors.password}
+          endAdornment={
+            <Button
+              aria-label="Show password"
+              aria-pressed={showPassword.value}
+              variant="text"
+              className={styles.eye}
+              onClick={showPassword.toggle}
+            >
+              {showPassword.value ? (
+                <HiOutlineEyeSlash aria-hidden />
+              ) : (
+                <HiOutlineEye aria-hidden />
+              )}
+            </Button>
+          }
+        />
+        <div className={styles.between}>
+          <Checkbox name="remember">Keep me signed in</Checkbox>
+          <a href="#reset-password">Forgot password?</a>
+        </div>
+        <Button type="submit">Sign in</Button>
+      </Stack>
+    </Card>
+  );
+}
+
+/**
+ * A long form with every kind of field: an application for a developer job.
+ * Turn on "Disabled" or "With errors" to see all fields in that state at
+ * once. Each group has a `FieldSet` and a `Legend`, so screen readers say
+ * the question before the options.
+ */
 export function Survey() {
   const nameState = useInputState('');
   const roleState = useRadioGroupState();
   const techState = useCheckboxGroupState();
   const ratingState = useRatingState();
-  const counterState = useCounterState();
+  const counterState = useCounterState(3);
   const subscribeState = useSwitchState();
   const counterId = useId();
   const roleLegendId = useId();
 
   const disabledState = useSwitchState(false);
   const errorState = useSwitchState(false);
-  const errorMessage = errorState.checked ? 'Unknown error occured' : undefined;
+  const showErrors = errorState.checked;
   const disabled = disabledState.checked;
 
   const handleSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     // eslint-disable-next-line no-console
-    console.log(new FormData(e.currentTarget));
+    console.log(Object.fromEntries(new FormData(e.currentTarget)));
   };
 
   return (
-    <Stack as="form" onSubmit={handleSubmit} spacing="xl">
-      <Stack horizontal>
+    <Stack spacing="l" className={styles.survey}>
+      <Stack horizontal wrap spacing="m" className={styles.preview}>
         <Switch {...disabledState}>Disabled</Switch>
         <Switch {...errorState}>With errors</Switch>
       </Stack>
-      <Input
-        {...nameState}
-        label="What is your name?"
-        disabled={disabled}
-        error={errorMessage}
-      />
-      <FieldSet>
-        <Legend id={roleLegendId}>What do you prefer?</Legend>
-        <RadioGroup
-          name="role"
-          aria-labelledby={roleLegendId}
-          {...roleState}
+      <Stack as="form" onSubmit={handleSubmit} spacing="xl">
+        <Input
+          {...nameState}
+          name="name"
+          label="What is your name?"
+          autoComplete="name"
           disabled={disabled}
-          error={!!errorMessage}
-        >
-          <Radio value="backend">
-            Backend
-            <div className="dmk-text-muted dmk-text-subhead">
-              We use Node.js and Python/Django
-            </div>
-          </Radio>
-          <Radio value="frontend">
-            Frontend
-            <div className="dmk-text-muted dmk-text-subhead">
-              All our apps are written in React
-            </div>
-          </Radio>
-          <Radio value="fullstack">
-            Full-stack{' '}
-            <div className="dmk-text-muted dmk-text-subhead">
-              Most of our work requires that you know a little bit of everything
-            </div>
-          </Radio>
-        </RadioGroup>
-        {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
-      </FieldSet>
-      <FieldSet>
-        <Legend>Do you know any of these?</Legend>
-        <CheckboxGroup
-          name="tech"
-          {...techState}
-          disabled={disabled}
-          error={!!errorMessage}
-        >
-          <Checkbox value="backend">Python</Checkbox>
-          <Checkbox value="frontend">Rust</Checkbox>
-          <Checkbox value="fullstack">TypeScript</Checkbox>
-        </CheckboxGroup>
-        {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
-      </FieldSet>
-
-      <div>
-        <Label htmlFor={counterId}>Years of experience</Label>
-        <Counter
-          id={counterId}
-          {...counterState}
-          disabled={disabled}
-          error={!!errorMessage}
+          error={showErrors ? 'Tell us your name.' : undefined}
         />
-        {errorMessage && <TextErrorMessage>{errorMessage}</TextErrorMessage>}
-      </div>
+        <FieldSet>
+          <Legend id={roleLegendId}>What do you prefer?</Legend>
+          <RadioGroup
+            name="role"
+            aria-labelledby={roleLegendId}
+            {...roleState}
+            disabled={disabled}
+            error={showErrors}
+          >
+            <Radio value="backend">
+              Backend
+              <div className="dmk-text-muted dmk-text-subhead">
+                Our APIs are written in Node.js and Python with Django.
+              </div>
+            </Radio>
+            <Radio value="frontend">
+              Frontend
+              <div className="dmk-text-muted dmk-text-subhead">
+                All our apps are written in React.
+              </div>
+            </Radio>
+            <Radio value="fullstack">
+              Full-stack
+              <div className="dmk-text-muted dmk-text-subhead">
+                A little bit of everything.
+              </div>
+            </Radio>
+          </RadioGroup>
+          {showErrors && <TextErrorMessage>Pick one.</TextErrorMessage>}
+        </FieldSet>
+        <FieldSet>
+          <Legend>Do you know any of these?</Legend>
+          <CheckboxGroup
+            name="tech"
+            {...techState}
+            disabled={disabled}
+            error={showErrors}
+          >
+            <Checkbox value="python">Python</Checkbox>
+            <Checkbox value="rust">Rust</Checkbox>
+            <Checkbox value="typescript">TypeScript</Checkbox>
+          </CheckboxGroup>
+          {showErrors && (
+            <TextErrorMessage>Pick at least one.</TextErrorMessage>
+          )}
+        </FieldSet>
 
-      <Input
-        as="textarea"
-        id="other"
-        name="other"
-        label="Write something about yourself"
-        hint="It does not have to be personal"
-        rows={6}
-        error={errorMessage}
-        disabled={disabled}
-      />
+        <div>
+          <Label htmlFor={counterId}>Years of experience</Label>
+          <Counter
+            id={counterId}
+            name="years"
+            {...counterState}
+            min={0}
+            max={50}
+            disabled={disabled}
+            error={showErrors}
+          />
+          {showErrors && (
+            <TextErrorMessage>Enter a number from 0 to 50.</TextErrorMessage>
+          )}
+        </div>
 
-      <Select label="Pick your poison" disabled={disabled} error={errorMessage}>
-        <option value="a">A</option>
-        <option value="b">B</option>
-        <option value="c">C</option>
-      </Select>
+        <Input
+          as="textarea"
+          name="about"
+          label="Tell us about yourself"
+          hint="A few lines about what you like to work on."
+          rows={5}
+          error={showErrors ? 'Write at least one sentence.' : undefined}
+          disabled={disabled}
+        />
 
-      <FieldSet>
-        <Legend>Rate this experience</Legend>
-        <Rating name="rating" {...ratingState} disabled={disabled} />
-      </FieldSet>
+        <Select
+          name="source"
+          label="Where did you hear about us?"
+          defaultValue=""
+          disabled={disabled}
+          error={showErrors ? 'Pick one.' : undefined}
+        >
+          <option value="" disabled>
+            Pick one
+          </option>
+          <option value="friend">From a friend</option>
+          <option value="meetup">At a meetup</option>
+          <option value="linkedin">On LinkedIn</option>
+          <option value="blog">On our blog</option>
+        </Select>
 
-      <Switch {...subscribeState} disabled={disabled} error={!!errorMessage}>
-        Subscribe to the newsletter
-      </Switch>
+        <FieldSet>
+          <Legend>Rate this experience</Legend>
+          <Rating
+            name="rating"
+            labels={['Bad', 'Poor', 'OK', 'Good', 'Great']}
+            showLabel
+            {...ratingState}
+            disabled={disabled}
+          />
+        </FieldSet>
 
-      <Button type="submit">Submit</Button>
+        <Switch
+          name="newsletter"
+          {...subscribeState}
+          disabled={disabled}
+          error={showErrors}
+        >
+          Send me news about open jobs
+        </Switch>
+
+        <Button type="submit" disabled={disabled} className={styles.submit}>
+          Send application
+        </Button>
+      </Stack>
     </Stack>
   );
 }
 
+/**
+ * The same form in a Modal. The form is taller than the screen, so the
+ * modal scrolls inside and the page behind it stays still.
+ */
 export function SurveyModal() {
   const [toggle, modalProps] = useModalState();
   return (
     <>
-      <Modal {...modalProps} title="Survey">
+      <Modal {...modalProps} title="Apply for a developer job">
         <Spacer height="m" />
         <Survey />
       </Modal>
-      <Button onClick={toggle}>Open Survey</Button>
+      <Button onClick={toggle}>Apply now</Button>
     </>
   );
 }

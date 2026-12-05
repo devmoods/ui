@@ -1,39 +1,217 @@
-import { useId } from 'react';
+import styles from './Counter.stories.module.scss';
 
+import { type SubmitEventHandler, useId, useState } from 'react';
+
+import { Button } from './Button';
+import { Card } from './Card';
 import { Counter, useCounterState } from './Counter';
 import { Label } from './Form';
+import { Stack } from './Layout';
+import { ListGroup, ListGroupItem } from './ListGroup';
+import { Money } from './Money';
+import {
+  Control,
+  Intro,
+  Playground as PlaygroundLayout,
+  Toggles,
+  jsx,
+} from './storybook/Playground';
+import { Switch } from './Switch';
 
 export const category = 'forms';
 
-/**
- * Keep the number in state with `useCounterState`. Give the field a name
- * with `Label` and `htmlFor`, so screen readers say what it counts.
- */
-export function Controlled() {
+export function Playground() {
   const id = useId();
   const state = useCounterState(2);
+  const [step, setStep] = useState<'1' | '0.5'>('1');
+  const [limits, setLimits] = useState(true);
+  const [error, setError] = useState(false);
+  const [disabled, setDisabled] = useState(false);
+
+  const code = `<Label htmlFor={id}>Weight (kg)</Label>
+${jsx('Counter', [
+  'id={id}',
+  '{...useCounterState(2)}',
+  limits && 'min={0}',
+  limits && 'max={5}',
+  step !== '1' && `step={${step}}`,
+  error && 'error',
+  disabled && 'disabled',
+])}`;
+
   return (
     <>
-      <Label htmlFor={id}>Tickets</Label>
-      <Counter id={id} {...state} min={1} max={5} />
-
-      <p className="dmk-margin-top-m">
-        Total: {Number(state.value || 0) * 250} kr
-      </p>
+      <Intro>
+        Counter is a number field with a minus and a plus button. Use it for
+        small numbers the user changes a few steps at a time, like tickets or
+        guests. The user can also type, and use Arrow Up and Down. The buttons
+        are disabled at <code>min</code> and <code>max</code>. Give it a name
+        with <code>Label</code> and <code>htmlFor</code>.
+      </Intro>
+      <PlaygroundLayout
+        code={code}
+        controls={
+          <>
+            <Control label="Step">
+              <Toggles
+                name="step"
+                value={step}
+                onChange={setStep}
+                options={[
+                  ['1', '1'],
+                  ['0.5', '0.5'],
+                ]}
+              />
+            </Control>
+            <Switch
+              checked={limits}
+              onChange={(e) => setLimits(e.currentTarget.checked)}
+            >
+              Limits (0 to 5)
+            </Switch>
+            <Switch
+              checked={error}
+              onChange={(e) => setError(e.currentTarget.checked)}
+            >
+              Error
+            </Switch>
+            <Switch
+              checked={disabled}
+              onChange={(e) => setDisabled(e.currentTarget.checked)}
+            >
+              Disabled
+            </Switch>
+          </>
+        }
+      >
+        <Label htmlFor={id}>Weight (kg)</Label>
+        <Counter
+          id={id}
+          {...state}
+          min={limits ? 0 : undefined}
+          max={limits ? 5 : undefined}
+          step={Number(step)}
+          error={error}
+          disabled={disabled}
+        />
+      </PlaygroundLayout>
     </>
   );
 }
 
+const TICKETS = [
+  { id: 'adult', name: 'Adult', description: '16 years and up', price: 395 },
+  { id: 'child', name: 'Child', description: '3 to 15 years', price: 245 },
+  { id: 'senior', name: 'Senior', description: '67 years and up', price: 295 },
+];
+
 /**
- * Without `value`, the Counter keeps the number itself. The + button is
+ * Buying tickets. Each Counter is controlled with `useCounterState`, so the
+ * total can be shown at once. `min={0}` and `max={10}` keep the numbers
+ * sensible, and the label in the row title names each field.
+ */
+export function TicketOrder() {
+  const id = useId();
+  const adult = useCounterState(2);
+  const child = useCounterState(1);
+  const senior = useCounterState(0);
+  const counts = { adult, child, senior };
+  const total = TICKETS.reduce(
+    (sum, ticket) =>
+      sum +
+      Number(counts[ticket.id as keyof typeof counts].value || 0) *
+        ticket.price,
+    0,
+  );
+
+  return (
+    <Card
+      className={styles.order}
+      title="Akvariet i Bergen"
+      description="Saturday 12 December, open 10:00 to 18:00."
+    >
+      <ListGroup flush>
+        {TICKETS.map((ticket) => (
+          <ListGroupItem
+            key={ticket.id}
+            title={<label htmlFor={`${id}-${ticket.id}`}>{ticket.name}</label>}
+            description={
+              <>
+                <Money value={ticket.price} fractionDigits={0} />
+                <div>{ticket.description}</div>
+              </>
+            }
+            end={
+              <Counter
+                id={`${id}-${ticket.id}`}
+                {...counts[ticket.id as keyof typeof counts]}
+                min={0}
+                max={10}
+              />
+            }
+          />
+        ))}
+      </ListGroup>
+      <div className={styles.total} aria-live="polite">
+        <span>Total</span>
+        <Money value={total} fractionDigits={0} />
+      </div>
+      <Button disabled={total === 0} className={styles.pay}>
+        Go to payment
+      </Button>
+    </Card>
+  );
+}
+
+/**
+ * Guests for a family room, with room for two children. Without `value`,
+ * the Counter keeps the number itself and starts at `defaultValue`. The
+ * number is sent with the form under its `name`. The plus button is
  * disabled at `max`.
  */
-export function Uncontrolled() {
-  const id = useId();
+export function RoomGuests() {
+  const adultsId = useId();
+  const childrenId = useId();
+  const [result, setResult] = useState<string | null>(null);
+
+  const onSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    setResult(
+      `Searching for ${data.get('adults')} adults and ${data.get('children')} children.`,
+    );
+  };
+
   return (
-    <>
-      <Label htmlFor={id}>Guests</Label>
-      <Counter id={id} name="guests" defaultValue={4} min={1} max={4} />
-    </>
+    <Stack as="form" onSubmit={onSubmit} spacing="m" className={styles.room}>
+      <div className={styles.guests}>
+        <div>
+          <Label htmlFor={adultsId}>Adults</Label>
+          <Counter
+            id={adultsId}
+            name="adults"
+            defaultValue={2}
+            min={1}
+            max={4}
+          />
+        </div>
+        <div>
+          <Label htmlFor={childrenId}>Children</Label>
+          <Counter
+            id={childrenId}
+            name="children"
+            defaultValue={2}
+            min={0}
+            max={2}
+          />
+        </div>
+      </div>
+      <Stack horizontal spacing="m" alignItems="center">
+        <Button type="submit">Search rooms</Button>
+        <span className={styles.muted} role="status">
+          {result}
+        </span>
+      </Stack>
+    </Stack>
   );
 }

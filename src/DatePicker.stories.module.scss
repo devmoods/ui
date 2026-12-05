@@ -1,0 +1,30 @@
+// Styles for the DatePicker stories. Colors come from the theme only.
+
+.field {
+  max-width: 280px;
+}
+
+.muted {
+  color: var(--colors-gray-50);
+}
+
+.stay {
+  max-width: 440px;
+}
+
+// Two dates side by side, and under each other on a narrow phone.
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--spacing-m);
+  align-items: start;
+}
+
+.summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--spacing-s);
+  padding-top: var(--spacing-s);
+  border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+}

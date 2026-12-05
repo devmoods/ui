@@ -1,0 +1,47 @@
+// Styles for the Calendar stories. Colors come from the theme only.
+
+.appointment {
+  max-width: 720px;
+}
+
+// Calendar on the left and the free times on the right. Under each other
+// on a phone.
+.columns {
+  display: grid;
+  gap: var(--spacing-l);
+  margin-top: var(--spacing-m);
+
+  @media (min-width: 720px) {
+    grid-template-columns: calc(7 * 3rem) minmax(0, 1fr);
+  }
+}
+
+.heading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.book {
+  align-self: flex-start;
+}
+
+.muted {
+  color: var(--colors-gray-50);
+}
+
+.cabin {
+  max-width: 400px;
+}
+
+.summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: var(--spacing-s);
+  border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+}
+
+.total {
+  font-weight: 600;
+}
