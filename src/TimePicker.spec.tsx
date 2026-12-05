@@ -5,6 +5,7 @@ import { Profiler, useState } from 'react';
 import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
 import { TimePicker } from './TimePicker';
+import { Playground, TableBooking } from './TimePicker.stories';
 
 function Controlled({
   onChange,
@@ -1650,4 +1651,37 @@ test('<TimePicker /> an Escape in another field leaves focus there', async () =>
   expect(onNoteEscape).toHaveBeenCalledTimes(1);
   expect(note).toHaveFocus();
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+describe('TimePicker stories', () => {
+  test('TableBooking asks for a missing date, then books the table', async () => {
+    const user = userEvent.setup();
+    render(<TableBooking />);
+
+    await user.clear(screen.getByLabelText('Date'));
+    await user.type(screen.getByLabelText('Time'), '17:30');
+    await user.tab();
+    await user.click(screen.getByRole('button', { name: 'Book table' }));
+
+    expect(screen.getByText('Pick a date for your table.')).toBeInTheDocument();
+    expect(screen.queryByText('Your table is booked')).toBeNull();
+
+    await user.type(screen.getByLabelText('Date'), '2030-05-10');
+    await user.tab();
+    await user.click(screen.getByRole('button', { name: 'Book table' }));
+
+    expect(await screen.findByText('Your table is booked')).toBeInTheDocument();
+  });
+
+  test('Playground code sets 12 or 24 hours, so a locale does not change it', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Playground />);
+    const code = () => container.querySelector('pre')?.textContent;
+
+    expect(code()).toContain('use12Hour={false}');
+
+    await user.click(screen.getByRole('radio', { name: '12 hours' }));
+    expect(code()).toContain('use12Hour');
+    expect(code()).not.toContain('use12Hour={false}');
+  });
 });

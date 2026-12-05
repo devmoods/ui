@@ -43,7 +43,8 @@ export function Playground() {
     limits && 'min="09:00"',
     limits && 'max="17:00"',
     showSeconds && 'showSeconds',
-    format === '12' && 'use12Hour',
+    // Always set: without it the locale picks 12 or 24 hours.
+    format === '12' ? 'use12Hour' : 'use12Hour={false}',
     error && 'error="Pick a time within office hours."',
     disabled && 'disabled',
   ]);
@@ -150,7 +151,8 @@ function tomorrow() {
 /**
  * A table booking at a restaurant. Dinner is served from 16:00, and the last
  * table is at 21:30, so `min` and `max` limit the list, and `step={900}`
- * gives quarter hours. Send the form without a time to see the error.
+ * gives quarter hours. Send the form without a date or time to see the
+ * errors.
  */
 export function TableBooking() {
   const guestsId = useId();
@@ -160,6 +162,8 @@ export function TableBooking() {
   const [submitted, setSubmitted] = useState(false);
   const [booked, setBooked] = useState(false);
 
+  const dateError =
+    submitted && !date ? 'Pick a date for your table.' : undefined;
   const timeError =
     submitted && !time ? 'Pick a time for your table.' : undefined;
 
@@ -206,6 +210,7 @@ export function TableBooking() {
             value={date}
             onChange={setDate}
             minDate={tomorrow()}
+            error={dateError}
           />
           <TimePicker
             label="Time"
