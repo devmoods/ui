@@ -8,6 +8,7 @@ import {
 import { userEvent } from '@testing-library/user-event';
 
 import { Toast, ToastProvider, useToast } from './Toast';
+import { WithUndo } from './Toast.stories';
 
 function renderToast(duration = 1000) {
   const onClose = vi.fn();
@@ -502,4 +503,20 @@ test('useToast() says what is missing without a ToastProvider', () => {
     return null;
   }
   expect(() => render(<App />)).toThrow(/<ToastProvider>/);
+});
+
+test('WithUndo story takes its Undo toast away when the story unmounts', async () => {
+  const user = setup();
+  // The storybook has a ToastProvider at the root, like an app.
+  const { rerender } = render(
+    <ToastProvider>
+      <WithUndo />
+    </ToastProvider>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Remove Milk' }));
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+
+  rerender(<ToastProvider>{null}</ToastProvider>);
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
 });

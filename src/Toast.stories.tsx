@@ -9,7 +9,7 @@ import {
   Playground as PlaygroundLayout,
   Toggles,
 } from './storybook/Playground';
-import { useToast } from './Toast';
+import { ToastProvider, useToast } from './Toast';
 
 export const category = 'layout';
 
@@ -155,9 +155,19 @@ toast({
 
 /**
  * Remove right away and offer to undo, instead of asking "Are you sure?"
- * first. The toast closes when the action is clicked.
+ * first. The toast closes when the action is clicked. The list has its own
+ * `ToastProvider`, so its Undo toasts go away with the list and can not
+ * undo into a list that is gone.
  */
 export function WithUndo() {
+  return (
+    <ToastProvider>
+      <ShoppingList />
+    </ToastProvider>
+  );
+}
+
+function ShoppingList() {
   const toast = useToast();
   const [items, setItems] = useState(['Milk', 'Bread', 'Coffee', 'Apples']);
 
