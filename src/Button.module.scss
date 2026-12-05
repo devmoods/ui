@@ -16,7 +16,7 @@
     var(--Button-padding);
   height: var(--Button-height, var(--button-height-s, 32px));
   background: var(--color);
-  color: var(--Button-textColor, var(--colors-on-primary));
+  color: var(--Button-textColor, var(--on-color));
   transition-property: border-color, opacity;
   transition-duration: 0.1s;
   display: inline-flex;
@@ -82,20 +82,24 @@ body [data-dmk-focus='true']:focus {
   opacity: 0.95;
 }
 
+// Text on the button color: a light primary color needs dark text, while
+// danger keeps its own text color.
 .root.intent-danger {
+  --on-color: var(--colors-on-danger);
   --color: var(--colors-danger);
   --color-active: var(--colors-danger-light);
   --color-hover: var(--colors-danger-dark);
 }
 
 .root.intent-none {
+  --on-color: var(--colors-on-primary);
   --color: var(--Button-color, var(--colors-primary));
   --color-hover: var(--Button-hoverColor, var(--colors-primary-dark));
   --color-active: var(--Button-activeColor, var(--colors-primary-light));
 }
 
 .contained {
-  --CircularProgress-color: var(--Button-textColor, var(--colors-on-primary));
+  --CircularProgress-color: var(--Button-textColor, var(--on-color));
 }
 
 .text {

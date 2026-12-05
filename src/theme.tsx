@@ -355,7 +355,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   } = theme;
 
   const {
-    primary = '#0f766e',
+    primary: primaryOverride,
     secondary = '#ea580c',
     danger = '#e11d48',
     warning = '#f59e0b',
@@ -377,6 +377,17 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
 
   const white = '#fff';
   const black = '#000';
+  const surfaceRgba = parseCssColor(surface);
+  const darkSurface =
+    surfaceRgba != null && relativeLuminance(surfaceRgba) < 0.179;
+  // Near-black, or a light slate on a dark surface so it stays visible
+  const primary = primaryOverride ?? (darkSurface ? '#e2e8f0' : '#0f172a');
+  const primaryRgba = parseCssColor(primary);
+  // A near-black primary can not get darker, so its hover color gets
+  // lighter instead.
+  const blackishPrimary =
+    primaryRgba != null && relativeLuminance(primaryRgba) < 0.02;
+  const linkText = linkTextColor(primary, info, primaryText, surface);
   // Text on the selection is picked for its background, so selected text
   // stays readable on a light primary color.
   const selectionBackground =
@@ -388,9 +399,6 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
       selectionOverrides?.text ??
       selectionTextColor(selectionBackground, surface, white),
   };
-  const surfaceRgba = parseCssColor(surface);
-  const darkSurface =
-    surfaceRgba != null && relativeLuminance(surfaceRgba) < 0.179;
   const gray = {
     '05': '#f8fafc',
     10: '#f1f5f9',
@@ -456,14 +464,14 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         surface,
         gray,
         red,
-        linkText: primary,
+        linkText,
         primaryText,
         baseText: base === '#ffffff' ? gray[70] : contrastTextColor(base),
         primary,
         onPrimary: contrastTextColor(primary, '#111827', white, white),
         secondary,
         primaryLight: adjustColor(primary, 20),
-        primaryDark: adjustColor(primary, -20),
+        primaryDark: adjustColor(primary, blackishPrimary ? 32 : -20),
         secondaryLight: adjustColor(secondary, 20),
         secondaryDark: adjustColor(secondary, -20),
         danger,
@@ -524,9 +532,9 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
       shadows: {
         elevation0: 'none',
         elevation1:
-          '0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(15, 118, 110, 0.22)',
+          '0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(15, 23, 42, 0.18)',
         elevation2:
-          '0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(4, 47, 46, 0.35)',
+          '0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(2, 6, 23, 0.35)',
         ...shadows,
       },
       borderRadius: {
@@ -1091,6 +1099,62 @@ function contrastTextColor(
     return relativeLuminance(rgba) > 0.179 ? '#000' : '#fff';
   }
   return darkContrast >= lightContrast ? dark : light;
+}
+
+/**
+ * The color for links. Links are not underlined, so they need a color that
+ * looks different from the text: the primary color, else the info color,
+ * else a blue, made readable on the surface. See-through colors are
+ * measured on top of the surface. Text that can not be measured, such as
+ * `var()`, is taken to be the default text color for the surface.
+ */
+function linkTextColor(
+  primary: string,
+  info: string,
+  text: string,
+  surface: string,
+) {
+  const primaryRgba = parseCssColor(primary);
+  const textRgba =
+    parseCssColor(text) ??
+    parseCssColor(contrastTextColor(surface, '#0f172a', '#f8fafc'));
+  if (primaryRgba == null || textRgba == null) {
+    return primary;
+  }
+  const surfaceRgba = parseCssColor(surface);
+  const seen = (rgba: RGBA): RGBA => {
+    const alpha = rgba[3];
+    if (alpha === 1 || surfaceRgba == null || surfaceRgba[3] !== 1) {
+      return rgba;
+    }
+    const [r, g, b] = [0, 1, 2].map((i) =>
+      Math.round(rgba[i] * alpha + surfaceRgba[i] * (1 - alpha)),
+    );
+    return [r, g, b, 1];
+  };
+  const seenText = seen(textRgba);
+  const differs = (rgba: RGBA) => contrastRatio(seen(rgba), seenText) >= 1.5;
+  if (differs(primaryRgba)) {
+    return primary;
+  }
+
+  for (const color of [info, '#0369a1']) {
+    const rgba = parseCssColor(color);
+    if (rgba == null) {
+      continue;
+    }
+    const opaque = rgba[3] === 1 ? color : RGBAArrayToHex(seen(rgba));
+    const readable = readableColor(
+      opaque,
+      surface,
+      RGBAArrayToHex([...seenText.slice(0, 3), 1]),
+    );
+    const readableRgba = parseCssColor(readable);
+    if (readableRgba != null && differs(readableRgba)) {
+      return readable;
+    }
+  }
+  return primary;
 }
 
 /**

@@ -104,14 +104,14 @@ test('theme', () => {
           "info": "#0369a1",
           "infoLight": "#f0f9ff",
           "infoTint": "#bae6fd",
-          "linkText": "#0f766e",
+          "linkText": "#0369a1",
           "onDanger": "#fff",
           "onPrimary": "#fff",
           "onSuccess": "#fff",
           "onWarning": "#111827",
-          "primary": "#0f766e",
-          "primaryDark": "#00625a",
-          "primaryLight": "#238a82",
+          "primary": "#0f172a",
+          "primaryDark": "#2f374a",
+          "primaryLight": "#232b3e",
           "primaryText": "#0f172a",
           "red": {
             "05": "#fef2f2",
@@ -130,7 +130,7 @@ test('theme', () => {
           "secondaryDark": "#d64400",
           "secondaryLight": "#fe6c20",
           "selection": {
-            "background": "#198078",
+            "background": "#192134",
             "text": "#fff",
           },
           "success": "#15803d",
@@ -149,7 +149,7 @@ test('theme', () => {
           "pointer": "pointer",
         },
         "focusRing": {
-          "color": "#0f766e",
+          "color": "#0f172a",
           "width": "2px",
         },
         "fonts": {
@@ -158,8 +158,8 @@ test('theme', () => {
         },
         "shadows": {
           "elevation0": "none",
-          "elevation1": "0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(15, 118, 110, 0.22)",
-          "elevation2": "0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(4, 47, 46, 0.35)",
+          "elevation1": "0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(15, 23, 42, 0.18)",
+          "elevation2": "0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(2, 6, 23, 0.35)",
         },
         "spacing": {
           "auto": "auto",
@@ -481,22 +481,22 @@ test('uses Plus Jakarta Sans for headings, unless the theme sets a base font', (
   );
 });
 
-describe('default focus ring', () => {
-  const contrast = (a: string, b: string) => {
-    const [x, y] = [a, b].map((color) => {
-      const [r, g, bl] = hexToRGBA(color).map((v) => {
-        const c = v / 255;
-        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+const contrast = (a: string, b: string) => {
+  const [x, y] = [a, b].map((color) => {
+    const [r, g, bl] = hexToRGBA(color).map((v) => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
     });
-    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-  };
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  });
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
 
+describe('default focus ring', () => {
   test('is the primary color when that has 3:1 on the surface', () => {
     expect(createTheme({}).tokens.focusRing).toEqual({
       width: '2px',
-      color: '#0f766e',
+      color: '#0f172a',
     });
   });
 
@@ -525,6 +525,126 @@ describe('default focus ring', () => {
     expect(
       createTheme({ focusRing: { color: 'red' } }).tokens.focusRing.color,
     ).toBe('red');
+  });
+});
+
+describe('link text', () => {
+  test('is the primary color when that looks different from the text', () => {
+    expect(
+      createTheme({ colors: { primary: '#0f766e' } }).tokens.colors.linkText,
+    ).toBe('#0f766e');
+  });
+
+  test('is the info color when the primary looks like the text', () => {
+    const { colors } = createTheme({
+      colors: { primary: '#111111', primaryText: '#000000', info: '#1d4ed8' },
+    }).tokens;
+
+    expect(colors.linkText).toBe('#1d4ed8');
+  });
+
+  test('makes the info color readable on the surface', () => {
+    const { colors } = createTheme({
+      colors: { primary: '#111111', primaryText: '#000000', info: '#bae6fd' },
+    }).tokens;
+
+    expect(colors.linkText).toBe('#5d737f');
+    expect(contrast(colors.linkText, colors.surface)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  test('measures a see-through info color on the surface', () => {
+    const { colors } = createTheme({ colors: { info: '#0369a180' } }).tokens;
+
+    // Half of #0369a1 on white is #81b4d0, made readable
+    expect(colors.linkText).toBe('#53758e');
+    expect(contrast(colors.linkText, colors.surface)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  test('is a blue when the info color looks like the text too', () => {
+    const { colors } = createTheme({ colors: { info: '#0f172a' } }).tokens;
+
+    expect(colors.linkText).toBe('#0369a1');
+  });
+
+  test('skips an info color it can not measure', () => {
+    const { colors } = createTheme({ colors: { info: 'var(--info)' } }).tokens;
+
+    expect(colors.linkText).toBe('#0369a1');
+  });
+
+  test('measures see-through text on the surface', () => {
+    // The text is seen as #333333, the same as the primary and info colors
+    const { colors } = createTheme({
+      colors: { primary: '#333333', primaryText: '#000000cc', info: '#333333' },
+    }).tokens;
+
+    expect(colors.linkText).toBe('#0369a1');
+  });
+
+  test('takes text it can not measure as the default text color', () => {
+    const { colors } = createTheme({
+      colors: { primaryText: 'var(--colors-gray-90)' },
+    }).tokens;
+
+    expect(colors.linkText).toBe('#0369a1');
+  });
+
+  test('keeps a primary color that differs from text it can not measure', () => {
+    const { colors } = createTheme({
+      colors: { primary: '#0f766e', primaryText: 'var(--text)' },
+    }).tokens;
+
+    expect(colors.linkText).toBe('#0f766e');
+  });
+
+  test('is the primary color when no link color looks different', () => {
+    const { colors } = createTheme({
+      colors: { primary: '#0369a2', primaryText: '#0369a1', info: '#0369a1' },
+    }).tokens;
+
+    expect(colors.linkText).toBe('#0369a2');
+  });
+
+  test('is the primary color when a color can not be measured', () => {
+    const { colors } = createTheme({
+      colors: { primary: 'var(--brand)', primaryText: '#000000' },
+    }).tokens;
+
+    expect(colors.linkText).toBe('var(--brand)');
+  });
+
+  test('keeps a link color set by the theme', () => {
+    const { colors } = createTheme({
+      colors: { primary: '#111111', linkText: '#7c3aed' },
+    }).tokens;
+
+    expect(colors.linkText).toBe('#7c3aed');
+  });
+});
+
+describe('primary hover color', () => {
+  test('is darker than the primary color', () => {
+    expect(
+      createTheme({ colors: { primary: '#0f766e' } }).tokens.colors.primaryDark,
+    ).toBe('#00625a');
+  });
+
+  test('is lighter than a near-black primary color', () => {
+    const { colors } = createTheme({ colors: { primary: '#111111' } }).tokens;
+
+    expect(colors.primaryDark).toBe('#313131');
+  });
+
+  test('keeps a hover color set by the theme', () => {
+    const { colors } = createTheme({
+      colors: { primary: '#111111', primaryDark: '#000000' },
+    }).tokens;
+
+    expect(colors.primaryDark).toBe('#000000');
   });
 });
 
@@ -713,6 +833,17 @@ test('derives readable text and controls from an explicit dark surface', () => {
   expect(theme.tokens.colors.primaryText).toBe('#f8fafc');
   expect(theme.tokens.colors.formsBackground).toBe('#263143');
   expect(theme.tokens.colors.formsText).toBe('#f9fafb');
+  // The near-black default primary would disappear on a dark surface
+  expect(theme.tokens.colors.primary).toBe('#e2e8f0');
+  expect(
+    contrast(theme.tokens.colors.primary, '#1e293b'),
+  ).toBeGreaterThanOrEqual(3);
+  expect(
+    contrast(theme.tokens.colors.linkText, '#1e293b'),
+  ).toBeGreaterThanOrEqual(4.5);
+  expect(
+    contrast(theme.tokens.colors.linkText, theme.tokens.colors.primaryText),
+  ).toBeGreaterThanOrEqual(1.5);
 
   const midtone = createTheme({ colors: { surface: '#777777' } });
   expect(midtone.tokens.colors.primaryText).toBe('#000');

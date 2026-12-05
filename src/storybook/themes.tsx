@@ -2341,7 +2341,7 @@ export function themeLabel(key: ThemeKey) {
  * tagline are only listed in the theme picker in the header.
  */
 export const themeTaglines: Partial<Record<ThemeKey, string>> = {
-  default: 'Deep teal, orange and round corners. The out-of-the-box look.',
+  default: 'Near-black, orange and round corners. The out-of-the-box look.',
   classic: 'The old default. Bright blue and gray fields.',
   'tron-legacy': 'Cyan light trails on the grid.',
   brutalist: 'Thick lines, hard shadows, no apologies.',
