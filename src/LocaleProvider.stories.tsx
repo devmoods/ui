@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from './Button';
 import { DatePicker } from './DatePicker';
 import { Dialog } from './Dialog';
+import { Grid } from './Grid';
 import { Input, useInputState } from './Input';
 import { Stack } from './Layout';
 import { LocaleProvider } from './LocaleProvider';
@@ -24,41 +25,71 @@ import { TimePicker } from './TimePicker';
 
 export const category = 'layout';
 
+// The app's own words. The components get theirs from `texts`.
+const APP_WORDS = {
+  en: {
+    title: 'Recipes',
+    search: 'Search recipes',
+    rating: 'Your rating',
+    date: 'Cook on',
+    time: 'Dinner at',
+    delete: 'Delete recipe',
+    confirm: 'Delete “Fish soup”? You can not undo this.',
+  },
+  nb: {
+    title: 'Oppskrifter',
+    search: 'Søk i oppskrifter',
+    rating: 'Din vurdering',
+    date: 'Lag den',
+    time: 'Middag klokka',
+    delete: 'Slett oppskrift',
+    confirm: 'Slette «Fiskesuppe»? Du kan ikke angre.',
+  },
+};
+
 const languages = {
   en: { locale: 'en-GB', texts: enTexts, name: 'enTexts' },
   nb: { locale: 'nb-NO', texts: nbTexts, name: 'nbTexts' },
 };
 
-function Example() {
+function RecipeList({ words }: { words: (typeof APP_WORDS)['en'] }) {
   const pagination = usePaginationControls(50);
   const dialog = useModal();
   const search = useInputState('fish');
-  const rating = useRatingState(3);
+  const rating = useRatingState(4);
   const [date, setDate] = useState<Date | null>(new Date(2026, 9, 20));
-  const [time, setTime] = useState<string | null>('14:30');
+  const [time, setTime] = useState<string | null>('17:30');
 
   return (
     <Stack spacing="m">
-      <Stack horizontal spacing="m" alignItems="center">
-        <SearchInput aria-label="Search" {...search} />
+      <h3 className="dmk-text-headline">{words.title}</h3>
+      <Stack horizontal spacing="s" alignItems="center">
+        <SearchInput aria-label={words.search} {...search} />
         <TableFilterPanel />
         <ShareButton title="Fish soup" url="https://example.com/fish-soup" />
       </Stack>
-      <Rating {...rating} />
-      <DatePicker label="DatePicker" value={date} onChange={setDate} />
-      <TimePicker label="TimePicker" value={time} onChange={setTime} />
+      <Stack spacing="xs">
+        <span className="dmk-text-semibold">{words.rating}</span>
+        <Rating {...rating} />
+      </Stack>
+      <Grid minItemWidth={180}>
+        <DatePicker label={words.date} value={date} onChange={setDate} />
+        <TimePicker label={words.time} value={time} onChange={setTime} />
+      </Grid>
       <PaginationControls {...pagination.props} />
       <div>
         <Button variant="outlined" onClick={dialog.open}>
-          Dialog
+          {words.delete}
         </Button>
       </div>
       <Dialog
+        intent="danger"
+        title={words.delete}
         isOpen={dialog.isOpen}
         onCancel={dialog.dismiss}
         onConfirm={dialog.dismiss}
       >
-        Dialog
+        {words.confirm}
       </Dialog>
     </Stack>
   );
@@ -73,9 +104,10 @@ export function Texts() {
       <Intro>
         <code>LocaleProvider</code> sets two things for the whole app:{' '}
         <code>locale</code> is how dates, numbers and money are written, and{' '}
-        <code>texts</code> is the words in the components. Open the pickers and
-        the dialog to see the words change. Many of them are only for screen
-        readers, like the name of the button that clears the search.
+        <code>texts</code> is the words in the components. Your app gives its
+        own words, like the labels here. Open the pickers and the dialog to see
+        the words change. Many of them are only for screen readers, like the
+        name of the button that clears the search.
       </Intro>
       <Playground
         controls={
@@ -94,7 +126,7 @@ export function Texts() {
         code={`<LocaleProvider locale="${locale}" texts={${name}}>\n  <App />\n</LocaleProvider>`}
       >
         <LocaleProvider locale={locale} texts={texts}>
-          <Example />
+          <RecipeList words={APP_WORDS[language]} />
         </LocaleProvider>
       </Playground>
     </>
@@ -138,12 +170,16 @@ export function YourOwnTexts() {
       >
         <LocaleProvider locale="en-GB" texts={texts}>
           <Stack spacing="m">
+            <h3 className="dmk-text-headline">Wedding guests</h3>
             <PaginationControls {...pagination.props} />
-            <PaginationControlsRowLimitSelect
-              value={rows}
-              onChange={setRows}
-              options={[1, 10, 20]}
-            />
+            <div style={{ maxWidth: 200 }}>
+              <PaginationControlsRowLimitSelect
+                label="Show"
+                value={rows}
+                onChange={setRows}
+                options={[1, 10, 20]}
+              />
+            </div>
           </Stack>
         </LocaleProvider>
       </Playground>

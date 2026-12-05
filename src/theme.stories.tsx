@@ -1,52 +1,81 @@
-import { type CSSProperties } from 'react';
-
 import { Button } from './Button';
+import { Grid } from './Grid';
 import { Stack } from './Layout';
+import { Panel } from './Panel';
 import { createTheme, useDarkMode, useTokens } from './theme';
+import { ThemeScope } from './ThemeScope';
 import { flatten } from './utils';
 
-export const Intro = () => {
+const GROUPS: [string, RegExp][] = [
+  ['Page and text', /^(base|surface|border|black|white|link|selection)/],
+  ['Brand', /^(primary|secondary|on-primary)/],
+  ['Messages', /^(danger|success|warning|info|on-)/],
+  ['Form fields', /^forms-/],
+  ['Tooltip', /^tooltip-/],
+  ['Gray scale', /^gray-/],
+  ['Red scale', /^red-/],
+];
+
+// Some tokens under `colors` are sizes or shadows, not colors.
+const NOT_A_COLOR = /(padding|radius|width|shadow)$/;
+
+/**
+ * All color tokens of the current theme, grouped. Use them in your own CSS
+ * as `var(--colors-…)`, so your styles follow the theme and dark mode. Pick
+ * another theme in the top bar to compare.
+ */
+export function ColorTokens() {
   const tokens = useTokens();
-  const colors = flatten(tokens.colors);
-  const colorKeys = Object.keys(colors).sort();
+  const keys = Object.keys(flatten(tokens.colors))
+    .filter((key) => !NOT_A_COLOR.test(key))
+    .sort();
+  // Each key goes in the first group that matches it.
+  const groupOf = (key: string) =>
+    GROUPS.find(([, pattern]) => pattern.test(key))?.[0] ?? 'Other';
+  const groups = [...GROUPS.map(([name]) => name), 'Other'].map(
+    (name) => [name, keys.filter((key) => groupOf(key) === name)] as const,
+  );
 
   return (
-    <div>
-      <Stack spacing="none">
-        {colorKeys.map((color) => {
-          return (
-            <Stack
-              key={color}
-              horizontal
-              justifyContent="space-between"
-              alignItems="center"
-              style={{ backgroundColor: `var(--colors-${color})` }}
-            >
-              <div
-                style={{
-                  padding: '8px',
-                  color: 'rgba(0, 0, 0, 0.5)',
-                }}
-                className="dmk-text-500"
-              >
-                {color}
-              </div>
-              <div
-                style={{
-                  backgroundColor: 'var(--colors-surface)',
-                  borderRadius: 4,
-                  padding: '2px 4px',
-                }}
-              >
-                <code>{colors[color]}</code>
-              </div>
-            </Stack>
-          );
-        })}
-      </Stack>
-    </div>
+    <Stack spacing="l">
+      {groups
+        .filter(([, group]) => group.length > 0)
+        .map(([name, group]) => (
+          <Stack key={name} spacing="s">
+            <h3 className="dmk-text-headline">{name}</h3>
+            <Grid minItemWidth={220} spacing="s">
+              {group.map((key) => (
+                <Stack
+                  key={key}
+                  horizontal
+                  spacing="s"
+                  alignItems="center"
+                  style={{ minWidth: 0 }}
+                >
+                  <span
+                    style={{
+                      flex: 'none',
+                      width: 32,
+                      height: 32,
+                      borderRadius: 'var(--border-radius-s)',
+                      border: '1px solid var(--colors-border)',
+                      background: `var(--colors-${key})`,
+                    }}
+                  />
+                  <code
+                    className="dmk-text-footnote"
+                    style={{ overflowWrap: 'anywhere' }}
+                  >
+                    --colors-{key}
+                  </code>
+                </Stack>
+              ))}
+            </Grid>
+          </Stack>
+        ))}
+    </Stack>
   );
-};
+}
 
 const lightTheme = createTheme({
   id: 'explicit-light-story',
@@ -58,35 +87,42 @@ const darkTheme = createTheme({
 });
 
 /**
- * A nested `ThemeProvider` sets its variables on `:root` and would theme the
- * whole page. Setting the variables on an element scopes them to the preview.
+ * Your own dark theme. By default, dark mode is made from your theme with
+ * `convertToDarkTheme`. To choose the dark colors yourself, give
+ * `<ThemeProvider theme={light} darkTheme={dark} allowDarkMode>`. The button
+ * turns dark mode on and off for the whole page, and the preview shows the
+ * theme that `ThemeProvider` would use.
  */
-function themeStyle(theme: typeof lightTheme) {
-  return Object.fromEntries(
-    Object.entries(flatten(theme.tokens as any))
-      .filter(([, token]) => token != null)
-      .map(([key, token]) => [`--${key}`, String(token)]),
-  ) as CSSProperties;
-}
-
-export const ExplicitDarkTheme = () => {
+export function OwnDarkTheme() {
   const [darkMode, setDarkMode] = useDarkMode();
+
   return (
-    <div
+    <ThemeScope
+      theme={darkMode ? darkTheme : lightTheme}
       style={{
-        ...themeStyle(darkMode ? darkTheme : lightTheme),
-        background: 'var(--colors-surface)',
-        color: 'var(--colors-primary-text)',
-        padding: 24,
+        maxWidth: 480,
+        padding: 'var(--spacing-l)',
+        borderRadius: 'var(--border-radius-m)',
+        background: 'var(--colors-base)',
       }}
     >
-      <p>
-        This preview uses <code>darkTheme</code> in dark mode, like{' '}
-        <code>{'<ThemeProvider theme={light} darkTheme={dark} />'}</code>.
-      </p>
-      <Button onClick={() => setDarkMode((current) => !current)}>
-        Switch to {darkMode ? 'light' : 'dark'} mode
-      </Button>
-    </div>
+      <Stack spacing="m">
+        <Panel>
+          <h3 className="dmk-text-headline">Order #1043</h3>
+          <p className="dmk-text-muted">
+            On its way to Storgata 12, Oslo. Arrives on Thursday.
+          </p>
+        </Panel>
+        <Stack horizontal wrap spacing="s">
+          <Button>Track parcel</Button>
+          <Button
+            variant="outlined"
+            onClick={() => setDarkMode((current) => !current)}
+          >
+            Switch to {darkMode ? 'light' : 'dark'} mode
+          </Button>
+        </Stack>
+      </Stack>
+    </ThemeScope>
   );
-};
+}

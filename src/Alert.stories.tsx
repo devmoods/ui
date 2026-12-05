@@ -203,24 +203,25 @@ export function SavedForm() {
           setSaved(true);
         }}
       >
-        <Stack spacing="m">
-          <Input
-            label="Shop name"
-            defaultValue="Fjellstua Bakeri"
-            onChange={() => setSaved(false)}
-          />
-          <div role="status">
-            {saved && (
-              <Alert
-                intent="success"
-                title="Changes saved"
-                onClose={() => setSaved(false)}
-              />
-            )}
-          </div>
-          <Stack horizontal justifyContent="flex-end">
-            <Button type="submit">Save</Button>
-          </Stack>
+        <Input
+          label="Shop name"
+          defaultValue="Fjellstua Bakeri"
+          onChange={() => setSaved(false)}
+        />
+        {/* The status element is always there, so the message is read out
+            when it shows up. It has no margin when it is empty. */}
+        <div role="status">
+          {saved && (
+            <Alert
+              className="dmk-margin-top-m"
+              intent="success"
+              title="Changes saved"
+              onClose={() => setSaved(false)}
+            />
+          )}
+        </div>
+        <Stack horizontal justifyContent="flex-end" marginTop="m">
+          <Button type="submit">Save</Button>
         </Stack>
       </form>
     </Panel>

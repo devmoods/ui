@@ -126,7 +126,7 @@ export function ThemePreviews() {
                 <Stack spacing="xs" padding="s">
                   <span className="dmk-text-semibold">Wool blanket</span>
                   <Money value={899} fractionDigits={0} />
-                  <Button size="s">Add to cart</Button>
+                  <Button size="s">Buy</Button>
                 </Stack>
               </ThemeScope>
               {name}
