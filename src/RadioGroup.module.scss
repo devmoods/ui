@@ -114,14 +114,18 @@
     white-space: nowrap;
     user-select: none;
 
-    // A tint shows the checked option also when the primary color is like
-    // the text color, and for options with only an icon.
+    // A line at the bottom shows the checked option, also when the primary
+    // color is like the text color, and for options with only an icon. A
+    // background image, so it does not replace the error line or the
+    // focus ring.
     &[data-checked='true'] {
-      background: color-mix(
-        in srgb,
-        var(--Radio-color, var(--colors-primary)) 15%,
-        var(--colors-forms-background)
-      );
+      background:
+        linear-gradient(
+            var(--Radio-color, var(--colors-primary)),
+            var(--Radio-color, var(--colors-primary))
+          )
+          bottom / 100% 3px no-repeat,
+        var(--colors-forms-background);
       font-weight: 600;
       color: var(--Radio-color, var(--colors-primary));
     }

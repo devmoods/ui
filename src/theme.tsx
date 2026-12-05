@@ -1105,8 +1105,8 @@ function contrastTextColor(
  * The color for links. Links are not underlined, so they need a color that
  * looks different from the text: the primary color, else the info color,
  * else a blue, made readable on the surface. See-through colors are
- * measured on top of the surface. Returns `primary` when the colors can
- * not be measured.
+ * measured on top of the surface. Text that can not be measured, such as
+ * `var()`, is taken to be the default text color for the surface.
  */
 function linkTextColor(
   primary: string,
@@ -1115,7 +1115,9 @@ function linkTextColor(
   surface: string,
 ) {
   const primaryRgba = parseCssColor(primary);
-  const textRgba = parseCssColor(text);
+  const textRgba =
+    parseCssColor(text) ??
+    parseCssColor(contrastTextColor(surface, '#0f172a', '#f8fafc'));
   if (primaryRgba == null || textRgba == null) {
     return primary;
   }
@@ -1130,7 +1132,8 @@ function linkTextColor(
     );
     return [r, g, b, 1];
   };
-  const differs = (rgba: RGBA) => contrastRatio(seen(rgba), textRgba) >= 1.5;
+  const seenText = seen(textRgba);
+  const differs = (rgba: RGBA) => contrastRatio(seen(rgba), seenText) >= 1.5;
   if (differs(primaryRgba)) {
     return primary;
   }
@@ -1141,7 +1144,11 @@ function linkTextColor(
       continue;
     }
     const opaque = rgba[3] === 1 ? color : RGBAArrayToHex(seen(rgba));
-    const readable = readableColor(opaque, surface, text);
+    const readable = readableColor(
+      opaque,
+      surface,
+      RGBAArrayToHex([...seenText.slice(0, 3), 1]),
+    );
     const readableRgba = parseCssColor(readable);
     if (readableRgba != null && differs(readableRgba)) {
       return readable;

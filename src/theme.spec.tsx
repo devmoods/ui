@@ -576,6 +576,31 @@ describe('link text', () => {
     expect(colors.linkText).toBe('#0369a1');
   });
 
+  test('measures see-through text on the surface', () => {
+    // The text is seen as #333333, the same as the primary and info colors
+    const { colors } = createTheme({
+      colors: { primary: '#333333', primaryText: '#000000cc', info: '#333333' },
+    }).tokens;
+
+    expect(colors.linkText).toBe('#0369a1');
+  });
+
+  test('takes text it can not measure as the default text color', () => {
+    const { colors } = createTheme({
+      colors: { primaryText: 'var(--colors-gray-90)' },
+    }).tokens;
+
+    expect(colors.linkText).toBe('#0369a1');
+  });
+
+  test('keeps a primary color that differs from text it can not measure', () => {
+    const { colors } = createTheme({
+      colors: { primary: '#0f766e', primaryText: 'var(--text)' },
+    }).tokens;
+
+    expect(colors.linkText).toBe('#0f766e');
+  });
+
   test('is the primary color when no link color looks different', () => {
     const { colors } = createTheme({
       colors: { primary: '#0369a2', primaryText: '#0369a1', info: '#0369a1' },
