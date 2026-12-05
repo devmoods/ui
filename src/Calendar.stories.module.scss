@@ -2,16 +2,19 @@
 
 .appointment {
   max-width: 720px;
+  // The columns follow the width of the card, not the screen, so they also
+  // fit when the card is narrow on a wide screen.
+  container-type: inline-size;
 }
 
 // Calendar on the left and the free times on the right. Under each other
-// on a phone.
+// when the card is narrow.
 .columns {
   display: grid;
   gap: var(--spacing-l);
   margin-top: var(--spacing-m);
 
-  @media (min-width: 720px) {
+  @container (min-width: 600px) {
     grid-template-columns: calc(7 * 3rem) minmax(0, 1fr);
   }
 }
