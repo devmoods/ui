@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 
 import { Loader } from './Loader';
+import { AddressCheck } from './Loader.stories';
 
 test('<Loader /> is announced as loading', () => {
   render(<Loader />);
@@ -19,4 +21,18 @@ test('<Loader delay inline /> keeps style and className', () => {
   expect(loader).toHaveClass('custom');
   expect(loader.style.color).toBe('red');
   expect(loader.style.getPropertyValue('--loader-delay')).toBe('200ms');
+});
+
+test('AddressCheck story keeps the loader inside its status, as valid HTML', () => {
+  // A <p> can not hold the divs of Loader and CircularProgress. React warns,
+  // and the browser moves them out of the status when it parses the HTML.
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const html = renderToString(<AddressCheck />);
+  const container = document.createElement('div');
+  container.innerHTML = html;
+
+  const status = container.querySelector('[role="status"]');
+  expect(status?.querySelector('[role="progressbar"]')).not.toBeNull();
+  expect(error).not.toHaveBeenCalled();
+  error.mockRestore();
 });

@@ -142,13 +142,14 @@ export function AddressCheck() {
           onChange={() => setStatus('idle')}
           onBlur={() => setStatus('checking')}
         />
-        <p
+        {/* A div, not a p: Loader and CircularProgress render divs. */}
+        <div
           role="status"
           className="dmk-text-footnote dmk-text-muted"
           style={{ minHeight: '1.5em' }}
         >
           {status === 'checking' && (
-            <Stack as="span" horizontal spacing="xs" alignItems="center">
+            <Stack horizontal spacing="xs" alignItems="center">
               Checking the address
               <Loader delay={300} inline>
                 <CircularProgress size={16} thickness={3} />
@@ -156,7 +157,7 @@ export function AddressCheck() {
             </Stack>
           )}
           {status === 'found' && (
-            <Stack as="span" horizontal spacing="xs" alignItems="center">
+            <Stack horizontal spacing="xs" alignItems="center">
               <HiCheckCircle
                 aria-hidden
                 style={{ color: 'var(--colors-success)' }}
@@ -164,7 +165,7 @@ export function AddressCheck() {
               We deliver to this address
             </Stack>
           )}
-        </p>
+        </div>
       </Stack>
     </Panel>
   );
