@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
-import { AppearanceSettings } from './App';
+import { AccountSettings, AppearanceSettings } from './App';
+import { AuthProvider } from './auth';
 import { GroupByCategoryStore } from './store';
 
 import { ToastProvider } from '../Toast';
@@ -16,11 +17,27 @@ function renderSettings() {
   );
 }
 
-test('the language select has languages to choose from', () => {
-  renderSettings();
+test('the language select on the profile tab has languages to choose from', () => {
+  render(
+    <ToastProvider>
+      <AuthProvider>
+        <AccountSettings />
+      </AuthProvider>
+    </ToastProvider>,
+  );
+  expect(
+    screen.getByRole('combobox', { name: 'Preferred language' }),
+  ).toBeInTheDocument();
   expect(
     screen.getByRole('option', { name: 'Norsk bokmål' }),
   ).toBeInTheDocument();
+});
+
+test('the language is only asked for on the profile tab', () => {
+  renderSettings();
+  expect(
+    screen.queryByRole('combobox', { name: 'Preferred language' }),
+  ).not.toBeInTheDocument();
 });
 
 test('saving shows that the changes were saved', async () => {

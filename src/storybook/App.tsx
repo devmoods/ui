@@ -226,6 +226,7 @@ export function LoginForm() {
         label="Email"
         type="email"
         autoComplete="email"
+        required
       />
 
       <Input
@@ -235,6 +236,8 @@ export function LoginForm() {
         label="Password"
         type={showPassword.value ? 'text' : 'password'}
         autoComplete="current-password"
+        required
+        minLength={4}
         endAdornment={
           <Button
             variant="text"
@@ -287,7 +290,7 @@ function useSaveSettings(): SubmitEventHandler<HTMLFormElement> {
   };
 }
 
-function AccountSettings() {
+export function AccountSettings() {
   const auth = useAuth();
   const handleSubmit = useSaveSettings();
   return (
@@ -331,7 +334,6 @@ export function AppearanceSettings() {
       <Switch name="cursorPointer">
         Use <code>pointer</code> cursor
       </Switch>
-      <LanguageSelect />
 
       <div className="dmk-margin-top-l">
         <Button type="submit">Save changes</Button>
@@ -561,29 +563,34 @@ function LayoutPicker({ tooltip = true }: { tooltip?: boolean }) {
   return tooltip ? <Tooltip title="Change layout">{picker}</Tooltip> : picker;
 }
 
-function BreakpointTester() {
+// Shows which breakpoints the screen is at. Keyboard users reach each icon
+// to see its tooltip, so it needs a name too.
+export function BreakpointTester() {
   const breakpoints = useBreakpoints();
 
-  const components = [
-    IoIosPhoneLandscape,
-    IoIosTabletLandscape,
-    IoIosDesktop,
+  const icons = [
+    { Icon: IoIosPhoneLandscape, label: 'Phone' },
+    { Icon: IoIosTabletLandscape, label: 'Tablet' },
+    { Icon: IoIosDesktop, label: 'Desktop' },
   ] as const;
 
   return (
     <Stack horizontal spacing="xs" className="dmk-padding-xs">
       {breakpoints.map((active, i) => {
-        const Component = components[i];
+        // A theme can have more breakpoints than there are icons.
+        const { Icon, label } = icons[i] ?? {
+          Icon: IoIosDesktop,
+          label: `Number ${i + 1}`,
+        };
+        const title = `${label} breakpoint: ${active ? 'on' : 'off'}`;
         return (
-          <Tooltip
-            key={i}
-            title={
-              active
-                ? `Viewport larger than breakpoint ${i}`
-                : `Viewport smaller than breakpoint ${i}`
-            }
-          >
-            <Component style={{ opacity: active ? 1 : 0.2 }} size={32} />
+          <Tooltip key={i} title={title}>
+            <Icon
+              role="img"
+              aria-label={title}
+              style={{ opacity: active ? 1 : 0.2 }}
+              size={32}
+            />
           </Tooltip>
         );
       })}
