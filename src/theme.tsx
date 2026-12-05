@@ -355,7 +355,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   } = theme;
 
   const {
-    primary = '#0f766e',
+    primary = '#0f172a',
     secondary = '#ea580c',
     danger = '#e11d48',
     warning = '#f59e0b',
@@ -377,6 +377,20 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
 
   const white = '#fff';
   const black = '#000';
+  const primaryRgba = parseCssColor(primary);
+  const primaryTextRgba = parseCssColor(primaryText);
+  // A near-black primary can not get darker, so its hover color gets
+  // lighter instead.
+  const blackishPrimary =
+    primaryRgba != null && relativeLuminance(primaryRgba) < 0.02;
+  // Links are not underlined, so they need a color other than the text.
+  // When the primary looks like the text, links use the info color.
+  const linkText =
+    primaryRgba != null &&
+    primaryTextRgba != null &&
+    contrastRatio(primaryRgba, primaryTextRgba) < 1.5
+      ? readableColor(info, surface, primaryText)
+      : primary;
   // Text on the selection is picked for its background, so selected text
   // stays readable on a light primary color.
   const selectionBackground =
@@ -456,14 +470,14 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         surface,
         gray,
         red,
-        linkText: primary,
+        linkText,
         primaryText,
         baseText: base === '#ffffff' ? gray[70] : contrastTextColor(base),
         primary,
         onPrimary: contrastTextColor(primary, '#111827', white, white),
         secondary,
         primaryLight: adjustColor(primary, 20),
-        primaryDark: adjustColor(primary, -20),
+        primaryDark: adjustColor(primary, blackishPrimary ? 32 : -20),
         secondaryLight: adjustColor(secondary, 20),
         secondaryDark: adjustColor(secondary, -20),
         danger,
@@ -524,9 +538,9 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
       shadows: {
         elevation0: 'none',
         elevation1:
-          '0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(15, 118, 110, 0.22)',
+          '0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(15, 23, 42, 0.18)',
         elevation2:
-          '0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(4, 47, 46, 0.35)',
+          '0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(2, 6, 23, 0.35)',
         ...shadows,
       },
       borderRadius: {
