@@ -1,6 +1,6 @@
 import styles from './HamburgerButton.stories.module.scss';
 
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { HiOutlineShoppingBag } from 'react-icons/hi2';
 
 import { HamburgerButton } from './HamburgerButton';
@@ -25,14 +25,20 @@ export function SiteHeader() {
   const menu = useBoolean();
   const menuId = useId();
   const { value: open, disable: close } = menu;
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
-  // Escape closes the menu.
+  // Escape closes the menu. Focus in the menu goes back to the button, as
+  // the hidden menu can not keep it.
   useEffect(() => {
     if (!open) {
       return;
     }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (navRef.current?.contains(document.activeElement)) {
+          buttonRef.current?.focus();
+        }
         close();
       }
     };
@@ -53,12 +59,13 @@ export function SiteHeader() {
           <HiOutlineShoppingBag aria-hidden /> Fjellbutikken
         </a>
         <HamburgerButton
+          ref={buttonRef}
           open={menu.value}
           onClick={menu.toggle}
           aria-controls={menuId}
         />
       </Stack>
-      <nav id={menuId} aria-label="Main" hidden={!menu.value}>
+      <nav ref={navRef} id={menuId} aria-label="Main" hidden={!menu.value}>
         <ul className={styles.links}>
           {LINKS.map((link) => (
             <li key={link.href}>
