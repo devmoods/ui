@@ -263,8 +263,7 @@ export function RowsWithMenus() {
           }
           description={
             <>
-              Order {order.id} ·{' '}
-              <Money value={order.total} fractionDigits={0} />
+              #{order.id} · <Money value={order.total} fractionDigits={0} />
             </>
           }
           end={

@@ -108,10 +108,10 @@ export function Playground() {
   );
 }
 
-/** A shop page. Use `as="ul"` so screen readers know how many products there are. */
+/** A shop page: two columns on a phone, more on a desktop. Use `as="ul"` so screen readers know how many products there are. */
 export function ProductCards() {
   return (
-    <Grid as="ul" minItemWidth={200}>
+    <Grid as="ul" minItemWidth={150}>
       {PRODUCTS.map((product) => (
         <li key={product.id} className={styles.item}>
           <Card

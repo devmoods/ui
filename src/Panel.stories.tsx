@@ -269,7 +269,15 @@ export function WithTitle() {
       <Panel title="Delivery address">
         <Stack spacing="m">
           <Input label="Street" defaultValue="Storgata 1" />
-          <Input label="Postcode" defaultValue="0155" />
+          <Stack horizontal spacing="s">
+            <Input
+              label="Postcode"
+              defaultValue="0155"
+              inputMode="numeric"
+              style={{ flex: '0 0 7em' }}
+            />
+            <Input label="City" defaultValue="Oslo" />
+          </Stack>
         </Stack>
       </Panel>
       <Panel title="Notifications" elevation="1">

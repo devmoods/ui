@@ -15,11 +15,17 @@ import { LinkOverlay } from './LinkOverlay';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { Panel } from './Panel';
 
-export function Basic() {
+/**
+ * With only children, each row is a line of text. Use it for short, simple
+ * lists, like the opening hours of a shop. For richer rows, use `title`,
+ * `description`, `start` and `end` as in the stories below.
+ */
+export function PlainRows() {
   return (
-    <ListGroup>
-      <ListGroupItem>Hello</ListGroupItem>
-      <ListGroupItem>World</ListGroupItem>
+    <ListGroup style={{ maxWidth: 480 }} aria-label="Opening hours">
+      <ListGroupItem>Monday to Friday: 07:00 to 18:00</ListGroupItem>
+      <ListGroupItem>Saturday: 08:00 to 16:00</ListGroupItem>
+      <ListGroupItem>Sunday: closed</ListGroupItem>
     </ListGroup>
   );
 }

@@ -1,0 +1,19 @@
+// Styles for the Stack stories. Only borders and colors: the spacing comes
+// from the Stack props.
+
+.summary {
+  max-width: 480px;
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+  background: var(--colors-surface);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.total {
+  border-top: var(--borders-width) var(--borders-style) var(--colors-border);
+}

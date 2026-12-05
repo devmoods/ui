@@ -1,0 +1,50 @@
+// Styles for the Divider stories. Colors come from the theme.
+
+// A row in the account menu, link or button.
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+  min-height: 40px;
+  margin: 0 calc(-1 * var(--spacing-s));
+  padding: 0 var(--spacing-s);
+  border: none;
+  border-radius: var(--border-radius-s);
+  background: none;
+  color: var(--colors-primary-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: var(--cursor-pointer, pointer);
+
+  svg {
+    flex-shrink: 0;
+    color: var(--colors-gray-50);
+  }
+
+  &[data-danger] {
+    color: var(--colors-danger-text);
+
+    svg {
+      color: inherit;
+    }
+  }
+
+  &:active {
+    background: color-mix(
+      in srgb,
+      var(--colors-primary) 12%,
+      var(--colors-surface)
+    );
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(
+        in srgb,
+        var(--colors-primary) 6%,
+        var(--colors-surface)
+      );
+    }
+  }
+}
