@@ -154,7 +154,10 @@ export function Combobox({
           // Fixed, so a parent with `overflow: hidden`, like a Card, does not
           // cut off the list. It stays next to the input in the DOM, so it
           // keeps the colors of a ThemeScope and stays inside a modal
-          // <dialog>, which a portal to the body would not.
+          // <dialog>, which a portal to the body would not. The trade-off: a
+          // parent with a `transform`, like the open phone sidebar or a
+          // bottom sheet, holds fixed elements, so a parent with overflow
+          // inside it can still cut off the list.
           fixed
           // The first Escape only closes the list. Prevent the default, so
           // neither SearchInput nor the browser clears the text as well.
