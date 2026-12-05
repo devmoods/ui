@@ -151,6 +151,9 @@ export function Combobox({
                   anchor?.parentElement?.getBoundingClientRect() ?? null
           }
           sameWidth
+          // In the body, so a parent with `overflow: hidden`, like a Card,
+          // does not cut off the list.
+          portal
           // The first Escape only closes the list. Prevent the default, so
           // neither SearchInput nor the browser clears the text as well.
           hideOnEscape={(event) => {

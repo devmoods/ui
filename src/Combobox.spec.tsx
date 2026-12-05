@@ -27,6 +27,20 @@ test('<Combobox />', async () => {
   expect(screen.queryByRole('listbox')).toBeInTheDocument();
 });
 
+test('<Combobox /> renders the list outside its parent, so a Card does not clip it', async () => {
+  const user = userEvent.setup();
+  render(
+    <div data-testid="card" style={{ overflow: 'hidden' }}>
+      <Combobox suggestions={['Oslo', 'Bergen']} onChange={() => {}} value="" />
+    </div>,
+  );
+
+  await user.click(screen.getByRole('combobox'));
+
+  const listbox = await screen.findByRole('listbox');
+  expect(screen.getByTestId('card')).not.toContainElement(listbox);
+});
+
 test('<Combobox /> shows a new list of suggestions at once', async () => {
   const { rerender } = render(
     <Combobox suggestions={['apple']} onChange={() => {}} value="a" />,
