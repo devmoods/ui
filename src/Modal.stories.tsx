@@ -59,7 +59,6 @@ export function ReviewOrder() {
   const [toggle, modalProps] = useModalState(false);
   const [items, setItems] = useState(GROCERIES);
   const [paid, setPaid] = useState(false);
-
   const subtotal = items.reduce(
     (sum, item) => sum + item.quantity * item.price,
     0,
@@ -77,13 +76,26 @@ export function ReviewOrder() {
         buttons in <code>Modal.Footer</code> stay in place.
       </Intro>
       <Stack spacing="m" alignItems="flex-start">
-        {paid ? (
+        {paid && (
           <Alert intent="success" title="Thank you for your order">
             We deliver it on Tuesday 8 December between 16 and 18.
           </Alert>
-        ) : (
-          <Button onClick={toggle}>Go to checkout</Button>
         )}
+        {/* The same button stays after paying, so the modal can give focus
+            back to it when it closes. */}
+        <Button
+          variant={paid ? 'outlined' : 'contained'}
+          onClick={() => {
+            if (paid) {
+              setPaid(false);
+              setItems(GROCERIES);
+            } else {
+              toggle();
+            }
+          }}
+        >
+          {paid ? 'Start a new order' : 'Go to checkout'}
+        </Button>
       </Stack>
       <Modal title="Review your order" {...modalProps}>
         <Stack spacing="l">
@@ -476,8 +488,9 @@ export function AcceptTerms() {
 }
 
 /**
- * News about a feature. `title` is optional: here the picture comes first,
- * and the heading is part of the content.
+ * News about a feature, with a picture. The heading is the `title`, which
+ * also names the dialog for screen readers. A Modal without a title has
+ * no name, so always give it one.
  */
 export function WhatsNew() {
   const [toggle, modalProps] = useModalState(false);
@@ -487,7 +500,11 @@ export function WhatsNew() {
       <Button variant="outlined" onClick={toggle}>
         See what is new
       </Button>
-      <Modal {...modalProps} style={{ maxWidth: 440 }}>
+      <Modal
+        title="Plan your route before you run"
+        {...modalProps}
+        style={{ maxWidth: 440 }}
+      >
         <Stack spacing="m">
           <svg className={styles.map} viewBox="0 0 400 200" aria-hidden>
             <path
@@ -505,7 +522,6 @@ export function WhatsNew() {
             <circle className={styles.pin} cx="40" cy="170" r="9" />
             <circle className={styles.pin} cx="265" cy="170" r="9" />
           </svg>
-          <h2 className="dmk-text-title3">Plan your route before you run</h2>
           <p>
             Draw a route on the map and see the distance and the climb. Save it,
             and Løpelogg guides you while you run.
