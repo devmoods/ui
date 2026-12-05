@@ -114,8 +114,14 @@
     white-space: nowrap;
     user-select: none;
 
+    // A tint shows the checked option also when the primary color is like
+    // the text color, and for options with only an icon.
     &[data-checked='true'] {
-      background: var(--colors-forms-background);
+      background: color-mix(
+        in srgb,
+        var(--Radio-color, var(--colors-primary)) 15%,
+        var(--colors-forms-background)
+      );
       font-weight: 600;
       color: var(--Radio-color, var(--colors-primary));
     }

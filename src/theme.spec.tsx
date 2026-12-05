@@ -554,6 +554,36 @@ describe('link text', () => {
     );
   });
 
+  test('measures a see-through info color on the surface', () => {
+    const { colors } = createTheme({ colors: { info: '#0369a180' } }).tokens;
+
+    // Half of #0369a1 on white is #81b4d0, made readable
+    expect(colors.linkText).toBe('#53758e');
+    expect(contrast(colors.linkText, colors.surface)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  test('is a blue when the info color looks like the text too', () => {
+    const { colors } = createTheme({ colors: { info: '#0f172a' } }).tokens;
+
+    expect(colors.linkText).toBe('#0369a1');
+  });
+
+  test('skips an info color it can not measure', () => {
+    const { colors } = createTheme({ colors: { info: 'var(--info)' } }).tokens;
+
+    expect(colors.linkText).toBe('#0369a1');
+  });
+
+  test('is the primary color when no link color looks different', () => {
+    const { colors } = createTheme({
+      colors: { primary: '#0369a2', primaryText: '#0369a1', info: '#0369a1' },
+    }).tokens;
+
+    expect(colors.linkText).toBe('#0369a2');
+  });
+
   test('is the primary color when a color can not be measured', () => {
     const { colors } = createTheme({
       colors: { primary: 'var(--brand)', primaryText: '#000000' },
@@ -778,6 +808,17 @@ test('derives readable text and controls from an explicit dark surface', () => {
   expect(theme.tokens.colors.primaryText).toBe('#f8fafc');
   expect(theme.tokens.colors.formsBackground).toBe('#263143');
   expect(theme.tokens.colors.formsText).toBe('#f9fafb');
+  // The near-black default primary would disappear on a dark surface
+  expect(theme.tokens.colors.primary).toBe('#e2e8f0');
+  expect(
+    contrast(theme.tokens.colors.primary, '#1e293b'),
+  ).toBeGreaterThanOrEqual(3);
+  expect(
+    contrast(theme.tokens.colors.linkText, '#1e293b'),
+  ).toBeGreaterThanOrEqual(4.5);
+  expect(
+    contrast(theme.tokens.colors.linkText, theme.tokens.colors.primaryText),
+  ).toBeGreaterThanOrEqual(1.5);
 
   const midtone = createTheme({ colors: { surface: '#777777' } });
   expect(midtone.tokens.colors.primaryText).toBe('#000');
