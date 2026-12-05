@@ -187,8 +187,15 @@ export function Survey() {
 
   const handleSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    // Each checked box adds its own "tech" entry, so read them all.
+    // Object.fromEntries alone keeps only the last one.
+    const application = {
+      ...Object.fromEntries(data),
+      tech: data.getAll('tech'),
+    };
     // eslint-disable-next-line no-console
-    console.log(Object.fromEntries(new FormData(e.currentTarget)));
+    console.log(application);
   };
 
   return (
