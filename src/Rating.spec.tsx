@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { Rating, useRatingState } from './Rating';
+import { Playground } from './Rating.stories';
 
 function Controlled({ name, testId }: { name?: string; testId: string }) {
   const state = useRatingState(0);
@@ -84,4 +85,20 @@ test('<Rating /> without value keeps its own state', async () => {
   expect(onChange).toHaveBeenCalledWith({
     target: { name: 'stars', value: 3 },
   });
+});
+
+test('Rating Playground keeps a picked star when there are fewer stars', async () => {
+  const user = userEvent.setup();
+  render(<Playground />);
+  const checked = () =>
+    within(screen.getByRole('group', { name: 'How was your stay?' }))
+      .getAllByRole<HTMLInputElement>('radio')
+      .filter((radio) => radio.checked)
+      .map((radio) => radio.value);
+
+  expect(checked()).toEqual(['4']);
+
+  await user.click(screen.getByRole('radio', { name: '3' }));
+
+  expect(checked()).toEqual(['3']);
 });

@@ -101,7 +101,9 @@ ${jsx('Rating', [
             labels={withLabels ? LABELS : undefined}
             showLabel={withLabels && showLabel}
             disabled={disabled}
-            {...state}
+            onChange={state.onChange}
+            // Fewer stars than the picked value picks the last star.
+            value={Math.min(state.value ?? 0, Number(max))}
           />
         </FieldSet>
       </PlaygroundLayout>
