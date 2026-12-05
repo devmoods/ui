@@ -160,7 +160,11 @@ export function OrderList() {
               end={
                 <Stack spacing="xxs" alignItems="flex-end">
                   <Money value={order.total} fractionDigits={0} />
-                  <Badge intent={order.status.intent}>
+                  {/* A Badge centers itself in a flex parent. */}
+                  <Badge
+                    intent={order.status.intent}
+                    style={{ alignSelf: 'flex-end' }}
+                  >
                     {order.status.label}
                   </Badge>
                 </Stack>

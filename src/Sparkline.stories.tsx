@@ -1,69 +1,115 @@
+import { useState } from 'react';
+
+import { Card } from './Card';
 import { formatNumber } from './format/number';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { Money } from './Money';
 import { Sparkline } from './Sparkline';
+import {
+  Control,
+  Intro,
+  Playground as PlaygroundLayout,
+  Toggles,
+  jsx,
+} from './storybook/Playground';
+import { Switch } from './Switch';
 
 export const category = 'layout';
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKS = Array.from({ length: 12 }, (_, i) => `Week ${i + 30}`);
+const PRICES = [212, 215, 213, 219, 224, 221, 226, 230, 228, 234, 238, 236];
+// Two weeks without trading data.
+const PRICES_WITH_GAPS = PRICES.map((value, i) =>
+  i === 3 || i === 8 ? NaN : value,
+);
 
-/** A trend over time. Hover, touch or use the arrow keys to see each value. */
-export function Line() {
-  const data = [212, 215, 213, 219, 224, 221, 226, 230, 228, 234, 238, 236];
+export function Playground() {
+  const [variant, setVariant] = useState<'line' | 'bar'>('line');
+  const [height, setHeight] = useState<'28' | '40' | '64'>('40');
+  const [fromZero, setFromZero] = useState(false);
+  const [gaps, setGaps] = useState(false);
+
+  const code = jsx('Sparkline', [
+    gaps ? 'data={[212, 215, 213, NaN, 224, …]}' : 'data={[212, 215, 213, …]}',
+    'labels={weeks}',
+    'formatValue={(value) => `kr ${formatNumber(value)}`}',
+    variant !== 'line' && `variant="${variant}"`,
+    height !== '40' && `height={${height}}`,
+    fromZero && variant === 'line' && 'min={0}',
+    'aria-label="Share price, last 12 weeks"',
+  ]);
+
   return (
-    <div style={{ maxWidth: 240 }}>
-      <Sparkline
-        data={data}
-        labels={data.map((_, i) => `Week ${i + 1}`)}
-        formatValue={(value) => `kr ${formatNumber(value)}`}
-        aria-label="Share price, last 12 weeks"
-      />
-    </div>
+    <>
+      <Intro>
+        A Sparkline is a small chart with no axes, for a trend next to a number.
+        It fills the width of its parent. Use a line for change over time, and
+        bars for amounts per day or week. Hover, touch or use the arrow keys to
+        see each value with its label. A value that is not a number, like{' '}
+        <code>NaN</code> for a week with no data, is left out: the line joins
+        the points around it, and the bar is empty.
+      </Intro>
+      <PlaygroundLayout
+        code={code}
+        controls={
+          <>
+            <Control label="Variant">
+              <Toggles
+                name="variant"
+                value={variant}
+                onChange={setVariant}
+                options={[
+                  ['line', 'Line'],
+                  ['bar', 'Bar'],
+                ]}
+              />
+            </Control>
+            <Control label="Height">
+              <Toggles
+                name="height"
+                value={height}
+                onChange={setHeight}
+                options={[
+                  ['28', '28'],
+                  ['40', '40'],
+                  ['64', '64'],
+                ]}
+              />
+            </Control>
+            <Switch
+              checked={fromZero}
+              disabled={variant === 'bar'}
+              onChange={(e) => setFromZero(e.currentTarget.checked)}
+            >
+              Start the line at 0
+            </Switch>
+            <Switch
+              checked={gaps}
+              onChange={(e) => setGaps(e.currentTarget.checked)}
+            >
+              Weeks with no data
+            </Switch>
+          </>
+        }
+      >
+        <div style={{ width: 240, maxWidth: '100%' }}>
+          <Sparkline
+            data={gaps ? PRICES_WITH_GAPS : PRICES}
+            labels={WEEKS}
+            formatValue={(value) => `kr ${formatNumber(value)}`}
+            variant={variant}
+            height={Number(height)}
+            min={fromZero && variant === 'line' ? 0 : undefined}
+            aria-label="Share price, last 12 weeks"
+          />
+        </div>
+      </PlaygroundLayout>
+    </>
   );
 }
 
-/** Amounts per day. The last bar, or the one you point at, is highlighted. */
-export function Bars() {
-  return (
-    <div style={{ maxWidth: 240 }}>
-      <Sparkline
-        variant="bar"
-        height={56}
-        data={[3, 5, 2, 6, 4, 7, 5]}
-        labels={DAYS}
-        formatValue={(value) => `${value} feeds`}
-        aria-label="Feeds per day, last week"
-      />
-    </div>
-  );
-}
-
-/**
- * Missing values. A value that is not a number, like `NaN` for a day with no
- * data, is left out. The line joins the points around it, the bar is empty,
- * and the value reads "No value".
- */
-export function MissingValues() {
-  const data = [NaN, 3, 5, NaN, 6, 4, NaN];
-  return (
-    <Stack spacing="l" style={{ maxWidth: 240 }}>
-      <Sparkline
-        data={data}
-        labels={DAYS}
-        aria-label="Steps per day in thousands, last week"
-      />
-      <Sparkline
-        variant="bar"
-        data={data}
-        labels={DAYS}
-        aria-label="Steps per day in thousands, last week"
-      />
-    </Stack>
-  );
-}
-
-/** In a list, next to the latest value. */
+/** Stock prices in a list, with the trend next to the latest price. */
 export function InAList() {
   const stocks = [
     { name: 'Equinor', price: 284.1, data: [270, 275, 272, 280, 279, 284] },
@@ -92,5 +138,33 @@ export function InAList() {
         />
       ))}
     </ListGroup>
+  );
+}
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+// The watch was charging on Thursday, so that day has no value.
+const STEPS = [8240, 11030, 6410, NaN, 9870, 14520, 7300];
+
+/**
+ * Steps per day in a fitness app. Bars fit amounts per day. Thursday has
+ * no data, so its bar is empty and reads "No value", instead of a zero
+ * that looks like a lazy day.
+ */
+export function StepsThisWeek() {
+  const total = STEPS.filter(Number.isFinite).reduce((a, b) => a + b, 0);
+  return (
+    <Card title="Steps this week" style={{ maxWidth: 320 }}>
+      <Stack spacing="s">
+        <p className="dmk-text-title2">{formatNumber(total)}</p>
+        <Sparkline
+          variant="bar"
+          height={56}
+          data={STEPS}
+          labels={DAYS}
+          formatValue={(value) => `${formatNumber(value)} steps`}
+          aria-label="Steps per day, this week"
+        />
+      </Stack>
+    </Card>
   );
 }

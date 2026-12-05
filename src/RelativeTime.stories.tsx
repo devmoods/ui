@@ -160,15 +160,44 @@ export function LastSaved() {
   );
 }
 
-/** `formatRelativeTime` from `@devmoods/ui/format` gives the same text as a string, for an `aria-label`, a notification or a page title. It does not follow the clock. */
+const BACKUPS = [
+  { id: 1, ago: 3 * HOUR, size: '1.2 GB' },
+  { id: 2, ago: 27 * HOUR, size: '1.2 GB' },
+  { id: 3, ago: 8 * DAY, size: '1.1 GB' },
+];
+
+/**
+ * `formatRelativeTime` from `@devmoods/ui/format` gives the same text as a
+ * string, for an `aria-label`, a notification or a page title. Here each
+ * Restore button gets its own name, like "Restore the backup from 3 hours
+ * ago", so screen reader users know which one they press. The string does
+ * not follow the clock.
+ */
 export function AsText() {
   const [loadedAt] = useState(() => Date.now());
   return (
-    <p>
-      {formatRelativeTime(loadedAt - 3 * HOUR, {
-        now: loadedAt,
-        locale: 'nb-NO',
-      })}
-    </p>
+    <Card title="Backups" style={{ maxWidth: 420 }}>
+      <ListGroup flush>
+        {BACKUPS.map((backup) => {
+          const date = loadedAt - backup.ago;
+          return (
+            <ListGroupItem
+              key={backup.id}
+              title={<RelativeTime date={date} />}
+              description={backup.size}
+              end={
+                <Button
+                  size="s"
+                  variant="outlined"
+                  aria-label={`Restore the backup from ${formatRelativeTime(date, { now: loadedAt })}`}
+                >
+                  Restore
+                </Button>
+              }
+            />
+          );
+        })}
+      </ListGroup>
+    </Card>
   );
 }

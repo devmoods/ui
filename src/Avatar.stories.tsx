@@ -38,9 +38,11 @@ export function Playground() {
     <>
       <Intro>
         An Avatar is a small round picture of a person. Without a photo it shows
-        the initials of <code>name</code>. Screen readers read <code>name</code>{' '}
-        as the name of the picture. Next to a visible name, like in a list, hide
-        it with <code>aria-hidden</code>, so the name is not read twice.
+        the initials of <code>name</code>: the first letter of the first and the
+        last name, or one letter for a single name. With no name it is an empty
+        circle. Screen readers read <code>name</code> as the name of the
+        picture. Next to a visible name, like in a list, hide it with{' '}
+        <code>aria-hidden</code>, so the name is not read twice.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -69,6 +71,8 @@ export function Playground() {
                   ['Kari Nordmann', 'Two names'],
                   ['Ola', 'One name'],
                   ['Anne-Lise Bakke Solberg', 'Three names'],
+                  ['Øystein Åsen', 'Ø and Å'],
+                  ['', 'No name'],
                 ]}
               />
             </Control>
@@ -199,31 +203,6 @@ export function AvatarGroup() {
           </Stack>
         }
       />
-    </Grid>
-  );
-}
-
-/**
- * Without a photo, the avatar shows the first letter of the first and the
- * last name. A single name gives one letter. With no name it is an empty
- * circle.
- */
-export function Initials() {
-  const people = [
-    'Kari Nordmann',
-    'Ola',
-    'Anne-Lise Bakke Solberg',
-    'Øystein Åsen',
-    '',
-  ];
-  return (
-    <Grid as="ul" minItemWidth={120}>
-      {people.map((name) => (
-        <Stack as="li" key={name} spacing="xs" alignItems="center">
-          <Avatar name={name} size={56} aria-hidden />
-          <span className={styles.caption}>{name || 'No name'}</span>
-        </Stack>
-      ))}
     </Grid>
   );
 }

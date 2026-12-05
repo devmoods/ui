@@ -116,7 +116,11 @@ export function Playground() {
   );
 }
 
-/** A row of key numbers. `Grid` wraps them on phones. */
+/**
+ * The top of a shop dashboard. Each number is in a `Card`, and `Grid`
+ * wraps them on phones. Delivery time and returns are better when they go
+ * down, so they set `upIsGood={false}`.
+ */
 export function KeyNumbers() {
   return (
     <Grid minItemWidth={180}>
@@ -140,12 +144,12 @@ export function KeyNumbers() {
       </Card>
       <Card>
         <Stat
-          label="Average pace"
-          value="5:07 /km"
-          change="−0:12"
+          label="Delivery time"
+          value="1.8 days"
+          change="−0.3"
           trend="down"
           upIsGood={false}
-          description="Faster than last week"
+          description="Faster than last month"
         />
       </Card>
       <Card>
@@ -159,32 +163,5 @@ export function KeyNumbers() {
         />
       </Card>
     </Grid>
-  );
-}
-
-/** Amounts with `Money`. Digits have the same width, so amounts line up. */
-export function Amounts() {
-  return (
-    <Panel style={{ maxWidth: 320 }}>
-      <Grid minItemWidth={120} spacing="s">
-        <span>Price</span>
-        <Money value={1234.5} style={{ textAlign: 'right' }} />
-        <span>From øre</span>
-        <Money value={49900} minorUnits style={{ textAlign: 'right' }} />
-        <span>Change</span>
-        <Money
-          value={-120}
-          signDisplay="exceptZero"
-          style={{ textAlign: 'right' }}
-        />
-        <span>In euro</span>
-        <Money
-          value={89}
-          currency="EUR"
-          locale="de-DE"
-          style={{ textAlign: 'right' }}
-        />
-      </Grid>
-    </Panel>
   );
 }

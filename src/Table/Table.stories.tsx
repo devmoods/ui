@@ -1,6 +1,9 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 
-import { PaginationControls } from './PaginationControls';
+import {
+  PaginationControls,
+  usePaginationControls,
+} from './PaginationControls';
 import {
   createTableSorting,
   sorted as sortItems,
@@ -16,283 +19,342 @@ import {
 import { TableFilterPanel } from './TableFilterPanel';
 import { useTableRowSelection } from './useTableRowSelection';
 
+import { Badge, type BadgeIntent } from '../Badge';
 import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
-import { formatCurrency, formatDateTime } from '../format';
+import { formatCurrency, formatDate, formatDateTime } from '../format';
 import { useInputState } from '../Input';
 import { Stack } from '../Layout';
 import { SearchInput } from '../SearchInput';
+import { Select } from '../Select';
 import { Switch } from '../Switch';
 import { useQuery } from '../useQuery';
-import { useToggle } from '../useToggle';
 
 interface Product {
   id: number;
   name: string;
-  description: string;
-  quantity: number;
+  sku: string;
+  category: string;
+  stock: number;
   price: number;
-  publishedAt: Date;
+  updatedAt: Date;
 }
 
-const products: Product[] = [];
-for (let i = 0; i < 100; i++) {
-  products.push({
-    id: i,
-    name: `${i % 2 === 0 ? 'p' : 'P'}roduct With Long Desc ${i + 1}`,
-    description: 'A very long description',
-    quantity: Math.floor(Math.random() * 20),
-    price: Math.floor(Math.random() * 3000),
-    publishedAt: new Date(
-      2023,
-      (Math.random() * 12) | 0,
-      (Math.random() * 28) | 0,
-    ),
-  });
-}
+// The products of an outdoor shop, in four colors each.
+const BASE_PRODUCTS: [name: string, category: string, price: number][] = [
+  ['Merino base layer', 'Clothing', 899],
+  ['Down jacket', 'Clothing', 2999],
+  ['Rain jacket', 'Clothing', 1899],
+  ['Fleece sweater', 'Clothing', 799],
+  ['Wool socks, 3 pack', 'Clothing', 299],
+  ['Trail running shoes', 'Shoes', 1599],
+  ['Hiking boots', 'Shoes', 2499],
+  ['Tent, 2 person', 'Camping', 3499],
+  ['Sleeping bag, −10 °C', 'Camping', 2299],
+  ['Sleeping pad', 'Camping', 899],
+  ['Camping stove', 'Camping', 749],
+  ['Headlamp, 400 lm', 'Gear', 449],
+  ['Hiking poles', 'Gear', 699],
+  ['Thermos, 1 l', 'Gear', 399],
+  ['Water bottle, 0.75 l', 'Gear', 249],
+  ['Daypack, 25 l', 'Bags', 1199],
+  ['Backpack, 60 l', 'Bags', 2599],
+  ['Duffel bag, 90 l', 'Bags', 1499],
+  ['Ski goggles', 'Ski', 1099],
+  ['Ski gloves', 'Ski', 599],
+  ['Touring skis', 'Ski', 5999],
+  ['Ski skins', 'Ski', 1299],
+  ['Climbing harness', 'Climbing', 899],
+  ['Chalk bag', 'Climbing', 249],
+  ['Climbing shoes', 'Climbing', 1399],
+];
+const COLORS = ['Black', 'Blue', 'Green', 'Red'];
+const CATEGORIES = [...new Set(BASE_PRODUCTS.map(([, category]) => category))];
 
-function paginated<T>(items: T[], limit: number, page: number) {
-  return {
-    results: items.slice((page - 1) * limit, page * limit),
-    count: items.length,
+// A fixed seed, so the rows are the same each time.
+function seededRandom(seed: number) {
+  return () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
   };
 }
 
-export function WithPaginationControls() {
-  const [limit, onLimitChange] = useState(10);
-  const [page, onPageChange] = useState(1);
-  const { sorted, getThProps } = useSorting(tableSorting, {
-    context: { nameLengths: {} },
-  });
-  const data = paginated(sorted(products), limit, page);
-
-  return (
-    <TableContainer>
-      <Table
-        caption="List of products"
-        items={data.results}
-        renderHeaderRow={() => (
-          <tr>
-            <th
-              style={{ minWidth: 200 }}
-              data-sticky
-              {...getThProps('name', 'Name')}
-            />
-            <th data-align="right" {...getThProps('quantity', 'Quantity')} />
-            <th data-align="right" {...getThProps('price', 'Price')} />
-            <th data-align="right">Actions</th>
-          </tr>
-        )}
-        renderRow={(row) => (
-          <tr key={row.id}>
-            <td data-sticky>{row.name}</td>
-            <td data-align="right">{row.quantity}</td>
-            <td data-align="right">{formatCurrency(row.price)}</td>
-            <td data-align="right">
-              <Button size="s" intent="danger">
-                Delete
-              </Button>
-            </td>
-          </tr>
-        )}
-        renderFooter={({ numColumns }) => (
-          <tr style={{ height: 64 }}>
-            <td colSpan={numColumns}>
-              <PaginationControls
-                limit={limit}
-                onLimitChange={onLimitChange}
-                page={page}
-                onPageChange={onPageChange}
-                total={data.count}
-              />
-            </td>
-          </tr>
-        )}
-      />
-    </TableContainer>
+const products: Product[] = (() => {
+  const random = seededRandom(42);
+  return BASE_PRODUCTS.flatMap(([name, category, price], i) =>
+    COLORS.map((color, j) => ({
+      id: i * COLORS.length + j + 1,
+      name: `${name}, ${color.toLowerCase()}`,
+      sku: `${category.slice(0, 3).toUpperCase()}-${1000 + i * 10 + j}`,
+      category,
+      stock: random() < 0.15 ? 0 : Math.floor(random() * 40),
+      price,
+      updatedAt: new Date(
+        2026,
+        Math.floor(random() * 11),
+        1 + Math.floor(random() * 28),
+        8 + Math.floor(random() * 9),
+        Math.floor(random() * 4) * 15,
+      ),
+    })),
   );
-}
+})();
 
-const tableSorting = createTableSorting<Product>({
-  keys: {
-    name: (x) => x.name,
-    quantity: (x) => x.quantity,
-  },
-});
+const productSorting = createTableSorting<Product>();
 
-const fuzzySearch = <T,>(items: T[], value: string) => {
-  return items.filter((item) => JSON.stringify(item).includes(value));
-};
-
-export function MultiSort() {
-  const nameLengths = Object.fromEntries(
-    products.map((p) => [p.id, p.name.length]),
-  );
-
-  const { sorted, getThProps } = useSorting(tableSorting, {
-    initialSortingColumns: [],
-    context: { nameLengths },
+/**
+ * The product list of a shop admin, built from `Table` and hooks, so you
+ * choose every part. Search, the filter panel and sorting change the list,
+ * and `PaginationControls` cuts out one page. Click a header to sort, and
+ * Shift-click another one to sort by both. On a phone the table scrolls
+ * sideways: the name column is `data-sticky`, so it stays in view, and the
+ * page controls are under the table, not in it, so they do not scroll away.
+ */
+export function ProductList() {
+  const { sorted, getThProps } = useSorting(productSorting, {
+    initialSortingColumns: ['name'],
   });
-
   const search = useInputState('');
-  const searchValue = useDeferredValue(search.value);
-
-  const [expensive, setExpensive] = useToggle(false);
+  const query = useDeferredValue(search.value.trim().toLowerCase());
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [category, setCategory] = useState<string | null>(null);
 
   const items = useMemo(
     () =>
-      fuzzySearch(
-        sorted(products.filter((x) => (expensive ? x.price > 1000 : true))),
-        searchValue,
+      sorted(
+        products.filter(
+          (product) =>
+            (!inStockOnly || product.stock > 0) &&
+            (!category || product.category === category) &&
+            (!query ||
+              product.name.toLowerCase().includes(query) ||
+              product.sku.toLowerCase().includes(query)),
+        ),
       ),
-    [sorted, expensive, searchValue],
+    [sorted, inStockOnly, category, query],
   );
-
-  const filterCount = [expensive].filter((x) => !!x).length;
+  const pagination = usePaginationControls(items.length);
+  const filterCount = [inStockOnly, category].filter(Boolean).length;
 
   return (
-    <>
-      <Stack horizontal>
+    <Stack spacing="s">
+      <Stack horizontal spacing="s" alignItems="center">
         <SearchInput
           {...search}
           aria-label="Search products"
-          placeholder="Search products"
+          placeholder="Search name or SKU"
+          style={{ flex: 1, maxWidth: 360 }}
         />
         <TableFilterPanel filterCount={filterCount}>
-          <Switch
-            checked={expensive}
-            onChange={(e) => setExpensive(e.currentTarget.checked)}
-          >
-            Expensive only
-          </Switch>
+          <Stack spacing="s">
+            <Switch
+              checked={inStockOnly}
+              onChange={(e) => setInStockOnly(e.currentTarget.checked)}
+            >
+              In stock only
+            </Switch>
+            <Select
+              label="Category"
+              value={category ?? ''}
+              onChange={(e) => setCategory(e.currentTarget.value || null)}
+            >
+              <option value="">All</option>
+              {CATEGORIES.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          </Stack>
         </TableFilterPanel>
       </Stack>
-      <TableContainer className="dmk-margin-top-s">
+      <TableContainer>
         <Table
-          caption="List of products"
-          items={items.slice(0, 15)}
-          renderEmpty={({ numColumns }) => (
-            <tr>
-              <td colSpan={numColumns}>No items</td>
-            </tr>
-          )}
+          caption="Products"
+          items={pagination.paginate(items)}
           renderHeaderRow={() => (
             <tr>
-              <th style={{ width: '40%' }} {...getThProps('name', 'Name')} />
               <th
-                style={{ width: '20%' }}
-                data-align="right"
-                {...getThProps('quantity', 'Quantity')}
+                style={{ minWidth: 200 }}
+                data-sticky
+                {...getThProps('name', 'Name')}
               />
-              <th
-                style={{ width: '20%' }}
-                data-align="right"
-                {...getThProps('price', 'Price')}
-              />
-              <th
-                style={{ width: '20%' }}
-                data-align="right"
-                {...getThProps('publishedAt', 'Published')}
-              />
+              <th {...getThProps('sku', 'SKU')} />
+              <th {...getThProps('category', 'Category')} />
+              <th data-align="right" {...getThProps('stock', 'Stock')} />
+              <th data-align="right" {...getThProps('price', 'Price')} />
+              <th data-align="right" {...getThProps('updatedAt', 'Updated')} />
+              <th data-align="right">
+                <span className="dmk-visually-hidden">Actions</span>
+              </th>
             </tr>
           )}
-          renderRow={(row) => (
-            <tr key={row.id}>
-              <td>{row.name}</td>
-              <td data-align="right">{row.quantity}</td>
-              <td data-align="right">{formatCurrency(row.price)}</td>
-              <td data-align="right">{formatDateTime(row.publishedAt)}</td>
+          renderRow={(product) => (
+            <tr key={product.id}>
+              <td data-sticky>{product.name}</td>
+              <td>{product.sku}</td>
+              <td>{product.category}</td>
+              <td data-align="right">
+                {product.stock === 0 ? (
+                  <Badge intent="danger">Sold out</Badge>
+                ) : (
+                  product.stock
+                )}
+              </td>
+              <td data-align="right">
+                {formatCurrency(product.price, { fractionDigits: 0 })}
+              </td>
+              <td data-align="right">
+                {formatDate(product.updatedAt, { format: 'd MMM' })}
+              </td>
+              <td data-align="right">
+                <Button
+                  size="s"
+                  variant="outlined"
+                  aria-label={`Edit ${product.name}`}
+                >
+                  Edit
+                </Button>
+              </td>
+            </tr>
+          )}
+          renderEmpty={({ numColumns }) => (
+            <tr>
+              <td colSpan={numColumns}>No products match the search.</td>
             </tr>
           )}
         />
       </TableContainer>
-    </>
+      <PaginationControls {...pagination.props} />
+    </Stack>
   );
 }
 
+/**
+ * Pick rows with the checkboxes, then act on all of them at once. The
+ * header checkbox picks every row, and is half checked when only some are.
+ * Archived rows leave the list, and the selection drops them.
+ */
 export function RowSelection() {
-  const { sorted, getThProps } = useSorting(tableSorting, {
-    context: { nameLengths: {} },
-  });
-
-  const items = useMemo(() => sorted(products), [sorted]);
-  const visibleItems = items.slice(0, 5);
-  const selection = useTableRowSelection(visibleItems.map((x) => `${x.id}`));
+  const [archived, setArchived] = useState<number[]>([]);
+  const items = products
+    .filter((product) => !archived.includes(product.id))
+    .slice(0, 6);
+  const selection = useTableRowSelection(items.map((x) => `${x.id}`));
 
   return (
-    <TableContainer>
-      <Table
-        caption="List of products"
-        items={visibleItems}
-        renderHeaderRow={() => (
-          <tr>
-            <th>
-              <Checkbox
-                aria-label="Select all rows"
-                checked={selection.length > 0}
-                onChange={selection.toggleAll}
-                indeterminate={selection.indeterminate}
-              />
-            </th>
-            <th {...getThProps('name', 'Name')} />
-            <th data-align="right" {...getThProps('quantity', 'Quantity')} />
-            <th data-align="right" {...getThProps('price', 'Price')} />
-          </tr>
+    <Stack spacing="s">
+      <Stack horizontal spacing="s" alignItems="center">
+        <Button
+          variant="outlined"
+          disabled={selection.length === 0}
+          onClick={() =>
+            setArchived((ids) => [
+              ...ids,
+              ...items.filter((x) => selection.has(x.id)).map((x) => x.id),
+            ])
+          }
+        >
+          Archive
+        </Button>
+        {archived.length > 0 && (
+          <Button variant="text" onClick={() => setArchived([])}>
+            Undo
+          </Button>
         )}
-        renderRow={(row) => (
-          <tr key={row.id}>
-            <td>
-              <Checkbox
-                aria-label={`Select ${row.name}`}
-                value={row.id}
-                checked={selection.has(row.id)}
-                onChange={(e) => selection.toggle(e.currentTarget.value)}
-              />
-            </td>
-            <td>{row.name}</td>
-            <td data-align="right">{row.quantity}</td>
-            <td data-align="right">{formatCurrency(row.price)}</td>
-          </tr>
-        )}
-        renderFooter={({ numColumns }) => (
-          <tr>
-            <td colSpan={numColumns}>{selection.length} rows selected</td>
-          </tr>
-        )}
-      />
-    </TableContainer>
+      </Stack>
+      <TableContainer>
+        <Table
+          caption="Products"
+          items={items}
+          renderHeaderRow={() => (
+            <tr>
+              <th style={{ width: 48 }}>
+                <Checkbox
+                  aria-label="Select all products"
+                  checked={selection.length > 0}
+                  onChange={selection.toggleAll}
+                  indeterminate={selection.indeterminate}
+                />
+              </th>
+              <th>Name</th>
+              <th>SKU</th>
+              <th data-align="right">Stock</th>
+              <th data-align="right">Price</th>
+            </tr>
+          )}
+          renderRow={(product) => (
+            <tr key={product.id}>
+              <td>
+                <Checkbox
+                  aria-label={`Select ${product.name}`}
+                  value={product.id}
+                  checked={selection.has(product.id)}
+                  onChange={(e) => selection.toggle(e.currentTarget.value)}
+                />
+              </td>
+              <td>{product.name}</td>
+              <td>{product.sku}</td>
+              <td data-align="right">{product.stock}</td>
+              <td data-align="right">
+                {formatCurrency(product.price, { fractionDigits: 0 })}
+              </td>
+            </tr>
+          )}
+          renderEmpty={({ numColumns }) => (
+            <tr>
+              <td colSpan={numColumns}>No products left.</td>
+            </tr>
+          )}
+          renderFooter={({ numColumns }) => (
+            <tr>
+              <td colSpan={numColumns} className="dmk-text-muted">
+                {selection.length} of {items.length} selected
+              </td>
+            </tr>
+          )}
+        />
+      </TableContainer>
+    </Stack>
   );
 }
 
-const definition: SmartTableDefinition<Product>[] = [
+const columns: SmartTableDefinition<Product>[] = [
   {
     id: 'name',
     header: 'Name',
     renderCell: (row) => row.name,
     sort: (row) => row.name,
-    width: 50,
+    width: 40,
   },
   {
-    id: 'quantity',
-    header: 'Quantity',
-    renderCell: (row) => row.quantity,
-    sort: (row) => row.quantity,
+    id: 'category',
+    header: 'Category',
+    renderCell: (row) => row.category,
+    sort: (row) => row.category,
     width: 15,
+  },
+  {
+    id: 'stock',
+    header: 'Stock',
+    renderCell: (row) => row.stock,
+    sort: (row) => row.stock,
+    width: 10,
     align: 'right',
   },
   {
-    id: 'publishedAt',
-    header: 'Published at',
-    renderCell: (row) => formatDateTime(row.publishedAt),
-    sort: (row) => row.publishedAt,
+    id: 'updatedAt',
+    header: 'Updated',
+    renderCell: (row) => formatDateTime(row.updatedAt),
+    sort: (row) => row.updatedAt,
     width: 25,
     align: 'right',
   },
   {
     id: 'actions',
-    header: 'Actions',
-    renderCell: () => (
-      <Button size="s" variant="outlined">
+    header: <span className="dmk-visually-hidden">Actions</span>,
+    renderCell: (row) => (
+      <Button size="s" variant="outlined" aria-label={`Edit ${row.name}`}>
         Edit
       </Button>
     ),
@@ -303,22 +365,30 @@ const definition: SmartTableDefinition<Product>[] = [
 ];
 
 /**
- * SmartTable sorts and paginates the items in the browser. `align` lines
- * up numbers on the right, and `sort: false` turns sorting off for a
- * column.
+ * SmartTable sorts and paginates the items in the browser, from a list of
+ * columns. Use it when the data is already loaded and you want the
+ * standard table with little code. `align` lines up numbers on the right,
+ * and `sort: false` turns sorting off for a column.
  */
 export const DataTable = () => {
   return (
     <TableContainer>
       <SmartTable
-        caption="List of products"
-        columns={definition}
+        caption="Products"
+        columns={columns}
         items={products}
-        defaultSortColumns={['-publishedAt']}
+        defaultSortColumns={['-updatedAt']}
       />
     </TableContainer>
   );
 };
+
+function paginated<T>(items: T[], limit: number, page: number) {
+  return {
+    results: items.slice((page - 1) * limit, page * limit),
+    count: items.length,
+  };
+}
 
 // A fake API that sorts and paginates on the "server", and takes a while.
 async function fetchProducts(
@@ -355,8 +425,8 @@ export function ServerSide() {
     <TableContainer>
       <SmartTable
         manual
-        caption="List of products"
-        columns={definition}
+        caption="Products"
+        columns={columns}
         items={query.data?.results ?? null}
         total={query.data?.count}
         isPending={query.loading}
@@ -382,32 +452,35 @@ export function ServerSide() {
 interface Order {
   id: number;
   customer: string;
-  status: string;
+  status: keyof typeof ORDER_STATUS;
   amount: number;
   createdAt: Date;
 }
 
-const CUSTOMERS = ['Ørsted', 'Aker', 'Equinor', 'Kiwi', 'Åsen', 'Bergen'];
-const STATUSES = ['Open', 'Paid', 'Late', 'Void'];
+const FIRST_NAMES = ['Ingrid', 'Magnus', 'Sofie', 'Jonas', 'Emma', 'Henrik'];
+const LAST_NAMES = ['Solberg', 'Haugen', 'Berg', 'Lie', 'Nilsen', 'Dahl'];
+const ORDER_STATUS = {
+  open: { label: 'Open', intent: 'none' },
+  paid: { label: 'Paid', intent: 'success' },
+  late: { label: 'Late', intent: 'danger' },
+  refunded: { label: 'Refunded', intent: 'warning' },
+} satisfies Record<string, { label: string; intent: BadgeIntent }>;
+const STATUS_KEYS = Object.keys(ORDER_STATUS) as Order['status'][];
 
 function makeOrders(count: number): Order[] {
-  // A fixed seed, so the rows are the same each time.
-  let seed = 7;
-  const random = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
+  const random = seededRandom(7);
+  const pick = <T,>(list: T[]) => list[Math.floor(random() * list.length)];
   return Array.from({ length: count }, (_, i) => ({
-    id: i + 1,
-    customer: `${CUSTOMERS[i % CUSTOMERS.length]} ${Math.floor(random() * 5000)}`,
-    status: STATUSES[Math.floor(random() * STATUSES.length)],
-    amount: Math.round(random() * 1_000_000) / 100,
+    id: 100_000 + i,
+    customer: `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`,
+    status: pick(STATUS_KEYS),
+    amount: Math.round(random() * 500_000) / 100,
     createdAt: new Date(Date.UTC(2024, 0, 1) + Math.floor(random() * 6e10)),
   }));
 }
 
 /**
- * 100 000 rows, sorted and paginated in the browser. Click a header to
+ * 100 000 orders, sorted and paginated in the browser. Click a header to
  * sort, and type to search. The columns are written inline, as they often
  * are: the table only sorts again when the items or the sort change.
  */
@@ -424,13 +497,14 @@ export function HundredThousandRows() {
   );
 
   return (
-    <>
+    <Stack spacing="s">
       <SearchInput
         {...search}
         aria-label="Search customers"
         placeholder="Search customers"
+        style={{ maxWidth: 360 }}
       />
-      <TableContainer className="dmk-margin-top-s">
+      <TableContainer>
         <SmartTable
           caption="Orders"
           items={items}
@@ -440,7 +514,6 @@ export function HundredThousandRows() {
               id: 'id',
               header: 'Order',
               renderCell: (order) => `#${order.id}`,
-              align: 'right',
             },
             {
               id: 'customer',
@@ -450,7 +523,11 @@ export function HundredThousandRows() {
             {
               id: 'status',
               header: 'Status',
-              renderCell: (order) => order.status,
+              renderCell: (order) => (
+                <Badge intent={ORDER_STATUS[order.status].intent}>
+                  {ORDER_STATUS[order.status].label}
+                </Badge>
+              ),
             },
             {
               id: 'amount',
@@ -467,6 +544,6 @@ export function HundredThousandRows() {
           ]}
         />
       </TableContainer>
-    </>
+    </Stack>
   );
 }
