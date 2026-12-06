@@ -94,7 +94,8 @@ Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
     dark color, and in others it is not the surface color.
   - Text: `--colors-primary-text`, muted text `--colors-gray-50`, error text
     `--colors-danger-text` (`--colors-danger` is hard to read as text in some
-    themes).
+    themes). Same for `--colors-warning-text`, `--colors-success-text` and
+    `--colors-info-text`.
   - Tints and borders: mix with the surface, for example
     `color-mix(in srgb, var(--colors-primary) 15%, var(--colors-surface))`.
     This works in light and dark themes.

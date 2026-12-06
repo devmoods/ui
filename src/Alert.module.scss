@@ -1,18 +1,15 @@
 .alert {
-  --alert-close-button-color: color-mix(
-    in srgb,
-    var(--alert-color),
-    var(--colors-surface) 20%
-  );
+  /* Same as the tint in `statusTextColor` in theme.tsx */
+  --alert-tint: 25%;
   --alert-background: color-mix(
     in srgb,
-    var(--alert-color),
-    var(--colors-surface) 85%
+    var(--alert-color) var(--alert-tint),
+    var(--colors-surface)
   );
   --alert-border-color: color-mix(
     in srgb,
-    var(--alert-color),
-    var(--colors-surface) 70%
+    var(--alert-color) 60%,
+    var(--colors-surface)
   );
 
   border-radius: var(--border-radius-m);
@@ -21,16 +18,12 @@
   font-size: 90%;
   background: var(--alert-background);
   border: var(--borders-width) var(--borders-style) var(--alert-border-color);
-  color: color-mix(in srgb, var(--alert-color), var(--colors-primary-text) 70%);
-}
-
-.alert ::selection {
-  background: var(--alert-border-color);
-  color: color-mix(in srgb, var(--alert-color), var(--colors-primary-text) 70%);
+  color: var(--alert-text);
 }
 
 .title {
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--alert-text);
   display: flex;
   align-items: center;
   font-size: calc(1rem * var(--typography-scale, 1));
@@ -44,7 +37,7 @@
 
 .title > svg {
   font-size: 24px;
-  color: var(--alert-close-button-color);
+  color: var(--alert-text);
   margin-right: 8px;
   user-select: none;
   flex-shrink: 0;
@@ -56,7 +49,7 @@
   top: 0;
   cursor: var(--cursor-pointer);
   border: none;
-  color: var(--alert-close-button-color);
+  color: var(--alert-text);
   font-size: 40px;
   background: var(--alert-background);
   line-height: 1;
@@ -74,25 +67,44 @@
 }
 
 /**
- * Intents
+ * Intents. `--alert-text` is the status color as text (`--colors-*-text`):
+ * readable on the alert background in every theme, also when the theme's
+ * status color is pale. A theme made by an older version has no
+ * `--colors-warning-text`, `-success-text` or `-info-text`, so those fall
+ * back to the old mix.
  */
 
 .error {
   --alert-color: var(--colors-danger);
+  --alert-text: var(--colors-danger-text);
 }
 
 .success {
   --alert-color: var(--colors-success);
+  --alert-text: var(
+    --colors-success-text,
+    color-mix(in srgb, var(--colors-success) 30%, var(--colors-primary-text))
+  );
 }
 
 .info {
   --alert-color: var(--colors-info);
+  --alert-text: var(
+    --colors-info-text,
+    color-mix(in srgb, var(--colors-info) 30%, var(--colors-primary-text))
+  );
 }
 
 .warning {
   --alert-color: var(--colors-warning);
+  --alert-text: var(
+    --colors-warning-text,
+    color-mix(in srgb, var(--colors-warning) 30%, var(--colors-primary-text))
+  );
 }
 
 .none {
   --alert-color: var(--colors-gray-70);
+  --alert-tint: 15%;
+  --alert-text: var(--colors-primary-text);
 }

@@ -68,7 +68,7 @@ test('theme', () => {
           "danger": "#e11d48",
           "dangerDark": "#cd0934",
           "dangerLight": "#f5315c",
-          "dangerText": "#e11d48",
+          "dangerText": "#af1738",
           "formsBackground": "#fff",
           "formsBackgroundDisabled": "#f8fafc",
           "formsBackgroundError": "#fef2f2",
@@ -103,6 +103,7 @@ test('theme', () => {
           },
           "info": "#0369a1",
           "infoLight": "#f0f9ff",
+          "infoText": "#036092",
           "infoTint": "#bae6fd",
           "linkText": "#0369a1",
           "onDanger": "#fff",
@@ -135,6 +136,7 @@ test('theme', () => {
           },
           "success": "#15803d",
           "successLight": "#ecfdf5",
+          "successText": "#116a32",
           "successTint": "#a7f3d0",
           "surface": "#ffffff",
           "tooltipBackground": "#0f172a",
@@ -142,6 +144,7 @@ test('theme', () => {
           "tooltipText": "#f8fafc",
           "warning": "#f59e0b",
           "warningLight": "#fffbeb",
+          "warningText": "#8f5d06",
           "warningTint": "#fde68a",
           "white": "#fff",
         },
@@ -234,7 +237,7 @@ test('classicTheme gives the old default look', () => {
           "danger": "#d2322d",
           "dangerDark": "#be1e19",
           "dangerLight": "#e64641",
-          "dangerText": "#d2322d",
+          "dangerText": "#ac2925",
           "formsBackground": "#f9fafb",
           "formsBackgroundDisabled": "#f3f4f6",
           "formsBackgroundError": "#fef2f2",
@@ -269,6 +272,7 @@ test('classicTheme gives the old default look', () => {
           },
           "info": "#0c5460",
           "infoLight": "#d1ecf1",
+          "infoText": "#0c5460",
           "infoTint": "#c7e2e7",
           "linkText": "#0074d9",
           "onDanger": "#fff",
@@ -301,6 +305,7 @@ test('classicTheme gives the old default look', () => {
           },
           "success": "#047857",
           "successLight": "#d4edda",
+          "successText": "#04694c",
           "successTint": "#cae3d0",
           "surface": "#ffffff",
           "tooltipBackground": "#303538",
@@ -308,6 +313,7 @@ test('classicTheme gives the old default look', () => {
           "tooltipText": "#ffffff",
           "warning": "#fbbf24",
           "warningLight": "#fff3cd",
+          "warningText": "#8e6603",
           "warningTint": "#f5e9c3",
           "white": "#fff",
         },
@@ -1999,50 +2005,190 @@ describe('server rendering with dark mode', () => {
   });
 });
 
-describe('dangerText', () => {
+describe('status text colors', () => {
   const colors = (theme: Theme) => theme.tokens.colors;
 
-  test('is the danger color when that is readable', () => {
-    expect(colors(createTheme({})).dangerText).toBe('#e11d48');
+  test('are the status colors when those are readable', () => {
+    const theme = createTheme({
+      colors: {
+        danger: '#991b1b',
+        warning: '#78350f',
+        success: '#14532d',
+        info: '#0c4a6e',
+      },
+    });
+
+    expect(colors(theme).dangerText).toBe('#991b1b');
+    expect(colors(theme).warningText).toBe('#78350f');
+    expect(colors(theme).successText).toBe('#14532d');
+    expect(colors(theme).infoText).toBe('#0c4a6e');
   });
 
-  test('is mixed with the text color until it is readable', () => {
+  test('are made darker until they are readable on the surface and a tint', () => {
+    const theme = createTheme({});
+
+    expect(colors(theme).dangerText).toBe('#af1738');
+    expect(colors(theme).warningText).toBe('#8f5d06');
+    expect(colors(theme).successText).toBe('#116a32');
+    expect(colors(theme).infoText).toBe('#036092');
+  });
+
+  test('keep the hue of a pale color instead of turning gray', () => {
     const light = createTheme({
       colors: { danger: '#f25f5c', surface: '#e0e5ec', primaryText: '#3d4756' },
     });
 
-    expect(colors(light).dangerText).toBe('#8e5259');
+    expect(colors(light).dangerText).toBe('#ac100e');
   });
 
-  test('is the text color when nothing else is readable', () => {
+  test('are made lighter on a dark surface', () => {
     const theme = createTheme({
-      colors: { danger: '#808080', surface: '#777777', primaryText: '#888888' },
+      colors: { info: '#1e3a8a', surface: '#0b0f17', primaryText: '#e5e7eb' },
     });
 
-    expect(colors(theme).dangerText).toBe('#888888');
+    expect(colors(theme).infoText).toBe('#5f81dc');
   });
 
-  test('is the danger color when a color cannot be read', () => {
+  test('are black or white when nothing else is readable', () => {
+    // No color is 4.5:1 on both #777 and the tint of the status color on it
+    const dark = createTheme({
+      colors: { danger: '#000000', surface: '#777777' },
+    });
+    // Black is 4.4:1 on the tint here, white is less
+    const light = createTheme({
+      colors: { danger: '#616161', surface: '#797979' },
+    });
+
+    expect(colors(dark).dangerText).toBe('#ffffff');
+    expect(colors(light).dangerText).toBe('#000000');
+  });
+
+  test('are readable when the text color is a CSS variable', () => {
+    const theme = createTheme({
+      colors: {
+        warning: '#ffff00',
+        surface: '#ffffff',
+        primaryText: 'var(--ink)',
+      },
+    });
+    const { warningText, warning, surface } = colors(theme);
+
+    expect(alertContrast(warningText, warning, surface)).toBeGreaterThan(4.5);
+  });
+
+  test('are readable when the status color is see-through', () => {
+    const theme = createTheme({
+      colors: { info: 'rgba(0, 0, 0, 0.2)', surface: '#ffffff' },
+    });
+    const { infoText } = colors(theme);
+
+    expect(infoText).toMatch(/^#[0-9a-f]{6}$/);
+    // The tint is 20% black, seen through at 25%
+    expect(alertContrast(infoText, '#cccccc', '#ffffff')).toBeGreaterThan(4.5);
+  });
+
+  test('keep a see-through status color that is readable', () => {
+    const theme = createTheme({
+      colors: { info: 'rgba(0, 0, 0, 0.9)', surface: '#ffffff' },
+    });
+
+    expect(colors(theme).infoText).toBe('#191919');
+  });
+
+  test('a black status color gets lighter on a dark surface', () => {
+    const theme = createTheme({
+      colors: { danger: '#000000', surface: '#111111' },
+    });
+    const { dangerText, danger, surface } = colors(theme);
+
+    expect(alertContrast(dangerText, danger, surface)).toBeGreaterThan(4.5);
+  });
+
+  test('can be white on a mid-gray surface', () => {
+    const theme = createTheme({
+      colors: { warning: '#f0f0f0', surface: '#4e4e4e' },
+    });
+    const { warningText, warning, surface } = colors(theme);
+
+    expect(warningText).toBe('#ffffff');
+    expect(alertContrast(warningText, warning, surface)).toBeGreaterThan(4.5);
+  });
+
+  test('a text color set by the theme is readable on the tint in dark mode', () => {
+    const light = createTheme({
+      colors: {
+        surface: '#bbbbbb',
+        warning: '#ffff00',
+        warningText: '#444444',
+      },
+    });
+    const dark = colors(convertToDarkTheme(light));
+
+    expect(
+      alertContrast(dark.warningText, dark.warning, dark.surface),
+    ).toBeGreaterThan(4.5);
+  });
+
+  test('are the status colors when a color cannot be read', () => {
     const theme = createTheme({ colors: { danger: 'var(--red)' } });
 
     expect(colors(theme).dangerText).toBe('var(--red)');
   });
 
-  test('follows the dark danger color in automatic dark mode', () => {
+  test('follow the dark status colors in automatic dark mode', () => {
     const light = createTheme({
-      colors: { danger: '#f25f5c', surface: '#e0e5ec', primaryText: '#3d4756' },
+      colors: {
+        danger: '#f25f5c',
+        warning: '#ebcb8b',
+        surface: '#e0e5ec',
+        primaryText: '#3d4756',
+      },
     });
     const dark = colors(convertToDarkTheme(light));
 
-    expect(dark.dangerText).toBe(dark.danger);
+    expect(dark.warningText).toBe(dark.warning);
+    // The dark danger color is a bit too dark on its tint, so it gets lighter
+    expect(dark.dangerText).not.toBe(colors(light).dangerText);
+    expect(
+      alertContrast(dark.dangerText, dark.danger, dark.surface),
+    ).toBeGreaterThan(4.5);
   });
 
-  test('can be set, and is only adjusted in automatic dark mode', () => {
-    const light = createTheme({ colors: { dangerText: '#aa0055' } });
+  test('are left out in dark mode when a theme from an older version has none', () => {
+    const light = createTheme({});
+    const { warningText: _, ...oldColors } = light.tokens.colors;
+    const dark = colors(
+      convertToDarkTheme({
+        ...light,
+        tokens: { ...light.tokens, colors: oldColors },
+      } as typeof light),
+    );
+
+    expect(dark.warningText).toBeUndefined();
+    expect(dark.dangerText).toMatch(/^#/);
+  });
+
+  test('a text color set by the theme is still adjusted in dark mode when the status color is a variable', () => {
+    const light = createTheme({
+      colors: { warning: 'var(--yellow)', warningText: '#444444' },
+    });
+    const dark = colors(convertToDarkTheme(light));
+
+    expect(
+      alertContrast(dark.warningText, dark.surface, dark.surface),
+    ).toBeGreaterThan(4.5);
+  });
+
+  test('can be set, and are only adjusted in automatic dark mode', () => {
+    const light = createTheme({
+      colors: { dangerText: '#aa0055', warningText: '#7a4b00' },
+    });
     const dark = colors(convertToDarkTheme(light));
 
     expect(colors(light).dangerText).toBe('#aa0055');
+    expect(colors(light).warningText).toBe('#7a4b00');
     expect(dark.dangerText).not.toBe(dark.danger);
+    expect(dark.warningText).not.toBe('#7a4b00');
   });
 });
 
@@ -2098,3 +2244,22 @@ test('the theme type says a number token can be 0px', () => {
   expectTypeOf(theme.tokens.spacing.gap).toEqualTypeOf<number | '0px'>();
   expect(theme.tokens.spacing.gap).toBe('0px');
 });
+
+/** The lowest contrast of `text` on the surface and on an Alert tint */
+function alertContrast(text: string, status: string, surface: string) {
+  const rgb = (hex: string) =>
+    [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const luminance = (channels: number[]) =>
+    channels.reduce((sum, channel, i) => {
+      const v = channel / 255;
+      const linear = v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      return sum + linear * [0.2126, 0.7152, 0.0722][i];
+    }, 0);
+  const ratio = (a: number[], b: number[]) => {
+    const [x, y] = [luminance(a), luminance(b)];
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+  const background = rgb(surface);
+  const tint = rgb(status).map((c, i) => c * 0.25 + background[i] * 0.75);
+  return Math.min(ratio(rgb(text), background), ratio(rgb(text), tint));
+}

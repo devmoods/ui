@@ -2099,9 +2099,11 @@ export const theme = createTheme({
 });
 ```
 
-- `colors.dangerText` is the danger color as text on the surface. It is made
-  from `colors.danger`, with a contrast of at least 4.5:1. Use it for error
-  text in your own CSS: `var(--colors-danger-text)`.
+- `colors.dangerText`, `warningText`, `successText` and `infoText` are the
+  status colors as text. Each is made from its color (`colors.danger` and so
+  on), darker or lighter until it has a contrast of at least 4.5:1 on the
+  surface and on a light tint of the color. Use them for colored text in
+  your own CSS, for example `var(--colors-danger-text)` for error text.
 - `colors.surface` is the page and component background, `colors.base` is
   the header and browser theme color.
 - Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you
