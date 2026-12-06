@@ -49,7 +49,8 @@ export function usePortalRoot(
     element: T | null | undefined,
   ): element is T =>
     !!element && (!parent || composedContains(parent, element));
-  const form = inForm ? closestComposed(field, 'form') : null;
+  // Not through a shadow root: a form there does not own the controls in it.
+  const form = inForm ? field?.closest('form') : null;
   const topLayer = closestComposed<HTMLElement>(field, 'dialog, [popover]');
   // In place it also stays in a <dialog> around the form.
   const inPlace = isInside(form);
@@ -69,13 +70,15 @@ export function usePortalRoot(
   };
 }
 
-// The element and its parents, also out of a shadow root to its host, so a
-// field in a web component finds the <dialog> around the component.
+// The element and its parents as they are shown: into the slot an element
+// is shown in, and out of a shadow root to its host. So a field in a web
+// component, or in the slot of one, finds the <dialog> that shows it.
 function* composedAncestors(element: Element) {
   for (
     let node: Element | null = element;
     node;
     node =
+      node.assignedSlot ??
       node.parentElement ??
       ((node.getRootNode() as Partial<ShadowRoot>).host || null)
   ) {

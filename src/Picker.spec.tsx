@@ -1321,6 +1321,29 @@ describe('in a portal', () => {
     );
   });
 
+  test('in the slot of a <dialog> in a web component, it goes into that dialog', async () => {
+    const user = userEvent.setup();
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<dialog open><slot></slot></dialog>';
+    const container = document.createElement('div');
+    host.append(container);
+    document.body.append(host);
+    onTestFinished(() => host.remove());
+    render(<Picker label="Fruit" sheet={false} options={fruits} />, {
+      container,
+    });
+
+    const field = within(container).getByRole('combobox', { name: 'Fruit' });
+    await user.click(field);
+    const dialog = shadow.querySelector('dialog')!;
+    await waitFor(() =>
+      expect(dialog.querySelector('[role=listbox]')).not.toBeNull(),
+    );
+    await user.click(within(dialog).getByRole('option', { name: 'Banana' }));
+    expect(field).toHaveTextContent('Banana');
+  });
+
   test('in a <dialog> that createPortal put on the body from a Popover, it goes into the dialog', async () => {
     const user = userEvent.setup();
     function Editor() {
