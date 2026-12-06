@@ -7,7 +7,7 @@ import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io';
 
 import { type ButtonProps, useButtonStyles } from './Button';
 import { ThemeScopeContext } from './themeScopeContext';
-import { usePortalRoot } from './usePortalRoot';
+import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useText } from './useText';
 import { cx } from './utils';
 
@@ -65,7 +65,8 @@ export function DropdownMenu({
 
   // In a portal, the menu is not inside a ThemeScope in the DOM.
   const themeScope = use(ThemeScopeContext);
-  const menu = Ariakit.useMenuStore();
+  const escape = usePopupEscape();
+  const menu = Ariakit.useMenuStore({ setOpen: escape.onOpenChange });
   const portalRoot = usePortalRoot(menu);
 
   return (
@@ -91,7 +92,7 @@ export function DropdownMenu({
           portal={portalRoot.portal}
           fixed={portalRoot.fixed}
           lang={portalRoot.lang}
-          hideOnEscape={portalRoot.hideOnEscape}
+          hideOnEscape={escape.hideOnEscape}
           unmountOnHide
           gutter={8}
           shift={-8}

@@ -1,6 +1,6 @@
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { use, useEffect, useRef } from 'react';
+import { use, useRef } from 'react';
 
 export interface PortalRootOptions {
   /**
@@ -13,9 +13,8 @@ export interface PortalRootOptions {
 }
 
 /**
- * Where a popup goes, and how it handles Escape. Give `root` to
- * `Ariakit.PortalContext` around the popup, and `portal`, `fixed`, `lang`
- * and `hideOnEscape` to the popup.
+ * Where a popup goes. Give `root` to `Ariakit.PortalContext` around the
+ * popup, and `portal`, `fixed` and `lang` to the popup.
  *
  * Normally the popup is in a portal on the body, or in the portal of an
  * Ariakit `Modal` around it, so a parent with overflow hidden does not cut
@@ -36,8 +35,9 @@ export function usePortalRoot(
   const parent = use(Ariakit.PortalContext);
   // The closest of these and an Ariakit Modal's portal wins. An Ariakit
   // Modal inside a <dialog> keeps its own portal.
-  const isInside = (element: Element | null | undefined) =>
-    !!element && (!parent || parent.contains(element));
+  const isInside = <T extends Element>(
+    element: T | null | undefined,
+  ): element is T => !!element && (!parent || parent.contains(element));
   const form = inForm ? disclosure?.closest('form') : null;
   const topLayer = disclosure?.closest<HTMLElement>('dialog, [popover]');
   // In place it also stays in a <dialog> around the form.
@@ -48,39 +48,44 @@ export function usePortalRoot(
   // language, so a screen reader reads the popup in the right voice.
   const lang = disclosure?.closest('[lang]')?.getAttribute('lang') ?? undefined;
 
-  // Escape that closes the popup must not also close a native <dialog>
-  // around it. The dialog closes in the default action of the key press,
-  // after every handler, and first sends `cancel`. Prevent that when this
-  // popup closed on the same key press. A field in the popup that keeps it
-  // open, for example to cancel an edit, prevents the key press itself, so
-  // the dialog gets no `cancel` then.
-  const dialog = disclosure?.closest('dialog') ?? null;
-  const escapeClosed = useRef(false);
-  useEffect(() => {
-    if (!dialog) {
-      return;
-    }
-    const onCancel = (event: Event) => {
-      if (escapeClosed.current && !store.getState().open) {
-        event.preventDefault();
-      }
-    };
-    dialog.addEventListener('cancel', onCancel);
-    return () => dialog.removeEventListener('cancel', onCancel);
-  }, [dialog, store]);
-
   return {
     portal: !inPlace,
-    root: inTopLayer ? (topLayer ?? null) : parent,
-    fixed: inPlace || inTopLayer,
+    root: inTopLayer ? topLayer : parent,
+    // In the top layer, a popup inside another popup goes into that one's
+    // portal, and must be fixed too, or the dialog's overflow cuts it off.
+    fixed: inPlace || !!topLayer,
     lang: inPlace ? undefined : lang,
-    // Ariakit asks this when Escape is for this popup. It holds only for
-    // this key press: `cancel` comes in the same task, so a later `cancel`,
-    // like from a close button, is left alone.
-    hideOnEscape: () => {
-      escapeClosed.current = true;
+  };
+}
+
+/**
+ * Escape that closes a popup must not also close a native `<dialog>`
+ * around it. Give `hideOnEscape` to the popup and `onOpenChange` to its
+ * store's `setOpen`.
+ *
+ * It prevents the default of that key press, but only once the popup has
+ * closed on it: a field in the popup handles the key press first, and can
+ * prevent it to keep the popup open, for example to cancel an edit. Ariakit
+ * calls `setOpen` at once when the popup closes, still in the key press.
+ * Not with `cancel` on the dialog: Chrome lets a page prevent that only
+ * once per user action, and Escape is not one.
+ */
+export function usePopupEscape() {
+  const escape = useRef<KeyboardEvent | null>(null);
+  return {
+    onOpenChange: (open: boolean) => {
+      const event = escape.current;
+      if (!open && event && !event.defaultPrevented) {
+        event.preventDefault();
+      }
+    },
+    // Ariakit asks this when Escape is for this popup, before a field in it
+    // handles the key press. Kept only for this key press.
+    // Each key press is its own task, so the next one finds it cleared.
+    hideOnEscape: (event: KeyboardEvent) => {
+      escape.current = event;
       setTimeout(() => {
-        escapeClosed.current = false;
+        escape.current = null;
       });
       return true;
     },

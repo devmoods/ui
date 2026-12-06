@@ -14,7 +14,7 @@ import {
 } from 'react';
 
 import { ThemeScopeContext } from './themeScopeContext';
-import { usePortalRoot } from './usePortalRoot';
+import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { cx } from './utils';
 
 export type PopoverPlacement = Ariakit.PopoverStoreProps['placement'];
@@ -46,10 +46,14 @@ export function Popover({
   // focus goes to the first field, so the focus ring shows and the user
   // can type at once.
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const escape = usePopupEscape();
   const store = Ariakit.usePopoverStore({
     placement,
     open,
-    setOpen: onOpenChange,
+    setOpen: (value) => {
+      escape.onOpenChange(value);
+      onOpenChange?.(value);
+    },
   });
   const isOpen = Ariakit.useStoreState(store, 'open');
   // In a portal, the popover is not inside a ThemeScope in the DOM.
@@ -115,7 +119,7 @@ export function Popover({
           portal={portalRoot.portal}
           fixed={portalRoot.fixed}
           lang={portalRoot.lang}
-          hideOnEscape={portalRoot.hideOnEscape}
+          hideOnEscape={escape.hideOnEscape}
           unmountOnHide
           gutter={8}
           className={cx(styles.popover, themeScope?.className, className)}

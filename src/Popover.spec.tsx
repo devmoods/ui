@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState, type CSSProperties, type SyntheticEvent } from 'react';
 
+import { DropdownMenu } from './DropdownMenu';
 import { Modal } from './Modal';
 import { Panel } from './Panel';
 import { Popover } from './Popover';
@@ -561,6 +562,42 @@ describe('<Popover /> in a portal', () => {
       expect(native?.closed ?? [false, false]).toEqual([false, false]);
     },
   );
+
+  test('in a <dialog>, a menu in the popover is fixed, and each Escape closes one', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native">
+        <Popover
+          title="Settings"
+          content={
+            <DropdownMenu items={[{ label: 'Edit', action: () => {} }]} />
+          }
+        >
+          <button>Open</button>
+        </Popover>
+      </dialog>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await user.click(await screen.findByRole('button', { name: 'Menu' }));
+    const menu = await screen.findByRole('menu');
+    // In the popover's portal, in the dialog. Fixed, or the dialog's own
+    // overflow cuts it off.
+    expect(screen.getByTestId('native')).toContainElement(menu);
+    expect(menu.parentElement).toHaveStyle({ position: 'fixed' });
+
+    // The first Escape closes the menu, the second the popover. Neither
+    // closes the <dialog>.
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
+    );
+    expect(native.closed).toEqual([false, false]);
+  });
 
   test('in a <dialog>, an Escape a field took does not stop a later close', async () => {
     const user = userEvent.setup();
