@@ -1,11 +1,13 @@
 import styles from './DatePicker.stories.module.scss';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
+import { Button } from './Button';
 import { DatePicker } from './DatePicker';
 import { Stack } from './Layout';
 import { LocaleProvider, useLocale } from './LocaleProvider';
 import { Money } from './Money';
+import { Picker } from './Picker';
 import { Select } from './Select';
 import {
   Control,
@@ -265,6 +267,93 @@ export function Locales() {
       <CodeBlock
         code={`<LocaleProvider locale="${locale}">\n  <App />\n</LocaleProvider>`}
       />
+    </Stack>
+  );
+}
+
+const timeSlots = ['09:00', '10:30', '13:00', '14:30', '16:00'].map((time) => ({
+  value: time,
+  label: time,
+}));
+
+/**
+ * Move an appointment in a native `<dialog>`, opened with `showModal()`.
+ * The calendar and the list of times go into the dialog, so they are drawn
+ * above it, and the dialog's edge does not cut them off. Escape closes the
+ * calendar or the list first, and the dialog on the next press.
+ */
+export function RescheduleInADialog() {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [appointment, setAppointment] = useState(() => {
+    // A week from now, moved past a weekend.
+    let date = addDays(new Date(), 7);
+    while (isWeekend(date)) {
+      date = addDays(date, 1);
+    }
+    return { date, time: '10:30' };
+  });
+  const [date, setDate] = useState<Date | null>(appointment.date);
+  const [time, setTime] = useState<string | null>(appointment.time);
+
+  return (
+    <Stack spacing="s" alignItems="flex-start">
+      <span>
+        Dentist: {appointment.date.toDateString()} at {appointment.time}
+      </span>
+      <Button
+        onClick={() => {
+          setDate(appointment.date);
+          setTime(appointment.time);
+          dialogRef.current?.showModal();
+        }}
+      >
+        Move appointment
+      </Button>
+      <dialog
+        ref={dialogRef}
+        className={styles.dialog}
+        aria-labelledby="reschedule-title"
+      >
+        <form
+          method="dialog"
+          onSubmit={() => {
+            if (date && time) {
+              setAppointment({ date, time });
+            }
+          }}
+        >
+          <Stack spacing="m">
+            <h2 id="reschedule-title" className={styles.dialogTitle}>
+              Move appointment
+            </h2>
+            <DatePicker
+              label="Date"
+              value={date}
+              onChange={setDate}
+              minDate={addDays(new Date(), 1)}
+              isDateDisabled={isWeekend}
+            />
+            <Picker
+              label="Time"
+              options={timeSlots}
+              value={time}
+              onChange={setTime}
+            />
+            <Stack horizontal spacing="s" justifyContent="flex-end">
+              <Button
+                type="button"
+                variant="outlined"
+                onClick={() => dialogRef.current?.close()}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={!date || !time}>
+                Save
+              </Button>
+            </Stack>
+          </Stack>
+        </form>
+      </dialog>
     </Stack>
   );
 }

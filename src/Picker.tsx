@@ -11,6 +11,7 @@ import {
   type ReactNode,
   type Ref,
   type UIEvent,
+  use,
   useCallback,
   useEffect,
   useId,
@@ -23,6 +24,8 @@ import { HiCheck, HiChevronUpDown, HiXMark } from 'react-icons/hi2';
 import { Label, TextErrorMessage } from './Form';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
+import { ThemeScopeContext } from './themeScopeContext';
+import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
@@ -384,6 +387,7 @@ export function Picker(props: PickerProps) {
   // An option to make active once it is rendered.
   const pendingMove = useRef<string | null>(null);
 
+  const escape = usePopupEscape();
   const store = Ariakit.useComboboxStore({
     selectedValue: value,
     setSelectedValue: setValue,
@@ -397,6 +401,7 @@ export function Picker(props: PickerProps) {
     resetValueOnHide: true,
     open,
     setOpen: (next) => {
+      escape.onOpenChange(next);
       // Ariakit also calls this while the list is open.
       if (next && !open) {
         // Open with the first chosen option in view.
@@ -408,6 +413,10 @@ export function Picker(props: PickerProps) {
       setOpen(next);
     },
   });
+
+  // In a portal, the list is not inside a ThemeScope in the DOM.
+  const themeScope = use(ThemeScopeContext);
+  const portalRoot = usePortalRoot(store);
 
   useSafeLayoutEffect(() => {
     const list = listRef.current;
@@ -772,128 +781,139 @@ export function Picker(props: PickerProps) {
         </select>
       )}
 
-      <Ariakit.ComboboxPopover
-        store={store}
-        ref={popoverRef}
-        unmountOnHide
-        portal
-        gutter={4}
-        sameWidth={!isSheet}
-        modal={isSheet}
-        // After a tap, focus stays on the field, so the keyboard stays
-        // closed. Ariakit keeps the field in reach of screen readers while
-        // the sheet is open, as a persistent element of the modal.
-        autoFocusOnShow={() => !(isSheet && openedByTouch.current)}
-        aria-labelledby={
-          isSheet ? (label ? sheetTitleId : ariaLabelledBy) : undefined
-        }
-        aria-label={isSheet && !label ? ariaLabel : undefined}
-        // A tap on the backdrop closes the sheet and gives focus back to the
-        // field. Ariakit does not give focus back after a click outside.
-        hideOnInteractOutside={!isSheet}
-        backdrop={
-          isSheet ? (
-            // The sheet is closed with Escape or the swipe, so the backdrop
-            // needs no key handler.
-            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-            <div
-              ref={backdropRef}
-              className={styles.backdrop}
-              onClick={() => setOpen(false)}
-            />
-          ) : (
-            false
-          )
-        }
-        // The sheet is placed with CSS at the bottom of the screen.
-        updatePosition={isSheet ? () => {} : undefined}
-        wrapperProps={
-          isSheet
-            ? {
-                style: {
-                  position: 'fixed',
-                  inset: 'auto 0 0 0',
-                  width: 'auto',
-                },
-              }
-            : undefined
-        }
-        className={cx(styles.popover, isSheet && styles.sheet)}
-        style={
-          isSheet
-            ? {
-                marginBottom: keyboardInset,
-                ['--Picker-keyboard-inset' as string]: `${keyboardInset}px`,
-              }
-            : undefined
-        }
-        onKeyDownCapture={onListKeyDown}
-      >
-        {isSheet && (
-          <div className={styles.sheetHeader} {...swipe}>
-            <div className={styles.handle} aria-hidden="true" />
-            <div className={styles.sheetTitle} id={sheetTitleId}>
-              {label}
-            </div>
-            {/* Without a close button of its own, Ariakit adds a hidden one
-                with an English name. */}
-            <Ariakit.ComboboxDismiss
-              store={store}
-              className={styles.sheetClose}
-              aria-label={t('close')}
-            >
-              <HiXMark aria-hidden="true" />
-            </Ariakit.ComboboxDismiss>
-          </div>
-        )}
-        {searchable && (
-          <div className={styles.search}>
-            <Ariakit.Combobox
-              store={store}
-              autoSelect
-              render={(inputProps) => (
-                <SearchInput
-                  {...inputProps}
-                  aria-label={t('picker.search')}
-                  placeholder={t('picker.search')}
-                />
-              )}
-            />
-          </div>
-        )}
-        <Ariakit.ComboboxList
+      {/* Portaled, so a parent with overflow hidden does not cut it off.
+          Inside a Modal or a <dialog> it goes into it (see usePortalRoot).
+          The sheet is fixed at the bottom of the screen either way. */}
+      <Ariakit.PortalContext value={portalRoot.root}>
+        <Ariakit.ComboboxPopover
           store={store}
-          ref={setListElement}
-          className={styles.list}
-          aria-multiselectable={multiple || undefined}
-          onScroll={onListScroll}
-        >
-          {sections.map((section) =>
-            section.group == null ? (
-              section.options.map((option, i) =>
-                renderItem(option, section.start + i),
-              )
+          ref={popoverRef}
+          unmountOnHide
+          portal={portalRoot.portal}
+          fixed={portalRoot.fixed}
+          lang={portalRoot.lang}
+          hideOnEscape={escape.hideOnEscape}
+          gutter={4}
+          sameWidth={!isSheet}
+          modal={isSheet}
+          // After a tap, focus stays on the field, so the keyboard stays
+          // closed. Ariakit keeps the field in reach of screen readers while
+          // the sheet is open, as a persistent element of the modal.
+          autoFocusOnShow={() => !(isSheet && openedByTouch.current)}
+          aria-labelledby={
+            isSheet ? (label ? sheetTitleId : ariaLabelledBy) : undefined
+          }
+          aria-label={isSheet && !label ? ariaLabel : undefined}
+          // A tap on the backdrop closes the sheet and gives focus back to the
+          // field. Ariakit does not give focus back after a click outside.
+          hideOnInteractOutside={!isSheet}
+          backdrop={
+            isSheet ? (
+              // The sheet is closed with Escape or the swipe, so the backdrop
+              // needs no key handler.
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+              <div
+                ref={backdropRef}
+                className={styles.backdrop}
+                onClick={() => setOpen(false)}
+              />
             ) : (
-              <Ariakit.ComboboxGroup
-                key={`group-${section.group}`}
-                className={styles.group}
-              >
-                <Ariakit.ComboboxGroupLabel className={styles.groupLabel}>
-                  {section.group}
-                </Ariakit.ComboboxGroupLabel>
-                {section.options.map((option, i) =>
-                  renderItem(option, section.start + i),
-                )}
-              </Ariakit.ComboboxGroup>
-            ),
+              false
+            )
+          }
+          // The sheet is placed with CSS at the bottom of the screen.
+          updatePosition={isSheet ? () => {} : undefined}
+          wrapperProps={
+            isSheet
+              ? {
+                  style: {
+                    position: 'fixed',
+                    inset: 'auto 0 0 0',
+                    width: 'auto',
+                  },
+                }
+              : undefined
+          }
+          className={cx(
+            styles.popover,
+            isSheet && styles.sheet,
+            themeScope?.className,
           )}
-          {total === 0 && (
-            <div className={styles.empty} role="status">
-              {t('picker.noMatches')}
+          style={{
+            ...themeScope?.style,
+            ...(isSheet && {
+              marginBottom: keyboardInset,
+              ['--Picker-keyboard-inset' as string]: `${keyboardInset}px`,
+            }),
+          }}
+          onKeyDownCapture={onListKeyDown}
+        >
+          {isSheet && (
+            <div className={styles.sheetHeader} {...swipe}>
+              <div className={styles.handle} aria-hidden="true" />
+              <div className={styles.sheetTitle} id={sheetTitleId}>
+                {label}
+              </div>
+              {/* Without a close button of its own, Ariakit adds a hidden one
+                with an English name. */}
+              <Ariakit.ComboboxDismiss
+                store={store}
+                className={styles.sheetClose}
+                aria-label={t('close')}
+              >
+                <HiXMark aria-hidden="true" />
+              </Ariakit.ComboboxDismiss>
             </div>
           )}
-        </Ariakit.ComboboxList>
-      </Ariakit.ComboboxPopover>
+          {searchable && (
+            <div className={styles.search}>
+              <Ariakit.Combobox
+                store={store}
+                autoSelect
+                render={(inputProps) => (
+                  <SearchInput
+                    {...inputProps}
+                    aria-label={t('picker.search')}
+                    placeholder={t('picker.search')}
+                  />
+                )}
+              />
+            </div>
+          )}
+          <Ariakit.ComboboxList
+            store={store}
+            ref={setListElement}
+            className={styles.list}
+            aria-multiselectable={multiple || undefined}
+            onScroll={onListScroll}
+          >
+            {sections.map((section) =>
+              section.group == null ? (
+                section.options.map((option, i) =>
+                  renderItem(option, section.start + i),
+                )
+              ) : (
+                <Ariakit.ComboboxGroup
+                  key={`group-${section.group}`}
+                  className={styles.group}
+                >
+                  <Ariakit.ComboboxGroupLabel className={styles.groupLabel}>
+                    {section.group}
+                  </Ariakit.ComboboxGroupLabel>
+                  {section.options.map((option, i) =>
+                    renderItem(option, section.start + i),
+                  )}
+                </Ariakit.ComboboxGroup>
+              ),
+            )}
+            {total === 0 && (
+              <div className={styles.empty} role="status">
+                {t('picker.noMatches')}
+              </div>
+            )}
+          </Ariakit.ComboboxList>
+        </Ariakit.ComboboxPopover>
+      </Ariakit.PortalContext>
 
       {error && (
         <TextErrorMessage role="alert" id={errorId}>

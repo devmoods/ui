@@ -28,10 +28,15 @@ export interface PortalRootOptions {
  * elements, so overflow inside it can still cut the popup off.
  */
 export function usePortalRoot(
-  store: Ariakit.DisclosureStore,
+  store: Ariakit.PopoverStore,
   { inForm = false }: PortalRootOptions = {},
 ) {
-  const disclosure = Ariakit.useStoreState(store, 'disclosureElement');
+  // A popup without a button, like the calendar of a DatePicker, is placed
+  // by the field it belongs to.
+  const disclosure = Ariakit.useStoreState(
+    store,
+    (state) => state.disclosureElement ?? state.anchorElement,
+  );
   const parent = use(Ariakit.PortalContext);
   // The closest of these and an Ariakit Modal's portal wins. An Ariakit
   // Modal inside a <dialog> keeps its own portal.

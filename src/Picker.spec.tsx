@@ -9,7 +9,12 @@ import {
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 
+import { Panel } from './Panel';
 import { Picker, type PickerOption, type PickerProps } from './Picker';
+import { Popover } from './Popover';
+import { watchDialogEscape } from './testDialogEscape';
+import { createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
 import { Tooltip } from './Tooltip';
 
 // jsdom has no layout. Ariakit only moves focus to elements that take up
@@ -1143,4 +1148,152 @@ test('aria-invalid and aria-required from the caller reach the field', () => {
   rerender(<Picker label="Fruit" sheet={false} options={fruits} />);
   expect(field).toHaveAttribute('aria-invalid', 'false');
   expect(field).not.toHaveAttribute('aria-required');
+});
+
+describe('in a portal', () => {
+  // The popup around the list.
+  const findPopup = async () =>
+    (await listbox()).closest<HTMLElement>('[data-dialog]')!;
+  const waitForPopupClose = () =>
+    waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
+  test('is not inside a Panel, so its overflow hidden does not cut it off', async () => {
+    const user = userEvent.setup();
+    render(
+      <Panel data-testid="panel">
+        <Picker label="Fruit" sheet={false} options={fruits} />
+      </Panel>,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    const popup = await findPopup();
+    expect(screen.getByTestId('panel')).not.toContainElement(popup);
+    expect(popup.parentElement).not.toHaveStyle({ position: 'fixed' });
+  });
+
+  test.each([
+    ['a list', false],
+    ['a list with search', true],
+  ])(
+    'inside a native <dialog>, %s goes into the dialog, and Escape closes only it',
+    async (_, searchable) => {
+      const user = userEvent.setup();
+      render(
+        <dialog open data-testid="native" lang="nb">
+          <Picker
+            label="Fruit"
+            sheet={false}
+            searchable={searchable}
+            options={fruits}
+          />
+        </dialog>,
+      );
+      const native = watchDialogEscape(screen.getByTestId('native'));
+      const field = screen.getByRole('combobox', { name: 'Fruit' });
+
+      // A modal <dialog> makes the rest of the page inert, and is drawn
+      // above it. Fixed, so the dialog's own overflow does not cut it off.
+      await user.click(field);
+      const popup = await findPopup();
+      expect(screen.getByTestId('native')).toContainElement(popup);
+      expect(popup.parentElement).toHaveStyle({ position: 'fixed' });
+      expect(popup).toHaveAttribute('lang', 'nb');
+      if (searchable) {
+        await waitFor(() =>
+          expect(
+            screen.getByRole('combobox', { name: 'Search' }),
+          ).toHaveFocus(),
+        );
+      }
+
+      await user.keyboard('{Escape}');
+      await waitForPopupClose();
+      await waitFor(() => expect(field).toHaveFocus());
+      expect(native.closed).toEqual([false]);
+
+      // With the list closed, Escape closes the <dialog>.
+      await user.keyboard('{Escape}');
+      expect(native.closed).toEqual([false, true]);
+    },
+  );
+
+  test('as a sheet inside a native <dialog>, it goes into the dialog, and Escape closes only it', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native">
+        <Picker label="Fruit" sheet options={fruits} />
+        <button>Save</button>
+      </dialog>,
+    );
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+
+    await user.click(field);
+    const sheet = await screen.findByRole('dialog', { name: 'Fruit' });
+    expect(screen.getByTestId('native')).toContainElement(sheet);
+    expect(sheet.closest('[inert]')).toBeNull();
+
+    await user.keyboard('{Escape}');
+    await waitForPopupClose();
+    expect(native.closed).toEqual([false]);
+    // The rest of the dialog can be used again.
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(
+      screen.getByRole('button', { name: 'Save' }).closest('[inert]'),
+    ).toBeNull();
+  });
+
+  test('inside a Popover in a <dialog>, it is fixed, so the dialog does not cut it off', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native">
+        <Popover
+          title="Filters"
+          content={<Picker label="Fruit" sheet={false} options={fruits} />}
+        >
+          <button>Open</button>
+        </Popover>
+      </dialog>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const popover = await screen.findByRole('dialog', { name: 'Filters' });
+    await user.click(await screen.findByRole('combobox', { name: 'Fruit' }));
+    const popup = await findPopup();
+    expect(screen.getByTestId('native')).toContainElement(popup);
+    expect(popover).not.toContainElement(popup);
+    expect(popup.parentElement).toHaveStyle({ position: 'fixed' });
+
+    // The first Escape closes the list, the second the popover. Neither
+    // closes the <dialog>.
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await user.keyboard('{Escape}');
+    await waitForPopupClose();
+    expect(popover).toBeVisible();
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull(),
+    );
+    expect(native.closed).toEqual([false, false]);
+  });
+
+  test.each([
+    ['a list', false],
+    ['a sheet', true],
+  ])('as %s, keeps the colors of a ThemeScope', async (_, sheet) => {
+    const user = userEvent.setup();
+    render(
+      <ThemeScope
+        theme={createTheme({ colors: { surface: '#06131c' } })}
+        data-testid="scope"
+      >
+        <Picker label="Fruit" sheet={sheet} options={fruits} />
+      </ThemeScope>,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    const popup = await findPopup();
+    expect(screen.getByTestId('scope')).not.toContainElement(popup);
+    expect(popup.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+  });
 });

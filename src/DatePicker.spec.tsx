@@ -12,6 +12,11 @@ import { onTestFinished } from 'vitest';
 
 import { DatePicker } from './DatePicker';
 import { Modal } from './Modal';
+import { Panel } from './Panel';
+import { Popover } from './Popover';
+import { watchDialogEscape } from './testDialogEscape';
+import { createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
 
 // Ariakit removes a closed popover after a frame.
 const waitForClose = () =>
@@ -741,4 +746,114 @@ test('<DatePicker /> throws away a waiting typed date when it turns read-only', 
   await waitForClose();
   expect(onChange).not.toHaveBeenCalled();
   expect(input).toHaveValue('2026-10-17');
+});
+
+describe('<DatePicker /> in a portal', () => {
+  // The popup around the calendar grid.
+  const findCalendar = async () =>
+    (await screen.findByRole('grid')).closest<HTMLElement>('[role="dialog"]')!;
+  const waitForCalendarClose = () =>
+    waitFor(() => expect(screen.queryByRole('grid')).toBeNull());
+
+  test('is not inside a Panel, so its overflow hidden does not cut it off', async () => {
+    const user = userEvent.setup();
+    render(
+      <Panel data-testid="panel">
+        <DatePicker label="Date" />
+      </Panel>,
+    );
+
+    await user.click(screen.getByLabelText('Date'));
+    const calendar = await findCalendar();
+    expect(screen.getByTestId('panel')).not.toContainElement(calendar);
+    expect(calendar.parentElement).not.toHaveStyle({ position: 'fixed' });
+  });
+
+  test('inside a native <dialog>, it goes into the dialog, and each Escape closes one', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native" lang="nb">
+        <DatePicker label="Date" value={new Date(2026, 9, 17)} />
+      </dialog>,
+    );
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    const input = screen.getByLabelText('Date');
+
+    // A modal <dialog> makes the rest of the page inert, and is drawn above
+    // it. Fixed, so the dialog's own overflow does not cut it off.
+    await user.click(screen.getByRole('button', { name: 'Choose date' }));
+    const calendar = await findCalendar();
+    expect(screen.getByTestId('native')).toContainElement(calendar);
+    expect(calendar.parentElement).toHaveStyle({ position: 'fixed' });
+    expect(calendar).toHaveAttribute('lang', 'nb');
+    expect(
+      await screen.findByRole('gridcell', { name: 'October 17th, 2026' }),
+    ).toHaveFocus();
+
+    // Escape in the calendar closes only the calendar.
+    await user.keyboard('{Escape}');
+    expect(input).toHaveFocus();
+    await waitForCalendarClose();
+    expect(native.closed).toEqual([false]);
+
+    // Escape in the input, with the calendar open, closes only the calendar.
+    await user.click(input);
+    await findCalendar();
+    expect(input).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitForCalendarClose();
+    expect(native.closed).toEqual([false, false]);
+
+    // With the calendar closed, Escape closes the <dialog>.
+    await user.keyboard('{Escape}');
+    expect(native.closed).toEqual([false, false, true]);
+  });
+
+  test('inside a Popover in a <dialog>, it is fixed, so the dialog does not cut it off', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native">
+        <Popover title="Filters" content={<DatePicker label="From" />}>
+          <button>Open</button>
+        </Popover>
+      </dialog>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const popover = await screen.findByRole('dialog', { name: 'Filters' });
+    await user.click(await screen.findByLabelText('From'));
+    const calendar = await findCalendar();
+    expect(screen.getByTestId('native')).toContainElement(calendar);
+    expect(popover).not.toContainElement(calendar);
+    expect(calendar.parentElement).toHaveStyle({ position: 'fixed' });
+
+    // The first Escape closes the calendar, the second the popover. Neither
+    // closes the <dialog>.
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await user.keyboard('{Escape}');
+    await waitForCalendarClose();
+    expect(popover).toBeVisible();
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull(),
+    );
+    expect(native.closed).toEqual([false, false]);
+  });
+
+  test('keeps the colors of a ThemeScope', async () => {
+    const user = userEvent.setup();
+    render(
+      <ThemeScope
+        theme={createTheme({ colors: { surface: '#06131c' } })}
+        data-testid="scope"
+      >
+        <DatePicker label="Date" />
+      </ThemeScope>,
+    );
+
+    await user.click(screen.getByLabelText('Date'));
+    const calendar = await findCalendar();
+    expect(screen.getByTestId('scope')).not.toContainElement(calendar);
+    expect(calendar.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+  });
 });
