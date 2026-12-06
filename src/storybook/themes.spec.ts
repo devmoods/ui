@@ -5,6 +5,7 @@ import {
   convertToDarkTheme,
   hexToRGBA,
   isDarkTheme,
+  RGBAToHex,
   type Theme,
 } from '../theme';
 
@@ -59,11 +60,8 @@ function luminance([red, green, blue]: RGB) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function contrast(a: string, b: string) {
-  const [x, y] = [a, b].map((color) => {
-    const [r, g, bl] = parseColor(color);
-    return luminance([r, g, bl]);
-  });
+function rgbContrast(a: RGB, b: RGB) {
+  const [x, y] = [luminance(a), luminance(b)];
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
@@ -74,15 +72,36 @@ function compositedContrast(fg: string, bg: string) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
+// The status text colors are the title, icon and close button of an Alert,
+// on its background: 25% of the status color on the surface.
 test.each(Object.keys(themes) as ThemeKey[])(
-  'danger text is readable in %s, light and dark',
+  'status text colors are readable on the surface and an alert in %s, light and dark',
   (key) => {
     const light: Theme = themes[key];
     const dark = getDarkTheme(key) ?? convertToDarkTheme(light);
 
     for (const { tokens } of [light, dark, convertToDarkTheme(light)]) {
-      const { dangerText, surface } = tokens.colors;
-      expect(contrast(dangerText, surface)).toBeGreaterThanOrEqual(4.5);
+      const { colors } = tokens;
+      const surface = compositeOver(colors.surface, '#ffffff');
+      for (const name of ['danger', 'warning', 'success', 'info'] as const) {
+        // Hex, as some themes use oklch()
+        const text = compositeOver(
+          RGBAToHex(colors[`${name}Text`]),
+          colors.surface,
+        );
+        const status = compositeOver(RGBAToHex(colors[name]), colors.surface);
+        const tint = status.map(
+          (channel, i) => channel * 0.25 + surface[i] * 0.75,
+        ) as unknown as RGB;
+        expect(
+          rgbContrast(text, surface),
+          `${name} on surface`,
+        ).toBeGreaterThanOrEqual(4.5);
+        expect(
+          rgbContrast(text, tint),
+          `${name} on alert`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
     }
   },
 );

@@ -1,12 +1,14 @@
 .alert {
+  /* Same as the tint in `statusTextColor` in theme.tsx */
+  --alert-tint: 25%;
   --alert-background: color-mix(
     in srgb,
-    var(--alert-color) 15%,
+    var(--alert-color) var(--alert-tint),
     var(--colors-surface)
   );
   --alert-border-color: color-mix(
     in srgb,
-    var(--alert-color) 45%,
+    var(--alert-color) 60%,
     var(--colors-surface)
   );
 
@@ -16,7 +18,7 @@
   font-size: 90%;
   background: var(--alert-background);
   border: var(--borders-width) var(--borders-style) var(--alert-border-color);
-  color: var(--colors-primary-text);
+  color: var(--alert-text);
 }
 
 .title {
@@ -103,5 +105,6 @@
 
 .none {
   --alert-color: var(--colors-gray-70);
+  --alert-tint: 15%;
   --alert-text: var(--colors-primary-text);
 }

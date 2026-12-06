@@ -1316,7 +1316,7 @@ function readableColor(
 
 /**
  * A status color (danger, warning, success, info) as text on `background`,
- * and on a light tint of `tintColor` (15%, like an Alert). The tint color is
+ * and on a tint of `tintColor` (25%, like the background of an Alert). The tint color is
  * the status color, also when `color` is a text color set by the theme.
  *
  * Unlike `readableColor`, it makes the color darker or lighter instead of
@@ -1336,7 +1336,7 @@ function statusTextColor(color: string, background: string, tintColor = color) {
     [0, 1, 2].map((i) => rgba[i] * rgba[3] + backgroundRgba[i] * (1 - rgba[3]));
   const tintRgba = visible(parseCssColor(tintColor) ?? colorRgba);
   const tint = [0, 1, 2].map(
-    (i) => tintRgba[i] * 0.15 + backgroundRgba[i] * 0.85,
+    (i) => tintRgba[i] * 0.25 + backgroundRgba[i] * 0.75,
   );
   const score = (rgb: readonly number[]) =>
     Math.min(contrastRatio(rgb, backgroundRgba), contrastRatio(rgb, tint));
