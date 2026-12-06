@@ -296,9 +296,11 @@ export function SettingsInPanel() {
     .split(':')
     .reduce((total, part) => total * 60 + (Number(part) || 0), 0);
   const perKm = seconds / 42.195;
+  // Round first, so 299.6 seconds is 5:00 and not 4:60.
+  const rounded = Math.round(perKm);
   const pace =
     unit === 'min/km'
-      ? `${Math.floor(perKm / 60)}:${String(Math.round(perKm % 60)).padStart(2, '0')} min/km`
+      ? `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, '0')} min/km`
       : `${perKm ? (3600 / perKm).toFixed(1) : '0.0'} km/h`;
 
   return (
