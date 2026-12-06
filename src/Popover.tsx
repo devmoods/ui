@@ -14,6 +14,7 @@ import {
 } from 'react';
 
 import { ThemeScopeContext } from './themeScopeContext';
+import { usePortalRoot } from './usePortalRoot';
 import { cx } from './utils';
 
 export type PopoverPlacement = Ariakit.PopoverStoreProps['placement'];
@@ -53,6 +54,9 @@ export function Popover({
   const isOpen = Ariakit.useStoreState(store, 'open');
   // In a portal, the popover is not inside a ThemeScope in the DOM.
   const themeScope = use(ThemeScopeContext);
+  const portalRoot = usePortalRoot(
+    Ariakit.useStoreState(store, 'disclosureElement'),
+  );
   // Set by a tap that opens the popover, and kept until it closes. A
   // controlled popover can be opened later by something else.
   const openedByTouch = useRef(false);
@@ -97,32 +101,41 @@ export function Popover({
         }
       />
 
-      <Ariakit.Popover
-        ref={popoverRef}
-        initialFocus={initialFocus}
-        autoFocusOnShow={() => {
-          // A field that took focus when it mounted (autoFocus) keeps it.
-          const popover = popoverRef.current;
-          return !popover?.contains(popover.ownerDocument.activeElement);
-        }}
-        aria-labelledby={labelledBy}
-        // In a portal, so a parent with overflow hidden, like a Panel or a
-        // Card, does not cut it off. Inside a Modal it goes into the modal's
-        // portal, so it stays on top and can be used.
-        portal
-        unmountOnHide
-        gutter={8}
-        className={cx(styles.popover, themeScope?.className, className)}
-        style={themeScope?.style}
-      >
-        {arrow && <Ariakit.PopoverArrow className={styles.arrow} />}
-        {title && (
-          <Ariakit.PopoverHeading className={styles.title}>
-            {title}
-          </Ariakit.PopoverHeading>
-        )}
-        {content}
-      </Ariakit.Popover>
+      <Ariakit.PortalContext value={portalRoot.root}>
+        <Ariakit.Popover
+          ref={popoverRef}
+          initialFocus={initialFocus}
+          autoFocusOnShow={() => {
+            // A field that took focus when it mounted (autoFocus) keeps it.
+            const popover = popoverRef.current;
+            return !popover?.contains(popover.ownerDocument.activeElement);
+          }}
+          aria-labelledby={labelledBy}
+          // In a portal, so a parent with overflow hidden, like a Panel or a
+          // Card, does not cut it off. Inside a Modal or a <dialog> it goes
+          // into it, so it stays on top and can be used.
+          portal
+          fixed={portalRoot.fixed}
+          // Escape closes only this popup. Prevent the default, so a native
+          // <dialog> around it does not close as well.
+          hideOnEscape={(event) => {
+            event.preventDefault();
+            return true;
+          }}
+          unmountOnHide
+          gutter={8}
+          className={cx(styles.popover, themeScope?.className, className)}
+          style={themeScope?.style}
+        >
+          {arrow && <Ariakit.PopoverArrow className={styles.arrow} />}
+          {title && (
+            <Ariakit.PopoverHeading className={styles.title}>
+              {title}
+            </Ariakit.PopoverHeading>
+          )}
+          {content}
+        </Ariakit.Popover>
+      </Ariakit.PortalContext>
     </Ariakit.PopoverProvider>
   );
 }

@@ -198,7 +198,9 @@ describe('<DropdownMenu /> in a portal', () => {
     expect(button).toHaveFocus();
 
     await user.keyboard('{Enter}');
-    await screen.findByRole('menu');
+    await waitFor(() =>
+      expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus(),
+    );
     await user.keyboard('{ArrowDown}{Enter}');
     expect(onDelete).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
@@ -228,6 +230,36 @@ describe('<DropdownMenu /> in a portal', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  test('inside a native <dialog>, it goes into the dialog', async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    render(
+      <dialog open data-testid="native">
+        <DropdownMenu items={[{ label: 'Edit', action: onEdit }]} />
+      </dialog>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const menu = await screen.findByRole('menu');
+    expect(screen.getByTestId('native')).toContainElement(menu);
+    expect(menu.parentElement).toHaveStyle({ position: 'fixed' });
+
+    // Escape closes only the menu. The default is prevented, so the browser
+    // does not close the <dialog> as well.
+    const keys: KeyboardEvent[] = [];
+    const onKeyDown = (event: KeyboardEvent) => keys.push(event);
+    window.addEventListener('keydown', onKeyDown, true);
+    await user.keyboard('{Escape}');
+    window.removeEventListener('keydown', onKeyDown, true);
+    expect(keys[0].defaultPrevented).toBe(true);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
   test('keeps the colors of a ThemeScope', async () => {

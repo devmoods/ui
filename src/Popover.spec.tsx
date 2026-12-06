@@ -324,6 +324,7 @@ describe('<Popover /> in a portal', () => {
     await waitFor(() => expect(field).toHaveFocus());
     // In the modal's portal, so the modal does not make it inert.
     expect(popover.closest('[inert]')).toBeNull();
+    expect(popover.parentElement).not.toHaveStyle({ position: 'fixed' });
     await user.keyboard('km/h');
     expect(field).toHaveValue('km/h');
 
@@ -333,6 +334,40 @@ describe('<Popover /> in a portal', () => {
     );
     expect(onDismiss).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'Calculator' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+  });
+
+  test('inside a native <dialog>, it goes into the dialog', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native">
+        <Popover title="Settings" content={<input aria-label="Speed unit" />}>
+          <button>Open</button>
+        </Popover>
+      </dialog>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const popover = await screen.findByRole('dialog', { name: 'Settings' });
+    // A modal <dialog> makes the rest of the page inert, and is drawn above
+    // it. Fixed, so the dialog's own overflow does not cut it off.
+    expect(screen.getByTestId('native')).toContainElement(popover);
+    expect(popover.parentElement).toHaveStyle({ position: 'fixed' });
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Speed unit' })).toHaveFocus(),
+    );
+
+    // Escape closes only the popover. The default is prevented, so the
+    // browser does not close the <dialog> as well.
+    const keys: KeyboardEvent[] = [];
+    const onKeyDown = (event: KeyboardEvent) => keys.push(event);
+    window.addEventListener('keydown', onKeyDown, true);
+    await user.keyboard('{Escape}');
+    window.removeEventListener('keydown', onKeyDown, true);
+    expect(keys[0].defaultPrevented).toBe(true);
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
+    );
     expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
   });
 

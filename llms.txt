@@ -722,6 +722,8 @@ Prefer `Stack` props over margin classes for space between elements.
   `label={<Icon aria-hidden />}` with `buttonProps={{ 'aria-label': 'Actions' }}`.
   The menu is in a portal, like `Popover`: a `Panel` or `Card` with overflow
   hidden does not cut it off, and it keeps the colors of a `ThemeScope`.
+  Inside a `Modal` or a native `<dialog>` it stays on top, and Escape
+  closes only the menu.
   The open menu is put at the end of `<body>`, so a parent with
   `overflow: hidden` does not cut it off. CSS that reaches the menu
   through a parent, like `.toolbar [role=menu]`, does not match it. The
@@ -1152,7 +1154,8 @@ export function OrderFilters() {
   it. A field with `autoFocus` still gets focus. Pass `title`: it names the
   popover. Without one, the button's name is used. It is in a portal, so a
   `Panel` or `Card` with overflow hidden does not cut it off. It keeps the
-  colors of a `ThemeScope` around it, and works inside a `Modal`.
+  colors of a `ThemeScope` around it. Inside a `Modal` or a native
+  `<dialog>` it stays on top, and Escape closes only the popover.
 - `Tooltip`: `title`; the child is the element it describes. On touch
   screens it shows on a long press for buttons and links, and on a tap for
   other content. When the child wraps a button or field, a tap on that
