@@ -273,19 +273,26 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
     }
   }
 
-  // Same for danger text, but a color set by the theme is only adjusted.
-  const isDerived =
-    lightColors.dangerText ===
-    readableColor(
-      lightColors.danger,
-      lightColors.surface,
-      lightColors.primaryText,
+  // Same for the status text colors, but a color set by the theme is only
+  // adjusted.
+  for (const name of ['danger', 'warning', 'success', 'info']) {
+    const key = `${name}Text`;
+    if (typeof colors[key] !== 'string') {
+      continue;
+    }
+    const isDerived =
+      lightColors[key] ===
+      statusTextColor(
+        lightColors[name],
+        lightColors.surface,
+        lightColors.primaryText,
+      );
+    colors[key] = statusTextColor(
+      isDerived ? colors[name] : colors[key],
+      colors.surface,
+      colors.primaryText,
     );
-  colors.dangerText = readableColor(
-    isDerived ? colors.danger : colors.dangerText,
-    colors.surface,
-    colors.primaryText,
-  );
+  }
   colors.selection.text = selectionTextColor(
     colors.selection.background,
     colors.surface,
@@ -476,8 +483,11 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         secondaryDark: adjustColor(secondary, -20),
         danger,
         onDanger: contrastTextColor(danger, '#111827', white, white),
-        // Danger as text on the surface
-        dangerText: readableColor(danger, surface, primaryText),
+        // The status colors as text on the surface and on a tint
+        dangerText: statusTextColor(danger, surface, primaryText),
+        warningText: statusTextColor(warning, surface, primaryText),
+        successText: statusTextColor(success, surface, primaryText),
+        infoText: statusTextColor(info, surface, primaryText),
         dangerLight: adjustColor(danger, 20),
         dangerDark: adjustColor(danger, -20),
         warning,
@@ -1306,6 +1316,47 @@ function readableColor(
     }
   }
   return text;
+}
+
+/**
+ * A status color (danger, warning, success, info) as text on `background`,
+ * and on a light tint of the color (15% color, like an Alert). Like
+ * `readableColor`, but it makes the color darker or lighter instead of
+ * mixing in the text color, so a pale color keeps its hue and does not turn
+ * gray.
+ */
+function statusTextColor(
+  color: string,
+  background: string,
+  text: string,
+  minContrast = 4.5,
+) {
+  const colorRgba = parseCssColor(color);
+  const backgroundRgba = parseCssColor(background);
+  const textRgba = parseCssColor(text);
+  if (colorRgba == null || backgroundRgba == null || textRgba == null) {
+    return color;
+  }
+  const tint = [0, 1, 2].map(
+    (i) => colorRgba[i] * 0.15 + backgroundRgba[i] * 0.85,
+  );
+  const isReadable = (rgb: readonly number[]) =>
+    contrastRatio(rgb, backgroundRgba) >= minContrast &&
+    contrastRatio(rgb, tint) >= minContrast;
+  if (isReadable(colorRgba)) {
+    return color;
+  }
+  const [h, s, l] = RGBAToHSLA(...colorRgba);
+  const step =
+    relativeLuminance(textRgba) < relativeLuminance(backgroundRgba) ? -1 : 1;
+  for (let lightness = l + step; lightness > 0 && lightness < 100;) {
+    const rgb = HSLToRGB(h, s, lightness).map(Math.round);
+    if (isReadable(rgb)) {
+      return RGBAArrayToHex([...rgb, 1]);
+    }
+    lightness += step;
+  }
+  return readableColor(color, background, text, minContrast);
 }
 
 function contrastRatio(a: readonly number[], b: readonly number[]) {

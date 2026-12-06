@@ -68,7 +68,7 @@ test('theme', () => {
           "danger": "#e11d48",
           "dangerDark": "#cd0934",
           "dangerLight": "#f5315c",
-          "dangerText": "#e11d48",
+          "dangerText": "#c6193f",
           "formsBackground": "#fff",
           "formsBackgroundDisabled": "#f8fafc",
           "formsBackgroundError": "#fef2f2",
@@ -103,6 +103,7 @@ test('theme', () => {
           },
           "info": "#0369a1",
           "infoLight": "#f0f9ff",
+          "infoText": "#0369a1",
           "infoTint": "#bae6fd",
           "linkText": "#0369a1",
           "onDanger": "#fff",
@@ -135,6 +136,7 @@ test('theme', () => {
           },
           "success": "#15803d",
           "successLight": "#ecfdf5",
+          "successText": "#147738",
           "successTint": "#a7f3d0",
           "surface": "#ffffff",
           "tooltipBackground": "#0f172a",
@@ -142,6 +144,7 @@ test('theme', () => {
           "tooltipText": "#f8fafc",
           "warning": "#f59e0b",
           "warningLight": "#fffbeb",
+          "warningText": "#996306",
           "warningTint": "#fde68a",
           "white": "#fff",
         },
@@ -234,7 +237,7 @@ test('classicTheme gives the old default look', () => {
           "danger": "#d2322d",
           "dangerDark": "#be1e19",
           "dangerLight": "#e64641",
-          "dangerText": "#d2322d",
+          "dangerText": "#c12e29",
           "formsBackground": "#f9fafb",
           "formsBackgroundDisabled": "#f3f4f6",
           "formsBackgroundError": "#fef2f2",
@@ -269,6 +272,7 @@ test('classicTheme gives the old default look', () => {
           },
           "info": "#0c5460",
           "infoLight": "#d1ecf1",
+          "infoText": "#0c5460",
           "infoTint": "#c7e2e7",
           "linkText": "#0074d9",
           "onDanger": "#fff",
@@ -301,6 +305,7 @@ test('classicTheme gives the old default look', () => {
           },
           "success": "#047857",
           "successLight": "#d4edda",
+          "successText": "#047353",
           "successTint": "#cae3d0",
           "surface": "#ffffff",
           "tooltipBackground": "#303538",
@@ -308,6 +313,7 @@ test('classicTheme gives the old default look', () => {
           "tooltipText": "#ffffff",
           "warning": "#fbbf24",
           "warningLight": "#fff3cd",
+          "warningText": "#936a03",
           "warningTint": "#f5e9c3",
           "white": "#fff",
         },
@@ -1999,22 +2005,51 @@ describe('server rendering with dark mode', () => {
   });
 });
 
-describe('dangerText', () => {
+describe('status text colors', () => {
   const colors = (theme: Theme) => theme.tokens.colors;
 
-  test('is the danger color when that is readable', () => {
-    expect(colors(createTheme({})).dangerText).toBe('#e11d48');
+  test('are the status colors when those are readable', () => {
+    const theme = createTheme({
+      colors: {
+        danger: '#b91c1c',
+        warning: '#92400e',
+        success: '#166534',
+        info: '#075985',
+      },
+    });
+
+    expect(colors(theme).dangerText).toBe('#b91c1c');
+    expect(colors(theme).warningText).toBe('#92400e');
+    expect(colors(theme).successText).toBe('#166534');
+    expect(colors(theme).infoText).toBe('#075985');
   });
 
-  test('is mixed with the text color until it is readable', () => {
+  test('are made darker until they are readable on the surface and a tint', () => {
+    const theme = createTheme({});
+
+    expect(colors(theme).dangerText).toBe('#c6193f');
+    expect(colors(theme).warningText).toBe('#996306');
+    expect(colors(theme).successText).toBe('#147738');
+    expect(colors(theme).infoText).toBe('#0369a1');
+  });
+
+  test('keep the hue of a pale color instead of turning gray', () => {
     const light = createTheme({
       colors: { danger: '#f25f5c', surface: '#e0e5ec', primaryText: '#3d4756' },
     });
 
-    expect(colors(light).dangerText).toBe('#8e5259');
+    expect(colors(light).dangerText).toBe('#b6110f');
   });
 
-  test('is the text color when nothing else is readable', () => {
+  test('are made lighter on a dark surface', () => {
+    const theme = createTheme({
+      colors: { info: '#1e3a8a', surface: '#0b0f17', primaryText: '#e5e7eb' },
+    });
+
+    expect(colors(theme).infoText).toBe('#5b7ddb');
+  });
+
+  test('are the text color when nothing else is readable', () => {
     const theme = createTheme({
       colors: { danger: '#808080', surface: '#777777', primaryText: '#888888' },
     });
@@ -2022,27 +2057,51 @@ describe('dangerText', () => {
     expect(colors(theme).dangerText).toBe('#888888');
   });
 
-  test('is the danger color when a color cannot be read', () => {
+  test('are the status colors when a color cannot be read', () => {
     const theme = createTheme({ colors: { danger: 'var(--red)' } });
 
     expect(colors(theme).dangerText).toBe('var(--red)');
   });
 
-  test('follows the dark danger color in automatic dark mode', () => {
+  test('follow the dark status colors in automatic dark mode', () => {
     const light = createTheme({
-      colors: { danger: '#f25f5c', surface: '#e0e5ec', primaryText: '#3d4756' },
+      colors: {
+        danger: '#f25f5c',
+        warning: '#ebcb8b',
+        surface: '#e0e5ec',
+        primaryText: '#3d4756',
+      },
     });
     const dark = colors(convertToDarkTheme(light));
 
     expect(dark.dangerText).toBe(dark.danger);
+    expect(dark.warningText).toBe(dark.warning);
   });
 
-  test('can be set, and is only adjusted in automatic dark mode', () => {
-    const light = createTheme({ colors: { dangerText: '#aa0055' } });
+  test('are left out in dark mode when a theme from an older version has none', () => {
+    const light = createTheme({});
+    const { warningText: _, ...oldColors } = light.tokens.colors;
+    const dark = colors(
+      convertToDarkTheme({
+        ...light,
+        tokens: { ...light.tokens, colors: oldColors },
+      } as typeof light),
+    );
+
+    expect(dark.warningText).toBeUndefined();
+    expect(dark.dangerText).toMatch(/^#/);
+  });
+
+  test('can be set, and are only adjusted in automatic dark mode', () => {
+    const light = createTheme({
+      colors: { dangerText: '#aa0055', warningText: '#7a4b00' },
+    });
     const dark = colors(convertToDarkTheme(light));
 
     expect(colors(light).dangerText).toBe('#aa0055');
+    expect(colors(light).warningText).toBe('#7a4b00');
     expect(dark.dangerText).not.toBe(dark.danger);
+    expect(dark.warningText).not.toBe('#7a4b00');
   });
 });
 
