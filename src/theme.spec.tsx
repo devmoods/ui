@@ -2049,12 +2049,84 @@ describe('status text colors', () => {
     expect(colors(theme).infoText).toBe('#5b7ddb');
   });
 
-  test('are the text color when nothing else is readable', () => {
-    const theme = createTheme({
-      colors: { danger: '#808080', surface: '#777777', primaryText: '#888888' },
+  test('are black or white when nothing else is readable', () => {
+    // No color is 4.5:1 on both #777 and the tint of the status color on it
+    const dark = createTheme({
+      colors: { danger: '#000000', surface: '#777777' },
+    });
+    // Black is 4.4:1 on the tint here, white is less
+    const light = createTheme({
+      colors: { danger: '#515151', surface: '#797979' },
     });
 
-    expect(colors(theme).dangerText).toBe('#888888');
+    expect(colors(dark).dangerText).toBe('#ffffff');
+    expect(colors(light).dangerText).toBe('#000000');
+  });
+
+  test('are readable when the text color is a CSS variable', () => {
+    const theme = createTheme({
+      colors: {
+        warning: '#ffff00',
+        surface: '#ffffff',
+        primaryText: 'var(--ink)',
+      },
+    });
+    const { warningText, warning, surface } = colors(theme);
+
+    expect(alertContrast(warningText, warning, surface)).toBeGreaterThan(4.5);
+  });
+
+  test('are readable when the status color is see-through', () => {
+    const theme = createTheme({
+      colors: { info: 'rgba(0, 0, 0, 0.2)', surface: '#ffffff' },
+    });
+    const { infoText } = colors(theme);
+
+    expect(infoText).toMatch(/^#[0-9a-f]{6}$/);
+    // The tint is 20% black, seen through at 15%
+    expect(alertContrast(infoText, '#cccccc', '#ffffff')).toBeGreaterThan(4.5);
+  });
+
+  test('keep a see-through status color that is readable', () => {
+    const theme = createTheme({
+      colors: { info: 'rgba(0, 0, 0, 0.9)', surface: '#ffffff' },
+    });
+
+    expect(colors(theme).infoText).toBe('#191919');
+  });
+
+  test('a black status color gets lighter on a dark surface', () => {
+    const theme = createTheme({
+      colors: { danger: '#000000', surface: '#111111' },
+    });
+    const { dangerText, danger, surface } = colors(theme);
+
+    expect(alertContrast(dangerText, danger, surface)).toBeGreaterThan(4.5);
+  });
+
+  test('can be white on a mid-gray surface', () => {
+    const theme = createTheme({
+      colors: { warning: '#f0f0f0', surface: '#606060' },
+    });
+    const { warningText, warning, surface } = colors(theme);
+
+    expect(warningText).toBe('#ffffff');
+    expect(alertContrast(warningText, warning, surface)).toBeGreaterThan(4.5);
+  });
+
+  test('a text color set by the theme is readable on the tint in dark mode', () => {
+    const light = createTheme({
+      colors: {
+        surface: '#bbbbbb',
+        warning: '#ffff00',
+        warningText: '#444444',
+      },
+    });
+    const dark = colors(convertToDarkTheme(light));
+
+    expect(
+      alertContrast(dark.warningText, dark.warning, dark.surface),
+    ).toBeGreaterThan(4.5);
   });
 
   test('are the status colors when a color cannot be read', () => {
@@ -2090,6 +2162,17 @@ describe('status text colors', () => {
 
     expect(dark.warningText).toBeUndefined();
     expect(dark.dangerText).toMatch(/^#/);
+  });
+
+  test('a text color set by the theme is still adjusted in dark mode when the status color is a variable', () => {
+    const light = createTheme({
+      colors: { warning: 'var(--yellow)', warningText: '#444444' },
+    });
+    const dark = colors(convertToDarkTheme(light));
+
+    expect(
+      alertContrast(dark.warningText, dark.surface, dark.surface),
+    ).toBeGreaterThan(4.5);
   });
 
   test('can be set, and are only adjusted in automatic dark mode', () => {
@@ -2157,3 +2240,22 @@ test('the theme type says a number token can be 0px', () => {
   expectTypeOf(theme.tokens.spacing.gap).toEqualTypeOf<number | '0px'>();
   expect(theme.tokens.spacing.gap).toBe('0px');
 });
+
+/** The lowest contrast of `text` on the surface and on an Alert tint */
+function alertContrast(text: string, status: string, surface: string) {
+  const rgb = (hex: string) =>
+    [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const luminance = (channels: number[]) =>
+    channels.reduce((sum, channel, i) => {
+      const v = channel / 255;
+      const linear = v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      return sum + linear * [0.2126, 0.7152, 0.0722][i];
+    }, 0);
+  const ratio = (a: number[], b: number[]) => {
+    const [x, y] = [luminance(a), luminance(b)];
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+  const background = rgb(surface);
+  const tint = rgb(status).map((c, i) => c * 0.15 + background[i] * 0.85);
+  return Math.min(ratio(rgb(text), background), ratio(rgb(text), tint));
+}

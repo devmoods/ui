@@ -282,15 +282,11 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
     }
     const isDerived =
       lightColors[key] ===
-      statusTextColor(
-        lightColors[name],
-        lightColors.surface,
-        lightColors.primaryText,
-      );
+      statusTextColor(lightColors[name], lightColors.surface);
     colors[key] = statusTextColor(
       isDerived ? colors[name] : colors[key],
       colors.surface,
-      colors.primaryText,
+      colors[name],
     );
   }
   colors.selection.text = selectionTextColor(
@@ -484,10 +480,10 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         danger,
         onDanger: contrastTextColor(danger, '#111827', white, white),
         // The status colors as text on the surface and on a tint
-        dangerText: statusTextColor(danger, surface, primaryText),
-        warningText: statusTextColor(warning, surface, primaryText),
-        successText: statusTextColor(success, surface, primaryText),
-        infoText: statusTextColor(info, surface, primaryText),
+        dangerText: statusTextColor(danger, surface),
+        warningText: statusTextColor(warning, surface),
+        successText: statusTextColor(success, surface),
+        infoText: statusTextColor(info, surface),
         dangerLight: adjustColor(danger, 20),
         dangerDark: adjustColor(danger, -20),
         warning,
@@ -1320,43 +1316,53 @@ function readableColor(
 
 /**
  * A status color (danger, warning, success, info) as text on `background`,
- * and on a light tint of the color (15% color, like an Alert). Like
- * `readableColor`, but it makes the color darker or lighter instead of
+ * and on a light tint of `tintColor` (15%, like an Alert). The tint color is
+ * the status color, also when `color` is a text color set by the theme.
+ *
+ * Unlike `readableColor`, it makes the color darker or lighter instead of
  * mixing in the text color, so a pale color keeps its hue and does not turn
- * gray.
+ * gray. It goes the way that needs the smallest change. When no lightness
+ * works, it returns black or white, whichever is more readable.
  */
-function statusTextColor(
-  color: string,
-  background: string,
-  text: string,
-  minContrast = 4.5,
-) {
-  const colorRgba = parseCssColor(color);
+function statusTextColor(color: string, background: string, tintColor = color) {
+  const minContrast = 4.5;
   const backgroundRgba = parseCssColor(background);
-  const textRgba = parseCssColor(text);
-  if (colorRgba == null || backgroundRgba == null || textRgba == null) {
+  const colorRgba = parseCssColor(color);
+  if (colorRgba == null || backgroundRgba == null) {
     return color;
   }
+  // What is seen: a see-through color shows the surface behind it
+  const visible = (rgba: RGBA) =>
+    [0, 1, 2].map((i) => rgba[i] * rgba[3] + backgroundRgba[i] * (1 - rgba[3]));
+  const tintRgba = visible(parseCssColor(tintColor) ?? colorRgba);
   const tint = [0, 1, 2].map(
-    (i) => colorRgba[i] * 0.15 + backgroundRgba[i] * 0.85,
+    (i) => tintRgba[i] * 0.15 + backgroundRgba[i] * 0.85,
   );
-  const isReadable = (rgb: readonly number[]) =>
-    contrastRatio(rgb, backgroundRgba) >= minContrast &&
-    contrastRatio(rgb, tint) >= minContrast;
-  if (isReadable(colorRgba)) {
-    return color;
+  const score = (rgb: readonly number[]) =>
+    Math.min(contrastRatio(rgb, backgroundRgba), contrastRatio(rgb, tint));
+
+  const seen = visible(colorRgba);
+  if (score(seen) >= minContrast) {
+    return colorRgba[3] === 1 ? color : RGBAArrayToHex([...seen, 1]);
   }
-  const [h, s, l] = RGBAToHSLA(...colorRgba);
-  const step =
-    relativeLuminance(textRgba) < relativeLuminance(backgroundRgba) ? -1 : 1;
-  for (let lightness = l + step; lightness > 0 && lightness < 100;) {
-    const rgb = HSLToRGB(h, s, lightness).map(Math.round);
-    if (isReadable(rgb)) {
-      return RGBAArrayToHex([...rgb, 1]);
+
+  const [h, s, l] = RGBAToHSLA(...(seen as [number, number, number]), 1);
+  const found = [-1, 1].flatMap((step) => {
+    for (let lightness = l; step < 0 ? lightness > 0 : lightness < 100;) {
+      lightness = Math.min(100, Math.max(0, lightness + step));
+      const rgb = HSLToRGB(h, s, lightness).map(Math.round);
+      if (score(rgb) >= minContrast) {
+        return [{ rgb, change: Math.abs(lightness - l) }];
+      }
     }
-    lightness += step;
+    return [];
+  });
+  if (found.length > 0) {
+    const [nearest] = found.sort((x, y) => x.change - y.change);
+    return RGBAArrayToHex([...nearest.rgb, 1]);
   }
-  return readableColor(color, background, text, minContrast);
+
+  return score([0, 0, 0]) > score([255, 255, 255]) ? '#000000' : '#ffffff';
 }
 
 function contrastRatio(a: readonly number[], b: readonly number[]) {
