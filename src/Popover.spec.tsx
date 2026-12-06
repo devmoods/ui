@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { useState, type CSSProperties, type SyntheticEvent } from 'react';
 
 import { Modal } from './Modal';
 import { Panel } from './Panel';
@@ -262,6 +262,13 @@ describe('<Popover /> focus on open', () => {
   });
 });
 
+// What the browser does after Escape in a <dialog>, which jsdom does not:
+// it sends `cancel`, and closes the dialog unless that is prevented.
+// Returns false when it is prevented.
+function cancelDialog(dialog: HTMLElement) {
+  return dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+}
+
 describe('<Popover /> in a portal', () => {
   beforeEach(() => {
     vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
@@ -357,19 +364,124 @@ describe('<Popover /> in a portal', () => {
       expect(screen.getByRole('textbox', { name: 'Speed unit' })).toHaveFocus(),
     );
 
-    // Escape closes only the popover. The default is prevented, so the
-    // browser does not close the <dialog> as well.
-    const keys: KeyboardEvent[] = [];
-    const onKeyDown = (event: KeyboardEvent) => keys.push(event);
-    window.addEventListener('keydown', onKeyDown, true);
+    // Escape closes only the popover. After the key press the browser sends
+    // `cancel` to the <dialog>, and that is prevented, so it stays open.
+    const native = screen.getByTestId('native');
     await user.keyboard('{Escape}');
-    window.removeEventListener('keydown', onKeyDown, true);
-    expect(keys[0].defaultPrevented).toBe(true);
+    expect(cancelDialog(native)).toBe(false);
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
     );
     expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+
+    // With the popover closed, Escape closes the <dialog>.
+    await user.keyboard('{Escape}');
+    expect(cancelDialog(native)).toBe(true);
   });
+
+  test('inside a form, its fields are submitted with the form', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: SyntheticEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      return Object.fromEntries(new FormData(event.currentTarget));
+    });
+    render(
+      <form onSubmit={onSubmit} data-testid="form">
+        <Panel>
+          <input name="goal" defaultValue="3:30:00" aria-label="Goal" />
+          <Popover
+            title="Settings"
+            content={
+              <>
+                <input name="unit" defaultValue="km/h" aria-label="Unit" />
+                <button type="submit">Save</button>
+              </>
+            }
+          >
+            <button type="button">Open</button>
+          </Popover>
+        </Panel>
+      </form>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const popover = await screen.findByRole('dialog', { name: 'Settings' });
+    expect(screen.getByTestId('form')).toContainElement(popover);
+    // Fixed, so the Panel's overflow hidden does not cut it off.
+    expect(popover.parentElement).toHaveStyle({ position: 'fixed' });
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveReturnedWith({ goal: '3:30:00', unit: 'km/h' });
+  });
+
+  test('inside an element opened with showPopover(), it goes into it', async () => {
+    const user = userEvent.setup();
+    render(
+      // jsdom has no showPopover(), and hides the element without it.
+      <div popover="manual" data-testid="native" style={{ display: 'block' }}>
+        <Popover title="Settings" content="Content">
+          <button>Open</button>
+        </Popover>
+      </div>,
+    );
+
+    const native = screen.getByTestId('native');
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const popover = await screen.findByRole('dialog', { name: 'Settings' });
+    expect(native).toContainElement(popover);
+  });
+
+  test.each(['on the page', 'in a <dialog>'])(
+    'a field can keep the popover open on Escape (%s)',
+    async (where) => {
+      const user = userEvent.setup();
+      // Like a field that cancels an edit on the first Escape.
+      let editing = true;
+      const field = (
+        <input
+          aria-label="Name"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && editing) {
+              editing = false;
+              event.preventDefault();
+            }
+          }}
+        />
+      );
+      const popover = (
+        <Popover title="Settings" content={field}>
+          <button>Open</button>
+        </Popover>
+      );
+      render(
+        where === 'in a <dialog>' ? (
+          <dialog open data-testid="native">
+            {popover}
+          </dialog>
+        ) : (
+          popover
+        ),
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      const input = await screen.findByRole('textbox', { name: 'Name' });
+      await waitFor(() => expect(input).toHaveFocus());
+
+      await user.keyboard('{Escape}');
+      expect(screen.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+      expect(input).toHaveFocus();
+
+      await user.keyboard('{Escape}');
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
+      );
+      // The popover closed on this one, so a <dialog> around it stays open.
+      if (where === 'in a <dialog>') {
+        expect(cancelDialog(screen.getByTestId('native'))).toBe(false);
+      }
+    },
+  );
 
   test('keeps the colors of a ThemeScope', async () => {
     const user = userEvent.setup();
@@ -377,7 +489,13 @@ describe('<Popover /> in a portal', () => {
       <ThemeScope
         theme={createTheme({ colors: { surface: '#06131c' } })}
         data-testid="scope"
-        style={{ padding: 8 }}
+        style={
+          {
+            padding: 8,
+            '--colors-border': '#ff0000',
+            colorScheme: 'light',
+          } as CSSProperties
+        }
       >
         <Popover title="Settings" content="Content" className="custom">
           <button>Open</button>
@@ -389,9 +507,11 @@ describe('<Popover /> in a portal', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Settings' });
     expect(screen.getByTestId('scope')).not.toContainElement(dialog);
     expect(dialog.style.getPropertyValue('--colors-surface')).toBe('#06131c');
-    expect(dialog.style.colorScheme).toBe('dark');
+    // Variables and color-scheme set in the scope's style win, like they
+    // do on the scope. Other styles, like padding, are not copied.
+    expect(dialog.style.getPropertyValue('--colors-border')).toBe('#ff0000');
+    expect(dialog.style.colorScheme).toBe('light');
     expect(dialog).toHaveClass('custom');
-    // The scope's own style is not copied.
     expect(dialog.style.padding).toBe('');
   });
 

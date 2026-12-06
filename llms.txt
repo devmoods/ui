@@ -721,7 +721,7 @@ Prefer `Stack` props over margin classes for space between elements.
   `size` and any button prop. A button with only an icon needs a name:
   `label={<Icon aria-hidden />}` with `buttonProps={{ 'aria-label': 'Actions' }}`.
   The menu is in a portal, like `Popover`: it is put at the end of `<body>`,
-  or inside the `Modal` or native `<dialog>` it is in, so it stays on top.
+  or inside the `Modal`, native `<dialog>` or `<form>` it is in.
   A `Panel`, `Card` or other parent with `overflow: hidden` does not cut
   it off. It keeps the colors of a `ThemeScope`, and Escape closes only
   the menu. CSS that reaches the menu through a parent, like
@@ -1153,7 +1153,8 @@ export function OrderFilters() {
   popover. Without one, the button's name is used. It is in a portal, so a
   `Panel` or `Card` with overflow hidden does not cut it off. It keeps the
   colors of a `ThemeScope` around it. Inside a `Modal` or a native
-  `<dialog>` it stays on top, and Escape closes only the popover. CSS that
+  `<dialog>` it stays on top, and Escape closes only the popover. Inside a
+  `<form>`, its fields and buttons belong to the form. CSS that
   reaches the popover through a parent, like `.toolbar [role=dialog]`,
   does not match it. Style it with `className`.
 - `Tooltip`: `title`; the child is the element it describes. On touch

@@ -246,16 +246,19 @@ describe('<DropdownMenu /> in a portal', () => {
     expect(screen.getByTestId('native')).toContainElement(menu);
     expect(menu.parentElement).toHaveStyle({ position: 'fixed' });
 
-    // Escape closes only the menu. The default is prevented, so the browser
-    // does not close the <dialog> as well.
-    const keys: KeyboardEvent[] = [];
-    const onKeyDown = (event: KeyboardEvent) => keys.push(event);
-    window.addEventListener('keydown', onKeyDown, true);
+    // Escape closes only the menu. After the key press the browser sends
+    // `cancel` to the <dialog> (jsdom does not), and that is prevented.
+    const cancelDialog = () =>
+      screen
+        .getByTestId('native')
+        .dispatchEvent(new Event('cancel', { cancelable: true }));
     await user.keyboard('{Escape}');
-    window.removeEventListener('keydown', onKeyDown, true);
-    expect(keys[0].defaultPrevented).toBe(true);
+    expect(cancelDialog()).toBe(false);
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
+    // With the menu closed, Escape closes the <dialog>.
+    await user.keyboard('{Escape}');
+    expect(cancelDialog()).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));

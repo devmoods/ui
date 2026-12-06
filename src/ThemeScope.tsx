@@ -34,6 +34,13 @@ export const ThemeScope = withAs<ThemeScopeProps, 'div'>(function ThemeScope({
   style,
   ...props
 }) {
+  // Variables and color-scheme set in `style` change the theme too, so
+  // popups in a portal get them. Other styles, like padding, stay here.
+  const overrides = JSON.stringify(
+    Object.entries(style ?? {}).filter(
+      ([key]) => key.startsWith('--') || key === 'colorScheme',
+    ),
+  );
   const scope = useMemo(
     () => ({
       className: styles.themeScope,
@@ -41,9 +48,10 @@ export const ThemeScope = withAs<ThemeScopeProps, 'div'>(function ThemeScope({
         ...getThemeStyle(theme),
         // Scroll bars and native inputs follow the theme.
         colorScheme: isDarkTheme(theme) ? 'dark' : 'light',
+        ...Object.fromEntries(JSON.parse(overrides)),
       } as CSSProperties,
     }),
-    [theme],
+    [theme, overrides],
   );
   return (
     <ThemeScopeContext value={scope}>

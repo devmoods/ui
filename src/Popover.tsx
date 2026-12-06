@@ -54,9 +54,7 @@ export function Popover({
   const isOpen = Ariakit.useStoreState(store, 'open');
   // In a portal, the popover is not inside a ThemeScope in the DOM.
   const themeScope = use(ThemeScopeContext);
-  const portalRoot = usePortalRoot(
-    Ariakit.useStoreState(store, 'disclosureElement'),
-  );
+  const portalRoot = usePortalRoot(store);
   // Set by a tap that opens the popover, and kept until it closes. A
   // controlled popover can be opened later by something else.
   const openedByTouch = useRef(false);
@@ -112,16 +110,11 @@ export function Popover({
           }}
           aria-labelledby={labelledBy}
           // In a portal, so a parent with overflow hidden, like a Panel or a
-          // Card, does not cut it off. Inside a Modal or a <dialog> it goes
-          // into it, so it stays on top and can be used.
+          // Card, does not cut it off. Inside a Modal, a <dialog> or a form
+          // it goes into it (see usePortalRoot).
           portal
           fixed={portalRoot.fixed}
-          // Escape closes only this popup. Prevent the default, so a native
-          // <dialog> around it does not close as well.
-          hideOnEscape={(event) => {
-            event.preventDefault();
-            return true;
-          }}
+          hideOnEscape={portalRoot.hideOnEscape}
           unmountOnHide
           gutter={8}
           className={cx(styles.popover, themeScope?.className, className)}

@@ -66,9 +66,7 @@ export function DropdownMenu({
   // In a portal, the menu is not inside a ThemeScope in the DOM.
   const themeScope = use(ThemeScopeContext);
   const menu = Ariakit.useMenuStore();
-  const portalRoot = usePortalRoot(
-    Ariakit.useStoreState(menu, 'disclosureElement'),
-  );
+  const portalRoot = usePortalRoot(menu);
 
   return (
     <Ariakit.MenuProvider store={menu}>
@@ -84,20 +82,15 @@ export function DropdownMenu({
       </Ariakit.MenuButton>
 
       {/* Portaled, so a parent with overflow hidden (a Card, a table cell)
-          does not cut the menu off. Inside a Modal or a <dialog> it goes
-          into it, so it stays on top and can be used. */}
+          does not cut the menu off. Inside a Modal, a <dialog> or a form
+          it goes into it (see usePortalRoot). */}
       <Ariakit.PortalContext value={portalRoot.root}>
         <Ariakit.Menu
           className={cx(styles.list, themeScope?.className)}
           style={themeScope?.style}
           portal
           fixed={portalRoot.fixed}
-          // Escape closes only this popup. Prevent the default, so a native
-          // <dialog> around it does not close as well.
-          hideOnEscape={(event) => {
-            event.preventDefault();
-            return true;
-          }}
+          hideOnEscape={portalRoot.hideOnEscape}
           unmountOnHide
           gutter={8}
           shift={-8}
