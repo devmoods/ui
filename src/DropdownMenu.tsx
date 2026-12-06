@@ -2,10 +2,12 @@ import styles from './DropdownMenu.module.scss';
 
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { type ComponentProps, type ReactNode } from 'react';
+import { use, type ComponentProps, type ReactNode } from 'react';
 import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io';
 
 import { type ButtonProps, useButtonStyles } from './Button';
+import { ThemeScopeContext } from './themeScopeContext';
+import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useText } from './useText';
 import { cx } from './utils';
 
@@ -61,8 +63,14 @@ export function DropdownMenu({
     className,
   });
 
+  // In a portal, the menu is not inside a ThemeScope in the DOM.
+  const themeScope = use(ThemeScopeContext);
+  const escape = usePopupEscape();
+  const menu = Ariakit.useMenuStore({ setOpen: escape.onOpenChange });
+  const portalRoot = usePortalRoot(menu);
+
   return (
-    <Ariakit.MenuProvider>
+    <Ariakit.MenuProvider store={menu}>
       <Ariakit.MenuButton
         {...restButtonProps}
         className={cx(styles.menuButton, buttonClassName)}
@@ -75,51 +83,61 @@ export function DropdownMenu({
       </Ariakit.MenuButton>
 
       {/* Portaled, so a parent with overflow hidden (a Card, a table cell)
-          does not cut the menu off. */}
-      <Ariakit.Menu
-        className={styles.list}
-        portal
-        unmountOnHide
-        gutter={8}
-        shift={-8}
-      >
-        {items.map(
-          (
-            {
-              action,
-              label: itemLabel,
-              selected,
-              separator,
-              icon,
-              intent: itemIntent = 'none',
-              disabled,
-            },
-            index,
-          ) =>
-            separator ? (
-              <Ariakit.MenuSeparator key={index} className={styles.separator} />
-            ) : (
-              <Ariakit.MenuItem
-                key={index}
-                onClick={action}
-                className={styles.listItem}
-                data-intent={itemIntent}
-                disabled={disabled || !action}
-                {...(selected !== undefined && {
-                  role: 'menuitemcheckbox',
-                  'aria-checked': selected,
-                })}
-              >
-                {icon != null && (
-                  <span className={styles.icon} aria-hidden>
-                    {icon}
-                  </span>
-                )}
-                {itemLabel} {selected && <IoIosCheckmark aria-hidden />}
-              </Ariakit.MenuItem>
-            ),
-        )}
-      </Ariakit.Menu>
+          does not cut the menu off. Inside a Modal or a <dialog> it goes
+          into it (see usePortalRoot). */}
+      <Ariakit.PortalContext value={portalRoot.root}>
+        <Ariakit.Menu
+          className={cx(styles.list, themeScope?.className)}
+          style={themeScope?.style}
+          portal={portalRoot.portal}
+          fixed={portalRoot.fixed}
+          lang={portalRoot.lang}
+          hideOnEscape={escape.hideOnEscape}
+          unmountOnHide
+          gutter={8}
+          shift={-8}
+        >
+          {items.map(
+            (
+              {
+                action,
+                label: itemLabel,
+                selected,
+                separator,
+                icon,
+                intent: itemIntent = 'none',
+                disabled,
+              },
+              index,
+            ) =>
+              separator ? (
+                <Ariakit.MenuSeparator
+                  key={index}
+                  className={styles.separator}
+                />
+              ) : (
+                <Ariakit.MenuItem
+                  key={index}
+                  onClick={action}
+                  className={styles.listItem}
+                  data-intent={itemIntent}
+                  disabled={disabled || !action}
+                  {...(selected !== undefined && {
+                    role: 'menuitemcheckbox',
+                    'aria-checked': selected,
+                  })}
+                >
+                  {icon != null && (
+                    <span className={styles.icon} aria-hidden>
+                      {icon}
+                    </span>
+                  )}
+                  {itemLabel} {selected && <IoIosCheckmark aria-hidden />}
+                </Ariakit.MenuItem>
+              ),
+          )}
+        </Ariakit.Menu>
+      </Ariakit.PortalContext>
     </Ariakit.MenuProvider>
   );
 }

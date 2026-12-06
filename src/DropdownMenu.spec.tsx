@@ -1,7 +1,12 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { DropdownMenu } from './DropdownMenu';
+import { Modal } from './Modal';
+import { Panel } from './Panel';
+import { watchDialogEscape } from './testDialogEscape';
+import { createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
 
 test('<DropdownMenu /> opens and runs the action of an item', async () => {
   const user = userEvent.setup();
@@ -148,4 +153,164 @@ test('<DropdownMenu /> puts the open menu outside its parent, so overflow does n
 
   await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+});
+
+function nextFrames(count: number): Promise<void> {
+  return new Promise((resolve) =>
+    requestAnimationFrame(() =>
+      count > 1 ? resolve(nextFrames(count - 1)) : resolve(),
+    ),
+  );
+}
+
+describe('<DropdownMenu /> in a portal', () => {
+  beforeEach(() => {
+    // jsdom has no layout, and Ariakit only moves focus to what is visible.
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+      {},
+    ] as unknown as DOMRectList);
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('is not inside a Panel, and works with the keyboard', async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+    render(
+      <Panel data-testid="panel">
+        <DropdownMenu
+          items={[
+            { label: 'Edit', action: () => {} },
+            { label: 'Delete', action: onDelete },
+          ]}
+        />
+      </Panel>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Menu' });
+    button.focus();
+    await user.keyboard('{Enter}');
+    const menu = await screen.findByRole('menu');
+    expect(screen.getByTestId('panel')).not.toContainElement(menu);
+    await waitFor(() =>
+      expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus(),
+    );
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
+
+    // Escape closes it and gives focus back to the button.
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(button).toHaveFocus();
+
+    // Ariakit moves focus back to the button once more in a later frame.
+    // A key press before that frame opens the menu, and then that focus
+    // move closes it again. No person is that fast, so wait for it.
+    await act(() => nextFrames(2));
+    await user.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus(),
+    );
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  });
+
+  test('works inside a Modal, and Escape closes only the menu', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    const onEdit = vi.fn();
+    render(
+      <Modal title="Route" onDismiss={onDismiss}>
+        <DropdownMenu items={[{ label: 'Edit', action: onEdit }]} />
+      </Modal>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const menu = await screen.findByRole('menu');
+    // In the modal's portal, so the modal does not make it inert.
+    expect(menu.closest('[inert]')).toBeNull();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Route' })).toBeVisible();
+
+    // See the Panel test: wait for Ariakit's last focus move.
+    await act(() => nextFrames(2));
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  test('inside a native <dialog>, it goes into the dialog', async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    render(
+      <dialog open data-testid="native">
+        <DropdownMenu items={[{ label: 'Edit', action: onEdit }]} />
+      </dialog>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const menu = await screen.findByRole('menu');
+    expect(screen.getByTestId('native')).toContainElement(menu);
+    expect(menu.parentElement).toHaveStyle({ position: 'fixed' });
+
+    // Escape closes only the menu. The <dialog> stays open.
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await user.keyboard('{Escape}');
+    expect(native.closed).toEqual([false]);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
+    // With the menu closed, Escape closes the <dialog>.
+    await user.keyboard('{Escape}');
+    expect(native.closed).toEqual([false, true]);
+
+    await act(() => nextFrames(2));
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+
+  test('inside a form, it is still in a portal, so overflow does not cut it off', async () => {
+    const user = userEvent.setup();
+    render(
+      <div lang="nb">
+        <form data-testid="form" lang="en">
+          <DropdownMenu items={[{ label: 'Edit', action: () => {} }]} />
+        </form>
+      </div>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const menu = await screen.findByRole('menu');
+    // Menu items are not form fields, so the menu does not need the form.
+    expect(screen.getByTestId('form')).not.toContainElement(menu);
+    expect(menu.parentElement).not.toHaveStyle({ position: 'fixed' });
+    // It keeps the language of the section its button is in.
+    expect(menu.closest('[lang]')).toHaveAttribute('lang', 'en');
+  });
+
+  test('keeps the colors of a ThemeScope', async () => {
+    const user = userEvent.setup();
+    render(
+      <ThemeScope
+        theme={createTheme({ colors: { surface: '#06131c' } })}
+        data-testid="scope"
+      >
+        <DropdownMenu items={[{ label: 'Edit', action: () => {} }]} />
+      </ThemeScope>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const menu = await screen.findByRole('menu');
+    expect(screen.getByTestId('scope')).not.toContainElement(menu);
+    expect(menu.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+    expect(menu.style.colorScheme).toBe('dark');
+  });
 });

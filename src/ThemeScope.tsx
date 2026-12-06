@@ -1,8 +1,9 @@
 import styles from './ThemeScope.module.scss';
 
-import { type CSSProperties } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 
 import { isDarkTheme, type Theme } from './theme';
+import { ThemeScopeContext } from './themeScopeContext';
 import { cx, flatten, withAs } from './utils';
 
 export interface ThemeScopeProps {
@@ -33,16 +34,32 @@ export const ThemeScope = withAs<ThemeScopeProps, 'div'>(function ThemeScope({
   style,
   ...props
 }) {
-  return (
-    <Component
-      {...props}
-      className={cx(styles.themeScope, className)}
-      style={{
+  // Variables and color-scheme set in `style` change the theme too, so
+  // popups in a portal get them. Other styles, like padding, stay here.
+  const overrides = JSON.stringify(
+    Object.entries(style ?? {}).filter(
+      ([key]) => key.startsWith('--') || key === 'colorScheme',
+    ),
+  );
+  const scope = useMemo(
+    () => ({
+      className: styles.themeScope,
+      style: {
         ...getThemeStyle(theme),
         // Scroll bars and native inputs follow the theme.
         colorScheme: isDarkTheme(theme) ? 'dark' : 'light',
-        ...style,
-      }}
-    />
+        ...Object.fromEntries(JSON.parse(overrides)),
+      } as CSSProperties,
+    }),
+    [theme, overrides],
+  );
+  return (
+    <ThemeScopeContext value={scope}>
+      <Component
+        {...props}
+        className={cx(scope.className, className)}
+        style={{ ...scope.style, ...style }}
+      />
+    </ThemeScopeContext>
   );
 });
