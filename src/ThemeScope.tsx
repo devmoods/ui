@@ -41,24 +41,36 @@ export const ThemeScope = withAs<ThemeScopeProps, 'div'>(function ThemeScope({
       ([key]) => key.startsWith('--') || key === 'colorScheme',
     ),
   );
-  const scope = useMemo(
-    () => ({
-      className: styles.themeScope,
-      style: {
+  const themeStyle = useMemo(
+    () =>
+      ({
         ...getThemeStyle(theme),
         // Scroll bars and native inputs follow the theme.
         colorScheme: isDarkTheme(theme) ? 'dark' : 'light',
         ...Object.fromEntries(JSON.parse(overrides)),
-      } as CSSProperties,
-    }),
+      }) as CSSProperties,
     [theme, overrides],
+  );
+  // A popup in a portal is next to the Modal or page it is in, not inside
+  // the scope. It stacks by their z-index scale, so it is not put behind a
+  // Modal when the scope's theme has a lower scale.
+  const scope = useMemo(
+    () => ({
+      className: styles.themeScope,
+      style: Object.fromEntries(
+        Object.entries(themeStyle).filter(
+          ([key]) => !key.startsWith('--z-index-'),
+        ),
+      ) as CSSProperties,
+    }),
+    [themeStyle],
   );
   return (
     <ThemeScopeContext value={scope}>
       <Component
         {...props}
         className={cx(scope.className, className)}
-        style={{ ...scope.style, ...style }}
+        style={{ ...themeStyle, ...style }}
       />
     </ThemeScopeContext>
   );

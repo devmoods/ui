@@ -1,6 +1,7 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState, type CSSProperties, type SyntheticEvent } from 'react';
+import { onTestFinished } from 'vitest';
 
 import { DropdownMenu } from './DropdownMenu';
 import { Modal } from './Modal';
@@ -407,6 +408,28 @@ describe('<Popover /> in a portal', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveReturnedWith({ goal: '3:30:00', unit: 'km/h' });
+  });
+
+  test('in a web component inside a form, it is in a portal, as the form does not own it', async () => {
+    const user = userEvent.setup();
+    const form = document.createElement('form');
+    const host = document.createElement('div');
+    form.append(host);
+    document.body.append(form);
+    onTestFinished(() => form.remove());
+    const container = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(container);
+    render(
+      <Popover title="Settings" content="Content">
+        <button>Open</button>
+      </Popover>,
+      { container },
+    );
+
+    await user.click(within(container).getByRole('button', { name: 'Open' }));
+    const popover = await screen.findByRole('dialog', { name: 'Settings' });
+    // A Panel-like host with overflow hidden would cut it off in place.
+    expect(form).not.toContainElement(popover);
   });
 
   test('inside a form, Enter in a field uses the first submit button in the popover', async () => {

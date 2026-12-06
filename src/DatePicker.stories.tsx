@@ -1,11 +1,13 @@
 import styles from './DatePicker.stories.module.scss';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
+import { Button } from './Button';
 import { DatePicker } from './DatePicker';
 import { Stack } from './Layout';
 import { LocaleProvider, useLocale } from './LocaleProvider';
 import { Money } from './Money';
+import { Picker } from './Picker';
 import { Select } from './Select';
 import {
   Control,
@@ -265,6 +267,112 @@ export function Locales() {
       <CodeBlock
         code={`<LocaleProvider locale="${locale}">\n  <App />\n</LocaleProvider>`}
       />
+    </Stack>
+  );
+}
+
+const clinics = [
+  { value: 'sentrum', label: 'Sentrum', description: 'Storgata 1' },
+  { value: 'majorstuen', label: 'Majorstuen', description: 'Bogstadveien 52' },
+  {
+    value: 'grunerlokka',
+    label: 'Grünerløkka',
+    description: 'Thorvald Meyers gate 30',
+  },
+];
+
+/**
+ * Move an appointment in a native `<dialog>`, opened with `showModal()`.
+ * The list of clinics, the calendar and the time picker go into the
+ * dialog, so they are drawn above it, and the dialog's edge does not cut
+ * them off. Escape closes the open picker first, and the dialog on the
+ * next press.
+ */
+export function RescheduleInADialog() {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [appointment, setAppointment] = useState(() => {
+    // A week from now, moved past a weekend.
+    let date = addDays(new Date(), 7);
+    while (isWeekend(date)) {
+      date = addDays(date, 1);
+    }
+    return { clinic: 'sentrum', date, time: '10:30' };
+  });
+  const [clinic, setClinic] = useState<string | null>(appointment.clinic);
+  const [date, setDate] = useState<Date | null>(appointment.date);
+  const [time, setTime] = useState<string | null>(appointment.time);
+  const clinicName = (value: string) =>
+    clinics.find((option) => option.value === value)?.label;
+
+  return (
+    <Stack spacing="s" alignItems="flex-start">
+      <span>
+        Dentist in {clinicName(appointment.clinic)}:{' '}
+        {appointment.date.toDateString()} at {appointment.time}
+      </span>
+      <Button
+        onClick={() => {
+          setClinic(appointment.clinic);
+          setDate(appointment.date);
+          setTime(appointment.time);
+          dialogRef.current?.showModal();
+        }}
+      >
+        Move appointment
+      </Button>
+      <dialog
+        ref={dialogRef}
+        className={styles.dialog}
+        aria-labelledby="reschedule-title"
+      >
+        <form
+          method="dialog"
+          onSubmit={() => {
+            if (clinic && date && time) {
+              setAppointment({ clinic, date, time });
+            }
+          }}
+        >
+          <Stack spacing="m">
+            <h2 id="reschedule-title" className={styles.dialogTitle}>
+              Move appointment
+            </h2>
+            <Picker
+              label="Clinic"
+              options={clinics}
+              value={clinic}
+              onChange={setClinic}
+            />
+            <DatePicker
+              label="Date"
+              value={date}
+              onChange={setDate}
+              minDate={addDays(new Date(), 1)}
+              isDateDisabled={isWeekend}
+            />
+            <TimePicker
+              label="Time"
+              value={time}
+              onChange={setTime}
+              min="08:00"
+              max="16:00"
+              step={900}
+            />
+            <Stack horizontal spacing="s" justifyContent="flex-end">
+              <Button
+                type="button"
+                variant="outlined"
+                onClick={() => dialogRef.current?.close()}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={!clinic || !date || !time}>
+                Save
+              </Button>
+            </Stack>
+          </Stack>
+        </form>
+      </dialog>
     </Stack>
   );
 }

@@ -857,7 +857,10 @@ export function PriceRange() {
   phones the options open in a sheet from the bottom (`sheet` changes it).
   Other props, like `title` or `onKeyDown`, go to the field, so a
   `Tooltip` around a `Picker` sits on the field. `className` and `style`
-  go on the outer element.
+  go on the outer element. The list and the sheet are in a portal, like
+  `Popover`: a `Panel` with overflow hidden does not cut them off, inside a
+  `Modal` or a native `<dialog>` they stay on top, Escape closes only the
+  list, and they keep the colors of a `ThemeScope`.
   Use `Select` for short, plain lists and `Combobox` for free text.
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an
   async function `(search) => Promise<string[]>`. A list is searched like
@@ -916,6 +919,10 @@ export function PriceRange() {
   `LocaleProvider` (see Setup). `DatePicker` reads typed dates in the
   locale's order with any separator, and ISO dates like `2026-10-20`. For a
   fixed format, pass both `formatDate` and `parseInput`.
+  The calendar of `DatePicker` and the picker of `TimePicker` are in a
+  portal, like `Popover`: a `Panel` with overflow hidden does not cut them
+  off, inside a `Modal` or a native `<dialog>` they stay on top, Escape
+  closes only the open picker, and they keep the colors of a `ThemeScope`.
   With server rendering, "today" is marked after hydration, since the
   server can be in another time zone or render the page on another day.
   Without a `value`, `Calendar` and `DateRangeCalendar` also show the month
