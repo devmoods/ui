@@ -2,10 +2,11 @@ import styles from './DropdownMenu.module.scss';
 
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { type ComponentProps, type ReactNode } from 'react';
+import { use, type ComponentProps, type ReactNode } from 'react';
 import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io';
 
 import { type ButtonProps, useButtonStyles } from './Button';
+import { ThemeScopeContext } from './themeScopeContext';
 import { useText } from './useText';
 import { cx } from './utils';
 
@@ -61,6 +62,9 @@ export function DropdownMenu({
     className,
   });
 
+  // In a portal, the menu is not inside a ThemeScope in the DOM.
+  const themeScope = use(ThemeScopeContext);
+
   return (
     <Ariakit.MenuProvider>
       <Ariakit.MenuButton
@@ -77,7 +81,8 @@ export function DropdownMenu({
       {/* Portaled, so a parent with overflow hidden (a Card, a table cell)
           does not cut the menu off. */}
       <Ariakit.Menu
-        className={styles.list}
+        className={cx(styles.list, themeScope?.className)}
+        style={themeScope?.style}
         portal
         unmountOnHide
         gutter={8}

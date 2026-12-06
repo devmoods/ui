@@ -720,6 +720,8 @@ Prefer `Stack` props over margin classes for space between elements.
   "checked" or "not checked". `buttonProps` go to the button: `variant`,
   `size` and any button prop. A button with only an icon needs a name:
   `label={<Icon aria-hidden />}` with `buttonProps={{ 'aria-label': 'Actions' }}`.
+  The menu is in a portal, like `Popover`: a `Panel` or `Card` with overflow
+  hidden does not cut it off, and it keeps the colors of a `ThemeScope`.
   The open menu is put at the end of `<body>`, so a parent with
   `overflow: hidden` does not cut it off. CSS that reaches the menu
   through a parent, like `.toolbar [role=menu]`, does not match it. The
