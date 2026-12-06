@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { addDays, format } from 'date-fns';
@@ -840,11 +841,14 @@ describe('<DatePicker /> in a portal', () => {
     expect(native.closed).toEqual([false, false]);
   });
 
-  test('keeps the colors of a ThemeScope', async () => {
+  test('keeps the colors of a ThemeScope, but stacks like the page', async () => {
     const user = userEvent.setup();
     render(
       <ThemeScope
-        theme={createTheme({ colors: { surface: '#06131c' } })}
+        theme={createTheme({
+          colors: { surface: '#06131c' },
+          zIndex: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+        })}
         data-testid="scope"
       >
         <DatePicker label="Date" />
@@ -853,7 +857,47 @@ describe('<DatePicker /> in a portal', () => {
 
     await user.click(screen.getByLabelText('Date'));
     const calendar = await findCalendar();
-    expect(screen.getByTestId('scope')).not.toContainElement(calendar);
+    const scope = screen.getByTestId('scope');
+    expect(scope).not.toContainElement(calendar);
     expect(calendar.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+    // The calendar is next to the page or Modal, not in the scope. With the
+    // scope's lower z-index scale, a Modal would cover it.
+    expect(scope.style.getPropertyValue('--z-index-8')).toBe('8');
+    expect(calendar.style.getPropertyValue('--z-index-8')).toBe('');
+  });
+
+  test('has the language of the field, also when opened with the button', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open lang="en">
+        <DatePicker label="Dato" lang="nb" />
+      </dialog>,
+    );
+
+    await user.click(screen.getByLabelText('Dato'));
+    expect(await findCalendar()).toHaveAttribute('lang', 'nb');
+    await user.keyboard('{Escape}');
+    await waitForCalendarClose();
+
+    await user.click(screen.getByRole('button', { name: 'Choose date' }));
+    expect(await findCalendar()).toHaveAttribute('lang', 'nb');
+  });
+
+  test('in a web component in a <dialog>, it goes into the dialog', async () => {
+    const user = userEvent.setup();
+    const dialog = document.createElement('dialog');
+    dialog.open = true;
+    const host = document.createElement('div');
+    dialog.append(host);
+    document.body.append(dialog);
+    onTestFinished(() => dialog.remove());
+    const container = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(container);
+    render(<DatePicker label="Date" />, { container });
+
+    await user.click(within(container).getByLabelText('Date'));
+    await waitFor(() =>
+      expect(dialog.querySelector('[role=grid]')).not.toBeNull(),
+    );
   });
 });

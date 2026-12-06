@@ -31,27 +31,33 @@ export function usePortalRoot(
   store: Ariakit.PopoverStore,
   { inForm = false }: PortalRootOptions = {},
 ) {
-  // A popup without a button, like the calendar of a DatePicker, is placed
-  // by the field it belongs to.
-  const disclosure = Ariakit.useStoreState(
+  // The element the popup is placed by: its button, or the field of a
+  // DatePicker. Not the disclosure first: Ariakit can record another
+  // element there, like the calendar button next to the field.
+  const field = Ariakit.useStoreState(
     store,
-    (state) => state.disclosureElement ?? state.anchorElement,
+    (state) => state.anchorElement ?? state.disclosureElement,
   );
-  const parent = use(Ariakit.PortalContext);
+  // A portal the field is not in does not count, like when React's
+  // createPortal put the field somewhere else in the page.
+  const context = use(Ariakit.PortalContext);
+  const parent =
+    context && field && !composedContains(context, field) ? null : context;
   // The closest of these and an Ariakit Modal's portal wins. An Ariakit
   // Modal inside a <dialog> keeps its own portal.
   const isInside = <T extends Element>(
     element: T | null | undefined,
-  ): element is T => !!element && (!parent || parent.contains(element));
-  const form = inForm ? disclosure?.closest('form') : null;
-  const topLayer = disclosure?.closest<HTMLElement>('dialog, [popover]');
+  ): element is T =>
+    !!element && (!parent || composedContains(parent, element));
+  const form = inForm ? closestComposed(field, 'form') : null;
+  const topLayer = closestComposed<HTMLElement>(field, 'dialog, [popover]');
   // In place it also stays in a <dialog> around the form.
   const inPlace = isInside(form);
   const inTopLayer = !inPlace && isInside(topLayer);
 
   // A portal leaves the section of the page the button is in. Keep its
   // language, so a screen reader reads the popup in the right voice.
-  const lang = disclosure?.closest('[lang]')?.getAttribute('lang') ?? undefined;
+  const lang = closestComposed(field, '[lang]')?.getAttribute('lang');
 
   return {
     portal: !inPlace,
@@ -59,8 +65,45 @@ export function usePortalRoot(
     // In the top layer, a popup inside another popup goes into that one's
     // portal, and must be fixed too, or the dialog's overflow cuts it off.
     fixed: inPlace || !!topLayer,
-    lang: inPlace ? undefined : lang,
+    lang: inPlace ? undefined : (lang ?? undefined),
   };
+}
+
+// The element and its parents, also out of a shadow root to its host, so a
+// field in a web component finds the <dialog> around the component.
+function* composedAncestors(element: Element) {
+  for (
+    let node: Element | null = element;
+    node;
+    node =
+      node.parentElement ??
+      ((node.getRootNode() as Partial<ShadowRoot>).host || null)
+  ) {
+    yield node;
+  }
+}
+
+function closestComposed<T extends Element = Element>(
+  element: Element | null | undefined,
+  selector: string,
+) {
+  if (element) {
+    for (const node of composedAncestors(element)) {
+      if (node.matches(selector)) {
+        return node as T;
+      }
+    }
+  }
+  return null;
+}
+
+function composedContains(ancestor: Element, element: Element) {
+  for (const node of composedAncestors(element)) {
+    if (node === ancestor) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**

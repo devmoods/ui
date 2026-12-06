@@ -8,6 +8,8 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { onTestFinished } from 'vitest';
 
 import { Panel } from './Panel';
 import { Picker, type PickerOption, type PickerProps } from './Picker';
@@ -1295,5 +1297,62 @@ describe('in a portal', () => {
     const popup = await findPopup();
     expect(screen.getByTestId('scope')).not.toContainElement(popup);
     expect(popup.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+  });
+
+  test('in a web component in a <dialog>, it goes into the dialog', async () => {
+    const user = userEvent.setup();
+    const dialog = document.createElement('dialog');
+    dialog.open = true;
+    const host = document.createElement('div');
+    dialog.append(host);
+    document.body.append(dialog);
+    onTestFinished(() => dialog.remove());
+    const container = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(container);
+    render(<Picker label="Fruit" sheet={false} options={fruits} />, {
+      container,
+    });
+
+    await user.click(
+      within(container).getByRole('combobox', { name: 'Fruit' }),
+    );
+    await waitFor(() =>
+      expect(dialog.querySelector('[role=listbox]')).not.toBeNull(),
+    );
+  });
+
+  test('in a <dialog> that createPortal put on the body from a Popover, it goes into the dialog', async () => {
+    const user = userEvent.setup();
+    function Editor() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Edit</button>
+          {open &&
+            createPortal(
+              <dialog open data-testid="native">
+                <Picker label="Fruit" sheet={false} options={fruits} />
+              </dialog>,
+              document.body,
+            )}
+        </>
+      );
+    }
+    render(
+      <Popover title="Actions" content={<Editor />}>
+        <button>Open</button>
+      </Popover>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(await screen.findByRole('combobox', { name: 'Fruit' }));
+    const popup = await findPopup();
+    // Not in the Popover's portal: a modal <dialog> would make it inert.
+    expect(screen.getByTestId('native')).toContainElement(popup);
+    await user.click(option('Banana'));
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
+      'Banana',
+    );
   });
 });
