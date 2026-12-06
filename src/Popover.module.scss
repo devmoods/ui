@@ -3,8 +3,6 @@
   max-width: min(360px, calc(100vw - 16px));
   padding: var(--spacing-s);
   background: var(--colors-surface);
-  // The popover is not in a portal. In a header with its own text color,
-  // which can be the surface color, the text would not be seen.
   color: var(--colors-primary-text);
   border: var(--borders-width) var(--borders-style) var(--colors-border);
   border-radius: var(--border-radius-m);

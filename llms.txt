@@ -1148,7 +1148,9 @@ export function OrderFilters() {
   field, or to a field with `autoFocus`. Opened by touch, focus goes to the
   popover itself, so a phone does not open its keyboard, and Tab moves into
   it. A field with `autoFocus` still gets focus. Pass `title`: it names the
-  popover. Without one, the button's name is used.
+  popover. Without one, the button's name is used. It is in a portal, so a
+  `Panel` or `Card` with overflow hidden does not cut it off. It keeps the
+  colors of a `ThemeScope` around it, and works inside a `Modal`.
 - `Tooltip`: `title`; the child is the element it describes. On touch
   screens it shows on a long press for buttons and links, and on a tap for
   other content. When the child wraps a button or field, a tap on that

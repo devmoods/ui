@@ -2,7 +2,11 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 
+import { Modal } from './Modal';
+import { Panel } from './Panel';
 import { Popover } from './Popover';
+import { createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
 
 test('<Popover /> opens and closes', async () => {
   render(
@@ -255,5 +259,117 @@ describe('<Popover /> focus on open', () => {
       'id',
       'own-id',
     );
+  });
+});
+
+describe('<Popover /> in a portal', () => {
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+      {},
+    ] as unknown as DOMRectList);
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('is not inside a Panel, so its overflow hidden does not cut it off', async () => {
+    const user = userEvent.setup();
+    render(
+      <Panel data-testid="panel">
+        <Popover content={<input aria-label="Speed unit" />}>
+          <button aria-label="Settings">⚙</button>
+        </Popover>
+        <button>Next</button>
+      </Panel>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+    expect(screen.getByTestId('panel')).not.toContainElement(dialog);
+    const field = screen.getByRole('textbox', { name: 'Speed unit' });
+    await waitFor(() => expect(field).toHaveFocus());
+
+    // Tab goes on from the popover to what comes after its button.
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    // Escape closes it and gives focus back to the button.
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Speed unit' })).toHaveFocus(),
+    );
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveFocus();
+  });
+
+  test('works inside a Modal, and Escape closes only the popover', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    render(
+      <Modal title="Calculator" onDismiss={onDismiss}>
+        <Popover title="Settings" content={<input aria-label="Speed unit" />}>
+          <button>Open</button>
+        </Popover>
+      </Modal>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const popover = await screen.findByRole('dialog', { name: 'Settings' });
+    const field = screen.getByRole('textbox', { name: 'Speed unit' });
+    await waitFor(() => expect(field).toHaveFocus());
+    // In the modal's portal, so the modal does not make it inert.
+    expect(popover.closest('[inert]')).toBeNull();
+    await user.keyboard('km/h');
+    expect(field).toHaveValue('km/h');
+
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
+    );
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Calculator' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+  });
+
+  test('keeps the colors of a ThemeScope', async () => {
+    const user = userEvent.setup();
+    render(
+      <ThemeScope
+        theme={createTheme({ colors: { surface: '#06131c' } })}
+        data-testid="scope"
+        style={{ padding: 8 }}
+      >
+        <Popover title="Settings" content="Content" className="custom">
+          <button>Open</button>
+        </Popover>
+      </ThemeScope>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+    expect(screen.getByTestId('scope')).not.toContainElement(dialog);
+    expect(dialog.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+    expect(dialog.style.colorScheme).toBe('dark');
+    expect(dialog).toHaveClass('custom');
+    // The scope's own style is not copied.
+    expect(dialog.style.padding).toBe('');
+  });
+
+  test('outside a ThemeScope it sets no theme of its own', async () => {
+    const user = userEvent.setup();
+    render(
+      <Popover title="Settings" content="Content">
+        <button>Open</button>
+      </Popover>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+    expect(dialog.style.getPropertyValue('--colors-surface')).toBe('');
   });
 });

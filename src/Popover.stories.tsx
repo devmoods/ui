@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import {
   HiOutlineAdjustmentsHorizontal,
+  HiOutlineCog6Tooth,
   HiOutlineQuestionMarkCircle,
 } from 'react-icons/hi2';
 
@@ -12,7 +13,9 @@ import { Label } from './Form';
 import { Input } from './Input';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
+import { Panel } from './Panel';
 import { Popover, type PopoverPlacement } from './Popover';
+import { Radio, RadioGroup } from './RadioGroup';
 import { SearchInput } from './SearchInput';
 import { Select } from './Select';
 import {
@@ -278,5 +281,62 @@ export function ShareLink() {
     >
       <Button>Share</Button>
     </Popover>
+  );
+}
+
+/**
+ * Settings behind a cog, in a Panel. The Panel cuts its content off at the
+ * rounded corners, but the popover is in a portal, so it is shown in full,
+ * also at the bottom edge of the Panel.
+ */
+export function SettingsInPanel() {
+  const [goal, setGoal] = useState('3:30:00');
+  const [unit, setUnit] = useState('min/km');
+  const seconds = goal
+    .split(':')
+    .reduce((total, part) => total * 60 + (Number(part) || 0), 0);
+  const perKm = seconds / 42.195;
+  const pace =
+    unit === 'min/km'
+      ? `${Math.floor(perKm / 60)}:${String(Math.round(perKm % 60)).padStart(2, '0')} min/km`
+      : `${perKm ? (3600 / perKm).toFixed(1) : '0.0'} km/h`;
+
+  return (
+    <Panel style={{ maxWidth: 360 }}>
+      <Stack spacing="s">
+        <Input
+          label="Marathon goal"
+          value={goal}
+          onChange={(e) => setGoal(e.currentTarget.value)}
+        />
+        <Stack horizontal spacing="s" alignItems="center">
+          <span style={{ flex: 1 }}>
+            Pace: <strong>{pace}</strong>
+          </span>
+          <Popover
+            placement="bottom-end"
+            title="Settings"
+            content={
+              <RadioGroup
+                as={Stack}
+                horizontal
+                variant="toggleGroup"
+                name="unit"
+                aria-label="Speed unit"
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+              >
+                <Radio value="min/km">min/km</Radio>
+                <Radio value="km/h">km/h</Radio>
+              </RadioGroup>
+            }
+          >
+            <Button variant="text" aria-label="Settings">
+              <HiOutlineCog6Tooth aria-hidden />
+            </Button>
+          </Popover>
+        </Stack>
+      </Stack>
+    </Panel>
   );
 }
