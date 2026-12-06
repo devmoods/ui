@@ -82,14 +82,15 @@ export function DropdownMenu({
       </Ariakit.MenuButton>
 
       {/* Portaled, so a parent with overflow hidden (a Card, a table cell)
-          does not cut the menu off. Inside a Modal, a <dialog> or a form
-          it goes into it (see usePortalRoot). */}
+          does not cut the menu off. Inside a Modal or a <dialog> it goes
+          into it (see usePortalRoot). */}
       <Ariakit.PortalContext value={portalRoot.root}>
         <Ariakit.Menu
           className={cx(styles.list, themeScope?.className)}
           style={themeScope?.style}
-          portal
+          portal={portalRoot.portal}
           fixed={portalRoot.fixed}
+          lang={portalRoot.lang}
           hideOnEscape={portalRoot.hideOnEscape}
           unmountOnHide
           gutter={8}

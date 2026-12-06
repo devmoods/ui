@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import { DropdownMenu } from './DropdownMenu';
 import { Modal } from './Modal';
 import { Panel } from './Panel';
+import { watchDialogEscape } from './testDialogEscape';
 import { createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
 
@@ -260,24 +261,39 @@ describe('<DropdownMenu /> in a portal', () => {
     expect(screen.getByTestId('native')).toContainElement(menu);
     expect(menu.parentElement).toHaveStyle({ position: 'fixed' });
 
-    // Escape closes only the menu. After the key press the browser sends
-    // `cancel` to the <dialog> (jsdom does not), and that is prevented.
-    const cancelDialog = () =>
-      screen
-        .getByTestId('native')
-        .dispatchEvent(new Event('cancel', { cancelable: true }));
+    // Escape closes only the menu. The <dialog> stays open.
+    const native = watchDialogEscape(screen.getByTestId('native'));
     await user.keyboard('{Escape}');
-    expect(cancelDialog()).toBe(false);
+    expect(native.closed).toEqual([false]);
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
     // With the menu closed, Escape closes the <dialog>.
     await user.keyboard('{Escape}');
-    expect(cancelDialog()).toBe(true);
+    expect(native.closed).toEqual([false, true]);
 
     await act(() => nextFrames(2));
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+
+  test('inside a form, it is still in a portal, so overflow does not cut it off', async () => {
+    const user = userEvent.setup();
+    render(
+      <div lang="nb">
+        <form data-testid="form" lang="en">
+          <DropdownMenu items={[{ label: 'Edit', action: () => {} }]} />
+        </form>
+      </div>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const menu = await screen.findByRole('menu');
+    // Menu items are not form fields, so the menu does not need the form.
+    expect(screen.getByTestId('form')).not.toContainElement(menu);
+    expect(menu.parentElement).not.toHaveStyle({ position: 'fixed' });
+    // It keeps the language of the section its button is in.
+    expect(menu.closest('[lang]')).toHaveAttribute('lang', 'en');
   });
 
   test('keeps the colors of a ThemeScope', async () => {
