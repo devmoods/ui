@@ -271,16 +271,22 @@ export function Locales() {
   );
 }
 
-const timeSlots = ['09:00', '10:30', '13:00', '14:30', '16:00'].map((time) => ({
-  value: time,
-  label: time,
-}));
+const clinics = [
+  { value: 'sentrum', label: 'Sentrum', description: 'Storgata 1' },
+  { value: 'majorstuen', label: 'Majorstuen', description: 'Bogstadveien 52' },
+  {
+    value: 'grunerlokka',
+    label: 'Grünerløkka',
+    description: 'Thorvald Meyers gate 30',
+  },
+];
 
 /**
  * Move an appointment in a native `<dialog>`, opened with `showModal()`.
- * The calendar and the list of times go into the dialog, so they are drawn
- * above it, and the dialog's edge does not cut them off. Escape closes the
- * calendar or the list first, and the dialog on the next press.
+ * The list of clinics, the calendar and the time picker go into the
+ * dialog, so they are drawn above it, and the dialog's edge does not cut
+ * them off. Escape closes the open picker first, and the dialog on the
+ * next press.
  */
 export function RescheduleInADialog() {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -290,18 +296,23 @@ export function RescheduleInADialog() {
     while (isWeekend(date)) {
       date = addDays(date, 1);
     }
-    return { date, time: '10:30' };
+    return { clinic: 'sentrum', date, time: '10:30' };
   });
+  const [clinic, setClinic] = useState<string | null>(appointment.clinic);
   const [date, setDate] = useState<Date | null>(appointment.date);
   const [time, setTime] = useState<string | null>(appointment.time);
+  const clinicName = (value: string) =>
+    clinics.find((option) => option.value === value)?.label;
 
   return (
     <Stack spacing="s" alignItems="flex-start">
       <span>
-        Dentist: {appointment.date.toDateString()} at {appointment.time}
+        Dentist in {clinicName(appointment.clinic)}:{' '}
+        {appointment.date.toDateString()} at {appointment.time}
       </span>
       <Button
         onClick={() => {
+          setClinic(appointment.clinic);
           setDate(appointment.date);
           setTime(appointment.time);
           dialogRef.current?.showModal();
@@ -317,8 +328,8 @@ export function RescheduleInADialog() {
         <form
           method="dialog"
           onSubmit={() => {
-            if (date && time) {
-              setAppointment({ date, time });
+            if (clinic && date && time) {
+              setAppointment({ clinic, date, time });
             }
           }}
         >
@@ -326,6 +337,12 @@ export function RescheduleInADialog() {
             <h2 id="reschedule-title" className={styles.dialogTitle}>
               Move appointment
             </h2>
+            <Picker
+              label="Clinic"
+              options={clinics}
+              value={clinic}
+              onChange={setClinic}
+            />
             <DatePicker
               label="Date"
               value={date}
@@ -333,11 +350,13 @@ export function RescheduleInADialog() {
               minDate={addDays(new Date(), 1)}
               isDateDisabled={isWeekend}
             />
-            <Picker
+            <TimePicker
               label="Time"
-              options={timeSlots}
               value={time}
               onChange={setTime}
+              min="08:00"
+              max="16:00"
+              step={900}
             />
             <Stack horizontal spacing="s" justifyContent="flex-end">
               <Button
@@ -347,7 +366,7 @@ export function RescheduleInADialog() {
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={!date || !time}>
+              <Button type="submit" disabled={!clinic || !date || !time}>
                 Save
               </Button>
             </Stack>

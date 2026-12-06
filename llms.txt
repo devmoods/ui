@@ -919,10 +919,10 @@ export function PriceRange() {
   `LocaleProvider` (see Setup). `DatePicker` reads typed dates in the
   locale's order with any separator, and ISO dates like `2026-10-20`. For a
   fixed format, pass both `formatDate` and `parseInput`.
-  The calendar of `DatePicker` is in a portal, like `Popover`: a `Panel`
-  with overflow hidden does not cut it off, inside a `Modal` or a native
-  `<dialog>` it stays on top, Escape closes only the calendar, and it keeps
-  the colors of a `ThemeScope`.
+  The calendar of `DatePicker` and the picker of `TimePicker` are in a
+  portal, like `Popover`: a `Panel` with overflow hidden does not cut them
+  off, inside a `Modal` or a native `<dialog>` they stay on top, Escape
+  closes only the open picker, and they keep the colors of a `ThemeScope`.
   With server rendering, "today" is marked after hydration, since the
   server can be in another time zone or render the page on another day.
   Without a `value`, `Calendar` and `DateRangeCalendar` also show the month

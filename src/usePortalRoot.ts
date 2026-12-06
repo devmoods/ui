@@ -38,6 +38,18 @@ export function usePortalRoot(
     store,
     (state) => state.anchorElement ?? state.disclosureElement,
   );
+  return usePortalRootOf(field, { inForm });
+}
+
+/**
+ * Like `usePortalRoot`, for a popup that is not from Ariakit, like the one
+ * of TimePicker. `field` is the element the popup is placed by. Put the
+ * popup in a portal in `root`, or on the body when it is `null`.
+ */
+export function usePortalRootOf(
+  field: Element | null | undefined,
+  { inForm = false }: PortalRootOptions = {},
+) {
   // A portal the field is not in does not count, like when React's
   // createPortal put the field somewhere else in the page.
   const context = use(Ariakit.PortalContext);

@@ -4,6 +4,10 @@ import { Profiler, useState } from 'react';
 
 import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
+import { Panel } from './Panel';
+import { watchDialogEscape } from './testDialogEscape';
+import { createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
 import { TimePicker } from './TimePicker';
 import { Playground, TableBooking } from './TimePicker.stories';
 
@@ -1683,5 +1687,87 @@ describe('TimePicker stories', () => {
     await user.click(screen.getByRole('radio', { name: '12 hours' }));
     expect(code()).toContain('use12Hour');
     expect(code()).not.toContain('use12Hour={false}');
+  });
+});
+
+describe('<TimePicker /> in a portal', () => {
+  const picker = () => screen.getByRole('dialog', { name: 'Time picker' });
+
+  test('is not inside a Panel, so its overflow hidden does not cut it off', async () => {
+    const user = userEvent.setup();
+    render(
+      <Panel data-testid="panel">
+        <TimePicker label="Time" />
+      </Panel>,
+    );
+
+    await user.click(screen.getByLabelText('Time'));
+    expect(screen.getByTestId('panel')).not.toContainElement(picker());
+  });
+
+  test('inside a native <dialog>, it goes into the dialog, and each Escape closes one', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native" lang="nb">
+        <TimePicker label="Time" value="10:00" />
+      </dialog>,
+    );
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    const input = screen.getByLabelText('Time');
+
+    // A modal <dialog> makes the rest of the page inert, and is drawn above
+    // it.
+    await user.click(clockButton());
+    await flush();
+    expect(screen.getByTestId('native')).toContainElement(picker());
+    expect(picker()).toHaveAttribute('lang', 'nb');
+    expect(option('hours', '10')).toHaveFocus();
+
+    // Escape in the columns closes only the picker.
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Time picker' })).toBeNull();
+    expect(input).toHaveFocus();
+    expect(native.closed).toEqual([false]);
+
+    // With the picker closed, Escape closes the <dialog>.
+    await user.keyboard('{Escape}');
+    expect(native.closed).toEqual([false, true]);
+  });
+
+  test('inside a Modal, it is in the Modal, so the Modal does not make it inert', async () => {
+    const user = userEvent.setup();
+    render(
+      <Modal title="Booking" onDismiss={() => {}}>
+        <TimePicker label="Time" value="10:00" />
+      </Modal>,
+    );
+
+    await user.click(await screen.findByLabelText('Time'));
+    const modal = screen.getByRole('dialog', { name: 'Booking' });
+    expect(picker().closest('[inert]')).toBeNull();
+    expect(modal.parentElement).toContainElement(picker());
+  });
+
+  test('keeps the colors of a ThemeScope, but stacks like the page', async () => {
+    const user = userEvent.setup();
+    render(
+      <ThemeScope
+        theme={createTheme({
+          colors: { surface: '#06131c' },
+          zIndex: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+        })}
+        data-testid="scope"
+      >
+        <TimePicker label="Time" />
+      </ThemeScope>,
+    );
+
+    await user.click(screen.getByLabelText('Time'));
+    expect(screen.getByTestId('scope')).not.toContainElement(picker());
+    // On the box with the background, not on the wrapper with the z-index.
+    const box = picker().firstElementChild as HTMLElement;
+    expect(box.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+    expect(picker().style.getPropertyValue('--colors-surface')).toBe('');
+    expect(box.style.getPropertyValue('--z-index-8')).toBe('');
   });
 });

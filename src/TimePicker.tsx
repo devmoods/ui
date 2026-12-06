@@ -3,6 +3,7 @@ import styles from './TimePicker.module.scss';
 import {
   type ComponentProps,
   type KeyboardEvent,
+  use,
   useCallback,
   useEffect,
   useId,
@@ -23,8 +24,10 @@ import {
 } from './dateLocale';
 import { canUseDOM } from './dom';
 import { Input } from './Input';
+import { ThemeScopeContext } from './themeScopeContext';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopoverPosition } from './usePopoverPosition';
+import { usePortalRootOf } from './usePortalRoot';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
 
@@ -248,7 +251,16 @@ export function TimePicker({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const skipOpenOnFocusRef = useRef(false);
-  const mergedRef = useForkedRef(ref, inputRef);
+  // Also in state, so the portal can be chosen from where the field is.
+  const [inputElement, setInputElement] = useState<HTMLInputElement | null>(
+    null,
+  );
+  const mergedRef = useForkedRef(ref, inputRef, setInputElement);
+  // The picker is in a portal on the body, or inside the Modal or native
+  // <dialog> the field is in, so it is not behind it (see usePortalRoot).
+  // In a portal, it is not inside a ThemeScope in the DOM.
+  const portalRoot = usePortalRootOf(inputElement);
+  const themeScope = use(ThemeScopeContext);
 
   // Parse the constraints
   const minParsed = useMemo(() => parseTime(min ?? null), [min]);
@@ -1020,6 +1032,7 @@ export function TimePicker({
         role="dialog"
         aria-modal="false"
         aria-label={t('timePicker.label')}
+        lang={portalRoot.lang}
         onPointerDown={(event) => {
           touchInPickerRef.current = event.pointerType !== 'mouse';
         }}
@@ -1028,7 +1041,12 @@ export function TimePicker({
           touchInPickerRef.current = false;
         }}
       >
-        <div className={styles.popoverInner}>
+        {/* The theme goes on the box with the background and the round
+            corners. The wrapper keeps the page's z-index. */}
+        <div
+          className={cx(styles.popoverInner, themeScope?.className)}
+          style={themeScope?.style}
+        >
           <div className={styles.timeColumns}>
             {/* Hours Column */}
             <div className={styles.timeColumn}>
@@ -1260,7 +1278,7 @@ export function TimePicker({
           </div>
         </div>
       </div>,
-      document.body,
+      portalRoot.root ?? document.body,
     );
   };
 
