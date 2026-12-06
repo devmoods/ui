@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { DropdownMenu } from './DropdownMenu';
@@ -154,6 +154,14 @@ test('<DropdownMenu /> puts the open menu outside its parent, so overflow does n
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 });
 
+function nextFrames(count: number): Promise<void> {
+  return new Promise((resolve) =>
+    requestAnimationFrame(() =>
+      count > 1 ? resolve(nextFrames(count - 1)) : resolve(),
+    ),
+  );
+}
+
 describe('<DropdownMenu /> in a portal', () => {
   beforeEach(() => {
     // jsdom has no layout, and Ariakit only moves focus to what is visible.
@@ -197,6 +205,10 @@ describe('<DropdownMenu /> in a portal', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(button).toHaveFocus();
 
+    // Ariakit moves focus back to the button once more in a later frame.
+    // A key press before that frame opens the menu, and then that focus
+    // move closes it again. No person is that fast, so wait for it.
+    await act(() => nextFrames(2));
     await user.keyboard('{Enter}');
     await waitFor(() =>
       expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus(),
@@ -226,6 +238,8 @@ describe('<DropdownMenu /> in a portal', () => {
     expect(onDismiss).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'Route' })).toBeVisible();
 
+    // See the Panel test: wait for Ariakit's last focus move.
+    await act(() => nextFrames(2));
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     expect(onEdit).toHaveBeenCalledTimes(1);
@@ -260,6 +274,7 @@ describe('<DropdownMenu /> in a portal', () => {
     await user.keyboard('{Escape}');
     expect(cancelDialog()).toBe(true);
 
+    await act(() => nextFrames(2));
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     expect(onEdit).toHaveBeenCalledTimes(1);
