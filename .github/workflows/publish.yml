@@ -175,7 +175,8 @@ jobs:
       # the build can not add scripts (like postinstall), dependencies or bin.
       # Both are read with npm's own pacote and the options npm publish uses,
       # so it is the same manifest npm publishes, however the file is made.
-      # The files are checked too, so the build can not add a file like
+      # The files are listed with npm's own tar, so this sees the same files
+      # npm unpacks, and checked, so the build can not add a file like
       # npm-shrinkwrap.json (it pins what users install) or binding.gyp (it
       # makes npm run node-gyp on install). dist/ has one file per source
       # file, and some names have a hash, so it is not a fixed list: the
@@ -192,54 +193,67 @@ jobs:
             echo "package.tgz from the build job is not a plain file"
             exit 1
           fi
-          if ! listing=$(tar -tvzf "$tarball") || ! entries=$(tar -tzf "$tarball"); then
-            echo "Could not list the files in package.tgz"
-            exit 1
-          fi
-          if [ -z "$entries" ]; then
-            echo "package.tgz has no files"
-            exit 1
-          fi
-          entries=$(LC_ALL=C sort <<< "$entries")
-          # Only regular files, no links or folders
-          if grep -v '^-' <<< "$listing"; then
-            echo "package.tgz has the entries above, which are not regular files"
-            exit 1
-          fi
-          if duplicates=$(uniq -d <<< "$entries"); [ -n "$duplicates" ]; then
-            echo "package.tgz has these files more than once:"
-            echo "$duplicates"
-            exit 1
-          fi
-          # Must be there, sorted with LC_ALL=C
-          required='package/README.md
-          package/dist/format.d.ts
-          package/dist/format.js
-          package/dist/global.css
-          package/dist/helmet.d.ts
-          package/dist/helmet.js
-          package/dist/index.d.ts
-          package/dist/index.js
-          package/dist/styles.css
-          package/llms.txt
-          package/package.json'
-          missing=$(LC_ALL=C comm -23 <(echo "$required") <(echo "$entries"))
-          if [ -n "$missing" ]; then
-            echo "package.tgz is missing these files:"
-            echo "$missing"
-            exit 1
-          fi
-          # Anything else must be a .js or .d.ts file in dist/
-          other=$(LC_ALL=C comm -13 <(echo "$required") <(echo "$entries") |
-            grep -Ev '^package/dist/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*\.(js|d\.ts)$' || true)
-          if [ -n "$other" ]; then
-            echo "package.tgz has files that are not allowed:"
-            echo "$other"
-            exit 1
-          fi
-          PACOTE="$(npm root -g)/npm/node_modules/pacote" TARBALL="$tarball" node <<'JS'
-          const { PACOTE, TARBALL, RUNNER_TEMP, VERSION, GITHUB_SHA } = process.env
+          npm_modules="$(npm root -g)/npm/node_modules"
+          PACOTE="$npm_modules/pacote" TAR="$npm_modules/tar" TARBALL="$tarball" node <<'JS'
+          const { PACOTE, TAR, TARBALL, RUNNER_TEMP, VERSION, GITHUB_SHA } = process.env
           const pacote = require(PACOTE)
+          const fail = (...lines) => {
+            console.log(lines.join('\n'))
+            process.exit(1)
+          }
+
+          // List the files with npm's own tar, so this sees the same files
+          // npm unpacks. strict turns warnings (like a bad header) into errors.
+          const entries = []
+          try {
+            require(TAR).t({
+              file: TARBALL,
+              sync: true,
+              strict: true,
+              onReadEntry: (entry) => entries.push({ type: entry.type, path: entry.path }),
+            })
+          } catch (error) {
+            fail(`Could not list the files in package.tgz: ${error.message}`)
+          }
+          const paths = entries.map((entry) => entry.path)
+          const show = (list) => list.map((item) => JSON.stringify(item))
+          if (entries.length === 0) {
+            fail('package.tgz has no files')
+          }
+
+          // Only regular files, no links or folders
+          const notFiles = entries.filter((entry) => entry.type !== 'File')
+          if (notFiles.length > 0) {
+            fail('package.tgz has entries that are not regular files:', ...notFiles.map((e) => `${e.type} ${JSON.stringify(e.path)}`))
+          }
+          const duplicates = paths.filter((path, index) => paths.indexOf(path) !== index)
+          if (duplicates.length > 0) {
+            fail('package.tgz has these files more than once:', ...show(duplicates))
+          }
+          const required = [
+            'package/README.md',
+            'package/llms.txt',
+            'package/package.json',
+            'package/dist/index.js',
+            'package/dist/index.d.ts',
+            'package/dist/format.js',
+            'package/dist/format.d.ts',
+            'package/dist/helmet.js',
+            'package/dist/helmet.d.ts',
+            'package/dist/styles.css',
+            'package/dist/global.css',
+          ]
+          const missing = required.filter((path) => !paths.includes(path))
+          if (missing.length > 0) {
+            fail('package.tgz is missing these files:', ...show(missing))
+          }
+          // Anything else must be a .js or .d.ts file in dist/
+          const allowed = /^package\/dist\/([A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*\.(js|d\.ts)$/
+          const other = paths.filter((path) => !required.includes(path) && !allowed.test(path))
+          if (other.length > 0) {
+            fail('package.tgz has files that are not allowed:', ...show(other))
+          }
+
           const options = { fullMetadata: true, fullReadJson: true }
 
           // Sort the keys so the order does not matter
@@ -256,8 +270,8 @@ jobs:
 
           // Leave out what npm adds at the top when it reads a manifest (_id,
           // _integrity, readme and so on), and gitHead, which only the build
-          // job sets. When package.json has no description, npm takes it from
-          // README.md, which is only in package.tgz, and not checked.
+          // job sets. package.json has an empty description, so npm takes
+          // it from README.md, which is only in package.tgz and not checked.
           const ignored = ['gitHead', 'readme', 'readmeFilename', 'description']
           const comparable = (manifest) =>
             sorted(
