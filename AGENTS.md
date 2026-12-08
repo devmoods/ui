@@ -282,8 +282,22 @@ to the `npm` environment, so a workflow changed on another branch can not
 publish. Keep the `build` job without `id-token`, and do not install or
 build in the `publish` job: code from dependencies must never run where it
 can log in to npm. The `publish` job does not trust the `build` job: it
-reads the version from the commit, and checks the packed file (name,
-version, `gitHead`, no `publishConfig`) before npm reads it.
+reads the version from the commit, and checks the packed file before npm
+reads it:
+
+- name, version, `gitHead` and no `publishConfig`
+- the rest of `package.json` is the same as in the commit, so the build can
+  not add scripts (like `postinstall`), dependencies or `bin`
+- only regular files, each once
+- the top level and the entry points in `dist/` are a fixed list, so the
+  build can not add a file like `npm-shrinkwrap.json`. The rest of `dist/`
+  can only be `.js` and `.d.ts` files. It is not a fixed list, as there is
+  one file per source file, and some names have a hash.
+
+It can not check the code in `dist/` or the text of `README.md` and
+`llms.txt`, so a bad build dependency can still change those. When `files`
+or `exports` in `package.json`, or the files the build makes, change, update
+the lists in `publish.yml` too.
 
 All actions in the workflows are pinned to a full commit SHA, with the
 version in a comment. Update the SHA and the comment together.
