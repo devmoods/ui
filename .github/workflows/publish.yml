@@ -119,14 +119,17 @@ jobs:
         with:
           node-version: 24.x
 
-      # From the commit, not from the build job
+      # From the commit, not from the build job. package.json is kept in
+      # $RUNNER_TEMP/commit for the package check.
       - name: Read the version
         id: version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          version=$(gh api -H 'Accept: application/vnd.github.raw+json' \
-            "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$GITHUB_SHA" | jq -r .version)
+          mkdir -p "$RUNNER_TEMP/commit"
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$GITHUB_SHA" > "$RUNNER_TEMP/commit/package.json"
+          version=$(jq -r .version "$RUNNER_TEMP/commit/package.json")
           if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Unexpected version in package.json: $version"
             exit 1
@@ -167,9 +170,18 @@ jobs:
 
       # The build job ran code from dependencies, so check what it made
       # before npm reads it: one plain file, and the right name, version and
-      # commit, and no publishConfig (it can change the registry). The
-      # manifest is read with npm's own pacote and the options npm publish
-      # uses, so it is the same one npm publishes, however the file is made.
+      # commit, and no publishConfig (it can change the registry). The rest
+      # of the manifest must be the same as package.json in the commit, so
+      # the build can not add scripts (like postinstall), dependencies or bin.
+      # Both are read with npm's own pacote and the options npm publish uses,
+      # so it is the same manifest npm publishes, however the file is made.
+      # The files are checked too, so the build can not add a file like
+      # npm-shrinkwrap.json (it pins what users install) or binding.gyp (it
+      # makes npm run node-gyp on install). dist/ has one file per source
+      # file, and some names have a hash, so it is not a fixed list: the
+      # entry points must be there, and the rest of dist/ can only be .js and
+      # .d.ts files. Update the lists when files or exports in package.json,
+      # or the build output, change.
       - name: Check the package
         if: steps.npm.outputs.published == 'false'
         env:
@@ -180,11 +192,91 @@ jobs:
             echo "package.tgz from the build job is not a plain file"
             exit 1
           fi
+          if ! listing=$(tar -tvzf "$tarball") || ! entries=$(tar -tzf "$tarball"); then
+            echo "Could not list the files in package.tgz"
+            exit 1
+          fi
+          if [ -z "$entries" ]; then
+            echo "package.tgz has no files"
+            exit 1
+          fi
+          entries=$(LC_ALL=C sort <<< "$entries")
+          # Only regular files, no links or folders
+          if grep -v '^-' <<< "$listing"; then
+            echo "package.tgz has the entries above, which are not regular files"
+            exit 1
+          fi
+          if duplicates=$(uniq -d <<< "$entries"); [ -n "$duplicates" ]; then
+            echo "package.tgz has these files more than once:"
+            echo "$duplicates"
+            exit 1
+          fi
+          # Must be there, sorted with LC_ALL=C
+          required='package/README.md
+          package/dist/format.d.ts
+          package/dist/format.js
+          package/dist/global.css
+          package/dist/helmet.d.ts
+          package/dist/helmet.js
+          package/dist/index.d.ts
+          package/dist/index.js
+          package/dist/styles.css
+          package/llms.txt
+          package/package.json'
+          missing=$(LC_ALL=C comm -23 <(echo "$required") <(echo "$entries"))
+          if [ -n "$missing" ]; then
+            echo "package.tgz is missing these files:"
+            echo "$missing"
+            exit 1
+          fi
+          # Anything else must be a .js or .d.ts file in dist/
+          other=$(LC_ALL=C comm -13 <(echo "$required") <(echo "$entries") |
+            grep -Ev '^package/dist/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*\.(js|d\.ts)$' || true)
+          if [ -n "$other" ]; then
+            echo "package.tgz has files that are not allowed:"
+            echo "$other"
+            exit 1
+          fi
           PACOTE="$(npm root -g)/npm/node_modules/pacote" TARBALL="$tarball" node <<'JS'
-          const { PACOTE, TARBALL, VERSION, GITHUB_SHA } = process.env
-          require(PACOTE)
-            .manifest(`file:${TARBALL}`, { fullMetadata: true, fullReadJson: true })
-            .then((m) => {
+          const { PACOTE, TARBALL, RUNNER_TEMP, VERSION, GITHUB_SHA } = process.env
+          const pacote = require(PACOTE)
+          const options = { fullMetadata: true, fullReadJson: true }
+
+          // Sort the keys so the order does not matter
+          const sorted = (value) =>
+            Array.isArray(value)
+              ? value.map(sorted)
+              : value && typeof value === 'object'
+                ? Object.fromEntries(
+                    Object.keys(value)
+                      .sort()
+                      .map((key) => [key, sorted(value[key])]),
+                  )
+                : value
+
+          // Leave out what npm adds at the top when it reads a manifest (_id,
+          // _integrity, readme and so on), and gitHead, which only the build
+          // job sets. package.json has no description, so npm takes it from
+          // README.md, which is only in package.tgz.
+          const ignored = ['gitHead', 'readme', 'readmeFilename', 'description']
+          const comparable = (manifest) =>
+            sorted(
+              Object.fromEntries(
+                Object.entries(manifest).filter(
+                  ([key]) => !key.startsWith('_') && !ignored.includes(key),
+                ),
+              ),
+            )
+
+          Promise.all([
+            pacote.manifest(`file:${TARBALL}`, options).catch((error) => {
+              throw new Error(`Could not read package.tgz: ${error.message}`)
+            }),
+            pacote.manifest(`file:${RUNNER_TEMP}/commit`, options).catch((error) => {
+              throw new Error(`Could not read package.json from the commit: ${error.message}`)
+            }),
+          ])
+            .then(([m, commit]) => {
               const ok =
                 m.name === '@devmoods/ui' &&
                 m.version === VERSION &&
@@ -195,9 +287,17 @@ jobs:
                 console.log(`Expected name @devmoods/ui, version ${VERSION}, gitHead ${GITHUB_SHA} and no publishConfig`)
                 process.exit(1)
               }
+              const packed = JSON.stringify(comparable(m), null, 2)
+              const expected = JSON.stringify(comparable(commit), null, 2)
+              if (packed !== expected) {
+                console.log('package.json in package.tgz is not the same as in the commit')
+                console.log(`package.tgz:\n${packed}`)
+                console.log(`Commit:\n${expected}`)
+                process.exit(1)
+              }
             })
             .catch((error) => {
-              console.log(`Could not read package.tgz: ${error.message}`)
+              console.log(error.message)
               process.exit(1)
             })
           JS
