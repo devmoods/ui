@@ -256,8 +256,8 @@ jobs:
 
           // Leave out what npm adds at the top when it reads a manifest (_id,
           // _integrity, readme and so on), and gitHead, which only the build
-          // job sets. package.json has no description, so npm takes it from
-          // README.md, which is only in package.tgz.
+          // job sets. When package.json has no description, npm takes it from
+          // README.md, which is only in package.tgz, and not checked.
           const ignored = ['gitHead', 'readme', 'readmeFilename', 'description']
           const comparable = (manifest) =>
             sorted(
