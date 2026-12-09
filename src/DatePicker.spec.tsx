@@ -1051,6 +1051,8 @@ test('<DatePicker /> tells screen readers that it opens a calendar', async () =>
   const user = userEvent.setup();
   render(<Controlled />);
   const input = screen.getByLabelText('Date');
+  // aria-expanded is not allowed on a text field, so it is a combobox.
+  expect(input).toHaveAttribute('role', 'combobox');
   expect(input).toHaveAttribute('aria-haspopup', 'dialog');
   expect(input).toHaveAttribute('aria-expanded', 'false');
   expect(input).not.toHaveAttribute('aria-controls');

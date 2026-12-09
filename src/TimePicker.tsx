@@ -1316,7 +1316,10 @@ export function TimePicker({
         ref={mergedRef}
         type="text"
         // Tells screen readers that the field opens a picker, and whether
-        // it is open (the WAI-ARIA date picker pattern).
+        // it is open. A text field can not have aria-expanded, so it is a
+        // combobox with a dialog popup, like in the WAI-ARIA combobox
+        // pattern.
+        role="combobox"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? `${labelId}-popup` : undefined}
