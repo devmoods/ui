@@ -24,9 +24,9 @@ export const Loader = withAs<LoaderProps, 'div'>(function Loader({
   // A polite status, not an alert: loading is not urgent, and an alert
   // stops what the screen reader is saying. A status reads changes to its
   // content, not its name, and a region that comes with its content is
-  // often not read. So the text goes into the hidden span after the
-  // status is on the page. With a `delay`, the Loader is also hidden until
-  // then, and the text shows up when the delay is over.
+  // often not read. So the status is on the page from the start, and the
+  // text comes after: in an effect, and with a `delay` when the content
+  // shows (see Loader.module.scss).
   const [announce, setAnnounce] = useState(false);
   useEffect(() => {
     setAnnounce(true);
@@ -44,8 +44,10 @@ export const Loader = withAs<LoaderProps, 'div'>(function Loader({
         )}
         style={{ ...props.style, ['--loader-delay' as any]: `${delay}ms` }}
       >
-        <VisuallyHidden as="span">{announce && text}</VisuallyHidden>
-        {children}
+        <span className={styles.content}>
+          <VisuallyHidden as="span">{announce && text}</VisuallyHidden>
+          {children}
+        </span>
       </Component>
     </InsideLoaderContext>
   );

@@ -1,6 +1,4 @@
 .root {
-  animation: makeVisible 0s linear var(--loader-delay) forwards;
-  visibility: hidden;
   display: inline-block;
 }
 
@@ -8,6 +6,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+// The content is hidden until the delay is over. Not the root: it is the
+// live region, and screen readers must know it before its text shows up.
+// `display: contents` keeps the layout of the children.
+.content {
+  display: contents;
+  animation: makeVisible 0s linear var(--loader-delay) forwards;
+  visibility: hidden;
 }
 
 @keyframes makeVisible {
