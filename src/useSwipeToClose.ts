@@ -114,6 +114,33 @@ export function useSwipeToClose({
     }
   };
 
+  // Turned off, for example when the panel is closed another way while a
+  // finger is on it: the drag ends, and the CSS places the panel. A release
+  // that is running is left to finish.
+  // Turned on again, for example when the panel opens right after it was
+  // swiped away: the styles of that close would keep it hidden until their
+  // timer runs, so they are removed now.
+  const wasEnabled = useRef(enabled);
+  useEffect(() => {
+    if (enabled === wasEnabled.current) {
+      return;
+    }
+    wasEnabled.current = enabled;
+    if (!enabled) {
+      wasDragged.current = false;
+      if (gesture.current) {
+        const { axis } = gesture.current;
+        gesture.current = null;
+        if (axis) {
+          clearStyles();
+        }
+      }
+    } else if (releasing.current?.closing) {
+      stopRelease();
+      clearStyles();
+    }
+  });
+
   // When the panel is removed, or hidden by <Activity> which keeps the DOM,
   // stop the drag and the release, and let the CSS place it again. The refs
   // can be gone by now, so this uses the elements that were styled.
@@ -412,6 +439,8 @@ export function useSwipeToClose({
       return;
     }
     gesture.current = null;
+    // No click follows a cancelled gesture, so the next click is not a drag.
+    wasDragged.current = false;
     if (current?.axis && current.offset !== 0) {
       release(current.axis, current.offset, 0, false);
     } else if (!releasing.current) {
@@ -419,10 +448,13 @@ export function useSwipeToClose({
     }
   };
 
-  // A drag that ends on a link should not follow the link.
+  // A drag that ends on a link should not follow the link. A touch swipe
+  // makes no click, so the flag can still be set when the user later presses
+  // Enter on a link. That click has no pointer (detail 0) and goes through.
   const onClickCapture = (e: ReactMouseEvent<HTMLElement>) => {
-    if (wasDragged.current) {
-      wasDragged.current = false;
+    const dragged = wasDragged.current;
+    wasDragged.current = false;
+    if (dragged && e.detail > 0) {
       e.preventDefault();
       e.stopPropagation();
     }
