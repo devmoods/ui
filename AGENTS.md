@@ -177,6 +177,11 @@ Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
 - Vitest with jsdom, setup in `src/setupTests.ts` (mocks `ResizeObserver`
   and `matchMedia`, which always returns `false`).
 - Tests sit next to the code as `*.spec.ts(x)`, or in `__tests__/` folders.
+- `src/formControls.conformance.spec.tsx` checks the rules under "API"
+  the same way for every form field: ref, `className` and `style`,
+  `disabled` and `readOnly`, form reset, handlers that prevent the
+  default, label, hint and error, and unique ids. Add a new field there.
+  A rule that does not fit a field goes in its `notApplicable`, with why.
 - For a bug fix, write a test that fails before the fix. Check it by
   running the test against the old code.
 - Use `userEvent` for clicks, typing and keys, like a user would
