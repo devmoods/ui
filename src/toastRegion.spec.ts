@@ -91,6 +91,38 @@ describe('showOnTop', () => {
     expect(calls).toEqual(['show', 'hide', 'show']);
   });
 
+  test('gives focus back to a button in it that lost focus', () => {
+    const element = document.createElement('div');
+    element.innerHTML = '<button>Undo</button>';
+    document.body.append(element);
+    const button = element.querySelector('button')!;
+    button.focus();
+    // Like a browser: hiding a popover takes focus from what is in it.
+    HTMLElement.prototype.hidePopover = () => button.blur();
+    HTMLElement.prototype.showPopover = () => {};
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+      this: Element,
+      selector: string,
+    ) {
+      return selector === ':popover-open' || matches.call(this, selector);
+    });
+
+    showOnTop(element);
+    expect(button).toHaveFocus();
+  });
+
+  test('does not take focus from outside it', () => {
+    const element = document.createElement('div');
+    element.innerHTML = '<button>Undo</button>';
+    const outside = document.createElement('input');
+    document.body.append(element, outside);
+    outside.focus();
+    HTMLElement.prototype.showPopover = () => {};
+    showOnTop(element);
+    expect(outside).toHaveFocus();
+  });
+
   test('ignores an element that is not in the page', () => {
     HTMLElement.prototype.showPopover = () => {
       throw new DOMException('Not in the page', 'InvalidStateError');

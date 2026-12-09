@@ -58,8 +58,8 @@ function reducer(state: ToastState[], action: ToastActions) {
   return state.filter((toast) => toast._id !== action.payload);
 }
 
-// The element the toasts are in. A live region that is always there, so
-// screen readers read the toasts that are added to it.
+// The element the toasts are in. It has a live region that is always
+// there, so screen readers read the toasts that are added to it.
 //
 // It is in the top layer, as a `popover="manual"`, so it is above a Modal
 // and a [popover]. Modals keep it usable (see toastRegion.ts). A native
@@ -80,8 +80,6 @@ function useToastRegion() {
     const doc = home.ownerDocument;
     const element = doc.createElement('div');
     element.setAttribute(TOAST_REGION, '');
-    element.setAttribute('aria-live', 'polite');
-    element.setAttribute('aria-relevant', 'additions text');
     element.setAttribute('popover', 'manual');
     element.className = styles.region;
     // Also before it is shown, and where popovers are not known. Inline, as
@@ -188,29 +186,40 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div ref={homeRef} style={{ display: 'contents' }} />
       {region &&
         createPortal(
-          state.map((toast, index) => (
-            <div
-              key={toast._id}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                transform: `translateY(${getOffsetY(index)}px)`,
-                transition: 'transform 200ms ease-out',
-                pointerEvents: 'all',
-              }}
-            >
-              {/* The toast first, so extra fields on it can not replace the
+          // The live region is inside the region, not the region itself. A
+          // popup opened from a toast, like a DropdownMenu, goes into the
+          // closest [popover], which is the region. There it is next to the
+          // live region, so it is not read out as a new toast, and it takes
+          // clicks (see .region in the styles).
+          <div
+            className={styles.live}
+            aria-live="polite"
+            aria-relevant="additions text"
+          >
+            {state.map((toast, index) => (
+              <div
+                key={toast._id}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  transform: `translateY(${getOffsetY(index)}px)`,
+                  transition: 'transform 200ms ease-out',
+                  pointerEvents: 'all',
+                }}
+              >
+                {/* The toast first, so extra fields on it can not replace the
                   provider's own props. */}
-              <ToastWithRef
-                {...toast}
-                onClose={() => removeToast(toast._id)}
-                toastId={toast._id}
-                onHeight={handleToastHeight}
-              />
-            </div>
-          )),
+                <ToastWithRef
+                  {...toast}
+                  onClose={() => removeToast(toast._id)}
+                  toastId={toast._id}
+                  onHeight={handleToastHeight}
+                />
+              </div>
+            ))}
+          </div>,
           region,
         )}
     </ToastContext.Provider>

@@ -19,6 +19,17 @@
   pointer-events: none;
 }
 
+// Popups opened from a toast go into the region, next to the live region,
+// and take clicks. The live region does not, so the page under it does.
+// The toasts in it take clicks (set on each).
+.region > * {
+  pointer-events: auto;
+}
+
+.region > .live {
+  pointer-events: none;
+}
+
 .action {
   margin-top: var(--spacing-s);
 }

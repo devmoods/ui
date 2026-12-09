@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
+import { Popover } from './Popover';
 import { Toast, ToastProvider, useToast } from './Toast';
 import { WithUndo } from './Toast.stories';
 
@@ -592,7 +593,8 @@ describe('<ToastProvider /> with a native modal <dialog>', () => {
     );
   }
 
-  const region = () => document.querySelector<HTMLElement>('[aria-live]')!;
+  const region = () =>
+    document.querySelector<HTMLElement>('[data-dmk-toasts]')!;
 
   test('shows the toasts in the dialog while it is open, and on top', async () => {
     const user = setup();
@@ -633,6 +635,46 @@ describe('<ToastProvider /> with a native modal <dialog>', () => {
     rerender(app(true));
     fireEvent(native, new Event('toggle'));
     expect(native).toContainElement(screen.getByText('Saved.'));
+  });
+
+  test('opens a popup from a toast outside the live region, and it takes clicks', async () => {
+    const user = setup();
+    function ShowToastWithPopover() {
+      const toast = useToast();
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            toast({
+              title: 'Shared',
+              description: <Popover content="Who can see it">Details</Popover>,
+              duration: Infinity,
+            })
+          }
+        >
+          Share
+        </button>
+      );
+    }
+    render(
+      <ToastProvider>
+        <ShowToastWithPopover />
+      </ToastProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Share' }));
+    await user.click(screen.getByRole('button', { name: 'Details' }));
+
+    const popup = await screen.findByText('Who can see it');
+    // In the region, which is in the top layer, so it is on top.
+    expect(region()).toContainElement(popup);
+    // Not in the live region, so it is not read out as a toast.
+    expect(popup.closest('[aria-live]')).toBeNull();
+    // A direct child of the region, which takes clicks (the region and the
+    // live region do not).
+    const child = [...region().children].find((element) =>
+      element.contains(popup),
+    )!;
+    expect(child.matches('[aria-live]')).toBe(false);
   });
 
   test('takes the toasts out of a dialog that is removed', async () => {
