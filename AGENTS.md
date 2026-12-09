@@ -47,7 +47,8 @@ worktree's own port. Components are at `/components/<Name>`, for example
 - `rollup.config.*` and `postbuild.sh`: library build and package check.
   `dist/` has one file per source file, so apps only get what they import.
   `postbuild.sh` checks the `'use client'` lines
-  (`scripts/check-use-client.mjs`) and that unused code is left out
+  (`scripts/check-use-client.mjs`), and that unused code is left out and
+  the bundles of some imports stay under a gzip size
   (`scripts/check-tree-shaking.mjs`).
 - `e2e/`: apps that use the built library, with Playwright tests. One folder
   per framework, each its own pnpm project. `e2e/next/` tests server
