@@ -43,7 +43,6 @@ import {
 import { useLocaleProp } from './useLocaleProp';
 import { type MonthStep, useSwipeMonth } from './useSwipeMonth';
 import { useText } from './useText';
-import { VisuallyHidden } from './VisuallyHidden';
 
 export interface CalendarProps {
   /**
@@ -295,6 +294,14 @@ function dayForKey(
     direction,
   );
   return isDisabled(target, minDate, maxDate, predicate) ? focusedDate : target;
+}
+
+// The name of a day button: the full date, then its states, like "today".
+function dayLabel(
+  label: string,
+  ...states: (string | false | null | undefined)[]
+) {
+  return [label, ...states].filter(Boolean).join(', ');
 }
 
 // Where keyboard focus goes when the focused day is disabled. The nearest
@@ -785,7 +792,13 @@ function SingleCalendar({
                 }}
                 disabled={disabled}
                 aria-selected={selected || undefined}
-                aria-label={label}
+                // An aria-label hides the text inside, so it says it all.
+                aria-label={dayLabel(
+                  label,
+                  selected && t('calendar.selected'),
+                  isToday && t('calendar.today'),
+                  isOutsideMonth && t('calendar.outsideMonth'),
+                )}
                 tabIndex={current && isFocused ? 0 : -1}
                 data-selected={selected ? 'true' : undefined}
                 data-outside={isOutsideMonth ? 'true' : undefined}
@@ -793,11 +806,6 @@ function SingleCalendar({
                 data-disabled={disabled ? 'true' : undefined}
               >
                 {dayOfMonth}
-                <VisuallyHidden as="span">
-                  {selected ? ` ${t('calendar.selected')}` : ''}
-                  {isToday ? ` ${t('calendar.today')}` : ''}
-                  {isOutsideMonth ? ` ${t('calendar.outsideMonth')}` : ''}
-                </VisuallyHidden>
               </button>
             );
           })}
@@ -856,8 +864,6 @@ function SingleCalendar({
         aria-labelledby={labelId}
         aria-readonly="true"
         onKeyDown={handleKeyDown}
-        // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
-        tabIndex={0}
         className={styles.grid}
         {...swipeHandlers}
       >
@@ -1260,7 +1266,15 @@ function RangeCalendar({
                 onClick={() => commitRangeChange(date)}
                 disabled={disabled}
                 aria-selected={inRange || isStart || isEnd || undefined}
-                aria-label={label}
+                // An aria-label hides the text inside, so it says it all.
+                aria-label={dayLabel(
+                  label,
+                  isStart && t('calendar.rangeStart'),
+                  isEnd && t('calendar.rangeEnd'),
+                  inRange && !isStart && !isEnd && t('calendar.inRange'),
+                  isToday && t('calendar.today'),
+                  isOutsideMonth && t('calendar.outsideMonth'),
+                )}
                 tabIndex={current && isFocused ? 0 : -1}
                 data-outside={isOutsideMonth ? 'true' : undefined}
                 data-today={isToday ? 'true' : undefined}
@@ -1270,15 +1284,6 @@ function RangeCalendar({
                 data-in-range={inRange ? 'true' : undefined}
               >
                 {dayOfMonth}
-                <VisuallyHidden as="span">
-                  {isStart ? ` ${t('calendar.rangeStart')}` : ''}
-                  {isEnd ? ` ${t('calendar.rangeEnd')}` : ''}
-                  {inRange && !isStart && !isEnd
-                    ? ` ${t('calendar.inRange')}`
-                    : ''}
-                  {isToday ? ` ${t('calendar.today')}` : ''}
-                  {isOutsideMonth ? ` ${t('calendar.outsideMonth')}` : ''}
-                </VisuallyHidden>
               </button>
             );
           })}
@@ -1337,8 +1342,6 @@ function RangeCalendar({
         aria-labelledby={labelId}
         aria-readonly="true"
         onKeyDown={handleKeyDown}
-        // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
-        tabIndex={0}
         className={styles.grid}
         {...swipeHandlers}
       >

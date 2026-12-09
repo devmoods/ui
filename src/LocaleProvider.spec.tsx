@@ -16,6 +16,7 @@ import { DatePicker } from './DatePicker';
 import { formatCurrency } from './format/currency';
 import { LocaleProvider, useLocale } from './LocaleProvider';
 import { Money } from './Money';
+import { dayName } from './testDayName';
 import { TimePicker } from './TimePicker';
 
 const date = new Date(2026, 9, 5);
@@ -206,7 +207,7 @@ test('a locale prop reads en_US as en-US', () => {
   expect(one.textContent).toMatch(/^Sun/);
   expect(two.textContent).toMatch(/^Sun/);
   expect(
-    screen.getAllByRole('gridcell', { name: 'October 5, 2026' }),
+    screen.getAllByRole('gridcell', { name: dayName('October 5, 2026') }),
   ).toHaveLength(2);
   expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
   expect(screen.getByText('$1,234.50')).toBeInTheDocument();
@@ -322,7 +323,7 @@ test('<Calendar /> starts the week on the locale first day', () => {
   expect(one.textContent).toMatch(/^Sun/);
   expect(two.textContent).toMatch(/^Sun/);
   expect(
-    screen.getAllByRole('gridcell', { name: 'October 5, 2026' }),
+    screen.getAllByRole('gridcell', { name: dayName('October 5, 2026') }),
   ).toHaveLength(2);
 });
 
