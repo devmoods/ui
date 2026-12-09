@@ -54,9 +54,35 @@
   color: var(--header-color);
   width: 100%;
   will-change: opacity;
+  // Hidden, so it can not be clicked either.
+  pointer-events: none;
 
   &.visible {
     opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.titleButton {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  cursor: var(--cursor-pointer);
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    opacity: 0.7;
+  }
+
+  &:focus-visible {
+    outline: solid var(--focus-ring-width) var(--focus-ring-color);
+    outline-offset: 2px;
   }
 }
 

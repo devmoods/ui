@@ -247,6 +247,8 @@ test('<Tab as="a" disabled /> can not be selected', async () => {
   );
   const two = await screen.findByRole('tab', { name: 'Two' });
   expect(two).toHaveAttribute('aria-disabled', 'true');
+  // No href, so a middle-click or Cmd+click can not open it either.
+  expect(two).not.toHaveAttribute('href');
   await user.click(two);
   expect(two).toHaveAttribute('aria-selected', 'false');
 });

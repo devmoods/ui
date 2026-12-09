@@ -27,6 +27,18 @@
   transition: transform 0.1s;
 }
 
+// The stars are 44px wide and tall on touch screens, so a finger hits the
+// right one.
+@media (pointer: coarse) {
+  .rating label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 // The radio is off screen, so its star shows the keyboard focus. The star
 // of "No rating" is hidden, so the first star shows its focus.
 .rating label:not([data-none='true']):has(+ input:focus-visible),
@@ -57,6 +69,8 @@
   position: absolute;
   width: 1px;
   height: 1px;
+  min-width: 0;
+  min-height: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;

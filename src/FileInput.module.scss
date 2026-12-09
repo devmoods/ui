@@ -11,6 +11,9 @@
   transition-duration: 0.2s;
   user-select: none;
   cursor: var(--cursor-pointer);
+  // Like the other fields. Some themes, like retro-os, draw the edges with
+  // it.
+  box-shadow: var(--colors-forms-shadow);
 }
 
 // The file input inside is hidden, so the drop area shows its focus.
@@ -35,7 +38,9 @@
   }
 }
 
+// The border width stays the theme's, so the area does not change size.
 .dropArea[data-dragging='true'] {
-  border: 1px solid var(--colors-forms-border-hover);
+  border-style: solid;
+  border-color: var(--colors-forms-border-hover);
   background: var(--colors-forms-background-hover);
 }

@@ -263,3 +263,25 @@ test('<RadioGroup /> without name gives its radios a shared name', () => {
   expect(b.getAttribute('name')).toBe(a.getAttribute('name'));
   expect(other.getAttribute('name')).not.toBe(a.getAttribute('name'));
 });
+
+test('<Radio /> keeps its own aria-invalid, and error wins over it', () => {
+  render(
+    <>
+      <Radio name="alone" value="a" error aria-invalid={false}>
+        Alone, error
+      </Radio>
+      <RadioGroup name="food" value="" onChange={() => {}}>
+        <Radio value="pizza" aria-invalid>
+          In a group, aria-invalid
+        </Radio>
+        <Radio value="pasta">In a group</Radio>
+      </RadioGroup>
+    </>,
+  );
+  const invalid = (name: string) =>
+    screen.getByRole('radio', { name }).getAttribute('aria-invalid');
+
+  expect(invalid('Alone, error')).toBe('true');
+  expect(invalid('In a group, aria-invalid')).toBe('true');
+  expect(invalid('In a group')).toBe('false');
+});

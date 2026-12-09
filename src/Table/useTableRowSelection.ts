@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useState } from 'react';
+import { useCallback, useMemo, useReducer, useState } from 'react';
 import isEqual from 'react-fast-compare';
 
 type RowSelectionAction<T> =
@@ -59,9 +59,12 @@ export function useTableRowSelection<T extends string>(availableIds: string[]) {
     [],
   );
 
+  // A table calls `has` for every row, so it must not search the array.
+  const selectedSet = useMemo(() => new Set(selected), [selected]);
+
   return {
     has(id: string | number) {
-      return selected.includes(String(id));
+      return selectedSet.has(String(id));
     },
     toggleAll() {
       dispatch({ type: 'toggleAll' });

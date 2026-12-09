@@ -3,6 +3,7 @@ import styles from './Modal.module.scss';
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import {
+  type ComponentProps,
   type ReactNode,
   type CSSProperties,
   type PointerEvent,
@@ -18,10 +19,17 @@ import { ThemeScopeContext } from './themeScopeContext';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
-import { cx } from './utils';
+import { cx, useForkedRef } from './utils';
 
-export interface ModalProps {
+// Other props, like `aria-label` for a modal without `title`, go to the
+// dialog element.
+export interface ModalProps extends Omit<ComponentProps<'div'>, 'title'> {
   children?: ReactNode;
+  /**
+   * The heading, and the name screen readers say for the modal. Without it,
+   * pass `aria-label`, or `aria-labelledby` with the id of a heading in the
+   * content.
+   */
   title?: ReactNode;
   isOpen?: boolean;
   onDismiss?: () => void;
@@ -53,6 +61,8 @@ export function Modal({
   hideOnInteractOutside: hideOnInteractOutsideProp,
   hideCloseButton = false,
   sheet = false,
+  ref,
+  ...props
 }: ModalProps) {
   const hideOnInteractOutside = hideOnInteractOutsideProp ?? !!onDismiss;
   const isSheet = useResponsiveValue(sheet);
@@ -63,6 +73,7 @@ export function Modal({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const forkedRef = useForkedRef(dialogRef, ref);
   // Swipe the sheet down to close it. The content takes the swipe only when
   // it is scrolled to the top, and only by touch, so a mouse can still
   // select text in it.
@@ -86,7 +97,8 @@ export function Modal({
 
   return (
     <Ariakit.Dialog
-      ref={dialogRef}
+      {...props}
+      ref={forkedRef}
       initialFocus={initialFocusRef}
       open={isOpen}
       onClose={(e) => {

@@ -53,13 +53,19 @@
   color: var(--colors-forms-text);
 
   @media (hover: hover) {
-    &:hover {
+    &:not([aria-disabled='true']):hover {
       background-color: var(--colors-gray-10);
     }
   }
 
-  &:active {
+  &:not([aria-disabled='true']):active {
     background-color: var(--colors-gray-20);
+  }
+
+  // At minDate or maxDate: there is no month that way.
+  &[aria-disabled='true'] {
+    opacity: 0.35;
+    cursor: not-allowed;
   }
 
   &:focus-visible {

@@ -7,6 +7,13 @@
   user-select: none;
 }
 
+// The whole row is the tap area. On touch screens it is at least 44px tall.
+@media (pointer: coarse) {
+  .root {
+    min-height: 44px;
+  }
+}
+
 .root[aria-disabled='true'] {
   cursor: not-allowed;
 }
@@ -103,7 +110,9 @@
   .root {
     border: 0;
     // Same height as the other form fields, such as Select and Input. The
-    // group has a 1px border of its own.
+    // group has a 1px border of its own. Not 44px on touch screens, when the
+    // fields are lower.
+    min-height: auto;
     padding: calc(
         var(--colors-forms-padding) + var(--colors-forms-border-width) - 1px
       )

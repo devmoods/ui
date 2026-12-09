@@ -58,8 +58,12 @@ export function Switch({
       <VisuallyHidden
         as={'input' as any}
         type="checkbox"
+        role="switch"
         {...props}
-        aria-invalid={isInvalid ? 'true' : 'false'}
+        // Without `checked` (uncontrolled) it is left out, and screen readers
+        // use the state of the checkbox.
+        aria-checked={inputProps.checked}
+        aria-invalid={isInvalid ? 'true' : (props['aria-invalid'] ?? 'false')}
         {...inputProps}
         {...describedProps}
       />

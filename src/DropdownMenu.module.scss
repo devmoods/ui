@@ -62,11 +62,19 @@
 .listItem[data-selected],
 .listItem:focus,
 .listItem:focus-visible,
-.listItem:not([aria-disabled='true']):hover,
 .listItem:not([aria-disabled='true']):active {
   background: var(--colors-gray-10);
   font-weight: 600;
   border-color: transparent;
+}
+
+// Only with a mouse, or the style stays after a tap.
+@media (hover: hover) {
+  .listItem:not([aria-disabled='true']):hover {
+    background: var(--colors-gray-10);
+    font-weight: 600;
+    border-color: transparent;
+  }
 }
 
 .separator {

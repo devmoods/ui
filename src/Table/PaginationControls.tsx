@@ -244,7 +244,8 @@ export function PaginationControls({
             action: () => onLimitChange(value),
             selected: value === limit,
           }))}
-          buttonProps={{ variant: 'text', size: 's' }}
+          // As tall as the page field next to it, and 44px for a finger.
+          buttonProps={{ variant: 'text', size: 'm' }}
         />
       </div>
     </Stack>

@@ -739,7 +739,12 @@ export function ThemeProvider({
     [currentThemeDefinition, darkTheme],
   );
 
-  const defaultDarkMode = useMedia(darkModeQuery);
+  // The server cannot know the system setting, so it renders light mode,
+  // like when nothing matches. The CSS below shows the right colors until
+  // hydration is done.
+  const hydrated = useClientOnly();
+  const systemDarkMode = useMedia(darkModeQuery);
+  const defaultDarkMode = hydrated && systemDarkMode;
   const [darkModePreference, setDarkMode] = useStorageState(
     darkModeKey,
     respectDefaultDarkMode ? defaultDarkMode : false,
@@ -760,7 +765,6 @@ export function ThemeProvider({
   // The server cannot know the system setting or the saved choice. Until
   // hydration is done, the CSS has both modes and picks one with a media
   // query, and the script below applies a saved choice.
-  const hydrated = useClientOnly();
   const darkModeMedia = respectDefaultDarkMode ? darkModeQuery : 'not all';
   const serverCss =
     !hydrated && allowDarkMode && injectCssCustomProperties

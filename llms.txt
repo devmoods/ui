@@ -879,7 +879,8 @@ export function PriceRange() {
   only some are selected, set `checked` and `indeterminate` on `Checkbox`.
 - `Switch` in a settings list: `labelPosition="start"` puts the toggle at
   the end of the row, and `description` adds a second line of muted text.
-  Screen readers read the description after the label.
+  Screen readers read the description after the label. A `Switch` has
+  the role `switch` (in tests: `getByRole('switch')`).
   `<Switch labelPosition="start" description="Every Sunday">Weekly summary</Switch>`
 - `FieldSet` and `Legend`: group related fields (such as an address, or a
   `RadioGroup` or `CheckboxGroup`) under one heading. `Legend` renders a
@@ -914,7 +915,11 @@ export function PriceRange() {
   from OK or a click outside closes the picker without a change. After OK,
   Now, Clear, Enter or Escape, focus goes back to the field (not after a
   tap or a pen, so no on-screen keyboard opens). Enter in the field does
-  not submit the form. `TimePicker` `min` and `max` (`"HH:mm"` or
+  not submit the form. In `DatePicker`, Enter saves a typed date and does
+  not submit the form either. Without typed text it submits as usual.
+  `className` and `style` go on the outer element of both pickers. They
+  are controlled: pass `value`, there is no `defaultValue`.
+  `TimePicker` `min` and `max` (`"HH:mm"` or
   `"HH:mm:ss"`) disable the times outside them, and the picker opens at
   the nearest allowed time. `step` is in seconds (`300` shows every fifth
   minute). With `disabled` or `readOnly`, neither picker
@@ -934,7 +939,8 @@ export function PriceRange() {
   built in, and does not need any props. With the keyboard, Enter or Space
   on the "Next month" or "Previous month" button keeps focus on the button,
   so the user can press it again. A click or tap moves focus to the same day
-  in the new month, if that day can be picked.
+  in the new month, if that day can be picked. In the month of `minDate` or
+  `maxDate`, the button that way is shown as disabled (`aria-disabled`).
   The calendars always show six weeks, so they keep their size when the
   month changes. They fill the width of their container, up to 21rem (days
   of 48px), and are never narrower than the longest month name.
@@ -1139,7 +1145,9 @@ export function OrderFilters() {
   `sheet={[true, false, false]}` is a sheet on phones and a normal modal
   from tablets up. Good for filters, sorting and short forms on phones.
   `Modal.Footer` keeps buttons at the bottom. It is in a portal and keeps
-  the colors of a `ThemeScope` around it.
+  the colors of a `ThemeScope` around it. The `title` is also its name
+  for screen readers. Without a `title`, give it `aria-label`. Other
+  props go to the dialog element.
 - `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,
   `intent="danger"` for destructive actions. `confirmLabel` and
   `cancelLabel` set the button text; let the confirm button say what it
@@ -1310,7 +1318,11 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
 - `Skeleton` (`variant` `text`, `rect`, `circle`) and `SkeletonText`
   (`lines`) while content loads.
 - `Loader`: shows its child (for example `CircularProgress`) only after
-  `delay` ms, so fast loads do not flash.
+  `delay` ms, so fast loads do not flash. Screen readers read it as a
+  polite `status` named "Loading" (`aria-label` changes it). The status is
+  on the page from the start, and its content (a hidden "Loading" and the
+  child) shows up right after, or when the `delay` is over, so it is read.
+  A `CircularProgress` in it without its own name is not read again.
 - `ProgressBar` (`value` from 0 to 1). Values outside are kept at 0 or 1,
   and `NaN` (like `0 / 0`) shows an empty bar. It is a `progressbar` for
   screen readers: name it with `aria-label` or `aria-labelledby`, and add
@@ -1328,8 +1340,8 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   `TabPanel` with `id` equal to a `to` belongs to that tab. It has no
   `tabId`. The `to` is only a key; the DOM ids are made with `useId()`.
   Leave out `active` and pass `defaultSelectedId="about"` when the app does
-  not need to know the tab. A `Tab` with `disabled` can not be selected,
-  and the arrow keys go past it. With `as={Link}` the `to` also goes to
+  not need to know the tab. A `Tab` with `disabled` is faded, can not be
+  selected, and the arrow keys go past it. On `as="a"` it has no `href`. With `as={Link}` the `to` also goes to
   the link.
 - `Accordion` with `AccordionRow` (`title`, children). One row is open at
   a time. `initialIndex` opens a row at start, counting the rows written
@@ -1866,8 +1878,9 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   `formatNumber` takes all `Intl.NumberFormat` options, like
   `{ maximumFractionDigits: 1 }`, `{ style: 'percent' }` or
   `{ notation: 'compact' }`. The locale defaults to `en` (`1,234.5`), and
-  the currency to `NOK` (`NOK 1,234.50`). These are plain
-  functions, so they do not read `LocaleProvider`. Pass
+  the currency to `NOK` (`NOK 1,234.50`). Like the components, they
+  take `en_US` too, and a tag that is not valid counts as none. These are
+  plain functions, so they do not read `LocaleProvider`. Pass
   `{ locale: useLocale() }` to them yourself. Do not write your own number
   or date formatting.
 - `formatDate`, `formatDateTime` and `formatTime` use `yyyy-MM-dd`,

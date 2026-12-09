@@ -55,18 +55,22 @@
 }
 
 @media (hover: hover) {
-  .field:not(:disabled):hover {
+  .field:not(:disabled, [aria-invalid='true']):hover {
     background: var(--colors-forms-background-hover);
     border-color: var(--colors-forms-border-hover);
   }
 }
 
-.field:not(:disabled):active {
+.field:not(:disabled, [aria-invalid='true']):active {
   background: var(--colors-forms-background-hover);
 }
 
+// Also a background, like Input: themes with no border width, like
+// retro-os, would not show the border color.
 .field[aria-invalid='true'] {
   border-color: var(--colors-forms-border-error);
+  background: var(--colors-forms-background-error);
+  color: var(--colors-forms-text-error);
 }
 
 .field:focus-visible,

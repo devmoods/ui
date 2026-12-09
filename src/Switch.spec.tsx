@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
+import { CheckboxGroup } from './CheckboxGroup';
 import { Switch, useSwitchState } from './Switch';
 
 function StatefulSwitch() {
@@ -11,7 +12,7 @@ function StatefulSwitch() {
 test('<Switch /> toggles with useSwitchState', async () => {
   const user = userEvent.setup();
   render(<StatefulSwitch />);
-  const input = screen.getByRole('checkbox', { name: 'Dark mode' });
+  const input = screen.getByRole('switch', { name: 'Dark mode' });
 
   expect(input).toBeChecked();
   await user.click(input);
@@ -21,16 +22,16 @@ test('<Switch /> toggles with useSwitchState', async () => {
 test('<Switch error /> is marked as invalid', () => {
   const { rerender } = render(<Switch error>Dark mode</Switch>);
 
-  expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByRole('switch')).toHaveAttribute('aria-invalid', 'true');
 
   rerender(<Switch>Dark mode</Switch>);
-  expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'false');
+  expect(screen.getByRole('switch')).toHaveAttribute('aria-invalid', 'false');
 });
 
 test('<Switch disabled /> can not be used', () => {
   render(<Switch disabled>Dark mode</Switch>);
 
-  expect(screen.getByRole('checkbox')).toBeDisabled();
+  expect(screen.getByRole('switch')).toBeDisabled();
 });
 
 test('<Switch description /> describes the switch, and the label names it', async () => {
@@ -43,7 +44,7 @@ test('<Switch description /> describes the switch, and the label names it', asyn
       </Switch>
     </>,
   );
-  const input = screen.getByRole('checkbox', { name: 'Weekly summary' });
+  const input = screen.getByRole('switch', { name: 'Weekly summary' });
 
   // The user's own aria-describedby is kept.
   expect(input).toHaveAccessibleDescription('Sent by email. Every Sunday');
@@ -61,12 +62,12 @@ test('two Switches with a description do not share ids', () => {
     </>,
   );
 
-  expect(
-    screen.getByRole('checkbox', { name: 'A' }),
-  ).toHaveAccessibleDescription('One');
-  expect(
-    screen.getByRole('checkbox', { name: 'B' }),
-  ).toHaveAccessibleDescription('Two');
+  expect(screen.getByRole('switch', { name: 'A' })).toHaveAccessibleDescription(
+    'One',
+  );
+  expect(screen.getByRole('switch', { name: 'B' })).toHaveAccessibleDescription(
+    'Two',
+  );
 });
 
 test('<Switch aria-label /> keeps its own name with a description', () => {
@@ -76,7 +77,7 @@ test('<Switch aria-label /> keeps its own name with a description', () => {
     </Switch>,
   );
 
-  expect(screen.getByRole('checkbox', { name: 'Summary' })).toBeInTheDocument();
+  expect(screen.getByRole('switch', { name: 'Summary' })).toBeInTheDocument();
 });
 
 test('<Switch labelPosition="start" /> puts the label before the toggle', () => {
@@ -87,7 +88,27 @@ test('<Switch labelPosition="start" /> puts the label before the toggle', () => 
 
   rerender(<Switch labelPosition="start">Dark mode</Switch>);
   expect(label).toHaveAttribute('data-label-position', 'start');
-  expect(
-    screen.getByRole('checkbox', { name: 'Dark mode' }),
-  ).toBeInTheDocument();
+  expect(screen.getByRole('switch', { name: 'Dark mode' })).toBeInTheDocument();
+});
+
+test('<Switch /> keeps its own aria-invalid, and error wins over it', () => {
+  render(
+    <>
+      <Switch error aria-invalid={false}>
+        Alone, error
+      </Switch>
+      <CheckboxGroup name="settings" value={[]} onChange={() => {}}>
+        <Switch value="email" aria-invalid>
+          In a group, aria-invalid
+        </Switch>
+        <Switch value="sms">In a group</Switch>
+      </CheckboxGroup>
+    </>,
+  );
+  const invalid = (name: string) =>
+    screen.getByRole('switch', { name }).getAttribute('aria-invalid');
+
+  expect(invalid('Alone, error')).toBe('true');
+  expect(invalid('In a group, aria-invalid')).toBe('true');
+  expect(invalid('In a group')).toBe('false');
 });

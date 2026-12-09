@@ -129,6 +129,29 @@ for (const prefix of ['', 'no-border-']) {
   });
 }
 
+// A Select and a Picker: the field itself, not the box after an input.
+const fieldLooks = (page: Page, id: string) =>
+  page
+    .locator(`#${id}`)
+    .locator('select, button[aria-haspopup]')
+    .evaluateAll((fields) =>
+      fields.map((field) => getComputedStyle(field).backgroundColor),
+    );
+
+for (const prefix of ['', 'no-border-']) {
+  test(`a Select and a Picker with an error show it (${prefix || 'border'})`, async ({
+    page,
+  }) => {
+    const valid = await fieldLooks(page, `${prefix}fields`);
+    const invalid = await fieldLooks(page, `${prefix}fields-error`);
+    expect(valid).toHaveLength(2);
+    expect(invalid).toHaveLength(2);
+    // With no border width, only the background can show the error.
+    expect(invalid[0]).not.toBe(valid[0]);
+    expect(invalid[1]).not.toBe(valid[1]);
+  });
+}
+
 test('a Label with an error has another color (#181)', async ({ page }) => {
   expect(await color(page, '#label-error')).not.toBe(
     await color(page, '#label'),

@@ -18,7 +18,9 @@
 }
 
 .errorText {
-  color: var(--colors-forms-error);
+  // Like the label of a field with an error. `--colors-forms-error` is for
+  // borders, and is not made readable on dark surfaces.
+  color: var(--colors-danger-text);
   font-size: 90%;
   margin-top: 5px;
 }

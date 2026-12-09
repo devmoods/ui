@@ -1,7 +1,8 @@
 import styles from './CircularProgress.module.scss';
 
-import { type CSSProperties, type HTMLProps, type ReactNode } from 'react';
+import { type CSSProperties, type HTMLProps, type ReactNode, use } from 'react';
 
+import { InsideLoaderContext } from './loaderContext';
 import { useText } from './useText';
 import { cx } from './utils';
 
@@ -25,6 +26,7 @@ export function CircularProgress({
   ...props
 }: CircularProgressProps) {
   const t = useText();
+  const insideLoader = use(InsideLoaderContext);
   const circleStyle: CSSProperties = {};
   const rootProps: HTMLProps<HTMLDivElement> = {};
 
@@ -33,8 +35,13 @@ export function CircularProgress({
     props['aria-label'] == null &&
     props['aria-labelledby'] == null
   ) {
-    // A spinner needs a name. Give your own when you know what loads.
-    rootProps['aria-label'] = t('loading');
+    if (insideLoader) {
+      // The Loader around it already says "Loading". Read once, not twice.
+      rootProps['aria-hidden'] = true;
+    } else {
+      // A spinner needs a name. Give your own when you know what loads.
+      rootProps['aria-label'] = t('loading');
+    }
   }
 
   if (typeof value === 'number') {

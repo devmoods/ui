@@ -131,3 +131,27 @@ test('<Checkbox /> runs the cleanup the ref callback returns', () => {
   expect(stop).toHaveBeenCalledTimes(1);
   expect(ref).not.toHaveBeenCalledWith(null);
 });
+
+test('<Checkbox /> keeps its own aria-invalid, and error wins over it', () => {
+  render(
+    <>
+      <Checkbox error aria-invalid={false}>
+        Alone, error
+      </Checkbox>
+      <Checkbox aria-invalid>Alone, aria-invalid</Checkbox>
+      <CheckboxGroup name="fruits" value={[]} onChange={() => {}}>
+        <Checkbox value="apple" aria-invalid>
+          In a group, aria-invalid
+        </Checkbox>
+        <Checkbox value="pear">In a group</Checkbox>
+      </CheckboxGroup>
+    </>,
+  );
+  const invalid = (name: string) =>
+    screen.getByRole('checkbox', { name }).getAttribute('aria-invalid');
+
+  expect(invalid('Alone, error')).toBe('true');
+  expect(invalid('Alone, aria-invalid')).toBe('true');
+  expect(invalid('In a group, aria-invalid')).toBe('true');
+  expect(invalid('In a group')).toBe('false');
+});

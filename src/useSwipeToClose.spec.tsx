@@ -478,12 +478,98 @@ test('a swipe that ends on a link does not follow it', async () => {
   swipe(panel, [{ x: -50 }]);
   // The click the browser sends after the swipe. user.click would start a
   // new tap first.
-  fireEvent.click(link);
+  fireEvent.click(link, { detail: 1 });
   expect(onLinkClick).not.toHaveBeenCalled();
 
   // A normal tap still works.
   await user.click(link);
   expect(onLinkClick).toHaveBeenCalledTimes(1);
+});
+
+test('Enter on a link after a touch swipe follows it', async () => {
+  vi.useRealTimers();
+  const user = userEvent.setup();
+  const onLinkClick = vi.fn();
+  render(<Menu onClose={vi.fn()} onLinkClick={onLinkClick} />);
+  const panel = screen.getByTestId('panel');
+  const link = screen.getByRole('link', { name: 'Home' });
+
+  // A touch swipe that springs back. The browser sends no click after it.
+  swipe(panel, [{ x: -30 }]);
+
+  link.focus();
+  await user.keyboard('{Enter}');
+  expect(onLinkClick).toHaveBeenCalledTimes(1);
+});
+
+test('a click after a cancelled swipe follows the link', () => {
+  const onLinkClick = vi.fn();
+  render(<Menu onClose={vi.fn()} onLinkClick={onLinkClick} />);
+  const panel = screen.getByTestId('panel');
+  const link = screen.getByRole('link', { name: 'Home' });
+
+  swipe(panel, [{ x: -30 }], { end: 'cancel' });
+  fireEvent.click(link, { detail: 1 });
+
+  expect(onLinkClick).toHaveBeenCalledTimes(1);
+});
+
+test('opening again right after a swipe close removes the close styles', () => {
+  const onClose = vi.fn();
+  const { rerender } = render(<Menu onClose={onClose} />);
+  const panel = screen.getByTestId('panel');
+  const overlay = screen.getByTestId('overlay');
+
+  swipe(panel, [{ x: -120 }]);
+  expect(onClose).toHaveBeenCalledTimes(1);
+  rerender(<Menu onClose={onClose} enabled={false} />);
+  // Still on its way out.
+  expect(panel.style.transform).toBe('translateX(-100%)');
+
+  // Opened again before the release is over.
+  rerender(<Menu onClose={onClose} />);
+  expect(panel.style.transform).toBe('');
+  expect(overlay.style.opacity).toBe('');
+
+  // The old timer does nothing when it runs.
+  vi.runAllTimers();
+  expect(panel.style.transform).toBe('');
+});
+
+test('turning it off during a drag ends the drag', () => {
+  const onClose = vi.fn();
+  const { rerender } = render(<Menu onClose={onClose} />);
+  const panel = screen.getByTestId('panel');
+  const overlay = screen.getByTestId('overlay');
+
+  down(panel);
+  move(panel, 150);
+  expect(panel.style.transform).toBe('translateX(-50px)');
+
+  // Closed another way while the finger is still on it.
+  rerender(<Menu onClose={onClose} enabled={false} />);
+  expect(panel.style.transform).toBe('');
+  expect(overlay.style.opacity).toBe('');
+
+  move(panel, 50);
+  up(panel);
+  expect(panel.style.transform).toBe('');
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+test('turning it off during a release lets the release finish', () => {
+  const onClose = vi.fn();
+  const { rerender } = render(<Menu onClose={onClose} />);
+  const panel = screen.getByTestId('panel');
+
+  // The spring back is running when a new touch starts.
+  swipe(panel, [{ x: -30 }]);
+  down(panel);
+  rerender(<Menu onClose={onClose} enabled={false} />);
+  expect(panel.style.transform).toBe('translateX(0px)');
+
+  vi.runAllTimers();
+  expect(panel.style.transform).toBe('');
 });
 
 test('fades the overlay even before the panel is mounted', () => {

@@ -1798,3 +1798,24 @@ describe('<TimePicker /> in a portal', () => {
     expect(box.style.getPropertyValue('--z-index-8')).toBe('');
   });
 });
+
+test('<TimePicker /> puts className and style on the outer element, and leaves out defaultValue', () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  onTestFinished(() => error.mockRestore());
+  const props = { defaultValue: '10:00' } as object;
+  const { container } = render(
+    <TimePicker
+      label="Time"
+      value={null}
+      className="picker"
+      style={{ flex: 1 }}
+      {...props}
+    />,
+  );
+  const root = container.firstElementChild as HTMLElement;
+
+  expect(root).toHaveClass('picker');
+  expect(root.style.flex).toBe('1 1 0%');
+  expect(screen.getByLabelText('Time')).toHaveValue('');
+  expect(error).not.toHaveBeenCalled();
+});
