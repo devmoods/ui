@@ -538,6 +538,26 @@ test('<Toast action /> runs the action and closes', async () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
+test('<ToastProvider /> lets clicks through a toast that fades out', async () => {
+  const user = setup();
+  renderProvider();
+  await showToast(user, 'Fail');
+
+  const fader = screen.getByRole('alert').closest('[style*="opacity:"]')!;
+  // Nothing around the toast takes clicks itself, only the toast.
+  for (
+    let element = fader.parentElement;
+    element && !element.hasAttribute('data-dmk-toasts');
+    element = element.parentElement
+  ) {
+    expect(element.style.pointerEvents).toBe('');
+  }
+  expect(fader).toHaveStyle({ pointerEvents: 'auto' });
+
+  await user.click(screen.getByRole('button', { name: /close/i }));
+  expect(fader).toHaveStyle({ pointerEvents: 'none' });
+});
+
 test('<ToastProvider /> puts toasts in a live region', async () => {
   const user = setup();
   renderProvider();

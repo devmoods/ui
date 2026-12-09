@@ -206,7 +206,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   right: 0,
                   transform: `translateY(${getOffsetY(index)}px)`,
                   transition: 'transform 200ms ease-out',
-                  pointerEvents: 'all',
                 }}
               >
                 {/* The toast first, so extra fields on it can not replace the
@@ -326,9 +325,9 @@ export function Toast({
       style={{
         opacity: isExiting ? 0 : 1,
         transition: 'opacity 200ms ease-out',
-        // A toast that fades out takes no clicks, so it does not block the
-        // page under it.
-        pointerEvents: isExiting ? 'none' : undefined,
+        // The region around it takes no clicks, so the page under it gets
+        // them. The toast does, until it fades out.
+        pointerEvents: isExiting ? 'none' : 'auto',
       }}
       onTransitionEnd={handleTransitionEnd}
     >
