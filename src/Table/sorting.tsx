@@ -122,9 +122,10 @@ export const createCompare = (collator: Intl.Collator) => {
   return compare;
 };
 
-// The runtime's language. Same order as localeCompare, but much faster when
-// sorting many strings.
-const defaultCompare = createCompare(new Intl.Collator());
+// English, not the language of the machine, so the server and the browser
+// put the rows in the same order. Same order as localeCompare in English,
+// but much faster when sorting many strings.
+const defaultCompare = createCompare(new Intl.Collator(intlLocales(undefined)));
 
 export const sortSelf = Symbol();
 

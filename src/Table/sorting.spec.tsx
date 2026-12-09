@@ -242,6 +242,34 @@ test('createSorter uses getters with a context', () => {
   ]);
 });
 
+test('createSorter sorts text as English, not in the language of the machine', async () => {
+  // The tests can not change the machine, so this acts like a machine set
+  // to Norwegian, where å comes after z. The default compare is made when
+  // the module loads, so it is loaded again with the fake.
+  const RealCollator = Intl.Collator;
+  class NorwegianMachineCollator extends RealCollator {
+    constructor(locales?: string | string[], options?: Intl.CollatorOptions) {
+      const list = locales == null ? [] : [locales].flat();
+      super(
+        RealCollator.supportedLocalesOf(list).length ? list : 'nb',
+        options,
+      );
+    }
+  }
+  Intl.Collator = NorwegianMachineCollator as typeof Intl.Collator;
+  try {
+    vi.resetModules();
+    const fresh = await import('./sorting');
+    const sort = fresh.createSorter<{ name: string }>(['name']);
+    expect(sort([{ name: 'zebra' }, { name: 'ålesund' }])).toEqual([
+      { name: 'ålesund' },
+      { name: 'zebra' },
+    ]);
+  } finally {
+    Intl.Collator = RealCollator;
+  }
+});
+
 test('createTableSorting cycles a column from asc to desc to off', () => {
   const { sortReducer, multi } = createTableSorting<{ a: 1; b: 2 }>();
   expect(multi).toBe(true);
