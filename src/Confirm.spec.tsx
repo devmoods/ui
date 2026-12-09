@@ -598,6 +598,39 @@ test('asked from a menu in a native <dialog>, it shows in the dialog', async () 
   await waitFor(() => expect(answers).toEqual([true]));
 });
 
+test('asked from a click that gives no focus, like in Safari, it shows where it was clicked', async () => {
+  function AskOnClick() {
+    const confirm = useConfirm();
+    return (
+      <button
+        type="button"
+        onClick={async () => {
+          answers.push(await confirm({ title: 'Delete?' }));
+        }}
+      >
+        Delete
+      </button>
+    );
+  }
+  render(
+    <ConfirmProvider>
+      <input aria-label="Name" />
+      <dialog open id="native" lang="nb">
+        <AskOnClick />
+      </dialog>
+    </ConfirmProvider>,
+  );
+  // Focus is somewhere else, and Safari does not move it on a click.
+  screen.getByRole('textbox', { name: 'Name' }).focus();
+  const button = screen.getByRole('button', { name: 'Delete' });
+  fireEvent.pointerDown(button);
+  fireEvent.click(button);
+
+  const question = await screen.findByRole('dialog', { name: 'Delete?' });
+  expect(document.getElementById('native')).toContainElement(question);
+  expect(question).toHaveAttribute('lang', 'nb');
+});
+
 test('useConfirm throws outside <ConfirmProvider />', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   expect(() => render(<Ask title="Sure?" />)).toThrow('<ConfirmProvider>');

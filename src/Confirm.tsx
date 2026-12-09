@@ -26,10 +26,11 @@ export interface ConfirmOptions extends Pick<
   description?: ReactNode;
 }
 
-// Where the question was asked: the place of the element with focus, and
-// the ThemeScope of the component that asked. The dialog shows there, so it
-// is on top of a native <dialog> it was asked from, and has its colors and
-// language. Without focus, it is where the provider is.
+// Where the question was asked: the place of the element that was just
+// pressed or has focus, and the ThemeScope of the component that asked.
+// The dialog shows there, so it is on top of a native <dialog> it was asked
+// from, and has its colors and language. Without either, it is where the
+// provider is.
 interface Place {
   portalPlace: ContextType<typeof PortalPlaceContext>;
   themeScope: ContextType<typeof ThemeScopeContext>;
@@ -55,6 +56,32 @@ function focusedElement() {
   return element === element?.ownerDocument.body ? null : element;
 }
 
+// The element the user just pressed with a pointer. Safari does not focus a
+// button that is clicked, so focus can be on the body, or still somewhere
+// else, while the question is asked from a button in a native <dialog> or
+// [popover]. A press in the last second wins over focus.
+let lastPress: { element: Element; time: number } | null = null;
+
+function onPointerDown(event: PointerEvent) {
+  const [target] = event.composedPath();
+  lastPress =
+    target instanceof Element
+      ? { element: target, time: performance.now() }
+      : null;
+}
+
+// Where the question is asked from: what was just pressed, or what has
+// focus.
+function askedFrom() {
+  if (
+    lastPress?.element.isConnected &&
+    performance.now() - lastPress.time < 1000
+  ) {
+    return lastPress.element;
+  }
+  return focusedElement();
+}
+
 /** Put it at the root of the app, so `useConfirm` works everywhere. */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   // The question stays while the dialog closes, so its text does not vanish.
@@ -64,6 +91,13 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [place, setPlace] = useState<Place | null>(null);
   const openQuestionRef = useRef<Question | null>(null);
   const isUnmountedRef = useRef(false);
+
+  useEffect(() => {
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+    };
+  }, []);
 
   const close = useCallback((closed: Question, confirmed: boolean) => {
     // A question that was replaced can still be on screen, when React waits
@@ -162,7 +196,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
  * `false` when a new question takes its place, or the provider unmounts.
  *
  * The question shows where it was asked from: on top of a native
- * `<dialog>` or `[popover]` that has focus, with the colors of the
+ * `<dialog>` or `[popover]` with the button that was just pressed, or the
+ * focus, in it, with the colors of the
  * `ThemeScope` around the component and the language of the page there.
  */
 export function useConfirm(): Confirm {
@@ -170,12 +205,12 @@ export function useConfirm(): Confirm {
   const themeScope = use(ThemeScopeContext);
   const confirm = useCallback<Confirm>(
     (options) => {
-      const focused = focusedElement();
+      const field = askedFrom();
       return ask!(options, {
         // Without the portal context there: the dialog is not inside it.
-        portalPlace: focused && {
-          field: focused,
-          place: portalRootOf(focused, null),
+        portalPlace: field && {
+          field,
+          place: portalRootOf(field, null),
         },
         themeScope,
       });

@@ -1193,8 +1193,9 @@ export function OrderFilters() {
   Use it for simple questions, also from menus and from a `Modal`'s
   `onDismiss`. Use `Dialog` when it must wait for the server. The question
   shows where it is asked: on top of a native `<dialog>` or `[popover]`
-  the focus is in, with the colors of the `ThemeScope` around the
-  component that calls `useConfirm`, and the language of that section.
+  with the button that was just pressed, or the focus, in it, with the
+  colors of the `ThemeScope` around the component that calls `useConfirm`,
+  and the language of that section.
 - `Popover`: `content`, optional `title`; the child is the button that
   opens it. Opened with a keyboard or a mouse, focus goes to the first
   field, or to a field with `autoFocus`. Opened by touch, focus goes to the
