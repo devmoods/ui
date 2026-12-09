@@ -232,6 +232,15 @@ export function DatePicker({
   };
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // The user's handler runs first, and it or a parent can stop what the
+    // keys do here. Escape with the calendar open comes here already
+    // prevented by its hideOnEscape, so for Escape only a new
+    // preventDefault counts.
+    const escapePrevented = event.key === 'Escape' && event.defaultPrevented;
+    onKeyDown?.(event);
+    if (event.defaultPrevented && !escapePrevented) {
+      return;
+    }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       openPicker(true);
@@ -245,7 +254,6 @@ export function DatePicker({
       setOpen(false);
       discardTyping();
     }
-    onKeyDown?.(event);
   };
 
   return (
@@ -267,10 +275,10 @@ export function DatePicker({
           onFocus?.(event);
         }}
         onClick={(event) => {
-          if (!open) {
+          onClick?.(event);
+          if (!open && !event.defaultPrevented) {
             openPicker(false);
           }
-          onClick?.(event);
         }}
         onChange={(event) => {
           setHasUserInput(true);

@@ -371,6 +371,61 @@ test('<DatePicker /> calls onFocus when focus comes back after Escape', async ()
   expect(onFocus).toHaveBeenCalledTimes(2);
 });
 
+test('<DatePicker /> onKeyDown with preventDefault stops the keys of the field', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <DatePicker
+      label="Date"
+      onChange={onChange}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') {
+          event.preventDefault();
+        }
+      }}
+    />,
+  );
+  const input = screen.getByLabelText('Date');
+
+  await user.click(input);
+  await user.keyboard('{Escape}');
+  await waitForClose();
+  await user.keyboard('{ArrowDown}');
+  expect(screen.queryByRole('dialog')).toBeNull();
+
+  await user.type(input, '2026-10-14{Enter}');
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('<DatePicker /> onKeyDown is called once on Escape, and the calendar still closes', async () => {
+  const user = userEvent.setup();
+  const onKeyDown = vi.fn();
+  render(<DatePicker label="Date" onKeyDown={onKeyDown} />);
+
+  await user.click(screen.getByLabelText('Date'));
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  await user.type(screen.getByLabelText('Date'), 'abc{Escape}');
+  await waitForClose();
+  expect(screen.getByLabelText('Date')).toHaveValue('');
+  expect(onKeyDown).toHaveBeenCalledTimes(4);
+});
+
+test('<DatePicker /> onClick with preventDefault keeps the calendar closed', async () => {
+  const user = userEvent.setup();
+  render(
+    <DatePicker label="Date" onClick={(event) => event.preventDefault()} />,
+  );
+  const input = screen.getByLabelText('Date');
+
+  // Focus opens it. After Escape, a click on the focused field would open
+  // it again.
+  await user.click(input);
+  await user.keyboard('{Escape}');
+  await waitForClose();
+  await user.click(input);
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
 test('<DatePicker /> opens on click and calls onClick', async () => {
   const user = userEvent.setup();
   const onClick = vi.fn();
