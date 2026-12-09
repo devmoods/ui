@@ -7,9 +7,14 @@ import {
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
+  use,
   useEffect,
   useRef,
 } from 'react';
+
+import { ThemeScopeContext } from './themeScopeContext';
+import { usePopupEscape, usePortalRoot } from './usePortalRoot';
+import { cx } from './utils';
 
 // Touch screens have no hover. A long press on a button or link shows the
 // tooltip, and a tap does it on anything else.
@@ -28,7 +33,14 @@ export interface TooltipProps {
 }
 
 export function Tooltip({ title, children }: TooltipProps) {
-  const store = Ariakit.useTooltipStore({ timeout: 400 });
+  const escape = usePopupEscape();
+  const store = Ariakit.useTooltipStore({
+    timeout: 400,
+    setOpen: escape.onOpenChange,
+  });
+  // In a portal, the tooltip is not inside a ThemeScope in the DOM.
+  const themeScope = use(ThemeScopeContext);
+  const portalRoot = usePortalRoot(store);
 
   // After a touch, the browser also sends mouse events. They must not show
   // the tooltip as if it was hovered.
@@ -177,9 +189,21 @@ export function Tooltip({ title, children }: TooltipProps) {
         onContextMenu={onContextMenu}
       />
 
-      <Ariakit.Tooltip store={store} unmountOnHide className={styles.tooltip}>
-        {title}
-      </Ariakit.Tooltip>
+      {/* Inside a Modal or a <dialog> it goes into it (see usePortalRoot). */}
+      <Ariakit.PortalContext value={portalRoot.root}>
+        <Ariakit.Tooltip
+          store={store}
+          unmountOnHide
+          portal={portalRoot.portal}
+          fixed={portalRoot.fixed}
+          lang={portalRoot.lang}
+          hideOnEscape={escape.hideOnEscape}
+          className={cx(styles.tooltip, themeScope?.className)}
+          style={themeScope?.style}
+        >
+          {title}
+        </Ariakit.Tooltip>
+      </Ariakit.PortalContext>
     </>
   );
 }
