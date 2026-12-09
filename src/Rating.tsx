@@ -67,7 +67,7 @@ export function Rating({
   return (
     <div className={styles.container}>
       <div className={styles.rating} role="group" aria-disabled={disabled}>
-        {Array.from({ length: max + 1 }).map((_, i) => (
+        {Array.from({ length: max + 1 }, (_, star) => star).map((i) => (
           <Fragment key={i}>
             <label htmlFor={`${id}-${i}`} data-none={i === 0}>
               ★

@@ -158,7 +158,7 @@ function getCountries(): PickerOption[] {
         continue;
       }
       const flag = String.fromCodePoint(
-        ...[...code].map((char) => 0x1f1e6 + char.charCodeAt(0) - 65),
+        ...code.split('').map((char) => 0x1f1e6 + char.charCodeAt(0) - 65),
       );
       countries.push({ value: code, label: name, icon: flag });
     }

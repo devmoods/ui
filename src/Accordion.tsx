@@ -13,6 +13,7 @@ import {
   isValidElement,
   use,
   useId,
+  useMemo,
 } from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
@@ -147,9 +148,13 @@ export const Accordion = withAs<AccordionProps, 'div'>(function Accordion({
   ...componentProps
 }) {
   const [active, setActive] = useState<Active>(defaultValue);
+  const context = useMemo(
+    () => ({ active, setActive, initialIndex }),
+    [active, initialIndex],
+  );
   return (
     <Component ref={ref} {...componentProps}>
-      <AccordionContext value={{ active, setActive, initialIndex }}>
+      <AccordionContext value={context}>
         {numberRows(children, { next: 0 })}
       </AccordionContext>
     </Component>

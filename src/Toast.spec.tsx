@@ -47,7 +47,9 @@ function setup() {
 test('<Toast /> fades out and closes after the duration', () => {
   const { onClose, fader } = renderToast();
 
-  act(() => vi.advanceTimersByTime(1000));
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
   expect(fader.style.opacity).toBe('0');
 
   fireEvent.transitionEnd(fader);
@@ -81,11 +83,15 @@ test.each([
   const { swipeArea, fader } = renderToast();
 
   fireEvent[start](swipeArea, { pointerId: 1, isPrimary: true });
-  act(() => vi.advanceTimersByTime(5000));
+  act(() => {
+    vi.advanceTimersByTime(5000);
+  });
   expect(fader.style.opacity).toBe('1');
 
   fireEvent[end](swipeArea, { pointerId: 1 });
-  act(() => vi.advanceTimersByTime(1000));
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
   expect(fader.style.opacity).toBe('0');
 });
 
@@ -97,11 +103,15 @@ test.each(['pointerUp', 'pointerCancel'] as const)(
     fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
     fireEvent.pointerDown(swipeArea, { pointerId: 2, isPrimary: false });
     fireEvent[end](swipeArea, { pointerId: 2 });
-    act(() => vi.advanceTimersByTime(5000));
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
     expect(fader.style.opacity).toBe('1');
 
     fireEvent[end](swipeArea, { pointerId: 1 });
-    act(() => vi.advanceTimersByTime(1000));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
     expect(fader.style.opacity).toBe('0');
   },
 );
@@ -112,11 +122,15 @@ test.each(['pointerUp', 'pointerCancel'] as const)(
     const { swipeArea, fader } = renderToast();
 
     fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
-    act(() => vi.advanceTimersByTime(5000));
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
     expect(fader.style.opacity).toBe('1');
 
     fireEvent[end](document.body, { pointerId: 1 });
-    act(() => vi.advanceTimersByTime(1000));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
     expect(fader.style.opacity).toBe('0');
   },
 );
@@ -130,7 +144,9 @@ test('<Toast /> sees a release outside even when the page stops it', () => {
 
   fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
   fireEvent.pointerUp(outside, { pointerId: 1 });
-  act(() => vi.advanceTimersByTime(1000));
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
   expect(fader.style.opacity).toBe('0');
 });
 
@@ -139,7 +155,9 @@ test('<Toast /> stays when another pointer is released outside', () => {
 
   fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
   fireEvent.pointerUp(document.body, { pointerId: 2 });
-  act(() => vi.advanceTimersByTime(5000));
+  act(() => {
+    vi.advanceTimersByTime(5000);
+  });
   expect(fader.style.opacity).toBe('1');
 });
 
@@ -261,7 +279,9 @@ test('<ToastProvider /> stacks toasts below each other', async () => {
   await showToast(user);
   await showToast(user);
   await showToast(user);
-  act(() => vi.advanceTimersByTime(20));
+  act(() => {
+    vi.advanceTimersByTime(20);
+  });
 
   const wrappers = screen
     .getAllByText(/^Toast/)
@@ -398,7 +418,9 @@ test('<ToastProvider /> removes a toast when it is closed', async () => {
   renderProvider();
   await showToast(user);
   await showToast(user, 'Fail');
-  act(() => vi.advanceTimersByTime(20));
+  act(() => {
+    vi.advanceTimersByTime(20);
+  });
 
   const title = screen.getByText('Oops');
   const fader = title.closest('[style*="touch-action"]')!
@@ -416,7 +438,9 @@ test('<ToastProvider /> keeps a toast added in the same millisecond', async () =
   renderProvider();
   await user.click(screen.getByRole('button', { name: 'Show' }));
   await user.click(screen.getByRole('button', { name: 'Fail' }));
-  act(() => vi.advanceTimersByTime(20));
+  act(() => {
+    vi.advanceTimersByTime(20);
+  });
 
   const fader = screen.getByText('Oops').closest('[style*="touch-action"]')!
     .parentElement as HTMLElement;
@@ -432,9 +456,13 @@ test('<Toast /> closes after ten seconds by default', () => {
   const fader = screen.getByText('Saved').closest('[style*="touch-action"]')!
     .parentElement as HTMLElement;
 
-  act(() => vi.advanceTimersByTime(9999));
+  act(() => {
+    vi.advanceTimersByTime(9999);
+  });
   expect(fader.style.opacity).toBe('1');
-  act(() => vi.advanceTimersByTime(1));
+  act(() => {
+    vi.advanceTimersByTime(1);
+  });
   expect(fader.style.opacity).toBe('0');
 });
 
@@ -442,7 +470,9 @@ test('<Toast duration={Infinity} /> stays until it is closed', async () => {
   const user = setup();
   const { onClose, fader } = renderToast(Infinity);
 
-  act(() => vi.advanceTimersByTime(2 ** 32));
+  act(() => {
+    vi.advanceTimersByTime(2 ** 32);
+  });
   expect(fader.style.opacity).toBe('1');
 
   await user.click(screen.getByRole('button', { name: 'Close' }));

@@ -521,6 +521,8 @@ function CalendarPlaceholder({
       <div aria-hidden="true">
         <div className={styles.weekdayRow}>
           {weekdayLabels.map((label, index) => (
+            // Narrow names can repeat, like S for Saturday and Sunday.
+            // oxlint-disable-next-line react/no-array-index-key
             <div key={index} className={styles.weekdayCell}>
               {label}
             </div>
@@ -760,6 +762,8 @@ function SingleCalendar({
   const renderWeeks = (month: Date, current: boolean) =>
     (current ? weeks : getWeeks(month, weekStartsOn, locale)).map(
       (week, weekIndex) => (
+        // A row is its place in the month grid.
+        // oxlint-disable-next-line react/no-array-index-key
         <div key={weekIndex} className={styles.gridRow} role="row">
           {week.map(({ date, key, isOutsideMonth, label, dayOfMonth }) => {
             const isToday = today !== null && isSameDay(date, today);
@@ -860,6 +864,7 @@ function SingleCalendar({
         <div className={styles.weekdayRow} aria-hidden="true">
           {weekdayLabels.map((label, index) => (
             // Narrow names can repeat, like S for Saturday and Sunday.
+            // oxlint-disable-next-line react/no-array-index-key
             <div key={index} className={styles.weekdayCell}>
               {label}
             </div>
@@ -1227,6 +1232,8 @@ function RangeCalendar({
   const renderWeeks = (month: Date, current: boolean) =>
     (current ? weeks : getWeeks(month, weekStartsOn, locale)).map(
       (week, weekIndex) => (
+        // A row is its place in the month grid.
+        // oxlint-disable-next-line react/no-array-index-key
         <div key={weekIndex} className={styles.gridRow} role="row">
           {week.map(({ date, key, isOutsideMonth, label, dayOfMonth }) => {
             const isToday = today !== null && isSameDay(date, today);
@@ -1338,6 +1345,7 @@ function RangeCalendar({
         <div className={styles.weekdayRow} aria-hidden="true">
           {weekdayLabels.map((label, index) => (
             // Narrow names can repeat, like S for Saturday and Sunday.
+            // oxlint-disable-next-line react/no-array-index-key
             <div key={index} className={styles.weekdayCell}>
               {label}
             </div>

@@ -33,6 +33,8 @@ export function Playground() {
   const code = jsx('Sparkline', [
     gaps ? 'data={[212, 215, 213, NaN, 224, …]}' : 'data={[212, 215, 213, …]}',
     'labels={weeks}',
+    // The code shown in the story, not a template.
+    // oxlint-disable-next-line no-template-curly-in-string
     'formatValue={(value) => `kr ${formatNumber(value)}`}',
     variant !== 'line' && `variant="${variant}"`,
     height !== '40' && `height={${height}}`,

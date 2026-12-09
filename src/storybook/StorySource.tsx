@@ -46,11 +46,11 @@ export function getStoryDescription(source: string) {
 export function StoryDescription({ text }: { text: string }) {
   return (
     <p className={styles.description}>
-      {text
-        .split('`')
-        .map((part, i) =>
-          i % 2 === 1 ? <code key={i}>{part}</code> : part || null,
-        )}
+      {text.split('`').map((part, i) =>
+        // The parts of the text are in a fixed order.
+        // oxlint-disable-next-line react/no-array-index-key
+        i % 2 === 1 ? <code key={i}>{part}</code> : part || null,
+      )}
     </p>
   );
 }
@@ -76,6 +76,8 @@ type Token = string | Prism.Token;
 // can be styled differently from the tag name.
 function Tokens({ tokens }: { tokens: Token | Token[] }) {
   if (Array.isArray(tokens)) {
+    // Tokens have no id. They are in a fixed order.
+    // oxlint-disable-next-line react/no-array-index-key
     return tokens.map((token, i) => <Tokens key={i} tokens={token} />);
   }
 

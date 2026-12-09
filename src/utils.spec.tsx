@@ -90,7 +90,7 @@ test('groupBy simple array', () => {
   });
 });
 
-test('groupBy simple array', () => {
+test('groupBy with string keys', () => {
   const values = [1, 2, 3, 4, 5, 6];
 
   const grouped = groupBy(values, (n) => (n % 2 === 0 ? 'even' : 'odd'));

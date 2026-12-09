@@ -68,7 +68,10 @@ function drag(from: number, to: number, options?: PointerOptions) {
 }
 
 // Longer than the slide. Not all timers: the calendar waits for the next day.
-const settle = () => act(() => vi.advanceTimersByTime(400));
+const settle = () =>
+  act(() => {
+    vi.advanceTimersByTime(400);
+  });
 
 test('<Calendar /> shows the next month after a swipe to the left', () => {
   const onChange = vi.fn();

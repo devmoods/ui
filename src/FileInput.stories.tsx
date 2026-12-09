@@ -279,6 +279,8 @@ export function AdPhotos() {
           <ul className={styles.thumbs}>
             {photos.map((file, index) => (
               <Thumbnail
+                // The same file can be picked twice.
+                // oxlint-disable-next-line react/no-array-index-key
                 key={`${file.name}-${file.lastModified}-${index}`}
                 file={file}
                 onRemove={() =>

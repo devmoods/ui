@@ -202,6 +202,8 @@ export function Sparkline({
           <div className={styles.bars} aria-hidden="true">
             {data.map((value, index) => (
               <div
+                // Values can repeat. A bar is its place in the data.
+                // oxlint-disable-next-line react/no-array-index-key
                 key={index}
                 className={styles.bar}
                 data-current={index === shown || undefined}

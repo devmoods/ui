@@ -38,7 +38,7 @@ test('sort asc/desc', () => {
   expect(sorted(users, '-age').map((u) => u.id)).toEqual([1, 3, 2]);
 });
 
-test('sort', () => {
+test('sort by functions and keys', () => {
   expect(sorted(users, [(u) => u.age < 10]).map((u) => u.id)).toEqual([
     1, 3, 2,
   ]);

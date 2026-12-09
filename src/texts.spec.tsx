@@ -380,7 +380,11 @@ describe('the Norwegian texts', () => {
       );
     renderWithTexts(
       <ResponsiveSidebarAppLayout
-        header={<ResponsiveSidebarAppHeader logo="Logo" children={null} />}
+        header={
+          <ResponsiveSidebarAppHeader logo="Logo">
+            {null}
+          </ResponsiveSidebarAppHeader>
+        }
         sidebar="Lenker"
       >
         Innhold

@@ -152,23 +152,20 @@ const PRODUCTS = [
 ];
 
 type SortOrder = 'newest' | 'price-asc' | 'price-desc' | 'name';
+type Product = (typeof PRODUCTS)[number];
+
+const COMPARE: Record<SortOrder, (a: Product, b: Product) => number> = {
+  newest: (a, b) => a.added - b.added,
+  'price-asc': (a, b) => a.price - b.price,
+  'price-desc': (a, b) => b.price - a.price,
+  name: (a, b) => a.name.localeCompare(b.name, 'nb'),
+};
 
 /** Sort order in the toolbar of a product list. The list sorts at once. */
 export function SortProducts() {
   const [sort, setSort] = useState<SortOrder>('newest');
 
-  const sorted = [...PRODUCTS].sort((a, b) => {
-    switch (sort) {
-      case 'price-asc':
-        return a.price - b.price;
-      case 'price-desc':
-        return b.price - a.price;
-      case 'name':
-        return a.name.localeCompare(b.name, 'nb');
-      default:
-        return a.added - b.added;
-    }
-  });
+  const sorted = [...PRODUCTS].sort(COMPARE[sort]);
 
   return (
     <Stack spacing="m" style={{ maxWidth: 560 }}>

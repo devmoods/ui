@@ -944,7 +944,9 @@ describe('<TimePicker /> opening and closing', () => {
     await flush();
     const ok = screen.getByRole('button', { name: 'OK' });
     fireEvent.pointerDown(ok, { pointerType: 'pen' });
-    act(() => fireEvent.click(ok));
+    act(() => {
+      fireEvent.click(ok);
+    });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(input).not.toHaveFocus();
   });
@@ -978,7 +980,9 @@ describe('<TimePicker /> opening and closing', () => {
     // A screen reader click sends no pointer or key events.
     await user.click(clockButton());
     await flush();
-    act(() => fireEvent.click(screen.getByRole('button', { name: 'OK' })));
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    });
     expect(input).toHaveFocus();
   });
 });

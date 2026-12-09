@@ -112,11 +112,14 @@ export function DropdownMenu({
             ) =>
               separator ? (
                 <Ariakit.MenuSeparator
+                  // Items have no id, and labels can be elements.
+                  // oxlint-disable-next-line react/no-array-index-key
                   key={index}
                   className={styles.separator}
                 />
               ) : (
                 <Ariakit.MenuItem
+                  // oxlint-disable-next-line react/no-array-index-key
                   key={index}
                   onClick={action}
                   className={styles.listItem}

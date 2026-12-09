@@ -1055,7 +1055,9 @@ test.each([
     render(element);
     expect(day('October 20th, 2026')).toHaveAttribute('data-today', 'true');
 
-    act(() => vi.advanceTimersByTime(2 * 60 * 1000));
+    act(() => {
+      vi.advanceTimersByTime(2 * 60 * 1000);
+    });
 
     expect(day('October 20th, 2026')).not.toHaveAttribute('data-today');
     expect(day('October 21st, 2026')).toHaveAttribute('data-today', 'true');

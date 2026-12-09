@@ -64,6 +64,8 @@ export function FooterColumn({ title, children }: FooterColumnProps) {
       </div>
       <ul className={styles.links}>
         {Children.toArray(children).map((child, index) => (
+          // Text children have no key. A link is its place in the list.
+          // oxlint-disable-next-line react/no-array-index-key
           <li key={index}>{child}</li>
         ))}
       </ul>

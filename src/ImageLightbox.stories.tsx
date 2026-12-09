@@ -165,6 +165,8 @@ export function ProductGallery() {
         <div className={styles.thumbnails}>
           {PHOTOS.map((photo, photoIndex) => (
             <button
+              // The same photo is in the list more than once.
+              // oxlint-disable-next-line react/no-array-index-key
               key={photoIndex}
               type="button"
               className={styles.thumbnail}
