@@ -16,6 +16,7 @@ import {
 import { IoIosClose } from 'react-icons/io';
 
 import { ThemeScopeContext } from './themeScopeContext';
+import { usePopupEscape, usePortalRootOf } from './usePortalRoot';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
@@ -70,6 +71,13 @@ export function Modal({
   const t = useText();
   // In a portal, the modal is not inside a ThemeScope in the DOM.
   const themeScope = use(ThemeScopeContext);
+  // A hidden element where the modal is in the page. A portal on the body
+  // would be behind a native <dialog> or [popover] the modal is opened in,
+  // and inert, so it goes into that. It keeps the language there too.
+  const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null);
+  const portalRoot = usePortalRootOf(anchor);
+  // Escape that closes the modal does not also close a <dialog> around it.
+  const escape = usePopupEscape();
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -96,70 +104,76 @@ export function Modal({
   };
 
   return (
-    <Ariakit.Dialog
-      {...props}
-      ref={forkedRef}
-      initialFocus={initialFocusRef}
-      open={isOpen}
-      onClose={(e) => {
-        // Only `isOpen` closes the modal. Without this it closes and opens
-        // again when onDismiss keeps it open, and lands on top of a dialog
-        // that onDismiss opened.
-        e.preventDefault();
-        onDismiss?.();
-      }}
-      backdrop={
-        <div
-          ref={backdropRef}
-          className={cx(styles.backdrop, isSheet && styles.sheet)}
-        />
-      }
-      modal
-      hideOnInteractOutside={hideOnInteractOutside}
-      hideOnEscape={!!onDismiss}
-      className={cx(
-        styles.dialog,
-        styles.withTitle,
-        isSheet && styles.sheet,
-        themeScope?.className,
-        className,
-      )}
-      style={{
-        ...themeScope?.style,
-        ['--transition-opacity' as any]: 1,
-        ...style,
-      }}
-    >
-      <header
+    <>
+      <span ref={setAnchor} hidden />
+      <Ariakit.Dialog
+        lang={portalRoot.lang}
+        {...props}
+        portalElement={portalRoot.root ?? undefined}
+        ref={forkedRef}
+        initialFocus={initialFocusRef}
+        open={isOpen}
+        onClose={(e) => {
+          // Only `isOpen` closes the modal. Without this it closes and opens
+          // again when onDismiss keeps it open, and lands on top of a dialog
+          // that onDismiss opened.
+          e.preventDefault();
+          escape.onOpenChange(false);
+          onDismiss?.();
+        }}
+        backdrop={
+          <div
+            ref={backdropRef}
+            className={cx(styles.backdrop, isSheet && styles.sheet)}
+          />
+        }
+        modal
+        hideOnInteractOutside={hideOnInteractOutside}
+        hideOnEscape={onDismiss ? escape.hideOnEscape : false}
         className={cx(
-          styles.header,
+          styles.dialog,
           styles.withTitle,
-          hasCloseButton && styles.hasCloseButton,
+          isSheet && styles.sheet,
+          themeScope?.className,
+          className,
         )}
-        {...(isSwipeable ? swipe : {})}
+        style={{
+          ...themeScope?.style,
+          ['--transition-opacity' as any]: 1,
+          ...style,
+        }}
       >
-        {isSwipeable && <div className={styles.handle} aria-hidden="true" />}
-        {title && (
-          <Ariakit.DialogHeading className={styles.title}>
-            {title}
-          </Ariakit.DialogHeading>
-        )}
-
-        <Ariakit.DialogDismiss
-          aria-label={t('close')}
-          className={styles.closeButton}
-          style={{ display: hasCloseButton ? undefined : 'none' }}
+        <header
+          className={cx(
+            styles.header,
+            styles.withTitle,
+            hasCloseButton && styles.hasCloseButton,
+          )}
+          {...(isSwipeable ? swipe : {})}
         >
-          <IoIosClose />
-        </Ariakit.DialogDismiss>
-      </header>
-      <section
-        className={cx(styles.content, styles.withTitle)}
-        {...(isSwipeable ? contentSwipe : {})}
-      >
-        {children}
-      </section>
-    </Ariakit.Dialog>
+          {isSwipeable && <div className={styles.handle} aria-hidden="true" />}
+          {title && (
+            <Ariakit.DialogHeading className={styles.title}>
+              {title}
+            </Ariakit.DialogHeading>
+          )}
+
+          <Ariakit.DialogDismiss
+            aria-label={t('close')}
+            className={styles.closeButton}
+            style={{ display: hasCloseButton ? undefined : 'none' }}
+          >
+            <IoIosClose />
+          </Ariakit.DialogDismiss>
+        </header>
+        <section
+          className={cx(styles.content, styles.withTitle)}
+          {...(isSwipeable ? contentSwipe : {})}
+        >
+          {children}
+        </section>
+      </Ariakit.Dialog>
+    </>
   );
 }
 

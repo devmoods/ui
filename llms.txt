@@ -1148,7 +1148,9 @@ export function OrderFilters() {
   `sheet={[true, false, false]}` is a sheet on phones and a normal modal
   from tablets up. Good for filters, sorting and short forms on phones.
   `Modal.Footer` keeps buttons at the bottom. It is in a portal and keeps
-  the colors of a `ThemeScope` around it. The `title` is also its name
+  the colors of a `ThemeScope` and the language of the section around it.
+  Opened inside a native `<dialog>` or `[popover]`, it goes into it, so it
+  stays on top, and Escape closes only the modal. The `title` is also its name
   for screen readers. Without a `title`, give it `aria-label`. Other
   props go to the dialog element.
 - `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,

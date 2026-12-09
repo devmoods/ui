@@ -9,11 +9,13 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type CSSProperties, useRef } from 'react';
+import { onTestFinished } from 'vitest';
 
 import { Dialog } from './Dialog';
 import { LocaleProvider } from './LocaleProvider';
 import { Modal, useModal, useModalState, type ModalProps } from './Modal';
 import { ReviewOrder, WhatsNew } from './Modal.stories';
+import { watchDialogEscape } from './testDialogEscape';
 import { nbTexts } from './texts';
 import { createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
@@ -413,6 +415,62 @@ describe('in a ThemeScope', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Delete' });
     expect(dialog.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+  });
+});
+
+describe('inside a native <dialog>', () => {
+  test('goes into the dialog, keeps its language, and Escape closes only the modal', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    render(
+      <dialog open data-testid="native" lang="nb">
+        <Modal title="Inner" onDismiss={onDismiss}>
+          <button>Inside</button>
+        </Modal>
+      </dialog>,
+    );
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    const modal = await screen.findByRole('dialog', { name: 'Inner' });
+
+    // A modal <dialog> is in the top layer. A modal on the body would be
+    // behind it, and inert.
+    expect(screen.getByTestId('native')).toContainElement(modal);
+    expect(modal).toHaveAttribute('lang', 'nb');
+
+    await user.keyboard('{Escape}');
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    await act(() => new Promise((resolve) => setTimeout(resolve)));
+    expect(native.closed).toEqual([false]);
+  });
+
+  test('its own lang wins', async () => {
+    render(
+      <dialog open lang="nb">
+        <Modal title="Inner" lang="en" />
+      </dialog>,
+    );
+    expect(
+      await screen.findByRole('dialog', { name: 'Inner' }),
+    ).toHaveAttribute('lang', 'en');
+  });
+
+  test('outside a <dialog>, it is on the body, and Escape is left alone', async () => {
+    const user = userEvent.setup();
+    const onKeyDown = vi.fn((e: KeyboardEvent) => e.defaultPrevented);
+    document.addEventListener('keydown', onKeyDown);
+    onTestFinished(() => document.removeEventListener('keydown', onKeyDown));
+    render(
+      <div data-testid="page" lang="nb">
+        <Modal title="Inner" />
+      </div>,
+    );
+    const modal = await screen.findByRole('dialog', { name: 'Inner' });
+    expect(screen.getByTestId('page')).not.toContainElement(modal);
+    expect(modal).toHaveAttribute('lang', 'nb');
+
+    // Without onDismiss, Escape does not close it, so it is not prevented.
+    await user.keyboard('{Escape}');
+    expect(onKeyDown).toHaveReturnedWith(false);
   });
 });
 
