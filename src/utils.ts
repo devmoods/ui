@@ -57,7 +57,7 @@ function propertyAccessorProxy<T extends object, U = unknown>(
     get(target, property, receiver) {
       const newPath = path.concat(property.toString());
       const value = Reflect.get(target, property, receiver);
-      return value && typeof value === 'object' && !Array.isArray(value)
+      return value && typeof value === 'object'
         ? propertyAccessorProxy(value, fn, newPath)
         : fn(newPath, value);
     },
