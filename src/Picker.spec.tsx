@@ -628,6 +628,38 @@ describe('in a form', () => {
     expect(field).toHaveTextContent('Apple');
   });
 
+  test('reset puts back the default value without a name', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <form>
+          <Picker
+            label="Fruit"
+            sheet={false}
+            options={fruits}
+            defaultValue="apple"
+          />
+          <button type="reset">Reset</button>
+        </form>
+        <form>
+          <button type="reset">Reset other</button>
+        </form>
+      </>,
+    );
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+    await user.click(field);
+    await user.click(
+      within(await listbox()).getByRole('option', { name: 'Date' }),
+    );
+
+    // Another form is not its form.
+    await user.click(screen.getByRole('button', { name: 'Reset other' }));
+    expect(field).toHaveTextContent('Date');
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(field).toHaveTextContent('Apple');
+  });
+
   test('reset uses the default value as it is now', async () => {
     const user = userEvent.setup();
     const { rerender } = render(
