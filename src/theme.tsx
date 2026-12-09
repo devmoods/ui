@@ -809,7 +809,7 @@ export function ThemeProvider({
       variables: injectCssCustomProperties ? themeVariables : undefined,
       mode: darkMode ? 'dark' : 'light',
       colorScheme: injectCssCustomProperties ? colorScheme : undefined,
-      themeColor: injectCssCustomProperties ? themeColor : undefined,
+      themeColor,
       metaColor: directMetaColor,
       needsMetaProbe: directMetaColor == null,
     });

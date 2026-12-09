@@ -438,8 +438,22 @@ export function TimePicker({
     return options;
   }, [showSeconds, secondStep]);
   // Without the seconds column, a picked time is at :00.
-  const pickableSeconds = showSeconds ? secondOptions : [0];
+  const pickableSeconds = useMemo(
+    () => (showSeconds ? secondOptions : [0]),
+    [showSeconds, secondOptions],
+  );
   const lastSecond = pickableSeconds[pickableSeconds.length - 1]!;
+  const hasAllowedTime = useMemo(
+    () =>
+      nearestTimeInBounds(
+        { hours: 0, minutes: 0, seconds: 0 },
+        minuteOptions,
+        pickableSeconds,
+        minParsed,
+        maxParsed,
+      ) !== null,
+    [minuteOptions, pickableSeconds, minParsed, maxParsed],
+  );
 
   // The time itself when it is inside min and max, or else the nearest time
   // that can be picked. Kept as it is when no time is allowed.
@@ -1300,15 +1314,7 @@ export function TimePicker({
             <button
               type="button"
               className={cx(styles.nowButton, styles.actionButton)}
-              disabled={
-                nearestTimeInBounds(
-                  { hours: 0, minutes: 0, seconds: 0 },
-                  minuteOptions,
-                  pickableSeconds,
-                  minParsed,
-                  maxParsed,
-                ) === null
-              }
+              disabled={!hasAllowedTime}
               onClick={setToNow}
             >
               {t('timePicker.now')}
