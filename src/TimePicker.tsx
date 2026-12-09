@@ -159,9 +159,10 @@ function nearestTimeInBounds(
   return nearest;
 }
 
+// No `defaultValue`: the field always shows `value`.
 export interface TimePickerProps extends Omit<
   ComponentProps<typeof Input>,
-  'type' | 'value' | 'onChange'
+  'type' | 'value' | 'defaultValue' | 'onChange'
 > {
   /**
    * Time value in 24-hour `HH:mm` or `HH:mm:ss` format.
@@ -234,9 +235,17 @@ export function TimePicker({
   onClick,
   onKeyDown,
   inputClassName,
+  // On the outer element, so they place the whole picker, like in a flex
+  // row.
+  className,
+  style,
   ...inputProps
 }: TimePickerProps) {
   const t = useText();
+  // Not in the props type, but JavaScript can still pass it. With `value`
+  // on the input too, React would warn.
+  const { defaultValue: _defaultValue, ...fieldProps } =
+    inputProps as typeof inputProps & { defaultValue?: unknown };
   const locale = useLocaleProp(localeProp);
   const use12Hour = use12HourProp ?? uses12Hours(locale);
   const dayPeriods = getDayPeriods(locale);
@@ -1283,9 +1292,13 @@ export function TimePicker({
   };
 
   return (
-    <div className={styles.root} ref={containerRef}>
+    <div
+      className={cx(styles.root, className)}
+      style={style}
+      ref={containerRef}
+    >
       <Input
-        {...inputProps}
+        {...fieldProps}
         ref={mergedRef}
         type="text"
         value={hasUserInput ? textValue : formattedValue}

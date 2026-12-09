@@ -915,7 +915,11 @@ export function PriceRange() {
   from OK or a click outside closes the picker without a change. After OK,
   Now, Clear, Enter or Escape, focus goes back to the field (not after a
   tap or a pen, so no on-screen keyboard opens). Enter in the field does
-  not submit the form. `TimePicker` `min` and `max` (`"HH:mm"` or
+  not submit the form. In `DatePicker`, Enter saves a typed date and does
+  not submit the form either. Without typed text it submits as usual.
+  `className` and `style` go on the outer element of both pickers. They
+  are controlled: pass `value`, there is no `defaultValue`.
+  `TimePicker` `min` and `max` (`"HH:mm"` or
   `"HH:mm:ss"`) disable the times outside them, and the picker opens at
   the nearest allowed time. `step` is in seconds (`300` shows every fifth
   minute). With `disabled` or `readOnly`, neither picker

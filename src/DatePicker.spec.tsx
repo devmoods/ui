@@ -961,3 +961,74 @@ describe('<DatePicker /> in a portal', () => {
     );
   });
 });
+
+test('<DatePicker /> puts className and style on the outer element', () => {
+  const { container } = render(
+    <DatePicker
+      label="Date"
+      value={null}
+      className="picker"
+      style={{ flex: 1 }}
+      inputClassName="field"
+    />,
+  );
+  const root = container.firstElementChild as HTMLElement;
+
+  expect(root).toHaveClass('picker');
+  expect(root.style.flex).toBe('1 1 0%');
+  expect(screen.getByLabelText('Date')).toHaveClass('field');
+});
+
+test('<DatePicker /> leaves out a defaultValue from JavaScript', () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  onTestFinished(() => error.mockRestore());
+  const props = { defaultValue: '2026-10-17' } as object;
+  render(<DatePicker label="Date" value={null} {...props} />);
+
+  expect(screen.getByLabelText('Date')).toHaveValue('');
+  expect(error).not.toHaveBeenCalled();
+});
+
+test('<DatePicker /> saves typed text on Enter without sending the form', async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+  const onChange = vi.fn();
+  render(
+    <form onSubmit={(event) => onSubmit(event.nativeEvent as SubmitEvent)}>
+      <DatePicker label="Date" value={null} onChange={onChange} />
+    </form>,
+  );
+  const input = screen.getByLabelText('Date');
+
+  await user.type(input, '2026-10-18{Enter}');
+  expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 18));
+  expect(onSubmit).not.toHaveBeenCalled();
+
+  // Text that is not a date stays, so the user can fix it.
+  await user.type(input, 'x{Enter}');
+  expect(onSubmit).not.toHaveBeenCalled();
+
+  // Without typed text, Enter sends the form.
+  await user.keyboard('{Escape}{Enter}');
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});
+
+test('<DatePicker /> shows a new value from outside over typed text', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <DatePicker label="Date" value={new Date(2026, 9, 17)} />,
+  );
+  const input = screen.getByLabelText('Date');
+
+  await user.clear(input);
+  await user.type(input, 'nope{Enter}');
+  expect(input).toHaveValue('nope');
+
+  rerender(<DatePicker label="Date" value={new Date(2026, 9, 20)} />);
+  expect(input).toHaveValue('2026-10-20');
+
+  // The same day as a new Date keeps the typed text.
+  await user.type(input, 'x');
+  rerender(<DatePicker label="Date" value={new Date(2026, 9, 20)} />);
+  expect(input).toHaveValue('2026-10-20x');
+});

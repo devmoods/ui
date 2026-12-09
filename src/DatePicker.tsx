@@ -33,7 +33,11 @@ import { cx, useForkedRef } from './utils';
 
 export interface DatePickerProps
   extends
-    Omit<ComponentProps<typeof Input>, 'type' | 'value' | 'onChange'>,
+    // No `defaultValue`: the field always shows `value`.
+    Omit<
+      ComponentProps<typeof Input>,
+      'type' | 'value' | 'defaultValue' | 'onChange'
+    >,
     Pick<
       CalendarProps,
       'minDate' | 'maxDate' | 'isDateDisabled' | 'locale' | 'weekStartsOn'
@@ -68,9 +72,17 @@ export function DatePicker({
   onClick,
   onKeyDown,
   inputClassName,
+  // On the outer element, so they place the whole picker, like in a flex
+  // row.
+  className,
+  style,
   ...inputProps
 }: DatePickerProps) {
   const t = useText();
+  // Not in the props type, but JavaScript can still pass it. With `value`
+  // on the input too, React would warn.
+  const { defaultValue: _defaultValue, ...fieldProps } =
+    inputProps as typeof inputProps & { defaultValue?: unknown };
   // An Invalid Date, like `new Date(badApiText)`, shows an empty field.
   const value = validDate(valueProp);
   const [open, setOpen] = useState(false);
@@ -111,6 +123,13 @@ export function DatePicker({
     setOpen(false);
   }
   if (locked && hasUserInput) {
+    setHasUserInput(false);
+  }
+  // A new value from outside, like a reset button, replaces typed text
+  // that was not saved. Else the field would keep showing the old text.
+  const [shownValue, setShownValue] = useState(formattedValue);
+  if (formattedValue !== shownValue) {
+    setShownValue(formattedValue);
     setHasUserInput(false);
   }
 
@@ -246,8 +265,11 @@ export function DatePicker({
       openPicker(true);
     }
     // Only typed text is saved. Without it, the text may be older than the
-    // value, which can have changed from outside.
+    // value, which can have changed from outside. The form is not sent: the
+    // app would not have the new date yet, or the text is not a date the
+    // user can fix. Without typed text, Enter sends the form as usual.
     if (event.key === 'Enter' && hasUserInput && !locked) {
+      event.preventDefault();
       commitFromText();
     }
     if (event.key === 'Escape') {
@@ -257,9 +279,13 @@ export function DatePicker({
   };
 
   return (
-    <div className={styles.root} ref={containerRef}>
+    <div
+      className={cx(styles.root, className)}
+      style={style}
+      ref={containerRef}
+    >
       <Input
-        {...inputProps}
+        {...fieldProps}
         ref={mergedRef}
         type="text"
         value={hasUserInput ? textValue : formattedValue}
