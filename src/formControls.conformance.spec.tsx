@@ -556,44 +556,79 @@ describe.each(controls)('$name', (control) => {
   const invalidTarget = () => (control.invalidTarget ?? field)();
   const valueProps = control.uncontrolled ?? control.controlled;
 
-  test('gives the ref to the field', async () => {
+  test('forwards ref, merges className and style, and uses unique ids', async () => {
     const ref = createRef<HTMLElement>();
-    await renderControl({ ...control.controlled, ref });
-    expect(ref.current).toBe(field());
-  });
-
-  test('keeps its own class and style next to the ones it is given', async () => {
-    const { container } = await renderControl({
+    const { container, unmount } = await renderControl({
       ...control.controlled,
+      ref,
       className: 'mine',
       style: { marginTop: '7px' },
     });
+    expect(ref.current).toBe(field());
     const element = container.querySelector<HTMLElement>('.mine')!;
     expect(element).not.toBeNull();
     expect(element.classList.length).toBeGreaterThan(1);
     expect(element.style.marginTop).toBe('7px');
+    unmount();
+
+    const extra =
+      control.error === 'text'
+        ? { label: 'Name', hint: 'The hint', error: 'The error' }
+        : control.error === 'boolean'
+          ? { error: true }
+          : {};
+    const { container: pairContainer } = render(
+      <>
+        {control.render({ ...control.controlled, ...extra, name: 'same' })}
+        {control.render({ ...control.controlled, ...extra, name: 'same' })}
+      </>,
+    );
+    await act(async () => {});
+    const ids = [...pairContainer.querySelectorAll('[id]')].map((el) => el.id);
+    if (control.error === 'text') {
+      expect(ids.length).toBeGreaterThan(0);
+    }
+    expect(new Set(ids).size).toBe(ids.length);
+    // Every id that is pointed at is there.
+    for (const el of pairContainer.querySelectorAll(
+      '[aria-describedby], [aria-labelledby], [for]',
+    )) {
+      const refs = [
+        el.getAttribute('aria-describedby'),
+        el.getAttribute('aria-labelledby'),
+        el.getAttribute('for'),
+      ]
+        .join(' ')
+        .split(/\s+/)
+        .filter((id) => id && id !== 'null');
+      for (const id of refs) {
+        expect(ids).toContain(id);
+      }
+    }
   });
 
-  test.each(['disabled', 'readOnly'] as const)(
-    'a %s field can not be changed',
-    async (prop) => {
-      if (prop === 'readOnly' && notApplicable.readOnly) {
-        return;
-      }
+  test('blocks changes when disabled or readOnly, and allows changes otherwise', async () => {
+    const lockedProps = notApplicable.readOnly
+      ? (['disabled'] as const)
+      : (['disabled', 'readOnly'] as const);
+    for (const prop of lockedProps) {
       // Also clicks what a user can not click, as a stricter test.
       const user = userEvent.setup({ pointerEventsCheck: 0 });
       const onChange = vi.fn();
-      await renderControl({ ...valueProps, onChange, [prop]: true });
+      const { unmount } = await renderControl({
+        ...valueProps,
+        onChange,
+        [prop]: true,
+      });
       const before = control.shown(field());
 
       await control.tries(user, field());
 
-      expect(control.shown(field())).toBe(before);
-      expect(onChange).not.toHaveBeenCalled();
-    },
-  );
+      expect(control.shown(field()), prop).toBe(before);
+      expect(onChange, prop).not.toHaveBeenCalled();
+      unmount();
+    }
 
-  test('can be changed when it is not disabled', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     await renderControl({ ...valueProps, onChange });
@@ -601,9 +636,8 @@ describe.each(controls)('$name', (control) => {
     await waitFor(() => expect(onChange).toHaveBeenCalled());
   });
 
-  test.skipIf(!!notApplicable.reset || !control.uncontrolled)(
-    'a form reset goes back to the default value',
-    async () => {
+  if (!notApplicable.reset && control.uncontrolled) {
+    test('a form reset goes back to the default value', async () => {
       const user = userEvent.setup();
       render(
         <form>
@@ -617,13 +651,12 @@ describe.each(controls)('$name', (control) => {
 
       await user.click(screen.getByRole('button', { name: 'Reset' }));
       await waitFor(() => expect(control.shown(field())).toBe(before));
-    },
-  );
+    });
+  }
 
-  test.skipIf(!control.prevented)(
-    'a handler of the user that prevents the default stops it',
-    async () => {
-      const { prop, action } = control.prevented!;
+  if (control.prevented) {
+    const { prop, action } = control.prevented;
+    test('a handler of the user that prevents the default stops it', async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
       let armed = false;
@@ -645,89 +678,43 @@ describe.each(controls)('$name', (control) => {
       expect(onChange).not.toHaveBeenCalled();
       expect(screen.queryByRole('listbox')).toBeNull();
       expect(screen.queryByRole('dialog')).toBeNull();
-    },
-  );
+    });
+  }
 
-  test.skipIf(control.error !== 'text')(
-    'links the label, hint and error to the field',
-    async () => {
+  if (control.error) {
+    test('links label, hint, error, and aria-invalid', async () => {
+      if (control.error === 'text') {
+        const { unmount: unmountInput } = render(<Input hint="The hint" />);
+        const inputHint = screen.getByText('The hint').className;
+        unmountInput();
+
+        const { unmount } = await renderControl({
+          ...control.controlled,
+          label: 'Name',
+          hint: 'The hint',
+          error: 'The error',
+        });
+        expect(screen.getByLabelText('Name')).toBe(field());
+        expect(field()).toHaveAccessibleDescription(/The hint/);
+        expect(field()).toHaveAccessibleDescription(/The error/);
+        expect(field()).toHaveAttribute('aria-invalid', 'true');
+        // The same hint above the box keeps fields in a row at the same height.
+        expect(screen.getByText('The hint').className).toBe(inputHint);
+        unmount();
+      } else {
+        const { unmount } = await renderControl({
+          ...control.controlled,
+          error: true,
+        });
+        expect(invalidTarget()).toHaveAttribute('aria-invalid', 'true');
+        unmount();
+      }
+
       await renderControl({
         ...control.controlled,
-        label: 'Name',
-        hint: 'The hint',
-        error: 'The error',
+        [control.ariaInvalidProp ?? 'aria-invalid']: true,
       });
-      expect(screen.getByLabelText('Name')).toBe(field());
-      expect(field()).toHaveAccessibleDescription(/The hint/);
-      expect(field()).toHaveAccessibleDescription(/The error/);
-      expect(field()).toHaveAttribute('aria-invalid', 'true');
-    },
-  );
-
-  // The same hint above the box keeps fields in a row at the same height.
-  test.skipIf(control.error !== 'text')(
-    'shows the hint like Input does',
-    async () => {
-      const { unmount } = render(<Input hint="The hint" />);
-      const inputHint = screen.getByText('The hint').className;
-      unmount();
-      await renderControl({ ...control.controlled, hint: 'The hint' });
-      expect(screen.getByText('The hint').className).toBe(inputHint);
-    },
-  );
-
-  test.skipIf(!control.error)('error marks the field invalid', async () => {
-    await renderControl({
-      ...control.controlled,
-      error: control.error === 'text' ? 'Wrong' : true,
+      expect(invalidTarget()).toHaveAttribute('aria-invalid', 'true');
     });
-    expect(invalidTarget()).toHaveAttribute('aria-invalid', 'true');
-  });
-
-  test.skipIf(!control.error)('keeps aria-invalid from the user', async () => {
-    await renderControl({
-      ...control.controlled,
-      [control.ariaInvalidProp ?? 'aria-invalid']: true,
-    });
-    expect(invalidTarget()).toHaveAttribute('aria-invalid', 'true');
-  });
-
-  test('two fields with the same name have their own ids', async () => {
-    const extra =
-      control.error === 'text'
-        ? { label: 'Name', hint: 'The hint', error: 'The error' }
-        : control.error === 'boolean'
-          ? { error: true }
-          : {};
-    const { container } = render(
-      <>
-        {control.render({ ...control.controlled, ...extra, name: 'same' })}
-        {control.render({ ...control.controlled, ...extra, name: 'same' })}
-      </>,
-    );
-    await act(async () => {});
-    const ids = [...container.querySelectorAll('[id]')].map(
-      (element) => element.id,
-    );
-    if (control.error === 'text') {
-      expect(ids.length).toBeGreaterThan(0);
-    }
-    expect(new Set(ids).size).toBe(ids.length);
-    // Every id that is pointed at is there.
-    for (const element of container.querySelectorAll(
-      '[aria-describedby], [aria-labelledby], [for]',
-    )) {
-      const refs = [
-        element.getAttribute('aria-describedby'),
-        element.getAttribute('aria-labelledby'),
-        element.getAttribute('for'),
-      ]
-        .join(' ')
-        .split(/\s+/)
-        .filter((id) => id && id !== 'null');
-      for (const id of refs) {
-        expect(ids).toContain(id);
-      }
-    }
-  });
+  }
 });
