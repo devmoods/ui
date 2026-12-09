@@ -67,16 +67,16 @@ export function showOnTop(element: HTMLElement) {
   if (typeof element.showPopover !== 'function') {
     return;
   }
-  // Hiding it can take focus from a button in it, like the action of
-  // another toast. Give focus back, so the user does not lose their place.
+  // Focus in it, like on the Undo of another toast, means nothing took
+  // focus since, so it is still on top. Hiding it would move focus away
+  // and back, and run blur and focus handlers.
   let focused = element.ownerDocument.activeElement;
   while (focused?.shadowRoot?.activeElement) {
     focused = focused.shadowRoot.activeElement;
   }
-  const hadFocus =
-    focused instanceof HTMLElement && element.contains(focused)
-      ? focused
-      : null;
+  if (focused && element.contains(focused)) {
+    return;
+  }
   try {
     if (element.matches(':popover-open')) {
       element.hidePopover();
@@ -84,8 +84,5 @@ export function showOnTop(element: HTMLElement) {
     element.showPopover();
   } catch {
     // Not in the page.
-  }
-  if (hadFocus && hadFocus.isConnected && !hadFocus.matches(':focus')) {
-    hadFocus.focus({ preventScroll: true });
   }
 }

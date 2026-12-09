@@ -91,15 +91,15 @@ describe('showOnTop', () => {
     expect(calls).toEqual(['show', 'hide', 'show']);
   });
 
-  test('gives focus back to a button in it that lost focus', () => {
+  test('leaves it alone while focus is in it', () => {
     const element = document.createElement('div');
     element.innerHTML = '<button>Undo</button>';
     document.body.append(element);
     const button = element.querySelector('button')!;
     button.focus();
-    // Like a browser: hiding a popover takes focus from what is in it.
-    HTMLElement.prototype.hidePopover = () => button.blur();
-    HTMLElement.prototype.showPopover = () => {};
+    const calls: string[] = [];
+    HTMLElement.prototype.showPopover = () => calls.push('show');
+    HTMLElement.prototype.hidePopover = () => calls.push('hide');
     const matches = Element.prototype.matches;
     vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
       this: Element,
@@ -109,17 +109,21 @@ describe('showOnTop', () => {
     });
 
     showOnTop(element);
+    // Not hidden, so focus does not move away and back.
+    expect(calls).toEqual([]);
     expect(button).toHaveFocus();
   });
 
-  test('does not take focus from outside it', () => {
+  test('shows it again while focus is outside it, and leaves focus there', () => {
     const element = document.createElement('div');
     element.innerHTML = '<button>Undo</button>';
     const outside = document.createElement('input');
     document.body.append(element, outside);
     outside.focus();
-    HTMLElement.prototype.showPopover = () => {};
+    const showPopover = vi.fn();
+    HTMLElement.prototype.showPopover = showPopover;
     showOnTop(element);
+    expect(showPopover).toHaveBeenCalledTimes(1);
     expect(outside).toHaveFocus();
   });
 
