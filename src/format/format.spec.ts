@@ -87,6 +87,24 @@ describe('dates and times in a locale', () => {
     );
   });
 
+  test('the hour has the same digits as in formatTime', () => {
+    const morning = new Date(2026, 9, 20, 9, 5, 7);
+    expect(formatTime(morning, { locale: 'nb' })).toBe('09:05');
+    expect(formatDateTime(morning, { locale: 'nb' })).toBe('20.10.2026, 09:05');
+    expect(formatDateTime(morning, { locale: 'nb', timeStyle: 'medium' })).toBe(
+      '20.10.2026, 09:05:07',
+    );
+    // 12 hours, and Finnish, write the hour with one digit.
+    expect(text(formatTime(morning, { locale: 'en-US' }))).toBe('9:05 AM');
+    expect(text(formatDateTime(morning, { locale: 'en-US' }))).toBe(
+      '10/20/2026, 9:05 AM',
+    );
+    expect(formatTime(morning, { locale: 'fi' })).toBe('9.05');
+    expect(formatDateTime(morning, { locale: 'fi' })).toBe(
+      '20.10.2026 klo 9.05',
+    );
+  });
+
   test('a date-fns format wins over the locale', () => {
     expect(formatDate(date, { locale: 'nb-NO', format: 'd. MMMM' })).toBe(
       '20. October',
@@ -114,6 +132,78 @@ describe('dates and times in a locale', () => {
       expect(formatDateTime(value, { locale: 'nb-NO' })).toBe('');
       expect(formatTime(value, { locale: 'nb-NO' })).toBe('--:--');
     }
+  });
+});
+
+describe('time zones', () => {
+  // 20:05 on 20 October in UTC. It is 21 October in Tokyo, and 16:05 in
+  // New York. The tests can not set the time zone of the machine, so they
+  // only use the timeZone option.
+  const instant = new Date(Date.UTC(2026, 9, 20, 20, 5, 7));
+
+  test('a moment is shown in the time zone', () => {
+    const timeZone = 'Asia/Tokyo';
+    expect(formatDateTime(instant, { timeZone })).toBe('2026-10-21 05:05');
+    expect(formatDate(instant, { timeZone })).toBe('2026-10-21');
+    expect(formatTime(instant, { timeZone })).toBe('05:05');
+    expect(formatTime(instant, { timeZone, seconds: true })).toBe('05:05:07');
+    expect(
+      formatDateTime(instant, { timeZone, format: 'd.M.yyyy HH:mm:ss' }),
+    ).toBe('21.10.2026 05:05:07');
+
+    const ny = 'America/New_York';
+    expect(formatDateTime(instant, { timeZone: ny })).toBe('2026-10-20 16:05');
+    expect(formatDateTime('2026-10-20T20:05:07Z', { timeZone: ny })).toBe(
+      '2026-10-20 16:05',
+    );
+    expect(formatDateTime('2026-10-20T22:05:07+02:00', { timeZone: ny })).toBe(
+      '2026-10-20 16:05',
+    );
+  });
+
+  test('a moment is shown in the time zone, in a locale', () => {
+    const locale = 'nb-NO';
+    const timeZone = 'Asia/Tokyo';
+    expect(formatDateTime(instant, { locale, timeZone })).toBe(
+      '21.10.2026, 05:05',
+    );
+    expect(formatDate(instant, { locale, timeZone })).toBe('21.10.2026');
+    expect(formatDate(instant, { locale, timeZone, dateStyle: 'long' })).toBe(
+      '21. oktober 2026',
+    );
+    expect(formatTime(instant, { locale, timeZone })).toBe('05:05');
+    expect(
+      formatDateTime(instant, { locale, timeZone, dateStyle: 'long' }),
+    ).toBe('21. oktober 2026 kl. 05:05');
+    expect(
+      formatDateTime(instant, { locale, timeZone: 'UTC', timeStyle: 'long' }),
+    ).toBe('20.10.2026, 20:05:07 UTC');
+  });
+
+  test('a clock time without a time zone is shown as written', () => {
+    const timeZone = 'Asia/Tokyo';
+    expect(formatDate('2026-10-20', { timeZone })).toBe('2026-10-20');
+    expect(formatDate('2026-10-20', { timeZone, locale: 'nb' })).toBe(
+      '20.10.2026',
+    );
+    expect(formatDateTime('2026-10-20T23:30', { timeZone })).toBe(
+      '2026-10-20 23:30',
+    );
+    expect(formatTime('2026-10-20 23:30', { timeZone, locale: 'nb' })).toBe(
+      '23:30',
+    );
+  });
+
+  test('a time zone that is not known is the time zone of the machine', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(formatDateTime(instant, { timeZone: 'Mars/Olympus' })).toBe(
+      formatDateTime(instant),
+    );
+    expect(formatTime(instant, { timeZone: 'Mars/Olympus' })).toBe(
+      formatTime(instant),
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });
 

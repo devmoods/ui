@@ -225,8 +225,10 @@ export function NavCounts() {
 }
 
 /**
- * A count on an icon button. The button label says the count in words,
- * because the badge alone is only a number. Above `max` it shows "9+".
+ * A count on an icon button. Screen readers hear the badge as "4 new", or
+ * "New" with `dot`. An icon button still needs a name, and a name from
+ * `aria-label` replaces what is inside, so say the count there too. Above
+ * `max` it shows "9+".
  */
 export function NotificationCounts() {
   const [unread, setUnread] = useState(4);

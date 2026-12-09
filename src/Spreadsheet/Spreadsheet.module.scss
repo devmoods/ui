@@ -326,7 +326,7 @@
   white-space: pre;
   resize: none;
   overflow: auto;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--colors-black) 25%, transparent);
+  box-shadow: var(--shadows-elevation1);
 }
 
 .statusBar {

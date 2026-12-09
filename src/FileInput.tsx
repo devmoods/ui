@@ -77,9 +77,19 @@ export function FileInput({
   const dragCounter = useRef(0);
   const [dragging, setDragging] = useState(false);
 
+  // Also disabled by a `<fieldset disabled>` around it, which the props do
+  // not show.
+  const isDisabled = () =>
+    !!props.disabled || !!inputRef.current?.matches(':disabled');
+
   const handleDragOver: DragEventHandler<HTMLElement> = (e) => {
+    // Always prevented, or the browser opens a dropped file itself.
     e.preventDefault();
     e.stopPropagation();
+    // A disabled field shows that it takes no drop, and gets none.
+    if (isDisabled() && e.dataTransfer) {
+      e.dataTransfer.dropEffect = 'none';
+    }
   };
 
   const handleDragEnter: DragEventHandler<HTMLElement> = (e) => {
@@ -88,7 +98,7 @@ export function FileInput({
     dragCounter.current++;
     // A disabled field takes no files, so it must not look like it does.
     if (
-      !props.disabled &&
+      !isDisabled() &&
       e.dataTransfer &&
       e.dataTransfer.items &&
       e.dataTransfer.items.length > 0
@@ -123,7 +133,7 @@ export function FileInput({
 
     // Follow the same rules as the file dialog.
     const allowed =
-      !props.disabled &&
+      !isDisabled() &&
       (props.multiple || files.length === 1) &&
       Array.from(files).every((file) => isAccepted(file, props.accept));
     if (allowed) {

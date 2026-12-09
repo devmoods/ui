@@ -16,7 +16,8 @@ export interface MoneyProps extends FormatCurrencyOptions {
  * unless you set `currency`. Digits have the same width, so
  * amounts line up in lists and tables, and the amount never breaks over two
  * lines. Negative amounts get `data-negative`, with no color, so apps can
- * style them with `[data-negative]`.
+ * style them with `[data-negative]`. An amount that rounds to zero, like
+ * `-0.001`, is `NOK 0.00`, with no minus and no `data-negative`.
  */
 export const Money = withAs<MoneyProps, 'span'>(function Money({
   as: Component = 'span',
@@ -31,18 +32,18 @@ export const Money = withAs<MoneyProps, 'span'>(function Money({
 }) {
   const locale = useLocaleProp(localeProp);
   const amount = minorUnits ? value / 100 : value;
+  const options = { locale, currency, fractionDigits, signDisplay };
+  // Negative after rounding, so `-0.001` is zero and not negative.
+  const negative =
+    amount < 0 &&
+    formatCurrency(-amount, options) !== formatCurrency(0, options);
   return (
     <Component
       {...props}
       className={cx(styles.money, className)}
-      data-negative={amount < 0 || undefined}
+      data-negative={negative || undefined}
     >
-      {formatCurrency(amount, {
-        locale,
-        currency,
-        fractionDigits,
-        signDisplay,
-      })}
+      {formatCurrency(amount, options)}
     </Component>
   );
 });

@@ -1463,3 +1463,50 @@ describe('in a portal', () => {
     );
   });
 });
+
+describe('form reset in a shadow root', () => {
+  test.each([
+    ['with a name', { name: 'fruit' }, false],
+    ['without a name', {}, false],
+    ['in the form named with `form`', { form: 'outside' }, true],
+  ])('puts back the default value %s', async (_, props, outside) => {
+    const user = userEvent.setup();
+    const host = document.createElement('div');
+    document.body.append(host);
+    onTestFinished(() => host.remove());
+    const shadow = host.attachShadow({ mode: 'open' });
+    const container = document.createElement('div');
+    shadow.append(container);
+    render(
+      <>
+        <form>
+          <Picker
+            label="Fruit"
+            sheet={false}
+            options={fruits}
+            defaultValue="apple"
+            {...props}
+          />
+          {!outside && <button type="reset">Reset</button>}
+        </form>
+        <form id="outside">
+          {outside && <button type="reset">Reset</button>}
+        </form>
+      </>,
+      { container },
+    );
+    const field = within(container).getByRole('combobox', { name: 'Fruit' });
+    await user.click(field);
+    const findOption = () =>
+      [
+        ...shadow.querySelectorAll('[role=option]'),
+        ...document.querySelectorAll('[role=option]'),
+      ].find((item) => item.textContent === 'Date');
+    await waitFor(() => expect(findOption()).toBeTruthy());
+    await user.click(findOption()!);
+    expect(field).toHaveTextContent('Date');
+
+    await user.click(within(container).getByRole('button', { name: 'Reset' }));
+    expect(field).toHaveTextContent('Apple');
+  });
+});

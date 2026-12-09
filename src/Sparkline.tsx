@@ -1,7 +1,7 @@
 import styles from './Sparkline.module.scss';
 
 import {
-  type CSSProperties,
+  type ComponentProps,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
@@ -15,9 +15,12 @@ import { useLocale } from './LocaleProvider';
 import { numberText } from './numberText';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
-import { cx } from './utils';
+import { cx, useForkedRef } from './utils';
 
-export interface SparklineProps {
+export interface SparklineProps extends Omit<
+  ComponentProps<'div'>,
+  'children' | 'aria-label' | 'role' | 'tabIndex'
+> {
   /**
    * The values, oldest first. A value that is not a finite number, like
    * `NaN`, is left out of the chart.
@@ -37,13 +40,12 @@ export interface SparklineProps {
   max?: number;
   /** Says what the chart shows, like "Price the last 30 days". */
   'aria-label': string;
-  className?: string;
-  style?: CSSProperties;
 }
 
 /**
  * A small chart without axes, for a trend next to a number. Hover, touch or
- * use the arrow keys to see each value.
+ * use the arrow keys to see each value. Other props (`ref`, `id`, `aria-*`,
+ * `data-*`) go on the chart.
  */
 export function Sparkline({
   data,
@@ -54,8 +56,16 @@ export function Sparkline({
   min: minProp,
   max: maxProp,
   'aria-label': ariaLabel,
+  'aria-describedby': ariaDescribedBy,
   className,
   style,
+  ref: userRef,
+  onPointerMove,
+  onPointerDown,
+  onPointerLeave,
+  onKeyDown: onKeyDownProp,
+  onBlur,
+  ...props
 }: SparklineProps) {
   const t = useText();
   const locale = useLocale();
@@ -64,6 +74,7 @@ export function Sparkline({
   const [active, setActive] = useState<number | null>(null);
   const descriptionId = useId();
   const ref = useRef<HTMLDivElement>(null);
+  const forkedRef = useForkedRef(userRef, ref);
 
   // The tooltip is fixed to the window, so a parent with `overflow: hidden`,
   // like a Card, does not cut it off. It is placed from the chart's position.
@@ -122,6 +133,10 @@ export function Sparkline({
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDownProp?.(e);
+    if (e.defaultPrevented) {
+      return;
+    }
     const keys: Record<string, number> = {
       ArrowLeft: Math.max(0, shown - 1),
       ArrowRight: Math.min(last, shown + 1),
@@ -139,10 +154,13 @@ export function Sparkline({
   if (data.length === 0) {
     return (
       <div
+        {...props}
+        ref={forkedRef}
         className={cx(styles.sparkline, className)}
         style={{ height, ...style }}
         role="img"
         aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
       />
     );
   }
@@ -155,27 +173,50 @@ export function Sparkline({
   const shownValue = hasValue
     ? formatValue(data[shown])
     : t('sparkline.noValue');
+  const pointText = (
+    <>
+      {labels?.[shown] != null && <>{labels[shown]}: </>}
+      {shownValue}
+    </>
+  );
 
   return (
     <>
       <div
-        ref={ref}
+        {...props}
+        ref={forkedRef}
         className={cx(styles.sparkline, className)}
         style={{ height, ...style }}
         role="img"
         aria-label={ariaLabel}
-        aria-describedby={descriptionId}
+        aria-describedby={cx(ariaDescribedBy, descriptionId)}
         // Focusable, so keyboard users can step through the values with
         // the arrow keys.
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         data-variant={variant}
         data-active={active != null || undefined}
-        onPointerMove={(e) => setActive(indexAt(e))}
-        onPointerDown={(e) => setActive(indexAt(e))}
-        onPointerLeave={() => setActive(null)}
+        onPointerMove={(e) => {
+          onPointerMove?.(e);
+          if (!e.defaultPrevented) {
+            setActive(indexAt(e));
+          }
+        }}
+        onPointerDown={(e) => {
+          onPointerDown?.(e);
+          if (!e.defaultPrevented) {
+            setActive(indexAt(e));
+          }
+        }}
+        onPointerLeave={(e) => {
+          onPointerLeave?.(e);
+          setActive(null);
+        }}
         onKeyDown={onKeyDown}
-        onBlur={() => setActive(null)}
+        onBlur={(e) => {
+          onBlur?.(e);
+          setActive(null);
+        }}
       >
         {variant === 'line' ? (
           <svg
@@ -255,9 +296,13 @@ export function Sparkline({
       </div>
       {/* What screen readers hear for the current point. It sits outside the
           image, as the content of an image is not read. */}
-      <span id={descriptionId} className={styles.hidden} aria-live="polite">
-        {labels?.[shown] != null && <>{labels[shown]}: </>}
-        {shownValue}
+      <span id={descriptionId} className={styles.hidden}>
+        {pointText}
+      </span>
+      {/* Read out only while the user moves between the points. New data,
+          like on a dashboard that polls, is not read. */}
+      <span className={styles.hidden} aria-live="polite">
+        {active != null && pointText}
       </span>
     </>
   );

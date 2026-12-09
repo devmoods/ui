@@ -88,29 +88,51 @@ describe('<Dialog />', () => {
     `);
   });
 
-  test.skip('focus cancel by default', async () => {
-    const onCancel = vi.fn();
-    render(
-      <Dialog isOpen onCancel={onCancel}>
-        Are you sure?
-      </Dialog>,
-    );
+  describe('focus', () => {
+    // jsdom has no layout, and Ariakit only moves focus to what is visible.
+    beforeEach(() => {
+      vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+        {},
+      ] as unknown as DOMRectList);
+      Element.prototype.scrollIntoView = vi.fn();
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
 
-    await userEvent.keyboard('{enter}');
-    expect(onCancel).toHaveBeenCalledTimes(1);
-  });
+    test('focus cancel by default', async () => {
+      const user = userEvent.setup();
+      const onCancel = vi.fn();
+      render(
+        <Dialog isOpen onCancel={onCancel}>
+          Are you sure?
+        </Dialog>,
+      );
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus(),
+      );
 
-  test.skip('tab to focus confirm', async () => {
-    const onConfirm = vi.fn();
-    render(
-      <Dialog isOpen onConfirm={onConfirm}>
-        Are you sure?
-      </Dialog>,
-    );
+      await user.keyboard('{Enter}');
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    });
 
-    await userEvent.keyboard('{tab}');
-    await userEvent.keyboard('{enter}');
-    expect(onConfirm).toHaveBeenCalledTimes(1);
+    test('tab to focus confirm', async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn();
+      render(
+        <Dialog isOpen onConfirm={onConfirm}>
+          Are you sure?
+        </Dialog>,
+      );
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus(),
+      );
+
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus();
+      await user.keyboard('{Enter}');
+      expect(onConfirm).toHaveBeenCalledTimes(1);
+    });
   });
 
   test('calls onCancel and onConfirm', async () => {

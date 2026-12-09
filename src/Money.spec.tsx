@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 
+import { formatCurrency } from './format/currency';
 import { LocaleProvider } from './LocaleProvider';
 import { Money } from './Money';
 
@@ -27,6 +28,31 @@ test('<Money minorUnits /> divides by 100, and marks negative amounts', () => {
   const money = screen.getByText('-$499');
   expect(money.tagName).toBe('STRONG');
   expect(money).toHaveAttribute('data-negative', 'true');
+});
+
+test.each([-0.001, -0, 0.1 + 0.2 - 0.3 - 2e-16])(
+  '<Money value={%s} /> is zero with no minus, as it rounds to zero',
+  (value) => {
+    render(<Money value={value} />);
+
+    const money = screen.getByText('NOK\u00a00.00', { normalizer: (t) => t });
+    expect(money).not.toHaveAttribute('data-negative');
+    expect(formatCurrency(value)).toBe('NOK\u00a00.00');
+  },
+);
+
+test('<Money /> marks an amount that rounds to below zero as negative', () => {
+  render(<Money value={-0.005} />);
+
+  const money = screen.getByText('-NOK\u00a00.01', { normalizer: (t) => t });
+  expect(money).toHaveAttribute('data-negative', 'true');
+});
+
+test('<Money /> uses its signDisplay for amounts that round to zero', () => {
+  render(<Money value={-0.001} signDisplay="always" />);
+
+  const money = screen.getByText('-NOK\u00a00.00', { normalizer: (t) => t });
+  expect(money).not.toHaveAttribute('data-negative');
 });
 
 test('<Money signDisplay /> shows a plus on positive amounts', () => {

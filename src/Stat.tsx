@@ -7,6 +7,7 @@ import {
   HiArrowUpRight,
 } from 'react-icons/hi2';
 
+import { useText } from './useText';
 import { cx, withAs } from './utils';
 
 export type StatTrend = 'up' | 'down' | 'flat';
@@ -22,6 +23,11 @@ export interface StatProps {
   trend?: StatTrend;
   /** Set to false when a lower number is better, like costs or a running pace. */
   upIsGood?: boolean;
+  /**
+   * What screen readers hear for the arrow, before the change. Defaults to
+   * the trend and whether it is good, like "Up, good".
+   */
+  trendLabel?: ReactNode;
   /** Small text under the value, like "since last week". */
   description?: ReactNode;
   /** A small chart, like a `Sparkline`. */
@@ -47,11 +53,13 @@ export const Stat = withAs<StatProps, 'div'>(function Stat({
   change,
   trend,
   upIsGood = true,
+  trendLabel,
   description,
   chart,
   size = 'm',
   ...props
 }) {
+  const t = useText();
   const TrendIcon = trend ? TREND_ICONS[trend] : null;
   const intent =
     trend == null || trend === 'flat'
@@ -59,6 +67,16 @@ export const Stat = withAs<StatProps, 'div'>(function Stat({
       : (trend === 'up') === upIsGood
         ? 'success'
         : 'danger';
+  // The arrow and its color are only a picture, so say the same in words.
+  const trendText =
+    trendLabel ??
+    (trend == null
+      ? null
+      : intent === 'none'
+        ? t(`stat.${trend}`)
+        : t(intent === 'success' ? 'stat.good' : 'stat.bad', {
+            trend: t(`stat.${trend}`),
+          }));
 
   return (
     <Component
@@ -71,6 +89,12 @@ export const Stat = withAs<StatProps, 'div'>(function Stat({
       {(change != null || TrendIcon != null) && (
         <div className={styles.change} data-intent={intent}>
           {TrendIcon && <TrendIcon className={styles.icon} aria-hidden />}
+          {trendText != null && (
+            <span className={styles.hidden}>
+              {trendText}
+              {change != null && ' '}
+            </span>
+          )}
           {change}
         </div>
       )}

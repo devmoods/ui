@@ -23,6 +23,11 @@ export interface CounterProps extends Omit<
   error?: boolean;
   decreaseIcon?: ReactNode;
   increaseIcon?: ReactNode;
+  /**
+   * A small Counter, 32px tall, for rows in a list or a toolbar. By default
+   * it is as tall as the other fields, like `Input`.
+   */
+  compact?: boolean;
 }
 
 type CounterValue = string | number;
@@ -65,6 +70,7 @@ export function Counter({
   ref,
   decreaseIcon,
   increaseIcon,
+  compact = false,
   ...props
 }: CounterProps) {
   const t = useText();
@@ -182,6 +188,7 @@ export function Counter({
       className={cx(styles.root, className)}
       style={style}
       data-error={!!error}
+      data-compact={compact}
       id={id ? `${id}-container` : undefined}
     >
       <button
@@ -209,7 +216,9 @@ export function Counter({
         type="tel"
         // Phones show a keyboard with a decimal key when it is needed. The
         // pattern would make form validation reject decimals and negatives.
-        inputMode={integersOnly ? 'numeric' : 'decimal'}
+        // The number keypads on iPhones have no minus key, so a field that
+        // takes negative numbers gets the full keyboard.
+        inputMode={min < 0 ? 'text' : integersOnly ? 'numeric' : 'decimal'}
         pattern={integersOnly ? '[0-9]*' : undefined}
         className={cx(styles.value, styles.numberInput)}
         name={name}

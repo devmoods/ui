@@ -85,3 +85,8 @@
     transform: scale(1.2);
   }
 }
+
+// Shows the tap, as hover styles are only for a mouse.
+.rating:not([data-disabled='true']) label:active {
+  transform: scale(1.2);
+}

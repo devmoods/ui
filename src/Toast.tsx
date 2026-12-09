@@ -9,10 +9,13 @@ import {
   use,
   useRef,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import { Alert, type AlertProps } from './Alert';
 import { Button } from './Button';
 import { useTokens } from './theme';
+import { showOnTop, TOAST_REGION, topModalDialog } from './toastRegion';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useTimeout } from './useTimeout';
 import { createNamedContext } from './utils';
@@ -55,16 +58,100 @@ function reducer(state: ToastState[], action: ToastActions) {
   return state.filter((toast) => toast._id !== action.payload);
 }
 
+// The element the toasts are in. It has a live region that is always
+// there, so screen readers read the toasts that are added to it.
+//
+// It is in the top layer, as a `popover="manual"`, so it is above a Modal
+// and a [popover]. Modals keep it usable (see toastRegion.ts). A native
+// <dialog> opened with showModal() makes the rest of the page inert, also
+// the top layer, so while one is open the region is moved into it. It is
+// shown again when a toast is added, so it is on top of what opened since.
+//
+// The region is made here, not by React, so it can be moved. The toasts
+// are rendered into it with a portal. Its home is where the provider is,
+// so it keeps the language and theme there.
+function useToastRegion() {
+  const homeRef = useRef<HTMLDivElement>(null);
+  const [region, setRegion] = useState<HTMLDivElement | null>(null);
+  const placeRef = useRef(() => {});
+
+  useSafeLayoutEffect(() => {
+    const home = homeRef.current!;
+    const doc = home.ownerDocument;
+    const element = doc.createElement('div');
+    element.setAttribute(TOAST_REGION, '');
+    element.setAttribute('popover', 'manual');
+    element.className = styles.region;
+    // Also before it is shown, and where popovers are not known. Inline, as
+    // the browser hides a popover that is not open.
+    element.style.display = 'block';
+
+    // A dialog the region is in can be removed from the page while open.
+    const observer = new MutationObserver(() => {
+      if (!element.isConnected) {
+        place();
+      }
+    });
+    const place = () => {
+      const target = topModalDialog(doc) ?? home;
+      if (element.parentNode !== target) {
+        target.append(element);
+      }
+      if (target === home) {
+        observer.disconnect();
+      } else {
+        observer.observe(doc.documentElement, {
+          childList: true,
+          subtree: true,
+        });
+      }
+      showOnTop(element);
+    };
+    // A <dialog> that opens or closes. The region itself is not one, and
+    // also sends toggle when it is shown.
+    const onToggle = (event: Event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.localName === 'dialog'
+      ) {
+        place();
+      }
+    };
+    placeRef.current = place;
+    place();
+    setRegion(element);
+    doc.addEventListener('toggle', onToggle, true);
+    doc.addEventListener('close', onToggle, true);
+    return () => {
+      doc.removeEventListener('toggle', onToggle, true);
+      doc.removeEventListener('close', onToggle, true);
+      observer.disconnect();
+      placeRef.current = () => {};
+      element.remove();
+    };
+  }, []);
+
+  const place = useCallback(() => placeRef.current(), []);
+  return { homeRef, region, place };
+}
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, []);
   const [heights, setHeights] = useState<Record<number, number>>({});
+  const { homeRef, region, place } = useToastRegion();
 
   const nextId = useRef(0);
 
-  const addToast = useCallback((toast: ToastOptions) => {
-    nextId.current += 1;
-    dispatch({ type: 'ADD', payload: { ...toast, _id: nextId.current } });
-  }, []);
+  const addToast = useCallback(
+    (toast: ToastOptions) => {
+      // Into the native <dialog> that is open, and on top, before the toast
+      // is added, so screen readers read it.
+      place();
+      nextId.current += 1;
+      dispatch({ type: 'ADD', payload: { ...toast, _id: nextId.current } });
+    },
+    [place],
+  );
 
   const removeToast = (toastId: number) => {
     dispatch({ type: 'REMOVE', payload: toastId });
@@ -96,47 +183,44 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={addToast}>
       {children}
 
-      {/* A live region that is always there, so screen readers read the
-          toasts that are added to it. Errors and warnings use role="alert"
-          on the toast itself, which interrupts. */}
-      <div
-        aria-live="polite"
-        aria-relevant="additions text"
-        style={{
-          position: 'fixed',
-          top: 0,
-          zIndex: 'var(--z-index-9)',
-          right: 16,
-          left: 16,
-          maxWidth: 500,
-          margin: '40px auto',
-          pointerEvents: 'none',
-        }}
-      >
-        {state.map((toast, index) => (
+      <div ref={homeRef} style={{ display: 'contents' }} />
+      {region &&
+        createPortal(
+          // The live region is inside the region, not the region itself. A
+          // popup opened from a toast, like a DropdownMenu, goes into the
+          // closest [popover], which is the region. There it is next to the
+          // live region, so it is not read out as a new toast, and it takes
+          // clicks (see .region in the styles).
           <div
-            key={toast._id}
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              transform: `translateY(${getOffsetY(index)}px)`,
-              transition: 'transform 200ms ease-out',
-              pointerEvents: 'all',
-            }}
+            className={styles.live}
+            aria-live="polite"
+            aria-relevant="additions text"
           >
-            {/* The toast first, so extra fields on it can not replace the
-                provider's own props. */}
-            <ToastWithRef
-              {...toast}
-              onClose={() => removeToast(toast._id)}
-              toastId={toast._id}
-              onHeight={handleToastHeight}
-            />
-          </div>
-        ))}
-      </div>
+            {state.map((toast, index) => (
+              <div
+                key={toast._id}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  transform: `translateY(${getOffsetY(index)}px)`,
+                  transition: 'transform 200ms ease-out',
+                }}
+              >
+                {/* The toast first, so extra fields on it can not replace the
+                  provider's own props. */}
+                <ToastWithRef
+                  {...toast}
+                  onClose={() => removeToast(toast._id)}
+                  toastId={toast._id}
+                  onHeight={handleToastHeight}
+                />
+              </div>
+            ))}
+          </div>,
+          region,
+        )}
     </ToastContext.Provider>
   );
 }
@@ -207,11 +291,23 @@ export function Toast({
     isPaused ? null : (duration ?? 10000),
   );
 
-  const handleTransitionEnd = () => {
-    if (isExiting) {
+  // Closes once, when the fade out ends. The browser drops a transition
+  // when the toast region moves into or out of a <dialog>, or is shown again
+  // on top, and then no transitionend comes. So it also closes a little
+  // after the fade should have ended.
+  const closedRef = useRef(false);
+  const closeOnce = () => {
+    if (!closedRef.current) {
+      closedRef.current = true;
       onClose();
     }
   };
+  const handleTransitionEnd = () => {
+    if (isExiting) {
+      closeOnce();
+    }
+  };
+  useTimeout(closeOnce, isExiting ? 500 : null);
 
   // Swipe sideways or up to dismiss. It is on its own element, as the swipe
   // resets inline styles that the fade out below relies on.
@@ -229,6 +325,9 @@ export function Toast({
       style={{
         opacity: isExiting ? 0 : 1,
         transition: 'opacity 200ms ease-out',
+        // The region around it takes no clicks, so the page under it gets
+        // them. The toast does, until it fades out.
+        pointerEvents: isExiting ? 'none' : 'auto',
       }}
       onTransitionEnd={handleTransitionEnd}
     >

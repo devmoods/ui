@@ -69,6 +69,11 @@
 
 .accordionHeader:focus {
   outline: none !important;
+}
+
+// Only on focus from the keyboard. After a click or a tap the header would
+// stay gray with a ring until the user taps somewhere else.
+.accordionHeader:focus-visible {
   background: var(--colors-gray-05);
   // Inset, so a parent that clips its content (like a Panel without
   // padding) does not cut the ring at the edges.

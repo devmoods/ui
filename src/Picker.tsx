@@ -21,7 +21,7 @@ import {
 } from 'react';
 import { HiCheck, HiChevronUpDown, HiXMark } from 'react-icons/hi2';
 
-import { Label, TextErrorMessage } from './Form';
+import { HelperText, Label, TextErrorMessage } from './Form';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
 import { ThemeScopeContext } from './themeScopeContext';
@@ -614,19 +614,22 @@ export function Picker(props: PickerProps) {
     if (isControlled) {
       return;
     }
+    // On the document, or the shadow root the picker is in, as the reset
+    // event does not leave a shadow root.
+    const tree = rootRef.current!.getRootNode() as Document | ShadowRoot;
     const onReset = (event: Event) => {
       const root = rootRef.current;
       const owner = hiddenSelectRef.current
         ? hiddenSelectRef.current.form
         : form
-          ? root?.ownerDocument.getElementById(form)
+          ? tree.getElementById(form)
           : root?.closest('form');
       if (!event.defaultPrevented && owner && event.target === owner) {
         setInnerValue(toStoreValue(defaultValueRef.current, multiple));
       }
     };
-    document.addEventListener('reset', onReset);
-    return () => document.removeEventListener('reset', onReset);
+    tree.addEventListener('reset', onReset);
+    return () => tree.removeEventListener('reset', onReset);
   }, [form, isControlled, multiple]);
 
   const nativeOptions = useMemo(
@@ -701,11 +704,7 @@ export function Picker(props: PickerProps) {
           {label}
         </Ariakit.ComboboxSelectLabel>
       )}
-      {hint && (
-        <div className={styles.hint} id={hintId}>
-          {hint}
-        </div>
-      )}
+      {hint && <HelperText id={hintId}>{hint}</HelperText>}
       <div className={styles.fieldContainer}>
         <Ariakit.ComboboxSelect
           {...fieldProps}

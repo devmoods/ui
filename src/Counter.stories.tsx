@@ -27,6 +27,7 @@ export function Playground() {
   const [limits, setLimits] = useState(true);
   const [error, setError] = useState(false);
   const [disabled, setDisabled] = useState(false);
+  const [compact, setCompact] = useState(false);
 
   const code = `<Label htmlFor={id}>Weight (kg)</Label>
 ${jsx('Counter', [
@@ -37,6 +38,7 @@ ${jsx('Counter', [
   step !== '1' && `step={${step}}`,
   error && 'error',
   disabled && 'disabled',
+  compact && 'compact',
 ])}`;
 
   return (
@@ -46,7 +48,8 @@ ${jsx('Counter', [
         small numbers the user changes a few steps at a time, like tickets or
         guests. The user can also type, and use Arrow Up and Down. The buttons
         are disabled at <code>min</code> and <code>max</code>. Give it a name
-        with <code>Label</code> and <code>htmlFor</code>.
+        with <code>Label</code> and <code>htmlFor</code>. It is as tall as the
+        other fields. <code>compact</code> makes it small, for rows in a list.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -81,6 +84,12 @@ ${jsx('Counter', [
             >
               Disabled
             </Switch>
+            <Switch
+              checked={compact}
+              onChange={(e) => setCompact(e.currentTarget.checked)}
+            >
+              Compact
+            </Switch>
           </>
         }
       >
@@ -93,6 +102,7 @@ ${jsx('Counter', [
           step={Number(step)}
           error={error}
           disabled={disabled}
+          compact={compact}
         />
       </PlaygroundLayout>
     </>
@@ -108,7 +118,8 @@ const TICKETS = [
 /**
  * Buying tickets. Each Counter is controlled with `useCounterState`, so the
  * total can be shown at once. `min={0}` and `max={10}` keep the numbers
- * sensible, and the label in the row title names each field.
+ * sensible, and the label in the row title names each field. `compact`
+ * makes them fit in the rows.
  */
 export function TicketOrder() {
   const id = useId();
@@ -147,6 +158,7 @@ export function TicketOrder() {
                 {...counts[ticket.id as keyof typeof counts]}
                 min={0}
                 max={10}
+                compact
               />
             }
           />

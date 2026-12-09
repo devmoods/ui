@@ -1,4 +1,5 @@
 import { addDays, format, type Locale } from 'date-fns';
+import { enUS } from 'date-fns/locale/en-US';
 
 import { dateTimeFormat, formatShortDate, shortDate } from './format/intl';
 
@@ -24,8 +25,19 @@ export function validDate(date: Date | null | undefined) {
 
 const calendarText = {
   month: ['MMMM yyyy', { month: 'long', year: 'numeric' }],
-  day: ['PPP', { dateStyle: 'long' }],
+  // The name of a day button, like "Saturday, October 17, 2026". The day
+  // is a number, not "17th", so the name has the number on the button as
+  // a word, and voice control users can say "click 17".
+  day: [null, { dateStyle: 'full' }],
 } as const;
+
+// The full date of a date-fns locale, with `d` for the ordinal `do`. Text
+// in quotes is left as it is.
+function fullDatePattern(locale: Locale = enUS) {
+  return locale
+    .formatLong!.date({ width: 'full' })
+    .replace(/('[^']*')|do/g, (match, quoted?: string) => quoted ?? 'd');
+}
 
 /**
  * Text in the calendar: the month and the label of a day. A language tag
@@ -41,7 +53,7 @@ export function formatCalendarText(
   if (typeof locale === 'string') {
     return dateTimeFormat(locale, options).format(date);
   }
-  return format(date, pattern, { locale });
+  return format(date, pattern ?? fullDatePattern(locale), { locale });
 }
 
 /** Short names of the seven days from `start`, like `Mon` or `man.`. */

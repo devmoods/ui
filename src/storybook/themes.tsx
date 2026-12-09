@@ -712,8 +712,9 @@ const retroOs = createTheme({
       20: '#b5b5b5',
       30: '#a0a0a0',
       40: '#808080',
-      50: '#6a6a6a',
-      60: '#505050',
+      // 50 and 60 are used for text, so they are 4.5:1 on the surface.
+      50: '#4a4a4a',
+      60: '#404040',
       70: '#383838',
       80: '#202020',
       90: '#101010',

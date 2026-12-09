@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import {
@@ -19,6 +20,7 @@ import {
 } from 'react';
 
 import { type ConfirmOptions, ConfirmProvider, useConfirm } from './Confirm';
+import { DropdownMenu } from './DropdownMenu';
 import { Modal } from './Modal';
 
 const answers: boolean[] = [];
@@ -553,6 +555,197 @@ test('keeps the question when Suspense shows its fallback', async () => {
   expect(answers).toEqual([]);
   await user.click(await screen.findByRole('button', { name: 'Confirm' }));
   await waitFor(() => expect(answers).toEqual([true]));
+});
+
+test('asked from a menu in a native <dialog>, it shows in the dialog', async () => {
+  const user = userEvent.setup();
+  function Menu() {
+    const confirm = useConfirm();
+    return (
+      <DropdownMenu
+        label="Actions"
+        items={[
+          {
+            label: 'Delete',
+            action: async () => {
+              answers.push(await confirm({ title: 'Delete?' }));
+            },
+          },
+        ]}
+      />
+    );
+  }
+  render(
+    <ConfirmProvider>
+      <div lang="nb">
+        <dialog open data-testid="native">
+          <Menu />
+        </dialog>
+      </div>
+    </ConfirmProvider>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Actions' }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+  // The menu item is gone when the question shows.
+  const question = await screen.findByRole('dialog', { name: 'Delete?' });
+  await waitFor(() =>
+    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument(),
+  );
+  expect(screen.getByTestId('native')).toContainElement(question);
+  expect(question).toHaveAttribute('lang', 'nb');
+
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([true]));
+});
+
+test('asked from a click that gives no focus, like in Safari, it shows where it was clicked', async () => {
+  function AskOnClick() {
+    const confirm = useConfirm();
+    return (
+      <button
+        type="button"
+        onClick={async () => {
+          answers.push(await confirm({ title: 'Delete?' }));
+        }}
+      >
+        Delete
+      </button>
+    );
+  }
+  render(
+    <ConfirmProvider>
+      <input aria-label="Name" />
+      <dialog open id="native" lang="nb">
+        <AskOnClick />
+      </dialog>
+    </ConfirmProvider>,
+  );
+  // Focus is somewhere else, and Safari does not move it on a click.
+  screen.getByRole('textbox', { name: 'Name' }).focus();
+  const button = screen.getByRole('button', { name: 'Delete' });
+  fireEvent.pointerDown(button);
+  fireEvent.click(button);
+
+  const question = await screen.findByRole('dialog', { name: 'Delete?' });
+  expect(document.getElementById('native')).toContainElement(question);
+  expect(question).toHaveAttribute('lang', 'nb');
+});
+
+test('asked from a button that closes its dialog first, it shows where the provider is', async () => {
+  const user = userEvent.setup();
+  function CloseThenAsk() {
+    const confirm = useConfirm();
+    return (
+      <button
+        type="button"
+        onClick={async (event) => {
+          // Like dialog.close(), which jsdom does not have.
+          event.currentTarget.closest('dialog')!.removeAttribute('open');
+          answers.push(await confirm({ title: 'Delete?' }));
+        }}
+      >
+        Delete
+      </button>
+    );
+  }
+  render(
+    <ConfirmProvider>
+      <dialog open data-testid="native">
+        <CloseThenAsk />
+      </dialog>
+    </ConfirmProvider>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+  const question = await screen.findByRole('dialog', { name: 'Delete?' });
+  expect(screen.getByTestId('native')).not.toContainElement(question);
+  await user.click(within(question).getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([true]));
+});
+
+test('asked from a button in a closed [popover], it shows where the provider is', async () => {
+  // jsdom has no popover API. Here it has one, and the popover is closed.
+  HTMLElement.prototype.showPopover = () => {};
+  const matches = Element.prototype.matches;
+  const spy = vi
+    .spyOn(Element.prototype, 'matches')
+    .mockImplementation(function (this: Element, selector: string) {
+      return selector === ':popover-open'
+        ? false
+        : matches.call(this, selector);
+    });
+  try {
+    function AskOnClick() {
+      const confirm = useConfirm();
+      return (
+        <button
+          type="button"
+          onClick={async () => {
+            answers.push(await confirm({ title: 'Delete?' }));
+          }}
+        >
+          Delete
+        </button>
+      );
+    }
+    render(
+      <ConfirmProvider>
+        {/* Shown with CSS, as jsdom can not show a popover. */}
+        <div popover="manual" data-testid="host" style={{ display: 'block' }}>
+          <AskOnClick />
+        </div>
+      </ConfirmProvider>,
+    );
+    const button = screen.getByRole('button', { name: 'Delete' });
+    fireEvent.pointerDown(button);
+    fireEvent.click(button);
+
+    const question = await screen.findByRole('dialog', { name: 'Delete?' });
+    expect(screen.getByTestId('host')).not.toContainElement(question);
+  } finally {
+    spy.mockRestore();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
+  }
+});
+
+test('still finds the pressed button when another provider unmounts', async () => {
+  function AskOnClick() {
+    const confirm = useConfirm();
+    return (
+      <button
+        type="button"
+        onClick={async () => {
+          answers.push(await confirm({ title: 'Delete?' }));
+        }}
+      >
+        Delete
+      </button>
+    );
+  }
+  const other = render(
+    <ConfirmProvider>
+      <p>Other part of the page</p>
+    </ConfirmProvider>,
+  );
+  render(
+    <ConfirmProvider>
+      <input aria-label="Name" />
+      <dialog open data-testid="native">
+        <AskOnClick />
+      </dialog>
+    </ConfirmProvider>,
+  );
+  other.unmount();
+
+  // Focus is somewhere else, and Safari does not move it on a click.
+  screen.getByRole('textbox', { name: 'Name' }).focus();
+  const button = screen.getByRole('button', { name: 'Delete' });
+  fireEvent.pointerDown(button);
+  fireEvent.click(button);
+
+  const question = await screen.findByRole('dialog', { name: 'Delete?' });
+  expect(screen.getByTestId('native')).toContainElement(question);
 });
 
 test('useConfirm throws outside <ConfirmProvider />', () => {

@@ -174,6 +174,33 @@ test('<FileInput disabled /> marks the drop area as disabled', () => {
   expect(dropArea()).toHaveAttribute('data-dragging', 'false');
 });
 
+test('<FileInput /> in a disabled fieldset takes no dropped files', () => {
+  const onChange = vi.fn();
+  render(
+    <fieldset disabled>
+      <FileInput onChange={onChange}>Drop here</FileInput>
+    </fieldset>,
+  );
+  const dataTransfer = { items: [pdf], files: [pdf], dropEffect: 'copy' };
+
+  fireEvent.dragEnter(dropArea(), { dataTransfer });
+  expect(dropArea()).toHaveAttribute('data-dragging', 'false');
+  fireEvent.dragOver(dropArea(), { dataTransfer });
+  expect(dataTransfer.dropEffect).toBe('none');
+  fireEvent.drop(dropArea(), { dataTransfer });
+
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('<FileInput /> lets a drop happen when it is enabled', () => {
+  render(<FileInput>Drop here</FileInput>);
+  const dataTransfer = { items: [pdf], files: [pdf], dropEffect: 'copy' };
+
+  fireEvent.dragOver(dropArea(), { dataTransfer });
+
+  expect(dataTransfer.dropEffect).toBe('copy');
+});
+
 test('<FileInput accept="*/*" /> accepts any file', () => {
   const onChange = vi.fn();
   render(

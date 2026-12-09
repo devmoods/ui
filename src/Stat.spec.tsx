@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 
+import { LocaleProvider } from './LocaleProvider';
 import { Stat } from './Stat';
+import { nbTexts } from './texts';
 
 function getChange() {
   return screen.getByText('+2').closest('[data-intent]')!;
@@ -60,4 +62,54 @@ test('<Stat /> without a change shows only the label and value', () => {
   expect(stat.tagName).toBe('SECTION');
   expect(stat).toHaveAttribute('data-size', 'l');
   expect(stat.children).toHaveLength(2);
+});
+
+test.each([
+  ['up', true, 'Up, good +2'],
+  ['up', false, 'Up, bad +2'],
+  ['down', true, 'Down, bad +2'],
+  ['down', false, 'Down, good +2'],
+  ['flat', true, 'No change +2'],
+] as const)(
+  '<Stat trend="%s" upIsGood={%s} /> tells the trend in words',
+  (trend, upIsGood, text) => {
+    render(
+      <Stat
+        label="Sales"
+        value="10"
+        change="+2"
+        trend={trend}
+        upIsGood={upIsGood}
+      />,
+    );
+
+    // The arrow and its color are hidden from screen readers, so the trend
+    // is also given as text.
+    expect(getChange()).toHaveTextContent(text);
+  },
+);
+
+test('<Stat trend /> tells the trend without a change too, in the language of the texts', () => {
+  render(
+    <LocaleProvider locale="nb-NO" texts={nbTexts}>
+      <Stat label="Kostnader" value="10" trend="up" upIsGood={false} />
+    </LocaleProvider>,
+  );
+
+  expect(screen.getByText('Opp, dårlig')).toBeInTheDocument();
+});
+
+test('<Stat trendLabel /> wins over the text', () => {
+  render(
+    <Stat
+      label="Costs"
+      value="10"
+      change="+2"
+      trend="up"
+      upIsGood={false}
+      trendLabel="Costs went up, which is bad:"
+    />,
+  );
+
+  expect(getChange()).toHaveTextContent('Costs went up, which is bad: +2');
 });

@@ -6,12 +6,19 @@
 // Each popup is opened from an element named "Open": its button or field.
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
-import { type ReactElement, type ReactNode, useState } from 'react';
+import {
+  type ComponentType,
+  type ReactElement,
+  type ReactNode,
+  useState,
+} from 'react';
 
 import { Combobox } from './Combobox';
+import { ConfirmProvider, useConfirm } from './Confirm';
 import { DatePicker } from './DatePicker';
 import { Dialog } from './Dialog';
 import { DropdownMenu } from './DropdownMenu';
+import { ImageLightbox } from './ImageLightbox';
 import { Modal } from './Modal';
 import { Picker } from './Picker';
 import { Popover } from './Popover';
@@ -19,6 +26,7 @@ import { watchDialogEscape } from './testDialogEscape';
 import { createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
 import { TimePicker } from './TimePicker';
+import { ToastProvider, useToast } from './Toast';
 import { Tooltip } from './Tooltip';
 
 interface Overlay {
@@ -28,6 +36,8 @@ interface Overlay {
   open: (user: UserEvent) => Promise<HTMLElement>;
   /** Whether it is open. */
   isOpen: () => boolean;
+  /** A provider at the root of the app, around everything else. */
+  wrapper?: ComponentType<{ children: ReactNode }>;
 }
 
 const trigger = () =>
@@ -62,6 +72,15 @@ function WithButton({
       </button>
       {children(open, () => setOpen(false))}
     </>
+  );
+}
+
+function AskButton() {
+  const confirm = useConfirm();
+  return (
+    <button type="button" onClick={() => confirm({ title: 'Overlay' })}>
+      Open
+    </button>
   );
 }
 
@@ -106,6 +125,37 @@ const overlays: Overlay[] = [
         )}
       </WithButton>
     ),
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog', 'Overlay');
+    },
+    isOpen: () => visible('dialog', 'Overlay'),
+  },
+  {
+    name: 'ImageLightbox',
+    render: () => (
+      <WithButton>
+        {(open, close) => (
+          <ImageLightbox
+            open={open}
+            onClose={close}
+            images={['/a.jpg', '/b.jpg']}
+            currentImage={0}
+            onImageChange={() => {}}
+          />
+        )}
+      </WithButton>
+    ),
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog', 'Image viewer');
+    },
+    isOpen: () => visible('dialog', 'Image viewer'),
+  },
+  {
+    name: 'Confirm',
+    render: () => <AskButton />,
+    wrapper: ConfirmProvider,
     open: async (user) => {
       await user.click(trigger());
       return findPopup('dialog', 'Overlay');
@@ -242,6 +292,8 @@ test('every popup is checked', () => {
   expect(overlays.map((overlay) => overlay.name)).toEqual([
     'Modal',
     'Dialog',
+    'ImageLightbox',
+    'Confirm',
     'Popover',
     'DropdownMenu',
     'Tooltip',
@@ -255,7 +307,7 @@ test('every popup is checked', () => {
 describe.each(overlays)('$name', (overlay) => {
   test('Escape closes it, and focus goes back to where it was', async () => {
     const user = userEvent.setup();
-    render(overlay.render());
+    render(overlay.render(), { wrapper: overlay.wrapper });
     await overlay.open(user);
     expect(overlay.isOpen()).toBe(true);
 
@@ -271,6 +323,7 @@ describe.each(overlays)('$name', (overlay) => {
       <dialog open data-testid="native" data-host>
         {overlay.render()}
       </dialog>,
+      { wrapper: overlay.wrapper },
     );
     const native = watchDialogEscape(screen.getByTestId('native'));
 
@@ -299,6 +352,7 @@ describe.each(overlays)('$name', (overlay) => {
       <div popover="manual" data-testid="host" style={{ display: 'block' }}>
         {overlay.render()}
       </div>,
+      { wrapper: overlay.wrapper },
     );
     const popup = await overlay.open(user);
     expect(screen.getByTestId('host')).toContainElement(popup);
@@ -312,6 +366,7 @@ describe.each(overlays)('$name', (overlay) => {
           {overlay.render()}
         </ThemeScope>
       </div>,
+      { wrapper: overlay.wrapper },
     );
     const popup = await overlay.open(user);
     expect(popup.closest('[lang]')).toHaveAttribute('lang', 'nb');
@@ -320,7 +375,9 @@ describe.each(overlays)('$name', (overlay) => {
 
   test('follows a new language of the page while it is open', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<div lang="en">{overlay.render()}</div>);
+    const { rerender } = render(<div lang="en">{overlay.render()}</div>, {
+      wrapper: overlay.wrapper,
+    });
     const popup = await overlay.open(user);
     expect(popup.closest('[lang]')).toHaveAttribute('lang', 'en');
 
@@ -329,5 +386,51 @@ describe.each(overlays)('$name', (overlay) => {
     rerender(<div lang="nb">{overlay.render()}</div>);
     expect(overlay.isOpen()).toBe(true);
     expect(popup.closest('[lang]')).toHaveAttribute('lang', 'nb');
+  });
+});
+
+// A toast shown while a modal popup is open, for example an error or
+// "Saved" with Undo, must be usable: not inert, read by screen readers,
+// and a click on it does not close the popup.
+const modalOverlays = ['Modal', 'Dialog', 'ImageLightbox', 'Confirm'];
+
+describe.each(
+  overlays.filter((overlay) => modalOverlays.includes(overlay.name)),
+)('$name with a toast', (overlay) => {
+  test('a toast shown while it is open can be used', async () => {
+    const user = userEvent.setup();
+    const undo = vi.fn();
+    let showToast = () => {};
+    function Toaster() {
+      const toast = useToast();
+      showToast = () =>
+        toast({
+          title: 'Saved',
+          description: 'The file is saved.',
+          duration: Infinity,
+          action: { label: 'Undo', onClick: undo },
+        });
+      return null;
+    }
+    const Wrapper = overlay.wrapper ?? (({ children }) => children);
+    render(
+      <ToastProvider>
+        <Wrapper>
+          <Toaster />
+          {overlay.render()}
+        </Wrapper>
+      </ToastProvider>,
+    );
+    await overlay.open(user);
+    act(() => showToast());
+
+    // Not hidden from screen readers.
+    const button = await screen.findByRole('button', { name: 'Undo' });
+    expect(button.closest('[inert], [aria-hidden="true"]')).toBeNull();
+    expect(button.closest('[aria-live]')).toHaveTextContent('Saved');
+
+    await user.click(button);
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(overlay.isOpen()).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import { formatNumber } from './number.js';
+import { formatNumber, type FormatNumberOptions } from './number.js';
 
 export interface FormatCurrencyOptions {
   /**
@@ -10,7 +10,10 @@ export interface FormatCurrencyOptions {
   currency?: string;
   /** Number of decimals. Defaults to what is normal for the currency. */
   fractionDigits?: number;
-  /** `exceptZero` shows a `+` on positive amounts, for changes. */
+  /**
+   * `exceptZero` shows a `+` on positive amounts, for changes. By default an
+   * amount that rounds to zero, like `-0.001`, has no minus.
+   */
   signDisplay?: Intl.NumberFormatOptions['signDisplay'];
 }
 
@@ -23,12 +26,25 @@ export function formatCurrency(
     signDisplay,
   }: FormatCurrencyOptions = {},
 ): string {
-  return formatNumber(value, {
+  const options: FormatNumberOptions = {
     locale,
     style: 'currency',
     currency,
     signDisplay,
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
-  });
+  };
+  // Intl writes `-NOK 0.00` for an amount below zero that rounds to zero.
+  // signDisplay `negative` leaves the minus out, but throws before Firefox
+  // 116, so do the same here.
+  if (
+    (signDisplay == null || signDisplay === 'auto') &&
+    (value < 0 || Object.is(value, -0))
+  ) {
+    const zero = formatNumber(0, options);
+    if (formatNumber(-value, options) === zero) {
+      return zero;
+    }
+  }
+  return formatNumber(value, options);
 }

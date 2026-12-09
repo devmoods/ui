@@ -23,3 +23,13 @@ export function toLanguageTag(locale: string | undefined) {
     return undefined;
   }
 }
+
+/**
+ * The locales to give `Intl`: the tag, then English. For a valid tag that
+ * `Intl` does not know, like `sma`, it would use the language of the
+ * machine. Then the server and the browser could write a number or a time
+ * in two ways. With English after the tag, they both use English.
+ */
+export function intlLocales(locale: string | undefined): string[] {
+  return locale ? [locale, 'en'] : ['en'];
+}

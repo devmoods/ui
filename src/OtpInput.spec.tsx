@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, createRef, useRef, useState } from 'react';
+import { onTestFinished } from 'vitest';
 
 import { useInputState } from './Input';
 import { OtpInput } from './OtpInput';
@@ -800,4 +801,30 @@ test('a parent that keeps the code in capitals gets onComplete with them', async
 
   expect(screen.getByLabelText('Code')).toHaveValue('12AB');
   expect(onComplete).toHaveBeenCalledExactlyOnceWith('12AB');
+});
+
+test('a form reset in a shadow root goes back to the default', async () => {
+  const user = userEvent.setup();
+  const host = document.createElement('div');
+  document.body.append(host);
+  onTestFinished(() => host.remove());
+  const container = document.createElement('div');
+  host.attachShadow({ mode: 'open' }).append(container);
+  render(
+    <form>
+      <OtpInput aria-label="Code" defaultValue="12" />
+      <button type="reset">Start over</button>
+    </form>,
+    { container },
+  );
+  const input = container.querySelector('input')!;
+
+  await user.click(input);
+  await user.keyboard('{Backspace}{Backspace}987654');
+  expect(input).toHaveValue('987654');
+
+  await user.click(container.querySelector('button')!);
+
+  await waitFor(() => expect(shown(container)).toBe('12____'));
+  expect(input).toHaveValue('12');
 });

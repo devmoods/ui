@@ -7,6 +7,8 @@ import {
 } from 'react';
 
 import { type DateIsh, formatRelativeTime } from './format/datetime';
+import { isInstant, toTimeZone, zoneSuffix } from './format/intl';
+import { intlLocales } from './languageTag';
 import { useLocaleProp } from './useLocaleProp';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useForkedRef } from './utils';
@@ -57,9 +59,6 @@ function toTime(date: DateIsh | number) {
   return value.getTime();
 }
 
-// A time zone at the end of an ISO time, like `Z`, `+01:00` or `-0800`.
-const zoneSuffix = /(Z|[+-]\d{2}(:?\d{2})?)$/i;
-
 // The time in a form that HTML allows in `dateTime`. An instant, like a
 // `Date` or a string with a time zone, becomes UTC. A string without a time
 // zone is a local time, the same clock time in every time zone, so it is
@@ -80,17 +79,24 @@ function toHtmlDateTime(date: DateIsh | number, time: number) {
   return formatDate(time, "yyyy-MM-dd'T'HH:mm:ss.SSS");
 }
 
-// One formatter per locale, shared by every `RelativeTime` in a feed.
+// One formatter per locale and time zone, shared by every `RelativeTime` in
+// a feed.
 const fullDateFormats = new Map<string, Intl.DateTimeFormat>();
 
-function formatFullDate(time: number, locale: string) {
-  let formatter = fullDateFormats.get(locale);
+function formatFullDate(
+  time: number,
+  locale: string,
+  timeZone: string | undefined,
+) {
+  const key = `${locale} ${timeZone ?? ''}`;
+  let formatter = fullDateFormats.get(key);
   if (formatter == null) {
-    formatter = new Intl.DateTimeFormat(locale, {
+    formatter = new Intl.DateTimeFormat(intlLocales(locale), {
       dateStyle: 'long',
       timeStyle: 'short',
+      ...(timeZone && { timeZone }),
     });
-    fullDateFormats.set(locale, formatter);
+    fullDateFormats.set(key, formatter);
   }
   return formatter.format(time);
 }
@@ -108,6 +114,12 @@ export interface RelativeTimeProps extends Omit<
   format?: Intl.RelativeTimeFormatStyle;
   /** A language tag, like `nb-NO`. Defaults to the `LocaleProvider`, or `en`. */
   locale?: string;
+  /**
+   * The time zone of the date and time in the tooltip, like `Europe/Oslo`.
+   * Defaults to the time zone of the browser. A string without a time zone,
+   * like `2026-11-30T12:00`, is shown as written.
+   */
+  timeZone?: string;
 }
 
 /**
@@ -123,6 +135,7 @@ export function RelativeTime({
   date,
   format = 'long',
   locale: localeProp,
+  timeZone: timeZoneProp,
   title,
   ref,
   ...props
@@ -153,12 +166,16 @@ export function RelativeTime({
     () => true,
     () => false,
   );
+  const timeZone =
+    hydrated && valid && title === undefined && isInstant(date!)
+      ? toTimeZone(timeZoneProp)
+      : undefined;
   const fullDate = useMemo(
     () =>
       hydrated && valid && title === undefined
-        ? formatFullDate(time, locale ?? 'en')
+        ? formatFullDate(time, locale ?? 'en', timeZone)
         : undefined,
-    [hydrated, valid, title, time, locale],
+    [hydrated, valid, title, time, locale, timeZone],
   );
 
   const dateTime = valid ? toHtmlDateTime(date, time) : undefined;

@@ -34,10 +34,10 @@ test.describe('in Europe/Oslo', () => {
     );
     const calendar = page.getByRole('grid').first();
     // The 15th, so the next day is in the same month.
-    await calendar.getByRole('gridcell', { name: /^15\./ }).click();
+    await calendar.getByRole('gridcell', { name: / 15\. / }).click();
     await page.keyboard.press('ArrowRight');
     await expect(
-      calendar.getByRole('gridcell', { name: /^16\./ }),
+      calendar.getByRole('gridcell', { name: / 16\. / }),
     ).toBeFocused();
   });
 });
@@ -205,7 +205,7 @@ test.describe('layout', () => {
 
       // Before, the popup was as narrow as the month name, with 32px days.
       const day = (await popup
-        .getByRole('gridcell', { name: /^15\./ })
+        .getByRole('gridcell', { name: / 15\. / })
         .boundingBox())!;
       expect(day.width).toBeGreaterThanOrEqual(40);
     });

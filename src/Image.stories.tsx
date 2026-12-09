@@ -79,7 +79,7 @@ export function Playground() {
     broken ? `src="${BROKEN}"` : 'src={photo}',
     withFallback && 'fallback={noPhoto}',
     'alt="A red cabin below the mountains"',
-    fit !== 'none' && `fit="${fit}"`,
+    fit !== 'cover' && `fit="${fit}"`,
   ]).replace(/\n/g, '\n  ')}
 </ImageContainer>`;
 
@@ -89,8 +89,9 @@ export function Playground() {
         Image is an <code>img</code> that fades in when it has loaded. When the
         link is broken it shows the <code>fallback</code> picture instead.{' '}
         <code>fit</code> says how the photo fills a box with a fixed size. The
-        default is <code>none</code>: the photo keeps its own size and is cut at
-        the edges. <code>ImageContainer</code> gives the box a gray background,
+        default is <code>cover</code>: the photo fills the box and is cut at the
+        edges, but never stretched. <code>none</code> keeps the size of the
+        photo. <code>ImageContainer</code> gives the box a gray background,
         round corners and a small zoom on hover.
       </Intro>
       <PlaygroundLayout

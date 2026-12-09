@@ -13,6 +13,7 @@ import {
 } from 'react';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
+import { useFormReset } from './useFormReset';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { cx, useForkedRef, withAs } from './utils';
 
@@ -152,29 +153,10 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
   }, [characters]);
 
   // A form reset sets the input back to the value React last rendered.
-  // Without `value`, go back to `defaultValue` instead. The listener is on
-  // the document, so it follows the input's current form, and the check
-  // waits until all reset handlers have run, as one of them may cancel it.
+  // Without `value`, go back to `defaultValue` instead. Also in a shadow
+  // root, which the reset event does not leave.
   const defaultCode = `${defaultValue ?? ''}`;
-  useEffect(() => {
-    if (controlled) {
-      return;
-    }
-    const input = inputRef.current!;
-    const onReset = (e: Event) => {
-      if (e.target !== input.form) {
-        return;
-      }
-      setTimeout(() => {
-        if (!e.defaultPrevented) {
-          setInnerValue(defaultCode);
-        }
-      });
-    };
-    const doc = input.ownerDocument;
-    doc.addEventListener('reset', onReset, true);
-    return () => doc.removeEventListener('reset', onReset, true);
-  }, [controlled, defaultCode]);
+  useFormReset(inputRef, () => setInnerValue(defaultCode), !controlled);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;

@@ -1,6 +1,6 @@
 import styles from './ThemePicker.module.scss';
 
-import { type ReactNode, useId } from 'react';
+import { type ComponentPropsWithRef, type ReactNode, useId } from 'react';
 import { IoIosCheckmarkCircle } from 'react-icons/io';
 
 import { Button } from './Button';
@@ -17,14 +17,17 @@ export interface ThemePickerOption {
   darkTheme?: Theme;
 }
 
-export interface ThemePickerProps {
+export interface ThemePickerProps extends Omit<
+  ComponentPropsWithRef<'fieldset'>,
+  'children' | 'defaultValue' | 'name' | 'onChange'
+> {
   /** What is picked, like "Theme" or "Look of your shop". */
   label: ReactNode;
   options: ThemePickerOption[];
   value: string;
   onChange: (value: string) => void;
+  /** The name of the radio buttons, for a form. */
   name?: string;
-  className?: string;
 }
 
 const SWATCHES = ['primary', 'secondary', 'success', 'danger'] as const;
@@ -40,13 +43,14 @@ export function ThemePicker({
   onChange,
   name,
   className,
+  ...props
 }: ThemePickerProps) {
   const t = useText();
   const [darkMode] = useDarkMode();
   const generatedName = useId();
 
   return (
-    <fieldset className={cx(styles.picker, className)}>
+    <fieldset {...props} className={cx(styles.picker, className)}>
       <legend className={styles.legend}>{label}</legend>
       <div className={styles.options}>
         {options.map((option) => {

@@ -223,3 +223,44 @@ test('an option can stop the group change with preventDefault', async () => {
   await user.click(screen.getByLabelText('Cheese'));
   expect(onGroupChange).not.toHaveBeenCalled();
 });
+
+test('options with number values show as checked', async () => {
+  const user = userEvent.setup();
+  function Sizes() {
+    const sizes = useCheckboxGroupState();
+    return (
+      <CheckboxGroup name="sizes" {...sizes}>
+        <Checkbox value={1}>One</Checkbox>
+        <Checkbox value={2}>Two</Checkbox>
+      </CheckboxGroup>
+    );
+  }
+  render(<Sizes />);
+  const one = screen.getByRole('checkbox', { name: 'One' });
+  const two = screen.getByRole('checkbox', { name: 'Two' });
+
+  await user.click(one);
+  await user.click(two);
+  expect(one).toBeChecked();
+  expect(two).toBeChecked();
+
+  await user.click(one);
+  expect(one).not.toBeChecked();
+  expect(two).toBeChecked();
+});
+
+test('a number in the value checks the option with that value', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    // Not in the types, but JavaScript can pass it.
+    <CheckboxGroup name="sizes" value={[1] as never} onChange={onChange}>
+      <Checkbox value="1">One</Checkbox>
+      <Checkbox value="2">Two</Checkbox>
+    </CheckboxGroup>,
+  );
+  expect(screen.getByRole('checkbox', { name: 'One' })).toBeChecked();
+
+  await user.click(screen.getByRole('checkbox', { name: 'One' }));
+  expect(onChange).toHaveBeenLastCalledWith([]);
+});

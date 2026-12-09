@@ -110,3 +110,103 @@ test('backgrounds do not use --colors-white', () => {
   }
   expect(found).toEqual([]);
 });
+
+// Fields that sit next to each other must have the same height, so a
+// Counter in a form lines up with an Input. Only `compact` is fixed.
+test('Counter is as tall as Input, from the forms tokens', () => {
+  const declarations = {};
+  sheets
+    .find(({ file }) => file === 'Counter.module.scss')
+    .root.walkDecls((decl) => {
+      declarations[`${decl.parent.selector} { ${decl.prop} }`] = decl.value;
+    });
+  const height = declarations['.root { --Counter-height }'].replace(
+    /\s+/g,
+    ' ',
+  );
+  expect(height).toContain('22px * var(--typography-scale, 1)');
+  expect(height).toContain('var(--colors-forms-padding, 12px)');
+  expect(height).toContain('var(--colors-forms-border-width)');
+  expect(declarations['.value { height }']).toBe('var(--Counter-height)');
+  expect(declarations['.button { height }']).toBe('var(--Counter-height)');
+  // Sass leaves out the quotes.
+  expect(declarations['.root[data-compact=true] { --Counter-height }']).toBe(
+    '32px',
+  );
+});
+
+// global.scss turns off the browser's tap color, and hover styles are only
+// for a mouse. So what can be tapped shows the tap with :active.
+test.each([
+  ['SearchInput.module.scss', '.clear:active:not(:disabled)'],
+  ['Rating.module.scss', '.rating:not([data-disabled=true]) label:active'],
+  ['FileInput.module.scss', '.dropArea:active'],
+])('%s has a tap style', (file, selector) => {
+  const selectors = [];
+  sheets
+    .find((sheet) => sheet.file === file)
+    .root.walkRules((rule) => {
+      // Sass leaves out the quotes.
+      selectors.push(...rule.selectors.map((s) => s.replace(/['"]/g, '')));
+    });
+  expect(selectors).toContain(selector);
+});
+
+// Dark mode flips --colors-black to white, so a shadow made from it glows.
+// Shadows use the --shadows-* tokens, which stay dark.
+test('shadows do not use --colors-black or --colors-white', () => {
+  const found = [];
+  for (const { file, root } of sheets) {
+    root.walkDecls(/^(box|text)-shadow$/, (decl) => {
+      if (/--colors-(black|white)\b(?!-)/.test(decl.value)) {
+        found.push(`${where(file, decl.parent)} { ${decl} }`);
+      }
+    });
+  }
+  expect(found).toEqual([]);
+});
+
+// A click or a tap also gives focus. Rings and backgrounds on plain :focus
+// stay after the tap, until the user taps somewhere else. These show them
+// on :focus-visible, only for the keyboard.
+const keyboardFocusOnly = [['Accordion.module.scss', '.accordionHeader']];
+
+test.each(keyboardFocusOnly)(
+  '%s: %s shows focus only for the keyboard',
+  (file, selector) => {
+    const { root } = sheets.find((sheet) => sheet.file === file);
+    const plainFocus = new RegExp(
+      `${selector.replaceAll('.', '\\.')}:focus(?![-\\w])`,
+    );
+    const found = [];
+    root.walkRules((rule) => {
+      if (rule.selectors.some((part) => plainFocus.test(part))) {
+        rule.walkDecls(/^(background|box-shadow)/, (decl) => {
+          found.push(`${where(file, rule)} { ${decl} }`);
+        });
+      }
+    });
+    expect(found).toEqual([]);
+  },
+);
+
+// global.scss turns off the tap color of the browser, so what can be tapped
+// needs its own :active style, or a tap shows nothing.
+const tapTargets = [
+  ['Modal.module.scss', '.closeButton'],
+  ['ImageLightbox.module.scss', '.closeButton'],
+  ['ImageLightbox.module.scss', '.previousButton'],
+  ['ImageLightbox.module.scss', '.nextButton'],
+];
+
+test.each(tapTargets)('%s: %s has an :active style', (file, selector) => {
+  const { root } = sheets.find((sheet) => sheet.file === file);
+  const active = new RegExp(`${selector.replaceAll('.', '\\.')}:active\\b`);
+  let found = false;
+  root.walkRules((rule) => {
+    if (rule.selectors.some((part) => active.test(part)) && rule.nodes.length) {
+      found = true;
+    }
+  });
+  expect(found).toBe(true);
+});

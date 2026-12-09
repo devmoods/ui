@@ -20,6 +20,12 @@ export interface ImageProps extends DetailedHTMLProps<
   src: string;
   fallback?: string;
   alt?: string;
+  /**
+   * How the photo fills a box with a fixed size, like `object-fit`.
+   * Defaults to `cover`: it fills the box and is cut at the edges, and is
+   * never stretched. In a box without a fixed height it shows the whole
+   * photo.
+   */
   fit?: ImageFit;
 }
 
@@ -29,7 +35,7 @@ export function Image({
   fallback,
   onError,
   onLoad,
-  fit = 'none',
+  fit = 'cover',
   ref: userRef,
   ...props
 }: ImageProps) {

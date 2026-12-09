@@ -29,4 +29,13 @@
   &:disabled {
     cursor: not-allowed;
   }
+
+  // Shows the tap, as global.scss turns off the browser's tap color.
+  &:active:not(:disabled) {
+    background: color-mix(
+      in srgb,
+      var(--colors-forms-text) 15%,
+      var(--colors-forms-background)
+    );
+  }
 }

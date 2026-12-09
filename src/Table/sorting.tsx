@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { HiChevronUpDown, HiArrowDown, HiArrowUp } from 'react-icons/hi2';
 
+import { intlLocales } from '../languageTag';
 import { useLocale } from '../LocaleProvider';
 import { useText } from '../useText';
 import { toArray } from '../utils';
@@ -121,13 +122,10 @@ export const createCompare = (collator: Intl.Collator) => {
   return compare;
 };
 
-// The runtime's language. Same order as localeCompare, but much faster when
-// sorting many strings.
-const defaultCompare = createCompare(new Intl.Collator());
-
-// The language for tables without a LocaleProvider. A fixed one, so the
-// server and the browser put the rows in the same order.
-const fallbackLocale = 'en';
+// English, not the language of the machine, so the server and the browser
+// put the rows in the same order. Same order as localeCompare in English,
+// but much faster when sorting many strings.
+const defaultCompare = createCompare(new Intl.Collator(intlLocales(undefined)));
 
 export const sortSelf = Symbol();
 
@@ -590,9 +588,11 @@ export function useSorting<T extends Record<string, any>, SortingContext = any>(
   options: UseSortingOptions<T, SortingContext> = {},
 ) {
   const t = useText();
-  const locale = useLocale() ?? fallbackLocale;
+  // Without a LocaleProvider, English, so the server and the browser put
+  // the rows in the same order.
+  const locale = useLocale();
   const compare = useMemo(
-    () => createCompare(new Intl.Collator(locale)),
+    () => createCompare(new Intl.Collator(intlLocales(locale))),
     [locale],
   );
 

@@ -306,9 +306,13 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
     }
   };
 
+  // A touch swipe makes no click, so the flag can still be set when the
+  // user later picks a day with a screen reader or the keyboard. That click
+  // has no pointer (detail 0) and goes through.
   const onClickCapture = (e: ReactMouseEvent<HTMLElement>) => {
-    if (suppressClick.current) {
-      suppressClick.current = false;
+    const suppress = suppressClick.current;
+    suppressClick.current = false;
+    if (suppress && e.detail > 0) {
       e.preventDefault();
       e.stopPropagation();
     }

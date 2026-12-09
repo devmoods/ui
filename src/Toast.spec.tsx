@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
+import { Popover } from './Popover';
 import { Toast, ToastProvider, useToast } from './Toast';
 import { WithUndo } from './Toast.stories';
 
@@ -52,6 +53,27 @@ test('<Toast /> fades out and closes after the duration', () => {
   });
   expect(fader.style.opacity).toBe('0');
 
+  fireEvent.transitionEnd(fader);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test('<Toast /> closes when the browser drops the fade out', () => {
+  const { onClose, fader } = renderToast();
+
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+  // A toast that fades out does not block the page under it.
+  expect(fader.style.pointerEvents).toBe('none');
+  expect(onClose).not.toHaveBeenCalled();
+
+  // No transitionend, like when the toast region moved during the fade.
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+  expect(onClose).toHaveBeenCalledTimes(1);
+
+  // A late transitionend does not close it again.
   fireEvent.transitionEnd(fader);
   expect(onClose).toHaveBeenCalledTimes(1);
 });
@@ -516,6 +538,26 @@ test('<Toast action /> runs the action and closes', async () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
+test('<ToastProvider /> lets clicks through a toast that fades out', async () => {
+  const user = setup();
+  renderProvider();
+  await showToast(user, 'Fail');
+
+  const fader = screen.getByRole('alert').closest('[style*="opacity:"]')!;
+  // Nothing around the toast takes clicks itself, only the toast.
+  for (
+    let element = fader.parentElement;
+    element && !element.hasAttribute('data-dmk-toasts');
+    element = element.parentElement
+  ) {
+    expect(element.style.pointerEvents).toBe('');
+  }
+  expect(fader).toHaveStyle({ pointerEvents: 'auto' });
+
+  await user.click(screen.getByRole('button', { name: /close/i }));
+  expect(fader).toHaveStyle({ pointerEvents: 'none' });
+});
+
 test('<ToastProvider /> puts toasts in a live region', async () => {
   const user = setup();
   renderProvider();
@@ -549,4 +591,151 @@ test('WithUndo story takes its Undo toast away when the story unmounts', async (
 
   rerender(<ToastProvider>{null}</ToastProvider>);
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+});
+
+describe('<ToastProvider /> with a native modal <dialog>', () => {
+  // jsdom knows no :modal and no popovers. A <dialog> with data-modal is
+  // modal here.
+  beforeEach(() => {
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+      this: Element,
+      selector: string,
+    ) {
+      if (selector === 'dialog:modal') {
+        return (
+          this instanceof HTMLDialogElement &&
+          this.open &&
+          this.hasAttribute('data-modal')
+        );
+      }
+      return matches.call(this, selector);
+    });
+    HTMLElement.prototype.showPopover = vi.fn();
+    HTMLElement.prototype.hidePopover = vi.fn();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
+    delete (HTMLElement.prototype as Partial<HTMLElement>).hidePopover;
+  });
+
+  function ShowToast({ label }: { label: string }) {
+    const toast = useToast();
+    return (
+      <button
+        type="button"
+        onClick={() =>
+          toast({ title: label, description: 'Saved.', duration: Infinity })
+        }
+      >
+        {label}
+      </button>
+    );
+  }
+
+  const region = () =>
+    document.querySelector<HTMLElement>('[data-dmk-toasts]')!;
+
+  test('shows the toasts in the dialog while it is open, and on top', async () => {
+    const user = setup();
+    const app = (open: boolean) => (
+      <ToastProvider>
+        <ShowToast label="On the page" />
+        <dialog open={open} data-modal data-testid="native">
+          <ShowToast label="In the dialog" />
+        </dialog>
+      </ToastProvider>
+    );
+    const { rerender } = render(app(true));
+    const native = screen.getByTestId('native');
+    // The live region is there before a toast is added, so screen readers
+    // read it.
+    expect(native).toContainElement(region());
+
+    const showPopover = vi.mocked(HTMLElement.prototype.showPopover);
+    showPopover.mockClear();
+    await user.click(screen.getByRole('button', { name: 'In the dialog' }));
+    expect(native).toContainElement(screen.getByText('Saved.'));
+    // Shown again, so it is above what opened since.
+    expect(showPopover.mock.contexts).toContain(region());
+    // A toggle of something else, like <details>, does not move it.
+    fireEvent(
+      screen.getByRole('button', { name: 'On the page' }),
+      new Event('toggle'),
+    );
+    expect(native).toContainElement(region());
+
+    // When the dialog closes, the toast stays, on the page.
+    rerender(app(false));
+    fireEvent(native, new Event('close'));
+    expect(native).not.toContainElement(region());
+    expect(screen.getByText('Saved.')).toBeInTheDocument();
+
+    // And goes into a dialog that opens.
+    rerender(app(true));
+    fireEvent(native, new Event('toggle'));
+    expect(native).toContainElement(screen.getByText('Saved.'));
+  });
+
+  test('opens a popup from a toast outside the live region, and it takes clicks', async () => {
+    const user = setup();
+    function ShowToastWithPopover() {
+      const toast = useToast();
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            toast({
+              title: 'Shared',
+              description: <Popover content="Who can see it">Details</Popover>,
+              duration: Infinity,
+            })
+          }
+        >
+          Share
+        </button>
+      );
+    }
+    render(
+      <ToastProvider>
+        <ShowToastWithPopover />
+      </ToastProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Share' }));
+    await user.click(screen.getByRole('button', { name: 'Details' }));
+
+    const popup = await screen.findByText('Who can see it');
+    // In the region, which is in the top layer, so it is on top.
+    expect(region()).toContainElement(popup);
+    // Not in the live region, so it is not read out as a toast.
+    expect(popup.closest('[aria-live]')).toBeNull();
+    // A direct child of the region, which takes clicks (the region and the
+    // live region do not).
+    const child = [...region().children].find((element) =>
+      element.contains(popup),
+    )!;
+    expect(child.matches('[aria-live]')).toBe(false);
+  });
+
+  test('takes the toasts out of a dialog that is removed', async () => {
+    const user = setup();
+    const app = (shown: boolean) => (
+      <ToastProvider>
+        {shown && (
+          <dialog open data-modal>
+            <ShowToast label="In the dialog" />
+          </dialog>
+        )}
+      </ToastProvider>
+    );
+    const { rerender } = render(app(true));
+    await user.click(screen.getByRole('button', { name: 'In the dialog' }));
+
+    rerender(app(false));
+    // The MutationObserver runs after the change.
+    await act(() => Promise.resolve());
+    expect(region().isConnected).toBe(true);
+    expect(screen.getByText('Saved.')).toBeInTheDocument();
+  });
 });

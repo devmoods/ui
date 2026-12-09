@@ -9,6 +9,17 @@ export interface AvatarProps {
   size?: number;
 }
 
+// Elements that have their own role, which `role="img"` would hide.
+const INTERACTIVE_TAGS = new Set([
+  'a',
+  'button',
+  'input',
+  'label',
+  'select',
+  'summary',
+  'textarea',
+]);
+
 function getInitials(name: string) {
   // Extra spaces, like in " Kari  Nordmann ", do not count as names.
   const names = name.trim().split(/\s+/);
@@ -38,11 +49,15 @@ export const Avatar = withAs<AvatarProps, 'div'>(function Avatar({
   const hidden =
     props['aria-hidden'] === true || props['aria-hidden'] === 'true';
   const label = props['aria-label'] ?? (hidden ? undefined : name || undefined);
+  // A plain element is a picture. A button, a link or a component, like a
+  // router link, keeps its own role and is named by the label.
+  const isPicture =
+    typeof Component === 'string' && !INTERACTIVE_TAGS.has(Component);
 
   return (
     <Component
       ref={ref}
-      role={label && !hidden ? 'img' : undefined}
+      role={label && !hidden && isPicture ? 'img' : undefined}
       {...props}
       aria-label={label}
       className={cx(styles.avatar, className)}

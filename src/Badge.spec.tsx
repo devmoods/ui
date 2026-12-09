@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 
 import { Badge, NotificationBadge } from './Badge';
 import { LocaleProvider } from './LocaleProvider';
+import { nbTexts } from './texts';
 
 test('<Badge /> shows its content', () => {
   render(
@@ -82,4 +83,63 @@ test('<NotificationBadge /> writes the count in English without a locale', () =>
   );
   expect(screen.getByText('Inbox')).toHaveTextContent('Inbox1,500');
   expect(screen.getByText('Sent')).toHaveTextContent('Sent1,000+');
+});
+
+test('<NotificationBadge /> tells screen readers the count in words', () => {
+  render(
+    <>
+      <button type="button">
+        <NotificationBadge count={4}>
+          <svg aria-hidden />
+        </NotificationBadge>
+      </button>
+      <button type="button">
+        <NotificationBadge count={1}>Inbox</NotificationBadge>
+      </button>
+      <button type="button">
+        <NotificationBadge count={120} max={99}>
+          <svg aria-hidden />
+        </NotificationBadge>
+      </button>
+      <button type="button">
+        <NotificationBadge count={3} dot>
+          <svg aria-hidden />
+        </NotificationBadge>
+      </button>
+      <button type="button">
+        <NotificationBadge count={3} dot label="Orders waiting">
+          <svg aria-hidden />
+        </NotificationBadge>
+      </button>
+    </>,
+  );
+
+  expect(screen.getByRole('button', { name: '4 new' })).toBeInTheDocument();
+  // jsdom leaves out the space before the hidden text, a browser does not.
+  expect(screen.getByText('Inbox').closest('button')).toHaveTextContent(
+    'Inbox1 1 new',
+  );
+  expect(screen.getByRole('button', { name: '99+ new' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'New' })).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: 'Orders waiting' }),
+  ).toBeInTheDocument();
+});
+
+test('<NotificationBadge /> uses the texts of the locale', () => {
+  render(
+    <LocaleProvider locale="nb-NO" texts={nbTexts}>
+      <button type="button">
+        <NotificationBadge count={1500} />
+      </button>
+      <button type="button">
+        <NotificationBadge count={1} dot />
+      </button>
+    </LocaleProvider>,
+  );
+
+  expect(
+    screen.getByRole('button', { name: '1\u00a0500 nye' }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Nytt' })).toBeInTheDocument();
 });

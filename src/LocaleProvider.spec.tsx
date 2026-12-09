@@ -129,9 +129,11 @@ test('uses12Hours follows the locale', () => {
 
 test('formatCalendarText uses Intl for a language tag and date-fns otherwise', () => {
   expect(formatCalendarText(date, 'month', 'nb-NO')).toBe('oktober 2026');
-  expect(formatCalendarText(date, 'day', 'nb-NO')).toBe('5. oktober 2026');
+  expect(formatCalendarText(date, 'day', 'nb-NO')).toBe(
+    'mandag 5. oktober 2026',
+  );
   expect(formatCalendarText(date, 'month', undefined)).toBe('October 2026');
-  expect(formatCalendarText(date, 'day', enUS)).toBe('October 5th, 2026');
+  expect(formatCalendarText(date, 'day', enUS)).toBe('Monday, October 5, 2026');
 });
 
 test('formatWeekdays keeps short names when one letter would repeat', () => {
@@ -207,7 +209,9 @@ test('a locale prop reads en_US as en-US', () => {
   expect(one.textContent).toMatch(/^Sun/);
   expect(two.textContent).toMatch(/^Sun/);
   expect(
-    screen.getAllByRole('gridcell', { name: dayName('October 5, 2026') }),
+    screen.getAllByRole('gridcell', {
+      name: dayName('Monday, October 5, 2026'),
+    }),
   ).toHaveLength(2);
   expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
   expect(screen.getByText('$1,234.50')).toBeInTheDocument();
@@ -323,7 +327,9 @@ test('<Calendar /> starts the week on the locale first day', () => {
   expect(one.textContent).toMatch(/^Sun/);
   expect(two.textContent).toMatch(/^Sun/);
   expect(
-    screen.getAllByRole('gridcell', { name: dayName('October 5, 2026') }),
+    screen.getAllByRole('gridcell', {
+      name: dayName('Monday, October 5, 2026'),
+    }),
   ).toHaveLength(2);
 });
 

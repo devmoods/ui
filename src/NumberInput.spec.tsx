@@ -25,7 +25,7 @@ describe('<NumberInput />', () => {
         autocomplete="off"
         class="_input_650993"
         id="_r_0_"
-        inputmode="decimal"
+        inputmode="text"
         max="9007199254740991"
         min="0"
         pattern="[\\-\\u2212]?[0-9\\s]*([.,][0-9]*)?"
@@ -703,4 +703,18 @@ test('NumberInput goes back to defaultValue on a form reset', async () => {
   // The field still works after the reset.
   await user.type(input, '0');
   expect(input).toHaveValue('50');
+});
+
+// The decimal keypad on iPhones has no minus key.
+test.each([
+  ['no min', 'text', {}],
+  ['a min below 0', 'text', { min: -5 }],
+  ['min 0', 'decimal', { min: 0 }],
+  ['a min above 0', 'decimal', { min: '1' }],
+])('<NumberInput /> with %s has inputmode %s', (_, inputMode, props) => {
+  render(<NumberInput aria-label="Amount" {...props} />);
+  expect(screen.getByLabelText('Amount')).toHaveAttribute(
+    'inputmode',
+    inputMode,
+  );
 });

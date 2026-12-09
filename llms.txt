@@ -58,10 +58,15 @@ export function Providers({ children }: { children: ReactNode }) {
   names are English, weeks start on Monday, times use 24 hours, and
   numbers are English (`1,234.5`). `Money` and `formatCurrency` use `NOK`
   in every locale unless you set `currency`, so without a locale they give
-  `NOK 1,234.50`, and in `nb` `1 234,50 kr`.
-  Counts and numbers in `Counter`, `PaginationControls`, `Sparkline`,
+  `NOK 1,234.50`, and in `nb` `1 234,50 kr`. A valid tag that the
+  browser does not know, like `sma`, writes numbers, dates and times as
+  English (`en`), not in the language of the machine, so the server and
+  the browser give the same text.
+  Counts and numbers in `PaginationControls`, `Sparkline`,
   `NotificationBadge` and the texts follow it too: `12 345` in `nb-NO`,
-  and `12,345` in `en-US` and without a locale.
+  and `12,345` in `en-US` and without a locale. `Counter` uses only the
+  decimal mark of the locale, like `2,5` in `nb-NO`, and no groups, as
+  the user edits the number.
   `useLocale()` reads the locale.
 - The words in the components are English until you set `texts` on
   `LocaleProvider` (see "Language of the components").
@@ -420,7 +425,8 @@ export function Features() {
   `'2'`), `transparent`.
 - `Divider`: a vertical line by default, for rows like a toolbar. Set
   `horizontal` for a line between stacked content, and `title` for text in
-  the middle.
+  the middle. Other props (`className`, `style`, `ref`, `aria-*`,
+  `data-*`) go on the wrapping `div`.
 - `Spacer`: a fixed space, `height` is a spacing token, `horizontal` for
   width. Other props (`className`, `style`, `ref`, `aria-*`, `data-*`) go
   on the `div`.
@@ -737,7 +743,8 @@ Prefer `Stack` props over margin classes for space between elements.
 - `ShareButton`: `title` and `url`. Uses the native share sheet on phones.
 - `DarkModeSwitch`: toggles dark mode. Needs `allowDarkMode` on
   `ThemeProvider`. It is an icon button named "Dark mode", with
-  `aria-pressed` on while dark mode is on.
+  `aria-pressed` on while dark mode is on. It takes the props of a
+  `<button>`, like `className`, `style` and `ref`.
 
 ```tsx
 import { Button, DropdownMenu, Stack } from '@devmoods/ui';
@@ -837,10 +844,15 @@ export function PriceRange() {
   `:invalid` (`pattern`). Text with no digits, like "-", is cleared on
   blur. Setting `value` to `''` does not remove such text when `value` is
   already `''`. To clear the field, for example after a submit, also give
-  it a new `key`.
+  it a new `key`. Set `min={0}` when the number can not be negative, so
+  phones show a number keypad. Without `min`, or with a `min` below 0, the
+  field takes negative numbers, and phones show the full keyboard, as the
+  number keypad on iPhones has no minus key. The same goes for `Counter`.
 - `Counter`: a number with − and + buttons. `min`, `max`, `step`. The
   buttons and arrow keys stay inside `min` and `max`. A typed number is
   kept as it is while the user types, and moved inside the limits on blur.
+  It is as tall as the other fields, so it lines up with them in a form.
+  `compact` makes it 32px tall, for rows in a list or a toolbar.
 - `OtpInput`: a one-time code from SMS or email, one box per character.
   Use it instead of `Input` or `NumberInput` for login codes: it keeps
   leading zeros, the phone fills it in from the message, and pasting
@@ -904,7 +916,10 @@ export function PriceRange() {
   and an option's own `error` wins. An option's own `onChange` runs before
   the group's. Call `e.preventDefault()` in it to keep the group as it is.
   Without `name`, `RadioGroup` makes one up, so its value is also sent with
-  a form under a generated key. Pass `name` to choose the key.
+  a form under a generated key. Pass `name` to choose the key. Values are
+  compared as text: an option with `value={1}` is checked when the group's
+  value is `'1'` or `1`. The value from `onChange` is always text, like
+  `'1'`.
 - Filter chips: `variant="chips"` on `RadioGroup` (pick one) or
   `CheckboxGroup` (pick many). Separate pills that wrap over several lines,
   so do not set `as`. Use it instead of a row of `Button`s with
@@ -932,7 +947,8 @@ export function PriceRange() {
   `TimePicker` `min` and `max` (`"HH:mm"` or
   `"HH:mm:ss"`) disable the times outside them, and the picker opens at
   the nearest allowed time. `step` is in seconds (`300` shows every fifth
-  minute). With `disabled` or `readOnly`, neither picker
+  minute). A typed time outside `min` and `max` is thrown away, and one
+  between two steps moves to the nearest step. With `disabled` or `readOnly`, neither picker
   opens. They follow
   `LocaleProvider` (see Setup). `DatePicker` reads typed dates in the
   locale's order with any separator, and ISO dates like `2026-10-20`. For a
@@ -1175,7 +1191,11 @@ export function OrderFilters() {
   the place of the open one, which gives `false`. It is also `false` when the
   provider unmounts, so the promise always settles. It is a sheet on phones.
   Use it for simple questions, also from menus and from a `Modal`'s
-  `onDismiss`. Use `Dialog` when it must wait for the server.
+  `onDismiss`. Use `Dialog` when it must wait for the server. The question
+  shows where it is asked: on top of a native `<dialog>` or `[popover]`
+  with the button that was just pressed, or the focus, in it, with the
+  colors of the `ThemeScope` around the component that calls `useConfirm`,
+  and the language of that section.
 - `Popover`: `content`, optional `title`; the child is the button that
   opens it. Opened with a keyboard or a mouse, focus goes to the first
   field, or to a field with `autoFocus`. Opened by touch, focus goes to the
@@ -1204,6 +1224,9 @@ export function OrderFilters() {
   `action: { label: 'Undo', onClick }` adds a button, and the toast closes
   when it is clicked. To delete something, delete it at once and offer Undo
   in a toast, rather than asking first. Screen readers read new toasts.
+  Toasts show on top of an open `Modal`, `ImageLightbox` or native
+  `<dialog>`, and can be clicked and read there, so a modal can show a
+  toast for its result.
   `useToast()` throws when there is no `ToastProvider` above it.
 - `ImageLightbox`: full-screen images with swipe, arrow keys and buttons.
   `images` takes URLs, or `{ src, alt, caption, thumbnail }` objects. Give
@@ -1218,6 +1241,8 @@ export function OrderFilters() {
   no images it stays closed. If the last image is removed while it is
   open, it closes and calls `onClose`. If `currentImage` is out of range,
   for example after the open photo was deleted, the nearest image is shown.
+  Like `Modal`, opened inside a native `<dialog>` or `[popover]` it goes
+  into it, so it stays on top, and Escape closes only the lightbox.
 
 ```tsx
 import {
@@ -1322,13 +1347,21 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   the page and change its text.
 - `Badge`: `intent` `danger`, `warning`, `success`, `none`; `pill` for
   round ends. The text shows in capitals; `uppercase={false}` keeps the
-  case you wrote. `NotificationBadge` puts a `count` on its child.
+  case you wrote. `NotificationBadge` puts a `count` on its child, with
+  `max` (shows `99+` above it) and `dot` (a dot with no number). Screen
+  readers hear it as "4 new", or "New" with `dot` (the texts
+  `notificationBadge.count` and `notificationBadge.new`). Set `label` to
+  say more, like `label="3 orders waiting"`. On an icon button, the name
+  from `aria-label` replaces what is inside, so put the count there:
+  `aria-label="Notifications, 4 new"`.
 - `Avatar`: `name` (shows initials) and/or `src`, `size` in pixels. A
   photo is cropped to fill the circle. With both, the initials show while
   the photo loads and when it fails. Screen
   readers read `name` as the name of the picture (`role="img"`), so a
-  photo needs no `alt`. Next to a visible name, like in a list or a
-  comment, add `aria-hidden` so the name is not read twice.
+  photo needs no `alt`. With `as="button"`, `as="a"` or `as` a component,
+  like a router link, it keeps its own role, and `name` is the name of the
+  button or link. A `role` prop wins. Next to a visible name, like in a
+  list or a comment, add `aria-hidden` so the name is not read twice.
 - `Skeleton` (`variant` `text`, `rect`, `circle`) and `SkeletonText`
   (`lines`) while content loads.
 - `Loader`: shows its child (for example `CircularProgress`) only after
@@ -1365,14 +1398,19 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
 - `Image` with `fallback`, `ErrorBoundary` with `fallback`. `Image` takes
   the normal `<img>` props too, like `loading="lazy"` for images below the
   fold, `fetchPriority="high"` for the main image at the top, `width`,
-  `height`, `srcSet` and `sizes`.
+  `height`, `srcSet` and `sizes`. `fit` says how the photo fills a box
+  with a fixed size, like `object-fit`: `cover` (default, fills the box
+  and cuts the edges, never stretched), `contain`, `fill`, `scale-down`
+  or `none` (the size of the photo).
 - `Money`: an amount, like `1 234,50 kr` in `nb`, or `NOK 1,234.50`
   without a locale. `value`, `currency` (default `NOK` in every locale,
   so set it for other currencies), `locale`, `fractionDigits`,
   `signDisplay="exceptZero"` for a `+` on changes, and `minorUnits` when
   the value is in øre or cents. Digits have the same width, so amounts
-  line up. Negative amounts get `data-negative`, but no color. To color
-  money out, style it in your own CSS with the readable danger text color:
+  line up. Negative amounts get `data-negative`, but no color. An amount
+  that rounds to zero, like `-0.001`, shows `NOK 0.00` with no minus and
+  no `data-negative`. To color money out, style it in your own CSS with
+  the readable danger text color:
   `.amount[data-negative] { color: var(--colors-danger-text); }`
 - `RelativeTime`: how long ago something happened, like `5 minutes ago`,
   or `in 2 days` for a time ahead. Use it for "updated", "sent" and
@@ -1382,7 +1420,8 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   (defaults to `LocaleProvider`, or `en`). The text follows the clock while
   the page is open, so do not render it again on a timer yourself. It is a
   `<time>` with the exact time in `dateTime`, and the date and time as a
-  tooltip on hover. Less than a minute is `now`. It is safe with server
+  tooltip on hover, in the time zone of the browser or in `timeZone`,
+  like `Europe/Oslo`. Less than a minute is `now`. It is safe with server
   rendering: the server writes the text and the browser corrects it after
   hydration. Do not put it in a live region (`role="status"`), or screen
   readers read it each time it changes.
@@ -1393,14 +1432,17 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   `variant` (`line` for change over time, `bar` for amounts per day or
   week), `height` (default 40), `min`, `max`. A value that is not a
   finite number, like `NaN` for a missing day, is left out of the chart and
-  reads "No value". It fills the width of its parent. For full charts with
-  axes, use a chart library.
+  reads "No value". It fills the width of its parent. Other props
+  (`className`, `style`, `ref`, `id`, `aria-*`, `data-*`) go on the chart.
+  For full charts with axes, use a chart library.
 - `Stat`: one key number. `label`, `value` (format it first, for example
   with `Money`), `change` (with its sign, like `+2.4%`), `trend` (`up`,
   `down`, `flat`), `upIsGood` (set it to false when lower is better, like
   costs), `description`, `chart` (a `Sparkline`), `size` (`s`, `m`, `l`).
-  The arrow is green for a good change and red for a bad one. Put a few in
-  a `Grid` of `Card`s for a row of key numbers.
+  The arrow is green for a good change and red for a bad one. Screen
+  readers hear the trend in words, like "Up, good", from the texts
+  (`stat.up`, `stat.good` and so on); `trendLabel` sets your own. Put a
+  few in a `Grid` of `Card`s for a row of key numbers.
 - `DescriptionList` with `DescriptionItem` (`label`, children): pairs of
   labels and values, like the details of an order or a car. It is a `dl`,
   and each `DescriptionItem` is a `div` that takes the normal `div` props.
@@ -1999,6 +2041,19 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   `timeStyle`, and `formatTime` takes `timeStyle` (`{ locale: 'en-US' }`
   gives `2:30 PM`). A date-fns `format`, like `{ format: 'd. MMMM' }`,
   wins over `locale`, and its month and day names are always English.
+- Time zones: without `timeZone`, `formatDate`, `formatDateTime` and
+  `formatTime` use the time zone of the machine. A server is often in
+  UTC, so a time rendered on the server can differ from the browser, and
+  hydration fails. To show times in one time zone everywhere, pass an IANA
+  name: `formatDateTime(date, { locale: 'nb-NO', timeZone: 'Europe/Oslo' })`.
+  This works with and without `locale` and `format`. It moves a `Date`,
+  and a string with a time zone like `2026-10-20T12:00:00Z`. A string
+  without one, like `2026-10-20` or `2026-10-20T14:30`, is shown as
+  written. A time zone that is not known counts as none. With a date-fns
+  `format`, two things are not exact: zone tokens like `xxx` show the
+  offset of the machine, not of `timeZone`, and in the hour the
+  machine's clock skips for summer time, the time can be an hour off. Use
+  `locale` for times that must be exact.
 - `formatRelativeTime(date, { now, locale, style })` gives the text of
   `RelativeTime` as a string, for an `aria-label` or a notification. It
   does not follow the clock, and on the server it uses the time of the
@@ -2246,8 +2301,11 @@ export const theme = createTheme({
   follows the system setting with CSS alone, and `ThemeProvider` adds a
   small inline script that shows the saved choice before the page has
   hydrated.
-  With a Content Security Policy that blocks inline scripts, the saved
-  choice shows right after hydration instead.
+  With a Content Security Policy, pass its nonce to `ThemeProvider`
+  (`nonce={nonce}`). It goes on the inline `<style>` and `<script>`.
+  Without it, a policy that blocks inline scripts shows the saved choice
+  only after hydration, and one that blocks inline styles hides the theme
+  until then.
 - `ThemeScope theme={theme}` shows its children in another theme than the
   page, for example a preview. It sets `color-scheme` too, so scroll bars
   and native inputs match a dark theme. `getThemeStyle(theme)` gives the
@@ -2255,7 +2313,8 @@ export const theme = createTheme({
   theme is dark, from its surface color.
 - `ThemePicker` lets the user pick one of your themes, with a small
   preview of each: `label`, `options` (`{ value, label, theme, darkTheme? }`),
-  `value`, `onChange(value)`. It works like radio buttons.
+  `value`, `onChange(value)`. It works like radio buttons. Other props,
+  like `className`, `style`, `ref` and `disabled`, go on its `<fieldset>`.
 
 ```tsx
 import { ThemePicker, ThemeProvider, createTheme } from '@devmoods/ui';

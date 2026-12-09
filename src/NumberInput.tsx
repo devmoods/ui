@@ -128,6 +128,9 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
   }) => {
     const minimum = +(initialMinimum ?? 0);
     const maximum = +(initialMaximum ?? Number.MAX_SAFE_INTEGER);
+    // Only a `min` from the user limits the number. Without one, negative
+    // numbers can be typed.
+    const allowsNegative = initialMinimum == null || minimum < 0;
 
     const locale = useLocaleProp(localeProp);
     const style = locale ? numberStyleFor(locale) : undefined;
@@ -231,7 +234,9 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     return (
       <Input
         type="tel"
-        inputMode="decimal"
+        // The decimal keypad on iPhones has no minus key. When a negative
+        // number is allowed, show the full keyboard instead.
+        inputMode={allowsNegative ? 'text' : 'decimal'}
         pattern={patternFor(style)}
         autoComplete="off"
         value={shownText}

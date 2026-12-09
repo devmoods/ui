@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   use,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -86,6 +87,7 @@ export function DatePicker({
   // An Invalid Date, like `new Date(badApiText)`, shows an empty field.
   const value = validDate(valueProp);
   const [open, setOpen] = useState(false);
+  const popupId = useId();
   // Focus moves into the calendar only when it is opened on purpose, with the
   // button or the keyboard. When the input is clicked or focused, focus stays
   // in the input so the user can type a date.
@@ -288,6 +290,14 @@ export function DatePicker({
         {...fieldProps}
         ref={mergedRef}
         type="text"
+        // Tells screen readers that the field opens a calendar, and whether
+        // it is open. A text field can not have aria-expanded, so it is a
+        // combobox with a dialog popup, like in the WAI-ARIA combobox
+        // pattern.
+        role="combobox"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? popupId : undefined}
         value={hasUserInput ? textValue : formattedValue}
         onFocus={(event) => {
           pressInCalendarRef.current = false;
@@ -349,6 +359,7 @@ export function DatePicker({
           Inside a Modal or a <dialog> it goes into it (see usePortalRoot). */}
       <Ariakit.PortalContext value={portalRoot.root}>
         <Ariakit.Popover
+          id={popupId}
           store={popover}
           portal={portalRoot.portal}
           fixed={portalRoot.fixed}

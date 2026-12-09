@@ -1,7 +1,15 @@
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { use, useReducer, useRef } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 
+import { useClientOnly } from './ClientOnly';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 export interface PortalRootOptions {
@@ -68,6 +76,64 @@ export function usePortalRootOf(
   return place;
 }
 
+/**
+ * Like `usePortalRootOf`, for a popup that is not opened from a button or a
+ * field, like a Modal: the place is where the popup is in the page.
+ *
+ * A portal on the body would be behind a native <dialog> or [popover] the
+ * popup is in, and inert, so it goes into that. It keeps the language there
+ * too. To find it, render `<template ref={place.marker} />` while
+ * `place.needsMarker`. It is there for one render in the browser, before
+ * the page is drawn. It is gone after, so `:last-child` and the like in the
+ * page do not change. Ariakit makes the portal also when the popup is
+ * closed, so render the popup only when `place.found`. Its portal is then
+ * made in the right place, and never moved.
+ *
+ * The element the template was in stays while the popup is mounted. The
+ * place is found from it on each render, so a new `lang` is followed.
+ */
+export function usePortalPlace() {
+  const isClient = useClientOnly();
+  const [parent, setParent] = useState<Element | null>(null);
+  const given = use(PortalPlaceContext);
+  const givenField = given?.field.isConnected ? given.field : null;
+  const live = usePortalRootOf(given ? givenField : parent);
+  // The portal stays where it was made. The language follows the page
+  // while the element is there.
+  const place = given
+    ? { ...given.place, lang: givenField ? live.lang : given.place.lang }
+    : live;
+  const marker = useCallback((element: HTMLTemplateElement | null) => {
+    if (element) {
+      // In the light DOM of a web component, the slot it is shown in leads
+      // to a <dialog> in the shadow root.
+      setParent(
+        element.assignedSlot ??
+          element.parentElement ??
+          element.ownerDocument.documentElement,
+      );
+    }
+  }, []);
+  return {
+    ...place,
+    found: given != null || parent != null,
+    needsMarker: isClient && given == null && parent == null,
+    marker,
+  };
+}
+
+/**
+ * A place for `usePortalPlace` to use, in place of where the popup is. For
+ * a popup rendered by a provider at the root of the app, that shows in the
+ * part of the page that asked for it, like `useConfirm`. `field` is the
+ * element that asked, and `place` its `portalRootOf` when it asked. The
+ * element, like an item of a menu, can be gone when the popup shows.
+ */
+export const PortalPlaceContext = createContext<{
+  field: Element;
+  place: PortalRoot;
+} | null>(null);
+
 export type PortalRoot = ReturnType<typeof portalRootOf>;
 
 /**
@@ -113,7 +179,8 @@ export function portalRootOf(
 // The element and its parents as they are shown: into the slot an element
 // is shown in, and out of a shadow root to its host. So a field in a web
 // component, or in the slot of one, finds the <dialog> that shows it.
-function* composedAncestors(element: Element) {
+/** The element, then its parents, also out of shadow roots and slots. */
+export function* composedAncestors(element: Element) {
   for (
     let node: Element | null = element;
     node;
@@ -162,7 +229,9 @@ function composedContains(ancestor: Element, element: Element) {
  * once per user action, and Escape is not one.
  */
 export function usePopupEscape() {
-  const escape = useRef<KeyboardEvent | null>(null);
+  // The native event, or React's, which Ariakit can also give.
+  type Escape = Pick<KeyboardEvent, 'defaultPrevented' | 'preventDefault'>;
+  const escape = useRef<Escape | null>(null);
   return {
     onOpenChange: (open: boolean) => {
       const event = escape.current;
@@ -173,7 +242,7 @@ export function usePopupEscape() {
     // Ariakit asks this when Escape is for this popup, before a field in it
     // handles the key press. Kept only for this key press.
     // Each key press is its own task, so the next one finds it cleared.
-    hideOnEscape: (event: KeyboardEvent) => {
+    hideOnEscape: (event: Escape) => {
       escape.current = event;
       setTimeout(() => {
         escape.current = null;

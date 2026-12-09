@@ -1788,6 +1788,9 @@ describe('server rendering with dark mode', () => {
     document.body.appendChild(container);
     for (const serverScript of container.querySelectorAll('script')) {
       const script = document.createElement('script');
+      for (const { name, value } of serverScript.attributes) {
+        script.setAttribute(name, value);
+      }
       script.textContent = serverScript.textContent;
       serverScript.replaceWith(script);
     }
@@ -2004,6 +2007,32 @@ describe('server rendering with dark mode', () => {
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(screen.getByText('dark')).toBeInTheDocument();
     expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  test('puts the nonce on the style and the script, and hydrates', async () => {
+    window.localStorage.setItem('dmk-dark-mode', 'true');
+    const consoleError = vi.spyOn(console, 'error');
+    const element = (
+      <ThemeProvider theme={light} allowDarkMode nonce="abc123">
+        <div />
+      </ThemeProvider>
+    );
+    const html = renderToString(element);
+    expect(html).toContain('<style data-dmk-theme="" nonce="abc123">');
+    expect(html).toContain('<script nonce="abc123">');
+
+    const { container, rules } = loadServerHtml(element);
+    const onRecoverableError = vi.fn();
+    const root = await act(async () =>
+      hydrateRoot(container, element, { onRecoverableError }),
+    );
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(container.querySelector('style')).toHaveAttribute('nonce', 'abc123');
+    expect(rules().map(surface)).toEqual([dark.tokens.colors.surface]);
 
     act(() => root.unmount());
     container.remove();

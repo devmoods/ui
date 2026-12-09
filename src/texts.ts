@@ -103,8 +103,27 @@ export interface ComponentTexts {
   /** The name of `HamburgerButton`, also in `ResponsiveSidebarAppLayout`. */
   'sidebar.menu': string;
 
+  /** What screen readers hear for a `NotificationBadge` with `dot`. */
+  'notificationBadge.new': string;
+  /**
+   * What screen readers hear for a `NotificationBadge` with a number. Takes
+   * `{count}`, which is `99+` above `max`.
+   */
+  'notificationBadge.count': string | PluralText;
+
   /** Shown in `Sparkline` for a value that is not a number, like `NaN`. */
   'sparkline.noValue': string;
+
+  /**
+   * The trend of a `Stat`, for screen readers, as the arrow is only a
+   * picture. `stat.good` and `stat.bad` take `{trend}`, one of the first
+   * three.
+   */
+  'stat.up': string;
+  'stat.down': string;
+  'stat.flat': string;
+  'stat.good': string;
+  'stat.bad': string;
 
   /** The name of the grid in `Spreadsheet`. */
   'spreadsheet.label': string;
@@ -233,7 +252,16 @@ export const enTexts: ComponentTexts = {
 
   'sidebar.menu': 'Menu',
 
+  'notificationBadge.new': 'New',
+  'notificationBadge.count': { one: '{count} new', other: '{count} new' },
+
   'sparkline.noValue': 'No value',
+
+  'stat.up': 'Up',
+  'stat.down': 'Down',
+  'stat.flat': 'No change',
+  'stat.good': '{trend}, good',
+  'stat.bad': '{trend}, bad',
 
   'spreadsheet.label': 'Spreadsheet',
   'spreadsheet.cellAddress': 'Cell address',
@@ -332,7 +360,16 @@ export const nbTexts: ComponentTexts = {
 
   'sidebar.menu': 'Meny',
 
+  'notificationBadge.new': 'Nytt',
+  'notificationBadge.count': { one: '{count} ny', other: '{count} nye' },
+
   'sparkline.noValue': 'Ingen verdi',
+
+  'stat.up': 'Opp',
+  'stat.down': 'Ned',
+  'stat.flat': 'Uendret',
+  'stat.good': '{trend}, bra',
+  'stat.bad': '{trend}, dårlig',
 
   'spreadsheet.label': 'Regneark',
   'spreadsheet.cellAddress': 'Celleadresse',
@@ -431,7 +468,16 @@ export const nnTexts: ComponentTexts = {
 
   'sidebar.menu': 'Meny',
 
+  'notificationBadge.new': 'Nytt',
+  'notificationBadge.count': { one: '{count} ny', other: '{count} nye' },
+
   'sparkline.noValue': 'Ingen verdi',
+
+  'stat.up': 'Opp',
+  'stat.down': 'Ned',
+  'stat.flat': 'Uendra',
+  'stat.good': '{trend}, bra',
+  'stat.bad': '{trend}, dårleg',
 
   'spreadsheet.label': 'Rekneark',
   'spreadsheet.cellAddress': 'Celleadresse',
