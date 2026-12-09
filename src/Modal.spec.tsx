@@ -8,7 +8,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type CSSProperties, useRef, useState } from 'react';
+import { type CSSProperties, useRef } from 'react';
 import { onTestFinished } from 'vitest';
 
 import { Dialog } from './Dialog';
@@ -488,23 +488,20 @@ describe('inside a native <dialog>', () => {
     expect(native).not.toHaveAttribute('id');
   });
 
-  test('follows a new lang of the page while it is mounted', async () => {
-    const user = userEvent.setup();
-    function App({ lang }: { lang: string }) {
-      const [isOpen, setIsOpen] = useState(false);
-      return (
-        <div lang={lang}>
-          <button onClick={() => setIsOpen(true)}>Open</button>
-          <Modal title="Inner" isOpen={isOpen} />
-        </div>
-      );
-    }
-    const { rerender } = render(<App lang="en" />);
-    rerender(<App lang="nb" />);
-    await user.click(screen.getByRole('button', { name: 'Open' }));
-    expect(
-      await screen.findByRole('dialog', { name: 'Inner' }),
-    ).toHaveAttribute('lang', 'nb');
+  test('follows a new lang of the page while it is open', async () => {
+    const { rerender } = render(
+      <div lang="en">
+        <Modal title="Inner" />
+      </div>,
+    );
+    const modal = await screen.findByRole('dialog', { name: 'Inner' });
+    expect(modal).toHaveAttribute('lang', 'en');
+    rerender(
+      <div lang="nb">
+        <Modal title="Inner" />
+      </div>,
+    );
+    expect(modal).toHaveAttribute('lang', 'nb');
   });
 
   test('goes into a <dialog> in the shadow root of the web component it is in', async () => {

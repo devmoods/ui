@@ -317,4 +317,17 @@ describe.each(overlays)('$name', (overlay) => {
     expect(popup.closest('[lang]')).toHaveAttribute('lang', 'nb');
     expect(variable(popup, '--colors-surface')).toBe('#06131c');
   });
+
+  test('follows a new language of the page while it is open', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<div lang="en">{overlay.render()}</div>);
+    const popup = await overlay.open(user);
+    expect(popup.closest('[lang]')).toHaveAttribute('lang', 'en');
+
+    // React sets the new lang after the popup rendered, so the popup must
+    // look again after that.
+    rerender(<div lang="nb">{overlay.render()}</div>);
+    expect(overlay.isOpen()).toBe(true);
+    expect(popup.closest('[lang]')).toHaveAttribute('lang', 'nb');
+  });
 });

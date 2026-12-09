@@ -1,6 +1,6 @@
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { use, useRef } from 'react';
+import { use, useLayoutEffect, useRef, useState } from 'react';
 
 export interface PortalRootOptions {
   /**
@@ -50,7 +50,18 @@ export function usePortalRootOf(
   field: Element | null | undefined,
   options?: PortalRootOptions,
 ) {
-  return portalRootOf(field, use(Ariakit.PortalContext), options);
+  const context = use(Ariakit.PortalContext);
+  const place = portalRootOf(field, context, options);
+  // When the page gets a new lang, React sets it after this renders. So it
+  // is read again after each render, and the popup renders again when it
+  // changed. There are no deps on purpose: the change is in the page, not
+  // in props. The same value again does not render again.
+  const [lang, setLang] = useState(place.lang);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    setLang(portalRootOf(field, context, options).lang);
+  });
+  return { ...place, lang };
 }
 
 export type PortalRoot = ReturnType<typeof portalRootOf>;

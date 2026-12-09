@@ -17,7 +17,7 @@ import { IoIosClose } from 'react-icons/io';
 
 import { useClientOnly } from './ClientOnly';
 import { ThemeScopeContext } from './themeScopeContext';
-import { portalRootOf, usePopupEscape } from './usePortalRoot';
+import { usePopupEscape, usePortalRootOf } from './usePortalRoot';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
@@ -82,10 +82,9 @@ export function Modal({
   // in the right place, and never moved.
   // The element the template was in stays while the modal is mounted. The
   // place is found from it on each render, so a new `lang` is followed.
-  const portalContext = use(Ariakit.PortalContext);
   const isClient = useClientOnly();
   const [parent, setParent] = useState<Element | null>(null);
-  const place = parent ? portalRootOf(parent, portalContext) : null;
+  const place = usePortalRootOf(parent);
   // Escape that closes the modal does not also close a <dialog> around it.
   const escape = usePopupEscape();
 
@@ -130,7 +129,7 @@ export function Modal({
           }}
         />
       )}
-      {place && (
+      {parent && (
         <Ariakit.PortalContext value={place.root}>
           <Ariakit.Dialog
             lang={place.lang}
