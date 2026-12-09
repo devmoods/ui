@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createRef } from 'react';
 
 import { createTheme, ThemeProvider } from './theme';
 import { ThemePicker } from './ThemePicker';
@@ -87,4 +88,38 @@ test('<ThemePicker /> shows dark previews in dark mode', () => {
   } finally {
     localStorage.clear();
   }
+});
+
+test('<ThemePicker /> takes the props of its fieldset', () => {
+  const ref = createRef<HTMLFieldSetElement>();
+  render(
+    <ThemePicker
+      ref={ref}
+      label="Theme"
+      options={options}
+      value="green"
+      onChange={() => {}}
+      name="theme"
+      className="custom"
+      style={{ marginTop: 8 }}
+      data-testid="picker"
+      aria-describedby="help"
+      disabled
+    />,
+  );
+
+  const group = screen.getByRole('group', { name: 'Theme' });
+  expect(ref.current).toBe(group);
+  expect(group).toHaveClass('custom');
+  expect(group.className.split(' ').length).toBeGreaterThan(1);
+  expect(group).toHaveStyle({ marginTop: '8px' });
+  expect(group).toHaveAttribute('data-testid', 'picker');
+  expect(group).toHaveAttribute('aria-describedby', 'help');
+  // `name` is for the radio buttons, not the fieldset.
+  expect(group).not.toHaveAttribute('name');
+  expect(screen.getByRole('radio', { name: 'Green' })).toHaveAttribute(
+    'name',
+    'theme',
+  );
+  expect(screen.getByRole('radio', { name: 'Green' })).toBeDisabled();
 });

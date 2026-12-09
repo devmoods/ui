@@ -46,13 +46,31 @@
 }
 
 @media (hover: hover) {
-  .option:hover .card {
+  .option:hover .input:not(:disabled, :checked) + .card {
     border-color: color-mix(
       in srgb,
       var(--colors-primary) 50%,
       var(--colors-border)
     );
   }
+}
+
+// Not in the hover media query, so a tap shows too.
+.option:active .input:not(:disabled) + .card {
+  border-color: var(--colors-primary);
+  background: color-mix(
+    in srgb,
+    var(--colors-primary) 8%,
+    var(--colors-surface)
+  );
+}
+
+.input:disabled + .card {
+  opacity: 0.6;
+}
+
+.option:has(.input:disabled) {
+  cursor: not-allowed;
 }
 
 .input:checked + .card {
