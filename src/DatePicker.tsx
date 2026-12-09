@@ -329,6 +329,7 @@ export function DatePicker({
             aria-label={t('datePicker.choose')}
             disabled={locked}
             variant="text"
+            className={styles.toggleButton}
             style={{ fontSize: 24, lineHeight: 1, padding: 0 }}
             onClick={() => {
               if (open) {

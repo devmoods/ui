@@ -15,8 +15,9 @@
   z-index: var(--z-index-9);
 }
 
+// 44px tall with the 16px line, a good size for a finger.
 .item {
-  padding: 12px;
+  padding: 14px 12px;
   line-height: 1;
   outline: none;
   border-bottom: var(--borders-width) var(--borders-style) var(--colors-border);
@@ -37,4 +38,9 @@
 .item[data-active-item] {
   background: var(--colors-gray-10);
   font-weight: 600;
+}
+
+// A tap shows, as global.css turns off the browser's tap color.
+.item:active {
+  background: var(--colors-gray-20);
 }

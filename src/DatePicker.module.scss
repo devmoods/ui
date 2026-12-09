@@ -18,3 +18,15 @@
   box-shadow: var(--shadows-elevation2);
   padding: var(--spacing-s);
 }
+
+// The icon button in the field is 24px. Its tap area is 44px, also over
+// the edge of the text, like an icon-only Button.
+button.toggleButton {
+  overflow: visible;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
+}

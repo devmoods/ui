@@ -1256,14 +1256,14 @@ export function TimePicker({
           <div className={styles.actions}>
             <button
               type="button"
-              className={styles.clearButton}
+              className={cx(styles.clearButton, styles.actionButton)}
               onClick={clearValue}
             >
               {t('timePicker.clear')}
             </button>
             <button
               type="button"
-              className={styles.nowButton}
+              className={cx(styles.nowButton, styles.actionButton)}
               onClick={setToNow}
             >
               {t('timePicker.now')}
@@ -1271,6 +1271,7 @@ export function TimePicker({
             <Button
               type="button"
               size="s"
+              className={styles.actionButton}
               onClick={commitSelection}
               onKeyDown={(event) => {
                 // OK is the last thing in the picker, which is at the end of
@@ -1334,6 +1335,7 @@ export function TimePicker({
             disabled={fieldLocked}
             aria-label={t('timePicker.choose')}
             variant="text"
+            className={styles.toggleButton}
             style={{ fontSize: 24, lineHeight: 1, padding: 0 }}
             onClick={() => (open ? setOpen(false) : openPicker(true))}
           >
