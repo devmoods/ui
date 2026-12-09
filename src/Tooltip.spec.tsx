@@ -49,6 +49,63 @@ test('<Tooltip /> wraps text in a span', () => {
   expect(container.querySelector('span')).toHaveTextContent('Text');
 });
 
+test.each([undefined, null, false, ''])(
+  '<Tooltip /> with title %j shows nothing and lets a long press click',
+  async (title) => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onClick = vi.fn();
+    render(
+      <Tooltip title={title}>
+        <button type="button" onClick={onClick}>
+          Reset
+        </button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button');
+
+    await user.hover(button);
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(isShown()).toBe(false);
+
+    await user.pointer({ keys: '[TouchA>]', target: button });
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(isShown()).toBe(false);
+    await user.pointer({ keys: '[/TouchA]', target: button });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  },
+);
+
+test('<Tooltip /> closes when the title goes away, and keeps the child', async () => {
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const { rerender } = render(
+    <Tooltip title="Reset state">
+      <input aria-label="Name" />
+    </Tooltip>,
+  );
+  const input = screen.getByRole('textbox');
+  await user.hover(input);
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  expect(isShown()).toBe(true);
+
+  rerender(
+    <Tooltip title="">
+      <input aria-label="Name" />
+    </Tooltip>,
+  );
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(isShown()).toBe(false);
+  // The same input, not a new one, so it keeps its text and focus.
+  expect(screen.getByRole('textbox')).toBe(input);
+
+  rerender(
+    <Tooltip title="Reset state">
+      <input aria-label="Name" />
+    </Tooltip>,
+  );
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  expect(isShown()).toBe(false);
+});
+
 describe('on touch screens', () => {
   test('a tap on text shows the tooltip, and another tap hides it', async () => {
     render(
