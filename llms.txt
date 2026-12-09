@@ -1419,8 +1419,10 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   with `Money`), `change` (with its sign, like `+2.4%`), `trend` (`up`,
   `down`, `flat`), `upIsGood` (set it to false when lower is better, like
   costs), `description`, `chart` (a `Sparkline`), `size` (`s`, `m`, `l`).
-  The arrow is green for a good change and red for a bad one. Put a few in
-  a `Grid` of `Card`s for a row of key numbers.
+  The arrow is green for a good change and red for a bad one. Screen
+  readers hear the trend in words, like "Up, good", from the texts
+  (`stat.up`, `stat.good` and so on); `trendLabel` sets your own. Put a
+  few in a `Grid` of `Card`s for a row of key numbers.
 - `DescriptionList` with `DescriptionItem` (`label`, children): pairs of
   labels and values, like the details of an order or a car. It is a `dl`,
   and each `DescriptionItem` is a `div` that takes the normal `div` props.

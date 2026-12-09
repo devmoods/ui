@@ -106,6 +106,17 @@ export interface ComponentTexts {
   /** Shown in `Sparkline` for a value that is not a number, like `NaN`. */
   'sparkline.noValue': string;
 
+  /**
+   * The trend of a `Stat`, for screen readers, as the arrow is only a
+   * picture. `stat.good` and `stat.bad` take `{trend}`, one of the first
+   * three.
+   */
+  'stat.up': string;
+  'stat.down': string;
+  'stat.flat': string;
+  'stat.good': string;
+  'stat.bad': string;
+
   /** The name of the grid in `Spreadsheet`. */
   'spreadsheet.label': string;
   /** The field with the address of the selected cells, like `B3`. */
@@ -235,6 +246,12 @@ export const enTexts: ComponentTexts = {
 
   'sparkline.noValue': 'No value',
 
+  'stat.up': 'Up',
+  'stat.down': 'Down',
+  'stat.flat': 'No change',
+  'stat.good': '{trend}, good',
+  'stat.bad': '{trend}, bad',
+
   'spreadsheet.label': 'Spreadsheet',
   'spreadsheet.cellAddress': 'Cell address',
   'spreadsheet.cellContent': 'Cell content',
@@ -334,6 +351,12 @@ export const nbTexts: ComponentTexts = {
 
   'sparkline.noValue': 'Ingen verdi',
 
+  'stat.up': 'Opp',
+  'stat.down': 'Ned',
+  'stat.flat': 'Uendret',
+  'stat.good': '{trend}, bra',
+  'stat.bad': '{trend}, dårlig',
+
   'spreadsheet.label': 'Regneark',
   'spreadsheet.cellAddress': 'Celleadresse',
   'spreadsheet.cellContent': 'Celleinnhold',
@@ -432,6 +455,12 @@ export const nnTexts: ComponentTexts = {
   'sidebar.menu': 'Meny',
 
   'sparkline.noValue': 'Ingen verdi',
+
+  'stat.up': 'Opp',
+  'stat.down': 'Ned',
+  'stat.flat': 'Uendra',
+  'stat.good': '{trend}, bra',
+  'stat.bad': '{trend}, dårleg',
 
   'spreadsheet.label': 'Rekneark',
   'spreadsheet.cellAddress': 'Celleadresse',
