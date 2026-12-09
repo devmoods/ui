@@ -806,6 +806,25 @@ describe('with many options', () => {
     expect(option('Item 1')).toBeInTheDocument();
   });
 
+  test('a fast scroll past all rendered options moves the window', async () => {
+    const { user, field } = renderPicker({ options: many(1000) });
+    await user.click(field);
+    const list = await listbox();
+
+    Object.defineProperty(list, 'scrollTop', { value: 0, writable: true });
+    Object.defineProperty(list, 'clientHeight', { value: 300 });
+    Object.defineProperty(list, 'scrollHeight', {
+      get: () => list.querySelectorAll('[role="option"]').length * 40,
+    });
+    // Every rendered option is above the top of the list.
+    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 500, width: 300, height: 300 }),
+    );
+    list.scrollTop = 5900;
+    fireEvent.scroll(list);
+    await waitFor(() => expect(option('Item 200')).toBeInTheDocument());
+  });
+
   test('Home, End, Page Up and Page Down go through all options', async () => {
     const options = many(1000);
     options[999] = { ...options[999]!, disabled: true };

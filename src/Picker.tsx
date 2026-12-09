@@ -445,14 +445,18 @@ export function Picker(props: PickerProps) {
       return;
     }
     // The first option that can be seen is the anchor. It stays rendered.
-    // Near an end of the window there is always one.
+    // A fast scroll can go past all of them, so then the last one is. Near
+    // an end of the window there are always options.
     const listTop = list.getBoundingClientRect().top;
-    const visible = Array.from(
+    const items = Array.from(
       list.querySelectorAll<HTMLElement>('[role="option"]'),
-    ).find((item) => item.getBoundingClientRect().bottom >= listTop)!;
+    );
+    const anchor =
+      items.find((item) => item.getBoundingClientRect().bottom >= listTop) ??
+      items.at(-1)!;
     scrollAnchor.current = {
-      id: visible.id,
-      top: visible.getBoundingClientRect().top,
+      id: anchor.id,
+      top: anchor.getBoundingClientRect().top,
     };
     setWindowStart(
       clampStart(start + (nearEnd ? WINDOW_STEP : -WINDOW_STEP), total),
