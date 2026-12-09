@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 
@@ -953,41 +953,60 @@ test('<SmartTable /> sorts a sparse list of items', () => {
 });
 
 test('<TableContainer /> adds tabIndex={0} only when horizontally scrollable, unless overridden', () => {
-  const { container, rerender } = render(
-    <TableContainer>
-      <table>
-        <tbody>
-          <tr>
-            <td>Cell</td>
-          </tr>
-        </tbody>
-      </table>
-    </TableContainer>,
-  );
-  const wrapper = container.firstElementChild as HTMLElement;
-  expect(wrapper).not.toHaveAttribute('tabindex');
+  let resizeCallback: ResizeObserverCallback | undefined;
+  const originalResizeObserver = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    constructor(cb: ResizeObserverCallback) {
+      resizeCallback = cb;
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
 
-  // Simulate horizontal overflow and re-mount.
+  let scrollWidthValue = 300;
+  const clientWidthValue = 300;
   const scrollWidth = vi
     .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
-    .mockReturnValue(600);
+    .mockImplementation(() => scrollWidthValue);
   const clientWidth = vi
     .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
-    .mockReturnValue(300);
+    .mockImplementation(() => clientWidthValue);
+
   try {
-    const { container: wideContainer } = render(
+    // Empty container covers the no-firstElementChild branch.
+    const { container: emptyContainer } = render(<TableContainer />);
+    expect(emptyContainer.firstElementChild).not.toHaveAttribute('tabindex');
+
+    const { container, rerender } = render(
       <TableContainer>
         <table>
           <tbody>
             <tr>
-              <td>Wide</td>
+              <td>Cell</td>
             </tr>
           </tbody>
         </table>
       </TableContainer>,
     );
-    expect(wideContainer.firstElementChild).toHaveAttribute('tabindex', '0');
+    const wrapper = container.firstElementChild as HTMLElement;
+    expect(wrapper).not.toHaveAttribute('tabindex');
 
+    // Overflow appears after resize -> tabIndex={0} is added.
+    scrollWidthValue = 600;
+    act(() => {
+      resizeCallback?.([], {} as ResizeObserver);
+    });
+    expect(wrapper).toHaveAttribute('tabindex', '0');
+
+    // Overflow goes away after resize -> tabIndex is removed.
+    scrollWidthValue = 300;
+    act(() => {
+      resizeCallback?.([], {} as ResizeObserver);
+    });
+    expect(wrapper).not.toHaveAttribute('tabindex');
+
+    // Explicit tabIndex overrides automatic detection.
     rerender(
       <TableContainer tabIndex={-1}>
         <table>
@@ -1001,6 +1020,7 @@ test('<TableContainer /> adds tabIndex={0} only when horizontally scrollable, un
     );
     expect(wrapper).toHaveAttribute('tabindex', '-1');
   } finally {
+    globalThis.ResizeObserver = originalResizeObserver;
     scrollWidth.mockRestore();
     clientWidth.mockRestore();
   }

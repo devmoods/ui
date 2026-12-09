@@ -38,14 +38,12 @@ export function TableContainer({
       return;
     }
     const el = ref.current;
+    /* v8 ignore next 3 -- the ref is set before effects run */
     if (!el) {
       return;
     }
     const update = () => setScrollable(el.scrollWidth > el.clientWidth);
     update();
-    if (typeof ResizeObserver === 'undefined') {
-      return;
-    }
     const observer = new ResizeObserver(update);
     observer.observe(el);
     if (el.firstElementChild) {
