@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 
@@ -682,4 +682,25 @@ test('NumberInput works with useInputState', async () => {
 
   await user.type(screen.getByRole('textbox'), '12');
   expect(screen.getByRole('textbox')).toHaveValue('12');
+});
+
+test('NumberInput goes back to defaultValue on a form reset', async () => {
+  const user = userEvent.setup();
+  const ref = createRef<HTMLInputElement>();
+  render(
+    <form>
+      <NumberInput aria-label="Amount" defaultValue="5" ref={ref} />
+      <button type="reset">Reset</button>
+    </form>,
+  );
+  const input = screen.getByRole('textbox', { name: 'Amount' });
+  expect(ref.current).toBe(input);
+
+  await user.clear(input);
+  await user.type(input, '12');
+  await user.click(screen.getByRole('button', { name: 'Reset' }));
+  await waitFor(() => expect(input).toHaveValue('5'));
+  // The field still works after the reset.
+  await user.type(input, '0');
+  expect(input).toHaveValue('50');
 });

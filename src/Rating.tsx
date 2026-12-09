@@ -6,8 +6,10 @@ import {
   useState,
   useCallback,
   useId,
+  useRef,
 } from 'react';
 
+import { useFormReset } from './useFormReset';
 import { useText } from './useText';
 
 export interface RatingProps {
@@ -41,6 +43,14 @@ export function Rating({
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
   const value = valueProp ?? uncontrolledValue;
 
+  // Without `value`, a form reset goes back to `defaultValue`.
+  const noneRef = useRef<HTMLInputElement>(null);
+  useFormReset(
+    noneRef,
+    () => setUncontrolledValue(defaultValue),
+    valueProp === undefined,
+  );
+
   const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
     const newValue = parseInt(e.target.value, 10);
     setUncontrolledValue(newValue);
@@ -73,6 +83,7 @@ export function Rating({
               ★
             </label>
             <input
+              ref={i === 0 ? noneRef : undefined}
               type="radio"
               checked={value === i}
               id={`${id}-${i}`}

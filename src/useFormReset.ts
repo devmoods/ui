@@ -9,9 +9,9 @@ import { type RefObject, useEffect, useEffectEvent } from 'react';
  * it follows the input's current form, also one named with `form`. It waits
  * until all reset handlers have run, as one of them may cancel the reset.
  */
-export function useFormReset(
-  inputRef: RefObject<HTMLInputElement | null | undefined>,
-  onReset: (input: HTMLInputElement) => void,
+export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
+  inputRef: RefObject<T | null | undefined>,
+  onReset: (input: T) => void,
   enabled = true,
 ) {
   const handleReset = useEffectEvent(onReset);

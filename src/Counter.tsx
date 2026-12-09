@@ -11,6 +11,7 @@ import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
 import { useLocale } from './LocaleProvider';
 import { numberStyleFor } from './numberStyle';
+import { useFormReset } from './useFormReset';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
 
@@ -86,6 +87,16 @@ export function Counter({
   if (isControlled && !Object.is(toNumber(value), toNumber(inputValue))) {
     setInputValue(value);
   }
+
+  // Without `value`, a form reset goes back to `defaultValue`.
+  useFormReset(
+    inputRef,
+    () => {
+      typed.current = false;
+      setInputValue(defaultValue ?? '');
+    },
+    !isControlled,
+  );
 
   const max = Number(_max);
   const min = Number(_min);

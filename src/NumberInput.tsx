@@ -10,8 +10,9 @@ import {
 
 import { Input } from './Input';
 import { NUMERIC, numberStyleFor, type NumberStyle } from './numberStyle';
+import { useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
-import { withAs } from './utils';
+import { useForkedRef, withAs } from './utils';
 
 export interface NumberInputProps {
   error?: ReactNode;
@@ -122,6 +123,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     min: initialMinimum,
     max: initialMaximum,
     locale: localeProp,
+    ref,
     ...props
   }) => {
     const minimum = +(initialMinimum ?? 0);
@@ -134,6 +136,15 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
       valueText(value ?? defaultValue, style),
     );
     const previousValueRef = useRef(value);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const forkedRef = useForkedRef(ref, inputRef);
+
+    // Without `value`, a form reset goes back to `defaultValue`.
+    useFormReset(
+      inputRef,
+      () => setText(valueText(defaultValue, style)),
+      value == null,
+    );
 
     // When the locale changes, write the typed number in the new locale.
     const [previousStyle, setPreviousStyle] = useState(style);
@@ -229,6 +240,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         min={minimum}
         max={maximum}
         {...props}
+        ref={forkedRef}
       />
     );
   },

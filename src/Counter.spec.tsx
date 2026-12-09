@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 
@@ -352,3 +352,38 @@ test.each([
     expect(input()).toHaveAttribute('aria-valuenow', '2.5');
   },
 );
+
+test('<Counter /> goes back to defaultValue on a form reset', async () => {
+  const user = userEvent.setup();
+  render(
+    <form>
+      <Counter aria-label="Amount" defaultValue={2} />
+      <button type="reset">Reset</button>
+    </form>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
+  expect(input()).toHaveValue('3');
+  await user.click(screen.getByRole('button', { name: 'Reset' }));
+  await waitFor(() => expect(input()).toHaveValue('2'));
+  expect(input()).toHaveAttribute('aria-valuenow', '2');
+});
+
+test('<Counter /> keeps its value when another form is reset', async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <form>
+        <Counter aria-label="Amount" defaultValue={2} />
+      </form>
+      <form>
+        <button type="reset">Reset</button>
+      </form>
+    </>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Increase' }));
+  await user.click(screen.getByRole('button', { name: 'Reset' }));
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(input()).toHaveValue('3');
+});

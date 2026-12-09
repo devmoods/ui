@@ -102,3 +102,26 @@ test('Rating Playground keeps a picked star when there are fewer stars', async (
 
   expect(checked()).toEqual(['3']);
 });
+
+test('<Rating /> goes back to defaultValue on a form reset', async () => {
+  const user = userEvent.setup();
+  render(
+    <form>
+      <Rating
+        name="stars"
+        defaultValue={2}
+        labels={['Bad', 'Poor', 'Okay', 'Good', 'Great']}
+        showLabel
+      />
+      <button type="reset">Reset</button>
+    </form>,
+  );
+
+  await user.click(screen.getByRole('radio', { name: '4 stars, Good' }));
+  expect(screen.getByText('Good')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Reset' }));
+  // The label follows the stars back.
+  expect(await screen.findByText('Poor')).toBeInTheDocument();
+  expect(screen.getByRole('radio', { name: '2 stars, Poor' })).toBeChecked();
+  expect(screen.queryByText('Good')).toBeNull();
+});
