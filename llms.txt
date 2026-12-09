@@ -841,7 +841,10 @@ export function PriceRange() {
   `:invalid` (`pattern`). Text with no digits, like "-", is cleared on
   blur. Setting `value` to `''` does not remove such text when `value` is
   already `''`. To clear the field, for example after a submit, also give
-  it a new `key`.
+  it a new `key`. Set `min={0}` when the number can not be negative, so
+  phones show a number keypad. Without `min`, or with a `min` below 0, the
+  field takes negative numbers, and phones show the full keyboard, as the
+  number keypad on iPhones has no minus key. The same goes for `Counter`.
 - `Counter`: a number with − and + buttons. `min`, `max`, `step`. The
   buttons and arrow keys stay inside `min` and `max`. A typed number is
   kept as it is while the user types, and moved inside the limits on blur.

@@ -162,6 +162,17 @@ test('<Counter /> uses a decimal keyboard only when needed', () => {
   expect(input()).not.toHaveAttribute('pattern');
 });
 
+// The number keypads on iPhones have no minus key.
+test.each([
+  ['no min', {}],
+  ['a min below 0', { min: -10 }],
+  ['a min below 0 and a decimal step', { min: -10, step: 0.5 }],
+])('<Counter /> with %s shows a keyboard with a minus key', (_, props) => {
+  render(<Counter aria-label="Amount" {...props} />);
+  expect(input()).toHaveAttribute('inputmode', 'text');
+  expect(input()).not.toHaveAttribute('pattern');
+});
+
 test('<Counter /> syncs a new value from the parent', () => {
   const { rerender } = render(
     <Counter aria-label="Amount" value={1} onChange={() => {}} />,

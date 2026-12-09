@@ -209,7 +209,9 @@ export function Counter({
         type="tel"
         // Phones show a keyboard with a decimal key when it is needed. The
         // pattern would make form validation reject decimals and negatives.
-        inputMode={integersOnly ? 'numeric' : 'decimal'}
+        // The number keypads on iPhones have no minus key, so a field that
+        // takes negative numbers gets the full keyboard.
+        inputMode={min < 0 ? 'text' : integersOnly ? 'numeric' : 'decimal'}
         pattern={integersOnly ? '[0-9]*' : undefined}
         className={cx(styles.value, styles.numberInput)}
         name={name}
