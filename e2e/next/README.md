@@ -52,6 +52,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/error-styles.spec.ts`: styles that win by the order of their CSS
   rules: range days from another month (#191), and the error look of a
   checked `Switch` and a `Label` (#181).
+- `tests/popup-styles.spec.ts`: a `Tooltip` in a `ThemeScope` keeps its
+  own colors and size, whatever the order of the CSS rules.
 - `tests/toast.spec.ts`: a mouse press on a toast that is let go outside
   it. The toast still closes, and does not follow the mouse after (#202).
   Runs in Chromium, Firefox and WebKit, as pointer events differ.

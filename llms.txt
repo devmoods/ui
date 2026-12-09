@@ -1138,7 +1138,8 @@ export function OrderFilters() {
   the top or from the content when that is scrolled to the top.
   `sheet={[true, false, false]}` is a sheet on phones and a normal modal
   from tablets up. Good for filters, sorting and short forms on phones.
-  `Modal.Footer` keeps buttons at the bottom.
+  `Modal.Footer` keeps buttons at the bottom. It is in a portal and keeps
+  the colors of a `ThemeScope` around it.
 - `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,
   `intent="danger"` for destructive actions. `confirmLabel` and
   `cancelLabel` set the button text; let the confirm button say what it
@@ -1146,7 +1147,7 @@ export function OrderFilters() {
   the confirm button shows as pending until it settles; close the dialog
   and handle errors inside `onConfirm`. Escape and a click outside call
   `onCancel`. It has no close button in the corner. `sheet` works as on
-  `Modal`.
+  `Modal`, and like `Modal` it keeps the colors of a `ThemeScope`.
 - `useConfirm()`: asks in one line, in place of `window.confirm()`.
   `await confirm({ title, description, intent, confirmLabel, cancelLabel })`
   is `true` when the user confirms, and `false` when they cancel, press
@@ -1171,7 +1172,10 @@ export function OrderFilters() {
 - `Tooltip`: `title`; the child is the element it describes. On touch
   screens it shows on a long press for buttons and links, and on a tap for
   other content. When the child wraps a button or field, a tap on that
-  control uses it, and a long press shows the tooltip.
+  control uses it, and a long press shows the tooltip. It is in a portal,
+  like `Popover`: inside a `Modal` or a native `<dialog>` it stays on top,
+  Escape closes only the tooltip, and it keeps the colors of a
+  `ThemeScope` and the language of the section it is in.
 - `useToast()`: `toast({ title, description, intent, duration, action })`.
   `duration` is in ms (default 10000). `duration: Infinity` keeps the
   toast until the user closes it. Toasts can be swiped away.
