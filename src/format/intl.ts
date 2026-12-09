@@ -115,7 +115,10 @@ const clockFields: Intl.DateTimeFormatOptions = {
 /**
  * A `Date` with the clock time in `timeZone` as its local time. date-fns
  * only knows the time zone of the machine, so this lets its `format` write
- * the time in another one.
+ * the time in another one. Two limits: zone tokens like `xxx` still give
+ * the machine's offset, and a clock time the machine skips for summer time
+ * does not exist as a local time, so it moves by an hour. The `Intl` path
+ * (with a `locale`) has neither.
  */
 export function clockTimeIn(date: Date, timeZone: string) {
   const parts = dateTimeFormat('en', {

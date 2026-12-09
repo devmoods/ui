@@ -2049,7 +2049,11 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   This works with and without `locale` and `format`. It moves a `Date`,
   and a string with a time zone like `2026-10-20T12:00:00Z`. A string
   without one, like `2026-10-20` or `2026-10-20T14:30`, is shown as
-  written. A time zone that is not known counts as none.
+  written. A time zone that is not known counts as none. With a date-fns
+  `format`, two things are not exact: zone tokens like `xxx` show the
+  offset of the machine, not of `timeZone`, and in the hour the
+  machine's clock skips for summer time, the time can be an hour off. Use
+  `locale` for times that must be exact.
 - `formatRelativeTime(date, { now, locale, style })` gives the text of
   `RelativeTime` as a string, for an `aria-label` or a notification. It
   does not follow the clock, and on the server it uses the time of the
