@@ -6,6 +6,29 @@
 .root {
   padding: 16px;
   margin: -16px;
+  border-radius: var(--border-radius-s);
+  // The color of the lines, so the feedback works on any header color.
+  --hamburger-feedback: color-mix(
+    in srgb,
+    var(--hamburger-color, var(--colors-primary-text)) 10%,
+    transparent
+  );
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  }
+
+  &:active {
+    background: var(--hamburger-feedback);
+  }
+}
+
+// Only with a mouse, or the style stays after a tap.
+@media (hover: hover) {
+  .root:hover {
+    background: var(--hamburger-feedback);
+  }
 }
 
 .hamburgerButton {
@@ -13,10 +36,6 @@
   width: var(--hamburger-width);
   height: calc(var(--hamburger-bread-size) * 5);
   position: relative;
-  background: transparent;
-  border: none;
-  cursor: var(--cursor-pointer);
-  outline: none;
   transform: rotate(0deg);
   transition: transform 0.5s ease-in-out;
   -webkit-tap-highlight-color: transparent;
