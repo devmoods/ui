@@ -495,7 +495,7 @@ export const nnTexts: ComponentTexts = {
   'tableFilter.title': 'Filter',
 
   'tableSort.ascending': 'sortert stigande, prioritet {priority}',
-  'tableSort.descending': 'sortert søkkande, prioritet {priority}',
+  'tableSort.descending': 'sortert synkande, prioritet {priority}',
 
   'themePicker.button': 'Knapp',
 

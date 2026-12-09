@@ -254,3 +254,15 @@ test('<ImageContainer as /> renders another element', () => {
 
   expect(screen.getByRole('figure')).toHaveTextContent('Content');
 });
+
+test('<Image /> updates data-state when src changes without remounting', () => {
+  const completeSpy = mockComplete(false);
+  const { rerender } = render(<Image src="a.jpg" alt="Photo" />);
+  const image = screen.getByRole('img');
+  fireEvent.error(image);
+  expect(image).toHaveAttribute('data-state', 'error');
+
+  completeSpy.mockReturnValue(false);
+  rerender(<Image src="b.jpg" alt="Photo" />);
+  expect(image).toHaveAttribute('data-state', 'loading');
+});

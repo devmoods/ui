@@ -248,7 +248,9 @@ export function NotificationCounts() {
       </Button>
       <Button
         variant="text"
-        aria-label={`Messages, ${messages} unread`}
+        aria-label={
+          messages > 9 ? 'Messages, 9+ unread' : `Messages, ${messages} unread`
+        }
         style={{ minWidth: 44, minHeight: 44 }}
       >
         <NotificationBadge count={messages} max={9}>

@@ -110,6 +110,14 @@ test('<Avatar /> is empty without src and name', () => {
   expect(container.firstChild).toBeEmptyDOMElement();
 });
 
+test('<Avatar /> treats whitespace-only name as empty', () => {
+  const { container } = render(<Avatar name="   " />);
+
+  expect(container.firstChild).toBeEmptyDOMElement();
+  expect(container.firstChild).not.toHaveAttribute('role');
+  expect(container.firstChild).not.toHaveAttribute('aria-label');
+});
+
 test('<Avatar src name /> has the initials to show when the photo fails', () => {
   const { container } = render(
     <Avatar src="missing.jpg" name="Kari Nordmann" />,

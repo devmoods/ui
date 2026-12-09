@@ -5,14 +5,19 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  use,
   useEffect,
   useId,
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 
+import { canUseDOM } from './dom';
 import { useLocale } from './LocaleProvider';
 import { numberText } from './numberText';
+import { ThemeScopeContext } from './themeScopeContext';
+import { usePortalRootOf } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
@@ -74,7 +79,10 @@ export function Sparkline({
   const [active, setActive] = useState<number | null>(null);
   const descriptionId = useId();
   const ref = useRef<HTMLDivElement>(null);
-  const forkedRef = useForkedRef(userRef, ref);
+  const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
+  const forkedRef = useForkedRef(userRef, ref, setRootElement);
+  const portalRoot = usePortalRootOf(rootElement);
+  const themeScope = use(ThemeScopeContext);
 
   // The tooltip is fixed to the window, so a parent with `overflow: hidden`,
   // like a Card, does not cut it off. It is placed from the chart's position.
@@ -277,22 +285,28 @@ export function Sparkline({
           </>
         )}
 
-        {active != null && rect != null && (
-          <div
-            className={styles.tooltip}
-            style={{
-              left: rect.left + (x(shown) / 100) * rect.width,
-              top: rect.top,
-            }}
-            data-edge={
-              x(shown) < 20 ? 'start' : x(shown) > 80 ? 'end' : undefined
-            }
-            aria-hidden="true"
-          >
-            <strong>{shownValue}</strong>
-            {labels?.[shown] != null && <span>{labels[shown]}</span>}
-          </div>
-        )}
+        {active != null &&
+          rect != null &&
+          canUseDOM &&
+          createPortal(
+            <div
+              className={cx(styles.tooltip, themeScope?.className)}
+              style={{
+                ...themeScope?.style,
+                left: rect.left + (x(shown) / 100) * rect.width,
+                top: rect.top,
+              }}
+              lang={portalRoot.lang}
+              data-edge={
+                x(shown) < 20 ? 'start' : x(shown) > 80 ? 'end' : undefined
+              }
+              aria-hidden="true"
+            >
+              <strong>{shownValue}</strong>
+              {labels?.[shown] != null && <span>{labels[shown]}</span>}
+            </div>,
+            portalRoot.root ?? document.body,
+          )}
       </div>
       {/* What screen readers hear for the current point. It sits outside the
           image, as the content of an image is not read. */}
