@@ -43,6 +43,8 @@ function loadExample(code: string) {
     }
     return modules[name];
   };
+  // Runs the compiled example from llms.txt, like a bundler would.
+  // oxlint-disable-next-line typescript/no-implied-eval
   new Function('module', 'exports', 'require', compiled)(
     module,
     module.exports,

@@ -91,6 +91,8 @@ export function RichText({ id, values }: RichTextProps) {
     index % 2 === 0 ? (
       part
     ) : (
+      // The parts of the text are in a fixed order, so the place is the key.
+      // oxlint-disable-next-line react/no-array-index-key
       <Fragment key={index}>{values[part] ?? `{${part}}`}</Fragment>
     ),
   );

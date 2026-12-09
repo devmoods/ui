@@ -50,6 +50,8 @@ export function TryAgain() {
       <h2 className="dmk-text-headline dmk-margin-bottom-s">Weather</h2>
       <ErrorBoundary
         onReset={() => setFail(false)}
+        // A render function that ErrorBoundary calls, not a component.
+        // oxlint-disable-next-line react/no-unstable-nested-components
         fallback={({ error, resetErrorBoundary }) => (
           <Alert intent="warning" title="No weather right now">
             <Stack spacing="s" alignItems="flex-start">

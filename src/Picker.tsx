@@ -576,7 +576,7 @@ export function Picker(props: PickerProps) {
     typeahead.current = { text, time: now };
     // Pressing one letter again goes to the next option with it. More
     // letters look from the chosen option on.
-    const repeated = [...text].every((char) => char === text[0]);
+    const repeated = text.split('').every((char) => char === text[0]);
     const prefix = repeated ? searchText(e.key) : text;
     // In the order the options are shown, which groups can change.
     const current = sortedOptions.findIndex((option) => option.value === value);

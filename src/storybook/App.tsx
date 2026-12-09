@@ -528,8 +528,8 @@ function LayoutPicker({ tooltip = true }: { tooltip?: boolean }) {
 
   const options = ['ResponsiveMobileAppLayout', 'ResponsiveSidebarAppLayout'];
   const icons = [
-    <HiOutlineDevicePhoneMobile />,
-    <HiOutlineComputerDesktop />,
+    <HiOutlineDevicePhoneMobile key="phone" />,
+    <HiOutlineComputerDesktop key="desktop" />,
   ] as const;
   const labels = ['Phone layout', 'Desktop layout'];
 
@@ -584,6 +584,8 @@ export function BreakpointTester() {
         };
         const title = `${label} breakpoint: ${active ? 'on' : 'off'}`;
         return (
+          // A breakpoint is its place in the list.
+          // oxlint-disable-next-line react/no-array-index-key
           <Tooltip key={i} title={title}>
             <Icon
               role="img"
@@ -873,7 +875,7 @@ export function WithLayout({
       <ThemePicker />
       <LocalePicker />
       <LayoutPicker />
-      <ShareButton title="@devmoods/ui" url={shareUrl} />
+      <ShareButton key="share" title="@devmoods/ui" url={shareUrl} />
       {divider}
       <div className="dmk-margin-right-s">
         <HeaderAuthBar />
@@ -949,11 +951,11 @@ function SettingsPopover() {
   // the tooltips say, so the pickers have none here. A tooltip would show
   // when focus moves into the popover, and Escape would close it first.
   const rows = [
-    ['Theme', <ThemePicker tooltip={false} />],
-    ['Locale', <LocalePicker tooltip={false} />],
-    ['Layout', <LayoutPicker tooltip={false} />],
-    ['Dark mode', <DarkModeSwitch />],
-    ['Share', <ShareButton title="@devmoods/ui" url={shareUrl} />],
+    ['Theme', <ThemePicker key="theme" tooltip={false} />],
+    ['Locale', <LocalePicker key="locale" tooltip={false} />],
+    ['Layout', <LayoutPicker key="layout" tooltip={false} />],
+    ['Dark mode', <DarkModeSwitch key="dark-mode" />],
+    ['Share', <ShareButton key="share" title="@devmoods/ui" url={shareUrl} />],
   ] as const;
   return (
     <Popover

@@ -39,7 +39,9 @@ test('copies with the clipboard API and shows copied for a moment', async () => 
   expect(writeText).toHaveBeenCalledWith('test');
   expect(result.current.isCopied).toBe(true);
 
-  act(() => vi.advanceTimersByTime(1000));
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
   expect(result.current.isCopied).toBe(false);
 });
 
@@ -95,14 +97,20 @@ test('shows copied for the full time again after a second copy', async () => {
   const { result } = renderHook(() => useCopyableText('test'));
 
   await act(() => result.current.onCopy());
-  act(() => vi.advanceTimersByTime(800));
+  act(() => {
+    vi.advanceTimersByTime(800);
+  });
   await act(() => result.current.onCopy());
 
   // 400ms after the second copy, 1200ms after the first.
-  act(() => vi.advanceTimersByTime(400));
+  act(() => {
+    vi.advanceTimersByTime(400);
+  });
   expect(result.current.isCopied).toBe(true);
 
-  act(() => vi.advanceTimersByTime(600));
+  act(() => {
+    vi.advanceTimersByTime(600);
+  });
   expect(result.current.isCopied).toBe(false);
 });
 

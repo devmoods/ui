@@ -42,7 +42,8 @@ export function ShareButton({ title, url }: ShareButtonProps) {
     // <form> around the ShareButton. Do not let it submit that form.
     e.stopPropagation();
     inputRef.current?.select();
-    onCopy();
+    // onCopy never rejects: a failed copy gives false.
+    void onCopy();
   };
 
   return (

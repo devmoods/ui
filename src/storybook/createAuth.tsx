@@ -1,4 +1,11 @@
-import { createContext, type ReactNode, useRef, useState, use } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useMemo,
+  useRef,
+  useState,
+  use,
+} from 'react';
 
 import { CircularProgress } from '../CircularProgress';
 import { Stack } from '../Layout';
@@ -10,7 +17,7 @@ export interface AuthContextValue<
 > {
   currentUser: User | null;
   login: LoginMethods;
-  logout: () => void;
+  logout: () => Promise<void>;
   isPending: boolean;
 }
 
@@ -57,25 +64,41 @@ export function createAuth<
       }
     }, []);
 
-    const loginMethods = Object.fromEntries(
-      Object.entries(options.loginMethods).map(([method, fn]) => {
-        return [
-          method,
-          async (...args: any[]) => {
-            const result = await fn(...args);
-            authChanges.current += 1;
-            setUser(result);
-            return result;
-          },
-        ];
+    // The same functions on every render, so the context value only
+    // changes when the user or the refresh does.
+    const { loginMethods, logout } = useMemo(
+      () => ({
+        loginMethods: Object.fromEntries(
+          Object.entries(options.loginMethods).map(([method, fn]) => {
+            return [
+              method,
+              async (...args: any[]) => {
+                const result = await fn(...args);
+                authChanges.current += 1;
+                setUser(result);
+                return result;
+              },
+            ];
+          }),
+        ) as LoginMethods,
+        logout: async () => {
+          await options.logout();
+          authChanges.current += 1;
+          setUser(null);
+        },
       }),
-    ) as LoginMethods;
+      [],
+    );
 
-    const logout = async () => {
-      await options.logout();
-      authChanges.current += 1;
-      setUser(null);
-    };
+    const value = useMemo<AuthContextValue<User, LoginMethods>>(
+      () => ({
+        currentUser: user,
+        login: loginMethods,
+        logout,
+        isPending: !tokenRefreshed,
+      }),
+      [user, loginMethods, logout, tokenRefreshed],
+    );
 
     if (
       options.waitForRefresh != null &&
@@ -92,13 +115,6 @@ export function createAuth<
         </Stack>
       );
     }
-
-    const value: AuthContextValue<User, LoginMethods> = {
-      currentUser: user,
-      login: loginMethods,
-      logout,
-      isPending: !tokenRefreshed,
-    };
 
     return <AuthContext {...props} value={value} />;
   }

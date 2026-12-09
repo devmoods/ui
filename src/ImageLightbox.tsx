@@ -593,6 +593,8 @@ export function ImageLightbox({
             const isCurrent = index === shownIndex;
             return (
               <button
+                // The same image can be in the list twice.
+                // oxlint-disable-next-line react/no-array-index-key
                 key={index}
                 type="button"
                 className={styles.thumbnail}
