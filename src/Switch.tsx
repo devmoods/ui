@@ -60,6 +60,9 @@ export function Switch({
         type="checkbox"
         role="switch"
         {...props}
+        // Without `checked` (uncontrolled) it is left out, and screen readers
+        // use the state of the checkbox.
+        aria-checked={inputProps.checked}
         aria-invalid={isInvalid ? 'true' : (props['aria-invalid'] ?? 'false')}
         {...inputProps}
         {...describedProps}
