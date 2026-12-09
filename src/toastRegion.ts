@@ -70,12 +70,16 @@ export function showOnTop(element: HTMLElement) {
   // Focus in it, like on the Undo of another toast, means nothing took
   // focus since, so it is still on top. Hiding it would move focus away
   // and back, and run blur and focus handlers.
-  let focused = element.ownerDocument.activeElement;
-  while (focused?.shadowRoot?.activeElement) {
-    focused = focused.shadowRoot.activeElement;
-  }
-  if (focused && element.contains(focused)) {
-    return;
+  // Checked at each level, so focus inside a web component in a toast, and
+  // a region inside a shadow root, both count.
+  for (
+    let focused = element.ownerDocument.activeElement;
+    focused;
+    focused = focused.shadowRoot?.activeElement ?? null
+  ) {
+    if (element.contains(focused)) {
+      return;
+    }
   }
   try {
     if (element.matches(':popover-open')) {

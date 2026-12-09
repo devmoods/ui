@@ -114,6 +114,21 @@ describe('showOnTop', () => {
     expect(button).toHaveFocus();
   });
 
+  test('leaves it alone while focus is in a web component in it', () => {
+    const element = document.createElement('div');
+    const host = document.createElement('div');
+    element.append(host);
+    document.body.append(element);
+    const shadow = host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<button>Undo</button>';
+    shadow.querySelector('button')!.focus();
+    const showPopover = vi.fn();
+    HTMLElement.prototype.showPopover = showPopover;
+
+    showOnTop(element);
+    expect(showPopover).not.toHaveBeenCalled();
+  });
+
   test('shows it again while focus is outside it, and leaves focus there', () => {
     const element = document.createElement('div');
     element.innerHTML = '<button>Undo</button>';
