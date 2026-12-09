@@ -60,6 +60,25 @@
   height: 44px;
   padding: 0;
   border-radius: 100%;
+
+  // Only with a mouse, or the style stays after a tap.
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(
+        in srgb,
+        var(--alert-text) 10%,
+        var(--alert-background)
+      );
+    }
+  }
+
+  &:active {
+    background: color-mix(
+      in srgb,
+      var(--alert-text) 20%,
+      var(--alert-background)
+    );
+  }
 }
 
 .content {

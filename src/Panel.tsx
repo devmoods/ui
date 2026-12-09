@@ -39,7 +39,6 @@ export const Panel = withAs<PanelProps, 'div'>(function Panel({
         ['--panel-elevation' as any]: `var(--shadows-elevation${elevation})`,
         ...style,
       }}
-      data-title={title}
       data-elevation={elevation}
       data-transparent={transparent}
       data-list-group-bleed

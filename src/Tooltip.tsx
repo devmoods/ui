@@ -7,6 +7,7 @@ import {
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
+  type SyntheticEvent,
   use,
   useEffect,
   useRef,
@@ -33,6 +34,9 @@ export interface TooltipProps {
 }
 
 export function Tooltip({ title, children }: TooltipProps) {
+  // Without a title there is nothing to show. The child is still rendered
+  // the same way, so it keeps its state when a title comes later.
+  const hasTitle = title != null && title !== false && title !== '';
   const escape = usePopupEscape();
   const store = Ariakit.useTooltipStore({
     timeout: 400,
@@ -68,6 +72,13 @@ export function Tooltip({ title, children }: TooltipProps) {
     [],
   );
 
+  // An open tooltip closes when its title goes away.
+  useEffect(() => {
+    if (!hasTitle) {
+      hide();
+    }
+  }, [hasTitle]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Shows the tooltip after a touch. It hides on a tap somewhere else, or
   // by itself after a while.
   const showByTouch = (anchor: HTMLElement) => {
@@ -99,7 +110,7 @@ export function Tooltip({ title, children }: TooltipProps) {
     // not have been followed by a click.
     shownByLongPress.current = false;
     clearTimeout(releaseTimer.current);
-    if (e.pointerType !== 'touch') {
+    if (!hasTitle || e.pointerType !== 'touch') {
       return;
     }
     const anchor = e.currentTarget;
@@ -180,7 +191,14 @@ export function Tooltip({ title, children }: TooltipProps) {
         store={store}
         className={styles.anchor}
         render={isValidElement(children) ? children : <span>{children}</span>}
-        showOnHover={() => lastPointerType.current !== 'touch'}
+        showOnHover={() => hasTitle && lastPointerType.current !== 'touch'}
+        // Ariakit also opens on keyboard focus. With no title, it must not:
+        // an open tooltip closes the others and skips the delay of the next.
+        onFocusVisible={(e: SyntheticEvent) => {
+          if (!hasTitle) {
+            e.preventDefault();
+          }
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -190,20 +208,22 @@ export function Tooltip({ title, children }: TooltipProps) {
       />
 
       {/* Inside a Modal or a <dialog> it goes into it (see usePortalRoot). */}
-      <Ariakit.PortalContext value={portalRoot.root}>
-        <Ariakit.Tooltip
-          store={store}
-          unmountOnHide
-          portal={portalRoot.portal}
-          fixed={portalRoot.fixed}
-          lang={portalRoot.lang}
-          hideOnEscape={escape.hideOnEscape}
-          className={cx(styles.tooltip, themeScope?.className)}
-          style={themeScope?.style}
-        >
-          {title}
-        </Ariakit.Tooltip>
-      </Ariakit.PortalContext>
+      {hasTitle && (
+        <Ariakit.PortalContext value={portalRoot.root}>
+          <Ariakit.Tooltip
+            store={store}
+            unmountOnHide
+            portal={portalRoot.portal}
+            fixed={portalRoot.fixed}
+            lang={portalRoot.lang}
+            hideOnEscape={escape.hideOnEscape}
+            className={cx(styles.tooltip, themeScope?.className)}
+            style={themeScope?.style}
+          >
+            {title}
+          </Ariakit.Tooltip>
+        </Ariakit.PortalContext>
+      )}
     </>
   );
 }

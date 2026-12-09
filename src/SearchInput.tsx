@@ -94,7 +94,8 @@ export function SearchInput({
       type="search"
       onKeyDown={onKeyDown}
       onChange={onChange}
-      value={value}
+      // React warns about `null` on an input, so pass no value instead.
+      value={isControlled ? value : undefined}
       startAdornment={startAdornment}
       endAdornment={
         <button

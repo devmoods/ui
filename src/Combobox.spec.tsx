@@ -506,9 +506,15 @@ test('<Combobox /> in a Modal picks a suggestion without closing the modal', asy
   }
   render(<City />);
 
-  await user.click(await screen.findByRole('combobox', { name: 'City' }));
+  const input = await screen.findByRole('combobox', { name: 'City' });
+  // Picking an option sends focus back to the input. Ariakit only does that
+  // for a visible input, and jsdom has no layout, so without this it warns
+  // that the input can not take focus.
+  input.checkVisibility = () => true;
+  await user.click(input);
   await user.click(await screen.findByRole('option', { name: 'Bergen' }));
 
-  expect(screen.getByRole('combobox', { name: 'City' })).toHaveValue('Bergen');
+  expect(input).toHaveValue('Bergen');
+  expect(input).toHaveFocus();
   expect(onDismiss).not.toHaveBeenCalled();
 });

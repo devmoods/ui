@@ -71,8 +71,6 @@ test('hover styles are only for devices that can hover', () => {
 const statusColorIcons = [
   'Rating.module.scss: .rating label',
   'Rating.module.scss: .rating:not([data-disabled=true]):hover input ~ label',
-  'Stat.module.scss: .change[data-intent=success] .icon',
-  'Stat.module.scss: .change[data-intent=danger] .icon',
 ];
 
 // --colors-danger and the others are hard to read as text in some themes.
@@ -81,7 +79,13 @@ test('text uses the -text tokens for status colors', () => {
   const found = [];
   for (const { file, root } of sheets) {
     root.walkDecls('color', (decl) => {
-      if (/--colors-(danger|warning|success|info)\b(?!-)/.test(decl.value)) {
+      // The status color is fine as the fallback of its -text token, for
+      // themes made before the -text tokens.
+      const value = decl.value.replace(
+        /^var\(--colors-(danger|warning|success|info)-text,.*\)$/s,
+        '',
+      );
+      if (/--colors-(danger|warning|success|info)\b(?!-)/.test(value)) {
         found.push(where(file, decl.parent));
       }
     });

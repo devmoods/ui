@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 
 import { DescriptionItem, DescriptionList } from './DescriptionList';
 
@@ -61,4 +62,29 @@ test('<DescriptionList horizontal /> lets CSS pick the layout for the screen siz
     'var(--dmk-bp-0, var(--dmk-invalid)) var(--dmk-bp-1,) var(--dmk-bp-2,)',
   );
   expect(list.style.color).toBe('red');
+});
+
+test('<DescriptionItem /> takes style, ref and HTML props', () => {
+  const ref = createRef<HTMLDivElement>();
+  render(
+    <DescriptionList>
+      <DescriptionItem
+        ref={ref}
+        label="Status"
+        className="item"
+        style={{ color: 'red' }}
+        data-testid="status"
+        id="status"
+      >
+        Shipped
+      </DescriptionItem>
+    </DescriptionList>,
+  );
+
+  const item = screen.getByTestId('status');
+  expect(ref.current).toBe(item);
+  expect(item).toHaveClass('item');
+  expect(item).toHaveStyle({ color: 'rgb(255, 0, 0)' });
+  expect(item).toHaveAttribute('id', 'status');
+  expect(screen.getByRole('term')).toHaveTextContent('Status');
 });
