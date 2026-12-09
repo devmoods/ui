@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 
 import { Combobox } from './Combobox';
 import { Modal } from './Modal';
@@ -170,6 +170,95 @@ test('<Combobox /> uses your own input from children', async () => {
 
   expect(await screen.findByRole('option', { name: 'Oslo' })).toBeVisible();
 });
+
+test('<Combobox /> passes form and HTML props to the default input', async () => {
+  const user = userEvent.setup();
+  const ref = createRef<HTMLInputElement>();
+  const onBlur = vi.fn();
+  render(
+    <form aria-label="Address">
+      <Combobox
+        suggestions={['Oslo']}
+        onChange={() => {}}
+        value=""
+        label="City"
+        id="city"
+        name="city"
+        required
+        aria-describedby="city-help"
+        className="custom"
+        style={{ minWidth: 100 }}
+        ref={ref}
+        onBlur={onBlur}
+      />
+      <p id="city-help">Where you live</p>
+    </form>,
+  );
+
+  const combobox = screen.getByRole('combobox', { name: 'City' });
+  expect(combobox).toBe(ref.current);
+  expect(combobox).toHaveAttribute('id', 'city');
+  expect(combobox).toHaveAttribute('name', 'city');
+  expect(combobox).toBeRequired();
+  expect(combobox).toHaveAccessibleDescription('Where you live');
+  // Like on Input, className and style go on the field's outer box.
+  const box = document.getElementById('city-container');
+  expect(box).toHaveClass('custom');
+  expect(box).toHaveStyle({ minWidth: '100px' });
+
+  await user.click(combobox);
+  await user.tab();
+  expect(onBlur).toHaveBeenCalledTimes(1);
+});
+
+test('<Combobox disabled /> does not open the list', async () => {
+  // A disabled field takes no pointer events. Click it anyway.
+  const user = userEvent.setup({ pointerEventsCheck: 0 });
+  render(
+    <Combobox
+      suggestions={['Oslo']}
+      onChange={() => {}}
+      value=""
+      label="City"
+      disabled
+    />,
+  );
+
+  const combobox = screen.getByRole('combobox', { name: 'City' });
+  expect(combobox).toBeDisabled();
+  await user.click(combobox);
+  expect(screen.queryByRole('listbox')).toBeNull();
+  expect(combobox).toHaveAttribute('aria-expanded', 'false');
+});
+
+test.each([
+  ['readOnly on Combobox', { readOnly: true }, {}],
+  ['your own read-only input', {}, { readOnly: true }],
+  ['your own disabled input', {}, { disabled: true }],
+])(
+  '<Combobox /> with %s does not open the list or change the text',
+  async (_, comboboxProps, inputProps) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <Combobox
+        suggestions={['Oslo', 'Bergen']}
+        onChange={onChange}
+        value="Oslo"
+        {...comboboxProps}
+      >
+        <input aria-label="City" {...inputProps} />
+      </Combobox>,
+    );
+    const combobox = screen.getByRole('combobox', { name: 'City' });
+
+    await user.click(combobox);
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(combobox).toHaveValue('Oslo');
+    expect(onChange).not.toHaveBeenCalled();
+  },
+);
 
 test('<Combobox /> places the list at the input box, not at the label', async () => {
   const user = userEvent.setup();

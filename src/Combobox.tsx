@@ -3,6 +3,8 @@ import styles from './Combobox.module.scss';
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import {
+  type ComponentPropsWithRef,
+  type FocusEvent,
   startTransition,
   useEffect,
   useMemo,
@@ -18,7 +20,10 @@ import { useQuery } from './useQuery';
 import { RichText, useText } from './useText';
 import { useThrottle } from './useThrottle';
 
-export interface ComboboxProps {
+export interface ComboboxProps extends Omit<
+  ComponentPropsWithRef<'input'>,
+  'value' | 'defaultValue' | 'onChange' | 'children'
+> {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -99,8 +104,22 @@ export function Combobox({
   error,
   children,
   renderCreateOption = defaultRenderCreateOption,
+  onBlur,
+  ...props
 }: ComboboxProps) {
   const t = useText();
+  // A read-only or disabled field, also your own input in `children`, does
+  // not open the list, so no suggestion can change its text.
+  const childProps = (children?.props ?? {}) as {
+    readOnly?: boolean;
+    disabled?: boolean;
+  };
+  const locked = !!(
+    props.readOnly ||
+    props.disabled ||
+    childProps.readOnly ||
+    childProps.disabled
+  );
   const matches = useComboboxSuggestions(value, suggestions);
   const shownMatches = matches.slice(0, maxShownSuggestions);
   const hiddenCount = matches.length - shownMatches.length;
@@ -115,23 +134,25 @@ export function Combobox({
   // show, leave the list out and tell screen readers it is closed, instead
   // of showing an empty listbox. It shows up when suggestions arrive.
   const [open, setOpen] = useState(false);
-  const hasOptions = shownMatches.length > 0 || showCreateOption;
+  const hasOptions = !locked && (shownMatches.length > 0 || showCreateOption);
 
   return (
     <Ariakit.ComboboxProvider
       inputValue={value}
-      open={open}
-      setOpen={setOpen}
+      open={open && !locked}
+      setOpen={(next) => setOpen(next && !locked)}
       setInputValue={(nextValue: string) =>
         startTransition(() => onChange(nextValue))
       }
     >
       <Ariakit.Combobox
+        {...props}
         placeholder={placeholder}
         aria-expanded={open && hasOptions}
         // Without the list, Ariakit does not see focus leave, so close it
         // here. Otherwise suggestions that arrive later open it again.
-        onBlur={() => {
+        onBlur={(event: FocusEvent<HTMLInputElement>) => {
+          onBlur?.(event);
           if (!hasOptions) {
             setOpen(false);
           }

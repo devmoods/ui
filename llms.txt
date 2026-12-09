@@ -871,8 +871,10 @@ export function PriceRange() {
   focus stays in the field, so the user can keep typing.
   Escape closes the list. With the default input, a second Escape clears
   the text.
-  `label`, `hint` and `error` go on the default input. With your own input
-  as `children`, set them on that input.
+  `label`, `hint` and `error` go on the default input. Other input props,
+  like `name`, `id`, `required`, `disabled`, `readOnly` and `ref`, go on it
+  too. With your own input as `children`, set them on that input. A
+  read-only or disabled field does not open the list.
 - `Checkbox`, `Switch`: the label is the children. For "Select all" when
   only some are selected, set `checked` and `indeterminate` on `Checkbox`.
 - `Switch` in a settings list: `labelPosition="start"` puts the toggle at
