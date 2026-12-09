@@ -1223,6 +1223,9 @@ export function OrderFilters() {
   `action: { label: 'Undo', onClick }` adds a button, and the toast closes
   when it is clicked. To delete something, delete it at once and offer Undo
   in a toast, rather than asking first. Screen readers read new toasts.
+  Toasts show on top of an open `Modal`, `ImageLightbox` or native
+  `<dialog>`, and can be clicked and read there, so a modal can show a
+  toast for its result.
   `useToast()` throws when there is no `ToastProvider` above it.
 - `ImageLightbox`: full-screen images with swipe, arrow keys and buttons.
   `images` takes URLs, or `{ src, alt, caption, thumbnail }` objects. Give

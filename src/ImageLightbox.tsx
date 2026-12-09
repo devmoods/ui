@@ -17,6 +17,7 @@ import { IoIosArrowBack, IoIosArrowForward, IoIosClose } from 'react-icons/io';
 
 import { Image } from './Image';
 import { ThemeScopeContext } from './themeScopeContext';
+import { getToastRegions } from './toastRegion';
 import { usePopupEscape, usePortalPlace } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
@@ -535,6 +536,8 @@ export function ImageLightbox({
             aria-label={t('imageLightbox.label')}
             backdrop={<div ref={backdropRef} className={styles.backdrop} />}
             modal
+            // A toast shown while it is open can be read and clicked.
+            getPersistentElements={() => getToastRegions(containerRef.current)}
             hideOnEscape={(event) =>
               !isDismissing() && escape.hideOnEscape(event)
             }

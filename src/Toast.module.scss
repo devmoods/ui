@@ -1,3 +1,24 @@
+// The element the toasts are in. A `popover="manual"`, so these also
+// replace the popover styles of the browser.
+.region {
+  position: fixed;
+  top: 0;
+  right: 16px;
+  bottom: auto;
+  left: 16px;
+  z-index: var(--z-index-9);
+  width: auto;
+  height: auto;
+  max-width: 500px;
+  margin: 40px auto;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+  pointer-events: none;
+}
+
 .action {
   margin-top: var(--spacing-s);
 }

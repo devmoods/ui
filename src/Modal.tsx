@@ -16,6 +16,7 @@ import {
 import { IoIosClose } from 'react-icons/io';
 
 import { ThemeScopeContext } from './themeScopeContext';
+import { getToastRegions } from './toastRegion';
 import {
   PortalPlaceContext,
   usePopupEscape,
@@ -131,6 +132,8 @@ export function Modal({
               />
             }
             modal
+            // A toast shown while the modal is open can be read and clicked.
+            getPersistentElements={() => getToastRegions(dialogRef.current)}
             hideOnInteractOutside={hideOnInteractOutside}
             hideOnEscape={onDismiss ? escape.hideOnEscape : false}
             className={cx(

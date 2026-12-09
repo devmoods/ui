@@ -26,6 +26,7 @@ import { watchDialogEscape } from './testDialogEscape';
 import { createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
 import { TimePicker } from './TimePicker';
+import { ToastProvider, useToast } from './Toast';
 import { Tooltip } from './Tooltip';
 
 interface Overlay {
@@ -385,5 +386,51 @@ describe.each(overlays)('$name', (overlay) => {
     rerender(<div lang="nb">{overlay.render()}</div>);
     expect(overlay.isOpen()).toBe(true);
     expect(popup.closest('[lang]')).toHaveAttribute('lang', 'nb');
+  });
+});
+
+// A toast shown while a modal popup is open, for example an error or
+// "Saved" with Undo, must be usable: not inert, read by screen readers,
+// and a click on it does not close the popup.
+const modalOverlays = ['Modal', 'Dialog', 'ImageLightbox', 'Confirm'];
+
+describe.each(
+  overlays.filter((overlay) => modalOverlays.includes(overlay.name)),
+)('$name with a toast', (overlay) => {
+  test('a toast shown while it is open can be used', async () => {
+    const user = userEvent.setup();
+    const undo = vi.fn();
+    let showToast = () => {};
+    function Toaster() {
+      const toast = useToast();
+      showToast = () =>
+        toast({
+          title: 'Saved',
+          description: 'The file is saved.',
+          duration: Infinity,
+          action: { label: 'Undo', onClick: undo },
+        });
+      return null;
+    }
+    const Wrapper = overlay.wrapper ?? (({ children }) => children);
+    render(
+      <ToastProvider>
+        <Wrapper>
+          <Toaster />
+          {overlay.render()}
+        </Wrapper>
+      </ToastProvider>,
+    );
+    await overlay.open(user);
+    act(() => showToast());
+
+    // Not hidden from screen readers.
+    const button = await screen.findByRole('button', { name: 'Undo' });
+    expect(button.closest('[inert], [aria-hidden="true"]')).toBeNull();
+    expect(button.closest('[aria-live]')).toHaveTextContent('Saved');
+
+    await user.click(button);
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(overlay.isOpen()).toBe(true);
   });
 });
