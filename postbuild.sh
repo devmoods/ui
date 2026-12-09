@@ -1,7 +1,9 @@
 #!/usr/bin/env sh
+set -e
 
-node scripts/check-use-client.mjs || exit 1
-node scripts/check-tree-shaking.mjs || exit 1
+node scripts/check-use-client.mjs
+node scripts/check-tree-shaking.mjs
 
-node_modules/.bin/attw --pack .
-exit 0
+# The package is ESM only, and the CSS entry points have no types.
+node_modules/.bin/attw --pack . --profile esm-only \
+  --exclude-entrypoints styles.css global.css
