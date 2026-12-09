@@ -57,6 +57,27 @@ test('<Toast /> fades out and closes after the duration', () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
+test('<Toast /> closes when the browser drops the fade out', () => {
+  const { onClose, fader } = renderToast();
+
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+  // A toast that fades out does not block the page under it.
+  expect(fader.style.pointerEvents).toBe('none');
+  expect(onClose).not.toHaveBeenCalled();
+
+  // No transitionend, like when the toast region moved during the fade.
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+  expect(onClose).toHaveBeenCalledTimes(1);
+
+  // A late transitionend does not close it again.
+  fireEvent.transitionEnd(fader);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
 test('<Toast /> can be closed with the close button', async () => {
   const user = setup();
   const { onClose, fader } = renderToast();

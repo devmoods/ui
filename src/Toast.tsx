@@ -292,11 +292,23 @@ export function Toast({
     isPaused ? null : (duration ?? 10000),
   );
 
-  const handleTransitionEnd = () => {
-    if (isExiting) {
+  // Closes once, when the fade out ends. The browser drops a transition
+  // when the toast region moves into or out of a <dialog>, or is shown again
+  // on top, and then no transitionend comes. So it also closes a little
+  // after the fade should have ended.
+  const closedRef = useRef(false);
+  const closeOnce = () => {
+    if (!closedRef.current) {
+      closedRef.current = true;
       onClose();
     }
   };
+  const handleTransitionEnd = () => {
+    if (isExiting) {
+      closeOnce();
+    }
+  };
+  useTimeout(closeOnce, isExiting ? 500 : null);
 
   // Swipe sideways or up to dismiss. It is on its own element, as the swipe
   // resets inline styles that the fade out below relies on.
@@ -314,6 +326,9 @@ export function Toast({
       style={{
         opacity: isExiting ? 0 : 1,
         transition: 'opacity 200ms ease-out',
+        // A toast that fades out takes no clicks, so it does not block the
+        // page under it.
+        pointerEvents: isExiting ? 'none' : undefined,
       }}
       onTransitionEnd={handleTransitionEnd}
     >
