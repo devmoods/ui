@@ -2,15 +2,42 @@ import { render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { onTestFinished } from 'vitest';
 
+import { CircularProgress } from './CircularProgress';
 import { Loader } from './Loader';
 import { AddressCheck } from './Loader.stories';
 
-test('<Loader /> is announced as loading', () => {
+test('<Loader /> is a polite status named Loading', () => {
   render(<Loader />);
 
-  const loader = screen.getByRole('alert', { name: 'Loading' });
-  expect(loader).toHaveAttribute('aria-busy', 'true');
+  const loader = screen.getByRole('status', { name: 'Loading' });
+  expect(screen.queryByRole('alert')).toBeNull();
+  // aria-busy would tell screen readers to wait with the news.
+  expect(loader).not.toHaveAttribute('aria-busy');
   expect(loader.style.getPropertyValue('--loader-delay')).toBe('0ms');
+});
+
+test('<Loader /> with a spinner says Loading once', () => {
+  render(
+    <>
+      <Loader>
+        <CircularProgress />
+      </Loader>
+      <Loader aria-label="Loading orders">
+        <CircularProgress aria-label="Orders" />
+      </Loader>
+    </>,
+  );
+
+  expect(screen.getAllByRole('status').map((s) => s.ariaLabel)).toEqual([
+    'Loading',
+    'Loading orders',
+  ]);
+  // The spinner without its own name is hidden, as the Loader names it.
+  expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+  expect(screen.getByRole('progressbar', { name: 'Orders' })).toBeVisible();
+  // Outside a Loader it still has a name.
+  render(<CircularProgress />);
+  expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeVisible();
 });
 
 test('<Loader delay inline /> keeps style and className', () => {
@@ -18,7 +45,7 @@ test('<Loader delay inline /> keeps style and className', () => {
     <Loader delay={200} inline className="custom" style={{ color: 'red' }} />,
   );
 
-  const loader = screen.getByRole('alert');
+  const loader = screen.getByRole('status');
   expect(loader).toHaveClass('custom');
   expect(loader.style.color).toBe('red');
   expect(loader.style.getPropertyValue('--loader-delay')).toBe('200ms');

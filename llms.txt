@@ -1312,7 +1312,9 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
 - `Skeleton` (`variant` `text`, `rect`, `circle`) and `SkeletonText`
   (`lines`) while content loads.
 - `Loader`: shows its child (for example `CircularProgress`) only after
-  `delay` ms, so fast loads do not flash.
+  `delay` ms, so fast loads do not flash. Screen readers read it as a
+  polite `status` named "Loading" (`aria-label` changes it). A
+  `CircularProgress` in it without its own name is not read again.
 - `ProgressBar` (`value` from 0 to 1). Values outside are kept at 0 or 1,
   and `NaN` (like `0 / 0`) shows an empty bar. It is a `progressbar` for
   screen readers: name it with `aria-label` or `aria-labelledby`, and add
