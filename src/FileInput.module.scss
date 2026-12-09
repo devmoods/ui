@@ -22,6 +22,16 @@
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
 }
 
+// Shows the tap or click that opens the file dialog.
+.dropArea:active {
+  border-color: var(--colors-forms-border-hover);
+  background: color-mix(
+    in srgb,
+    var(--colors-forms-text) 8%,
+    var(--colors-forms-background)
+  );
+}
+
 // Also when a `<fieldset disabled>` around it disables the input.
 .dropArea[data-disabled='true'],
 .dropArea:has(input:disabled) {

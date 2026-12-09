@@ -134,3 +134,20 @@ test('Counter is as tall as Input, from the forms tokens', () => {
     '32px',
   );
 });
+
+// global.scss turns off the browser's tap color, and hover styles are only
+// for a mouse. So what can be tapped shows the tap with :active.
+test.each([
+  ['SearchInput.module.scss', '.clear:active:not(:disabled)'],
+  ['Rating.module.scss', '.rating:not([data-disabled=true]) label:active'],
+  ['FileInput.module.scss', '.dropArea:active'],
+])('%s has a tap style', (file, selector) => {
+  const selectors = [];
+  sheets
+    .find((sheet) => sheet.file === file)
+    .root.walkRules((rule) => {
+      // Sass leaves out the quotes.
+      selectors.push(...rule.selectors.map((s) => s.replace(/['"]/g, '')));
+    });
+  expect(selectors).toContain(selector);
+});
