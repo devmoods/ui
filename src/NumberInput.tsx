@@ -187,6 +187,16 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     };
 
     const handleBlur: FocusEventHandler<HTMLInputElement> = (e) => {
+      // The user can not change a read-only or disabled field, so leaving
+      // it must not change it either.
+      if (!props.readOnly && !props.disabled) {
+        fixText(e.target.name);
+      }
+      onBlur?.(e);
+    };
+
+    // Clamps the typed number to min and max, and writes it in the locale.
+    const fixText = (name: string) => {
       const parsedValue = readNumber(shownText, style);
       if (typeof parsedValue === 'number') {
         // Only limits passed in by the user are enforced. The default
@@ -196,7 +206,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
           Math.max(initialMinimum != null ? minimum : -Infinity, parsedValue),
         );
         if (clampedValue !== parsedValue) {
-          emitChange(e.target.name, clampedValue);
+          emitChange(name, clampedValue);
         }
         setText(formatNumber(clampedValue, style));
       } else if (!/\d/.test(shownText)) {
@@ -205,7 +215,6 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         // invalid.
         setText('');
       }
-      onBlur?.(e);
     };
 
     return (

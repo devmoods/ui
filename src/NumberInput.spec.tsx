@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 
@@ -211,6 +211,42 @@ test('NumberInput clamps to min and max when leaving the field', async () => {
   await user.type(input, '-3');
   await user.tab();
   expect(input).toHaveValue('1');
+});
+
+test('NumberInput leaves a read-only field as it is when leaving it', async () => {
+  const onChange = vi.fn();
+  const onBlur = vi.fn();
+  render(
+    <NumberInput
+      min={1}
+      max={10}
+      defaultValue="50"
+      readOnly
+      onChange={onChange}
+      onBlur={onBlur}
+    />,
+  );
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  await user.click(input);
+  await user.tab();
+  expect(input).toHaveValue('50');
+  expect(onChange).not.toHaveBeenCalled();
+  expect(onBlur).toHaveBeenCalledTimes(1);
+});
+
+test('NumberInput leaves a field as it is when it is disabled while in focus', async () => {
+  const onChange = vi.fn();
+  const { rerender } = render(<NumberInput max={10} onChange={onChange} />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  await user.type(input, '-');
+  rerender(<NumberInput max={10} onChange={onChange} disabled />);
+  // A browser moves focus away from a field that turns disabled.
+  fireEvent.blur(input);
+  expect(input).toHaveValue('-');
 });
 
 test('NumberInput without min still allows negative numbers', async () => {
