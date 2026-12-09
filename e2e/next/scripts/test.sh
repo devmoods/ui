@@ -22,7 +22,7 @@ cd e2e/next
 # Not frozen: the lockfile has the dependencies of the library, which change
 # with the library. Commit the lockfile if it changes.
 pnpm install --no-frozen-lockfile
-# Firefox and WebKit only run the Spreadsheet and toast tests
+# Firefox and WebKit only run the Spreadsheet, toast and top layer tests
 # (playwright.config.ts).
 if [ -n "${CI:-}" ]; then
   pnpm exec playwright install --with-deps --only-shell chromium firefox webkit

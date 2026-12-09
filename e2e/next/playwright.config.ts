@@ -30,12 +30,22 @@ export default defineConfig({
     // other tests run in Chromium only.
     {
       name: 'firefox',
-      testMatch: ['spreadsheet.spec.ts', 'toast.spec.ts', 'top-layer.spec.ts'],
+      testMatch: [
+        'spreadsheet.spec.ts',
+        'toast.spec.ts',
+        'toast-overlays.spec.ts',
+        'top-layer.spec.ts',
+      ],
       use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'webkit',
-      testMatch: ['spreadsheet.spec.ts', 'toast.spec.ts', 'top-layer.spec.ts'],
+      testMatch: [
+        'spreadsheet.spec.ts',
+        'toast.spec.ts',
+        'toast-overlays.spec.ts',
+        'top-layer.spec.ts',
+      ],
       use: { ...devices['Desktop Safari'] },
     },
   ],
