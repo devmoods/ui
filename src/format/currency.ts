@@ -1,7 +1,10 @@
 import { formatNumber } from './number.js';
 
 export interface FormatCurrencyOptions {
-  /** Defaults to `en`, which gives `NOK 1,234.50`. `nb` gives `1 234,50 kr`. */
+  /**
+   * Defaults to `en`, which gives `NOK 1,234.50`. `nb` gives `1 234,50 kr`.
+   * `en_US` works too. A tag that is not valid counts as none.
+   */
   locale?: string;
   /** Defaults to `NOK` in every locale. */
   currency?: string;

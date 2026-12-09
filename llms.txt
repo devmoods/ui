@@ -1866,8 +1866,9 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   `formatNumber` takes all `Intl.NumberFormat` options, like
   `{ maximumFractionDigits: 1 }`, `{ style: 'percent' }` or
   `{ notation: 'compact' }`. The locale defaults to `en` (`1,234.5`), and
-  the currency to `NOK` (`NOK 1,234.50`). These are plain
-  functions, so they do not read `LocaleProvider`. Pass
+  the currency to `NOK` (`NOK 1,234.50`). Like the components, they
+  take `en_US` too, and a tag that is not valid counts as none. These are
+  plain functions, so they do not read `LocaleProvider`. Pass
   `{ locale: useLocale() }` to them yourself. Do not write your own number
   or date formatting.
 - `formatDate`, `formatDateTime` and `formatTime` use `yyyy-MM-dd`,

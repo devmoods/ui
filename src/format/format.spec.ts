@@ -126,6 +126,28 @@ test('formatCurrency', () => {
   );
 });
 
+test('formatNumber, formatCurrency and formatRelativeTime clean the locale', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const now = new Date(2026, 0, 1, 12);
+  const hourAgo = new Date(2026, 0, 1, 11);
+
+  expect(formatNumber(1234.5, { locale: 'nb_NO' })).toBe('1\u00a0234,5');
+  expect(formatCurrency(10, { locale: 'en_US', currency: 'USD' })).toBe(
+    '$10.00',
+  );
+  expect(formatRelativeTime(hourAgo, { now, locale: 'nb_NO' })).toBe(
+    'for 1 time siden',
+  );
+
+  // An empty or broken tag counts as none
+  for (const locale of ['', 'not a tag!']) {
+    expect(formatNumber(1234.5, { locale })).toBe('1,234.5');
+    expect(formatCurrency(10, { locale })).toBe('NOK\u00a010.00');
+    expect(formatRelativeTime(hourAgo, { now, locale })).toBe('1 hour ago');
+  }
+  warn.mockRestore();
+});
+
 test('formatCurrency without Intl falls back to the plain number', () => {
   const originalIntl = globalThis.Intl;
   // @ts-expect-error: simulate an environment without Intl

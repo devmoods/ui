@@ -153,7 +153,10 @@ export function formatTime(
 export interface FormatRelativeTimeOptions {
   /** The time to count from. Defaults to the current time. */
   now?: Date | number;
-  /** A language tag, like `nb-NO`. Defaults to `en`. */
+  /**
+   * A language tag, like `nb-NO`. Defaults to `en`. `en_US` works too. A
+   * tag that is not valid counts as none.
+   */
   locale?: string;
   /**
    * `long` gives `5 minutes ago`, `short` gives `5 min. ago` and `narrow`
@@ -204,10 +207,11 @@ export function formatRelativeTime(
   date: DateIsh | number,
   {
     now = Date.now(),
-    locale = 'en',
+    locale: localeOption,
     style = 'long',
   }: FormatRelativeTimeOptions = {},
 ): string {
+  const locale = toLanguageTag(localeOption) ?? 'en';
   const value = toDate(date);
   const from = new Date(now).getTime();
   if (value == null || Number.isNaN(from)) {

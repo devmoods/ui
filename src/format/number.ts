@@ -1,9 +1,12 @@
+import { toLanguageTag } from './languageTag.js';
+
 const formatterCache = new Map<string, Intl.NumberFormat>();
 
 export interface FormatNumberOptions extends Intl.NumberFormatOptions {
   /**
    * Defaults to `en`, which gives `1,234.5`. Pass `useLocale()` to follow
-   * `LocaleProvider`, for example `nb` gives `1 234,5`.
+   * `LocaleProvider`, for example `nb` gives `1 234,5`. `en_US` works too.
+   * A tag that is not valid counts as none.
    */
   locale?: string;
 }
@@ -16,8 +19,9 @@ export interface FormatNumberOptions extends Intl.NumberFormatOptions {
  */
 export function formatNumber(
   value: number,
-  { locale = 'en', ...options }: FormatNumberOptions = {},
+  { locale: localeOption, ...options }: FormatNumberOptions = {},
 ): string {
+  const locale = toLanguageTag(localeOption) ?? 'en';
   if (typeof Intl === 'undefined' || typeof Intl.NumberFormat === 'undefined') {
     return value.toString();
   }
