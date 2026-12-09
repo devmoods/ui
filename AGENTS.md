@@ -287,6 +287,12 @@ with npm trusted publishing. It is set up for the file name `publish.yml`
 Only `main` can deploy to the `npm` environment, so a workflow changed on
 another branch can not publish.
 
+The permissions in `publish.yml` are the most the whole called workflow can
+use, also its `build` job, which installs and builds. So `npm-publish.yml`
+must keep its own job permissions: `contents: read` on `build`, `id-token:
+write` only on `publish`, and `build` only on `main`. Check this when you
+move to a new version of devmoods/actions.
+
 The `publish` job does not trust the `build` job. Before npm reads the packed
 file, it checks the name, version and `gitHead`, that the rest of
 `package.json` is the same as in the commit, and the files against `files`
