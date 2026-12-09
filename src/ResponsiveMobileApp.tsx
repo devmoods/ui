@@ -91,12 +91,7 @@ export function ResponsiveMobileAppHeader({
         if (shouldBeVisible !== isVisible.current) {
           isVisible.current = shouldBeVisible;
 
-          // Use classList for better CSS selector performance
-          if (shouldBeVisible) {
-            titleElement.classList.add(styles.visible);
-          } else {
-            titleElement.classList.remove(styles.visible);
-          }
+          showTitle(titleElement, shouldBeVisible);
         }
       });
     };
@@ -112,11 +107,7 @@ export function ResponsiveMobileAppHeader({
       if (shouldBeVisible !== isVisible.current) {
         isVisible.current = shouldBeVisible;
 
-        if (shouldBeVisible) {
-          titleElement.classList.add(styles.visible);
-        } else {
-          titleElement.classList.remove(styles.visible);
-        }
+        showTitle(titleElement, shouldBeVisible);
       }
     });
 
@@ -138,17 +129,22 @@ export function ResponsiveMobileAppHeader({
     >
       <div className={styles.navBar}>
         <ResponsiveMobileAppContentView className={styles.navBarContent}>
-          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
-          <h1
-            ref={titleRef}
-            onClick={() =>
-              window.scrollTo({
-                top: 0,
-                behavior: 'smooth',
-              })
-            }
-          >
-            {title}
+          <h1 ref={titleRef}>
+            {/* Scrolls to the top, like a tap on the status bar in iOS. Out
+                of the tab order while the title is hidden. */}
+            <button
+              type="button"
+              tabIndex={-1}
+              className={styles.titleButton}
+              onClick={() =>
+                window.scrollTo({
+                  top: 0,
+                  behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                })
+              }
+            >
+              {title}
+            </button>
           </h1>
           <Stack
             horizontal
@@ -167,6 +163,19 @@ export function ResponsiveMobileAppHeader({
         </h1>
       </ResponsiveMobileAppContentView>
     </header>
+  );
+}
+
+// Classes instead of state, so scrolling does not re-render.
+function showTitle(titleElement: HTMLElement, visible: boolean) {
+  titleElement.classList.toggle(styles.visible, visible);
+  titleElement.querySelector('button')!.tabIndex = visible ? 0 : -1;
+}
+
+function prefersReducedMotion() {
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 }
 

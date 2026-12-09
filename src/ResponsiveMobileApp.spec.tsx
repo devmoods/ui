@@ -214,9 +214,59 @@ test('<ResponsiveMobileAppHeader /> scrolls to the top when the title is clicked
     <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
   );
 
-  await user.click(getTitle());
+  await user.click(screen.getByRole('button', { name: 'Inbox' }));
 
   expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+});
+
+test('<ResponsiveMobileAppHeader /> scrolls to the top without motion when the user asks for less', async () => {
+  const user = userEvent.setup();
+  window.scrollTo = vi.fn();
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }) as unknown as MediaQueryList,
+  );
+  render(
+    <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Inbox' }));
+
+  expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+});
+
+test('<ResponsiveMobileAppHeader /> the small title is a button only while it shows', async () => {
+  const user = userEvent.setup();
+  window.scrollTo = vi.fn();
+  render(
+    <>
+      <ResponsiveMobileAppHeader title="Inbox">
+        {null}
+      </ResponsiveMobileAppHeader>
+      <button type="button">After</button>
+    </>,
+  );
+  flushFrames();
+  const button = screen.getByRole('button', { name: 'Inbox' });
+
+  // Hidden at the top, so Tab goes past it.
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+
+  scrollTo(50);
+  await user.tab();
+  await user.tab();
+  expect(button).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(window.scrollTo).toHaveBeenCalledTimes(1);
+
+  scrollTo(0);
+  expect(button).toHaveAttribute('tabindex', '-1');
 });
 
 test('<ResponsiveMobileAppContentView /> renders as another element', () => {
