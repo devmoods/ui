@@ -8,12 +8,15 @@ import { Button } from './Button';
 import { Card } from './Card';
 import { Checkbox } from './Checkbox';
 import { CheckboxGroup, useCheckboxGroupState } from './CheckboxGroup';
+import { Combobox } from './Combobox';
 import { Counter, useCounterState } from './Counter';
 import { DatePicker } from './DatePicker';
 import { FieldSet, Label, Legend, TextErrorMessage } from './Form';
 import { Input, useInputState } from './Input';
 import { Spacer, Stack } from './Layout';
 import { Modal, useModalState } from './Modal';
+import { NumberInput } from './NumberInput';
+import { Picker } from './Picker';
 import {
   InlineRadioGroupLayout,
   Radio,
@@ -23,6 +26,7 @@ import {
 import { Rating, useRatingState } from './Rating';
 import { Select } from './Select';
 import { Switch, useSwitchState } from './Switch';
+import { TimePicker } from './TimePicker';
 import { useBoolean } from './useBoolean';
 
 export const category = 'forms';
@@ -82,6 +86,43 @@ export function FlightSearch() {
         </p>
       )}
     </Stack>
+  );
+}
+
+/**
+ * Every field that holds text is the same height, in every theme, so
+ * fields of different kinds line up in a row. The height comes from the
+ * forms padding and border tokens of the theme.
+ */
+export function FieldsInARow() {
+  const [date, setDate] = useState<Date | null>(new Date(2026, 9, 17));
+  const [time, setTime] = useState<string | null>('09:30');
+  const [city, setCity] = useState('Bergen');
+  return (
+    <div className={styles.fieldRow} data-testid="field-row">
+      <Input label="Name" defaultValue="Kari" />
+      <NumberInput label="Guests" defaultValue="2" />
+      <Select label="Room" defaultValue="double">
+        <option value="single">Single</option>
+        <option value="double">Double</option>
+      </Select>
+      <DatePicker label="Date" value={date} onChange={setDate} />
+      <TimePicker label="Time" value={time} onChange={setTime} />
+      <Combobox
+        label="City"
+        value={city}
+        onChange={setCity}
+        suggestions={['Bergen', 'Oslo', 'Tromsø', 'Trondheim']}
+      />
+      <Picker
+        label="Meal"
+        defaultValue="breakfast"
+        options={[
+          { value: 'none', label: 'None' },
+          { value: 'breakfast', label: 'Breakfast' },
+        ]}
+      />
+    </div>
   );
 }
 

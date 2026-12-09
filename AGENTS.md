@@ -10,19 +10,20 @@ and how to ship the work safely.
 
 ## Quick start
 
-| Task                   | Command                 |
-| ---------------------- | ----------------------- |
-| Install                | `pnpm install`          |
-| Storybook and demo app | `pnpm start`            |
-| Tests (watch)          | `pnpm test`             |
-| Tests (once)           | `pnpm test --run`       |
-| Next.js tests (SSR)    | `pnpm test:e2e:next`    |
-| Type check             | `npx tsc --noEmit -p .` |
-| Lint                   | `pnpm lint` (oxlint)    |
-| Format                 | `pnpm format` (oxfmt)   |
-| Library build          | `pnpm build`            |
-| Storybook build        | `pnpm build:storybook`  |
-| Check guide examples   | `pnpm check:docs`       |
+| Task                   | Command                   |
+| ---------------------- | ------------------------- |
+| Install                | `pnpm install`            |
+| Storybook and demo app | `pnpm start`              |
+| Tests (watch)          | `pnpm test`               |
+| Tests (once)           | `pnpm test --run`         |
+| Next.js tests (SSR)    | `pnpm test:e2e:next`      |
+| Storybook tests        | `pnpm test:e2e:storybook` |
+| Type check             | `npx tsc --noEmit -p .`   |
+| Lint                   | `pnpm lint` (oxlint)      |
+| Format                 | `pnpm format` (oxfmt)     |
+| Library build          | `pnpm build`              |
+| Storybook build        | `pnpm build:storybook`    |
+| Check guide examples   | `pnpm check:docs`         |
 
 In an agentctl worktree, `agentctl dev` starts the dev server on the
 worktree's own port. Components are at `/components/<Name>`, for example
@@ -235,6 +236,10 @@ Tests do not show how things look or feel. Before you call UI work done:
   events do not create clicks.
 - Check what is visible, not only what is in the DOM. Ariakit keeps closed
   popups in the DOM with `hidden`.
+- `pnpm test:e2e:storybook` checks every story in the canary themes with
+  axe-core, sideways scrolling on a phone, field heights, touch gestures
+  and 44px tap targets. Known problems are in
+  `e2e/storybook/known-problems.json`. See `e2e/storybook/README.md`.
 
 ## Shipping
 
@@ -252,6 +257,8 @@ Before you push or open a PR, run `pnpm test:e2e:next` when the change
 touches components, hooks, styles, exports, the build or the examples in
 `llms.txt`. CI does not run it on pull requests, as it takes many minutes.
 It runs only after the merge to `main`, when a failure is harder to fix.
+Run `pnpm test:e2e:storybook` too when the change touches components,
+styles, themes or stories. CI does not run it.
 
 Commits:
 

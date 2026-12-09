@@ -1,0 +1,1501 @@
+{
+  "desktop default Avatar": {
+    "color-contrast": 11
+  },
+  "desktop default Badge": {
+    "label-content-name-mismatch": 1
+  },
+  "desktop default Calendar": {
+    "label-content-name-mismatch": 84
+  },
+  "desktop default Card": {
+    "scrollable-region-focusable": 1
+  },
+  "desktop default DarkModeSwitch": {
+    "color-contrast": 1
+  },
+  "desktop default Divider": {
+    "color-contrast": 1
+  },
+  "desktop default DropdownMenu": {
+    "color-contrast": 1,
+    "label-content-name-mismatch": 1
+  },
+  "desktop default Grid": {
+    "color-contrast": 6
+  },
+  "desktop default Hero": {
+    "scrollable-region-focusable": 1
+  },
+  "desktop default in dark mode Avatar": {
+    "color-contrast": 11
+  },
+  "desktop default in dark mode Badge": {
+    "label-content-name-mismatch": 1
+  },
+  "desktop default in dark mode Calendar": {
+    "label-content-name-mismatch": 84
+  },
+  "desktop default in dark mode Card": {
+    "scrollable-region-focusable": 1
+  },
+  "desktop default in dark mode DarkModeSwitch": {
+    "color-contrast": 1
+  },
+  "desktop default in dark mode Divider": {
+    "color-contrast": 1
+  },
+  "desktop default in dark mode DropdownMenu": {
+    "color-contrast": 1,
+    "label-content-name-mismatch": 1
+  },
+  "desktop default in dark mode Grid": {
+    "color-contrast": 6
+  },
+  "desktop default in dark mode Hero": {
+    "scrollable-region-focusable": 1
+  },
+  "desktop default in dark mode Input": {
+    "color-contrast": 2
+  },
+  "desktop default in dark mode Layout": {
+    "color-contrast": 4,
+    "scrollable-region-focusable": 3
+  },
+  "desktop default in dark mode LinkOverlay": {
+    "color-contrast": 3,
+    "scrollable-region-focusable": 1
+  },
+  "desktop default in dark mode ListGroup": {
+    "color-contrast": 2
+  },
+  "desktop default in dark mode PaginationControls": {
+    "color-contrast": 10
+  },
+  "desktop default in dark mode PullToRefresh": {
+    "color-contrast": 8,
+    "scrollable-region-focusable": 1
+  },
+  "desktop default in dark mode RelativeTime": {
+    "color-contrast": 4
+  },
+  "desktop default in dark mode SearchInput": {
+    "color-contrast": 6
+  },
+  "desktop default in dark mode Stack": {
+    "link-in-text-block": 1
+  },
+  "desktop default in dark mode Stat": {
+    "scrollable-region-focusable": 1
+  },
+  "desktop default in dark mode ThemeScope": {
+    "color-contrast": 1
+  },
+  "desktop default Input": {
+    "color-contrast": 2
+  },
+  "desktop default Layout": {
+    "color-contrast": 4,
+    "scrollable-region-focusable": 3
+  },
+  "desktop default LinkOverlay": {
+    "color-contrast": 3,
+    "scrollable-region-focusable": 1
+  },
+  "desktop default ListGroup": {
+    "color-contrast": 2
+  },
+  "desktop default PaginationControls": {
+    "color-contrast": 10
+  },
+  "desktop default PullToRefresh": {
+    "color-contrast": 16,
+    "scrollable-region-focusable": 1
+  },
+  "desktop default RelativeTime": {
+    "color-contrast": 4
+  },
+  "desktop default SearchInput": {
+    "color-contrast": 6
+  },
+  "desktop default Stack": {
+    "link-in-text-block": 1
+  },
+  "desktop default Stat": {
+    "scrollable-region-focusable": 1
+  },
+  "desktop default ThemeScope": {
+    "color-contrast": 1
+  },
+  "desktop retro-os Accordion": {
+    "color-contrast": 24
+  },
+  "desktop retro-os Alert": {
+    "color-contrast": 17
+  },
+  "desktop retro-os Avatar": {
+    "color-contrast": 38
+  },
+  "desktop retro-os Badge": {
+    "color-contrast": 20,
+    "label-content-name-mismatch": 1
+  },
+  "desktop retro-os Button": {
+    "color-contrast": 38
+  },
+  "desktop retro-os Calendar": {
+    "color-contrast": 28,
+    "label-content-name-mismatch": 84
+  },
+  "desktop retro-os Card": {
+    "color-contrast": 29,
+    "scrollable-region-focusable": 1
+  },
+  "desktop retro-os Checkbox": {
+    "color-contrast": 8
+  },
+  "desktop retro-os CheckboxGroup": {
+    "color-contrast": 31
+  },
+  "desktop retro-os CircularProgress": {
+    "color-contrast": 32
+  },
+  "desktop retro-os Combobox": {
+    "color-contrast": 10
+  },
+  "desktop retro-os Confirm": {
+    "color-contrast": 9
+  },
+  "desktop retro-os Counter": {
+    "color-contrast": 25
+  },
+  "desktop retro-os DarkModeSwitch": {
+    "color-contrast": 21
+  },
+  "desktop retro-os DatePicker": {
+    "color-contrast": 27
+  },
+  "desktop retro-os DescriptionList": {
+    "color-contrast": 25
+  },
+  "desktop retro-os Dialog": {
+    "color-contrast": 20
+  },
+  "desktop retro-os Divider": {
+    "color-contrast": 11
+  },
+  "desktop retro-os DropdownMenu": {
+    "color-contrast": 30,
+    "label-content-name-mismatch": 1
+  },
+  "desktop retro-os EmptyState": {
+    "color-contrast": 11
+  },
+  "desktop retro-os ErrorBoundary": {
+    "color-contrast": 10
+  },
+  "desktop retro-os FileInput": {
+    "color-contrast": 18
+  },
+  "desktop retro-os Footer": {
+    "color-contrast": 37
+  },
+  "desktop retro-os Forms": {
+    "color-contrast": 16
+  },
+  "desktop retro-os Grid": {
+    "color-contrast": 32
+  },
+  "desktop retro-os HamburgerButton": {
+    "color-contrast": 6
+  },
+  "desktop retro-os Hero": {
+    "color-contrast": 21,
+    "scrollable-region-focusable": 1
+  },
+  "desktop retro-os Image": {
+    "color-contrast": 36
+  },
+  "desktop retro-os ImageLightbox": {
+    "color-contrast": 16
+  },
+  "desktop retro-os Input": {
+    "color-contrast": 34
+  },
+  "desktop retro-os Layout": {
+    "color-contrast": 63,
+    "scrollable-region-focusable": 3
+  },
+  "desktop retro-os LinkOverlay": {
+    "color-contrast": 37,
+    "scrollable-region-focusable": 1
+  },
+  "desktop retro-os ListGroup": {
+    "color-contrast": 31
+  },
+  "desktop retro-os Loader": {
+    "color-contrast": 12
+  },
+  "desktop retro-os LocaleProvider": {
+    "color-contrast": 19,
+    "scrollable-region-focusable": 1
+  },
+  "desktop retro-os Modal": {
+    "color-contrast": 18
+  },
+  "desktop retro-os Money": {
+    "color-contrast": 37
+  },
+  "desktop retro-os NumberInput": {
+    "color-contrast": 29
+  },
+  "desktop retro-os OtpInput": {
+    "color-contrast": 13
+  },
+  "desktop retro-os PaginationControls": {
+    "color-contrast": 33
+  },
+  "desktop retro-os Panel": {
+    "color-contrast": 30
+  },
+  "desktop retro-os Picker": {
+    "color-contrast": 26
+  },
+  "desktop retro-os Popover": {
+    "color-contrast": 20
+  },
+  "desktop retro-os ProgressBar": {
+    "color-contrast": 23
+  },
+  "desktop retro-os PullToRefresh": {
+    "color-contrast": 35,
+    "scrollable-region-focusable": 1
+  },
+  "desktop retro-os RadioGroup": {
+    "color-contrast": 28
+  },
+  "desktop retro-os Rating": {
+    "color-contrast": 20
+  },
+  "desktop retro-os RelativeTime": {
+    "color-contrast": 34
+  },
+  "desktop retro-os SearchInput": {
+    "color-contrast": 22
+  },
+  "desktop retro-os Select": {
+    "color-contrast": 15
+  },
+  "desktop retro-os ShareButton": {
+    "color-contrast": 16
+  },
+  "desktop retro-os Skeleton": {
+    "color-contrast": 19
+  },
+  "desktop retro-os Slider": {
+    "color-contrast": 21
+  },
+  "desktop retro-os Sparkline": {
+    "color-contrast": 14
+  },
+  "desktop retro-os Spreadsheet": {
+    "color-contrast": 23
+  },
+  "desktop retro-os Stack": {
+    "color-contrast": 11,
+    "link-in-text-block": 1
+  },
+  "desktop retro-os Stat": {
+    "color-contrast": 26,
+    "scrollable-region-focusable": 1
+  },
+  "desktop retro-os Switch": {
+    "color-contrast": 14
+  },
+  "desktop retro-os Table": {
+    "color-contrast": 17
+  },
+  "desktop retro-os Tabs": {
+    "color-contrast": 46
+  },
+  "desktop retro-os Text": {
+    "color-contrast": 44
+  },
+  "desktop retro-os theme": {
+    "color-contrast": 8
+  },
+  "desktop retro-os ThemePicker": {
+    "color-contrast": 4
+  },
+  "desktop retro-os ThemeScope": {
+    "color-contrast": 17
+  },
+  "desktop retro-os TimePicker": {
+    "color-contrast": 29
+  },
+  "desktop retro-os Toast": {
+    "color-contrast": 13
+  },
+  "desktop retro-os Tooltip": {
+    "color-contrast": 19
+  },
+  "desktop retro-os VisuallyHidden": {
+    "color-contrast": 15
+  },
+  "desktop tron-legacy Avatar": {
+    "color-contrast": 11
+  },
+  "desktop tron-legacy Badge": {
+    "label-content-name-mismatch": 1
+  },
+  "desktop tron-legacy Calendar": {
+    "label-content-name-mismatch": 84
+  },
+  "desktop tron-legacy Card": {
+    "scrollable-region-focusable": 1
+  },
+  "desktop tron-legacy DarkModeSwitch": {
+    "color-contrast": 1
+  },
+  "desktop tron-legacy Divider": {
+    "color-contrast": 1
+  },
+  "desktop tron-legacy DropdownMenu": {
+    "color-contrast": 1,
+    "label-content-name-mismatch": 1
+  },
+  "desktop tron-legacy Hero": {
+    "scrollable-region-focusable": 1
+  },
+  "desktop tron-legacy Layout": {
+    "color-contrast": 2,
+    "scrollable-region-focusable": 3
+  },
+  "desktop tron-legacy LinkOverlay": {
+    "color-contrast": 3,
+    "scrollable-region-focusable": 1
+  },
+  "desktop tron-legacy ListGroup": {
+    "color-contrast": 2
+  },
+  "desktop tron-legacy PaginationControls": {
+    "color-contrast": 10
+  },
+  "desktop tron-legacy PullToRefresh": {
+    "color-contrast": 8,
+    "scrollable-region-focusable": 1
+  },
+  "desktop tron-legacy RelativeTime": {
+    "color-contrast": 4
+  },
+  "desktop tron-legacy SearchInput": {
+    "color-contrast": 6
+  },
+  "desktop tron-legacy Stack": {
+    "link-in-text-block": 1
+  },
+  "desktop tron-legacy Stat": {
+    "scrollable-region-focusable": 1
+  },
+  "desktop tron-legacy ThemeScope": {
+    "color-contrast": 1
+  },
+  "desktop wall-street Avatar": {
+    "color-contrast": 11
+  },
+  "desktop wall-street Badge": {
+    "label-content-name-mismatch": 1
+  },
+  "desktop wall-street Calendar": {
+    "label-content-name-mismatch": 84
+  },
+  "desktop wall-street Card": {
+    "scrollable-region-focusable": 1
+  },
+  "desktop wall-street DarkModeSwitch": {
+    "color-contrast": 1
+  },
+  "desktop wall-street Divider": {
+    "color-contrast": 1
+  },
+  "desktop wall-street DropdownMenu": {
+    "color-contrast": 1,
+    "label-content-name-mismatch": 1
+  },
+  "desktop wall-street FileInput": {
+    "color-contrast": 2
+  },
+  "desktop wall-street Hero": {
+    "scrollable-region-focusable": 1
+  },
+  "desktop wall-street Input": {
+    "color-contrast": 6
+  },
+  "desktop wall-street Layout": {
+    "color-contrast": 2,
+    "scrollable-region-focusable": 3
+  },
+  "desktop wall-street LinkOverlay": {
+    "color-contrast": 3,
+    "scrollable-region-focusable": 1
+  },
+  "desktop wall-street ListGroup": {
+    "color-contrast": 2
+  },
+  "desktop wall-street LocaleProvider": {
+    "scrollable-region-focusable": 1
+  },
+  "desktop wall-street NumberInput": {
+    "color-contrast": 2
+  },
+  "desktop wall-street PaginationControls": {
+    "color-contrast": 10
+  },
+  "desktop wall-street PullToRefresh": {
+    "color-contrast": 8,
+    "scrollable-region-focusable": 1
+  },
+  "desktop wall-street RelativeTime": {
+    "color-contrast": 4
+  },
+  "desktop wall-street SearchInput": {
+    "color-contrast": 6
+  },
+  "desktop wall-street Stack": {
+    "link-in-text-block": 1
+  },
+  "desktop wall-street Stat": {
+    "scrollable-region-focusable": 1
+  },
+  "desktop wall-street ThemeScope": {
+    "color-contrast": 1
+  },
+  "phone default Accordion": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Alert": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Avatar": {
+    "color-contrast": 11,
+    "scrollable-region-focusable": 1
+  },
+  "phone default Badge": {
+    "label-content-name-mismatch": 1
+  },
+  "phone default Calendar": {
+    "label-content-name-mismatch": 84
+  },
+  "phone default Card": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Checkbox": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default CheckboxGroup": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Counter": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default DarkModeSwitch": {
+    "color-contrast": 1,
+    "scrollable-region-focusable": 1
+  },
+  "phone default DescriptionList": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Dialog": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Divider": {
+    "color-contrast": 1
+  },
+  "phone default DropdownMenu": {
+    "color-contrast": 1,
+    "label-content-name-mismatch": 1,
+    "scrollable-region-focusable": 1
+  },
+  "phone default EmptyState": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default FileInput": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Footer": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Grid": {
+    "color-contrast": 6
+  },
+  "phone default Hero": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Image": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Accordion": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Alert": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Avatar": {
+    "color-contrast": 11,
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Badge": {
+    "label-content-name-mismatch": 1
+  },
+  "phone default in dark mode Calendar": {
+    "label-content-name-mismatch": 84
+  },
+  "phone default in dark mode Card": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Checkbox": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode CheckboxGroup": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Counter": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode DarkModeSwitch": {
+    "color-contrast": 1,
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode DescriptionList": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Dialog": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Divider": {
+    "color-contrast": 1
+  },
+  "phone default in dark mode DropdownMenu": {
+    "color-contrast": 1,
+    "label-content-name-mismatch": 1,
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode EmptyState": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode FileInput": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Footer": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Grid": {
+    "color-contrast": 6
+  },
+  "phone default in dark mode Hero": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Image": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Input": {
+    "color-contrast": 2
+  },
+  "phone default in dark mode Layout": {
+    "color-contrast": 4,
+    "scrollable-region-focusable": 7
+  },
+  "phone default in dark mode LinkOverlay": {
+    "color-contrast": 3,
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode ListGroup": {
+    "color-contrast": 2
+  },
+  "phone default in dark mode LocaleProvider": {
+    "scrollable-region-focusable": 3
+  },
+  "phone default in dark mode Money": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode NumberInput": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode OtpInput": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode PaginationControls": {
+    "color-contrast": 10
+  },
+  "phone default in dark mode Panel": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Popover": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode ProgressBar": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode PullToRefresh": {
+    "color-contrast": 6,
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode RadioGroup": {
+    "scrollable-region-focusable": 2
+  },
+  "phone default in dark mode Rating": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode RelativeTime": {
+    "color-contrast": 4,
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode SearchInput": {
+    "color-contrast": 6,
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Select": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode ShareButton": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Slider": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Sparkline": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Spreadsheet": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Stack": {
+    "link-in-text-block": 1
+  },
+  "phone default in dark mode Stat": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Switch": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Table": {
+    "horizontal-overflow": 1
+  },
+  "phone default in dark mode Tabs": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode ThemeScope": {
+    "color-contrast": 1,
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Toast": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode Tooltip": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default in dark mode VisuallyHidden": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Input": {
+    "color-contrast": 2
+  },
+  "phone default Layout": {
+    "color-contrast": 4,
+    "scrollable-region-focusable": 7
+  },
+  "phone default LinkOverlay": {
+    "color-contrast": 3,
+    "scrollable-region-focusable": 1
+  },
+  "phone default ListGroup": {
+    "color-contrast": 2
+  },
+  "phone default LocaleProvider": {
+    "scrollable-region-focusable": 3
+  },
+  "phone default Money": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default NumberInput": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default OtpInput": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default PaginationControls": {
+    "color-contrast": 10
+  },
+  "phone default Panel": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Popover": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default ProgressBar": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default PullToRefresh": {
+    "color-contrast": 6,
+    "scrollable-region-focusable": 1
+  },
+  "phone default RadioGroup": {
+    "scrollable-region-focusable": 2
+  },
+  "phone default Rating": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default RelativeTime": {
+    "color-contrast": 4,
+    "scrollable-region-focusable": 1
+  },
+  "phone default SearchInput": {
+    "color-contrast": 6,
+    "scrollable-region-focusable": 1
+  },
+  "phone default Select": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default ShareButton": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Slider": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Sparkline": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Spreadsheet": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Stack": {
+    "link-in-text-block": 1
+  },
+  "phone default Stat": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Switch": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Table": {
+    "horizontal-overflow": 1
+  },
+  "phone default Tabs": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default ThemeScope": {
+    "color-contrast": 1,
+    "scrollable-region-focusable": 1
+  },
+  "phone default Toast": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default Tooltip": {
+    "scrollable-region-focusable": 1
+  },
+  "phone default VisuallyHidden": {
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Accordion": {
+    "color-contrast": 24,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Alert": {
+    "color-contrast": 17,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Avatar": {
+    "color-contrast": 38,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Badge": {
+    "color-contrast": 20,
+    "label-content-name-mismatch": 1
+  },
+  "phone retro-os Button": {
+    "color-contrast": 38
+  },
+  "phone retro-os Calendar": {
+    "color-contrast": 28,
+    "label-content-name-mismatch": 84
+  },
+  "phone retro-os Card": {
+    "color-contrast": 29,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Checkbox": {
+    "color-contrast": 8,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os CheckboxGroup": {
+    "color-contrast": 31,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os CircularProgress": {
+    "color-contrast": 32
+  },
+  "phone retro-os Combobox": {
+    "color-contrast": 10
+  },
+  "phone retro-os Confirm": {
+    "color-contrast": 9
+  },
+  "phone retro-os Counter": {
+    "color-contrast": 25,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os DarkModeSwitch": {
+    "color-contrast": 21,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os DatePicker": {
+    "color-contrast": 27
+  },
+  "phone retro-os DescriptionList": {
+    "color-contrast": 25,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Dialog": {
+    "color-contrast": 20,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Divider": {
+    "color-contrast": 11
+  },
+  "phone retro-os DropdownMenu": {
+    "color-contrast": 30,
+    "label-content-name-mismatch": 1,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os EmptyState": {
+    "color-contrast": 11,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os ErrorBoundary": {
+    "color-contrast": 10
+  },
+  "phone retro-os FileInput": {
+    "color-contrast": 18,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Footer": {
+    "color-contrast": 37,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Forms": {
+    "color-contrast": 17
+  },
+  "phone retro-os Grid": {
+    "color-contrast": 32
+  },
+  "phone retro-os HamburgerButton": {
+    "color-contrast": 6
+  },
+  "phone retro-os Hero": {
+    "color-contrast": 21,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Image": {
+    "color-contrast": 36,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os ImageLightbox": {
+    "color-contrast": 16
+  },
+  "phone retro-os Input": {
+    "color-contrast": 34
+  },
+  "phone retro-os Layout": {
+    "color-contrast": 61,
+    "scrollable-region-focusable": 7
+  },
+  "phone retro-os LinkOverlay": {
+    "color-contrast": 37,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os ListGroup": {
+    "color-contrast": 32
+  },
+  "phone retro-os Loader": {
+    "color-contrast": 12
+  },
+  "phone retro-os LocaleProvider": {
+    "color-contrast": 19,
+    "scrollable-region-focusable": 3
+  },
+  "phone retro-os Modal": {
+    "color-contrast": 18
+  },
+  "phone retro-os Money": {
+    "color-contrast": 37,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os NumberInput": {
+    "color-contrast": 29,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os OtpInput": {
+    "color-contrast": 13,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os PaginationControls": {
+    "color-contrast": 33
+  },
+  "phone retro-os Panel": {
+    "color-contrast": 30,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Picker": {
+    "color-contrast": 26
+  },
+  "phone retro-os Popover": {
+    "color-contrast": 20,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os ProgressBar": {
+    "color-contrast": 24,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os PullToRefresh": {
+    "color-contrast": 29,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os RadioGroup": {
+    "color-contrast": 28,
+    "scrollable-region-focusable": 2
+  },
+  "phone retro-os Rating": {
+    "color-contrast": 20,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os RelativeTime": {
+    "color-contrast": 34,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os SearchInput": {
+    "color-contrast": 22,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Select": {
+    "color-contrast": 15,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os ShareButton": {
+    "color-contrast": 16,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Skeleton": {
+    "color-contrast": 19
+  },
+  "phone retro-os Slider": {
+    "color-contrast": 21,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Sparkline": {
+    "color-contrast": 14,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Spreadsheet": {
+    "color-contrast": 23,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Stack": {
+    "color-contrast": 11,
+    "link-in-text-block": 1
+  },
+  "phone retro-os Stat": {
+    "color-contrast": 26,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Switch": {
+    "color-contrast": 14,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Table": {
+    "color-contrast": 17,
+    "horizontal-overflow": 1
+  },
+  "phone retro-os Tabs": {
+    "color-contrast": 40,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Text": {
+    "color-contrast": 44
+  },
+  "phone retro-os theme": {
+    "color-contrast": 8
+  },
+  "phone retro-os ThemePicker": {
+    "color-contrast": 4
+  },
+  "phone retro-os ThemeScope": {
+    "color-contrast": 17,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os TimePicker": {
+    "color-contrast": 26
+  },
+  "phone retro-os Toast": {
+    "color-contrast": 13,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os Tooltip": {
+    "color-contrast": 19,
+    "scrollable-region-focusable": 1
+  },
+  "phone retro-os VisuallyHidden": {
+    "color-contrast": 15,
+    "scrollable-region-focusable": 1
+  },
+  "phone tap-target Alert": {
+    "tap-target": 1
+  },
+  "phone tap-target Button": {
+    "tap-target": 7
+  },
+  "phone tap-target Calendar": {
+    "tap-target": 84
+  },
+  "phone tap-target Card": {
+    "tap-target": 2
+  },
+  "phone tap-target CircularProgress": {
+    "tap-target": 1
+  },
+  "phone tap-target Combobox": {
+    "tap-target": 5
+  },
+  "phone tap-target Counter": {
+    "tap-target": 18
+  },
+  "phone tap-target DarkModeSwitch": {
+    "tap-target": 1
+  },
+  "phone tap-target DatePicker": {
+    "tap-target": 6
+  },
+  "phone tap-target Dialog": {
+    "tap-target": 1
+  },
+  "phone tap-target Divider": {
+    "tap-target": 11
+  },
+  "phone tap-target DropdownMenu": {
+    "tap-target": 1
+  },
+  "phone tap-target EmptyState": {
+    "tap-target": 1
+  },
+  "phone tap-target FileInput": {
+    "tap-target": 2
+  },
+  "phone tap-target Footer": {
+    "tap-target": 6
+  },
+  "phone tap-target Forms": {
+    "tap-target": 17
+  },
+  "phone tap-target HamburgerButton": {
+    "tap-target": 1
+  },
+  "phone tap-target Hero": {
+    "tap-target": 1
+  },
+  "phone tap-target Input": {
+    "tap-target": 13
+  },
+  "phone tap-target Layout": {
+    "tap-target": 30
+  },
+  "phone tap-target LinkOverlay": {
+    "tap-target": 13
+  },
+  "phone tap-target ListGroup": {
+    "tap-target": 7
+  },
+  "phone tap-target Loader": {
+    "tap-target": 1
+  },
+  "phone tap-target LocaleProvider": {
+    "tap-target": 13
+  },
+  "phone tap-target NumberInput": {
+    "tap-target": 3
+  },
+  "phone tap-target OtpInput": {
+    "tap-target": 1
+  },
+  "phone tap-target PaginationControls": {
+    "tap-target": 9
+  },
+  "phone tap-target Panel": {
+    "tap-target": 4
+  },
+  "phone tap-target Picker": {
+    "tap-target": 1
+  },
+  "phone tap-target Popover": {
+    "tap-target": 4
+  },
+  "phone tap-target ProgressBar": {
+    "tap-target": 1
+  },
+  "phone tap-target Rating": {
+    "tap-target": 2
+  },
+  "phone tap-target RelativeTime": {
+    "tap-target": 3
+  },
+  "phone tap-target SearchInput": {
+    "tap-target": 3
+  },
+  "phone tap-target Select": {
+    "tap-target": 3
+  },
+  "phone tap-target Skeleton": {
+    "tap-target": 1
+  },
+  "phone tap-target Slider": {
+    "tap-target": 6
+  },
+  "phone tap-target Spreadsheet": {
+    "tap-target": 6
+  },
+  "phone tap-target Table": {
+    "tap-target": 70
+  },
+  "phone tap-target Tabs": {
+    "tap-target": 3
+  },
+  "phone tap-target Text": {
+    "tap-target": 1
+  },
+  "phone tap-target ThemeScope": {
+    "tap-target": 1
+  },
+  "phone tap-target TimePicker": {
+    "tap-target": 27
+  },
+  "phone tap-target VisuallyHidden": {
+    "tap-target": 5
+  },
+  "phone tron-legacy Accordion": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Alert": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Avatar": {
+    "color-contrast": 11,
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Badge": {
+    "label-content-name-mismatch": 1
+  },
+  "phone tron-legacy Calendar": {
+    "label-content-name-mismatch": 84
+  },
+  "phone tron-legacy Card": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Checkbox": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy CheckboxGroup": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Counter": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy DarkModeSwitch": {
+    "color-contrast": 1,
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy DescriptionList": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Dialog": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Divider": {
+    "color-contrast": 1
+  },
+  "phone tron-legacy DropdownMenu": {
+    "color-contrast": 1,
+    "label-content-name-mismatch": 1,
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy EmptyState": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy FileInput": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Footer": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Hero": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Image": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Layout": {
+    "color-contrast": 2,
+    "scrollable-region-focusable": 7
+  },
+  "phone tron-legacy LinkOverlay": {
+    "color-contrast": 3,
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy ListGroup": {
+    "color-contrast": 2
+  },
+  "phone tron-legacy LocaleProvider": {
+    "scrollable-region-focusable": 3
+  },
+  "phone tron-legacy Money": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy NumberInput": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy OtpInput": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy PaginationControls": {
+    "color-contrast": 10
+  },
+  "phone tron-legacy Panel": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Popover": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy ProgressBar": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy PullToRefresh": {
+    "color-contrast": 6,
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy RadioGroup": {
+    "scrollable-region-focusable": 2
+  },
+  "phone tron-legacy Rating": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy RelativeTime": {
+    "color-contrast": 4,
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy SearchInput": {
+    "color-contrast": 6,
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Select": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy ShareButton": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Slider": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Sparkline": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Spreadsheet": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Stack": {
+    "link-in-text-block": 1
+  },
+  "phone tron-legacy Stat": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Switch": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Table": {
+    "horizontal-overflow": 1
+  },
+  "phone tron-legacy Tabs": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy ThemeScope": {
+    "color-contrast": 1,
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Toast": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy Tooltip": {
+    "scrollable-region-focusable": 1
+  },
+  "phone tron-legacy VisuallyHidden": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Accordion": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Alert": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Avatar": {
+    "color-contrast": 11,
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Badge": {
+    "label-content-name-mismatch": 1
+  },
+  "phone wall-street Calendar": {
+    "label-content-name-mismatch": 84
+  },
+  "phone wall-street Card": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Checkbox": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street CheckboxGroup": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Counter": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street DarkModeSwitch": {
+    "color-contrast": 1,
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street DescriptionList": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Dialog": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Divider": {
+    "color-contrast": 1
+  },
+  "phone wall-street DropdownMenu": {
+    "color-contrast": 1,
+    "label-content-name-mismatch": 1,
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street EmptyState": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street FileInput": {
+    "color-contrast": 2,
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Footer": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Hero": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Image": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Input": {
+    "color-contrast": 6
+  },
+  "phone wall-street Layout": {
+    "color-contrast": 2,
+    "scrollable-region-focusable": 7
+  },
+  "phone wall-street LinkOverlay": {
+    "color-contrast": 3,
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street ListGroup": {
+    "color-contrast": 2
+  },
+  "phone wall-street LocaleProvider": {
+    "scrollable-region-focusable": 3
+  },
+  "phone wall-street Money": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street NumberInput": {
+    "color-contrast": 2,
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street OtpInput": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street PaginationControls": {
+    "color-contrast": 10
+  },
+  "phone wall-street Panel": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Popover": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street ProgressBar": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street PullToRefresh": {
+    "color-contrast": 7,
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street RadioGroup": {
+    "scrollable-region-focusable": 2
+  },
+  "phone wall-street Rating": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street RelativeTime": {
+    "color-contrast": 4,
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street SearchInput": {
+    "color-contrast": 6,
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Select": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street ShareButton": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Slider": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Sparkline": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Spreadsheet": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Stack": {
+    "link-in-text-block": 1
+  },
+  "phone wall-street Stat": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Switch": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Table": {
+    "horizontal-overflow": 1
+  },
+  "phone wall-street Tabs": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street ThemeScope": {
+    "color-contrast": 1,
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Toast": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street Tooltip": {
+    "scrollable-region-focusable": 1
+  },
+  "phone wall-street VisuallyHidden": {
+    "scrollable-region-focusable": 1
+  }
+}

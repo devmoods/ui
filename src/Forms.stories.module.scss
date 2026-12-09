@@ -66,3 +66,15 @@
 .submit {
   align-self: flex-start;
 }
+
+// The fields wrap, and line up at the bottom of each line.
+.fieldRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-m);
+
+  > * {
+    flex: 1 1 160px;
+  }
+}
