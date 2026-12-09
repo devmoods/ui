@@ -1,17 +1,30 @@
 import { type ReactNode } from 'react';
 
+import { cx, withAs } from './utils';
+
 export interface LogoProps {
   size?: number | 'inherit';
   name?: ReactNode;
 }
 
-export function Logo({ size = 'inherit', name = '@devmoods/ui' }: LogoProps) {
+export const Logo = withAs<LogoProps, 'div'>(function Logo({
+  as: Component = 'div',
+  size = 'inherit',
+  name = '@devmoods/ui',
+  className,
+  style,
+  children,
+  ...props
+}) {
   return (
-    <div
+    <Component
+      {...props}
       style={{
         display: 'inline-block',
+        // Dark on light pages and light in dark mode, as the gray scale
+        // flips. The text is the surface color, so it is the opposite.
         background: 'var(--colors-gray-80)',
-        color: 'var(--colors-white)',
+        color: 'var(--colors-surface)',
         fontSize: size,
         padding: '12px',
         fontWeight: 600,
@@ -19,10 +32,11 @@ export function Logo({ size = 'inherit', name = '@devmoods/ui' }: LogoProps) {
         transform: 'rotate(1deg)',
         userSelect: 'none',
         whiteSpace: 'nowrap',
+        ...style,
       }}
-      className="tx-fade-in"
+      className={cx('tx-fade-in', className)}
     >
-      {name}
-    </div>
+      {children ?? name}
+    </Component>
   );
-}
+});
