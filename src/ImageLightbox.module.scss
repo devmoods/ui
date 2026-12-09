@@ -91,10 +91,26 @@
   color: white;
   cursor: var(--cursor-pointer);
   outline: none;
-  transition: opacity 200ms ease-out;
+  transition:
+    opacity 200ms ease-out,
+    background-color 100ms ease-out,
+    scale 100ms ease-out;
 
   &:focus-visible {
     box-shadow: 0 0 0 2px white;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: rgba(0, 0, 0, 0.7);
+    }
+  }
+
+  // global.scss turns off the tap color of the browser. `scale`, as the
+  // arrows already use `transform` to center them.
+  &:active {
+    background: rgba(0, 0, 0, 0.85);
+    scale: 0.9;
   }
 }
 

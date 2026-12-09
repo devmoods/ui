@@ -189,3 +189,24 @@ test.each(keyboardFocusOnly)(
     expect(found).toEqual([]);
   },
 );
+
+// global.scss turns off the tap color of the browser, so what can be tapped
+// needs its own :active style, or a tap shows nothing.
+const tapTargets = [
+  ['Modal.module.scss', '.closeButton'],
+  ['ImageLightbox.module.scss', '.closeButton'],
+  ['ImageLightbox.module.scss', '.previousButton'],
+  ['ImageLightbox.module.scss', '.nextButton'],
+];
+
+test.each(tapTargets)('%s: %s has an :active style', (file, selector) => {
+  const { root } = sheets.find((sheet) => sheet.file === file);
+  const active = new RegExp(`${selector.replaceAll('.', '\\.')}:active\\b`);
+  let found = false;
+  root.walkRules((rule) => {
+    if (rule.selectors.some((part) => active.test(part)) && rule.nodes.length) {
+      found = true;
+    }
+  });
+  expect(found).toBe(true);
+});

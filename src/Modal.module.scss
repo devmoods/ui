@@ -140,6 +140,25 @@
   z-index: var(--z-index-1);
 }
 
+.closeButton svg {
+  transition: transform 100ms ease-out;
+}
+
+@media (hover: hover) {
+  .closeButton:hover {
+    color: var(--colors-primary-text);
+  }
+}
+
+// global.scss turns off the tap color of the browser.
+.closeButton:active {
+  color: var(--colors-primary-text);
+
+  svg {
+    transform: scale(0.85);
+  }
+}
+
 .closeButton:focus-visible {
   // Inside the button, so the modal header does not cut it off.
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
