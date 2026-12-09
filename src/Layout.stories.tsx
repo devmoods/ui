@@ -216,6 +216,7 @@ export function Playground() {
               min={1}
               max={12}
               onChange={(e) => setCount(Number(e.target.value) || 1)}
+              compact
             />
           </Control>
           <Stack horizontal wrap spacing="l">

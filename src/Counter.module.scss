@@ -1,7 +1,18 @@
+// Same height as Input: line height + padding + border.
 .root {
+  --Counter-height: calc(
+    22px * var(--typography-scale, 1) + 2 *
+      var(--input-padding, var(--colors-forms-padding, 12px)) + 2 *
+      var(--colors-forms-border-width)
+  );
   display: flex;
   flex-direction: row;
   outline: none;
+}
+
+// Small, for rows in a list or a toolbar.
+.root[data-compact='true'] {
+  --Counter-height: 32px;
 }
 
 .button {
@@ -9,8 +20,10 @@
   background: var(--Button-color, var(--colors-primary));
   border: 0;
   font-size: 32px;
-  width: 32px;
-  height: 32px;
+  width: var(--Counter-height);
+  height: var(--Counter-height);
+  align-items: center;
+  justify-content: center;
   line-height: 1;
   border-radius: var(--colors-forms-border-radius);
   transition: opacity 0.1s;
@@ -28,8 +41,8 @@
 .button::before {
   content: '';
   position: absolute;
-  top: -6px;
-  bottom: -6px;
+  top: calc(min(0px, var(--Counter-height) - 44px) / 2);
+  bottom: calc(min(0px, var(--Counter-height) - 44px) / 2);
   left: -8px;
   right: -4px;
 }
@@ -61,9 +74,10 @@
 }
 
 .value {
-  width: 40px;
+  width: max(40px, var(--Counter-height));
   margin: 0 4px;
-  height: 32px;
+  height: var(--Counter-height);
+  padding: 0;
   text-align: center;
   background: var(--colors-forms-background);
   border: var(--colors-forms-border-width) solid var(--colors-forms-border);

@@ -110,3 +110,27 @@ test('backgrounds do not use --colors-white', () => {
   }
   expect(found).toEqual([]);
 });
+
+// Fields that sit next to each other must have the same height, so a
+// Counter in a form lines up with an Input. Only `compact` is fixed.
+test('Counter is as tall as Input, from the forms tokens', () => {
+  const declarations = {};
+  sheets
+    .find(({ file }) => file === 'Counter.module.scss')
+    .root.walkDecls((decl) => {
+      declarations[`${decl.parent.selector} { ${decl.prop} }`] = decl.value;
+    });
+  const height = declarations['.root { --Counter-height }'].replace(
+    /\s+/g,
+    ' ',
+  );
+  expect(height).toContain('22px * var(--typography-scale, 1)');
+  expect(height).toContain('var(--colors-forms-padding, 12px)');
+  expect(height).toContain('var(--colors-forms-border-width)');
+  expect(declarations['.value { height }']).toBe('var(--Counter-height)');
+  expect(declarations['.button { height }']).toBe('var(--Counter-height)');
+  // Sass leaves out the quotes.
+  expect(declarations['.root[data-compact=true] { --Counter-height }']).toBe(
+    '32px',
+  );
+});

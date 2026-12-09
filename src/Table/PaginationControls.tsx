@@ -212,6 +212,8 @@ export function PaginationControls({
         max={maxPage}
         decreaseIcon={<IoIosArrowBack />}
         increaseIcon={<IoIosArrowForward />}
+        // Small, like the text button next to it.
+        compact
       />
       <span style={{ whiteSpace: 'nowrap' }}>
         <RichText

@@ -23,6 +23,11 @@ export interface CounterProps extends Omit<
   error?: boolean;
   decreaseIcon?: ReactNode;
   increaseIcon?: ReactNode;
+  /**
+   * A small Counter, 32px tall, for rows in a list or a toolbar. By default
+   * it is as tall as the other fields, like `Input`.
+   */
+  compact?: boolean;
 }
 
 type CounterValue = string | number;
@@ -65,6 +70,7 @@ export function Counter({
   ref,
   decreaseIcon,
   increaseIcon,
+  compact = false,
   ...props
 }: CounterProps) {
   const t = useText();
@@ -182,6 +188,7 @@ export function Counter({
       className={cx(styles.root, className)}
       style={style}
       data-error={!!error}
+      data-compact={compact}
       id={id ? `${id}-container` : undefined}
     >
       <button
