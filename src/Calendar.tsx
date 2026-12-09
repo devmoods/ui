@@ -833,6 +833,10 @@ function SingleCalendar({
             type="button"
             className={styles.navButton}
             aria-label={t('calendar.previousMonth')}
+            // aria-disabled, not disabled: focus stays on the button when
+            // the last month is reached with the keyboard. The click does
+            // nothing there.
+            aria-disabled={!canGo(-1) || undefined}
             onClick={(event) => {
               if (isKeyboardClick(event)) {
                 hasInteractedRef.current = false;
@@ -846,6 +850,7 @@ function SingleCalendar({
             type="button"
             className={styles.navButton}
             aria-label={t('calendar.nextMonth')}
+            aria-disabled={!canGo(1) || undefined}
             onClick={(event) => {
               if (isKeyboardClick(event)) {
                 hasInteractedRef.current = false;
@@ -1311,6 +1316,10 @@ function RangeCalendar({
             type="button"
             className={styles.navButton}
             aria-label={t('calendar.previousMonth')}
+            // aria-disabled, not disabled: focus stays on the button when
+            // the last month is reached with the keyboard. The click does
+            // nothing there.
+            aria-disabled={!canGo(-1) || undefined}
             onClick={(event) => {
               if (isKeyboardClick(event)) {
                 hasInteractedRef.current = false;
@@ -1324,6 +1333,7 @@ function RangeCalendar({
             type="button"
             className={styles.navButton}
             aria-label={t('calendar.nextMonth')}
+            aria-disabled={!canGo(1) || undefined}
             onClick={(event) => {
               if (isKeyboardClick(event)) {
                 hasInteractedRef.current = false;

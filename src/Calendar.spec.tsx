@@ -405,16 +405,21 @@ describe('<Calendar />', () => {
     );
 
     const { previous, next } = navButtons();
+    expect(previous).not.toHaveAttribute('aria-disabled');
     await userEvent.click(previous);
     expect(screen.getByText('September 2026')).toBeInTheDocument();
     expect(day('September 20th, 2026')).toHaveFocus();
+    // The button shows that there is no month before.
+    expect(previous).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(previous);
     expect(screen.getByText('September 2026')).toBeInTheDocument();
 
     await userEvent.click(next);
+    expect(previous).not.toHaveAttribute('aria-disabled');
     await userEvent.click(next);
     expect(screen.getByText('November 2026')).toBeInTheDocument();
     expect(day('November 10th, 2026')).toHaveFocus();
+    expect(next).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(next);
     expect(screen.getByText('November 2026')).toBeInTheDocument();
   });
@@ -917,12 +922,15 @@ describe('<DateRangeCalendar />', () => {
     const { previous, next } = navButtons();
     await userEvent.click(previous);
     expect(day('September 20th, 2026')).toHaveFocus();
+    expect(previous).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(previous);
     expect(screen.getByText('September 2026')).toBeInTheDocument();
 
     await userEvent.click(next);
+    expect(previous).not.toHaveAttribute('aria-disabled');
     await userEvent.click(next);
     expect(day('November 10th, 2026')).toHaveFocus();
+    expect(next).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(next);
     expect(screen.getByText('November 2026')).toBeInTheDocument();
   });

@@ -939,7 +939,8 @@ export function PriceRange() {
   built in, and does not need any props. With the keyboard, Enter or Space
   on the "Next month" or "Previous month" button keeps focus on the button,
   so the user can press it again. A click or tap moves focus to the same day
-  in the new month, if that day can be picked.
+  in the new month, if that day can be picked. In the month of `minDate` or
+  `maxDate`, the button that way is shown as disabled (`aria-disabled`).
   The calendars always show six weeks, so they keep their size when the
   month changes. They fill the width of their container, up to 21rem (days
   of 48px), and are never narrower than the longest month name.
