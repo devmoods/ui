@@ -49,6 +49,9 @@ test('<ThemeScope /> keeps theme tokens when a style variable is undefined', () 
   const scope = screen.getByText('Scope');
   expect(scope.style.getPropertyValue('--colors-primary')).toBe('#ff0000');
   expect(scope.style.getPropertyValue('--colors-surface')).toBe('#00ff00');
+  expect(scope.style.getPropertyValue('--theme-color')).toBe(
+    theme.tokens.colors.base,
+  );
   expect(scope.style.colorScheme).toBe('light');
   expect(portalStyle).toMatchObject({
     '--colors-primary': '#ff0000',

@@ -14,7 +14,7 @@ export function useThrottle<T>(value: T, limit: number) {
   const lastRan = useRef(Date.now());
 
   useEffect(() => {
-    if (!Number.isFinite(limit)) {
+    if (Object.is(value, throttledValue) || !Number.isFinite(limit)) {
       return;
     }
 
@@ -40,7 +40,7 @@ export function useThrottle<T>(value: T, limit: number) {
     return () => {
       clearTimeout(timeoutId);
     };
-  }, [value, limit]);
+  }, [value, throttledValue, limit]);
 
   return throttledValue;
 }

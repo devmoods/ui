@@ -63,6 +63,20 @@ describe('useThrottle', () => {
     expect(result.current).toBe('b');
   });
 
+  it('does not delay the first change after an idle mount', () => {
+    const { result, rerender } = renderHook(
+      ({ value }) => useThrottle(value, 100),
+      {
+        initialProps: { value: 'a' },
+      },
+    );
+
+    advance(150);
+    rerender({ value: 'b' });
+    advance(0);
+    expect(result.current).toBe('b');
+  });
+
   it('updates at once when the limit passed long ago', () => {
     const { result, rerender } = renderHook(
       ({ value }) => useThrottle(value, 100),
@@ -71,7 +85,7 @@ describe('useThrottle', () => {
       },
     );
 
-    now += 500;
+    advance(500);
     rerender({ value: 'b' });
     advance(0);
     expect(result.current).toBe('b');

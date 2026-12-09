@@ -37,6 +37,10 @@
   &:focus-visible {
     outline: none;
   }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
 }
 
 .listItem:last-child {

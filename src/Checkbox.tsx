@@ -39,7 +39,9 @@ export function Checkbox({
   const group = use(CheckboxGroupContext);
   const isChip = group?.variant === 'chips';
   // The option's own error wins over the group's.
-  const isInvalid = error ?? group?.error;
+  const ariaInvalid =
+    props['aria-invalid'] === true || props['aria-invalid'] === 'true';
+  const isInvalid = ariaInvalid ? true : (error ?? group?.error);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const ref = useForkedRef(userRef, inputRef);

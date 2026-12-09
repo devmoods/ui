@@ -805,7 +805,8 @@ export function ThemeProvider({
       return;
     }
     updateGlobalTheme(providerId.current, {
-      variables: injectCssCustomProperties ? themeVariables : {},
+      injectCssCustomProperties,
+      variables: injectCssCustomProperties ? themeVariables : undefined,
       mode: darkMode ? 'dark' : 'light',
       colorScheme,
       themeColor,
@@ -813,6 +814,7 @@ export function ThemeProvider({
       needsMetaProbe: directMetaColor == null,
     });
   }, [
+    depth,
     currentTheme,
     injectCssCustomProperties,
     darkMode,
@@ -845,7 +847,10 @@ export function ThemeProvider({
             dangerouslySetInnerHTML={{ __html: darkModeScript }}
           />
         )}
-        <BreakpointsProvider breakpoints={currentTheme.breakpoints}>
+        <BreakpointsProvider
+          breakpoints={currentTheme.breakpoints}
+          nonce={nonce}
+        >
           {children}
         </BreakpointsProvider>
       </ThemeContext>
@@ -914,9 +919,11 @@ const BreakpointsContext = createNamedContext<boolean[] | null>(
 
 function BreakpointsProvider({
   breakpoints,
+  nonce,
   children,
 }: {
   breakpoints: string[];
+  nonce?: string;
   children: ReactNode;
 }) {
   const value = useMedia(breakpoints);
@@ -930,7 +937,11 @@ function BreakpointsProvider({
   );
   return (
     <BreakpointsContext value={value}>
-      {css != null && <style data-dmk-breakpoints="">{css}</style>}
+      {css != null && (
+        <style data-dmk-breakpoints="" nonce={nonce}>
+          {css}
+        </style>
+      )}
       {children}
     </BreakpointsContext>
   );
@@ -938,6 +949,7 @@ function BreakpointsProvider({
 
 interface GlobalThemeState {
   depth: number;
+  injectCssCustomProperties?: boolean;
   variables?: Record<string, string | number | boolean>;
   mode?: 'light' | 'dark';
   colorScheme?: 'light' | 'dark';
@@ -955,10 +967,16 @@ let originalMode: string | null;
 let originalMeta: { element: Element | null; content: string | null } | null =
   null;
 
-function getActiveGlobalTheme() {
+function getActiveGlobalTheme(
+  predicate?: (state: GlobalThemeState) => boolean,
+) {
   return Array.from(globalThemes.values()).reduce<GlobalThemeState | undefined>(
-    (current, state) =>
-      current == null || state.depth >= current.depth ? state : current,
+    (current, state) => {
+      if (predicate && !predicate(state)) {
+        return current;
+      }
+      return current == null || state.depth >= current.depth ? state : current;
+    },
     undefined,
   );
 }
@@ -1026,18 +1044,23 @@ function unregisterGlobalTheme(id: symbol) {
 
 function applyGlobalTheme() {
   const active = getActiveGlobalTheme();
+  // The deepest provider that writes variables. When none does, the
+  // deepest provider still sets color-scheme and --theme-color.
+  const activeVars =
+    getActiveGlobalTheme((state) => state.injectCssCustomProperties === true) ??
+    active;
   const root = document.documentElement;
-  const variables = active?.variables ?? {};
+  const variables = activeVars?.variables ?? {};
   const properties: Record<string, string | number | boolean> = {
     ...Object.fromEntries(
       Object.entries(variables).map(([key, value]) => [`--${key}`, value]),
     ),
-    ...(active?.themeColor == null
+    ...(activeVars?.themeColor == null
       ? {}
-      : { '--theme-color': active.themeColor }),
-    ...(active?.colorScheme == null
+      : { '--theme-color': activeVars.themeColor }),
+    ...(activeVars?.colorScheme == null
       ? {}
-      : { 'color-scheme': active.colorScheme }),
+      : { 'color-scheme': activeVars.colorScheme }),
   };
 
   for (const property of Object.keys(properties)) {

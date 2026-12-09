@@ -5,7 +5,6 @@ import * as Ariakit from '@ariakit/react';
 import {
   type ComponentPropsWithRef,
   type FocusEvent,
-  startTransition,
   useEffect,
   useMemo,
   useRef,
@@ -141,9 +140,7 @@ export function Combobox({
       inputValue={value}
       open={open && !locked}
       setOpen={(next) => setOpen(next && !locked)}
-      setInputValue={(nextValue: string) =>
-        startTransition(() => onChange(nextValue))
-      }
+      setInputValue={(nextValue: string) => onChange(nextValue)}
     >
       <Ariakit.Combobox
         {...props}

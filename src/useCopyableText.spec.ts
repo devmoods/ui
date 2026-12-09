@@ -127,3 +127,26 @@ test('hides copied at once when a second copy fails', async () => {
   await act(() => result.current.onCopy());
   expect(result.current.isCopied).toBe(false);
 });
+
+test('fallback copy restores focus and mounts textarea inside an open dialog', async () => {
+  setClipboard(undefined);
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('open', '');
+  const button = document.createElement('button');
+  dialog.appendChild(button);
+  document.body.appendChild(dialog);
+  button.focus();
+
+  let textareaParent: Element | null = null;
+  document.execCommand = vi.fn(() => {
+    textareaParent = document.querySelector('textarea')?.parentElement ?? null;
+    return true;
+  });
+
+  const { result } = renderHook(() => useCopyableText('secret'));
+  await act(() => result.current.onCopy());
+
+  expect(textareaParent).toBe(dialog);
+  expect(document.activeElement).toBe(button);
+  dialog.remove();
+});

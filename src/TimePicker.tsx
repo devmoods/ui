@@ -261,6 +261,9 @@ export function TimePicker({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const skipOpenOnFocusRef = useRef(false);
+  // Set on pointer/mouse down inside the popover so input blur does not
+  // commit typed text before the click in the popover runs.
+  const pressInPopoverRef = useRef(false);
   // Also in state, so the portal can be chosen from where the field is.
   const [inputElement, setInputElement] = useState<HTMLInputElement | null>(
     null,
@@ -379,6 +382,9 @@ export function TimePicker({
   if (fieldLocked && open) {
     setOpen(false);
   }
+  if (fieldLocked && hasUserInput) {
+    setHasUserInput(false);
+  }
 
   const openPicker = (moveFocus: boolean) => {
     if (fieldLocked) {
@@ -432,8 +438,22 @@ export function TimePicker({
     return options;
   }, [showSeconds, secondStep]);
   // Without the seconds column, a picked time is at :00.
-  const pickableSeconds = showSeconds ? secondOptions : [0];
+  const pickableSeconds = useMemo(
+    () => (showSeconds ? secondOptions : [0]),
+    [showSeconds, secondOptions],
+  );
   const lastSecond = pickableSeconds[pickableSeconds.length - 1]!;
+  const hasAllowedTime = useMemo(
+    () =>
+      nearestTimeInBounds(
+        { hours: 0, minutes: 0, seconds: 0 },
+        minuteOptions,
+        pickableSeconds,
+        minParsed,
+        maxParsed,
+      ) !== null,
+    [minuteOptions, pickableSeconds, minParsed, maxParsed],
+  );
 
   // The time itself when it is inside min and max, or else the nearest time
   // that can be picked. Kept as it is when no time is allowed.
@@ -563,7 +583,7 @@ export function TimePicker({
     const now = new Date();
     // Rounded down to the step. Outside min or max, the nearest allowed
     // time is used.
-    const { hours, minutes, seconds } = fitInBounds(
+    const candidate = fitInBounds(
       asPicked(
         {
           hours: now.getHours(),
@@ -573,6 +593,12 @@ export function TimePicker({
         showSeconds,
       ),
     );
+    if (
+      !isTimeInBounds(asPicked(candidate, showSeconds), minParsed, maxParsed)
+    ) {
+      return;
+    }
+    const { hours, minutes, seconds } = candidate;
 
     setSelectedHour(toPickerHour(hours, use12Hour));
     setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
@@ -682,21 +708,17 @@ export function TimePicker({
       if (event.key !== 'Escape') {
         return;
       }
-      setOpen(false);
-      // An Escape from somewhere else only closes the picker. It keeps its
-      // default and focus stays where it is.
+      // Escape inside the input or popover is handled by their React
+      // onKeyDown handlers (after any user onKeyDown). An Escape from
+      // somewhere else closes the picker without claiming the key.
       const target = event.target as Node | null;
       if (
-        !containerRef.current?.contains(target) &&
-        !popoverRef.current?.contains(target)
+        containerRef.current?.contains(target) ||
+        popoverRef.current?.contains(target)
       ) {
         return;
       }
-      // An Escape from the field or the picker only closes the picker.
-      // Preventing the default tells a Modal or other Ariakit dialog around
-      // it to stay open.
-      event.preventDefault();
-      focusInput();
+      setOpen(false);
     };
 
     // Close when focus moves somewhere else, for example with Tab.
@@ -714,14 +736,15 @@ export function TimePicker({
     window.addEventListener('mousedown', handlePointerDown);
     // Capture, so a field that stops the focus event still closes it.
     document.addEventListener('focusin', handleFocusIn, true);
-    // Capture, so it runs before a dialog around the picker can stop it.
-    window.addEventListener('keydown', handleKeyDown, true);
+    // Bubble on document so target and React listeners run first, while still
+    // running when an enclosing Modal calls stopPropagation on document.
+    document.addEventListener('keydown', handleKeyDown);
 
     return () => {
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('focusin', handleFocusIn, true);
-      window.removeEventListener('keydown', handleKeyDown, true);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [open, focusInput]);
 
@@ -978,11 +1001,9 @@ export function TimePicker({
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // The user's handler runs first, and it or a parent can stop what the
-    // keys do here. Escape comes here already prevented by the picker's own
-    // listener (see above), so for Escape only a new preventDefault counts.
-    const escapePrevented = event.key === 'Escape' && event.defaultPrevented;
+    // keys do here.
     onKeyDown?.(event);
-    if (event.defaultPrevented && !escapePrevented) {
+    if (event.defaultPrevented) {
       return;
     }
     if (event.key === 'ArrowDown') {
@@ -1001,6 +1022,11 @@ export function TimePicker({
       }
     }
     if (event.key === 'Escape') {
+      if (open) {
+        // Preventing the default tells a Modal or other dialog around the
+        // picker to stay open when Escape only closes the picker.
+        event.preventDefault();
+      }
       setOpen(false);
       setHasUserInput(false);
       setTextValue(formattedValue);
@@ -1056,7 +1082,22 @@ export function TimePicker({
         aria-label={t('timePicker.label')}
         lang={portalRoot.lang}
         onPointerDown={(event) => {
+          // Only a press while the field has focus is followed by its blur.
+          // Otherwise the flag stays set and skips a later commit.
+          pressInPopoverRef.current =
+            document.activeElement === inputRef.current;
           touchInPickerRef.current = event.pointerType !== 'mouse';
+        }}
+        onMouseDown={() => {
+          pressInPopoverRef.current =
+            document.activeElement === inputRef.current;
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && !event.defaultPrevented) {
+            event.preventDefault();
+            setOpen(false);
+            focusInput();
+          }
         }}
         // Capture, so it is set before a column or button handles the key.
         onKeyDownCapture={() => {
@@ -1277,6 +1318,7 @@ export function TimePicker({
             <button
               type="button"
               className={cx(styles.nowButton, styles.actionButton)}
+              disabled={!hasAllowedTime}
               onClick={setToNow}
             >
               {t('timePicker.now')}
@@ -1329,7 +1371,11 @@ export function TimePicker({
           setTextValue(event.currentTarget.value);
         }}
         onBlur={(event) => {
-          if (hasUserInput) {
+          const inPopover =
+            pressInPopoverRef.current ||
+            popoverRef.current?.contains(event.relatedTarget as Node | null);
+          pressInPopoverRef.current = false;
+          if (hasUserInput && !inPopover) {
             commitFromText();
           }
           onBlur?.(event);

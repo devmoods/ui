@@ -700,8 +700,8 @@ From `global.css`:
 - `<abbr>` gets a dotted underline. Wrap it in `Tooltip` to show the full
   term.
 - Spacing: `dmk-margin-{side}-{token}` and `dmk-padding-{side}-{token}`,
-  where side is `top`, `bottom`, `left`, `right`, `x`, or left out for all
-  sides. Short forms: `dmk-mt-m`, `dmk-px-l`, …
+  where side is `top`, `bottom`, `left`, `right`, `x`, `y`, or left out for all
+  sides. Short forms: `dmk-mt-m`, `dmk-px-l`, `dmk-py-s`, …
 - `dmk-line-clamp-{n}` cuts text after n lines. `dmk-visually-hidden` hides
   content but keeps it for screen readers (or use `VisuallyHidden`).
   `dmk-visually-hidden-focusable` (or `<VisuallyHidden focusable>`) is
@@ -1352,7 +1352,8 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   readers hear it as "4 new", or "New" with `dot` (the texts
   `notificationBadge.count` and `notificationBadge.new`). Set `label` to
   say more, like `label="3 orders waiting"`. On an icon button, the name
-  from `aria-label` replaces what is inside, so put the count there:
+  from `aria-label` replaces what is inside, so put the visible count
+  there (including `99+` when `max` caps it):
   `aria-label="Notifications, 4 new"`.
 - `Avatar`: `name` (shows initials) and/or `src`, `size` in pixels. A
   photo is cropped to fill the circle. With both, the initials show while
@@ -1860,6 +1861,9 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
 ```
 
 - Wrap tables in `TableContainer`, so wide tables scroll sideways on phones.
+  When a table overflows horizontally, `TableContainer` adds `tabIndex={0}` so
+  keyboard users can scroll it (pass `tabIndex={-1}` to opt out, or
+  `role="region"` with `aria-label` to name it).
 - A column has `id`, `header` and `renderCell`. `sort` gives the value to
   sort by. Without it, the column sorts by the field named `id`.
   `sort: false` turns sorting off, for example for a column of buttons.

@@ -68,12 +68,15 @@ export function useMutation<Input, ReturnValue>(
 }
 
 export function hashKey(obj: unknown): string {
-  return JSON.stringify(obj, (key, value) => {
-    if (value === null || value === undefined) {
-      return String(value);
+  return JSON.stringify(obj, (_key, value) => {
+    if (value === undefined) {
+      return '\0undefined';
+    }
+    if (typeof value === 'string' && value.startsWith('\0')) {
+      return `\0${value}`;
     }
 
-    if (typeof value === 'object') {
+    if (value !== null && typeof value === 'object') {
       if (Array.isArray(value)) {
         return value;
       }

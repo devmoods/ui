@@ -64,26 +64,17 @@ export function Image({
 
   // React only writes the props that changed. For a new image, put back
   // what the fallback removed, so it does not keep the fallback or load
-  // the wrong size. This runs before the check below, so on mount the
-  // fallback is not in use yet.
+  // the wrong size. Then sync `data-state` for both mount (images that
+  // loaded or failed before hydration) and subsequent src/srcSet/sizes changes.
   const { src, srcSet, sizes } = props;
   useSafeLayoutEffect(() => {
     const image = ref.current!;
-    if (!isFallbackInUse.current) {
-      return;
+    if (isFallbackInUse.current) {
+      isFallbackInUse.current = false;
+      setAttribute(image, 'srcset', srcSet);
+      setAttribute(image, 'sizes', sizes);
+      image.src = src;
     }
-    isFallbackInUse.current = false;
-    setAttribute(image, 'srcset', srcSet);
-    setAttribute(image, 'sizes', sizes);
-    image.src = src;
-  }, [src, srcSet, sizes]);
-
-  // The image can load or fail before hydration, and then React misses the
-  // event. A failed image is also `complete`, but has no size. The image is
-  // visible by default, so server HTML shows it. Only hide it to fade it in
-  // when it is still loading.
-  useSafeLayoutEffect(() => {
-    const image = ref.current!;
     if (!image.complete) {
       image.setAttribute('data-state', 'loading');
       return;
@@ -93,7 +84,7 @@ export function Image({
     } else {
       setFailed(image);
     }
-  }, []);
+  }, [src, srcSet, sizes]);
 
   const handleOnLoad: UIEventHandler<HTMLImageElement> = (event) => {
     onLoad?.(event);

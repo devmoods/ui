@@ -4,6 +4,8 @@ import { createRef, type KeyboardEvent } from 'react';
 
 import { LocaleProvider } from './LocaleProvider';
 import { Sparkline } from './Sparkline';
+import { createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
 
 function stubWidth(element: HTMLElement, width = 100) {
   element.getBoundingClientRect = () =>
@@ -344,3 +346,31 @@ test.each([
     ).toHaveAccessibleDescription(value);
   },
 );
+
+test('<Sparkline /> portals its tooltip into a native <dialog> and keeps ThemeScope and lang', () => {
+  const darkTheme = createTheme({ colors: { surface: '#06131c' } });
+  render(
+    <dialog open>
+      <div lang="nb">
+        <ThemeScope theme={darkTheme}>
+          <Sparkline
+            data={[1, 3, 2]}
+            labels={['Mon', 'Tue', 'Wed']}
+            aria-label="Sales"
+          />
+        </ThemeScope>
+      </div>
+    </dialog>,
+  );
+  const dialog = document.querySelector('dialog')!;
+  const chart = screen.getByRole('img', { name: 'Sales' });
+  stubWidth(chart);
+
+  fireEvent.pointerMove(chart, { clientX: 50 });
+
+  const tooltip = screen.getByText('Tue').parentElement!;
+  expect(dialog.contains(tooltip)).toBe(true);
+  expect(chart.contains(tooltip)).toBe(false);
+  expect(tooltip).toHaveAttribute('lang', 'nb');
+  expect(tooltip.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+});

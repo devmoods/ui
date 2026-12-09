@@ -182,12 +182,17 @@ export function Counter({
     }
   };
 
+  const isInvalid =
+    !!error ||
+    props['aria-invalid'] === true ||
+    props['aria-invalid'] === 'true';
+
   return (
     // A plain wrapper: the input is the spinbutton, and has the ARIA state.
     <div
       className={cx(styles.root, className)}
       style={style}
-      data-error={!!error}
+      data-error={isInvalid}
       data-compact={compact}
       id={id ? `${id}-container` : undefined}
     >

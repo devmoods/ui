@@ -48,6 +48,18 @@
   }
 }
 
+.root:not([aria-disabled='true']):active > .checkbox {
+  transform: scale(0.95);
+}
+
+// A checked box keeps its fill while pressed.
+.root:not([aria-disabled='true']):active
+  > .hiddenCheckbox:not(:checked, [data-indeterminate='true'])
+  ~ .checkbox {
+  background: var(--colors-forms-background-hover);
+  border-color: var(--colors-forms-border-hover);
+}
+
 .hiddenCheckbox[aria-invalid='true'] ~ .checkbox {
   border-color: var(--colors-forms-error);
 }

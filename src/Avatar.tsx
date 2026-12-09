@@ -1,6 +1,7 @@
 import styles from './Avatar.module.scss';
 
 import { Image } from './Image';
+import { useLocale } from './LocaleProvider';
 import { cx, withAs } from './utils';
 
 export interface AvatarProps {
@@ -20,18 +21,19 @@ const INTERACTIVE_TAGS = new Set([
   'textarea',
 ]);
 
-function getInitials(name: string) {
+function getInitials(name: string, locale?: string) {
   // Extra spaces, like in " Kari  Nordmann ", do not count as names.
   const names = name.trim().split(/\s+/);
+  const tag = locale ?? 'en';
 
   if (names.length === 1) {
-    return names[0].charAt(0).toLocaleUpperCase();
+    return names[0].charAt(0).toLocaleUpperCase(tag);
   }
 
   return [names.at(0)!, names.at(-1)!]
     .map((p) => p.charAt(0))
     .join('')
-    .toLocaleUpperCase();
+    .toLocaleUpperCase(tag);
 }
 
 export const Avatar = withAs<AvatarProps, 'div'>(function Avatar({
@@ -44,11 +46,13 @@ export const Avatar = withAs<AvatarProps, 'div'>(function Avatar({
   ref,
   ...props
 }) {
+  const locale = useLocale();
+  const trimmedName = name?.trim() || undefined;
   // The avatar is one picture of a person, named by `name`. Next to a
   // visible name it should be hidden instead, with aria-hidden.
   const hidden =
     props['aria-hidden'] === true || props['aria-hidden'] === 'true';
-  const label = props['aria-label'] ?? (hidden ? undefined : name || undefined);
+  const label = props['aria-label'] ?? (hidden ? undefined : trimmedName);
   // A plain element is a picture. A button, a link or a component, like a
   // router link, keeps its own role and is named by the label.
   const isPicture =
@@ -76,8 +80,10 @@ export const Avatar = withAs<AvatarProps, 'div'>(function Avatar({
       ) : null}
       {/* With a photo, CSS shows the initials only while it loads, and in
           its place when it fails. */}
-      {name ? (
-        <span className={styles.fallback}>{getInitials(name)}</span>
+      {trimmedName ? (
+        <span className={styles.fallback}>
+          {getInitials(trimmedName, locale)}
+        </span>
       ) : null}
     </Component>
   );
