@@ -52,7 +52,13 @@ export const RadioGroup = withAs<RadioGroupProps, 'div'>(function RadioGroup({
       disabled,
       error,
       variant,
-      isChecked: (radioValue: RadioValue) => value === radioValue,
+      // The value from the DOM is always text, like "1", also when the
+      // option's `value` is the number 1. So values are compared as text.
+      // Without a value, no option is checked.
+      isChecked: (radioValue: RadioValue) =>
+        value != null &&
+        radioValue != null &&
+        String(value) === String(radioValue),
       onChange,
     }),
     [groupName, value, onChange, disabled, error, variant],

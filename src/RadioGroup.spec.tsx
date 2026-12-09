@@ -285,3 +285,42 @@ test('<Radio /> keeps its own aria-invalid, and error wins over it', () => {
   expect(invalid('In a group, aria-invalid')).toBe('true');
   expect(invalid('In a group')).toBe('false');
 });
+
+test('options with number values show as checked', async () => {
+  const user = userEvent.setup();
+  function Size() {
+    const size = useRadioGroupState();
+    return (
+      <RadioGroup name="size" {...size}>
+        <Radio value={1}>One</Radio>
+        <Radio value={2}>Two</Radio>
+      </RadioGroup>
+    );
+  }
+  render(<Size />);
+
+  await user.click(screen.getByRole('radio', { name: 'Two' }));
+
+  expect(screen.getByRole('radio', { name: 'Two' })).toBeChecked();
+  expect(screen.getByRole('radio', { name: 'One' })).not.toBeChecked();
+});
+
+test('a number value checks the option with that value as text', () => {
+  render(
+    <RadioGroup name="size" value={2} onChange={() => {}}>
+      <Radio value="1">One</Radio>
+      <Radio value="2">Two</Radio>
+    </RadioGroup>,
+  );
+  expect(screen.getByRole('radio', { name: 'Two' })).toBeChecked();
+  expect(screen.getByRole('radio', { name: 'One' })).not.toBeChecked();
+});
+
+test('an option without a value is not checked when the group has none', () => {
+  render(
+    <RadioGroup name="size" onChange={() => {}}>
+      <Radio>Any</Radio>
+    </RadioGroup>,
+  );
+  expect(screen.getByRole('radio', { name: 'Any' })).not.toBeChecked();
+});

@@ -30,7 +30,7 @@ interface ContextValue {
   disabled?: boolean;
   error?: boolean;
   variant?: CheckboxGroupProps['variant'];
-  isChecked: (value: string) => boolean;
+  isChecked: (value: unknown) => boolean;
 }
 
 export const CheckboxGroupContext = createNamedContext<ContextValue | null>(
@@ -56,20 +56,18 @@ export const CheckboxGroup = withAs<CheckboxGroupProps, 'div'>(
         disabled,
         error,
         variant,
+        // The value from the DOM is always text, like "1", also when the
+        // option's `value` is the number 1. So values are compared as text.
         onChange: (e) => {
           const { checked, value } = e.target;
-          const valueSet = new Set(values);
-
-          if (checked) {
-            valueSet.add(value);
-          } else {
-            valueSet.delete(value);
-          }
-
-          onChange([...valueSet]);
+          const others = values.filter((item) => String(item) !== value);
+          onChange(checked ? [...others, value] : others);
         },
         isChecked(checkboxValue) {
-          return values.includes(checkboxValue);
+          return (
+            checkboxValue != null &&
+            values.some((item) => String(item) === String(checkboxValue))
+          );
         },
       }),
       [values, onChange, disabled, error, name, variant],
