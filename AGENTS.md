@@ -301,7 +301,7 @@ there, and the rest of `dist/` can only be `.js` and `.d.ts` files. It can
 not check the code in `dist/` or the text of `README.md` and `llms.txt`, so
 a bad build dependency can still change those. When `files` or `exports` in
 `package.json`, or the files the build makes, change, update `files` in
-`publish.yml` too.
+`publish.yml` too. `src/package.spec.ts` fails when the two do not match.
 
 All actions and reusable workflows are pinned to a full commit SHA, with the
 version in a comment. Update the SHA and the comment together. Use the same
@@ -324,6 +324,10 @@ so they are part of the product:
 - Every ` ```tsx ` block in `llms.txt` must be a complete module with
   its imports. `pnpm check:docs` type-checks them all against the source,
   and CI runs it. Never leave an example that does not compile.
+- `pnpm check:docs` also fails when the guide does not name a component,
+  hook or function that the package exports. Explain it in the guide, or
+  add it to `notInGuide` in `scripts/check-docs.mjs` when apps do not need
+  it.
 - `pnpm test:e2e:next` renders every example as a page, except a root
   layout that renders `<html>` (`src/llmsLanguage.spec.tsx` renders the
   one in the guide). An example that

@@ -888,6 +888,9 @@ export function PriceRange() {
   its accessible name. When wrapping a `RadioGroup`, also give `Legend` an
   `id` from `useId()` and pass it to `RadioGroup` as `aria-labelledby`, so
   the inner `radiogroup` gets the heading too.
+- `Label` and `HelperText`: the label and the help text of the fields, for
+  a field of your own. `error` gives them the error color. Link them to
+  the field yourself, with `htmlFor` and `aria-describedby`.
 - `CheckboxGroup` with `Checkbox`, and `RadioGroup` with `Radio`: `name`,
   `value`, `onChange`. `RadioGroup variant="toggleGroup"` shows the options
   as joined buttons. `error` on the group marks all its options as invalid,
@@ -1547,6 +1550,45 @@ export function WidthBox({ ref }: { ref?: Ref<HTMLDivElement> }) {
   ref without a cleanup is called with `null`, and an object ref gets
   `current = null`.
 
+### Small hooks and helpers
+
+- `useBoolean(initial)` gives `{ value, toggle, enable, disable }`.
+  `useToggle(initial)` gives `[value, toggle]`, and `toggle(true)` sets it.
+- `useCounter(initial, step)` gives `{ value, increase, decrease, reset }`.
+- `useCycle(values)` gives `{ value, next }`. `next()` moves to the next
+  value, and after the last one, back to the first.
+- `useInterval(callback, delay)` and `useTimeout(callback, delay)` call
+  the latest `callback`. A `delay` of `null` stops them.
+- `useThrottle(value, ms)` gives `value`, changed at most once every `ms`.
+- `usePrevious(value)` gives the value from the render before.
+- `useMounted()` gives a ref that is `true` while the component is
+  mounted.
+- `useMedia(query)` follows a media query, like
+  `useMedia('(prefers-reduced-motion: reduce)')`. It is `false` on the
+  server. For layout, use CSS or responsive props.
+- `useBreakpoints()` gives three booleans: the screen is at least as wide
+  as a phone, a tablet and a desktop. `useResponsiveValues([a, b])` is
+  `useResponsiveValue` for many values.
+- `ClientOnly` renders `fallback` on the server and during hydration, and
+  `children` after that. `useClientOnly()` gives `true` at the same time.
+- `useCopyableText(text)` gives `onCopy`, which copies the text, and
+  `isCopied`, which is `true` for a moment after.
+- `useErrorHandler()` gives a function that throws an error to the
+  nearest `ErrorBoundary`, for errors in event handlers and promises.
+- `ScrollToTop` and `useScrollToTop()` scroll to the top of the page when
+  they mount, for example on a new route.
+- `useTheme()` gives `theme`, `setTheme`, `tokens`, `darkMode` and
+  `setDarkMode`. For tokens and dark mode, `useTokens()` and
+  `useDarkMode()` are shorter.
+- `HamburgerButton` is the menu button of the app shells. `open` turns
+  the lines into a cross.
+- `Logo` is a simple text logo. `name` is the text, `size` the font size.
+- `ImageContainer` is a box with a gray background and round corners
+  that centers an `Image`.
+- `ResponsiveSidebarAppSidebarHeading` is a heading in the sidebar of
+  `ResponsiveSidebarAppLayout`. `ResponsiveMobileAppContentView` gives
+  page content the width and side padding of `ResponsiveMobileAppLayout`.
+
 ## Loading and changing data
 
 ```tsx
@@ -1865,6 +1907,9 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   onLimitChange })` gives `props` for `PaginationControls` and `paginate`
   for items in the browser. Leave out the options to let the hook hold
   the state.
+- `PaginationControlsRowLimitSelect` is the "rows per page" field of
+  `PaginationControls`, for your own layout: `value`, `onChange` and
+  `options`, a list of numbers.
 - `useTableRowSelection(ids)` takes the ids of the rows on screen as
   strings, and gives `has`, `toggle`, `toggleAll`, `select`, `length`
   and `indeterminate`. Ids that are not in `ids` are ignored, and each id
