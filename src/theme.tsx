@@ -808,7 +808,7 @@ export function ThemeProvider({
       injectCssCustomProperties,
       variables: injectCssCustomProperties ? themeVariables : undefined,
       mode: darkMode ? 'dark' : 'light',
-      colorScheme: injectCssCustomProperties ? colorScheme : undefined,
+      colorScheme,
       themeColor,
       metaColor: directMetaColor,
       needsMetaProbe: directMetaColor == null,
@@ -1044,9 +1044,11 @@ function unregisterGlobalTheme(id: symbol) {
 
 function applyGlobalTheme() {
   const active = getActiveGlobalTheme();
-  const activeVars = getActiveGlobalTheme(
-    (state) => state.injectCssCustomProperties === true,
-  );
+  // The deepest provider that writes variables. When none does, the
+  // deepest provider still sets color-scheme and --theme-color.
+  const activeVars =
+    getActiveGlobalTheme((state) => state.injectCssCustomProperties === true) ??
+    active;
   const root = document.documentElement;
   const variables = activeVars?.variables ?? {};
   const properties: Record<string, string | number | boolean> = {

@@ -1597,6 +1597,10 @@ describe('<ThemeProvider />', () => {
     expect(
       document.documentElement.style.getPropertyValue('--colors-primary'),
     ).toBe('');
+    expect(
+      document.documentElement.style.getPropertyValue('--theme-color'),
+    ).not.toBe('');
+    expect(document.documentElement.style.colorScheme).toBe('light');
   });
 
   test('leaves the default breakpoints to styles.css', () => {

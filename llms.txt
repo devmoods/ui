@@ -1861,6 +1861,9 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
 ```
 
 - Wrap tables in `TableContainer`, so wide tables scroll sideways on phones.
+  When a table overflows horizontally, `TableContainer` adds `tabIndex={0}` so
+  keyboard users can scroll it (pass `tabIndex={-1}` to opt out, or
+  `role="region"` with `aria-label` to name it).
 - A column has `id`, `header` and `renderCell`. `sort` gives the value to
   sort by. Without it, the column sorts by the field named `id`.
   `sort: false` turns sorting off, for example for a column of buttons.

@@ -951,3 +951,57 @@ test('<SmartTable /> sorts a sparse list of items', () => {
 
   expect(cellsInColumn(0)).toEqual(['1', '2']);
 });
+
+test('<TableContainer /> adds tabIndex={0} only when horizontally scrollable, unless overridden', () => {
+  const { container, rerender } = render(
+    <TableContainer>
+      <table>
+        <tbody>
+          <tr>
+            <td>Cell</td>
+          </tr>
+        </tbody>
+      </table>
+    </TableContainer>,
+  );
+  const wrapper = container.firstElementChild as HTMLElement;
+  expect(wrapper).not.toHaveAttribute('tabindex');
+
+  // Simulate horizontal overflow and re-mount.
+  const scrollWidth = vi
+    .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
+    .mockReturnValue(600);
+  const clientWidth = vi
+    .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+    .mockReturnValue(300);
+  try {
+    const { container: wideContainer } = render(
+      <TableContainer>
+        <table>
+          <tbody>
+            <tr>
+              <td>Wide</td>
+            </tr>
+          </tbody>
+        </table>
+      </TableContainer>,
+    );
+    expect(wideContainer.firstElementChild).toHaveAttribute('tabindex', '0');
+
+    rerender(
+      <TableContainer tabIndex={-1}>
+        <table>
+          <tbody>
+            <tr>
+              <td>Cell</td>
+            </tr>
+          </tbody>
+        </table>
+      </TableContainer>,
+    );
+    expect(wrapper).toHaveAttribute('tabindex', '-1');
+  } finally {
+    scrollWidth.mockRestore();
+    clientWidth.mockRestore();
+  }
+});

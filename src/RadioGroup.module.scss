@@ -45,9 +45,13 @@
 }
 
 .root:not([aria-disabled='true']):active > .radio {
+  transform: scale(0.95);
+}
+
+// A checked radio keeps its primary border while pressed.
+.root:not([aria-disabled='true']):active > .input:not(:checked) ~ .radio {
   border-color: var(--colors-forms-border-hover);
   background: var(--colors-forms-background-hover);
-  transform: scale(0.95);
 }
 
 .root:focus-within > .radio {

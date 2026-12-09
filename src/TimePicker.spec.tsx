@@ -860,6 +860,27 @@ describe('<TimePicker /> opening and closing', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  test('clicking multiple options in the popover does not leave a stale flag that skips a later Tab commit', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" value="10:00" onChange={onChange} />);
+
+    const input = screen.getByLabelText('Time');
+    await user.click(input);
+    const hours = screen.getByRole('listbox', { name: 'HH' });
+    const minutes = screen.getByRole('listbox', { name: 'MM' });
+    await user.click(within(hours).getByRole('option', { name: '12' }));
+    await user.click(within(minutes).getByRole('option', { name: '15' }));
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+    expect(onChange).toHaveBeenLastCalledWith('12:15');
+
+    onChange.mockClear();
+    await user.clear(input);
+    await user.type(input, '14:30');
+    await user.tab();
+    expect(onChange).toHaveBeenCalledWith('14:30');
+  });
+
   test('Now button is disabled and does not commit when no step fits in [min, max]', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

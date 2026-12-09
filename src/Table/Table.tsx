@@ -4,6 +4,7 @@ import {
   type HTMLProps,
   type ReactNode,
   type RefObject,
+  useEffect,
   useRef,
   useState,
   useMemo,
@@ -22,13 +23,42 @@ import { cx, useForkedRef } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 
 export function TableContainer({
-  tabIndex = 0,
+  tabIndex,
+  ref: userRef,
   ...props
 }: HTMLProps<HTMLDivElement>) {
+  const ref = useRef<HTMLDivElement>(null);
+  const forkedRef = useForkedRef(userRef, ref);
+  const [scrollable, setScrollable] = useState(false);
+
+  // Only add a tab stop when the table actually overflows horizontally, so
+  // tables that fit do not add an unnamed tab stop and SSR HTML stays unchanged.
+  useEffect(() => {
+    if (tabIndex !== undefined) {
+      return;
+    }
+    const el = ref.current;
+    if (!el) {
+      return;
+    }
+    const update = () => setScrollable(el.scrollWidth > el.clientWidth);
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    if (el.firstElementChild) {
+      observer.observe(el.firstElementChild);
+    }
+    return () => observer.disconnect();
+  }, [tabIndex]);
+
   return (
     <div
       {...props}
-      tabIndex={tabIndex}
+      ref={forkedRef}
+      tabIndex={tabIndex ?? (scrollable ? 0 : undefined)}
       className={cx(styles.scrollableContainer, props.className)}
     />
   );

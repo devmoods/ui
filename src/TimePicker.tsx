@@ -1082,11 +1082,15 @@ export function TimePicker({
         aria-label={t('timePicker.label')}
         lang={portalRoot.lang}
         onPointerDown={(event) => {
-          pressInPopoverRef.current = true;
+          // Only a press while the field has focus is followed by its blur.
+          // Otherwise the flag stays set and skips a later commit.
+          pressInPopoverRef.current =
+            document.activeElement === inputRef.current;
           touchInPickerRef.current = event.pointerType !== 'mouse';
         }}
         onMouseDown={() => {
-          pressInPopoverRef.current = true;
+          pressInPopoverRef.current =
+            document.activeElement === inputRef.current;
         }}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && !event.defaultPrevented) {
