@@ -60,7 +60,7 @@ export function Switch({
         type="checkbox"
         role="switch"
         {...props}
-        aria-invalid={isInvalid ? 'true' : 'false'}
+        aria-invalid={isInvalid ? 'true' : (props['aria-invalid'] ?? 'false')}
         {...inputProps}
         {...describedProps}
       />

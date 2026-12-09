@@ -150,7 +150,7 @@ export function Radio({
         className={cx('dmk-visually-hidden', styles.input)}
         aria-checked={inputProps.checked}
         // oxlint-disable-next-line jsx_a11y/role-supports-aria-props
-        aria-invalid={isInvalid ? 'true' : 'false'}
+        aria-invalid={isInvalid ? 'true' : (props['aria-invalid'] ?? 'false')}
         type="radio"
         {...inputProps}
       />
@@ -172,7 +172,15 @@ export function useRadioGroupContext(
 > {
   const context = use(RadioGroupContext);
   if (context == null) {
-    return props;
+    // Only these, as the option spreads its other props itself.
+    return {
+      value: props.value,
+      name: props.name,
+      checked: props.checked,
+      disabled: props.disabled,
+      error: props.error,
+      onChange: props.onChange,
+    };
   }
 
   return {

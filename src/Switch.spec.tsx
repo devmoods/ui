@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
+import { CheckboxGroup } from './CheckboxGroup';
 import { Switch, useSwitchState } from './Switch';
 
 function StatefulSwitch() {
@@ -88,4 +89,26 @@ test('<Switch labelPosition="start" /> puts the label before the toggle', () => 
   rerender(<Switch labelPosition="start">Dark mode</Switch>);
   expect(label).toHaveAttribute('data-label-position', 'start');
   expect(screen.getByRole('switch', { name: 'Dark mode' })).toBeInTheDocument();
+});
+
+test('<Switch /> keeps its own aria-invalid, and error wins over it', () => {
+  render(
+    <>
+      <Switch error aria-invalid={false}>
+        Alone, error
+      </Switch>
+      <CheckboxGroup name="settings" value={[]} onChange={() => {}}>
+        <Switch value="email" aria-invalid>
+          In a group, aria-invalid
+        </Switch>
+        <Switch value="sms">In a group</Switch>
+      </CheckboxGroup>
+    </>,
+  );
+  const invalid = (name: string) =>
+    screen.getByRole('switch', { name }).getAttribute('aria-invalid');
+
+  expect(invalid('Alone, error')).toBe('true');
+  expect(invalid('In a group, aria-invalid')).toBe('true');
+  expect(invalid('In a group')).toBe('false');
 });

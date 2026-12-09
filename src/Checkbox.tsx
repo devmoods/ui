@@ -78,7 +78,7 @@ export function Checkbox({
         {...props}
         className={cx('dmk-visually-hidden', styles.hiddenCheckbox)}
         aria-checked={indeterminate ? 'mixed' : inputProps.checked}
-        aria-invalid={isInvalid ? 'true' : 'false'}
+        aria-invalid={isInvalid ? 'true' : (props['aria-invalid'] ?? 'false')}
         data-indeterminate={indeterminate}
         {...inputProps}
         ref={ref}
@@ -97,7 +97,14 @@ export function useCheckboxGroupContext(
 ): Pick<CheckboxProps, 'value' | 'name' | 'checked' | 'disabled' | 'onChange'> {
   const context = use(CheckboxGroupContext);
   if (context == null) {
-    return props;
+    // Only these, as the option spreads its other props itself.
+    return {
+      value: props.value,
+      name: props.name,
+      checked: props.checked,
+      disabled: props.disabled,
+      onChange: props.onChange,
+    };
   }
 
   return {
