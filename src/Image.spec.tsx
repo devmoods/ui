@@ -1,6 +1,9 @@
+import path from 'node:path';
+
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
+import { compile } from 'sass';
 
 import { Image, ImageContainer } from './Image';
 
@@ -26,10 +29,23 @@ test('<Image /> shows the image with alt text and fit', () => {
   expect(image).toHaveClass('custom');
 });
 
-test('<Image /> uses fit none by default', () => {
+test('<Image /> uses fit cover by default, so it is not stretched', () => {
   render(<Image src="kari.jpg" alt="Kari" />);
 
-  expect(screen.getByRole('img')).toHaveAttribute('data-fit', 'none');
+  expect(screen.getByRole('img')).toHaveAttribute('data-fit', 'cover');
+});
+
+test('Image styles have an object-fit rule for every fit', () => {
+  // The image fills its box, so without a rule the browser default `fill`
+  // stretches the photo. jsdom does not draw, so check the compiled CSS.
+  const { css } = compile(path.join(__dirname, 'Image.module.scss'));
+  const flat = css.replace(/\s+/g, ' ');
+
+  for (const fit of ['none', 'cover', 'contain', 'fill', 'scale-down']) {
+    expect(flat, fit).toContain(
+      `.image[data-fit=${fit}] { object-fit: ${fit}; }`,
+    );
+  }
 });
 
 test('<Image /> is marked as loaded when it is already loaded', () => {

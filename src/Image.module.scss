@@ -28,6 +28,12 @@
   overflow: hidden;
 }
 
+// The image fills its box, so without a rule the browser default `fill`
+// would stretch the photo.
+.image[data-fit='none'] {
+  object-fit: none;
+}
+
 .image[data-fit='cover'] {
   object-fit: cover;
 }

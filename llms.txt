@@ -1389,7 +1389,10 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
 - `Image` with `fallback`, `ErrorBoundary` with `fallback`. `Image` takes
   the normal `<img>` props too, like `loading="lazy"` for images below the
   fold, `fetchPriority="high"` for the main image at the top, `width`,
-  `height`, `srcSet` and `sizes`.
+  `height`, `srcSet` and `sizes`. `fit` says how the photo fills a box
+  with a fixed size, like `object-fit`: `cover` (default, fills the box
+  and cuts the edges, never stretched), `contain`, `fill`, `scale-down`
+  or `none` (the size of the photo).
 - `Money`: an amount, like `1 234,50 kr` in `nb`, or `NOK 1,234.50`
   without a locale. `value`, `currency` (default `NOK` in every locale,
   so set it for other currencies), `locale`, `fractionDigits`,
