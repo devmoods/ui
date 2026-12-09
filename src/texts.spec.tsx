@@ -168,7 +168,7 @@ describe('the Norwegian texts', () => {
         <CircularProgress />
       </>,
     );
-    expect(screen.getByRole('alert', { name: 'Laster' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Laster' })).toBeInTheDocument();
     expect(
       screen.getByRole('progressbar', { name: 'Laster' }),
     ).toBeInTheDocument();
