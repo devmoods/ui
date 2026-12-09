@@ -83,7 +83,7 @@
   }
 }
 
-.root[aria-invalid='true'] .value {
+.root[data-error='true'] .value {
   border-color: var(--colors-forms-border-error);
   background: var(--colors-forms-background-error);
   color: var(--colors-forms-text-error);

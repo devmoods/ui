@@ -177,12 +177,11 @@ export function Counter({
   };
 
   return (
+    // A plain wrapper: the input is the spinbutton, and has the ARIA state.
     <div
       className={cx(styles.root, className)}
-      tabIndex={-1}
       style={style}
-      aria-invalid={!!error}
-      aria-disabled={!!disabled}
+      data-error={!!error}
       id={id ? `${id}-container` : undefined}
     >
       <button

@@ -387,3 +387,16 @@ test('<Counter /> keeps its value when another form is reset', async () => {
   await new Promise((resolve) => setTimeout(resolve));
   expect(input()).toHaveValue('3');
 });
+
+test('<Counter error disabled /> has the state on the input, not the wrapper', () => {
+  render(<Controlled id="amount" error disabled />);
+  const container = document.getElementById('amount-container')!;
+
+  // A div with no role can not be invalid or disabled, and is not a tab stop.
+  expect(container).not.toHaveAttribute('aria-invalid');
+  expect(container).not.toHaveAttribute('aria-disabled');
+  expect(container).not.toHaveAttribute('tabindex');
+  expect(container).toHaveAttribute('data-error', 'true');
+  expect(input()).toHaveAttribute('aria-invalid', 'true');
+  expect(input()).toBeDisabled();
+});
