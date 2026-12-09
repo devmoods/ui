@@ -1,4 +1,7 @@
-.themeScope {
+// Popups in a portal get this class too (see themeScopeContext.ts). In
+// :where(), so their own background, color and size always win, whatever
+// the order of the rules in styles.css.
+:where(.themeScope) {
   background: var(--colors-surface);
   color: var(--colors-primary-text);
   font-family:

@@ -4,6 +4,7 @@ import { type ReactNode, useRef, useState } from 'react';
 
 import { Calendar, DateRangeCalendar } from './Calendar';
 import { DatePicker } from './DatePicker';
+import { dayName } from './testDayName';
 import { useSwipeToClose } from './useSwipeToClose';
 
 const value = new Date(2026, 9, 17);
@@ -88,7 +89,7 @@ test('<Calendar /> shows the next month after a swipe to the left', () => {
   }
   // The neighbors are hidden, so each day is found once.
   expect(
-    screen.getAllByRole('gridcell', { name: 'October 17th, 2026' }),
+    screen.getAllByRole('gridcell', { name: dayName('October 17th, 2026') }),
   ).toHaveLength(1);
 
   up();
@@ -332,7 +333,9 @@ test('<Calendar /> does not pick the day a swipe ends on', async () => {
 
   drag(150, 50);
   up();
-  fireEvent.click(screen.getByRole('gridcell', { name: 'October 14th, 2026' }));
+  fireEvent.click(
+    screen.getByRole('gridcell', { name: dayName('October 14th, 2026') }),
+  );
   expect(onChange).not.toHaveBeenCalled();
 
   // A tap while the days slide ends the slide, and picks nothing.
@@ -340,14 +343,14 @@ test('<Calendar /> does not pick the day a swipe ends on', async () => {
   up();
   expect(shownMonth()).toBe('November 2026');
   fireEvent.click(
-    screen.getByRole('gridcell', { name: 'November 14th, 2026' }),
+    screen.getByRole('gridcell', { name: dayName('November 14th, 2026') }),
   );
   expect(onChange).not.toHaveBeenCalled();
 
   // A later tap picks the day.
   vi.useRealTimers();
   await userEvent.click(
-    screen.getByRole('gridcell', { name: 'November 14th, 2026' }),
+    screen.getByRole('gridcell', { name: dayName('November 14th, 2026') }),
   );
   expect(onChange).toHaveBeenCalledWith(new Date(2026, 10, 14));
 });
@@ -362,7 +365,7 @@ test('<Calendar /> picks the day of a click after a canceled swipe', async () =>
 
   vi.useRealTimers();
   await userEvent.click(
-    screen.getByRole('gridcell', { name: 'October 14th, 2026' }),
+    screen.getByRole('gridcell', { name: dayName('October 14th, 2026') }),
   );
   expect(onChange).toHaveBeenCalledWith(new Date(2026, 9, 14));
 });
@@ -447,7 +450,9 @@ test('<Calendar /> changes month at once with reduced motion', () => {
 
 test('<Calendar /> moves focus to the new month when it is in the days', () => {
   render(<Calendar value={value} />);
-  const day = screen.getByRole('gridcell', { name: 'October 17th, 2026' });
+  const day = screen.getByRole('gridcell', {
+    name: dayName('October 17th, 2026'),
+  });
   act(() => day.focus());
 
   drag(250, 100);
@@ -455,7 +460,7 @@ test('<Calendar /> moves focus to the new month when it is in the days', () => {
   settle();
 
   expect(
-    screen.getByRole('gridcell', { name: 'November 17th, 2026' }),
+    screen.getByRole('gridcell', { name: dayName('November 17th, 2026') }),
   ).toHaveFocus();
 });
 
@@ -512,7 +517,9 @@ test('<DateRangeCalendar /> changes month with a swipe', () => {
 test('<DateRangeCalendar /> moves focus to the new month when it is in the days', () => {
   render(<DateRangeCalendar value={{ start: value, end: null }} />);
   act(() =>
-    screen.getByRole('gridcell', { name: 'October 17th, 2026' }).focus(),
+    screen
+      .getByRole('gridcell', { name: dayName('October 17th, 2026') })
+      .focus(),
   );
 
   drag(250, 100);
@@ -520,7 +527,7 @@ test('<DateRangeCalendar /> moves focus to the new month when it is in the days'
   settle();
 
   expect(
-    screen.getByRole('gridcell', { name: 'November 17th, 2026' }),
+    screen.getByRole('gridcell', { name: dayName('November 17th, 2026') }),
   ).toHaveFocus();
 });
 

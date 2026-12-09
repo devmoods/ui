@@ -841,7 +841,7 @@ export function PriceRange() {
   (`"digits"` or `"alphanumeric"`), `value` and `onChange` like `Input`.
   `onComplete(code)` runs when the last character is in. See the example
   below.
-- `SearchInput`: an input with a search icon and a clear button ("Clear search"). Keep it controlled with `value`, so the clear button shows. Escape also clears it, unless your `onKeyDown` calls `e.preventDefault()`.
+- `SearchInput`: an input with a search icon and a clear button ("Clear search"). The clear button shows when there is text, with `value` or `defaultValue`. Escape also clears it, unless your `onKeyDown` calls `e.preventDefault()`.
 - `Select`: a native select. Children are `<option>` elements.
   `placeholder` adds an empty first option.
 - `Picker`: a select for when the native one is not enough: search, long
@@ -871,8 +871,10 @@ export function PriceRange() {
   focus stays in the field, so the user can keep typing.
   Escape closes the list. With the default input, a second Escape clears
   the text.
-  `label`, `hint` and `error` go on the default input. With your own input
-  as `children`, set them on that input.
+  `label`, `hint` and `error` go on the default input. Other input props,
+  like `name`, `id`, `required`, `disabled`, `readOnly` and `ref`, go on it
+  too. With your own input as `children`, set them on that input. A
+  read-only or disabled field does not open the list.
 - `Checkbox`, `Switch`: the label is the children. For "Select all" when
   only some are selected, set `checked` and `indeterminate` on `Checkbox`.
 - `Switch` in a settings list: `labelPosition="start"` puts the toggle at
@@ -898,7 +900,8 @@ export function PriceRange() {
   `aria-pressed`. Put a count in the label. A radio can not be turned off by
   pressing it again, so add an "All" chip with `value=""` to clear the
   choice. Name the group with `aria-label`.
-- `Slider`, `Rating` (`value` and `onChange`, or `defaultValue`),
+- `Slider`, `Rating` (`value` and `onChange`, or `defaultValue`; outside a
+  `FieldSet` with a `Legend`, name the stars with `aria-label`),
   `FileInput` (drop area or file dialog, `accept`, `multiple`).
 - `DatePicker` (value is a `Date` or `null`), `TimePicker` (value is a
   `"HH:mm"` string or `null`), `Calendar`, `DateRangeCalendar`. Emptying
@@ -1135,7 +1138,8 @@ export function OrderFilters() {
   the top or from the content when that is scrolled to the top.
   `sheet={[true, false, false]}` is a sheet on phones and a normal modal
   from tablets up. Good for filters, sorting and short forms on phones.
-  `Modal.Footer` keeps buttons at the bottom.
+  `Modal.Footer` keeps buttons at the bottom. It is in a portal and keeps
+  the colors of a `ThemeScope` around it.
 - `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,
   `intent="danger"` for destructive actions. `confirmLabel` and
   `cancelLabel` set the button text; let the confirm button say what it
@@ -1143,7 +1147,7 @@ export function OrderFilters() {
   the confirm button shows as pending until it settles; close the dialog
   and handle errors inside `onConfirm`. Escape and a click outside call
   `onCancel`. It has no close button in the corner. `sheet` works as on
-  `Modal`.
+  `Modal`, and like `Modal` it keeps the colors of a `ThemeScope`.
 - `useConfirm()`: asks in one line, in place of `window.confirm()`.
   `await confirm({ title, description, intent, confirmLabel, cancelLabel })`
   is `true` when the user confirms, and `false` when they cancel, press
@@ -1168,7 +1172,10 @@ export function OrderFilters() {
 - `Tooltip`: `title`; the child is the element it describes. On touch
   screens it shows on a long press for buttons and links, and on a tap for
   other content. When the child wraps a button or field, a tap on that
-  control uses it, and a long press shows the tooltip.
+  control uses it, and a long press shows the tooltip. It is in a portal,
+  like `Popover`: inside a `Modal` or a native `<dialog>` it stays on top,
+  Escape closes only the tooltip, and it keeps the colors of a
+  `ThemeScope` and the language of the section it is in.
 - `useToast()`: `toast({ title, description, intent, duration, action })`.
   `duration` is in ms (default 10000). `duration: Infinity` keeps the
   toast until the user closes it. Toasts can be swiped away.

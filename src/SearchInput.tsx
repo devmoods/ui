@@ -1,9 +1,16 @@
 import styles from './SearchInput.module.scss';
 
-import { type ComponentProps, useRef, type KeyboardEventHandler } from 'react';
+import {
+  type ChangeEvent,
+  type ComponentProps,
+  type KeyboardEventHandler,
+  useRef,
+  useState,
+} from 'react';
 import { IoIosClose, IoIosSearch } from 'react-icons/io';
 
 import { Input } from './Input';
+import { useFormReset } from './useFormReset';
 import { useText } from './useText';
 import { useForkedRef } from './utils';
 
@@ -28,6 +35,23 @@ export function SearchInput({
   const t = useText();
   const internalRef = useRef<HTMLInputElement | undefined>(undefined);
   const forkedRef = useForkedRef(ref, internalRef);
+
+  // Without `value`, the field keeps its own text. Follow it, so the clear
+  // button shows when there is something to clear.
+  // `null` from JavaScript counts as no value, as before.
+  const isControlled = value != null;
+  const [hasText, setHasText] = useState(
+    () => `${props.defaultValue ?? ''}`.length > 0,
+  );
+  const onChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setHasText(e.currentTarget.value.length > 0);
+    props.onChange?.(e);
+  };
+  useFormReset(
+    internalRef,
+    (input) => setHasText(input.value.length > 0),
+    !isControlled,
+  );
 
   const onClear = () => {
     const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
@@ -59,7 +83,8 @@ export function SearchInput({
   };
 
   // A read-only field can not be cleared.
-  const isClearButtonVisible = (value ?? '').length > 0 && !props.readOnly;
+  const isClearButtonVisible =
+    (isControlled ? value.length > 0 : hasText) && !props.readOnly;
 
   return (
     <Input
@@ -68,6 +93,7 @@ export function SearchInput({
       {...props}
       type="search"
       onKeyDown={onKeyDown}
+      onChange={onChange}
       value={value}
       startAdornment={startAdornment}
       endAdornment={

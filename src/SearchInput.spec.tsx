@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 
@@ -140,4 +140,100 @@ test('a read-only field can not be cleared', async () => {
   await user.click(screen.getByRole('searchbox'));
   await user.keyboard('{Escape}');
   expect(onChange).not.toHaveBeenCalled();
+});
+
+describe('without value', () => {
+  test('the clear button shows while there is text, and empties the field', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<SearchInput aria-label="Search" onChange={onChange} />);
+    const input = screen.getByRole('searchbox');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+    await user.type(input, 'kiwi');
+    expect(onChange).toHaveBeenCalledTimes(4);
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  test('with defaultValue, the clear button shows at once', () => {
+    render(<SearchInput aria-label="Search" defaultValue="kiwi" />);
+
+    expect(
+      screen.getByRole('button', { name: 'Clear search' }),
+    ).toBeInTheDocument();
+  });
+
+  test('the clear button follows a form reset', async () => {
+    const user = userEvent.setup();
+    render(
+      <form>
+        <SearchInput aria-label="Search" />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const input = screen.getByRole('searchbox');
+
+    await user.type(input, 'kiwi');
+    expect(screen.getByRole('button', { name: 'Clear search' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Clear search' }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(input).toHaveValue('');
+  });
+
+  test('a reset of another form keeps the clear button', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <form>
+          <SearchInput aria-label="Search" />
+        </form>
+        <form>
+          <button type="reset">Reset</button>
+        </form>
+      </>,
+    );
+
+    await user.type(screen.getByRole('searchbox'), 'kiwi');
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(
+      screen.getByRole('button', { name: 'Clear search' }),
+    ).toBeInTheDocument();
+  });
+
+  test('a canceled form reset keeps the clear button', async () => {
+    const user = userEvent.setup();
+    render(
+      <form onReset={(e) => e.preventDefault()}>
+        <SearchInput aria-label="Search" />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+
+    await user.type(screen.getByRole('searchbox'), 'kiwi');
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(
+      screen.getByRole('button', { name: 'Clear search' }),
+    ).toBeInTheDocument();
+  });
+});
+
+test('value null counts as no value', async () => {
+  const user = userEvent.setup();
+  render(
+    <SearchInput aria-label="Search" value={null as unknown as undefined} />,
+  );
+
+  await user.type(screen.getByRole('searchbox'), 'kiwi');
+  expect(
+    screen.getByRole('button', { name: 'Clear search' }),
+  ).toBeInTheDocument();
 });

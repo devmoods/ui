@@ -9,6 +9,7 @@ import { renderToString } from 'react-dom/server';
 import { onTestFinished } from 'vitest';
 
 import { Calendar, DateRangeCalendar } from './Calendar';
+import { dayName } from './testDayName';
 
 // Spy on format, to see how much work a render does.
 vi.mock('date-fns', async (importOriginal) => {
@@ -70,7 +71,7 @@ test('<Calendar autoFocus /> focuses the selected day', () => {
   render(<Calendar value={value} autoFocus />);
 
   expect(
-    screen.getByRole('gridcell', { name: 'October 17th, 2026' }),
+    screen.getByRole('gridcell', { name: dayName('October 17th, 2026') }),
   ).toHaveFocus();
 });
 
@@ -82,7 +83,7 @@ test('<Calendar autoFocus /> on the page scrolls the focused day into view', () 
   render(<Calendar value={value} autoFocus />);
 
   const selected = screen.getByRole('gridcell', {
-    name: 'October 17th, 2026',
+    name: dayName('October 17th, 2026'),
   });
   const i = focus.mock.contexts.indexOf(selected);
   expect(i).toBeGreaterThanOrEqual(0);
@@ -93,16 +94,16 @@ test('<Calendar /> moves focus with the arrow keys', async () => {
   render(<Calendar value={value} />);
 
   await userEvent.click(
-    screen.getByRole('gridcell', { name: 'October 17th, 2026' }),
+    screen.getByRole('gridcell', { name: dayName('October 17th, 2026') }),
   );
   await userEvent.keyboard('{ArrowRight}');
   expect(
-    screen.getByRole('gridcell', { name: 'October 18th, 2026' }),
+    screen.getByRole('gridcell', { name: dayName('October 18th, 2026') }),
   ).toHaveFocus();
 
   await userEvent.keyboard('{ArrowDown}');
   expect(
-    screen.getByRole('gridcell', { name: 'October 25th, 2026' }),
+    screen.getByRole('gridcell', { name: dayName('October 25th, 2026') }),
   ).toHaveFocus();
 });
 
@@ -123,7 +124,7 @@ test('<Calendar autoFocus /> lets the arrow keys move away from the selected day
   await userEvent.keyboard('{ArrowRight}');
 
   expect(
-    screen.getByRole('gridcell', { name: 'October 18th, 2026' }),
+    screen.getByRole('gridcell', { name: dayName('October 18th, 2026') }),
   ).toHaveFocus();
 });
 
@@ -131,7 +132,7 @@ test('<Calendar /> stays on the shown month when the parent re-renders', async (
   const { rerender } = render(<Calendar value={new Date(2026, 9, 17)} />);
 
   await userEvent.click(
-    screen.getByRole('gridcell', { name: 'October 17th, 2026' }),
+    screen.getByRole('gridcell', { name: dayName('October 17th, 2026') }),
   );
   await userEvent.keyboard('{PageDown}');
   expect(screen.getByText('November 2026')).toBeInTheDocument();
@@ -144,7 +145,7 @@ test('<Calendar /> stays on the shown month when the parent re-renders', async (
 test('<Calendar /> continues from a value set from outside', async () => {
   const { rerender } = render(<Calendar value={value} />);
   await userEvent.click(
-    screen.getByRole('gridcell', { name: 'October 17th, 2026' }),
+    screen.getByRole('gridcell', { name: dayName('October 17th, 2026') }),
   );
 
   rerender(<Calendar value={new Date(2027, 2, 10)} />);
@@ -152,12 +153,21 @@ test('<Calendar /> continues from a value set from outside', async () => {
 
   await userEvent.keyboard('{ArrowRight}');
   expect(
-    screen.getByRole('gridcell', { name: 'March 11th, 2027' }),
+    screen.getByRole('gridcell', { name: dayName('March 11th, 2027') }),
   ).toHaveFocus();
 });
 
+// Tab, like a keyboard user, until focus is on a day.
+async function tabToDays() {
+  const grid = screen.getByRole('grid');
+  for (let i = 0; i < 5 && !grid.contains(document.activeElement); i++) {
+    await userEvent.tab();
+  }
+  expect(grid).toContainElement(document.activeElement as HTMLElement);
+}
+
 function day(name: string) {
-  return screen.getByRole('gridcell', { name });
+  return screen.getByRole('gridcell', { name: dayName(name) });
 }
 
 function navButtons() {
@@ -174,10 +184,12 @@ describe('<Calendar />', () => {
     expect(screen.getByRole('group', { name: 'Calendar' })).toBeVisible();
     expect(screen.getByText('October 2026')).toBeInTheDocument();
     expect(day('October 17th, 2026')).toHaveAttribute('aria-selected', 'true');
-    expect(day('October 17th, 2026')).toHaveTextContent('17 selected');
+    expect(day('October 17th, 2026')).toHaveAccessibleName(
+      'October 17th, 2026, selected',
+    );
     expect(day('September 28th, 2026')).toHaveAttribute('data-outside', 'true');
-    expect(day('September 28th, 2026')).toHaveTextContent(
-      'outside current month',
+    expect(day('September 28th, 2026')).toHaveAccessibleName(
+      'September 28th, 2026, outside current month',
     );
     expect(screen.getByRole('grid').textContent).toMatch(/^Mon/);
   });
@@ -189,7 +201,7 @@ describe('<Calendar />', () => {
     expect(screen.getByText(format(today, 'MMMM yyyy'))).toBeInTheDocument();
     const cell = day(format(today, 'PPP'));
     expect(cell).toHaveAttribute('data-today', 'true');
-    expect(cell).toHaveTextContent('today');
+    expect(cell).toHaveAccessibleName(`${format(today, 'PPP')}, today`);
     expect(cell).not.toHaveAttribute('aria-selected');
   });
 
@@ -306,9 +318,12 @@ describe('<Calendar />', () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole('grid'));
+    // No day takes focus, so Tab goes past the days.
+    expect(screen.getByRole('grid').querySelector('[tabindex="0"]')).toBeNull();
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
     await userEvent.keyboard('{ArrowRight}{Enter}');
-
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -370,12 +385,12 @@ describe('<Calendar />', () => {
     expect(previous).toHaveFocus();
     expect(onChange).not.toHaveBeenCalled();
 
-    // Tab goes on to the days, and arrow keys move focus again from the
-    // day that keeps the place in the new month.
+    // Tab goes on to the day that keeps the place in the new month, with
+    // no stop on the grid before it. Arrow keys move on from there.
     await user.tab();
     expect(next).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole('grid')).toHaveFocus();
+    expect(day('February 15th, 2026')).toHaveFocus();
     await user.keyboard('{ArrowRight}');
     expect(day('February 16th, 2026')).toHaveFocus();
   });
@@ -604,18 +619,24 @@ describe('<DateRangeCalendar />', () => {
 
     expect(screen.getByRole('group', { name: 'Date range' })).toBeVisible();
     expect(screen.getByText('Your trip')).toBeInTheDocument();
-    expect(day('October 10th, 2026')).toHaveTextContent('range start');
+    expect(day('October 10th, 2026')).toHaveAccessibleName(
+      'October 10th, 2026, range start',
+    );
     expect(day('October 10th, 2026')).toHaveAttribute(
       'data-range-start',
       'true',
     );
-    expect(day('October 11th, 2026')).toHaveTextContent('in range');
+    expect(day('October 11th, 2026')).toHaveAccessibleName(
+      'October 11th, 2026, in range',
+    );
     expect(day('October 11th, 2026')).toHaveAttribute('aria-selected', 'true');
-    expect(day('October 12th, 2026')).toHaveTextContent('range end');
+    expect(day('October 12th, 2026')).toHaveAccessibleName(
+      'October 12th, 2026, range end',
+    );
     expect(day('October 12th, 2026')).toHaveAttribute('data-range-end', 'true');
     expect(day('October 13th, 2026')).not.toHaveAttribute('aria-selected');
-    expect(day('September 28th, 2026')).toHaveTextContent(
-      'outside current month',
+    expect(day('September 28th, 2026')).toHaveAccessibleName(
+      'September 28th, 2026, outside current month',
     );
   });
 
@@ -638,7 +659,9 @@ describe('<DateRangeCalendar />', () => {
 
     const today = new Date();
     expect(screen.getByText(format(today, 'MMMM yyyy'))).toBeInTheDocument();
-    expect(day(format(today, 'PPP'))).toHaveTextContent('today');
+    expect(day(format(today, 'PPP'))).toHaveAccessibleName(
+      `${format(today, 'PPP')}, today`,
+    );
   });
 
   test('picks a start and then an end by clicking', async () => {
@@ -715,7 +738,7 @@ describe('<DateRangeCalendar />', () => {
       <DateRangeCalendar value={{ start: new Date(2026, 9, 17), end: null }} />,
     );
 
-    await userEvent.click(screen.getByRole('grid'));
+    await tabToDays();
     await userEvent.keyboard('{ArrowRight}');
     expect(day('October 18th, 2026')).toHaveFocus();
 
@@ -759,7 +782,7 @@ describe('<DateRangeCalendar />', () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole('grid'));
+    await tabToDays();
     await userEvent.keyboard('{ArrowRight}{Enter}');
     expect(onChange).toHaveBeenLastCalledWith({
       start: new Date(2026, 9, 17),
@@ -782,7 +805,7 @@ describe('<DateRangeCalendar />', () => {
     );
 
     expect(day('October 18th, 2026')).toBeDisabled();
-    await userEvent.click(screen.getByRole('grid'));
+    await tabToDays();
     await userEvent.keyboard('{ArrowRight}');
     expect(day('October 19th, 2026')).toHaveFocus();
 
@@ -800,7 +823,11 @@ describe('<DateRangeCalendar />', () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole('grid'));
+    // No day takes focus, so Tab goes past the days.
+    expect(screen.getByRole('grid').querySelector('[tabindex="0"]')).toBeNull();
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
     await userEvent.keyboard('{ArrowRight}{Enter}');
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -814,7 +841,7 @@ describe('<DateRangeCalendar />', () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole('grid'));
+    await tabToDays();
     await userEvent.keyboard('{ArrowUp}');
     expect(day('October 15th, 2026')).toHaveFocus();
 
@@ -868,12 +895,12 @@ describe('<DateRangeCalendar />', () => {
     expect(previous).toHaveFocus();
     expect(onChange).not.toHaveBeenCalled();
 
-    // Tab goes on to the days, and arrow keys move focus again from the
-    // day that keeps the place in the new month.
+    // Tab goes on to the day that keeps the place in the new month, with
+    // no stop on the grid before it. Arrow keys move on from there.
     await user.tab();
     expect(next).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole('grid')).toHaveFocus();
+    expect(day('February 15th, 2026')).toHaveFocus();
     await user.keyboard('{ArrowRight}');
     expect(day('February 16th, 2026')).toHaveFocus();
   });
@@ -985,7 +1012,7 @@ describe('<DateRangeCalendar />', () => {
     const { rerender } = render(
       <DateRangeCalendar value={{ start: new Date(2026, 9, 10), end: null }} />,
     );
-    await userEvent.click(screen.getByRole('grid'));
+    await tabToDays();
     await userEvent.keyboard('{PageDown}');
     expect(screen.getByText('November 2026')).toBeInTheDocument();
 
@@ -1109,7 +1136,7 @@ describe('server rendering', () => {
       expect(serverHtml).not.toContain('2026');
       expect(container).toHaveTextContent('November 2026');
       const today = container.querySelector('[data-today="true"]');
-      expect(today).toHaveAccessibleName('November 2nd, 2026');
+      expect(today).toHaveAccessibleName('November 2nd, 2026, today');
       expect(today).toHaveAttribute('tabindex', '0');
     },
   );
@@ -1131,9 +1158,9 @@ describe('server rendering', () => {
     // Day keys are the same in every time zone.
     expect(
       container.querySelector('[data-date="2026-10-17"]'),
-    ).toHaveAccessibleName('October 17th, 2026');
+    ).toHaveAccessibleName(/^October 17th, 2026, /);
     expect(container.querySelector('[data-today="true"]')).toHaveAccessibleName(
-      'October 21st, 2026',
+      'October 21st, 2026, today',
     );
   });
 
@@ -1203,6 +1230,6 @@ test('<DateRangeCalendar /> keeps the valid end when the start is invalid', () =
 
   expect(screen.getByText('October 2026')).toBeVisible();
   expect(screen.getByRole('gridcell', { selected: true })).toHaveAccessibleName(
-    'October 17th, 2026',
+    'October 17th, 2026, range end',
   );
 });

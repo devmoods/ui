@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 
@@ -211,6 +211,42 @@ test('NumberInput clamps to min and max when leaving the field', async () => {
   await user.type(input, '-3');
   await user.tab();
   expect(input).toHaveValue('1');
+});
+
+test('NumberInput leaves a read-only field as it is when leaving it', async () => {
+  const onChange = vi.fn();
+  const onBlur = vi.fn();
+  render(
+    <NumberInput
+      min={1}
+      max={10}
+      defaultValue="50"
+      readOnly
+      onChange={onChange}
+      onBlur={onBlur}
+    />,
+  );
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  await user.click(input);
+  await user.tab();
+  expect(input).toHaveValue('50');
+  expect(onChange).not.toHaveBeenCalled();
+  expect(onBlur).toHaveBeenCalledTimes(1);
+});
+
+test('NumberInput leaves a field as it is when it is disabled while in focus', async () => {
+  const onChange = vi.fn();
+  const { rerender } = render(<NumberInput max={10} onChange={onChange} />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  await user.type(input, '-');
+  rerender(<NumberInput max={10} onChange={onChange} disabled />);
+  // A browser moves focus away from a field that turns disabled.
+  fireEvent.blur(input);
+  expect(input).toHaveValue('-');
 });
 
 test('NumberInput without min still allows negative numbers', async () => {
@@ -646,4 +682,25 @@ test('NumberInput works with useInputState', async () => {
 
   await user.type(screen.getByRole('textbox'), '12');
   expect(screen.getByRole('textbox')).toHaveValue('12');
+});
+
+test('NumberInput goes back to defaultValue on a form reset', async () => {
+  const user = userEvent.setup();
+  const ref = createRef<HTMLInputElement>();
+  render(
+    <form>
+      <NumberInput aria-label="Amount" defaultValue="5" ref={ref} />
+      <button type="reset">Reset</button>
+    </form>,
+  );
+  const input = screen.getByRole('textbox', { name: 'Amount' });
+  expect(ref.current).toBe(input);
+
+  await user.clear(input);
+  await user.type(input, '12');
+  await user.click(screen.getByRole('button', { name: 'Reset' }));
+  await waitFor(() => expect(input).toHaveValue('5'));
+  // The field still works after the reset.
+  await user.type(input, '0');
+  expect(input).toHaveValue('50');
 });

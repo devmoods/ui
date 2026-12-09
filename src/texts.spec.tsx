@@ -179,15 +179,18 @@ describe('the Norwegian texts', () => {
     expect(screen.getByRole('group', { name: 'Kalender' })).toBeVisible();
     expect(button('Forrige måned')).toBeVisible();
     expect(button('Neste måned')).toBeVisible();
-    expect(screen.getByText('valgt i dag')).toBeInTheDocument();
+    expect(
+      screen.getByRole('gridcell', { name: /, valgt, i dag$/ }),
+    ).toBeInTheDocument();
   });
 
   test('a day in another month in Calendar', () => {
     // August 2026 ends on a Monday.
     renderWithTexts(<Calendar value={new Date(2026, 7, 15)} />);
-    expect(screen.getAllByText('utenfor denne måneden').length).toBeGreaterThan(
-      0,
-    );
+    expect(
+      screen.getAllByRole('gridcell', { name: /, utenfor denne måneden$/ })
+        .length,
+    ).toBeGreaterThan(0);
   });
 
   test('DateRangeCalendar', () => {
@@ -197,9 +200,11 @@ describe('the Norwegian texts', () => {
       />,
     );
     const calendar = screen.getByRole('group', { name: 'Datoperiode' });
-    expect(within(calendar).getByText('start på perioden')).toBeInTheDocument();
-    expect(within(calendar).getByText('i perioden')).toBeInTheDocument();
-    expect(within(calendar).getByText('slutt på perioden')).toBeInTheDocument();
+    const day = (name: RegExp) =>
+      within(calendar).getByRole('gridcell', { name });
+    expect(day(/, start på perioden$/)).toBeInTheDocument();
+    expect(day(/, i perioden$/)).toBeInTheDocument();
+    expect(day(/, slutt på perioden$/)).toBeInTheDocument();
     expect(button('Forrige måned')).toBeVisible();
     expect(button('Neste måned')).toBeVisible();
   });

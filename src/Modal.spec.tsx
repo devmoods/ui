@@ -8,12 +8,15 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useRef } from 'react';
+import { type CSSProperties, useRef } from 'react';
 
+import { Dialog } from './Dialog';
 import { LocaleProvider } from './LocaleProvider';
 import { Modal, useModal, useModalState, type ModalProps } from './Modal';
 import { ReviewOrder, WhatsNew } from './Modal.stories';
 import { nbTexts } from './texts';
+import { createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
 
 const defaultProps: ModalProps = {};
 
@@ -351,6 +354,44 @@ describe('<Modal />', () => {
     expect(
       await screen.findByRole('button', { name: 'Lukk' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('in a ThemeScope', () => {
+  test('keeps the colors of the scope, and its own className and style win', async () => {
+    render(
+      <ThemeScope
+        theme={createTheme({ colors: { surface: '#06131c' } })}
+        data-testid="scope"
+      >
+        <Modal
+          title="Edit"
+          className="custom"
+          style={{ '--colors-border': '#ff0000' } as CSSProperties}
+        >
+          Content
+        </Modal>
+      </ThemeScope>,
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: 'Edit' });
+    expect(screen.getByTestId('scope')).not.toContainElement(dialog);
+    expect(dialog.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+    expect(dialog.style.getPropertyValue('--colors-border')).toBe('#ff0000');
+    expect(dialog).toHaveClass('custom');
+  });
+
+  test('a Dialog keeps the colors of the scope', async () => {
+    render(
+      <ThemeScope theme={createTheme({ colors: { surface: '#06131c' } })}>
+        <Dialog title="Delete" isOpen onCancel={() => {}}>
+          Sure?
+        </Dialog>
+      </ThemeScope>,
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: 'Delete' });
+    expect(dialog.style.getPropertyValue('--colors-surface')).toBe('#06131c');
   });
 });
 

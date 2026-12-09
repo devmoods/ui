@@ -7,12 +7,14 @@ import {
   type CSSProperties,
   type PointerEvent,
   type RefObject,
+  use,
   useState,
   useCallback,
   useRef,
 } from 'react';
 import { IoIosClose } from 'react-icons/io';
 
+import { ThemeScopeContext } from './themeScopeContext';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
@@ -56,6 +58,8 @@ export function Modal({
   const isSheet = useResponsiveValue(sheet);
   const hasCloseButton = !!onDismiss && !hideCloseButton;
   const t = useText();
+  // In a portal, the modal is not inside a ThemeScope in the DOM.
+  const themeScope = use(ThemeScopeContext);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -105,9 +109,14 @@ export function Modal({
         styles.dialog,
         styles.withTitle,
         isSheet && styles.sheet,
+        themeScope?.className,
         className,
       )}
-      style={{ ['--transition-opacity' as any]: 1, ...style }}
+      style={{
+        ...themeScope?.style,
+        ['--transition-opacity' as any]: 1,
+        ...style,
+      }}
     >
       <header
         className={cx(

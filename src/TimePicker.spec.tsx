@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Profiler, useState } from 'react';
 
@@ -536,6 +543,22 @@ describe('<TimePicker /> opening and closing', () => {
     expect(onFocus).toHaveBeenCalledTimes(1);
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('dialog', { name: 'Time picker' })).toBeVisible();
+  });
+
+  test('onClick with preventDefault keeps the picker closed', async () => {
+    const user = userEvent.setup();
+    render(
+      <TimePicker label="Time" onClick={(event) => event.preventDefault()} />,
+    );
+    const input = screen.getByLabelText('Time');
+
+    // Focus opens it. After Escape, a click on the focused field would
+    // open it again.
+    await user.click(input);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(input);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   test('calls the user onBlur when the field loses focus', async () => {

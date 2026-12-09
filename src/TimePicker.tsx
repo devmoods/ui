@@ -1309,10 +1309,10 @@ export function TimePicker({
           onFocus?.(event);
         }}
         onClick={(event) => {
-          if (!open) {
+          onClick?.(event);
+          if (!open && !event.defaultPrevented) {
             openPicker(false);
           }
-          onClick?.(event);
         }}
         onKeyDown={handleInputKeyDown}
         endAdornment={

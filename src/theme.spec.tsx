@@ -378,6 +378,7 @@ test('useTokens', () => {
   expect(renderedTokens?.colors.dangerDark).toEqual(
     'var(--colors-danger-dark)',
   );
+  expect(renderedTokens?.zIndex[1]).toBe('var(--z-index-1)');
 });
 
 test('customizes border, typography and button tokens', () => {

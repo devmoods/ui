@@ -2,15 +2,22 @@ import styles from './Rating.module.scss';
 
 import {
   type ChangeEventHandler,
+  type ComponentPropsWithRef,
   Fragment,
   useState,
   useCallback,
   useId,
+  useRef,
 } from 'react';
 
+import { useFormReset } from './useFormReset';
 import { useText } from './useText';
+import { cx } from './utils';
 
-export interface RatingProps {
+export interface RatingProps extends Omit<
+  ComponentPropsWithRef<'div'>,
+  'onChange' | 'defaultValue' | 'children'
+> {
   /** The number of stars. Makes the rating controlled. */
   value?: number;
   /** The first number of stars when `value` is not set. */
@@ -32,6 +39,8 @@ export function Rating({
   max = 5,
   showLabel = false,
   disabled,
+  className,
+  ...props
 }: RatingProps) {
   const t = useText();
   // Ids from useId, so two ratings with the same or no name do not share
@@ -40,6 +49,14 @@ export function Rating({
   const groupName = name ?? id;
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
   const value = valueProp ?? uncontrolledValue;
+
+  // Without `value`, a form reset goes back to `defaultValue`.
+  const noneRef = useRef<HTMLInputElement>(null);
+  useFormReset(
+    noneRef,
+    () => setUncontrolledValue(defaultValue),
+    valueProp === undefined,
+  );
 
   const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
     const newValue = parseInt(e.target.value, 10);
@@ -65,14 +82,22 @@ export function Rating({
   };
 
   return (
-    <div className={styles.container}>
-      <div className={styles.rating} role="group" aria-disabled={disabled}>
+    // The group takes a name with aria-label or aria-labelledby, like
+    // "How was your stay?". Other HTML props go here too.
+    <div
+      role="group"
+      aria-disabled={disabled || undefined}
+      {...props}
+      className={cx(styles.container, className)}
+    >
+      <div className={styles.rating} data-disabled={disabled || undefined}>
         {Array.from({ length: max + 1 }, (_, star) => star).map((i) => (
           <Fragment key={i}>
             <label htmlFor={`${id}-${i}`} data-none={i === 0}>
               ★
             </label>
             <input
+              ref={i === 0 ? noneRef : undefined}
               type="radio"
               checked={value === i}
               id={`${id}-${i}`}

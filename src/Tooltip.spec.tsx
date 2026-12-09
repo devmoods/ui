@@ -4,6 +4,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createPortal } from 'react-dom';
 
+import { watchDialogEscape } from './testDialogEscape';
+import { createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
 import { Tooltip } from './Tooltip';
 
 const isShown = () =>
@@ -364,4 +367,54 @@ test('keeps the className of the child', () => {
   );
 
   expect(screen.getByRole('link')).toHaveClass('link', styles.anchor);
+});
+
+describe('in a portal', () => {
+  const showTooltip = async (anchor: HTMLElement) => {
+    await userEvent.hover(anchor);
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    return screen.getByRole('tooltip');
+  };
+
+  test('keeps the colors and language of the section it is in', async () => {
+    render(
+      <ThemeScope
+        theme={createTheme({ colors: { surface: '#06131c' } })}
+        data-testid="scope"
+        lang="nb"
+      >
+        <Tooltip title="Lagre">
+          <button>Lagre</button>
+        </Tooltip>
+      </ThemeScope>,
+    );
+
+    const tooltip = await showTooltip(screen.getByRole('button'));
+    expect(screen.getByTestId('scope')).not.toContainElement(tooltip);
+    expect(tooltip.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+    expect(tooltip.closest('[lang]')).toHaveAttribute('lang', 'nb');
+  });
+
+  test('inside a native <dialog>, it goes into the dialog, and Escape closes only the tooltip', async () => {
+    render(
+      <dialog open data-testid="native">
+        <Tooltip title="Saves the draft">
+          <button>Save</button>
+        </Tooltip>
+      </dialog>,
+    );
+
+    const tooltip = await showTooltip(screen.getByRole('button'));
+    // A modal <dialog> is in the top layer, above the body.
+    expect(screen.getByTestId('native')).toContainElement(tooltip);
+
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await userEvent.keyboard('{Escape}');
+    expect(native.closed).toEqual([false]);
+    expect(isShown()).toBe(false);
+
+    // With the tooltip closed, Escape closes the <dialog>.
+    await userEvent.keyboard('{Escape}');
+    expect(native.closed).toEqual([false, true]);
+  });
 });
