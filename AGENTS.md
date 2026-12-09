@@ -257,17 +257,23 @@ the docs that ship in the npm package (see below).
 
 Do not edit the version in `package.json` or run `npm publish` by hand.
 
+`release.yml` and `publish.yml` call the reusable workflows `npm-release.yml`
+and `npm-publish.yml` in devmoods/actions. Its README says how they work and
+what they check. Only the inputs are here.
+
 1. Run the Release workflow (`release.yml`) on `main` and pick `patch` (bug
    fixes) or `minor` (new features). Major versions are left out on purpose.
    Make that bump PR by hand, only when the user asks for it.
-2. It opens a PR that bumps the version and shows the release notes.
+2. It opens a PR, "Release vX.Y.Z", that bumps the version and shows the
+   release notes.
 3. Merge the PR when CI passes. The Publish workflow (`publish.yml`) runs
    when `package.json` changes on `main` and the version has no tag yet.
    The `build` job builds and packs the package. The `publish` job waits
    for approval in the `npm` environment. Ask the user to approve it in the
-   Actions tab. It then publishes the packed file to npm and creates the tag
-   and the GitHub release. The notes are made from merged PRs. Bump PRs and
-   PRs with the label `dependencies` are left out.
+   Actions tab. It then publishes the packed file to npm, and the `release`
+   job creates the tag and the GitHub release. The notes are made from
+   merged PRs. Bump PRs and PRs with the label `dependencies` are left out
+   (`.github/release.yml`).
 
 If Publish fails, merge a fix if the code needs one, and run Publish by hand
 on `main`. It does not publish the same version twice, and it always tags the
@@ -277,34 +283,34 @@ Running Release again updates the open bump PR.
 Publish has no npm token. The npm package does not allow tokens at all, so
 a leaked token can not publish. Only the `publish` job can log in to npm,
 with npm trusted publishing. It is set up for the file name `publish.yml`
-and the environment `npm`, so do not rename either. Only `main` can deploy
-to the `npm` environment, so a workflow changed on another branch can not
-publish. Keep the `build` job without `id-token`, and do not install or
-build in the `publish` job: code from dependencies must never run where it
-can log in to npm. The `publish` job does not trust the `build` job: it
-reads the version from the commit, and checks the packed file before npm
-reads it:
+(the file in this repo) and the environment `npm`, so do not rename either.
+Only `main` can deploy to the `npm` environment, so a workflow changed on
+another branch can not publish.
 
-- name, version, `gitHead` and no `publishConfig`
-- the rest of `package.json` is the same as in the commit, so the build can
-  not add scripts (like `postinstall`), dependencies or `bin`
-- only regular files, each once
-- the top level and the entry points in `dist/` are a fixed list, so the
-  build can not add a file like `npm-shrinkwrap.json`. The rest of `dist/`
-  can only be `.js` and `.d.ts` files. It is not a fixed list, as there is
-  one file per source file, and some names have a hash.
+The permissions in `publish.yml` are the most the whole called workflow can
+use, also its `build` job, which installs and builds. So `npm-publish.yml`
+must keep its own job permissions: `contents: read` on `build`, `id-token:
+write` only on `publish`, and `build` only on `main`. Check this when you
+move to a new version of devmoods/actions.
 
-It can not check the code in `dist/` or the text of `README.md` and
-`llms.txt`, so a bad build dependency can still change those. When `files`
-or `exports` in `package.json`, or the files the build makes, change, update
-the lists in `publish.yml` too.
+The `publish` job does not trust the `build` job. Before npm reads the packed
+file, it checks the name, version and `gitHead`, that the rest of
+`package.json` is the same as in the commit, and the files against `files`
+in `publish.yml`: the top level and the entry points in `dist/` must be
+there, and the rest of `dist/` can only be `.js` and `.d.ts` files. It can
+not check the code in `dist/` or the text of `README.md` and `llms.txt`, so
+a bad build dependency can still change those. When `files` or `exports` in
+`package.json`, or the files the build makes, change, update `files` in
+`publish.yml` too.
 
-All actions in the workflows are pinned to a full commit SHA, with the
-version in a comment. Update the SHA and the comment together.
+All actions and reusable workflows are pinned to a full commit SHA, with the
+version in a comment. Update the SHA and the comment together. Use the same
+version of devmoods/actions in both files.
 
 Release pushes with the deploy key in the secret `RELEASE_DEPLOY_KEY`, so CI
 runs on the bump PR. It also needs the repo setting "Allow GitHub Actions to
-create and approve pull requests".
+create and approve pull requests". devmoods/actions is private, so it must
+allow access from repositories in the devmoods organization.
 
 ## Docs for app builders
 
