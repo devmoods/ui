@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createRef, type KeyboardEvent } from 'react';
 
 import { LocaleProvider } from './LocaleProvider';
 import { Sparkline } from './Sparkline';
@@ -143,6 +144,79 @@ test('<Sparkline /> takes min and max, and handles one or no values', () => {
   const empty = screen.getByRole('img', { name: 'Empty' });
   expect(empty.children).toHaveLength(0);
   expect(empty.style.width).toBe('80px');
+});
+
+test.each([[[1, 3]], [[]]])(
+  '<Sparkline data={%j} /> passes ref, id, data and aria props to the chart',
+  (data) => {
+    const ref = createRef<HTMLDivElement>();
+    render(
+      <>
+        <p id="note">Updated today</p>
+        <Sparkline
+          ref={ref}
+          data={data}
+          aria-label="Sales"
+          aria-describedby="note"
+          id="sales"
+          data-testid="sales"
+          title="Sales"
+          className="custom"
+          style={{ color: 'red' }}
+        />
+      </>,
+    );
+
+    const chart = screen.getByRole('img', { name: 'Sales' });
+    expect(ref.current).toBe(chart);
+    expect(chart).toHaveAttribute('id', 'sales');
+    expect(chart).toHaveAttribute('data-testid', 'sales');
+    expect(chart).toHaveAttribute('title', 'Sales');
+    expect(chart).toHaveClass('custom');
+    expect(chart).toHaveStyle({ color: 'rgb(255, 0, 0)' });
+    expect(chart).toHaveAccessibleDescription(
+      data.length > 0 ? 'Updated today 3' : 'Updated today',
+    );
+  },
+);
+
+test('<Sparkline /> calls the handlers from the props, and keeps its own', async () => {
+  const user = userEvent.setup();
+  const onKeyDown = vi.fn((e: KeyboardEvent) => {
+    if (e.key === 'Home') {
+      e.preventDefault();
+    }
+  });
+  const onPointerMove = vi.fn();
+  const onBlur = vi.fn();
+  render(
+    <Sparkline
+      data={[1, 3, 2]}
+      aria-label="Chart"
+      onKeyDown={onKeyDown}
+      onPointerMove={onPointerMove}
+      onBlur={onBlur}
+    />,
+  );
+  const chart = screen.getByRole('img');
+  stubWidth(chart);
+
+  await user.tab();
+  await user.keyboard('{ArrowLeft}');
+  expect(onKeyDown).toHaveBeenCalledTimes(1);
+  expect(chart).toHaveAccessibleDescription('3');
+
+  // The app handled Home, so the chart does not move.
+  await user.keyboard('{Home}');
+  expect(chart).toHaveAccessibleDescription('3');
+
+  fireEvent.pointerMove(chart, { clientX: 0 });
+  expect(onPointerMove).toHaveBeenCalledTimes(1);
+  expect(chart).toHaveAccessibleDescription('1');
+
+  await user.tab();
+  expect(onBlur).toHaveBeenCalledTimes(1);
+  expect(chart).not.toHaveAttribute('data-active');
 });
 
 test('<Sparkline /> only announces values while the user moves between them', async () => {
