@@ -165,3 +165,27 @@ test('shadows do not use --colors-black or --colors-white', () => {
   }
   expect(found).toEqual([]);
 });
+
+// A click or a tap also gives focus. Rings and backgrounds on plain :focus
+// stay after the tap, until the user taps somewhere else. These show them
+// on :focus-visible, only for the keyboard.
+const keyboardFocusOnly = [['Accordion.module.scss', '.accordionHeader']];
+
+test.each(keyboardFocusOnly)(
+  '%s: %s shows focus only for the keyboard',
+  (file, selector) => {
+    const { root } = sheets.find((sheet) => sheet.file === file);
+    const plainFocus = new RegExp(
+      `${selector.replaceAll('.', '\\.')}:focus(?![-\\w])`,
+    );
+    const found = [];
+    root.walkRules((rule) => {
+      if (rule.selectors.some((part) => plainFocus.test(part))) {
+        rule.walkDecls(/^(background|box-shadow)/, (decl) => {
+          found.push(`${where(file, rule)} { ${decl} }`);
+        });
+      }
+    });
+    expect(found).toEqual([]);
+  },
+);
