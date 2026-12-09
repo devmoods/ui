@@ -1,0 +1,320 @@
+// The rules every popup follows, checked the same way for all of them:
+// Escape closes only the top one, focus goes back to where it was, it shows
+// above a native <dialog> or [popover] it is opened from, and it keeps the
+// theme and language of the place it is opened from.
+//
+// Each popup is opened from an element named "Open": its button or field.
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { type UserEvent, userEvent } from '@testing-library/user-event';
+import { type ReactElement, type ReactNode, useState } from 'react';
+
+import { Combobox } from './Combobox';
+import { DatePicker } from './DatePicker';
+import { Dialog } from './Dialog';
+import { DropdownMenu } from './DropdownMenu';
+import { Modal } from './Modal';
+import { Picker } from './Picker';
+import { Popover } from './Popover';
+import { watchDialogEscape } from './testDialogEscape';
+import { createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
+import { TimePicker } from './TimePicker';
+import { Tooltip } from './Tooltip';
+
+interface Overlay {
+  name: string;
+  render: () => ReactElement;
+  /** Opens it like a user, and gives the popup. */
+  open: (user: UserEvent) => Promise<HTMLElement>;
+  /** Whether it is open. */
+  isOpen: () => boolean;
+}
+
+const trigger = () =>
+  screen.queryByRole('button', { name: 'Open' }) ??
+  screen.getByLabelText('Open');
+
+// The popups with the role, not the <dialog> or [popover] around them.
+const popups = (role: string, name?: string) =>
+  screen
+    .queryAllByRole(role, { name })
+    .filter((element) => !element.closest('[hidden]') && !element.dataset.host);
+
+const visible = (role: string, name?: string) => popups(role, name).length > 0;
+
+const findPopup = (role: string, name?: string) =>
+  waitFor(() => {
+    const [popup] = popups(role, name);
+    expect(popup).toBeDefined();
+    return popup;
+  });
+
+function WithButton({
+  children,
+}: {
+  children: (open: boolean, close: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Open
+      </button>
+      {children(open, () => setOpen(false))}
+    </>
+  );
+}
+
+function ControlledCombobox() {
+  const [value, setValue] = useState('');
+  return (
+    <Combobox
+      label="Open"
+      suggestions={['Apple', 'Apricot']}
+      value={value}
+      onChange={setValue}
+    />
+  );
+}
+
+const overlays: Overlay[] = [
+  {
+    name: 'Modal',
+    render: () => (
+      <WithButton>
+        {(open, close) => (
+          <Modal isOpen={open} onDismiss={close} title="Overlay">
+            <p>Content</p>
+          </Modal>
+        )}
+      </WithButton>
+    ),
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog', 'Overlay');
+    },
+    isOpen: () => visible('dialog', 'Overlay'),
+  },
+  {
+    name: 'Dialog',
+    render: () => (
+      <WithButton>
+        {(open, close) => (
+          <Dialog isOpen={open} onCancel={close} title="Overlay">
+            Sure?
+          </Dialog>
+        )}
+      </WithButton>
+    ),
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog', 'Overlay');
+    },
+    isOpen: () => visible('dialog', 'Overlay'),
+  },
+  {
+    name: 'Popover',
+    render: () => (
+      <Popover title="Overlay" content="Content">
+        <button type="button">Open</button>
+      </Popover>
+    ),
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog', 'Overlay');
+    },
+    isOpen: () => visible('dialog', 'Overlay'),
+  },
+  {
+    name: 'DropdownMenu',
+    render: () => (
+      <DropdownMenu
+        label="Open"
+        items={[{ label: 'Edit', action: () => {} }]}
+      />
+    ),
+    open: async (user) => {
+      await user.click(trigger());
+      return screen.findByRole('menu');
+    },
+    isOpen: () => visible('menu'),
+  },
+  {
+    name: 'Tooltip',
+    render: () => (
+      <Tooltip title="Overlay">
+        <button type="button">Open</button>
+      </Tooltip>
+    ),
+    open: async (user) => {
+      // Shown when the button gets focus from the keyboard.
+      await user.tab();
+      return screen.findByRole('tooltip', {}, { timeout: 2000 });
+    },
+    isOpen: () => visible('tooltip'),
+  },
+  {
+    name: 'DatePicker',
+    render: () => (
+      <DatePicker
+        label="Open"
+        value={new Date(2026, 9, 17)}
+        onChange={() => {}}
+      />
+    ),
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog');
+    },
+    isOpen: () => visible('dialog'),
+  },
+  {
+    name: 'TimePicker',
+    render: () => <TimePicker label="Open" value="10:00" onChange={() => {}} />,
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog');
+    },
+    isOpen: () => visible('dialog'),
+  },
+  {
+    name: 'Picker',
+    render: () => (
+      <Picker
+        label="Open"
+        sheet={false}
+        options={[
+          { value: 'apple', label: 'Apple' },
+          { value: 'banana', label: 'Banana' },
+        ]}
+      />
+    ),
+    open: async (user) => {
+      await user.click(trigger());
+      return (await screen.findByRole('listbox')).closest<HTMLElement>(
+        '[data-dialog]',
+      )!;
+    },
+    isOpen: () => visible('listbox'),
+  },
+  {
+    name: 'Combobox',
+    render: () => <ControlledCombobox />,
+    open: async (user) => {
+      await user.click(trigger());
+      await user.keyboard('Ap');
+      return screen.findByRole('listbox');
+    },
+    isOpen: () => visible('listbox'),
+  },
+];
+
+// jsdom has no layout. Ariakit only moves focus to elements that take up
+// room on the screen.
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(
+    () => [new DOMRect(0, 0, 100, 20)] as unknown as DOMRectList,
+  );
+});
+
+// The value of a CSS variable in the content of the popup: on its first
+// element, or the closest parent that sets it.
+const variable = (popup: HTMLElement, name: string) => {
+  let content = popup;
+  while (content.firstElementChild instanceof HTMLElement) {
+    content = content.firstElementChild;
+  }
+  for (
+    let node: HTMLElement | null = content;
+    node;
+    node = node.parentElement
+  ) {
+    const value = node.style.getPropertyValue(name);
+    if (value) {
+      return value;
+    }
+  }
+  return '';
+};
+
+test('every popup is checked', () => {
+  expect(overlays.map((overlay) => overlay.name)).toEqual([
+    'Modal',
+    'Dialog',
+    'Popover',
+    'DropdownMenu',
+    'Tooltip',
+    'DatePicker',
+    'TimePicker',
+    'Picker',
+    'Combobox',
+  ]);
+});
+
+describe.each(overlays)('$name', (overlay) => {
+  test('Escape closes it, and focus goes back to where it was', async () => {
+    const user = userEvent.setup();
+    render(overlay.render());
+    await overlay.open(user);
+    expect(overlay.isOpen()).toBe(true);
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(overlay.isOpen()).toBe(false));
+    await waitFor(() => expect(trigger()).toHaveFocus());
+  });
+
+  test('inside a native <dialog>, it goes into the dialog, and Escape closes only it', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native" data-host>
+        {overlay.render()}
+      </dialog>,
+    );
+    const native = watchDialogEscape(screen.getByTestId('native'));
+
+    // A modal <dialog> is in the top layer, above the body, and makes the
+    // rest of the page inert.
+    const popup = await overlay.open(user);
+    expect(screen.getByTestId('native')).toContainElement(popup);
+    expect(popup.closest('[inert]')).toBeNull();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(overlay.isOpen()).toBe(false));
+    // Wait for the dialog's cancel, which comes after the key press.
+    await act(() => new Promise((resolve) => setTimeout(resolve)));
+    expect(native.closed).toEqual([false]);
+
+    // With it closed, Escape closes the <dialog>.
+    await user.keyboard('{Escape}');
+    await act(() => new Promise((resolve) => setTimeout(resolve)));
+    expect(native.closed).toEqual([false, true]);
+  });
+
+  test('inside a [popover], it goes into the popover', async () => {
+    const user = userEvent.setup();
+    render(
+      // jsdom can not show a popover, so it is shown with CSS.
+      <div popover="manual" data-testid="host" style={{ display: 'block' }}>
+        {overlay.render()}
+      </div>,
+    );
+    const popup = await overlay.open(user);
+    expect(screen.getByTestId('host')).toContainElement(popup);
+  });
+
+  test('keeps the theme and language of the place it is opened from', async () => {
+    const user = userEvent.setup();
+    render(
+      <div lang="nb">
+        <ThemeScope theme={createTheme({ colors: { surface: '#06131c' } })}>
+          {overlay.render()}
+        </ThemeScope>
+      </div>,
+    );
+    const popup = await overlay.open(user);
+    expect(popup.closest('[lang]')).toHaveAttribute('lang', 'nb');
+    expect(variable(popup, '--colors-surface')).toBe('#06131c');
+  });
+});

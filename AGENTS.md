@@ -182,6 +182,10 @@ Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
   `disabled` and `readOnly`, form reset, handlers that prevent the
   default, label, hint and error, and unique ids. Add a new field there.
   A rule that does not fit a field goes in its `notApplicable`, with why.
+- `src/overlays.conformance.spec.tsx` does the same for popups: Escape
+  closes only the top one, focus goes back, it goes into a native
+  `<dialog>` or `[popover]` it is opened from, and it keeps the
+  `ThemeScope` and `lang` of that place. Add a new popup there.
 - For a bug fix, write a test that fails before the fix. Check it by
   running the test against the old code.
 - Use `userEvent` for clicks, typing and keys, like a user would
