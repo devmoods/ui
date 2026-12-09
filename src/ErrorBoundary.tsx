@@ -16,6 +16,9 @@ export interface ErrorBoundaryFallbackProps {
 }
 
 interface State {
+  // Apart from the error, as any value can be thrown, also `''`, `0` and
+  // `null`.
+  hasError: boolean;
   error: Error | null;
 }
 
@@ -32,6 +35,7 @@ function DefaultFallback() {
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
   state: State = {
+    hasError: false,
     error: null,
   };
 
@@ -41,8 +45,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
     onError: (error: Error, info: any) => console.error(error, info),
   };
 
-  static getDerivedStateFromError(error: Error) {
+  static getDerivedStateFromError(error: Error): State {
     return {
+      hasError: true,
       error,
     };
   }
@@ -55,14 +60,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
 
   resetErrorBoundary = () => {
     this.props.onReset?.();
-    this.setState({ error: null });
+    this.setState({ hasError: false, error: null });
   };
 
   render() {
-    if (this.state.error) {
+    if (this.state.hasError) {
       if (typeof this.props.fallback === 'function') {
         return this.props.fallback({
-          error: this.state.error,
+          error: this.state.error as Error,
           resetErrorBoundary: this.resetErrorBoundary,
         });
       }
@@ -75,13 +80,17 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
   }
 }
 
+/**
+ * Gives a function that throws an error to the nearest `ErrorBoundary`. Any
+ * value but `null` and `undefined` is an error, also `''` and `0`.
+ */
 export function useErrorHandler(givenError?: Error) {
   const [error, setError] = useState<Error | null>(null);
-  if (givenError) {
+  if (givenError != null) {
     throw givenError;
   }
 
-  if (error) {
+  if (error != null) {
     throw error;
   }
 

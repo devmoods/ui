@@ -127,6 +127,27 @@ test('resets without onReset', async () => {
   expect(screen.getByText('All good')).toBeInTheDocument();
 });
 
+test.each([
+  ['an empty string', ''],
+  ['zero', 0],
+  ['false', false],
+  ['null', null],
+  ['undefined', undefined],
+])('catches %s that is thrown', (_, thrown) => {
+  const onError = vi.fn();
+  function Thrower(): never {
+    throw thrown;
+  }
+  render(
+    <ErrorBoundary onError={onError} fallback="Something broke">
+      <Thrower />
+    </ErrorBoundary>,
+  );
+
+  expect(screen.getByText('Something broke')).toBeInTheDocument();
+  expect(onError).toHaveBeenCalledWith(thrown, expect.anything());
+});
+
 describe('useErrorHandler', () => {
   test('throws a given error to the boundary', () => {
     function App() {
@@ -160,5 +181,57 @@ describe('useErrorHandler', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Fail' }));
 
     expect(screen.getByText('Later')).toBeInTheDocument();
+  });
+
+  test.each([
+    ['an empty string', ''],
+    ['zero', 0],
+    ['false', false],
+  ])('throws %s to the boundary', async (_, thrown) => {
+    function Given() {
+      useErrorHandler(thrown as never);
+      return <p>All good</p>;
+    }
+    function Later() {
+      const handleError = useErrorHandler();
+      return (
+        <button type="button" onClick={() => handleError(thrown as never)}>
+          Fail
+        </button>
+      );
+    }
+    render(
+      <>
+        <ErrorBoundary onError={() => {}} fallback={<p>Given broke</p>}>
+          <Given />
+        </ErrorBoundary>
+        <ErrorBoundary onError={() => {}} fallback={<p>Later broke</p>}>
+          <Later />
+        </ErrorBoundary>
+      </>,
+    );
+    expect(screen.getByText('Given broke')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fail' }));
+    expect(screen.getByText('Later broke')).toBeInTheDocument();
+  });
+
+  test('null and undefined are no error', async () => {
+    function App() {
+      const handleError = useErrorHandler(null as never);
+      return (
+        <button type="button" onClick={() => handleError(null)}>
+          Nothing
+        </button>
+      );
+    }
+    render(
+      <ErrorBoundary onError={() => {}} fallback="Broke">
+        <App />
+      </ErrorBoundary>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Nothing' }));
+    expect(screen.getByRole('button', { name: 'Nothing' })).toBeInTheDocument();
   });
 });
