@@ -1,6 +1,13 @@
 import { format, isValid, parseISO } from 'date-fns';
 
-import { dateTimeFormat, formatShortDate, shortDate } from './intl.js';
+import {
+  clockTimeIn,
+  dateTimeFormat,
+  formatShortDate,
+  isInstant,
+  shortDate,
+  toTimeZone,
+} from './intl.js';
 import { intlLocales, toLanguageTag } from './languageTag.js';
 
 export type DateIsh = Date | string | undefined | null;
@@ -20,6 +27,12 @@ function toDate(date: DateIsh | number): Date | null {
         ? new Date(date)
         : date;
   return isValid(value) ? value : null;
+}
+
+// The time zone to show a date in. A clock time, like `2026-10-20T14:30`,
+// is shown as written, in every time zone.
+function timeZoneFor(date: DateIsh | number, timeZone: string | undefined) {
+  return date != null && isInstant(date) ? toTimeZone(timeZone) : undefined;
 }
 
 type DateStyle = NonNullable<Intl.DateTimeFormatOptions['dateStyle']>;
@@ -82,6 +95,13 @@ export interface FormatDateTimeOptions {
   dateStyle?: DateStyle;
   /** With `locale`: `medium` adds the seconds. Defaults to `short`. */
   timeStyle?: TimeStyle;
+  /**
+   * The time zone to show the time in, like `Europe/Oslo` or `UTC`. Without
+   * it, the time zone of the machine is used, so a server can give another
+   * time than the browser. A string without a time zone, like
+   * `2026-10-20T14:30`, is shown as written.
+   */
+  timeZone?: string;
 }
 
 export function formatDateTime(
@@ -91,6 +111,7 @@ export function formatDateTime(
     locale: localeOption,
     dateStyle,
     timeStyle,
+    timeZone: timeZoneOption,
   }: FormatDateTimeOptions = {},
 ) {
   const value = toDate(date);
@@ -98,15 +119,19 @@ export function formatDateTime(
   if (!value) {
     return '';
   }
+  const timeZone = timeZoneFor(date, timeZoneOption);
   if (pattern || !locale) {
-    return format(value, pattern ?? 'yyyy-MM-dd HH:mm');
+    return format(
+      timeZone ? clockTimeIn(value, timeZone) : value,
+      pattern ?? 'yyyy-MM-dd HH:mm',
+    );
   }
-  return dateTimeFormat(
-    locale,
-    dateStyle
+  return dateTimeFormat(locale, {
+    ...(dateStyle
       ? { dateStyle, timeStyle: timeStyle ?? 'short' }
-      : { ...shortDate, ...timeFieldsFor(locale, timeStyle ?? 'short') },
-  ).format(value);
+      : { ...shortDate, ...timeFieldsFor(locale, timeStyle ?? 'short') }),
+    ...(timeZone && { timeZone }),
+  }).format(value);
 }
 
 export interface FormatDateOptions {
@@ -123,23 +148,42 @@ export interface FormatDateOptions {
   locale?: string;
   /** With `locale`: `long` gives `20. oktober 2026` in `nb`. */
   dateStyle?: DateStyle;
+  /**
+   * The time zone to find the day in, like `Europe/Oslo` or `UTC`. Without
+   * it, the time zone of the machine is used, so a server can give another
+   * day than the browser. A date without a time zone, like `2026-10-20`, is
+   * that day in every time zone.
+   */
+  timeZone?: string;
 }
 
 export function formatDate(
   date: DateIsh,
-  { format: pattern, locale: localeOption, dateStyle }: FormatDateOptions = {},
+  {
+    format: pattern,
+    locale: localeOption,
+    dateStyle,
+    timeZone: timeZoneOption,
+  }: FormatDateOptions = {},
 ) {
   const value = toDate(date);
   const locale = toLanguageTag(localeOption);
   if (!value) {
     return '';
   }
+  const timeZone = timeZoneFor(date, timeZoneOption);
   if (pattern || !locale) {
-    return format(value, pattern ?? 'yyyy-MM-dd');
+    return format(
+      timeZone ? clockTimeIn(value, timeZone) : value,
+      pattern ?? 'yyyy-MM-dd',
+    );
   }
   return dateStyle
-    ? dateTimeFormat(locale, { dateStyle }).format(value)
-    : formatShortDate(value, locale);
+    ? dateTimeFormat(locale, {
+        dateStyle,
+        ...(timeZone && { timeZone }),
+      }).format(value)
+    : formatShortDate(value, locale, timeZone);
 }
 
 export interface FormatTimeOptions {
@@ -153,22 +197,39 @@ export interface FormatTimeOptions {
   locale?: string;
   /** With `locale`. Defaults to `short`, or `medium` with `seconds`. */
   timeStyle?: TimeStyle;
+  /**
+   * The time zone to show the time in, like `Europe/Oslo` or `UTC`. Without
+   * it, the time zone of the machine is used, so a server can give another
+   * time than the browser. A string without a time zone, like
+   * `2026-10-20T14:30`, is shown as written.
+   */
+  timeZone?: string;
 }
 
 export function formatTime(
   date: DateIsh,
-  { seconds, locale: localeOption, timeStyle }: FormatTimeOptions = {},
+  {
+    seconds,
+    locale: localeOption,
+    timeStyle,
+    timeZone: timeZoneOption,
+  }: FormatTimeOptions = {},
 ) {
   const value = toDate(date);
   const locale = toLanguageTag(localeOption);
   if (!value) {
     return seconds ? '--:--:--' : '--:--';
   }
+  const timeZone = timeZoneFor(date, timeZoneOption);
   if (!locale) {
-    return format(value, seconds ? 'HH:mm:ss' : 'HH:mm');
+    return format(
+      timeZone ? clockTimeIn(value, timeZone) : value,
+      seconds ? 'HH:mm:ss' : 'HH:mm',
+    );
   }
   return dateTimeFormat(locale, {
     timeStyle: timeStyle ?? (seconds ? 'medium' : 'short'),
+    ...(timeZone && { timeZone }),
   }).format(value);
 }
 

@@ -1385,7 +1385,8 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   (defaults to `LocaleProvider`, or `en`). The text follows the clock while
   the page is open, so do not render it again on a timer yourself. It is a
   `<time>` with the exact time in `dateTime`, and the date and time as a
-  tooltip on hover. Less than a minute is `now`. It is safe with server
+  tooltip on hover, in the time zone of the browser or in `timeZone`,
+  like `Europe/Oslo`. Less than a minute is `now`. It is safe with server
   rendering: the server writes the text and the browser corrects it after
   hydration. Do not put it in a live region (`role="status"`), or screen
   readers read it each time it changes.
@@ -2002,6 +2003,15 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   `timeStyle`, and `formatTime` takes `timeStyle` (`{ locale: 'en-US' }`
   gives `2:30 PM`). A date-fns `format`, like `{ format: 'd. MMMM' }`,
   wins over `locale`, and its month and day names are always English.
+- Time zones: without `timeZone`, `formatDate`, `formatDateTime` and
+  `formatTime` use the time zone of the machine. A server is often in
+  UTC, so a time rendered on the server can differ from the browser, and
+  hydration fails. To show times in one time zone everywhere, pass an IANA
+  name: `formatDateTime(date, { locale: 'nb-NO', timeZone: 'Europe/Oslo' })`.
+  This works with and without `locale` and `format`. It moves a `Date`,
+  and a string with a time zone like `2026-10-20T12:00:00Z`. A string
+  without one, like `2026-10-20` or `2026-10-20T14:30`, is shown as
+  written. A time zone that is not known counts as none.
 - `formatRelativeTime(date, { now, locale, style })` gives the text of
   `RelativeTime` as a string, for an `aria-label` or a notification. It
   does not follow the clock, and on the server it uses the time of the
