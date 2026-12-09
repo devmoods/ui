@@ -1969,6 +1969,46 @@ describe('server rendering with dark mode', () => {
     container.remove();
   });
 
+  test('renders light mode on the server, and follows the system after hydration', async () => {
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query === '(prefers-color-scheme: dark)',
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    function Mode() {
+      const [darkMode] = useDarkMode();
+      return <p>{darkMode ? 'dark' : 'light'}</p>;
+    }
+    const element = (
+      <ThemeProvider theme={light} allowDarkMode respectDefaultDarkMode>
+        <Mode />
+        <DarkModeSwitch />
+      </ThemeProvider>
+    );
+
+    // The server cannot know the system setting
+    const html = renderToString(element);
+    expect(html).toContain('<p>light</p>');
+    expect(html).toContain('aria-pressed="false"');
+
+    const { container } = loadServerHtml(element);
+    const onRecoverableError = vi.fn();
+    const root = await act(async () =>
+      hydrateRoot(container, element, { onRecoverableError }),
+    );
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(screen.getByText('dark')).toBeInTheDocument();
+    expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+
+    act(() => root.unmount());
+    container.remove();
+  });
+
   test('has no script without dark mode', () => {
     expect(
       renderToString(
