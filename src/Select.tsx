@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { HiChevronUpDown } from 'react-icons/hi2';
 
-import { Label, TextErrorMessage } from './Form';
+import { HelperText, Label, TextErrorMessage } from './Form';
 import { cx } from './utils';
 
 export interface SelectProps extends Omit<
@@ -51,11 +51,7 @@ export function Select({
       style={style}
     >
       {label && <Label htmlFor={inputId}>{label}</Label>}
-      {hint && (
-        <div className={styles.hint} id={`${inputId}_hint`}>
-          {hint}
-        </div>
-      )}
+      {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
       <div className={cx(styles.selectContainer)}>
         <select
           id={inputId}

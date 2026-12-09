@@ -21,7 +21,7 @@ import {
 } from 'react';
 import { HiCheck, HiChevronUpDown, HiXMark } from 'react-icons/hi2';
 
-import { Label, TextErrorMessage } from './Form';
+import { HelperText, Label, TextErrorMessage } from './Form';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
 import { ThemeScopeContext } from './themeScopeContext';
@@ -701,11 +701,7 @@ export function Picker(props: PickerProps) {
           {label}
         </Ariakit.ComboboxSelectLabel>
       )}
-      {hint && (
-        <div className={styles.hint} id={hintId}>
-          {hint}
-        </div>
-      )}
+      {hint && <HelperText id={hintId}>{hint}</HelperText>}
       <div className={styles.fieldContainer}>
         <Ariakit.ComboboxSelect
           {...fieldProps}

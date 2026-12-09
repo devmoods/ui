@@ -664,6 +664,18 @@ describe.each(controls)('$name', (control) => {
     },
   );
 
+  // The same hint above the box keeps fields in a row at the same height.
+  test.skipIf(control.error !== 'text')(
+    'shows the hint like Input does',
+    async () => {
+      const { unmount } = render(<Input hint="The hint" />);
+      const inputHint = screen.getByText('The hint').className;
+      unmount();
+      await renderControl({ ...control.controlled, hint: 'The hint' });
+      expect(screen.getByText('The hint').className).toBe(inputHint);
+    },
+  );
+
   test.skipIf(!control.error)('error marks the field invalid', async () => {
     await renderControl({
       ...control.controlled,
