@@ -106,3 +106,29 @@
     border-radius: 6px;
   }
 }
+
+// Disabled: gray and faded, with no hover or grab on the thumb. Keep the
+// webkit and moz rules apart, as above.
+.root[type='range']:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  filter: grayscale(100%);
+
+  &::-webkit-slider-thumb {
+    cursor: not-allowed;
+    background: var(--colors-forms-background-disabled);
+  }
+
+  &::-moz-range-thumb {
+    cursor: not-allowed;
+    background: var(--colors-forms-background-disabled);
+  }
+
+  &::-webkit-slider-runnable-track {
+    cursor: not-allowed;
+  }
+
+  &::-moz-range-track {
+    cursor: not-allowed;
+  }
+}
