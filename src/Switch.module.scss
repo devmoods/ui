@@ -71,8 +71,9 @@
   }
 }
 
+// The input is hidden, so the hover is on the whole label.
 @media (hover: hover) {
-  .root > input:hover ~ .input {
+  .root:hover > input:not(:disabled) ~ .input {
     border-color: var(--colors-forms-border-hover);
   }
 }

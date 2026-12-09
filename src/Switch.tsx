@@ -58,6 +58,7 @@ export function Switch({
       <VisuallyHidden
         as={'input' as any}
         type="checkbox"
+        role="switch"
         {...props}
         aria-invalid={isInvalid ? 'true' : 'false'}
         {...inputProps}

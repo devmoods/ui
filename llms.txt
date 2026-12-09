@@ -879,7 +879,8 @@ export function PriceRange() {
   only some are selected, set `checked` and `indeterminate` on `Checkbox`.
 - `Switch` in a settings list: `labelPosition="start"` puts the toggle at
   the end of the row, and `description` adds a second line of muted text.
-  Screen readers read the description after the label.
+  Screen readers read the description after the label. A `Switch` has
+  the role `switch` (in tests: `getByRole('switch')`).
   `<Switch labelPosition="start" description="Every Sunday">Weekly summary</Switch>`
 - `FieldSet` and `Legend`: group related fields (such as an address, or a
   `RadioGroup` or `CheckboxGroup`) under one heading. `Legend` renders a
