@@ -2259,8 +2259,11 @@ export const theme = createTheme({
   follows the system setting with CSS alone, and `ThemeProvider` adds a
   small inline script that shows the saved choice before the page has
   hydrated.
-  With a Content Security Policy that blocks inline scripts, the saved
-  choice shows right after hydration instead.
+  With a Content Security Policy, pass its nonce to `ThemeProvider`
+  (`nonce={nonce}`). It goes on the inline `<style>` and `<script>`.
+  Without it, a policy that blocks inline scripts shows the saved choice
+  only after hydration, and one that blocks inline styles hides the theme
+  until then.
 - `ThemeScope theme={theme}` shows its children in another theme than the
   page, for example a preview. It sets `color-scheme` too, so scroll bars
   and native inputs match a dark theme. `getThemeStyle(theme)` gives the

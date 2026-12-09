@@ -714,6 +714,12 @@ export interface ThemeProviderProps {
    */
   allowDarkMode?: boolean;
   respectDefaultDarkMode?: boolean;
+  /**
+   * The nonce of your Content Security Policy. It goes on the inline
+   * `<style>` with the theme and the `<script>` for dark mode, so a strict
+   * policy does not block them.
+   */
+  nonce?: string;
 }
 
 export function ThemeProvider({
@@ -723,6 +729,7 @@ export function ThemeProvider({
   injectCssCustomProperties = true,
   allowDarkMode = false,
   respectDefaultDarkMode = false,
+  nonce,
 }: ThemeProviderProps) {
   const depth = use(ThemeDepthContext) + 1;
   const providerId = useRef(Symbol('ThemeProvider'));
@@ -828,12 +835,15 @@ export function ThemeProvider({
     <ThemeDepthContext value={depth}>
       <ThemeContext value={value}>
         {injectCssCustomProperties && (
-          <style data-dmk-theme="">
+          <style data-dmk-theme="" nonce={nonce}>
             {serverCss ?? getRootCss(currentTheme, darkMode)}
           </style>
         )}
         {serverCss != null && (
-          <script dangerouslySetInnerHTML={{ __html: darkModeScript }} />
+          <script
+            nonce={nonce}
+            dangerouslySetInnerHTML={{ __html: darkModeScript }}
+          />
         )}
         <BreakpointsProvider breakpoints={currentTheme.breakpoints}>
           {children}
