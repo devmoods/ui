@@ -347,7 +347,8 @@ so they are part of the product:
   its imports. `pnpm check:docs` type-checks them all against the source,
   and CI runs it. Never leave an example that does not compile.
 - `pnpm check:docs` also fails when the guide does not name a component,
-  hook or function that the package exports. Explain it in the guide, or
+  hook or function that the package exports, in an example or in
+  `backticks`. Explain it in the guide, or
   add it to `notInGuide` in `scripts/check-docs.mjs` when apps do not need
   it.
 - `pnpm test:e2e:next` renders every example as a page, except a root

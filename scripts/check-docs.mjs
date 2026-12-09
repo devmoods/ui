@@ -87,11 +87,15 @@ async function exportedNames() {
 
 async function checkExportsInGuide(guide) {
   const names = await exportedNames();
-  const missing = names.filter(
-    (name) => !notInGuide.has(name) && !new RegExp(`\\b${name}\\b`).test(guide),
-  );
+  // Only code counts: examples and `inline code`. Names like Text, Card and
+  // Link are also plain words.
+  const code = [...guide.matchAll(/```[^\n]*\n([\s\S]*?)```|`([^`\n]+)`/g)]
+    .map((match) => match[1] ?? match[2])
+    .join('\n');
+  const named = (name) => new RegExp(`\\b${name}\\b`).test(code);
+  const missing = names.filter((name) => !notInGuide.has(name) && !named(name));
   const stale = [...notInGuide].filter(
-    (name) => !names.includes(name) || new RegExp(`\\b${name}\\b`).test(guide),
+    (name) => !names.includes(name) || named(name),
   );
   if (missing.length > 0) {
     console.error(
