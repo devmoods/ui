@@ -141,3 +141,14 @@ test('<AccordionRow /> outside an Accordion throws', () => {
   ).toThrow('useAccordion must be used inside an Accordion');
   vi.restoreAllMocks();
 });
+
+test('<AccordionRow /> has only phrasing content in its button', () => {
+  render(
+    <Accordion>
+      <AccordionRow title="Shipping">Ships in two days</AccordionRow>
+    </Accordion>,
+  );
+
+  const button = screen.getByRole('button', { name: 'Shipping' });
+  expect(button.querySelector('div')).toBeNull();
+});
