@@ -380,6 +380,29 @@ describe('<Modal />', () => {
   });
 });
 
+describe('where it is in the page', () => {
+  test('leaves no element there, open or closed', async () => {
+    const { rerender } = render(
+      <div data-testid="card">
+        <p>Last text</p>
+        <Modal title="Inner" isOpen={false} />
+      </div>,
+    );
+    // CSS like `> :last-child` in the page must still find the text.
+    const card = screen.getByTestId('card');
+    expect(card.lastElementChild).toHaveTextContent('Last text');
+
+    rerender(
+      <div data-testid="card">
+        <p>Last text</p>
+        <Modal title="Inner" />
+      </div>,
+    );
+    await screen.findByRole('dialog', { name: 'Inner' });
+    expect(card.children).toHaveLength(1);
+  });
+});
+
 describe('in a ThemeScope', () => {
   test('keeps the colors of the scope, and its own className and style win', async () => {
     render(
@@ -441,6 +464,28 @@ describe('inside a native <dialog>', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
     await act(() => new Promise((resolve) => setTimeout(resolve)));
     expect(native.closed).toEqual([false]);
+  });
+
+  test('the portal is made in the dialog, without an id on it', async () => {
+    const native = document.createElement('dialog');
+    native.setAttribute('open', '');
+    document.body.append(native);
+    onTestFinished(() => native.remove());
+    const added: Node[] = [];
+    const observer = new MutationObserver((records) =>
+      records.forEach((record) => added.push(...record.addedNodes)),
+    );
+    observer.observe(document.body, { childList: true });
+    onTestFinished(() => observer.disconnect());
+
+    render(<Modal title="Inner" />, { container: native });
+    const modal = await screen.findByRole('dialog', { name: 'Inner' });
+    expect(native).toContainElement(modal);
+    // Not on the body first, and moved after.
+    expect(added).toEqual([]);
+    // The <dialog> belongs to the app. Ariakit gives an id to an element
+    // it portals straight into, so the modal gets its own portal in it.
+    expect(native).not.toHaveAttribute('id');
   });
 
   test('its own lang wins', async () => {

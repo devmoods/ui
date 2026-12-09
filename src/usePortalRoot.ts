@@ -48,11 +48,24 @@ export function usePortalRoot(
  */
 export function usePortalRootOf(
   field: Element | null | undefined,
+  options?: PortalRootOptions,
+) {
+  return portalRootOf(field, use(Ariakit.PortalContext), options);
+}
+
+export type PortalRoot = ReturnType<typeof portalRootOf>;
+
+/**
+ * `usePortalRootOf`, outside of render. `context` is the value of
+ * `Ariakit.PortalContext` where the popup is.
+ */
+export function portalRootOf(
+  field: Element | null | undefined,
+  context: HTMLElement | null,
   { inForm = false }: PortalRootOptions = {},
 ) {
   // A portal the field is not in does not count, like when React's
   // createPortal put the field somewhere else in the page.
-  const context = use(Ariakit.PortalContext);
   const parent =
     context && field && !composedContains(context, field) ? null : context;
   // The closest of these and an Ariakit Modal's portal wins. An Ariakit
