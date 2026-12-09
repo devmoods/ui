@@ -1389,7 +1389,8 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   The arrow is green for a good change and red for a bad one. Put a few in
   a `Grid` of `Card`s for a row of key numbers.
 - `DescriptionList` with `DescriptionItem` (`label`, children): pairs of
-  labels and values, like the details of an order or a car. It is a `dl`.
+  labels and values, like the details of an order or a car. It is a `dl`,
+  and each `DescriptionItem` is a `div` that takes the normal `div` props.
   `horizontal` (labels on the left, default true, responsive), `divided`
   (lines between rows), `alignValues="end"` for totals on a receipt.
 
