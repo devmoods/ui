@@ -818,18 +818,86 @@ describe('<TimePicker /> opening and closing', () => {
 
   test('onKeyDown with preventDefault stops the keys of the field (#195)', async () => {
     const user = userEvent.setup();
+    let armed = false;
     render(
       <TimePicker
         label="Time"
         value="10:00"
-        onKeyDown={(event) => event.preventDefault()}
+        onKeyDown={(event) => {
+          if (armed) {
+            event.preventDefault();
+          }
+        }}
       />,
     );
     await user.click(screen.getByLabelText('Time'));
-    await user.keyboard('{Escape}{ArrowDown}');
+    armed = true;
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    armed = false;
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    armed = true;
+    await user.keyboard('{ArrowDown}');
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.keyboard('{Enter}');
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('typing and clicking OK does not emit onChange twice from blur', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<TimePicker label="Time" value="10:00" onChange={onChange} />);
+
+    const input = screen.getByLabelText('Time');
+    await user.click(input);
+    await user.clear(input);
+    await user.type(input, '11:30');
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  test('Now button is disabled and does not commit when no step fits in [min, max]', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <TimePicker
+        label="Time"
+        value={null}
+        step={900}
+        min="10:05"
+        max="10:10"
+        onChange={onChange}
+      />,
+    );
+
+    await user.click(screen.getByLabelText('Time'));
+    const nowButton = screen.getByRole('button', { name: 'Now' });
+    expect(nowButton).toBeDisabled();
+    await user.click(nowButton);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('switching to readOnly discards unsaved typed text so blur does not emit onChange', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <TimePicker label="Time" value="10:00" onChange={onChange} />,
+    );
+
+    const input = screen.getByLabelText('Time');
+    await user.click(input);
+    await user.clear(input);
+    await user.type(input, '11:30');
+
+    rerender(
+      <TimePicker label="Time" value="10:00" readOnly onChange={onChange} />,
+    );
+    await user.tab();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   test('a parent that cancels a key in capture stops the keys of the field', async () => {

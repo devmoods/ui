@@ -218,11 +218,16 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
     );
   });
 
+  const isInvalid =
+    !!error ||
+    props['aria-invalid'] === true ||
+    props['aria-invalid'] === 'true';
+
   return (
     <div
       className={cx(styles.root, className)}
       style={style}
-      data-error={!!error}
+      data-error={isInvalid}
       aria-disabled={!!disabled}
     >
       {label && <Label htmlFor={inputId}>{label}</Label>}

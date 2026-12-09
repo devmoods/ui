@@ -136,10 +136,13 @@ export function Radio({
   error,
   ...props
 }: RadioProps) {
-  const { error: isInvalid, ...inputProps } = useRadioGroupContext({
+  const { error: groupError, ...inputProps } = useRadioGroupContext({
     ...props,
     error,
   });
+  const ariaInvalid =
+    props['aria-invalid'] === true || props['aria-invalid'] === 'true';
+  const isInvalid = ariaInvalid ? true : groupError;
   const isChip = use(RadioGroupContext)?.variant === 'chips';
 
   return (
