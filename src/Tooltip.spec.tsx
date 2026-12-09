@@ -1,6 +1,12 @@
 import styles from './Tooltip.module.scss';
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createPortal } from 'react-dom';
 
@@ -74,6 +80,40 @@ test.each([undefined, null, false, ''])(
     expect(onClick).toHaveBeenCalledTimes(1);
   },
 );
+
+test('<Tooltip /> with an empty title stays closed on keyboard focus', async () => {
+  // Real timers: Ariakit updates on focus in a timer, which fake timers run
+  // outside act.
+  vi.useRealTimers();
+  const user = userEvent.setup();
+  render(
+    <>
+      <Tooltip title="Save the draft">
+        <button type="button">Save</button>
+      </Tooltip>
+      <Tooltip title="">
+        <button type="button">Reset</button>
+      </Tooltip>
+    </>,
+  );
+
+  // Focus from the keyboard shows the first tooltip.
+  await user.tab();
+  expect(await screen.findByRole('tooltip')).toHaveTextContent(
+    'Save the draft',
+  );
+
+  // The second has no title. Its focus must not open it, so the first
+  // still waits for the delay on the next hover.
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Reset' })).toHaveFocus();
+  await waitFor(() => expect(isShown()).toBe(false));
+  await user.hover(screen.getByRole('button', { name: 'Save' }));
+  expect(isShown()).toBe(false);
+  expect(await screen.findByRole('tooltip')).toHaveTextContent(
+    'Save the draft',
+  );
+});
 
 test('<Tooltip /> closes when the title goes away, and keeps the child', async () => {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

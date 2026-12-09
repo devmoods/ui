@@ -7,6 +7,7 @@ import {
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
+  type SyntheticEvent,
   use,
   useEffect,
   useRef,
@@ -191,6 +192,13 @@ export function Tooltip({ title, children }: TooltipProps) {
         className={styles.anchor}
         render={isValidElement(children) ? children : <span>{children}</span>}
         showOnHover={() => hasTitle && lastPointerType.current !== 'touch'}
+        // Ariakit also opens on keyboard focus. With no title, it must not:
+        // an open tooltip closes the others and skips the delay of the next.
+        onFocusVisible={(e: SyntheticEvent) => {
+          if (!hasTitle) {
+            e.preventDefault();
+          }
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
