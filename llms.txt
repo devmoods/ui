@@ -898,7 +898,8 @@ export function PriceRange() {
   `aria-pressed`. Put a count in the label. A radio can not be turned off by
   pressing it again, so add an "All" chip with `value=""` to clear the
   choice. Name the group with `aria-label`.
-- `Slider`, `Rating` (`value` and `onChange`, or `defaultValue`),
+- `Slider`, `Rating` (`value` and `onChange`, or `defaultValue`; outside a
+  `FieldSet` with a `Legend`, name the stars with `aria-label`),
   `FileInput` (drop area or file dialog, `accept`, `multiple`).
 - `DatePicker` (value is a `Date` or `null`), `TimePicker` (value is a
   `"HH:mm"` string or `null`), `Calendar`, `DateRangeCalendar`. Emptying

@@ -2,6 +2,7 @@ import styles from './Rating.module.scss';
 
 import {
   type ChangeEventHandler,
+  type ComponentPropsWithRef,
   Fragment,
   useState,
   useCallback,
@@ -11,8 +12,12 @@ import {
 
 import { useFormReset } from './useFormReset';
 import { useText } from './useText';
+import { cx } from './utils';
 
-export interface RatingProps {
+export interface RatingProps extends Omit<
+  ComponentPropsWithRef<'div'>,
+  'onChange' | 'defaultValue' | 'children'
+> {
   /** The number of stars. Makes the rating controlled. */
   value?: number;
   /** The first number of stars when `value` is not set. */
@@ -34,6 +39,8 @@ export function Rating({
   max = 5,
   showLabel = false,
   disabled,
+  className,
+  ...props
 }: RatingProps) {
   const t = useText();
   // Ids from useId, so two ratings with the same or no name do not share
@@ -75,8 +82,15 @@ export function Rating({
   };
 
   return (
-    <div className={styles.container}>
-      <div className={styles.rating} role="group" aria-disabled={disabled}>
+    // The group takes a name with aria-label or aria-labelledby, like
+    // "How was your stay?". Other HTML props go here too.
+    <div
+      role="group"
+      aria-disabled={disabled || undefined}
+      {...props}
+      className={cx(styles.container, className)}
+    >
+      <div className={styles.rating} data-disabled={disabled || undefined}>
         {Array.from({ length: max + 1 }, (_, star) => star).map((i) => (
           <Fragment key={i}>
             <label htmlFor={`${id}-${i}`} data-none={i === 0}>

@@ -3,10 +3,9 @@
 .rating {
   display: inline-flex;
   font-size: 28px;
-  transform: translateX(-30px);
 }
 
-.rating[aria-disabled='true'] {
+.rating[data-disabled='true'] {
   filter: grayscale(100%);
 }
 
@@ -37,7 +36,7 @@
   border-radius: var(--border-radius-s);
 }
 
-.rating[aria-disabled='true'] label {
+.rating[data-disabled='true'] label {
   cursor: not-allowed;
 }
 
@@ -45,22 +44,30 @@
   color: var(--colors-gray-50);
 }
 
+// A disabled rating does not follow the pointer.
 @media (hover: hover) {
-  .rating:hover input ~ label {
+  .rating:not([data-disabled='true']):hover input ~ label {
     color: var(--Rating-color, var(--colors-warning));
   }
 }
 
+// "No rating" is chosen with the keyboard. Its star takes no room, so
+// there is no hidden place to click next to the first star.
 .rating label[data-none='true'] {
-  color: transparent;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (hover: hover) {
-  .rating label:hover ~ label {
+  .rating:not([data-disabled='true']) label:hover ~ label {
     color: var(--colors-gray-50);
   }
 
-  .rating label:hover {
+  .rating:not([data-disabled='true']) label:hover {
     transform: scale(1.2);
   }
 }

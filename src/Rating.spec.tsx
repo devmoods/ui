@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { createRef } from 'react';
 
 import { Rating, useRatingState } from './Rating';
 import { Playground } from './Rating.stories';
@@ -124,4 +125,37 @@ test('<Rating /> goes back to defaultValue on a form reset', async () => {
   expect(await screen.findByText('Poor')).toBeInTheDocument();
   expect(screen.getByRole('radio', { name: '2 stars, Poor' })).toBeChecked();
   expect(screen.queryByText('Good')).toBeNull();
+});
+
+test('<Rating /> takes a name for its group and HTML props', () => {
+  const ref = createRef<HTMLDivElement>();
+  render(
+    <>
+      <span id="stay">How was your stay?</span>
+      <Rating
+        aria-labelledby="stay"
+        ref={ref}
+        className="custom"
+        style={{ marginTop: 8 }}
+        data-testid="rating"
+        disabled
+      />
+    </>,
+  );
+
+  const group = screen.getByRole('group', { name: 'How was your stay?' });
+  expect(group).toBe(ref.current);
+  expect(group).toBe(screen.getByTestId('rating'));
+  expect(group).toHaveClass('custom');
+  expect(group).toHaveStyle({ marginTop: '8px' });
+  expect(group).toHaveAttribute('aria-disabled', 'true');
+  expect(within(group).getAllByRole('radio')[1]).toBeDisabled();
+});
+
+test('<Rating /> is named with aria-label', () => {
+  render(<Rating aria-label="Stars" />);
+
+  expect(screen.getByRole('group', { name: 'Stars' })).not.toHaveAttribute(
+    'aria-disabled',
+  );
 });
