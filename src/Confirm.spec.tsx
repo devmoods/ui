@@ -19,6 +19,7 @@ import {
 } from 'react';
 
 import { type ConfirmOptions, ConfirmProvider, useConfirm } from './Confirm';
+import { DropdownMenu } from './DropdownMenu';
 import { Modal } from './Modal';
 
 const answers: boolean[] = [];
@@ -552,6 +553,48 @@ test('keeps the question when Suspense shows its fallback', async () => {
   await screen.findByText(/Loaded/);
   expect(answers).toEqual([]);
   await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([true]));
+});
+
+test('asked from a menu in a native <dialog>, it shows in the dialog', async () => {
+  const user = userEvent.setup();
+  function Menu() {
+    const confirm = useConfirm();
+    return (
+      <DropdownMenu
+        label="Actions"
+        items={[
+          {
+            label: 'Delete',
+            action: async () => {
+              answers.push(await confirm({ title: 'Delete?' }));
+            },
+          },
+        ]}
+      />
+    );
+  }
+  render(
+    <ConfirmProvider>
+      <div lang="nb">
+        <dialog open data-testid="native">
+          <Menu />
+        </dialog>
+      </div>
+    </ConfirmProvider>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Actions' }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+  // The menu item is gone when the question shows.
+  const question = await screen.findByRole('dialog', { name: 'Delete?' });
+  await waitFor(() =>
+    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument(),
+  );
+  expect(screen.getByTestId('native')).toContainElement(question);
+  expect(question).toHaveAttribute('lang', 'nb');
+
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
   await waitFor(() => expect(answers).toEqual([true]));
 });
 

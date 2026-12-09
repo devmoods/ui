@@ -6,9 +6,15 @@
 // Each popup is opened from an element named "Open": its button or field.
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
-import { type ReactElement, type ReactNode, useState } from 'react';
+import {
+  type ComponentType,
+  type ReactElement,
+  type ReactNode,
+  useState,
+} from 'react';
 
 import { Combobox } from './Combobox';
+import { ConfirmProvider, useConfirm } from './Confirm';
 import { DatePicker } from './DatePicker';
 import { Dialog } from './Dialog';
 import { DropdownMenu } from './DropdownMenu';
@@ -29,6 +35,8 @@ interface Overlay {
   open: (user: UserEvent) => Promise<HTMLElement>;
   /** Whether it is open. */
   isOpen: () => boolean;
+  /** A provider at the root of the app, around everything else. */
+  wrapper?: ComponentType<{ children: ReactNode }>;
 }
 
 const trigger = () =>
@@ -63,6 +71,15 @@ function WithButton({
       </button>
       {children(open, () => setOpen(false))}
     </>
+  );
+}
+
+function AskButton() {
+  const confirm = useConfirm();
+  return (
+    <button type="button" onClick={() => confirm({ title: 'Overlay' })}>
+      Open
+    </button>
   );
 }
 
@@ -133,6 +150,16 @@ const overlays: Overlay[] = [
       return findPopup('dialog', 'Image viewer');
     },
     isOpen: () => visible('dialog', 'Image viewer'),
+  },
+  {
+    name: 'Confirm',
+    render: () => <AskButton />,
+    wrapper: ConfirmProvider,
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog', 'Overlay');
+    },
+    isOpen: () => visible('dialog', 'Overlay'),
   },
   {
     name: 'Popover',
@@ -265,6 +292,7 @@ test('every popup is checked', () => {
     'Modal',
     'Dialog',
     'ImageLightbox',
+    'Confirm',
     'Popover',
     'DropdownMenu',
     'Tooltip',
@@ -278,7 +306,7 @@ test('every popup is checked', () => {
 describe.each(overlays)('$name', (overlay) => {
   test('Escape closes it, and focus goes back to where it was', async () => {
     const user = userEvent.setup();
-    render(overlay.render());
+    render(overlay.render(), { wrapper: overlay.wrapper });
     await overlay.open(user);
     expect(overlay.isOpen()).toBe(true);
 
@@ -294,6 +322,7 @@ describe.each(overlays)('$name', (overlay) => {
       <dialog open data-testid="native" data-host>
         {overlay.render()}
       </dialog>,
+      { wrapper: overlay.wrapper },
     );
     const native = watchDialogEscape(screen.getByTestId('native'));
 
@@ -322,6 +351,7 @@ describe.each(overlays)('$name', (overlay) => {
       <div popover="manual" data-testid="host" style={{ display: 'block' }}>
         {overlay.render()}
       </div>,
+      { wrapper: overlay.wrapper },
     );
     const popup = await overlay.open(user);
     expect(screen.getByTestId('host')).toContainElement(popup);
@@ -335,6 +365,7 @@ describe.each(overlays)('$name', (overlay) => {
           {overlay.render()}
         </ThemeScope>
       </div>,
+      { wrapper: overlay.wrapper },
     );
     const popup = await overlay.open(user);
     expect(popup.closest('[lang]')).toHaveAttribute('lang', 'nb');
@@ -343,7 +374,9 @@ describe.each(overlays)('$name', (overlay) => {
 
   test('follows a new language of the page while it is open', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<div lang="en">{overlay.render()}</div>);
+    const { rerender } = render(<div lang="en">{overlay.render()}</div>, {
+      wrapper: overlay.wrapper,
+    });
     const popup = await overlay.open(user);
     expect(popup.closest('[lang]')).toHaveAttribute('lang', 'en');
 

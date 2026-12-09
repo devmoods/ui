@@ -1,6 +1,13 @@
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { use, useCallback, useReducer, useRef, useState } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 
 import { useClientOnly } from './ClientOnly';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -88,7 +95,14 @@ export function usePortalRootOf(
 export function usePortalPlace() {
   const isClient = useClientOnly();
   const [parent, setParent] = useState<Element | null>(null);
-  const place = usePortalRootOf(parent);
+  const given = use(PortalPlaceContext);
+  const givenField = given?.field.isConnected ? given.field : null;
+  const live = usePortalRootOf(given ? givenField : parent);
+  // The portal stays where it was made. The language follows the page
+  // while the element is there.
+  const place = given
+    ? { ...given.place, lang: givenField ? live.lang : given.place.lang }
+    : live;
   const marker = useCallback((element: HTMLTemplateElement | null) => {
     if (element) {
       // In the light DOM of a web component, the slot it is shown in leads
@@ -102,11 +116,23 @@ export function usePortalPlace() {
   }, []);
   return {
     ...place,
-    found: parent != null,
-    needsMarker: isClient && parent == null,
+    found: given != null || parent != null,
+    needsMarker: isClient && given == null && parent == null,
     marker,
   };
 }
+
+/**
+ * A place for `usePortalPlace` to use, in place of where the popup is. For
+ * a popup rendered by a provider at the root of the app, that shows in the
+ * part of the page that asked for it, like `useConfirm`. `field` is the
+ * element that asked, and `place` its `portalRootOf` when it asked. The
+ * element, like an item of a menu, can be gone when the popup shows.
+ */
+export const PortalPlaceContext = createContext<{
+  field: Element;
+  place: PortalRoot;
+} | null>(null);
 
 export type PortalRoot = ReturnType<typeof portalRootOf>;
 

@@ -16,7 +16,11 @@ import {
 import { IoIosClose } from 'react-icons/io';
 
 import { ThemeScopeContext } from './themeScopeContext';
-import { usePopupEscape, usePortalPlace } from './usePortalRoot';
+import {
+  PortalPlaceContext,
+  usePopupEscape,
+  usePortalPlace,
+} from './usePortalRoot';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
@@ -171,7 +175,8 @@ export function Modal({
               className={cx(styles.content, styles.withTitle)}
               {...(isSwipeable ? contentSwipe : {})}
             >
-              {children}
+              {/* The place of this modal is not for modals inside it. */}
+              <PortalPlaceContext value={null}>{children}</PortalPlaceContext>
             </section>
           </Ariakit.Dialog>
         </Ariakit.PortalContext>

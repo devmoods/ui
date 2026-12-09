@@ -1,6 +1,7 @@
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import {
+  type ContextType,
   type ReactNode,
   use,
   useCallback,
@@ -10,6 +11,8 @@ import {
 } from 'react';
 
 import { Dialog, type DialogProps } from './Dialog';
+import { ThemeScopeContext } from './themeScopeContext';
+import { PortalPlaceContext, portalRootOf } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { createNamedContext } from './utils';
 
@@ -23,6 +26,15 @@ export interface ConfirmOptions extends Pick<
   description?: ReactNode;
 }
 
+// Where the question was asked: the place of the element with focus, and
+// the ThemeScope of the component that asked. The dialog shows there, so it
+// is on top of a native <dialog> it was asked from, and has its colors and
+// language. Without focus, it is where the provider is.
+interface Place {
+  portalPlace: ContextType<typeof PortalPlaceContext>;
+  themeScope: ContextType<typeof ThemeScopeContext>;
+}
+
 interface Question {
   options: ConfirmOptions;
   resolve: (confirmed: boolean) => void;
@@ -30,10 +42,18 @@ interface Question {
 
 type Confirm = (options: ConfirmOptions) => Promise<boolean>;
 
-const ConfirmContext = createNamedContext<Confirm | null>(
-  'ConfirmContext',
-  null,
-);
+type Ask = (options: ConfirmOptions, place: Place) => Promise<boolean>;
+
+const ConfirmContext = createNamedContext<Ask | null>('ConfirmContext', null);
+
+// The element with focus, also inside a shadow root. Not the body.
+function focusedElement() {
+  let element = typeof document === 'undefined' ? null : document.activeElement;
+  while (element?.shadowRoot?.activeElement) {
+    element = element.shadowRoot.activeElement;
+  }
+  return element === element?.ownerDocument.body ? null : element;
+}
 
 /** Put it at the root of the app, so `useConfirm` works everywhere. */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
@@ -41,6 +61,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [question, setQuestion] = useState<Question | null>(null);
   const [isOpen, setOpen] = useState(false);
   const [dialogId, setDialogId] = useState(0);
+  const [place, setPlace] = useState<Place | null>(null);
   const openQuestionRef = useRef<Question | null>(null);
   const isUnmountedRef = useRef(false);
 
@@ -65,17 +86,18 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     });
   }, [close]);
 
-  const confirm = useCallback<Confirm>(
-    (options) =>
+  const confirm = useCallback<Ask>(
+    (options, nextPlace) =>
       new Promise((resolve) => {
         // A Modal that opened after the last question made the closed dialog
         // inert, and can be above it. A new dialog is always on top. A
         // question that is still open already is, so there the new question
-        // takes its place in the same dialog.
+        // takes its place in the same dialog, and in the same place.
         if (openQuestionRef.current) {
           openQuestionRef.current.resolve(false);
         } else {
           setDialogId((id) => id + 1);
+          setPlace(nextPlace);
         }
         const nextQuestion = { options, resolve };
         openQuestionRef.current = nextQuestion;
@@ -109,21 +131,26 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       {children}
 
       {question && (
-        <Dialog
-          key={dialogId}
-          {...dialogProps}
-          sheet={[true, false, false]}
-          isOpen={isOpen}
-          onCancel={() => close(question, false)}
-          onConfirm={() => close(question, true)}
-        >
-          {description != null && (
-            // Read out when the dialog opens, like the text of `confirm()`.
-            <Ariakit.DialogDescription render={<div />}>
-              {description}
-            </Ariakit.DialogDescription>
-          )}
-        </Dialog>
+        <ThemeScopeContext value={place?.themeScope ?? null}>
+          <PortalPlaceContext value={place?.portalPlace ?? null}>
+            <Dialog
+              key={dialogId}
+              {...dialogProps}
+              sheet={[true, false, false]}
+              isOpen={isOpen}
+              onCancel={() => close(question, false)}
+              onConfirm={() => close(question, true)}
+            >
+              {description != null && (
+                // Read out when the dialog opens, like the text of
+                // `confirm()`.
+                <Ariakit.DialogDescription render={<div />}>
+                  {description}
+                </Ariakit.DialogDescription>
+              )}
+            </Dialog>
+          </PortalPlaceContext>
+        </ThemeScopeContext>
       )}
     </ConfirmContext>
   );
@@ -133,10 +160,29 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
  * Asks the user to confirm, in place of `window.confirm()`. Resolves to
  * `true` when the user confirms, and `false` when they cancel. It is also
  * `false` when a new question takes its place, or the provider unmounts.
+ *
+ * The question shows where it was asked from: on top of a native
+ * `<dialog>` or `[popover]` that has focus, with the colors of the
+ * `ThemeScope` around the component and the language of the page there.
  */
 export function useConfirm(): Confirm {
-  const confirm = use(ConfirmContext);
-  if (confirm == null) {
+  const ask = use(ConfirmContext);
+  const themeScope = use(ThemeScopeContext);
+  const confirm = useCallback<Confirm>(
+    (options) => {
+      const focused = focusedElement();
+      return ask!(options, {
+        // Without the portal context there: the dialog is not inside it.
+        portalPlace: focused && {
+          field: focused,
+          place: portalRootOf(focused, null),
+        },
+        themeScope,
+      });
+    },
+    [ask, themeScope],
+  );
+  if (ask == null) {
     throw new Error('useConfirm must be used inside <ConfirmProvider>');
   }
   return confirm;
