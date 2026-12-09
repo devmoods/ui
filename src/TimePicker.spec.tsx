@@ -440,6 +440,95 @@ describe('<TimePicker /> typing', () => {
     await user.click(input);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
+
+  test.each([
+    ['rounds down', '10:07', '10:00'],
+    ['rounds up', '10:08', '10:15'],
+    ['rounds up into the next hour', '10:53', '11:00'],
+    ['keeps a time on the step', '10:30', '10:30'],
+  ])(
+    'a typed time not on the step %s to the nearest step',
+    async (_, typed, saved) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <Controlled initialValue="09:00" onChange={onChange} step={900} />,
+      );
+      const input = screen.getByLabelText('Time');
+
+      await user.click(input);
+      await user.keyboard(`{Control>}a{/Control}${typed}{Enter}`);
+
+      expect(onChange).toHaveBeenLastCalledWith(saved);
+      expect(input).toHaveValue(saved);
+      // The picker shows the saved time as picked.
+      await user.keyboard('{Escape}{ArrowDown}');
+      const minute = saved.slice(3);
+      expect(option('minutes', minute)).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    },
+  );
+
+  test('a typed time not on the step goes to the nearest step inside min and max', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <Controlled
+        initialValue="10:00"
+        onChange={onChange}
+        step={900}
+        min="09:10"
+        max="17:00"
+      />,
+    );
+    const input = screen.getByLabelText('Time');
+
+    await user.click(input);
+    await user.keyboard('{Control>}a{/Control}09:11{Enter}');
+
+    expect(onChange).toHaveBeenLastCalledWith('09:15');
+  });
+
+  test('rounds typed seconds to the step', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <Controlled
+        initialValue="10:00:00"
+        onChange={onChange}
+        step={15}
+        showSeconds
+      />,
+    );
+    const input = screen.getByLabelText('Time');
+
+    await user.click(input);
+    await user.keyboard('{Control>}a{/Control}10:20:20{Enter}');
+
+    expect(onChange).toHaveBeenLastCalledWith('10:20:15');
+  });
+
+  test('keeps a typed time when no step is inside min and max', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <Controlled
+        initialValue={null}
+        onChange={onChange}
+        step={900}
+        min="10:05"
+        max="10:10"
+      />,
+    );
+    const input = screen.getByLabelText('Time');
+
+    await user.click(input);
+    await user.keyboard('10:07{Enter}');
+
+    expect(onChange).toHaveBeenLastCalledWith('10:07');
+  });
 });
 
 describe('<TimePicker /> in other languages', () => {

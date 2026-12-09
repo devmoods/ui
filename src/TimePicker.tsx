@@ -175,7 +175,8 @@ export interface TimePickerProps extends Omit<
   /**
    * Step in seconds between selectable times. Defaults to 60 (1 minute).
    * Used to determine minute intervals (e.g., step=300 shows 5-minute intervals).
-   * A step of 0, below 0 or NaN counts as 60.
+   * A step of 0, below 0 or NaN counts as 60. A typed time between two
+   * steps moves to the nearest step.
    */
   step?: number;
   /**
@@ -613,8 +614,6 @@ export function TimePicker({
       return;
     }
 
-    const { hours, minutes, seconds } = parsed;
-
     // Check bounds
     if (!isTimeInBounds(asPicked(parsed, showSeconds), minParsed, maxParsed)) {
       // Out of bounds - reset to previous value
@@ -622,6 +621,17 @@ export function TimePicker({
       setTextValue(formattedValue);
       return;
     }
+
+    // A time that is not one of the steps moves to the nearest step inside
+    // min and max, so the picker can show it as picked.
+    const { hours, minutes, seconds } =
+      nearestTimeInBounds(
+        asPicked(parsed, showSeconds),
+        minuteOptions,
+        showSeconds ? secondOptions : [0],
+        minParsed,
+        maxParsed,
+      ) ?? parsed;
 
     // Commit the valid time
     const timeString = formatTime(hours, minutes, seconds, showSeconds);
@@ -639,6 +649,8 @@ export function TimePicker({
     formattedValue,
     minParsed,
     maxParsed,
+    minuteOptions,
+    secondOptions,
     showSeconds,
     use12Hour,
     onChange,
