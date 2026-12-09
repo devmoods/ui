@@ -71,7 +71,7 @@ describe('useThrottle', () => {
       },
     );
 
-    now += 500;
+    advance(500);
     rerender({ value: 'b' });
     advance(0);
     expect(result.current).toBe('b');

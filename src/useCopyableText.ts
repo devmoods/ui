@@ -2,6 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 
 const COPIED_DURATION = 1000;
 
+function findModalDialog(): Element | null {
+  try {
+    return document.querySelector('dialog[open]:modal');
+  } catch {
+    return null;
+  }
+}
+
 // The clipboard API is missing on plain http and in some browsers, and can
 // be blocked. Fall back to the older copy command.
 async function copyText(value: string): Promise<boolean> {
@@ -14,12 +22,23 @@ async function copyText(value: string): Promise<boolean> {
     // Try the fallback below.
   }
 
+  const activeElement =
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+  // Inside a native modal <dialog>, document.body is inert so a textarea
+  // appended to body cannot be selected. Append inside the open dialog instead.
+  const container =
+    activeElement?.closest('dialog[open]') ??
+    findModalDialog() ??
+    document.body;
+
   const textarea = document.createElement('textarea');
   textarea.value = value;
   textarea.setAttribute('readonly', '');
   textarea.style.position = 'fixed';
   textarea.style.opacity = '0';
-  document.body.appendChild(textarea);
+  container.appendChild(textarea);
   textarea.select();
   try {
     // oxlint-disable-next-line typescript/no-deprecated -- the fallback for old browsers
@@ -27,7 +46,10 @@ async function copyText(value: string): Promise<boolean> {
   } catch {
     return false;
   } finally {
-    document.body.removeChild(textarea);
+    textarea.remove();
+    if (activeElement?.isConnected) {
+      activeElement.focus({ preventScroll: true });
+    }
   }
 }
 

@@ -19,12 +19,17 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
     if (!enabled) {
       return;
     }
-    const input = inputRef.current!;
+    const input = inputRef.current;
+    if (!input) {
+      return;
+    }
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
     const listener = (event: Event) => {
       if (event.target !== input.form) {
         return;
       }
-      setTimeout(() => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
         if (!event.defaultPrevented) {
           handleReset(input);
         }
@@ -32,6 +37,9 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
     };
     const root = input.getRootNode();
     root.addEventListener('reset', listener, true);
-    return () => root.removeEventListener('reset', listener, true);
+    return () => {
+      clearTimeout(timeoutId);
+      root.removeEventListener('reset', listener, true);
+    };
   }, [inputRef, enabled]);
 }

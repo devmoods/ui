@@ -15,11 +15,14 @@ export interface ThemeScopeProps {
  * element gives everything inside it that theme.
  */
 export function getThemeStyle(theme: Theme): CSSProperties {
-  return Object.fromEntries(
-    Object.entries(flatten(theme.tokens as any))
-      .filter(([, token]) => token != null)
-      .map(([key, token]) => [`--${key}`, String(token)]),
-  ) as CSSProperties;
+  return {
+    ...Object.fromEntries(
+      Object.entries(flatten(theme.tokens as any))
+        .filter(([, token]) => token != null)
+        .map(([key, token]) => [`--${key}`, String(token)]),
+    ),
+    '--theme-color': theme.tokens.colors.base,
+  } as CSSProperties;
 }
 
 /**

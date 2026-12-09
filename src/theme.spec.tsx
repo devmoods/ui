@@ -1614,20 +1614,38 @@ describe('<ThemeProvider />', () => {
     );
   });
 
-  test('renders the CSS for other breakpoints', () => {
+  test('renders the CSS for other breakpoints with nonce', () => {
     const breakpoints = ['all', 'screen and (min-width: 400px)'];
     const { container } = render(
       <ThemeProvider
         theme={createTheme({ breakpoints })}
         injectCssCustomProperties={false}
+        nonce="bp-nonce"
       >
         <div />
       </ThemeProvider>,
     );
 
+    const style = container.querySelector('style[data-dmk-breakpoints]');
+    expect(style).toHaveTextContent(breakpointsCss(breakpoints));
+    expect(style).toHaveAttribute('nonce', 'bp-nonce');
+  });
+
+  test('nested provider with injectCssCustomProperties={false} keeps outer CSS variables', () => {
+    render(
+      <ThemeProvider theme={createTheme({ colors: { primary: '#123456' } })}>
+        <ThemeProvider
+          theme={createTheme({ colors: { primary: '#abcdef' } })}
+          injectCssCustomProperties={false}
+        >
+          <div />
+        </ThemeProvider>
+      </ThemeProvider>,
+    );
+
     expect(
-      container.querySelector('style[data-dmk-breakpoints]'),
-    ).toHaveTextContent(breakpointsCss(breakpoints));
+      document.documentElement.style.getPropertyValue('--colors-primary'),
+    ).toBe('#123456');
   });
 
   test('works in strict mode', () => {
