@@ -103,6 +103,14 @@ export interface ComponentTexts {
   /** The name of `HamburgerButton`, also in `ResponsiveSidebarAppLayout`. */
   'sidebar.menu': string;
 
+  /** What screen readers hear for a `NotificationBadge` with `dot`. */
+  'notificationBadge.new': string;
+  /**
+   * What screen readers hear for a `NotificationBadge` with a number. Takes
+   * `{count}`, which is `99+` above `max`.
+   */
+  'notificationBadge.count': string | PluralText;
+
   /** Shown in `Sparkline` for a value that is not a number, like `NaN`. */
   'sparkline.noValue': string;
 
@@ -244,6 +252,9 @@ export const enTexts: ComponentTexts = {
 
   'sidebar.menu': 'Menu',
 
+  'notificationBadge.new': 'New',
+  'notificationBadge.count': { one: '{count} new', other: '{count} new' },
+
   'sparkline.noValue': 'No value',
 
   'stat.up': 'Up',
@@ -349,6 +360,9 @@ export const nbTexts: ComponentTexts = {
 
   'sidebar.menu': 'Meny',
 
+  'notificationBadge.new': 'Nytt',
+  'notificationBadge.count': { one: '{count} ny', other: '{count} nye' },
+
   'sparkline.noValue': 'Ingen verdi',
 
   'stat.up': 'Opp',
@@ -453,6 +467,9 @@ export const nnTexts: ComponentTexts = {
   'shareButton.copied': 'Kopiert!',
 
   'sidebar.menu': 'Meny',
+
+  'notificationBadge.new': 'Nytt',
+  'notificationBadge.count': { one: '{count} ny', other: '{count} nye' },
 
   'sparkline.noValue': 'Ingen verdi',
 

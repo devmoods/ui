@@ -4,6 +4,7 @@ import { type ReactNode } from 'react';
 
 import { useLocale } from './LocaleProvider';
 import { numberText } from './numberText';
+import { useText } from './useText';
 import { cx, withAs } from './utils';
 
 export type BadgeIntent = 'danger' | 'warning' | 'success' | 'none';
@@ -47,6 +48,11 @@ export interface NotificationBadgeProps {
   intent?: BadgeIntent;
   max?: number;
   dot?: boolean;
+  /**
+   * What screen readers hear for the badge. Defaults to the count in words,
+   * like "4 new", or "New" with `dot`.
+   */
+  label?: string;
   pulse?: boolean;
   gap?: string;
 }
@@ -61,12 +67,18 @@ export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
     children,
     className,
     dot = false,
+    label,
     pulse = false,
     gap = '2px',
     style,
     ...props
   }) {
     const locale = useLocale();
+    const t = useText();
+    const shownCount =
+      max && count > max
+        ? `${numberText(max, locale)}+`
+        : numberText(count, locale);
     return (
       <Component
         ref={ref}
@@ -76,17 +88,28 @@ export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
       >
         {children}
         {count > 0 && (
-          <Badge
-            pill
-            intent={intent}
-            data-dot={dot}
-            className={cx(pulse && 'dmk-animate-pulse')}
-          >
-            {!dot &&
-              (max && count > max
-                ? `${numberText(max, locale)}+`
-                : numberText(count, locale))}
-          </Badge>
+          <>
+            <Badge
+              pill
+              intent={intent}
+              data-dot={dot}
+              className={cx(pulse && 'dmk-animate-pulse')}
+              // The number alone says too little, and the dot nothing, so
+              // screen readers hear the text below.
+              aria-hidden
+            >
+              {!dot && shownCount}
+            </Badge>
+            <span className={styles.hidden}>
+              {' '}
+              {label ??
+                (dot
+                  ? t('notificationBadge.new')
+                  : t('notificationBadge.count', {
+                      count: max && count > max ? shownCount : count,
+                    }))}
+            </span>
+          </>
         )}
       </Component>
     );
