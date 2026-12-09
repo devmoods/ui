@@ -1,4 +1,4 @@
-import { toLanguageTag } from './languageTag.js';
+import { intlLocales, toLanguageTag } from './languageTag.js';
 
 const formatterCache = new Map<string, Intl.NumberFormat>();
 
@@ -28,7 +28,7 @@ export function formatNumber(
   const cacheKey = `${locale} ${JSON.stringify(options)}`;
   let formatter = formatterCache.get(cacheKey);
   if (formatter == null) {
-    formatter = new Intl.NumberFormat(locale, options);
+    formatter = new Intl.NumberFormat(intlLocales(locale), options);
     formatterCache.set(cacheKey, formatter);
   }
   return formatter.format(value);

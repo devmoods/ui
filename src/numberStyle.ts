@@ -1,4 +1,4 @@
-import { toLanguageTag } from './languageTag';
+import { intlLocales, toLanguageTag } from './languageTag';
 
 /** A JavaScript number as text, like `-1.5` or `1e3`. */
 export const NUMERIC = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
@@ -69,7 +69,9 @@ export function numberStyleFor(locale: string | undefined): NumberStyle {
   }
   let style = numberStyles.get(tag);
   if (!style) {
-    const parts = new Intl.NumberFormat(tag).formatToParts(12345.6);
+    const parts = new Intl.NumberFormat(intlLocales(tag)).formatToParts(
+      12345.6,
+    );
     const decimal = parts.find((part) => part.type === 'decimal')?.value;
     const group = parts.find((part) => part.type === 'group')?.value;
     // Without a group mark, numbers are read without groups.

@@ -92,7 +92,7 @@ test('makes one date formatter per locale', () => {
   );
   const fullDate = { dateStyle: 'long', timeStyle: 'short' };
   expect(DateTimeFormat).toHaveBeenCalledTimes(1);
-  expect(DateTimeFormat).toHaveBeenCalledWith('fr', fullDate);
+  expect(DateTimeFormat).toHaveBeenCalledWith(['fr', 'en'], fullDate);
 
   rerender(
     <LocaleProvider locale="de">
@@ -101,7 +101,7 @@ test('makes one date formatter per locale', () => {
     </LocaleProvider>,
   );
   expect(DateTimeFormat).toHaveBeenCalledTimes(2);
-  expect(DateTimeFormat).toHaveBeenLastCalledWith('de', fullDate);
+  expect(DateTimeFormat).toHaveBeenLastCalledWith(['de', 'en'], fullDate);
   DateTimeFormat.mockRestore();
 });
 

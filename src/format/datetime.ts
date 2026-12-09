@@ -1,7 +1,7 @@
 import { format, isValid, parseISO } from 'date-fns';
 
 import { dateTimeFormat, formatShortDate, shortDate } from './intl.js';
-import { toLanguageTag } from './languageTag.js';
+import { intlLocales, toLanguageTag } from './languageTag.js';
 
 export type DateIsh = Date | string | undefined | null;
 
@@ -190,7 +190,7 @@ function relativeTimeFormat(
   const cacheKey = `${locale} ${options.style} ${options.numeric}`;
   let formatter = relativeFormatCache.get(cacheKey);
   if (formatter == null) {
-    formatter = new Intl.RelativeTimeFormat(locale, options);
+    formatter = new Intl.RelativeTimeFormat(intlLocales(locale), options);
     relativeFormatCache.set(cacheKey, formatter);
   }
   return formatter;

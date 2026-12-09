@@ -549,7 +549,7 @@ test('useSorting sorts as English without a LocaleProvider', () => {
   // browser.
   const Collator = vi.spyOn(Intl, 'Collator');
   expect(namesIn()).toEqual(['Åse', 'Zoe']);
-  expect(Collator).toHaveBeenCalledWith('en');
+  expect(Collator).toHaveBeenCalledWith(['en']);
   Collator.mockRestore();
 });
 

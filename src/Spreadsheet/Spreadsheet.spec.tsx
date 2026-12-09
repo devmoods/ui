@@ -1908,7 +1908,7 @@ describe('Spreadsheet', () => {
       const numberFormat = vi.spyOn(Intl, 'NumberFormat');
       onTestFinished(() => numberFormat.mockRestore());
       setup({ columns: [{}, { format: { minimumFractionDigits: 2 } }] });
-      expect(numberFormat).toHaveBeenCalledWith('en', {
+      expect(numberFormat).toHaveBeenCalledWith(['en'], {
         minimumFractionDigits: 2,
       });
       expect(text(1, 1)).toBe('49.00');

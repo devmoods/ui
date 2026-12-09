@@ -7,6 +7,7 @@ import {
 } from 'react';
 
 import { type DateIsh, formatRelativeTime } from './format/datetime';
+import { intlLocales } from './languageTag';
 import { useLocaleProp } from './useLocaleProp';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useForkedRef } from './utils';
@@ -86,7 +87,7 @@ const fullDateFormats = new Map<string, Intl.DateTimeFormat>();
 function formatFullDate(time: number, locale: string) {
   let formatter = fullDateFormats.get(locale);
   if (formatter == null) {
-    formatter = new Intl.DateTimeFormat(locale, {
+    formatter = new Intl.DateTimeFormat(intlLocales(locale), {
       dateStyle: 'long',
       timeStyle: 'short',
     });

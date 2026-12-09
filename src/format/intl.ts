@@ -1,5 +1,7 @@
 import { format } from 'date-fns';
 
+import { intlLocales } from './languageTag.js';
+
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
 
 /**
@@ -15,7 +17,7 @@ export function dateTimeFormat(
   if (formatter == null) {
     // The calendar grid is Gregorian. Some locales, like `fa-IR` and
     // `th-TH`, use another calendar by default.
-    formatter = new Intl.DateTimeFormat(locale, {
+    formatter = new Intl.DateTimeFormat(intlLocales(locale), {
       calendar: 'gregory',
       ...options,
     });

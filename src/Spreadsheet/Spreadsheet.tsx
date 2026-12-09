@@ -51,6 +51,7 @@ import {
   typedCell,
 } from './formula';
 
+import { intlLocales } from '../languageTag';
 import { type NumberStyle, numberStyleFor } from '../numberStyle';
 import { useLocaleProp } from '../useLocaleProp';
 import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
@@ -450,7 +451,9 @@ export function Spreadsheet({
         // English without a language, like the rest of the sheet. The
         // default of the runtime can differ between server and browser.
         (format) =>
-          format ? new Intl.NumberFormat(locale ?? 'en', format) : undefined,
+          format
+            ? new Intl.NumberFormat(intlLocales(locale), format)
+            : undefined,
       ),
     [formatKey, locale],
   );

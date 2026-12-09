@@ -58,7 +58,10 @@ export function Providers({ children }: { children: ReactNode }) {
   names are English, weeks start on Monday, times use 24 hours, and
   numbers are English (`1,234.5`). `Money` and `formatCurrency` use `NOK`
   in every locale unless you set `currency`, so without a locale they give
-  `NOK 1,234.50`, and in `nb` `1 234,50 kr`.
+  `NOK 1,234.50`, and in `nb` `1 234,50 kr`. A valid tag that the
+  browser does not know, like `sma`, writes numbers, dates and times as
+  English (`en`), not in the language of the machine, so the server and
+  the browser give the same text.
   Counts and numbers in `Counter`, `PaginationControls`, `Sparkline`,
   `NotificationBadge` and the texts follow it too: `12 345` in `nb-NO`,
   and `12,345` in `en-US` and without a locale.
