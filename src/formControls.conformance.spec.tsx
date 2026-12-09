@@ -1,0 +1,721 @@
+// The rules every form field follows (see "API" in AGENTS.md), checked the
+// same way for all of them. A field that does not have a feature says why,
+// in `notApplicable`.
+//
+// Each field gets `data-testid="field"`. It ends up on the element that
+// takes the other HTML props: the input, select or button, or the group.
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { type UserEvent, userEvent } from '@testing-library/user-event';
+import { createRef, type ReactElement } from 'react';
+
+import { Checkbox } from './Checkbox';
+import { Combobox } from './Combobox';
+import { Counter } from './Counter';
+import { DatePicker } from './DatePicker';
+import { FileInput } from './FileInput';
+import { Input } from './Input';
+import { NumberInput } from './NumberInput';
+import { OtpInput } from './OtpInput';
+import { Picker } from './Picker';
+import { Radio, RadioGroup } from './RadioGroup';
+import { Rating } from './Rating';
+import { SearchInput } from './SearchInput';
+import { Select } from './Select';
+import { Slider } from './Slider';
+import { Switch } from './Switch';
+import { TimePicker } from './TimePicker';
+
+// The props differ from field to field, and the tests pass them on as they
+// are.
+// oxlint-disable-next-line typescript/no-explicit-any
+type Props = Record<string, any>;
+
+interface FormControl {
+  name: string;
+  render: (props: Props) => ReactElement;
+  /** The element with `aria-invalid`. Default: the field. */
+  invalidTarget?: () => HTMLElement;
+  /** The prop that gives it `aria-invalid`. Default: `aria-invalid`. */
+  ariaInvalidProp?: string;
+  /** The value the user sees. */
+  shown: (field: HTMLElement) => string;
+  /** Props with a value, for a field that is controlled. */
+  controlled: Props;
+  /** Props with a default value, for a field that keeps its own value. */
+  uncontrolled?: Props;
+  /** Changes the value like a user does. */
+  change: (user: UserEvent, field: HTMLElement) => Promise<void>;
+  /** Everything a user can try to change the value with. */
+  tries: (user: UserEvent, field: HTMLElement) => Promise<void>;
+  /**
+   * A handler of the user, and an action that changes the value or opens a
+   * popup unless the handler prevents the default. The handler prevents
+   * the default after `arm()` is called.
+   */
+  prevented?: {
+    prop: string;
+    action: (
+      user: UserEvent,
+      field: HTMLElement,
+      arm: () => void,
+    ) => Promise<void>;
+  };
+  /** `error` is text with `label` and `hint`, or only true or false. */
+  error?: 'text' | 'boolean';
+  notApplicable: Partial<Record<Feature, string>>;
+}
+
+type Feature = 'readOnly' | 'reset' | 'prevented' | 'error';
+
+const inputValue = (field: HTMLElement) => (field as HTMLInputElement).value;
+const checked = (field: HTMLElement) =>
+  String((field as HTMLInputElement).checked);
+// The checked radio of a group, or nothing.
+const checkedRadio = (group: HTMLElement) =>
+  within(group)
+    .queryAllByRole('radio')
+    .find((radio) => (radio as HTMLInputElement).checked)
+    ?.getAttribute('value') ?? '';
+
+const typeText =
+  (text: string) => async (user: UserEvent, field: HTMLElement) => {
+    await user.click(field);
+    await user.keyboard(text);
+  };
+
+// Leaves the field, which fixes typed text in some fields.
+const blur = async (user: UserEvent, field: HTMLElement) => {
+  field.focus();
+  await user.tab();
+};
+
+// Clicks a button when there is one a user can see.
+const clickIfThere = async (user: UserEvent, element: HTMLElement | null) => {
+  if (element) {
+    await user.click(element);
+  }
+};
+
+// Types, after the handler of the user is armed.
+const armedText =
+  (text: string) =>
+  async (user: UserEvent, field: HTMLElement, arm: () => void) => {
+    arm();
+    await typeText(text)(user, field);
+  };
+
+// Opens the popup and closes it with Escape, then presses Arrow Down,
+// which opens it again unless the handler of the user prevents it.
+const arrowDownAfterEscape = async (
+  user: UserEvent,
+  field: HTMLElement,
+  arm: () => void,
+) => {
+  await user.click(field);
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  arm();
+  await user.keyboard('{ArrowDown}');
+};
+
+const fruits = [
+  { value: 'apple', label: 'Apple' },
+  { value: 'banana', label: 'Banana' },
+];
+
+const controls: FormControl[] = [
+  {
+    name: 'Input',
+    render: (props) => <Input {...props} />,
+    shown: inputValue,
+    controlled: { value: 'abc', onChange: () => {} },
+    uncontrolled: { defaultValue: 'abc' },
+    change: typeText('x'),
+    tries: async (user, field) => {
+      await typeText('x{Backspace}{Backspace}')(user, field);
+      await blur(user, field);
+    },
+    prevented: { prop: 'onKeyDown', action: armedText('x') },
+    error: 'text',
+    notApplicable: {},
+  },
+  {
+    name: 'NumberInput',
+    render: (props) => <NumberInput {...props} />,
+    shown: inputValue,
+    controlled: { value: '5', onChange: () => {} },
+    uncontrolled: { defaultValue: '5', min: 10 },
+    change: typeText('1'),
+    tries: async (user, field) => {
+      await typeText('1{Backspace}{Backspace}')(user, field);
+      // Leaving the field clamps the value to `min`.
+      await blur(user, field);
+    },
+    prevented: { prop: 'onKeyDown', action: armedText('1') },
+    error: 'text',
+    notApplicable: {},
+  },
+  {
+    name: 'SearchInput',
+    render: (props) => <SearchInput {...props} />,
+    shown: inputValue,
+    controlled: { value: 'abc', onChange: () => {} },
+    uncontrolled: { defaultValue: 'abc' },
+    change: typeText('x'),
+    tries: async (user, field) => {
+      await typeText('x{Escape}')(user, field);
+      await clickIfThere(
+        user,
+        screen.queryByRole('button', { name: 'Clear search' }),
+      );
+      await blur(user, field);
+    },
+    prevented: { prop: 'onKeyDown', action: armedText('{Escape}') },
+    error: 'text',
+    notApplicable: {},
+  },
+  {
+    name: 'OtpInput',
+    render: (props) => <OtpInput {...props} />,
+    shown: inputValue,
+    controlled: { value: '12', onChange: () => {} },
+    uncontrolled: { defaultValue: '12' },
+    change: typeText('3'),
+    tries: async (user, field) => {
+      await typeText('3{Backspace}{Backspace}')(user, field);
+      await user.click(field);
+      await user.paste('654321');
+    },
+    prevented: {
+      prop: 'onPaste',
+      action: async (user, field, arm) => {
+        arm();
+        await user.click(field);
+        await user.paste('654321');
+      },
+    },
+    error: 'text',
+    notApplicable: {},
+  },
+  {
+    name: 'FileInput',
+    render: (props) => <FileInput {...props}>Files</FileInput>,
+    shown: (field) => `${(field as HTMLInputElement).files?.length ?? 0}`,
+    controlled: {},
+    uncontrolled: {},
+    change: (user, field) =>
+      user.upload(field, new File(['a'], 'a.txt', { type: 'text/plain' })),
+    tries: async (user, field) => {
+      const file = new File(['a'], 'a.txt', { type: 'text/plain' });
+      await user.upload(field, file);
+      fireEvent.drop(field.closest('label')!, {
+        dataTransfer: { files: [file], items: [file] },
+      });
+    },
+    prevented: {
+      prop: 'onClick',
+      action: (user, field, arm) => {
+        arm();
+        return user.upload(
+          field,
+          new File(['a'], 'a.txt', { type: 'text/plain' }),
+        );
+      },
+    },
+    notApplicable: {
+      readOnly: 'HTML has no read-only file field. Use disabled.',
+      reset: 'The browser empties it. jsdom keeps the files of upload().',
+      error: 'It has no error state.',
+    },
+  },
+  {
+    name: 'Counter',
+    render: (props) => <Counter {...props} />,
+    shown: inputValue,
+    controlled: { value: 3, onChange: () => {} },
+    uncontrolled: { defaultValue: 3, min: 5 },
+    change: typeText('{ArrowUp}'),
+    tries: async (user, field) => {
+      await typeText('{ArrowUp}{ArrowDown}{Home}{End}1')(user, field);
+      await clickIfThere(
+        user,
+        screen.getByRole('button', { name: 'Increase' }),
+      );
+      await clickIfThere(
+        user,
+        screen.getByRole('button', { name: 'Decrease' }),
+      );
+      // Leaving the field clamps the value to `min`.
+      await blur(user, field);
+    },
+    prevented: { prop: 'onKeyDown', action: armedText('{ArrowUp}') },
+    error: 'boolean',
+    notApplicable: {},
+  },
+  {
+    name: 'Checkbox',
+    render: (props) => <Checkbox {...props}>Accept</Checkbox>,
+    shown: checked,
+    controlled: { checked: true, onChange: () => {} },
+    uncontrolled: { defaultChecked: true },
+    change: (user, field) => user.click(field),
+    tries: async (user, field) => {
+      await user.click(field);
+      await user.click(screen.getByText('Accept'));
+      field.focus();
+      await user.keyboard(' ');
+    },
+    error: 'boolean',
+    notApplicable: {
+      readOnly: 'HTML has no read-only checkbox. Use disabled.',
+      prevented:
+        'A lone checkbox has no behavior of its own. RadioGroup checks it for a group.',
+    },
+  },
+  {
+    name: 'Switch',
+    render: (props) => <Switch {...props}>Accept</Switch>,
+    shown: checked,
+    controlled: { checked: true, onChange: () => {} },
+    uncontrolled: { defaultChecked: true },
+    change: (user, field) => user.click(field),
+    tries: async (user, field) => {
+      await user.click(field);
+      await user.click(screen.getByText('Accept'));
+      field.focus();
+      await user.keyboard(' ');
+    },
+    error: 'boolean',
+    notApplicable: {
+      readOnly: 'HTML has no read-only checkbox. Use disabled.',
+      prevented:
+        'A lone checkbox has no behavior of its own. RadioGroup checks it for a group.',
+    },
+  },
+  {
+    name: 'RadioGroup',
+    render: ({
+      value,
+      onChange,
+      onRadioChange,
+      radioAriaInvalid,
+      ...props
+    }) => (
+      <RadioGroup value={value} onChange={onChange ?? (() => {})} {...props}>
+        <Radio value="a">A</Radio>
+        <Radio
+          value="b"
+          onChange={onRadioChange}
+          aria-invalid={radioAriaInvalid}
+        >
+          B
+        </Radio>
+      </RadioGroup>
+    ),
+    invalidTarget: () => screen.getByRole('radio', { name: 'B' }),
+    ariaInvalidProp: 'radioAriaInvalid',
+    shown: checkedRadio,
+    controlled: { value: 'a' },
+    change: (user) => user.click(screen.getByRole('radio', { name: 'B' })),
+    tries: async (user) => {
+      await user.click(screen.getByRole('radio', { name: 'B' }));
+      await user.click(screen.getByText('B'));
+      screen.getByRole('radio', { name: 'A' }).focus();
+      await user.keyboard('{ArrowDown}');
+    },
+    // An option's own onChange runs first, and can keep the group as it is.
+    prevented: {
+      prop: 'onRadioChange',
+      action: (user, _field, arm) => {
+        arm();
+        return user.click(screen.getByRole('radio', { name: 'B' }));
+      },
+    },
+    error: 'boolean',
+    notApplicable: {
+      readOnly: 'HTML has no read-only radio. Use disabled.',
+      reset: 'The group is always controlled with `value`.',
+    },
+  },
+  {
+    name: 'Slider',
+    render: (props) => <Slider aria-label="Volume" {...props} />,
+    shown: inputValue,
+    controlled: { value: 20, onChange: () => {} },
+    uncontrolled: { defaultValue: 20 },
+    change: async (_user, field) => {
+      fireEvent.change(field, { target: { value: '30' } });
+    },
+    tries: async (user, field) => {
+      await user.click(field);
+      field.focus();
+      await user.keyboard('{ArrowRight}{End}');
+    },
+    notApplicable: {
+      readOnly: 'HTML has no read-only range field. Use disabled.',
+      prevented: 'The browser changes a range field before any handler.',
+      error: 'It has no error state.',
+    },
+  },
+  {
+    name: 'Rating',
+    render: (props) => <Rating aria-label="Stars" {...props} />,
+    shown: checkedRadio,
+    controlled: { value: 2, onChange: () => {} },
+    uncontrolled: { defaultValue: 2 },
+    change: (user) => user.click(screen.getByLabelText('4 stars')),
+    tries: async (user) => {
+      await user.click(screen.getByLabelText('4 stars'));
+      screen.getByLabelText('2 stars').focus();
+      await user.keyboard('{ArrowRight}');
+    },
+    notApplicable: {
+      readOnly: 'HTML has no read-only radio. Use disabled.',
+      prevented: 'Its onChange gets the number, not an event.',
+      error: 'It has no error state.',
+    },
+  },
+  {
+    name: 'Select',
+    render: (props) => (
+      <Select {...props}>
+        <option value="a">A</option>
+        <option value="b">B</option>
+      </Select>
+    ),
+    shown: inputValue,
+    controlled: { value: 'a', onChange: () => {} },
+    uncontrolled: { defaultValue: 'a' },
+    change: (user, field) => user.selectOptions(field, 'b'),
+    tries: async (user, field) => {
+      await user.selectOptions(field, 'b').catch(() => {});
+      field.focus();
+      await user.keyboard('{ArrowDown}');
+    },
+    error: 'text',
+    notApplicable: {
+      readOnly: 'HTML has no read-only select. Use disabled.',
+      prevented: 'It has no behavior of its own to prevent.',
+    },
+  },
+  {
+    name: 'Picker',
+    render: (props) => (
+      <Picker sheet={false} clearable options={fruits} {...props} />
+    ),
+    shown: (field) => field.textContent ?? '',
+    controlled: { value: 'apple', onChange: () => {} },
+    uncontrolled: { defaultValue: 'apple' },
+    change: async (user, field) => {
+      await user.click(field);
+      await user.click(await screen.findByRole('option', { name: 'Banana' }));
+    },
+    tries: async (user, field) => {
+      await user.click(field);
+      field.focus();
+      await user.keyboard('{ArrowDown}{Enter}b');
+      await clickIfThere(user, screen.queryByRole('button', { name: 'Clear' }));
+      expect(screen.queryByRole('listbox')).toBeNull();
+    },
+    prevented: {
+      prop: 'onKeyDown',
+      action: async (user, field, arm) => {
+        arm();
+        field.focus();
+        await user.keyboard('{ArrowDown}');
+      },
+    },
+    error: 'text',
+    notApplicable: {
+      readOnly: 'It is a button, like a select. Use disabled.',
+    },
+  },
+  {
+    name: 'Combobox',
+    render: (props) => (
+      <Combobox
+        suggestions={['Apple', 'Banana']}
+        value=""
+        onChange={() => {}}
+        {...props}
+      />
+    ),
+    shown: inputValue,
+    controlled: { value: 'A' },
+    change: typeText('p'),
+    tries: async (user, field) => {
+      await typeText('{ArrowDown}{Enter}p')(user, field);
+      expect(screen.queryByRole('listbox')).toBeNull();
+    },
+    prevented: {
+      prop: 'onKeyDown',
+      action: async (user, field, arm) => {
+        arm();
+        field.focus();
+        await user.keyboard('{ArrowDown}');
+      },
+    },
+    error: 'text',
+    notApplicable: {
+      reset: 'It is always controlled with `value`.',
+    },
+  },
+  {
+    name: 'DatePicker',
+    render: (props) => <DatePicker {...props} />,
+    shown: inputValue,
+    controlled: { value: new Date(2026, 9, 17), onChange: () => {} },
+    change: typeText('{Control>}a{/Control}2026-01-01{Enter}'),
+    tries: async (user, field) => {
+      await clickIfThere(
+        user,
+        screen.getByRole('button', { name: 'Choose date' }),
+      );
+      await typeText('{ArrowDown}{Enter}')(user, field);
+      await user.keyboard('{Control>}a{/Control}2026-01-01{Enter}');
+      await blur(user, field);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    },
+    prevented: { prop: 'onKeyDown', action: arrowDownAfterEscape },
+    error: 'text',
+    notApplicable: {
+      reset: 'It is always controlled with `value`.',
+    },
+  },
+  {
+    name: 'TimePicker',
+    render: (props) => <TimePicker {...props} />,
+    shown: inputValue,
+    controlled: { value: '10:00', onChange: () => {} },
+    change: typeText('{Control>}a{/Control}11:00{Enter}'),
+    tries: async (user, field) => {
+      await clickIfThere(
+        user,
+        screen.getByRole('button', { name: 'Choose time' }),
+      );
+      await typeText('{ArrowDown}{Enter}')(user, field);
+      await user.keyboard('{Control>}a{/Control}11:00{Enter}');
+      await blur(user, field);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    },
+    prevented: { prop: 'onKeyDown', action: arrowDownAfterEscape },
+    error: 'text',
+    notApplicable: {
+      reset: 'It is always controlled with `value`.',
+    },
+  },
+];
+
+// jsdom has no layout. Ariakit only moves focus to elements that take up
+// room on the screen.
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(
+    () => [new DOMRect(0, 0, 100, 20)] as unknown as DOMRectList,
+  );
+});
+
+const field = () => screen.getByTestId('field');
+
+test('every form field is checked', () => {
+  expect(controls.map((control) => control.name)).toEqual([
+    'Input',
+    'NumberInput',
+    'SearchInput',
+    'OtpInput',
+    'FileInput',
+    'Counter',
+    'Checkbox',
+    'Switch',
+    'RadioGroup',
+    'Slider',
+    'Rating',
+    'Select',
+    'Picker',
+    'Combobox',
+    'DatePicker',
+    'TimePicker',
+  ]);
+});
+
+describe.each(controls)('$name', (control) => {
+  const { notApplicable } = control;
+  // Some fields load suggestions after the first render. Wait for them.
+  const renderControl = async (props: Props = {}) => {
+    const result = render(control.render({ 'data-testid': 'field', ...props }));
+    await act(async () => {});
+    return result;
+  };
+  const invalidTarget = () => (control.invalidTarget ?? field)();
+  const valueProps = control.uncontrolled ?? control.controlled;
+
+  test('gives the ref to the field', async () => {
+    const ref = createRef<HTMLElement>();
+    await renderControl({ ...control.controlled, ref });
+    expect(ref.current).toBe(field());
+  });
+
+  test('keeps its own class and style next to the ones it is given', async () => {
+    const { container } = await renderControl({
+      ...control.controlled,
+      className: 'mine',
+      style: { marginTop: '7px' },
+    });
+    const element = container.querySelector<HTMLElement>('.mine')!;
+    expect(element).not.toBeNull();
+    expect(element.classList.length).toBeGreaterThan(1);
+    expect(element.style.marginTop).toBe('7px');
+  });
+
+  test.each(['disabled', 'readOnly'] as const)(
+    'a %s field can not be changed',
+    async (prop) => {
+      if (prop === 'readOnly' && notApplicable.readOnly) {
+        return;
+      }
+      // Also clicks what a user can not click, as a stricter test.
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      const onChange = vi.fn();
+      await renderControl({ ...valueProps, onChange, [prop]: true });
+      const before = control.shown(field());
+
+      await control.tries(user, field());
+
+      expect(control.shown(field())).toBe(before);
+      expect(onChange).not.toHaveBeenCalled();
+    },
+  );
+
+  test('can be changed when it is not disabled', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    await renderControl({ ...valueProps, onChange });
+    await control.change(user, field());
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+  });
+
+  test.skipIf(!!notApplicable.reset || !control.uncontrolled)(
+    'a form reset goes back to the default value',
+    async () => {
+      const user = userEvent.setup();
+      render(
+        <form>
+          {control.render({ 'data-testid': 'field', ...control.uncontrolled })}
+          <button type="reset">Reset</button>
+        </form>,
+      );
+      const before = control.shown(field());
+      await control.change(user, field());
+      await waitFor(() => expect(control.shown(field())).not.toBe(before));
+
+      await user.click(screen.getByRole('button', { name: 'Reset' }));
+      await waitFor(() => expect(control.shown(field())).toBe(before));
+    },
+  );
+
+  test.skipIf(!control.prevented)(
+    'a handler of the user that prevents the default stops it',
+    async () => {
+      const { prop, action } = control.prevented!;
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      let armed = false;
+      const handler = vi.fn((e: Event) => {
+        if (armed) {
+          e.preventDefault();
+        }
+      });
+      await renderControl({ ...valueProps, onChange, [prop]: handler });
+      const before = control.shown(field());
+
+      await action(user, field(), () => {
+        armed = true;
+      });
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+      expect(handler).toHaveBeenCalled();
+      expect(control.shown(field())).toBe(before);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(screen.queryByRole('listbox')).toBeNull();
+      expect(screen.queryByRole('dialog')).toBeNull();
+    },
+  );
+
+  test.skipIf(control.error !== 'text')(
+    'links the label, hint and error to the field',
+    async () => {
+      await renderControl({
+        ...control.controlled,
+        label: 'Name',
+        hint: 'The hint',
+        error: 'The error',
+      });
+      expect(screen.getByLabelText('Name')).toBe(field());
+      expect(field()).toHaveAccessibleDescription(/The hint/);
+      expect(field()).toHaveAccessibleDescription(/The error/);
+      expect(field()).toHaveAttribute('aria-invalid', 'true');
+    },
+  );
+
+  test.skipIf(!control.error)('error marks the field invalid', async () => {
+    await renderControl({
+      ...control.controlled,
+      error: control.error === 'text' ? 'Wrong' : true,
+    });
+    expect(invalidTarget()).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test.skipIf(!control.error)('keeps aria-invalid from the user', async () => {
+    await renderControl({
+      ...control.controlled,
+      [control.ariaInvalidProp ?? 'aria-invalid']: true,
+    });
+    expect(invalidTarget()).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('two fields with the same name have their own ids', async () => {
+    const extra =
+      control.error === 'text'
+        ? { label: 'Name', hint: 'The hint', error: 'The error' }
+        : control.error === 'boolean'
+          ? { error: true }
+          : {};
+    const { container } = render(
+      <>
+        {control.render({ ...control.controlled, ...extra, name: 'same' })}
+        {control.render({ ...control.controlled, ...extra, name: 'same' })}
+      </>,
+    );
+    await act(async () => {});
+    const ids = [...container.querySelectorAll('[id]')].map(
+      (element) => element.id,
+    );
+    if (control.error === 'text') {
+      expect(ids.length).toBeGreaterThan(0);
+    }
+    expect(new Set(ids).size).toBe(ids.length);
+    // Every id that is pointed at is there.
+    for (const element of container.querySelectorAll(
+      '[aria-describedby], [aria-labelledby], [for]',
+    )) {
+      const refs = [
+        element.getAttribute('aria-describedby'),
+        element.getAttribute('aria-labelledby'),
+        element.getAttribute('for'),
+      ]
+        .join(' ')
+        .split(/\s+/)
+        .filter((id) => id && id !== 'null');
+      for (const id of refs) {
+        expect(ids).toContain(id);
+      }
+    }
+  });
+});

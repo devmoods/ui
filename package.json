@@ -28,7 +28,8 @@
     "lint": "oxlint .",
     "check:docs": "node scripts/check-docs.mjs",
     "test": "NODE_ENV=test vitest",
-    "test:e2e:next": "./e2e/next/scripts/test.sh"
+    "test:e2e:next": "./e2e/next/scripts/test.sh",
+    "test:e2e:storybook": "./e2e/storybook/scripts/test.sh"
   },
   "main": "./dist/index.js",
   "module": "./dist/index.js",

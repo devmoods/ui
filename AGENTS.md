@@ -10,19 +10,20 @@ and how to ship the work safely.
 
 ## Quick start
 
-| Task                   | Command                 |
-| ---------------------- | ----------------------- |
-| Install                | `pnpm install`          |
-| Storybook and demo app | `pnpm start`            |
-| Tests (watch)          | `pnpm test`             |
-| Tests (once)           | `pnpm test --run`       |
-| Next.js tests (SSR)    | `pnpm test:e2e:next`    |
-| Type check             | `npx tsc --noEmit -p .` |
-| Lint                   | `pnpm lint` (oxlint)    |
-| Format                 | `pnpm format` (oxfmt)   |
-| Library build          | `pnpm build`            |
-| Storybook build        | `pnpm build:storybook`  |
-| Check guide examples   | `pnpm check:docs`       |
+| Task                   | Command                   |
+| ---------------------- | ------------------------- |
+| Install                | `pnpm install`            |
+| Storybook and demo app | `pnpm start`              |
+| Tests (watch)          | `pnpm test`               |
+| Tests (once)           | `pnpm test --run`         |
+| Next.js tests (SSR)    | `pnpm test:e2e:next`      |
+| Storybook tests        | `pnpm test:e2e:storybook` |
+| Type check             | `npx tsc --noEmit -p .`   |
+| Lint                   | `pnpm lint` (oxlint)      |
+| Format                 | `pnpm format` (oxfmt)     |
+| Library build          | `pnpm build`              |
+| Storybook build        | `pnpm build:storybook`    |
+| Check guide examples   | `pnpm check:docs`         |
 
 In an agentctl worktree, `agentctl dev` starts the dev server on the
 worktree's own port. Components are at `/components/<Name>`, for example
@@ -47,7 +48,8 @@ worktree's own port. Components are at `/components/<Name>`, for example
 - `rollup.config.*` and `postbuild.sh`: library build and package check.
   `dist/` has one file per source file, so apps only get what they import.
   `postbuild.sh` checks the `'use client'` lines
-  (`scripts/check-use-client.mjs`) and that unused code is left out
+  (`scripts/check-use-client.mjs`), and that unused code is left out and
+  the bundles of some imports stay under a gzip size
   (`scripts/check-tree-shaking.mjs`).
 - `e2e/`: apps that use the built library, with Playwright tests. One folder
   per framework, each its own pnpm project. `e2e/next/` tests server
@@ -176,6 +178,15 @@ Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
 - Vitest with jsdom, setup in `src/setupTests.ts` (mocks `ResizeObserver`
   and `matchMedia`, which always returns `false`).
 - Tests sit next to the code as `*.spec.ts(x)`, or in `__tests__/` folders.
+- `src/formControls.conformance.spec.tsx` checks the rules under "API"
+  the same way for every form field: ref, `className` and `style`,
+  `disabled` and `readOnly`, form reset, handlers that prevent the
+  default, label, hint and error, and unique ids. Add a new field there.
+  A rule that does not fit a field goes in its `notApplicable`, with why.
+- `src/overlays.conformance.spec.tsx` does the same for popups: Escape
+  closes only the top one, focus goes back, it goes into a native
+  `<dialog>` or `[popover]` it is opened from, and it keeps the
+  `ThemeScope` and `lang` of that place. Add a new popup there.
 - For a bug fix, write a test that fails before the fix. Check it by
   running the test against the old code.
 - Use `userEvent` for clicks, typing and keys, like a user would
@@ -225,6 +236,10 @@ Tests do not show how things look or feel. Before you call UI work done:
   events do not create clicks.
 - Check what is visible, not only what is in the DOM. Ariakit keeps closed
   popups in the DOM with `hidden`.
+- `pnpm test:e2e:storybook` checks every story in the canary themes with
+  axe-core, sideways scrolling on a phone, field heights, touch gestures
+  and 44px tap targets. Known problems are in
+  `e2e/storybook/known-problems.json`. See `e2e/storybook/README.md`.
 
 ## Shipping
 
@@ -237,6 +252,13 @@ Before each commit:
 4. `pnpm check:docs` when you change public APIs or `llms.txt`.
 5. `pnpm build` when you change exports or the build, and
    `pnpm build:storybook` when you change the storybook or `vite.config.ts`.
+
+Before you push or open a PR, run `pnpm test:e2e:next` when the change
+touches components, hooks, styles, exports, the build or the examples in
+`llms.txt`. CI does not run it on pull requests, as it takes many minutes.
+It runs only after the merge to `main`, when a failure is harder to fix.
+Run `pnpm test:e2e:storybook` too when the change touches components,
+styles, themes or stories. CI does not run it.
 
 Commits:
 
@@ -301,7 +323,7 @@ there, and the rest of `dist/` can only be `.js` and `.d.ts` files. It can
 not check the code in `dist/` or the text of `README.md` and `llms.txt`, so
 a bad build dependency can still change those. When `files` or `exports` in
 `package.json`, or the files the build makes, change, update `files` in
-`publish.yml` too.
+`publish.yml` too. `src/package.spec.ts` fails when the two do not match.
 
 All actions and reusable workflows are pinned to a full commit SHA, with the
 version in a comment. Update the SHA and the comment together. Use the same
@@ -324,6 +346,11 @@ so they are part of the product:
 - Every ` ```tsx ` block in `llms.txt` must be a complete module with
   its imports. `pnpm check:docs` type-checks them all against the source,
   and CI runs it. Never leave an example that does not compile.
+- `pnpm check:docs` also fails when the guide does not name a component,
+  hook or function that the package exports, in an example or in
+  `backticks`. Explain it in the guide, or
+  add it to `notInGuide` in `scripts/check-docs.mjs` when apps do not need
+  it.
 - `pnpm test:e2e:next` renders every example as a page, except a root
   layout that renders `<html>` (`src/llmsLanguage.spec.tsx` renders the
   one in the guide). An example that

@@ -1,6 +1,8 @@
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { use, useRef } from 'react';
+import { use, useReducer, useRef } from 'react';
+
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 export interface PortalRootOptions {
   /**
@@ -48,11 +50,37 @@ export function usePortalRoot(
  */
 export function usePortalRootOf(
   field: Element | null | undefined,
+  options?: PortalRootOptions,
+) {
+  const context = use(Ariakit.PortalContext);
+  const place = portalRootOf(field, context, options);
+  // When the page gets a new lang, React sets it after this renders. So it
+  // is read again after each render, and the popup renders again only when
+  // it changed. There are no deps on purpose: the change is in the page,
+  // not in props.
+  const [, recheck] = useReducer((count: number) => count + 1, 0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useSafeLayoutEffect(() => {
+    if (portalRootOf(field, context, options).lang !== place.lang) {
+      recheck();
+    }
+  });
+  return place;
+}
+
+export type PortalRoot = ReturnType<typeof portalRootOf>;
+
+/**
+ * `usePortalRootOf`, outside of render. `context` is the value of
+ * `Ariakit.PortalContext` where the popup is.
+ */
+export function portalRootOf(
+  field: Element | null | undefined,
+  context: HTMLElement | null,
   { inForm = false }: PortalRootOptions = {},
 ) {
   // A portal the field is not in does not count, like when React's
   // createPortal put the field somewhere else in the page.
-  const context = use(Ariakit.PortalContext);
   const parent =
     context && field && !composedContains(context, field) ? null : context;
   // The closest of these and an Ariakit Modal's portal wins. An Ariakit

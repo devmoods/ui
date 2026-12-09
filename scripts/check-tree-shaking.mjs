@@ -1,7 +1,8 @@
 // Checks that apps only get the code they import from the built library.
 // Bundles small imports from dist/ with esbuild, the way an app does, and
 // fails when the output has code from a file the imported module does not
-// import. Runs after the build (postbuild.sh). Prints the sizes.
+// import, or when it is larger than its budget. Runs after the build
+// (postbuild.sh). Prints the sizes.
 //
 // It fails when the build is one big file again: bundlers keep every
 // top-level call in a file they can not prove is pure, like `memo()` and
@@ -22,6 +23,9 @@ const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 // `uses` imports them. For code that is expensive when it loads.
 // `notIn`: text that must not be in the bundle, like the words of texts
 // the app did not import. Only ASCII: esbuild escapes other letters.
+// `maxGzip`: the most KB the bundle may be, after gzip. A bit above the
+// size today, so a heavy new dependency or a big import is seen. Raise it
+// when the code really needs it.
 const cases = [
   {
     code: "export { nbTexts } from '@devmoods/ui';",
@@ -38,12 +42,26 @@ const cases = [
     uses: 'dist/Button.js',
     // Creates the default theme and React contexts when it loads.
     without: ['dist/theme.js'],
+    maxGzip: 5,
+  },
+  {
+    code: "export { Input } from '@devmoods/ui';",
+    uses: 'dist/Input.js',
+    without: ['dist/theme.js'],
+    maxGzip: 2,
+  },
+  // Ariakit and date-fns. Only what the picker uses.
+  {
+    code: "export { DatePicker } from '@devmoods/ui';",
+    uses: 'dist/DatePicker.js',
+    maxGzip: 50,
   },
   {
     code: "export { useQuery } from '@devmoods/ui';",
     uses: 'dist/useQuery.js',
     // Not free of side effects, so bundlers keep it once it is imported.
     without: ['node_modules/classnames/'],
+    maxGzip: 2.5,
   },
   {
     code: "export { formatCurrency } from '@devmoods/ui/format';",
@@ -53,8 +71,8 @@ const cases = [
     code: "export { Helmet } from '@devmoods/ui/helmet';",
     uses: 'dist/helmet.js',
   },
-  // Everything, for the size only.
-  { code: "export * from '@devmoods/ui';" },
+  // Everything.
+  { code: "export * from '@devmoods/ui';", maxGzip: 165 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a
@@ -65,7 +83,7 @@ const external = Object.keys(pkg.peerDependencies ?? {});
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const errors = [];
 
-for (const { code, uses, without = [], notIn = [] } of cases) {
+for (const { code, uses, without = [], notIn = [], maxGzip } of cases) {
   // The package imports itself by name, so the `exports` in package.json
   // and its "sideEffects" are used, like in an app.
   const result = await esbuild.build({
@@ -84,6 +102,11 @@ for (const { code, uses, without = [], notIn = [] } of cases) {
   const output = result.outputFiles[0].contents;
   const gzip = zlib.gzipSync(output).length;
   console.log(`${code.padEnd(56)} ${kb(output.length)} (${kb(gzip)} gzip)`);
+  if (maxGzip != null && gzip > maxGzip * 1024) {
+    errors.push(
+      `${code}\n  is ${kb(gzip)} after gzip. The budget is ${maxGzip} KB. Check what the bundle got (esbuild --analyze), or raise maxGzip in scripts/check-tree-shaking.mjs if the code needs it.`,
+    );
+  }
 
   // The first few are enough to see what is wrong.
   const warnings = await esbuild.formatMessages(result.warnings.slice(0, 3), {
@@ -160,5 +183,7 @@ if (errors.length > 0) {
   console.error(`\n${errors.join('\n\n')}`);
   process.exitCode = 1;
 } else {
-  console.log('Apps only get the code they import from dist/.');
+  console.log(
+    'Apps only get the code they import from dist/, and it is within budget.',
+  );
 }

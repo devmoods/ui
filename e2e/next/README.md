@@ -2,7 +2,7 @@
 
 A small Next.js app that uses `@devmoods/ui` the way an app does, and
 Playwright tests that check server rendering (SSR) and hydration in
-Chromium. The Spreadsheet and toast tests also run in Firefox and WebKit.
+Chromium. The Spreadsheet, toast and top layer tests also run in Firefox and WebKit.
 Background: issue #16.
 
 ```sh
@@ -57,6 +57,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/toast.spec.ts`: a mouse press on a toast that is let go outside
   it. The toast still closes, and does not follow the mouse after (#202).
   Runs in Chromium, Firefox and WebKit, as pointer events differ.
+- `tests/top-layer.spec.ts`: a `Modal` opened from a native `<dialog>`
+  or `[popover]` is on top and can be clicked, and Escape closes only the
+  `Modal`. jsdom has no top layer and no `inert`. Runs in Chromium,
+  Firefox and WebKit.
 
 The server runs with `TZ=Pacific/Kiritimati` (UTC+14), at build time too.
 The browser uses the same time zone, except in the date tests.

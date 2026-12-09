@@ -601,27 +601,33 @@ export function Picker(props: PickerProps) {
   const hasHiddenSelect = !!(name || required || autoComplete);
   // A form reset puts an uncontrolled value back to the default value, as
   // it is now. The form is found when it is reset, so a form that is
-  // rendered later, and named with `form`, works too.
+  // rendered later, and named with `form`, works too. Without the hidden
+  // select, it is the form named with `form`, or the form the picker is in,
+  // like a select without a name.
+  const rootRef = useRef<HTMLDivElement>(null);
   const hiddenSelectRef = useRef<HTMLSelectElement>(null);
   const defaultValueRef = useRef(props.defaultValue);
   useEffect(() => {
     defaultValueRef.current = props.defaultValue;
   });
   useEffect(() => {
-    if (!hasHiddenSelect || isControlled) {
+    if (isControlled) {
       return;
     }
     const onReset = (event: Event) => {
-      if (
-        !event.defaultPrevented &&
-        event.target === hiddenSelectRef.current?.form
-      ) {
+      const root = rootRef.current;
+      const owner = hiddenSelectRef.current
+        ? hiddenSelectRef.current.form
+        : form
+          ? root?.ownerDocument.getElementById(form)
+          : root?.closest('form');
+      if (!event.defaultPrevented && owner && event.target === owner) {
         setInnerValue(toStoreValue(defaultValueRef.current, multiple));
       }
     };
     document.addEventListener('reset', onReset);
     return () => document.removeEventListener('reset', onReset);
-  }, [hasHiddenSelect, isControlled, multiple]);
+  }, [form, isControlled, multiple]);
 
   const nativeOptions = useMemo(
     () =>
@@ -684,6 +690,7 @@ export function Picker(props: PickerProps) {
 
   return (
     <div
+      ref={rootRef}
       className={cx(styles.root, className)}
       data-error={!!error}
       aria-disabled={!!disabled}

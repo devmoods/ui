@@ -24,17 +24,18 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    // The Spreadsheet uses focus, pointer events and the clipboard, and the
-    // toast uses pointer events, which differ between browsers. The other
-    // tests run in Chromium only.
+    // The Spreadsheet uses focus, pointer events and the clipboard, the
+    // toast uses pointer events, and the top layer test uses a modal
+    // <dialog>, [popover] and inert. These differ between browsers. The
+    // other tests run in Chromium only.
     {
       name: 'firefox',
-      testMatch: ['spreadsheet.spec.ts', 'toast.spec.ts'],
+      testMatch: ['spreadsheet.spec.ts', 'toast.spec.ts', 'top-layer.spec.ts'],
       use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'webkit',
-      testMatch: ['spreadsheet.spec.ts', 'toast.spec.ts'],
+      testMatch: ['spreadsheet.spec.ts', 'toast.spec.ts', 'top-layer.spec.ts'],
       use: { ...devices['Desktop Safari'] },
     },
   ],

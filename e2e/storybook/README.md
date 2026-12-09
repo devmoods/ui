@@ -1,0 +1,33 @@
+# Storybook tests
+
+Playwright opens the built Storybook in Chromium, on a desktop (1280px)
+and on a phone (390px, with touch). `pnpm test:e2e:storybook` builds it and
+runs the tests. Arguments go to `playwright test`, like
+`pnpm test:e2e:storybook -g Button`. A full run takes about 8 minutes.
+
+- `tests/themes.spec.ts`: every story page in the canary themes from
+  AGENTS.md (`default`, `retro-os`, `tron-legacy`, `wall-street`, and
+  `default` in dark mode). axe-core checks accessibility and color
+  contrast (WCAG 2.1 A and AA), and on a phone the page must not scroll
+  sideways. On the Forms page, the fields in a row have the same height.
+- `tests/touch.spec.ts`, on the phone: a sheet closes when swiped down and
+  opens again at once, a long press on a link shows its tooltip without
+  following the link, pull to refresh loads new items, and everything that
+  can be tapped in a story is at least 44px.
+
+## Known problems
+
+The stories had problems before these tests came. They are in
+`known-problems.json`: the number of each problem per page, theme and
+screen. A test fails when a page has more of a problem than the list says.
+So new problems fail, and the old ones can be fixed one at a time.
+
+When you fixed some, make the list shorter:
+
+```sh
+UPDATE_KNOWN_PROBLEMS=1 pnpm test:e2e:storybook
+```
+
+Only the pages that ran are changed, so `-g` works too. Never add to the
+list to make a test pass, unless the problem is real and can not be fixed
+now. Say why in the commit message.

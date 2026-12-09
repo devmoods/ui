@@ -9,11 +9,13 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type CSSProperties, useRef } from 'react';
+import { onTestFinished } from 'vitest';
 
 import { Dialog } from './Dialog';
 import { LocaleProvider } from './LocaleProvider';
 import { Modal, useModal, useModalState, type ModalProps } from './Modal';
 import { ReviewOrder, WhatsNew } from './Modal.stories';
+import { watchDialogEscape } from './testDialogEscape';
 import { nbTexts } from './texts';
 import { createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
@@ -378,6 +380,29 @@ describe('<Modal />', () => {
   });
 });
 
+describe('where it is in the page', () => {
+  test('leaves no element there, open or closed', async () => {
+    const { rerender } = render(
+      <div data-testid="card">
+        <p>Last text</p>
+        <Modal title="Inner" isOpen={false} />
+      </div>,
+    );
+    // CSS like `> :last-child` in the page must still find the text.
+    const card = screen.getByTestId('card');
+    expect(card.lastElementChild).toHaveTextContent('Last text');
+
+    rerender(
+      <div data-testid="card">
+        <p>Last text</p>
+        <Modal title="Inner" />
+      </div>,
+    );
+    await screen.findByRole('dialog', { name: 'Inner' });
+    expect(card.children).toHaveLength(1);
+  });
+});
+
 describe('in a ThemeScope', () => {
   test('keeps the colors of the scope, and its own className and style win', async () => {
     render(
@@ -413,6 +438,118 @@ describe('in a ThemeScope', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Delete' });
     expect(dialog.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+  });
+});
+
+describe('inside a native <dialog>', () => {
+  test('goes into the dialog, keeps its language, and Escape closes only the modal', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    render(
+      <dialog open data-testid="native" lang="nb">
+        <Modal title="Inner" onDismiss={onDismiss}>
+          <button>Inside</button>
+        </Modal>
+      </dialog>,
+    );
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    const modal = await screen.findByRole('dialog', { name: 'Inner' });
+
+    // A modal <dialog> is in the top layer. A modal on the body would be
+    // behind it, and inert.
+    expect(screen.getByTestId('native')).toContainElement(modal);
+    expect(modal).toHaveAttribute('lang', 'nb');
+
+    await user.keyboard('{Escape}');
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    await act(() => new Promise((resolve) => setTimeout(resolve)));
+    expect(native.closed).toEqual([false]);
+  });
+
+  test('the portal is made in the dialog, without an id on it', async () => {
+    const native = document.createElement('dialog');
+    native.setAttribute('open', '');
+    document.body.append(native);
+    onTestFinished(() => native.remove());
+    const added: Node[] = [];
+    const observer = new MutationObserver((records) =>
+      records.forEach((record) => added.push(...record.addedNodes)),
+    );
+    observer.observe(document.body, { childList: true });
+    onTestFinished(() => observer.disconnect());
+
+    render(<Modal title="Inner" />, { container: native });
+    const modal = await screen.findByRole('dialog', { name: 'Inner' });
+    expect(native).toContainElement(modal);
+    // Not on the body first, and moved after.
+    expect(added).toEqual([]);
+    // The <dialog> belongs to the app. Ariakit gives an id to an element
+    // it portals straight into, so the modal gets its own portal in it.
+    expect(native).not.toHaveAttribute('id');
+  });
+
+  test('follows a new lang of the page while it is open', async () => {
+    const { rerender } = render(
+      <div lang="en">
+        <Modal title="Inner" />
+      </div>,
+    );
+    const modal = await screen.findByRole('dialog', { name: 'Inner' });
+    expect(modal).toHaveAttribute('lang', 'en');
+    rerender(
+      <div lang="nb">
+        <Modal title="Inner" />
+      </div>,
+    );
+    expect(modal).toHaveAttribute('lang', 'nb');
+  });
+
+  test('goes into a <dialog> in the shadow root of the web component it is in', async () => {
+    const host = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).innerHTML =
+      '<dialog open lang="nb"><slot></slot></dialog>';
+    document.body.append(host);
+    onTestFinished(() => host.remove());
+
+    render(<Modal title="Inner" />, { container: host });
+    // Queries do not look into a shadow root.
+    const native = host.shadowRoot!.querySelector('dialog')!;
+    const modal = await waitFor(() => {
+      const found = native.querySelector('[role=dialog]');
+      expect(found).toHaveTextContent('Inner');
+      return found;
+    });
+    expect(modal).toHaveAttribute('lang', 'nb');
+  });
+
+  test('its own lang wins', async () => {
+    render(
+      <dialog open lang="nb">
+        <Modal title="Inner" lang="en" />
+      </dialog>,
+    );
+    expect(
+      await screen.findByRole('dialog', { name: 'Inner' }),
+    ).toHaveAttribute('lang', 'en');
+  });
+
+  test('outside a <dialog>, it is on the body, and Escape is left alone', async () => {
+    const user = userEvent.setup();
+    const onKeyDown = vi.fn((e: KeyboardEvent) => e.defaultPrevented);
+    document.addEventListener('keydown', onKeyDown);
+    onTestFinished(() => document.removeEventListener('keydown', onKeyDown));
+    render(
+      <div data-testid="page" lang="nb">
+        <Modal title="Inner" />
+      </div>,
+    );
+    const modal = await screen.findByRole('dialog', { name: 'Inner' });
+    expect(screen.getByTestId('page')).not.toContainElement(modal);
+    expect(modal).toHaveAttribute('lang', 'nb');
+
+    // Without onDismiss, Escape does not close it, so it is not prevented.
+    await user.keyboard('{Escape}');
+    expect(onKeyDown).toHaveReturnedWith(false);
   });
 });
 

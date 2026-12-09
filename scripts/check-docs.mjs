@@ -4,12 +4,117 @@
 // Every ```tsx block must be a complete module. It is written to a temporary
 // folder in src/, with package imports pointed at the source, and checked
 // with tsc together with the rest of the project.
+//
+// It also checks that the guide names every component, hook and function
+// the package exports, except the ones in `notInGuide`.
 
 /* eslint-disable no-console -- a command line script that prints results */
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+
+import * as esbuild from 'esbuild';
+
+// Exports that apps do not need. Types are not checked.
+const notInGuide = new Set([
+  // Used by the components. Apps have their own.
+  'ALERT_INTENTS',
+  'FLEX_ALIGN',
+  'FLEX_JUSTIFY',
+  'TEXT_VARIANTS',
+  'TEXT_WEIGHTS',
+  'CssCustomProperty',
+  'cssProxy',
+  'adjustColor',
+  'hexToHSLA',
+  'hexToRGBA',
+  'RGBAToHSLA',
+  'RGBAToHex',
+  'assignRef',
+  'canUseDOM',
+  'createCompare',
+  'createNamedContext',
+  'createSorter',
+  'cx',
+  'flatten',
+  'groupBy',
+  'hashKey',
+  'indexByKey',
+  'isDeepEqual',
+  'requiredProp',
+  'sortSelf',
+  'toArray',
+  'toCssLength',
+  'withAs',
+  'useButtonStyles',
+  'useSafeLayoutEffect',
+  // The parts of the groups. Apps use the groups.
+  'CheckboxGroupContext',
+  'useCheckboxGroupContext',
+  'InlineCheckboxGroupLayout',
+  'StandardCheckboxGroupLayout',
+  'RadioGroupContext',
+  'useRadioGroupContext',
+  'InlineRadioGroupLayout',
+  'StandardRadioGroupLayout',
+  'useSwitchContext',
+  'useResponsiveSidebarAppLayoutGlobalSidebar',
+  // `useToast` shows it.
+  'Toast',
+  // The old form of `useModal`.
+  'useModalState',
+]);
+
+// The names of the values each entry point exports.
+async function exportedNames() {
+  const entries = { '.': 'src/index.ts', format: 'src/format/index.ts' };
+  const result = await esbuild.build({
+    entryPoints: entries,
+    bundle: true,
+    write: false,
+    metafile: true,
+    format: 'esm',
+    outdir: 'out',
+    packages: 'external',
+    loader: { '.scss': 'empty', '.css': 'empty', '.png': 'empty' },
+    logLevel: 'error',
+  });
+  return Object.values(result.metafile.outputs).flatMap(
+    (output) => output.exports,
+  );
+}
+
+async function checkExportsInGuide(guide) {
+  const names = await exportedNames();
+  // Only code counts: examples and `inline code`. Names like Text, Card and
+  // Link are also plain words.
+  const code = [...guide.matchAll(/```[^\n]*\n([\s\S]*?)```|`([^`\n]+)`/g)]
+    .map((match) => match[1] ?? match[2])
+    .join('\n');
+  const named = (name) => new RegExp(`\\b${name}\\b`).test(code);
+  const missing = names.filter((name) => !notInGuide.has(name) && !named(name));
+  const stale = [...notInGuide].filter(
+    (name) => !names.includes(name) || named(name),
+  );
+  if (missing.length > 0) {
+    console.error(
+      `llms.txt does not name these exports. Explain them in the guide, or add them to notInGuide in scripts/check-docs.mjs:\n  ${missing.join('\n  ')}`,
+    );
+    process.exitCode = 1;
+  }
+  if (stale.length > 0) {
+    console.error(
+      `Remove these from notInGuide. They are in the guide, or not exported:\n  ${stale.join('\n  ')}`,
+    );
+    process.exitCode = 1;
+  }
+  if (missing.length === 0 && stale.length === 0) {
+    console.log(
+      `llms.txt names all ${names.length - notInGuide.size} exports.`,
+    );
+  }
+}
 
 const files = process.argv.slice(2);
 if (files.length === 0) {
@@ -68,4 +173,8 @@ try {
   }
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
+}
+
+if (files.includes('llms.txt')) {
+  await checkExportsInGuide(fs.readFileSync('llms.txt', 'utf8'));
 }
