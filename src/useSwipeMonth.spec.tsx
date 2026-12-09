@@ -331,10 +331,12 @@ test('<Calendar /> does not pick the day a swipe ends on', async () => {
   const onChange = vi.fn();
   render(<Calendar value={value} onChange={onChange} />);
 
+  // A click from a finger or a pen has `detail` 1.
   drag(150, 50);
   up();
   fireEvent.click(
     screen.getByRole('gridcell', { name: dayName('October 14th, 2026') }),
+    { detail: 1 },
   );
   expect(onChange).not.toHaveBeenCalled();
 
@@ -344,6 +346,7 @@ test('<Calendar /> does not pick the day a swipe ends on', async () => {
   expect(shownMonth()).toBe('November 2026');
   fireEvent.click(
     screen.getByRole('gridcell', { name: dayName('November 14th, 2026') }),
+    { detail: 1 },
   );
   expect(onChange).not.toHaveBeenCalled();
 
@@ -368,6 +371,30 @@ test('<Calendar /> picks the day of a click after a canceled swipe', async () =>
     screen.getByRole('gridcell', { name: dayName('October 14th, 2026') }),
   );
   expect(onChange).toHaveBeenCalledWith(new Date(2026, 9, 14));
+});
+
+test('<Calendar /> picks the day of a keyboard click after a swipe', () => {
+  const onChange = vi.fn();
+  render(<Calendar value={value} onChange={onChange} />);
+  const day = (name: string) =>
+    screen.getByRole('gridcell', { name: dayName(name) });
+
+  // A touch swipe that springs back makes no click. A click from a screen
+  // reader or the keyboard has `detail` 0, and is not from the swipe.
+  drag(150, 120);
+  up();
+  settle();
+  expect(shownMonth()).toBe('October 2026');
+  fireEvent.click(day('October 14th, 2026'));
+  expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 14));
+
+  // The same after a swipe to the next month.
+  drag(250, 100);
+  up();
+  settle();
+  expect(shownMonth()).toBe('November 2026');
+  fireEvent.click(day('November 14th, 2026'));
+  expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 10, 14));
 });
 
 test('<Calendar /> starts a new swipe while the days still slide', () => {
