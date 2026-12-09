@@ -1,0 +1,106 @@
+// @vitest-environment node
+//
+// Rules for the published styles that are easy to break and hard to see
+// in one theme. See "Styling and theming" in AGENTS.md.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import postcss from 'postcss';
+import * as sass from 'sass';
+
+const src = fileURLToPath(new URL('.', import.meta.url));
+
+// The published styles: not the storybook, and not the styles of stories.
+const files = fs
+  .readdirSync(src, { recursive: true })
+  .filter(
+    (file) =>
+      file.endsWith('.scss') &&
+      !file.startsWith('storybook') &&
+      !file.endsWith('.stories.module.scss'),
+  );
+
+let sheets;
+
+// Sass is slow, so compile once.
+beforeAll(() => {
+  sheets = files.map((file) => {
+    const { css } = sass.compile(path.join(src, file), { loadPaths: [src] });
+    return { file, root: postcss.parse(css) };
+  });
+}, 30_000);
+
+const where = (file, rule) => `${file}: ${rule.selector.replace(/\s+/g, ' ')}`;
+
+const inHoverMedia = (rule) => {
+  for (let parent = rule.parent; parent; parent = parent.parent) {
+    if (
+      parent.type === 'atrule' &&
+      parent.name === 'media' &&
+      /\(hover:\s*hover\)/.test(parent.params)
+    ) {
+      return true;
+    }
+  }
+  return false;
+};
+
+test('finds the published styles', () => {
+  expect(files.length).toBeGreaterThan(50);
+  expect(files).toContain('Button.module.scss');
+  expect(files).toContain('global.scss');
+});
+
+// A touch screen keeps :hover after a tap, so a hover style stays on until
+// the user taps somewhere else.
+test('hover styles are only for devices that can hover', () => {
+  const outside = [];
+  for (const { file, root } of sheets) {
+    root.walkRules((rule) => {
+      if (rule.selector.includes(':hover') && !inHoverMedia(rule)) {
+        outside.push(where(file, rule));
+      }
+    });
+  }
+  expect(outside).toEqual([]);
+});
+
+// Icons, not text. They need less contrast than text, and the colors look
+// like what they mean.
+const statusColorIcons = [
+  'Rating.module.scss: .rating label',
+  'Rating.module.scss: .rating:not([data-disabled=true]):hover input ~ label',
+  'Stat.module.scss: .change[data-intent=success] .icon',
+  'Stat.module.scss: .change[data-intent=danger] .icon',
+];
+
+// --colors-danger and the others are hard to read as text in some themes.
+// Text uses --colors-danger-text and so on.
+test('text uses the -text tokens for status colors', () => {
+  const found = [];
+  for (const { file, root } of sheets) {
+    root.walkDecls('color', (decl) => {
+      if (/--colors-(danger|warning|success|info)\b(?!-)/.test(decl.value)) {
+        found.push(where(file, decl.parent));
+      }
+    });
+  }
+  expect(found.filter((rule) => !statusColorIcons.includes(rule))).toEqual([]);
+  // Remove a rule from the list when it is gone.
+  expect(statusColorIcons.filter((rule) => !found.includes(rule))).toEqual([]);
+});
+
+// Some themes map --colors-white to a dark color, and in others it is not
+// the surface color. Backgrounds use --colors-surface.
+test('backgrounds do not use --colors-white', () => {
+  const found = [];
+  for (const { file, root } of sheets) {
+    root.walkDecls(/^background(-color)?$/, (decl) => {
+      if (/--colors-white\b(?!-)/.test(decl.value)) {
+        found.push(`${where(file, decl.parent)} { ${decl} }`);
+      }
+    });
+  }
+  expect(found).toEqual([]);
+});
