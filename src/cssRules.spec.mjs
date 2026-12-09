@@ -151,3 +151,17 @@ test.each([
     });
   expect(selectors).toContain(selector);
 });
+
+// Dark mode flips --colors-black to white, so a shadow made from it glows.
+// Shadows use the --shadows-* tokens, which stay dark.
+test('shadows do not use --colors-black or --colors-white', () => {
+  const found = [];
+  for (const { file, root } of sheets) {
+    root.walkDecls(/^(box|text)-shadow$/, (decl) => {
+      if (/--colors-(black|white)\b(?!-)/.test(decl.value)) {
+        found.push(`${where(file, decl.parent)} { ${decl} }`);
+      }
+    });
+  }
+  expect(found).toEqual([]);
+});
