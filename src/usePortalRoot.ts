@@ -179,7 +179,8 @@ export function portalRootOf(
 // The element and its parents as they are shown: into the slot an element
 // is shown in, and out of a shadow root to its host. So a field in a web
 // component, or in the slot of one, finds the <dialog> that shows it.
-function* composedAncestors(element: Element) {
+/** The element, then its parents, also out of shadow roots and slots. */
+export function* composedAncestors(element: Element) {
   for (
     let node: Element | null = element;
     node;

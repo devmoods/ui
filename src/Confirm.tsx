@@ -12,7 +12,11 @@ import {
 
 import { Dialog, type DialogProps } from './Dialog';
 import { ThemeScopeContext } from './themeScopeContext';
-import { PortalPlaceContext, portalRootOf } from './usePortalRoot';
+import {
+  composedAncestors,
+  PortalPlaceContext,
+  portalRootOf,
+} from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { createNamedContext } from './utils';
 
@@ -70,17 +74,48 @@ function onPointerDown(event: PointerEvent) {
       : null;
 }
 
+// Whether every native <dialog> and [popover] around the element is open.
+// A button can close its dialog and then ask, and a question in the closed
+// dialog would not show.
+function isShown(element: Element) {
+  for (const node of composedAncestors(element)) {
+    if (node instanceof HTMLDialogElement && !node.open) {
+      return false;
+    }
+    // Without the popover API, like in Safari 16, [popover] hides nothing.
+    if (
+      node.hasAttribute('popover') &&
+      node instanceof HTMLElement &&
+      typeof node.showPopover === 'function'
+    ) {
+      try {
+        if (!node.matches(':popover-open')) {
+          return false;
+        }
+      } catch {
+        // A browser that does not know :popover-open.
+      }
+    }
+  }
+  return true;
+}
+
 // Where the question is asked from: what was just pressed, or what has
 // focus.
 function askedFrom() {
   if (
     lastPress?.element.isConnected &&
-    performance.now() - lastPress.time < 1000
+    performance.now() - lastPress.time < 1000 &&
+    isShown(lastPress.element)
   ) {
     return lastPress.element;
   }
-  return focusedElement();
+  const focused = focusedElement();
+  return focused && isShown(focused) ? focused : null;
 }
+
+// The providers that listen for presses. They share one listener.
+let listeners = 0;
 
 /** Put it at the root of the app, so `useConfirm` works everywhere. */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
@@ -93,9 +128,15 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const isUnmountedRef = useRef(false);
 
   useEffect(() => {
+    // The same function is added only once, so it is removed only when the
+    // last provider unmounts.
+    listeners += 1;
     document.addEventListener('pointerdown', onPointerDown, true);
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true);
+      listeners -= 1;
+      if (listeners === 0) {
+        document.removeEventListener('pointerdown', onPointerDown, true);
+      }
     };
   }, []);
 
