@@ -423,7 +423,8 @@ export function Features() {
   `'2'`), `transparent`.
 - `Divider`: a vertical line by default, for rows like a toolbar. Set
   `horizontal` for a line between stacked content, and `title` for text in
-  the middle.
+  the middle. Other props (`className`, `style`, `ref`, `aria-*`,
+  `data-*`) go on the wrapping `div`.
 - `Spacer`: a fixed space, `height` is a spacing token, `horizontal` for
   width. Other props (`className`, `style`, `ref`, `aria-*`, `data-*`) go
   on the `div`.

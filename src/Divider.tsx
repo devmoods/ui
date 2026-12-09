@@ -1,16 +1,31 @@
 import styles from './Divider.module.scss';
 
-import { type ReactNode } from 'react';
+import { type ComponentProps, type ReactNode } from 'react';
 
-export interface DividerProps {
+import { cx } from './utils';
+
+export interface DividerProps extends Omit<
+  ComponentProps<'div'>,
+  'title' | 'color' | 'children'
+> {
   horizontal?: boolean;
   title?: ReactNode;
   color?: string;
 }
 
-export function Divider({ horizontal = false, title, color }: DividerProps) {
+/**
+ * A line between content. Other props (`className`, `style`, `ref`,
+ * `aria-*`, `data-*`) go on the wrapping `div`.
+ */
+export function Divider({
+  horizontal = false,
+  title,
+  color,
+  className,
+  ...props
+}: DividerProps) {
   return (
-    <div className={styles.root}>
+    <div {...props} className={cx(styles.root, className)}>
       <hr
         className={styles.divider}
         aria-orientation={horizontal ? 'horizontal' : 'vertical'}
