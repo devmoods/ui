@@ -68,15 +68,23 @@ describe('<Modal />', () => {
     ).toBeInTheDocument();
   });
 
-  // TODO: figure out why focus test fails in jsdom
-  test.skip('with useModalState', async () => {
+  test('with useModalState, focus goes in and back to the button', async () => {
+    // jsdom has no layout, and Ariakit only moves focus to what is visible.
+    const rects = vi
+      .spyOn(Element.prototype, 'getClientRects')
+      .mockReturnValue([{}] as unknown as DOMRectList);
+    Element.prototype.scrollIntoView = vi.fn();
+    onTestFinished(() => {
+      rects.mockRestore();
+    });
+    const user = userEvent.setup();
     const App = () => {
       const [toggle, modalProps] = useModalState();
       const ref = useRef<HTMLButtonElement>(null);
       return (
         <>
           <button onClick={toggle}>Open Modal</button>
-          <Modal {...modalProps} initialFocusRef={ref}>
+          <Modal {...modalProps} title="Modal" initialFocusRef={ref}>
             <button ref={ref} onClick={toggle}>
               Cancel
             </button>
@@ -87,21 +95,21 @@ describe('<Modal />', () => {
 
     render(<App />);
 
-    const openButton = screen.getByText('Open Modal');
+    const openButton = screen.getByRole('button', { name: 'Open Modal' });
 
-    await userEvent.click(openButton);
+    await user.click(openButton);
 
-    const cancelButton = screen.getByText('Cancel');
-    expect(cancelButton).toHaveFocus();
+    const cancelButton = await screen.findByRole('button', { name: 'Cancel' });
+    await waitFor(() => expect(cancelButton).toHaveFocus());
 
-    await userEvent.click(cancelButton);
+    await user.click(cancelButton);
 
-    expect(openButton).toHaveFocus();
+    await waitFor(() => expect(openButton).toHaveFocus());
 
-    await userEvent.click(openButton);
-    await userEvent.click(screen.getByLabelText('Close'));
+    await user.click(openButton);
+    await user.click(await screen.findByRole('button', { name: 'Close' }));
 
-    expect(openButton).toHaveFocus();
+    await waitFor(() => expect(openButton).toHaveFocus());
   });
 
   test('hideCloseButton hides the X, but Escape still closes', async () => {
