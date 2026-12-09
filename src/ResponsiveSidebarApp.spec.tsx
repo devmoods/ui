@@ -83,7 +83,10 @@ function Layout({ children }: { children?: ReactNode }) {
 }
 
 function getSidebar() {
-  return screen.getByRole('complementary', { hidden: true });
+  return (
+    screen.queryByRole('dialog', { name: 'Menu' }) ??
+    screen.getByRole('complementary', { hidden: true })
+  );
 }
 
 function getMenuButtons() {
@@ -233,6 +236,27 @@ describe('on a phone', () => {
     expect(document.body.style.overflow).toBe('');
     expect(screen.getByRole('main')).not.toHaveAttribute('inert');
     expect(opener.closest('[inert]')).toBeNull();
+  });
+
+  test('<ResponsiveSidebarAppLayout /> stays open when a popup opened inside it handles Escape on document', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openMobileMenu(user);
+    expect(getSidebar()).toHaveAttribute('role', 'dialog');
+    expect(getSidebar()).toHaveAttribute('aria-modal', 'true');
+    // A popup opened after the drawer registers its bubble listener on document.
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+      }
+    };
+    document.addEventListener('keydown', onEscape);
+    try {
+      await user.keyboard('{Escape}');
+      expect(getSidebar()).toHaveAttribute('data-open', 'true');
+    } finally {
+      document.removeEventListener('keydown', onEscape);
+    }
   });
 
   test('<ResponsiveSidebarAppLayout /> stays open when a control in it handles Escape', async () => {

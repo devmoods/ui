@@ -19,6 +19,7 @@ import { responsiveCss, responsiveToggle } from './responsiveCss';
 import { type UseBoolean, useBoolean } from './useBoolean';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSwipeToClose } from './useSwipeToClose';
+import { useText } from './useText';
 import { cx, toCssLength, withAs } from './utils';
 
 const GlobalMenuContext = createContext<UseBoolean | null>(null);
@@ -57,6 +58,7 @@ export function ResponsiveSidebarAppLayout({
   style,
 }: ResponsiveSidebarAppLayoutProps) {
   const isMobile = useResponsiveValue(MOBILE);
+  const t = useText();
   // Before hydration the screen size is not known. The menu state is left
   // out, and the CSS shows the sidebar on large screens only.
   const isClient = useClientOnly();
@@ -105,11 +107,13 @@ export function ResponsiveSidebarAppLayout({
         closeMenu();
       }
     };
-    document.addEventListener('keydown', onKeyDown);
+    // Listen on window so popups opened inside the drawer (which listen on
+    // document) handle Escape and call preventDefault() first.
+    window.addEventListener('keydown', onKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown);
       previousFocus?.focus({ preventScroll: true });
     };
   }, [isMobileMenuOpen, closeMenu]);
@@ -148,6 +152,9 @@ export function ResponsiveSidebarAppLayout({
         <aside
           ref={sidebarRef}
           className={styles.sidebar}
+          role={isMobileMenuOpen ? 'dialog' : undefined}
+          aria-modal={isMobileMenuOpen ? true : undefined}
+          aria-label={isMobileMenuOpen ? t('sidebar.menu') : undefined}
           data-open={isClient ? menu.value : undefined}
           // A closed menu is off screen. Keep it out of the tab order.
           inert={isClient && !menu.value}

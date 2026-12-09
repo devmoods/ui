@@ -1,5 +1,5 @@
 :root {
-  --table-thead-row-height: 42px;
+  --table-thead-row-height: 44px;
   --table-tbody-row-height: 42px;
 }
 
@@ -10,7 +10,7 @@
 
 .scrollableContainer {
   width: 100%;
-  overflow-x: scroll;
+  overflow-x: auto;
 }
 
 .root thead tr {

@@ -21,10 +21,14 @@ import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
 import { cx, useForkedRef } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 
-export function TableContainer(props: HTMLProps<HTMLDivElement>) {
+export function TableContainer({
+  tabIndex = 0,
+  ...props
+}: HTMLProps<HTMLDivElement>) {
   return (
     <div
       {...props}
+      tabIndex={tabIndex}
       className={cx(styles.scrollableContainer, props.className)}
     />
   );

@@ -59,11 +59,9 @@
   background: var(--color-active);
 }
 
-.root:focus,
-body [data-dmk-focus='true']:focus {
-  outline: none !important;
-  box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
-  border-color: transparent;
+.root:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
 }
 
 .root::-moz-focus-inner {
@@ -133,6 +131,7 @@ body [data-dmk-focus='true']:focus {
 .outlined {
   background: transparent;
   color: var(--color-text, var(--color));
+  border-width: max(1px, var(--colors-forms-border-width));
   border-color: var(--color);
 }
 
