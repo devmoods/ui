@@ -20,7 +20,7 @@
 .image {
   position: absolute;
   inset: 0;
-  // Above the initials, which have their own layer from their opacity.
+  // Above the initials.
   z-index: 1;
 }
 
@@ -39,7 +39,7 @@
 .fallback {
   font-weight: 600;
   font-size: calc(var(--avatar-size) * 0.4);
-  color: var(--colors-gray-90);
-  opacity: 0.5;
+  // A softer gray than the text, still readable (4.5:1) on gray-30.
+  color: var(--colors-gray-80);
   user-select: none;
 }

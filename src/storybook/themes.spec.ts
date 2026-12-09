@@ -1,3 +1,7 @@
+import path from 'node:path';
+
+import { compile } from 'sass';
+
 import { presetThemeKeys } from './theme-presets';
 import { getDarkTheme, themeLabel, themes, type ThemeKey } from './themes';
 
@@ -105,6 +109,52 @@ test.each(Object.keys(themes) as ThemeKey[])(
     }
   },
 );
+
+// The themes the Storybook tests check, light and in dark mode.
+const CANARY_THEMES = [
+  'default',
+  'retro-os',
+  'tron-legacy',
+  'wall-street',
+] as const;
+
+function canaryVariants() {
+  return CANARY_THEMES.flatMap((key) => {
+    const light: Theme = themes[key];
+    return [
+      [`${key} light`, light],
+      [`${key} dark`, getDarkTheme(key) ?? convertToDarkTheme(light)],
+      [`${key} automatic dark`, convertToDarkTheme(light)],
+    ] as const;
+  });
+}
+
+// The value of a color token in CSS, like `var(--colors-gray-80)`.
+function tokenColor(theme: Theme, css: string) {
+  const match = css.match(/^var\(--colors-gray-(\d+)\)$/);
+  if (match == null) {
+    throw new Error(`Not a gray token: ${css}`);
+  }
+  return theme.tokens.colors.gray[match[1] as '50'];
+}
+
+test('Avatar initials are readable in the canary themes, light and dark', () => {
+  const { css } = compile(path.join(__dirname, '../Avatar.module.scss'));
+  const rule = (selector: string) =>
+    css.split('}').find((r) => r.trim().startsWith(`${selector} {`)) ?? '';
+  const declaration = (selector: string, name: string) =>
+    rule(selector).match(new RegExp(`\\s${name}: ([^;]+);`))?.[1];
+
+  // Opacity would mix the text with the background.
+  expect(declaration('.fallback', 'opacity')).toBeUndefined();
+  for (const [name, theme] of canaryVariants()) {
+    const text = tokenColor(theme, declaration('.fallback', 'color')!);
+    const background = tokenColor(theme, declaration('.avatar', 'background')!);
+    expect(compositedContrast(text, background), name).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  }
+});
 
 // Fields hide their border on focus, so the ring is the only sign of focus
 test('the default focus ring has 3:1 contrast in light and dark', () => {
