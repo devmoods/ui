@@ -602,7 +602,8 @@ export function Picker(props: PickerProps) {
   // A form reset puts an uncontrolled value back to the default value, as
   // it is now. The form is found when it is reset, so a form that is
   // rendered later, and named with `form`, works too. Without the hidden
-  // select, it is the form the picker is in, like a select without a name.
+  // select, it is the form named with `form`, or the form the picker is in,
+  // like a select without a name.
   const rootRef = useRef<HTMLDivElement>(null);
   const hiddenSelectRef = useRef<HTMLSelectElement>(null);
   const defaultValueRef = useRef(props.defaultValue);
@@ -614,16 +615,19 @@ export function Picker(props: PickerProps) {
       return;
     }
     const onReset = (event: Event) => {
+      const root = rootRef.current;
       const owner = hiddenSelectRef.current
         ? hiddenSelectRef.current.form
-        : rootRef.current?.closest('form');
+        : form
+          ? root?.ownerDocument.getElementById(form)
+          : root?.closest('form');
       if (!event.defaultPrevented && owner && event.target === owner) {
         setInnerValue(toStoreValue(defaultValueRef.current, multiple));
       }
     };
     document.addEventListener('reset', onReset);
     return () => document.removeEventListener('reset', onReset);
-  }, [isControlled, multiple]);
+  }, [form, isControlled, multiple]);
 
   const nativeOptions = useMemo(
     () =>
