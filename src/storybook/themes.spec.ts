@@ -138,6 +138,21 @@ function tokenColor(theme: Theme, css: string) {
   return theme.tokens.colors.gray[match[1] as '50'];
 }
 
+// Muted text uses gray-50, and stories use gray-60 for text too.
+test('the text grays are readable on the surface in the canary themes, light and dark', () => {
+  const failures: string[] = [];
+  for (const [name, { tokens }] of canaryVariants()) {
+    const { gray, surface } = tokens.colors;
+    for (const step of ['50', '60'] as const) {
+      const ratio = compositedContrast(gray[step], surface);
+      if (ratio < 4.5) {
+        failures.push(`${name}: gray[${step}] = ${ratio.toFixed(2)}`);
+      }
+    }
+  }
+  expect(failures).toEqual([]);
+});
+
 test('Avatar initials are readable in the canary themes, light and dark', () => {
   const { css } = compile(path.join(__dirname, '../Avatar.module.scss'));
   const rule = (selector: string) =>
