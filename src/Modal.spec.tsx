@@ -45,6 +45,27 @@ describe('<Modal />', () => {
     expect(screen.queryByText('Modal Title')).toBeInTheDocument();
   });
 
+  test('takes a name without a title, and other props', async () => {
+    const ref = { current: null as HTMLDivElement | null };
+    const { rerender } = render(
+      <Modal aria-label="Share" ref={ref} data-testid="modal">
+        <p>Content</p>
+      </Modal>,
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Share' });
+    expect(dialog).toHaveAttribute('data-testid', 'modal');
+    expect(ref.current).toBe(dialog);
+
+    rerender(
+      <Modal aria-labelledby="modal-heading">
+        <h2 id="modal-heading">Share the file</h2>
+      </Modal>,
+    );
+    expect(
+      await screen.findByRole('dialog', { name: 'Share the file' }),
+    ).toBeInTheDocument();
+  });
+
   // TODO: figure out why focus test fails in jsdom
   test.skip('with useModalState', async () => {
     const App = () => {
