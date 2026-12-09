@@ -4,8 +4,10 @@ import {
   Checkbox,
   DateRangeCalendar,
   Label,
+  Picker,
   Radio,
   RadioGroup,
+  Select,
   Stack,
   Switch,
 } from '@devmoods/ui';
@@ -71,6 +73,33 @@ function Switches({ prefix }: { prefix: string }) {
   );
 }
 
+const fieldOptions = [{ value: 'one', label: 'One' }];
+
+// Select and Picker, with and without an error.
+function Fields({ prefix }: { prefix: string }) {
+  return (
+    <Stack spacing="s">
+      {[false, true].map((error) => (
+        <div key={String(error)} id={`${prefix}fields${error ? '-error' : ''}`}>
+          <Select
+            aria-label={error ? 'Select, invalid' : 'Select'}
+            error={error ? 'Pick one' : undefined}
+            defaultValue="one"
+          >
+            <option value="one">One</option>
+          </Select>
+          <Picker
+            aria-label={error ? 'Picker, invalid' : 'Picker'}
+            options={fieldOptions}
+            error={error ? 'Pick one' : undefined}
+            defaultValue="one"
+          />
+        </div>
+      ))}
+    </Stack>
+  );
+}
+
 // Styles that only win because of the order of their CSS rules, to check
 // them in the published CSS. jsdom can not see this.
 export default function Page() {
@@ -86,9 +115,11 @@ export default function Page() {
         onChange={noop}
       />
       <Switches prefix="" />
+      <Fields prefix="" />
       {/* Like retro-os, which draws edges with a shadow instead. */}
       <div style={{ ['--colors-forms-border-width' as string]: '0px' }}>
         <Switches prefix="no-border-" />
+        <Fields prefix="no-border-" />
       </div>
       <Label id="label">Label</Label>
       <Label id="label-error" error>

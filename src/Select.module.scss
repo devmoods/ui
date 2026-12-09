@@ -63,8 +63,13 @@
   border-color: var(--colors-forms-border-hover);
 }
 
-.select[aria-invalid='true'] {
+// Also a background, like Input: themes with no border width, like
+// retro-os, would not show the border color.
+.select[aria-invalid='true'],
+.select[aria-invalid='true']:hover {
   border-color: var(--colors-forms-border-error);
+  background: var(--colors-forms-background-error);
+  color: var(--colors-forms-text-error);
 }
 
 .select:focus,

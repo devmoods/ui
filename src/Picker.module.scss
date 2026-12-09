@@ -65,8 +65,13 @@
   background: var(--colors-forms-background-hover);
 }
 
-.field[aria-invalid='true'] {
+// Also a background, like Input: themes with no border width, like
+// retro-os, would not show the border color.
+.field[aria-invalid='true'],
+.field[aria-invalid='true']:is(:hover, :active) {
   border-color: var(--colors-forms-border-error);
+  background: var(--colors-forms-background-error);
+  color: var(--colors-forms-text-error);
 }
 
 .field:focus-visible,
