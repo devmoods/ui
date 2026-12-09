@@ -44,6 +44,28 @@ const timeFields: Record<TimeStyle, Intl.DateTimeFormatOptions> = {
   },
 };
 
+const hourFormats = new Map<string, '2-digit' | 'numeric'>();
+
+// `timeStyle` writes 9 o'clock as `09` in some locales, like `nb`, and as
+// `9` in others, like `en-US` and `fi`. The fields must do the same, so
+// `formatDateTime` and `formatTime` give the same time.
+function hourFormat(locale: string) {
+  let hour = hourFormats.get(locale);
+  if (hour == null) {
+    const parts = dateTimeFormat(locale, { timeStyle: 'short' }).formatToParts(
+      new Date(2000, 0, 1, 9),
+    );
+    const digits = parts.find((part) => part.type === 'hour')?.value;
+    hour = digits?.length === 2 ? '2-digit' : 'numeric';
+    hourFormats.set(locale, hour);
+  }
+  return hour;
+}
+
+function timeFieldsFor(locale: string, timeStyle: TimeStyle) {
+  return { ...timeFields[timeStyle], hour: hourFormat(locale) };
+}
+
 export interface FormatDateTimeOptions {
   /**
    * A date-fns format, like `d.M.yyyy HH:mm`. It wins over `locale`, and
@@ -83,7 +105,7 @@ export function formatDateTime(
     locale,
     dateStyle
       ? { dateStyle, timeStyle: timeStyle ?? 'short' }
-      : { ...shortDate, ...timeFields[timeStyle ?? 'short'] },
+      : { ...shortDate, ...timeFieldsFor(locale, timeStyle ?? 'short') },
   ).format(value);
 }
 

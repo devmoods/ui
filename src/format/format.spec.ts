@@ -87,6 +87,24 @@ describe('dates and times in a locale', () => {
     );
   });
 
+  test('the hour has the same digits as in formatTime', () => {
+    const morning = new Date(2026, 9, 20, 9, 5, 7);
+    expect(formatTime(morning, { locale: 'nb' })).toBe('09:05');
+    expect(formatDateTime(morning, { locale: 'nb' })).toBe('20.10.2026, 09:05');
+    expect(formatDateTime(morning, { locale: 'nb', timeStyle: 'medium' })).toBe(
+      '20.10.2026, 09:05:07',
+    );
+    // 12 hours, and Finnish, write the hour with one digit.
+    expect(text(formatTime(morning, { locale: 'en-US' }))).toBe('9:05 AM');
+    expect(text(formatDateTime(morning, { locale: 'en-US' }))).toBe(
+      '10/20/2026, 9:05 AM',
+    );
+    expect(formatTime(morning, { locale: 'fi' })).toBe('9.05');
+    expect(formatDateTime(morning, { locale: 'fi' })).toBe(
+      '20.10.2026 klo 9.05',
+    );
+  });
+
   test('a date-fns format wins over the locale', () => {
     expect(formatDate(date, { locale: 'nb-NO', format: 'd. MMMM' })).toBe(
       '20. October',
