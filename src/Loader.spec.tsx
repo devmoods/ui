@@ -10,6 +10,7 @@ test('<Loader /> is a polite status named Loading', () => {
   render(<Loader />);
 
   const loader = screen.getByRole('status', { name: 'Loading' });
+  expect(loader).toHaveTextContent('Loading');
   expect(screen.queryByRole('alert')).toBeNull();
   // aria-busy would tell screen readers to wait with the news.
   expect(loader).not.toHaveAttribute('aria-busy');
@@ -28,10 +29,12 @@ test('<Loader /> with a spinner says Loading once', () => {
     </>,
   );
 
-  expect(screen.getAllByRole('status').map((s) => s.ariaLabel)).toEqual([
-    'Loading',
-    'Loading orders',
-  ]);
+  const [loader, orders] = screen.getAllByRole('status');
+  expect(loader).toHaveAccessibleName('Loading');
+  expect(orders).toHaveAccessibleName('Loading orders');
+  // A status reads its content, not its name, so the words are in it.
+  expect(loader).toHaveTextContent(/^Loading$/);
+  expect(orders).toHaveTextContent(/^Loading orders$/);
   // The spinner without its own name is hidden, as the Loader names it.
   expect(screen.getAllByRole('progressbar')).toHaveLength(1);
   expect(screen.getByRole('progressbar', { name: 'Orders' })).toBeVisible();

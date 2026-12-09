@@ -70,5 +70,5 @@ test('the root layout in llms.txt sets lang to the language of its texts', () =>
 
   expect(html).toMatch(/^<html lang="nb">/);
   // The Norwegian word, so the texts are in the language of the page.
-  expect(html).toContain('aria-label="Laster"');
+  expect(html).toContain('>Laster</span>');
 });
