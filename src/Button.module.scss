@@ -91,6 +91,12 @@ body [data-dmk-focus='true']:focus {
   --color-hover: var(--colors-danger-dark);
 }
 
+// Danger as text on the surface: `--colors-danger` is hard to read as text
+// in some themes, so text and outlined buttons use the text color.
+.root.intent-danger:is(.text, .outlined) {
+  --color-text: var(--colors-danger-text);
+}
+
 .root.intent-none {
   --on-color: var(--colors-on-primary);
   --color: var(--Button-color, var(--colors-primary));
@@ -105,15 +111,19 @@ body [data-dmk-focus='true']:focus {
 .text {
   background: transparent;
   text-decoration: underline;
-  color: var(--color);
+  color: var(--color-text, var(--color));
   font-weight: 400;
 }
 
 @media (hover: hover) {
-  .text:not(:disabled, [aria-disabled='true']):hover,
-  .text:not(:disabled, [aria-disabled='true']):active {
+  .text:not(:disabled, [aria-disabled='true']):hover {
     background: color-mix(in srgb, var(--colors-primary-text) 4%, transparent);
   }
+}
+
+// Outside the hover query, so a tap shows it too.
+.text:not(:disabled, [aria-disabled='true']):active {
+  background: color-mix(in srgb, var(--colors-primary-text) 4%, transparent);
 }
 
 .text.intent-none {
@@ -122,22 +132,23 @@ body [data-dmk-focus='true']:focus {
 
 .outlined {
   background: transparent;
-  color: var(--color);
+  color: var(--color-text, var(--color));
   border-color: var(--color);
 }
 
 @media (hover: hover) {
   .outlined:not(:disabled, [aria-disabled='true']):hover {
     background: color-mix(in srgb, var(--colors-primary-text) 2%, transparent);
-    color: var(--color-hover);
+    color: var(--color-text, var(--color-hover));
     border-color: var(--color-hover);
   }
+}
 
-  .outlined:not(:disabled, [aria-disabled='true']):active {
-    background: transparent;
-    color: var(--color-active);
-    border-color: var(--color-active);
-  }
+// Outside the hover query, so a tap shows it too.
+.outlined:not(:disabled, [aria-disabled='true']):active {
+  background: transparent;
+  color: var(--color-text, var(--color-active));
+  border-color: var(--color-active);
 }
 
 // A responsive size picks from these in the style attribute.
