@@ -18,6 +18,38 @@ import {
   storyPages,
 } from './helpers';
 
+/**
+ * Waits until the story has not changed for half a second, at most 5
+ * seconds. Some stories load their content after a timer, and the problems
+ * in it count too. Animations in CSS do not count as changes.
+ */
+async function waitUntilStill(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const main = document.querySelector('main')!;
+        let quiet = setTimeout(done, 500);
+        const giveUp = setTimeout(done, 5000);
+        const observer = new MutationObserver(() => {
+          clearTimeout(quiet);
+          quiet = setTimeout(done, 500);
+        });
+        observer.observe(main, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          characterData: true,
+        });
+        function done() {
+          observer.disconnect();
+          clearTimeout(quiet);
+          clearTimeout(giveUp);
+          resolve();
+        }
+      }),
+  );
+}
+
 // What a page can have, by WCAG 2.1 A and AA.
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
@@ -71,19 +103,28 @@ for (const theme of canaryThemes) {
             ([rule, count]) => `${rule}: ${count} (known: ${known[rule] ?? 0})`,
           );
 
+      await waitUntilStill(page);
       let { problems, details } = await findProblems(page, phone);
-      // On a phone, some stories change their layout after hydration. Look
-      // again when they are done, before calling a problem new.
-      if (
-        process.env.UPDATE_KNOWN_PROBLEMS ||
-        newProblems(problems).length > 0
-      ) {
-        await page.waitForTimeout(1000);
-        ({ problems, details } = await findProblems(page, phone));
-      }
       if (process.env.UPDATE_KNOWN_PROBLEMS) {
+        // Look twice, and keep the most of each, so a normal run that sees
+        // the page a little earlier or later does not fail.
+        await page.waitForTimeout(1000);
+        const again = (await findProblems(page, phone)).problems;
+        for (const [rule, count] of Object.entries(again)) {
+          problems[rule] = Math.max(problems[rule] ?? 0, count);
+        }
         saveProblems(key, problems);
         return;
+      }
+      // A page can still change after it was still for a moment, like a
+      // phone layout after hydration, or content that loads after a timer.
+      // Look again when the counts are not the known ones, so a problem is
+      // not called new too early, and new problems in content that loads
+      // later are not missed.
+      const rules = new Set([...Object.keys(problems), ...Object.keys(known)]);
+      if ([...rules].some((rule) => problems[rule] !== known[rule])) {
+        await page.waitForTimeout(1000);
+        ({ problems, details } = await findProblems(page, phone));
       }
 
       const added = newProblems(problems);
