@@ -85,6 +85,11 @@
   }
 }
 
+.root:not([aria-disabled='true']):active > .input {
+  border-color: var(--colors-forms-border-hover);
+  transform: scale(0.96);
+}
+
 .root > input:disabled ~ .input {
   background-color: var(--colors-forms-background-disabled);
   border-color: var(--colors-forms-border-disabled);

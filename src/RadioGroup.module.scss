@@ -44,6 +44,12 @@
   }
 }
 
+.root:not([aria-disabled='true']):active > .radio {
+  border-color: var(--colors-forms-border-hover);
+  background: var(--colors-forms-background-hover);
+  transform: scale(0.95);
+}
+
 .root:focus-within > .radio {
   outline: solid var(--focus-ring-width) var(--focus-ring-color);
   outline-offset: 2px;
@@ -137,6 +143,10 @@
         var(--colors-forms-background);
       font-weight: 600;
       color: var(--Radio-color, var(--colors-primary));
+    }
+
+    &:not([aria-disabled='true']):active {
+      background: var(--colors-forms-background-hover);
     }
 
     // The radio circle is hidden, so the option shows the error: a 1px

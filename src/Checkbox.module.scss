@@ -48,6 +48,12 @@
   }
 }
 
+.root:not([aria-disabled='true']):active > .checkbox {
+  background: var(--colors-forms-background-hover);
+  border-color: var(--colors-forms-border-hover);
+  transform: scale(0.95);
+}
+
 .hiddenCheckbox[aria-invalid='true'] ~ .checkbox {
   border-color: var(--colors-forms-error);
 }
