@@ -1384,8 +1384,10 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   so set it for other currencies), `locale`, `fractionDigits`,
   `signDisplay="exceptZero"` for a `+` on changes, and `minorUnits` when
   the value is in øre or cents. Digits have the same width, so amounts
-  line up. Negative amounts get `data-negative`, but no color. To color
-  money out, style it in your own CSS with the readable danger text color:
+  line up. Negative amounts get `data-negative`, but no color. An amount
+  that rounds to zero, like `-0.001`, shows `NOK 0.00` with no minus and
+  no `data-negative`. To color money out, style it in your own CSS with
+  the readable danger text color:
   `.amount[data-negative] { color: var(--colors-danger-text); }`
 - `RelativeTime`: how long ago something happened, like `5 minutes ago`,
   or `in 2 days` for a time ahead. Use it for "updated", "sent" and
