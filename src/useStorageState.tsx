@@ -19,7 +19,15 @@ const listeners = new Set<() => void>();
 
 function subscribe(onChange: () => void) {
   const handleStorage = (e: StorageEvent) => {
-    if (e.storageArea !== window.localStorage) {
+    // Reading `window.localStorage` throws where storage is blocked, like
+    // in a sandboxed iframe. Then this hook does not use it either.
+    let isLocalStorage: boolean;
+    try {
+      isLocalStorage = e.storageArea === window.localStorage;
+    } catch {
+      return;
+    }
+    if (!isLocalStorage) {
       return;
     }
     // A change from another tab is newer than a value kept in memory. A

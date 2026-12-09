@@ -200,6 +200,34 @@ test('uses the default when storage cannot be read', () => {
   }
 });
 
+test('ignores storage events when storage is blocked', () => {
+  const { result } = renderHook(() => useStorageState('color', 'blue'));
+  // In a sandboxed iframe, reading `window.localStorage` throws.
+  const localStorage = vi
+    .spyOn(window, 'localStorage', 'get')
+    .mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError');
+    });
+  const onError = vi.fn((e: ErrorEvent) => e.preventDefault());
+  window.addEventListener('error', onError);
+  try {
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'color',
+          newValue: '"red"',
+          storageArea: window.sessionStorage,
+        }),
+      );
+    });
+    expect(onError).not.toHaveBeenCalled();
+    expect(result.current[0]).toBe('blue');
+  } finally {
+    window.removeEventListener('error', onError);
+    localStorage.mockRestore();
+  }
+});
+
 test('uses the default and does not store values outside the browser', async () => {
   window.localStorage.setItem('color', '"red"');
   vi.resetModules();
