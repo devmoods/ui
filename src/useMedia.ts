@@ -20,11 +20,23 @@ const createStore = (queries: string[]) => {
 
       const mediaQueryLists = queries.map((query) => window.matchMedia(query));
 
-      results = mediaQueryLists.map((mediaQueryList) => mediaQueryList.matches);
+      // A new array makes React render again, so keep the old one while
+      // the values are the same.
+      const update = () => {
+        const next = queries.map((query) => window.matchMedia(query).matches);
+        if (next.some((value, index) => value !== results[index])) {
+          results = next;
+          return true;
+        }
+        return false;
+      };
+
+      update();
 
       const handleChange = () => {
-        results = queries.map((query) => window.matchMedia(query).matches);
-        onChange();
+        if (update()) {
+          onChange();
+        }
       };
 
       for (const mediaQueryList of mediaQueryLists) {

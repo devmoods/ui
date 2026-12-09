@@ -79,10 +79,11 @@ export function AccordionRow({
         onClick={toggle}
         className={styles.accordionHeader}
       >
-        <div style={{ textAlign: 'left' }}>{title}</div>
-        <div className={styles.accordionRowArrow}>
+        {/* Only phrasing content, like <span>, is allowed in a <button>. */}
+        <span className={styles.accordionTitle}>{title}</span>
+        <span className={styles.accordionRowArrow}>
           <IoIosArrowDown aria-hidden />
-        </div>
+        </span>
       </button>
 
       <div

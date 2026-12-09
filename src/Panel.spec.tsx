@@ -51,3 +51,12 @@ test('<Panel padding /> takes a responsive value', () => {
     'var(--dmk-bp-0, var(--spacing-s)) var(--dmk-bp-1, var(--spacing-xl)) var(--dmk-bp-2, var(--spacing-xl))',
   );
 });
+
+test('<Panel /> does not put the title in an attribute', () => {
+  const { container } = render(
+    <Panel title={<strong>Settings</strong>}>Content</Panel>,
+  );
+
+  expect(container.firstElementChild).not.toHaveAttribute('data-title');
+  expect(screen.getByText('Settings').tagName).toBe('STRONG');
+});

@@ -48,12 +48,18 @@
   height: 1.1em;
 }
 
+// The `-text` colors are readable on the surface in every theme, also
+// when the status color is pale. A theme made by an older version has no
+// `--colors-success-text`, so it falls back to a mix, like Alert.
 .change[data-intent='success'] .icon {
-  color: var(--colors-success);
+  color: var(
+    --colors-success-text,
+    color-mix(in srgb, var(--colors-success) 30%, var(--colors-primary-text))
+  );
 }
 
 .change[data-intent='danger'] .icon {
-  color: var(--colors-danger);
+  color: var(--colors-danger-text);
 }
 
 .change[data-intent='none'] .icon {

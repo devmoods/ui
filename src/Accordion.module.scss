@@ -63,6 +63,10 @@
   );
 }
 
+.accordionTitle {
+  text-align: left;
+}
+
 .accordionHeader:focus {
   outline: none !important;
   background: var(--colors-gray-05);

@@ -1,6 +1,6 @@
 import styles from './DescriptionList.module.scss';
 
-import { type ReactNode } from 'react';
+import { type ComponentPropsWithRef, type ReactNode } from 'react';
 
 import { responsiveToggle } from './responsiveCss';
 import { type ResponsiveValue } from './useResponsiveValue';
@@ -48,19 +48,20 @@ export const DescriptionList = withAs<DescriptionListProps, 'dl'>(
   },
 );
 
-export interface DescriptionItemProps {
+// No `as` prop: inside a <dl>, a pair can only be wrapped in a <div>.
+export interface DescriptionItemProps extends ComponentPropsWithRef<'div'> {
   label: ReactNode;
   children?: ReactNode;
-  className?: string;
 }
 
 export function DescriptionItem({
   label,
   children,
   className,
+  ...props
 }: DescriptionItemProps) {
   return (
-    <div className={cx(styles.item, className)}>
+    <div {...props} className={cx(styles.item, className)}>
       <dt className={styles.label}>{label}</dt>
       <dd className={styles.value}>{children}</dd>
     </div>

@@ -52,3 +52,12 @@ test('<HamburgerButton /> uses aria-labelledby when it is given', () => {
     screen.getByRole('button', { name: 'Navigation' }),
   ).not.toHaveAttribute('aria-label');
 });
+
+test('<HamburgerButton /> has only phrasing content and takes button props', () => {
+  render(<HamburgerButton open={false} type="submit" disabled />);
+
+  const button = screen.getByRole('button');
+  expect(button).toHaveAttribute('type', 'submit');
+  expect(button).toBeDisabled();
+  expect(button.querySelector('div')).toBeNull();
+});

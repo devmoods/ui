@@ -34,10 +34,15 @@ export const ThemeScope = withAs<ThemeScopeProps, 'div'>(function ThemeScope({
   style,
   ...props
 }) {
+  // A style set to `undefined` or `null` is left out, so it does not
+  // remove the theme's value.
+  const ownStyle = Object.fromEntries(
+    Object.entries(style ?? {}).filter(([, value]) => value != null),
+  ) as CSSProperties;
   // Variables and color-scheme set in `style` change the theme too, so
   // popups in a portal get them. Other styles, like padding, stay here.
   const overrides = JSON.stringify(
-    Object.entries(style ?? {}).filter(
+    Object.entries(ownStyle).filter(
       ([key]) => key.startsWith('--') || key === 'colorScheme',
     ),
   );
@@ -70,7 +75,7 @@ export const ThemeScope = withAs<ThemeScopeProps, 'div'>(function ThemeScope({
       <Component
         {...props}
         className={cx(scope.className, className)}
-        style={{ ...themeStyle, ...style }}
+        style={{ ...themeStyle, ...ownStyle }}
       />
     </ThemeScopeContext>
   );

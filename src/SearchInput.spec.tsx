@@ -228,6 +228,7 @@ describe('without value', () => {
 
 test('value null counts as no value', async () => {
   const user = userEvent.setup();
+  const consoleError = vi.spyOn(console, 'error');
   render(
     <SearchInput aria-label="Search" value={null as unknown as undefined} />,
   );
@@ -236,4 +237,7 @@ test('value null counts as no value', async () => {
   expect(
     screen.getByRole('button', { name: 'Clear search' }),
   ).toBeInTheDocument();
+  // No React warning about `null` on the input.
+  expect(consoleError).not.toHaveBeenCalled();
+  consoleError.mockRestore();
 });
