@@ -1,12 +1,8 @@
 import styles from './Loader.module.scss';
 
-import { createContext } from 'react';
-
+import { InsideLoaderContext } from './loaderContext';
 import { useText } from './useText';
 import { cx, withAs } from './utils';
-
-/** True inside a Loader, which already says "Loading". */
-export const InsideLoaderContext = createContext(false);
 
 export interface LoaderProps {
   delay?: number;

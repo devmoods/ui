@@ -2,7 +2,7 @@ import styles from './CircularProgress.module.scss';
 
 import { type CSSProperties, type HTMLProps, type ReactNode, use } from 'react';
 
-import { InsideLoaderContext } from './Loader';
+import { InsideLoaderContext } from './loaderContext';
 import { useText } from './useText';
 import { cx } from './utils';
 
