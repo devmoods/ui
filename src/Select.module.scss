@@ -58,15 +58,17 @@
   }
 }
 
-.select:not(:disabled):hover {
-  background: var(--colors-forms-background-hover);
-  border-color: var(--colors-forms-border-hover);
+// Only with a mouse, or the style stays after a tap.
+@media (hover: hover) {
+  .select:not(:disabled, [aria-invalid='true']):hover {
+    background: var(--colors-forms-background-hover);
+    border-color: var(--colors-forms-border-hover);
+  }
 }
 
 // Also a background, like Input: themes with no border width, like
 // retro-os, would not show the border color.
-.select[aria-invalid='true'],
-.select[aria-invalid='true']:hover {
+.select[aria-invalid='true'] {
   border-color: var(--colors-forms-border-error);
   background: var(--colors-forms-background-error);
   color: var(--colors-forms-text-error);

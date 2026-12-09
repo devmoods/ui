@@ -39,8 +39,11 @@
     box-shadow: 0 0 1px 1px rgba(0, 0, 0, 0.1);
     box-shadow: var(--shadows-elevation1);
 
-    &:hover {
-      background: var(--colors-forms-background-hover);
+    // Only with a mouse, or the style stays after a tap.
+    @media (hover: hover) {
+      &:hover {
+        background: var(--colors-forms-background-hover);
+      }
     }
 
     &:active {
@@ -65,8 +68,11 @@
       var(--colors-primary);
     box-sizing: border-box;
 
-    &:hover {
-      background: var(--colors-forms-background-hover);
+    // Only with a mouse, or the style stays after a tap.
+    @media (hover: hover) {
+      &:hover {
+        background: var(--colors-forms-background-hover);
+      }
     }
 
     &:active {

@@ -89,9 +89,12 @@
   color: var(--colors-forms-text-error);
 }
 
-.value:hover {
-  border-color: var(--colors-forms-border-hover);
-  background: var(--colors-forms-background-hover);
+// Only with a mouse, or the style stays after a tap.
+@media (hover: hover) {
+  .value:hover {
+    border-color: var(--colors-forms-border-hover);
+    background: var(--colors-forms-background-hover);
+  }
 }
 
 .value:focus {
