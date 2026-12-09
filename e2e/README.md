@@ -14,4 +14,6 @@ dependencies stay out of the library. Keep it that way when you add a
 framework, and add a script `test:e2e:<name>` and a CI job for it.
 
 `storybook/` is not an app: it tests the built Storybook, the stories in
-`src/`. See `storybook/README.md`.
+`src/`. It has no CI job, as a run takes about 8 minutes. Run it before you
+push a change to components, styles, themes or stories. See
+`storybook/README.md`.

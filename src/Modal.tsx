@@ -71,10 +71,11 @@ export function Modal({
   const t = useText();
   // In a portal, the modal is not inside a ThemeScope in the DOM.
   const themeScope = use(ThemeScopeContext);
-  // A hidden element where the modal is in the page. A portal on the body
-  // would be behind a native <dialog> or [popover] the modal is opened in,
-  // and inert, so it goes into that. It keeps the language there too.
-  const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null);
+  // An empty <template> where the modal is in the page. A portal on the
+  // body would be behind a native <dialog> or [popover] the modal is opened
+  // in, and inert, so it goes into that. It keeps the language there too.
+  // A <template> is never shown and takes no room.
+  const [anchor, setAnchor] = useState<HTMLTemplateElement | null>(null);
   const portalRoot = usePortalRootOf(anchor);
   // Escape that closes the modal does not also close a <dialog> around it.
   const escape = usePopupEscape();
@@ -105,7 +106,7 @@ export function Modal({
 
   return (
     <>
-      <span ref={setAnchor} hidden />
+      <template ref={setAnchor} />
       <Ariakit.Dialog
         lang={portalRoot.lang}
         {...props}
