@@ -580,6 +580,13 @@ width of the content. A header that wraps on phones can be taller there:
 `ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
 layout with only a header, made for phone-style apps.
 
+`HamburgerButton` is the menu button for a header you build yourself. The
+layouts above have one built in. `open` turns the lines into a cross and
+sets `aria-expanded`. It is named "Menu" (from the texts), so only set
+`aria-label` for another name. Set `aria-controls` to the id of the menu,
+and `onClick` to open and close it. It takes the normal button props.
+`--hamburger-color` in your CSS sets the color of the lines.
+
 ### Front pages
 
 - `Hero`: the top of a front page. `title` (an `h1`),
@@ -1358,9 +1365,8 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   `signDisplay="exceptZero"` for a `+` on changes, and `minorUnits` when
   the value is in øre or cents. Digits have the same width, so amounts
   line up. Negative amounts get `data-negative`, but no color. To color
-  money out, style it in your own CSS, mixed with the text color so it
-  stays readable:
-  `.amount[data-negative] { color: color-mix(in srgb, var(--colors-danger) 80%, var(--colors-primary-text)); }`
+  money out, style it in your own CSS with the readable danger text color:
+  `.amount[data-negative] { color: var(--colors-danger-text); }`
 - `RelativeTime`: how long ago something happened, like `5 minutes ago`,
   or `in 2 days` for a time ahead. Use it for "updated", "sent" and
   "saved" times, and in feeds. `date` (a `Date`, an ISO string or a
@@ -1547,6 +1553,65 @@ export function WidthBox({ ref }: { ref?: Ref<HTMLDivElement> }) {
 - When the element goes away, each callback ref's cleanup runs. A callback
   ref without a cleanup is called with `null`, and an object ref gets
   `current = null`.
+
+### Browser only
+
+Some things only exist in the browser. The server does not know them, so
+the first render after hydration must be the same as the server HTML.
+
+```tsx
+import {
+  Button,
+  ClientOnly,
+  Stack,
+  useCopyableText,
+  useMedia,
+} from '@devmoods/ui';
+
+const inviteUrl = 'https://example.com/invite/4f2a';
+
+export function InviteFooter() {
+  const { isCopied, onCopy } = useCopyableText(inviteUrl);
+  // Behavior, not looks: scroll at once when the user wants less motion.
+  const reduceMotion = useMedia('(prefers-reduced-motion: reduce)');
+
+  return (
+    <Stack horizontal spacing="s" alignItems="center">
+      <Button variant="outlined" onClick={onCopy}>
+        {isCopied ? 'Copied' : 'Copy invite link'}
+      </Button>
+      <Button
+        variant="text"
+        onClick={() =>
+          window.scrollTo({
+            top: 0,
+            behavior: reduceMotion ? 'auto' : 'smooth',
+          })
+        }
+      >
+        Back to top
+      </Button>
+      {/* The time zone of the server is not the user's. */}
+      <ClientOnly>
+        <span>{Intl.DateTimeFormat().resolvedOptions().timeZone}</span>
+      </ClientOnly>
+    </Stack>
+  );
+}
+```
+
+- `ClientOnly` renders `children` only in the browser, after hydration.
+  The server and the first render show `fallback` (default nothing).
+  `useClientOnly()` gives `false` until then, and `true` after.
+- `useMedia(query)` gives `true` while the media query matches. Pass an
+  array to get an array. The server renders as if every query matches,
+  and the browser switches to the real value right after hydration. For
+  what the user sees, use responsive props or a media query in your CSS
+  instead, so the page does not jump.
+- `useCopyableText(text)` gives `onCopy`, which copies the text, and
+  `isCopied`, which is `true` for a second after a copy. `onCopy` returns
+  a promise of `false` when copying failed, for example when the browser
+  blocks it.
 
 ## Loading and changing data
 
