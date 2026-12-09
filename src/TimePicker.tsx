@@ -1037,6 +1037,7 @@ export function TimePicker({
     return createPortal(
       <div
         ref={popoverRef}
+        id={`${labelId}-popup`}
         className={styles.popover}
         role="dialog"
         aria-modal="false"
@@ -1302,6 +1303,11 @@ export function TimePicker({
         {...fieldProps}
         ref={mergedRef}
         type="text"
+        // Tells screen readers that the field opens a picker, and whether
+        // it is open (the WAI-ARIA date picker pattern).
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? `${labelId}-popup` : undefined}
         value={hasUserInput ? textValue : formattedValue}
         onChange={(event) => {
           setHasUserInput(true);

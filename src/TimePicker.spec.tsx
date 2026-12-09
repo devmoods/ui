@@ -1819,3 +1819,22 @@ test('<TimePicker /> puts className and style on the outer element, and leaves o
   expect(screen.getByLabelText('Time')).toHaveValue('');
   expect(error).not.toHaveBeenCalled();
 });
+
+test('<TimePicker /> tells screen readers that it opens a picker', async () => {
+  const user = userEvent.setup();
+  render(<Controlled />);
+  const input = screen.getByLabelText('Time');
+  expect(input).toHaveAttribute('aria-haspopup', 'dialog');
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  expect(input).not.toHaveAttribute('aria-controls');
+
+  await user.click(input);
+
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+  expect(input).toHaveAttribute('aria-controls', screen.getByRole('dialog').id);
+
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  expect(input).not.toHaveAttribute('aria-controls');
+});

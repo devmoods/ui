@@ -1032,3 +1032,22 @@ test('<DatePicker /> shows a new value from outside over typed text', async () =
   rerender(<DatePicker label="Date" value={new Date(2026, 9, 20)} />);
   expect(input).toHaveValue('2026-10-20x');
 });
+
+test('<DatePicker /> tells screen readers that it opens a calendar', async () => {
+  const user = userEvent.setup();
+  render(<Controlled />);
+  const input = screen.getByLabelText('Date');
+  expect(input).toHaveAttribute('aria-haspopup', 'dialog');
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  expect(input).not.toHaveAttribute('aria-controls');
+
+  await user.click(input);
+
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+  expect(input).toHaveAttribute('aria-controls', screen.getByRole('dialog').id);
+
+  await user.keyboard('{Escape}');
+  await waitForClose();
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  expect(input).not.toHaveAttribute('aria-controls');
+});
