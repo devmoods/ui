@@ -81,9 +81,11 @@ test('text uses the -text tokens for status colors', () => {
     root.walkDecls('color', (decl) => {
       // The status color is fine as the fallback of its -text token, for
       // themes made before the -text tokens.
+      // Only the same status: not --colors-success for danger text.
       const value = decl.value.replace(
-        /^var\(--colors-(danger|warning|success|info)-text,.*\)$/s,
-        '',
+        /^var\(--colors-(danger|warning|success|info)-text,(.*)\)$/s,
+        (_, status, fallback) =>
+          fallback.replace(new RegExp(`--colors-${status}\\b(?!-)`, 'g'), ''),
       );
       if (/--colors-(danger|warning|success|info)\b(?!-)/.test(value)) {
         found.push(where(file, decl.parent));
