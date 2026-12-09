@@ -30,7 +30,7 @@ jobs:
       contents: write # Create the tag and the GitHub release
       id-token: write # Log in to npm with trusted publishing
     with:
-      node-version: 24.x
+      node-version: 26.x
       # The files the package must have, checked before npm reads it. dist/
       # has one file per source file, and some names have a hash, so it is
       # not a fixed list: the entry points must be there, and the rest of

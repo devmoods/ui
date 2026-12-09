@@ -30,7 +30,7 @@ jobs:
       pull-requests: write
     with:
       bump: ${{ inputs.bump }}
-      node-version: 24.x
+      node-version: 26.x
     secrets:
       # Push with a deploy key, so the push starts CI on the bump PR
       RELEASE_DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
