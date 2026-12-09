@@ -8,7 +8,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type CSSProperties, useRef } from 'react';
+import { type CSSProperties, useRef, useState } from 'react';
 import { onTestFinished } from 'vitest';
 
 import { Dialog } from './Dialog';
@@ -486,6 +486,43 @@ describe('inside a native <dialog>', () => {
     // The <dialog> belongs to the app. Ariakit gives an id to an element
     // it portals straight into, so the modal gets its own portal in it.
     expect(native).not.toHaveAttribute('id');
+  });
+
+  test('follows a new lang of the page while it is mounted', async () => {
+    const user = userEvent.setup();
+    function App({ lang }: { lang: string }) {
+      const [isOpen, setIsOpen] = useState(false);
+      return (
+        <div lang={lang}>
+          <button onClick={() => setIsOpen(true)}>Open</button>
+          <Modal title="Inner" isOpen={isOpen} />
+        </div>
+      );
+    }
+    const { rerender } = render(<App lang="en" />);
+    rerender(<App lang="nb" />);
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Inner' }),
+    ).toHaveAttribute('lang', 'nb');
+  });
+
+  test('goes into a <dialog> in the shadow root of the web component it is in', async () => {
+    const host = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).innerHTML =
+      '<dialog open lang="nb"><slot></slot></dialog>';
+    document.body.append(host);
+    onTestFinished(() => host.remove());
+
+    render(<Modal title="Inner" />, { container: host });
+    // Queries do not look into a shadow root.
+    const native = host.shadowRoot!.querySelector('dialog')!;
+    const modal = await waitFor(() => {
+      const found = native.querySelector('[role=dialog]');
+      expect(found).toHaveTextContent('Inner');
+      return found;
+    });
+    expect(modal).toHaveAttribute('lang', 'nb');
   });
 
   test('its own lang wins', async () => {

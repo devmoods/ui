@@ -17,7 +17,7 @@ import { IoIosClose } from 'react-icons/io';
 
 import { useClientOnly } from './ClientOnly';
 import { ThemeScopeContext } from './themeScopeContext';
-import { type PortalRoot, portalRootOf, usePopupEscape } from './usePortalRoot';
+import { portalRootOf, usePopupEscape } from './usePortalRoot';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
@@ -80,9 +80,12 @@ export function Modal({
   // not change. Ariakit makes the portal also when the modal is closed, so
   // the modal is rendered when the place is known. Its portal is then made
   // in the right place, and never moved.
+  // The element the template was in stays while the modal is mounted. The
+  // place is found from it on each render, so a new `lang` is followed.
   const portalContext = use(Ariakit.PortalContext);
   const isClient = useClientOnly();
-  const [place, setPlace] = useState<PortalRoot | null>(null);
+  const [parent, setParent] = useState<Element | null>(null);
+  const place = parent ? portalRootOf(parent, portalContext) : null;
   // Escape that closes the modal does not also close a <dialog> around it.
   const escape = usePopupEscape();
 
@@ -112,11 +115,17 @@ export function Modal({
 
   return (
     <>
-      {isClient && !place && (
+      {isClient && !parent && (
         <template
           ref={(element) => {
             if (element) {
-              setPlace(portalRootOf(element, portalContext));
+              // In the light DOM of a web component, the slot it is shown
+              // in leads to a <dialog> in the shadow root.
+              setParent(
+                element.assignedSlot ??
+                  element.parentElement ??
+                  element.ownerDocument.documentElement,
+              );
             }
           }}
         />
