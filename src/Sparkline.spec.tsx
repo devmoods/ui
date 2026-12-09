@@ -145,6 +145,37 @@ test('<Sparkline /> takes min and max, and handles one or no values', () => {
   expect(empty.style.width).toBe('80px');
 });
 
+test('<Sparkline /> only announces values while the user moves between them', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <Sparkline data={[1, 3]} labels={['Mon', 'Tue']} aria-label="Chart" />,
+  );
+  const chart = screen.getByRole('img');
+  stubWidth(chart);
+  const live = () => document.querySelectorAll('[aria-live]');
+
+  // New data from a dashboard that polls is not read out loud.
+  expect(live()).toHaveLength(1);
+  expect(live()[0]).toBeEmptyDOMElement();
+  rerender(
+    <Sparkline
+      data={[1, 3, 5]}
+      labels={['Mon', 'Tue', 'Wed']}
+      aria-label="Chart"
+    />,
+  );
+  expect(live()[0]).toBeEmptyDOMElement();
+  expect(chart).toHaveAccessibleDescription('Wed: 5');
+
+  await user.tab();
+  await user.keyboard('{ArrowLeft}');
+  expect(live()[0]).toHaveTextContent('Tue: 3');
+  expect(chart).toHaveAccessibleDescription('Tue: 3');
+
+  await user.keyboard('{Escape}');
+  expect(live()[0]).toBeEmptyDOMElement();
+});
+
 test('<Sparkline /> shows the last value when the data gets shorter', async () => {
   const user = userEvent.setup();
   const formatValue = (value: number) => value.toFixed(1);

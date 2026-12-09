@@ -155,6 +155,12 @@ export function Sparkline({
   const shownValue = hasValue
     ? formatValue(data[shown])
     : t('sparkline.noValue');
+  const pointText = (
+    <>
+      {labels?.[shown] != null && <>{labels[shown]}: </>}
+      {shownValue}
+    </>
+  );
 
   return (
     <>
@@ -255,9 +261,13 @@ export function Sparkline({
       </div>
       {/* What screen readers hear for the current point. It sits outside the
           image, as the content of an image is not read. */}
-      <span id={descriptionId} className={styles.hidden} aria-live="polite">
-        {labels?.[shown] != null && <>{labels[shown]}: </>}
-        {shownValue}
+      <span id={descriptionId} className={styles.hidden}>
+        {pointText}
+      </span>
+      {/* Read out only while the user moves between the points. New data,
+          like on a dashboard that polls, is not read. */}
+      <span className={styles.hidden} aria-live="polite">
+        {active != null && pointText}
       </span>
     </>
   );
