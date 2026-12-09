@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { type ComponentProps } from 'react';
 
 import { Avatar } from './Avatar';
 
@@ -46,6 +47,41 @@ test('<Avatar aria-label /> wins over name', () => {
   render(<Avatar name="Kari" aria-label="Kari, online" />);
 
   expect(screen.getByRole('img', { name: 'Kari, online' })).toBeInTheDocument();
+});
+
+test('<Avatar as="button" /> stays a button, named by name', () => {
+  render(<Avatar as="button" type="button" name="Kari Nordmann" />);
+
+  const button = screen.getByRole('button', { name: 'Kari Nordmann' });
+  expect(button).not.toHaveAttribute('role');
+  expect(screen.queryByRole('img')).toBeNull();
+});
+
+test('<Avatar as="a" href /> stays a link, named by name', () => {
+  render(<Avatar as="a" href="/kari" name="Kari Nordmann" />);
+
+  expect(
+    screen.getByRole('link', { name: 'Kari Nordmann' }),
+  ).not.toHaveAttribute('role');
+});
+
+test('<Avatar as={Component} /> leaves the role to the component', () => {
+  const Link = ({ children, ...props }: ComponentProps<'a'>) => (
+    <a {...props}>{children}</a>
+  );
+  render(<Avatar as={Link} href="/kari" name="Kari Nordmann" />);
+
+  expect(
+    screen.getByRole('link', { name: 'Kari Nordmann' }),
+  ).not.toHaveAttribute('role');
+});
+
+test('<Avatar role /> keeps the role from the props', () => {
+  render(<Avatar role="presentation" name="Kari" aria-hidden />);
+  render(<Avatar role="button" tabIndex={0} name="Ola" />);
+
+  expect(screen.getByRole('button', { name: 'Ola' })).toBeInTheDocument();
+  expect(screen.queryByRole('img')).toBeNull();
 });
 
 test('<Avatar aria-hidden /> next to a visible name has no role or name', () => {

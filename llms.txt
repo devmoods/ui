@@ -1341,8 +1341,10 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   photo is cropped to fill the circle. With both, the initials show while
   the photo loads and when it fails. Screen
   readers read `name` as the name of the picture (`role="img"`), so a
-  photo needs no `alt`. Next to a visible name, like in a list or a
-  comment, add `aria-hidden` so the name is not read twice.
+  photo needs no `alt`. With `as="button"`, `as="a"` or `as` a component,
+  like a router link, it keeps its own role, and `name` is the name of the
+  button or link. A `role` prop wins. Next to a visible name, like in a
+  list or a comment, add `aria-hidden` so the name is not read twice.
 - `Skeleton` (`variant` `text`, `rect`, `circle`) and `SkeletonText`
   (`lines`) while content loads.
 - `Loader`: shows its child (for example `CircularProgress`) only after
