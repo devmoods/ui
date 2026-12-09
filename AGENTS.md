@@ -239,6 +239,11 @@ Before each commit:
 5. `pnpm build` when you change exports or the build, and
    `pnpm build:storybook` when you change the storybook or `vite.config.ts`.
 
+Before you push or open a PR, run `pnpm test:e2e:next` when the change
+touches components, hooks, styles, exports, the build or the examples in
+`llms.txt`. CI does not run it on pull requests, as it takes many minutes.
+It runs only after the merge to `main`, when a failure is harder to fix.
+
 Commits:
 
 - One fix or feature per commit. Keep unrelated changes out.
