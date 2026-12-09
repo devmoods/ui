@@ -100,3 +100,29 @@ test('useConfirm asked from a native [popover] with the mouse shows on top of it
   await question.getByRole('button', { name: 'Confirm' }).click();
   await expect(page.getByLabel('Answer')).toHaveText('yes');
 });
+
+test('a toast that fades out lets clicks through at once', async ({ page }) => {
+  await page.getByRole('button', { name: 'Save twice' }).click();
+  const first = toast(page, 'Saved in first');
+  const box = (await first.boundingBox())!;
+  await first.getByRole('button', { name: 'Undo' }).click();
+
+  // Still on screen while it fades, but the page under it gets the click.
+  const hit = await page.evaluate(
+    ([x, y]) =>
+      document.elementFromPoint(x, y)?.closest('[data-dmk-toasts]') != null,
+    [box.x + box.width / 2, box.y + box.height / 2],
+  );
+  expect(hit).toBe(false);
+});
+
+test('useConfirm asked after its dialog closed shows on the page', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Open dialog' }).click();
+  await page.getByRole('button', { name: 'Close and delete' }).click();
+  const question = page.getByRole('dialog', { name: 'Delete the draft?' });
+  await expect(question).toBeVisible();
+  await question.getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByLabel('Answer')).toHaveText('yes');
+});

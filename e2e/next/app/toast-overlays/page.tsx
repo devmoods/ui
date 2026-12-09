@@ -55,6 +55,15 @@ export default function Page() {
       </Button>
       <dialog ref={dialogRef} aria-label="Native dialog">
         <Button onClick={() => saved('dialog')}>Save in dialog</Button>
+        <Button
+          onClick={async () => {
+            dialogRef.current?.close();
+            const yes = await confirm({ title: 'Delete the draft?' });
+            setAnswer(yes ? 'yes' : 'no');
+          }}
+        >
+          Close and delete
+        </Button>
       </dialog>
 
       <Button
