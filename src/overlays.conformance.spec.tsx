@@ -12,6 +12,7 @@ import { Combobox } from './Combobox';
 import { DatePicker } from './DatePicker';
 import { Dialog } from './Dialog';
 import { DropdownMenu } from './DropdownMenu';
+import { ImageLightbox } from './ImageLightbox';
 import { Modal } from './Modal';
 import { Picker } from './Picker';
 import { Popover } from './Popover';
@@ -111,6 +112,27 @@ const overlays: Overlay[] = [
       return findPopup('dialog', 'Overlay');
     },
     isOpen: () => visible('dialog', 'Overlay'),
+  },
+  {
+    name: 'ImageLightbox',
+    render: () => (
+      <WithButton>
+        {(open, close) => (
+          <ImageLightbox
+            open={open}
+            onClose={close}
+            images={['/a.jpg', '/b.jpg']}
+            currentImage={0}
+            onImageChange={() => {}}
+          />
+        )}
+      </WithButton>
+    ),
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog', 'Image viewer');
+    },
+    isOpen: () => visible('dialog', 'Image viewer'),
   },
   {
     name: 'Popover',
@@ -242,6 +264,7 @@ test('every popup is checked', () => {
   expect(overlays.map((overlay) => overlay.name)).toEqual([
     'Modal',
     'Dialog',
+    'ImageLightbox',
     'Popover',
     'DropdownMenu',
     'Tooltip',

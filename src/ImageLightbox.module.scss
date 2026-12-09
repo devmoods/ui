@@ -6,6 +6,10 @@
 }
 
 .container {
+  // Always dark. Inside a ThemeScope it gets the class of the scope, which
+  // would give it the surface of the theme.
+  background: transparent;
+  color: white;
   position: fixed;
   top: 0;
   right: 0;

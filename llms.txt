@@ -1234,6 +1234,8 @@ export function OrderFilters() {
   no images it stays closed. If the last image is removed while it is
   open, it closes and calls `onClose`. If `currentImage` is out of range,
   for example after the open photo was deleted, the nearest image is shown.
+  Like `Modal`, opened inside a native `<dialog>` or `[popover]` it goes
+  into it, so it stays on top, and Escape closes only the lightbox.
 
 ```tsx
 import {

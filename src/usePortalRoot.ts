@@ -1,7 +1,8 @@
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
-import { use, useReducer, useRef } from 'react';
+import { use, useCallback, useReducer, useRef, useState } from 'react';
 
+import { useClientOnly } from './ClientOnly';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 export interface PortalRootOptions {
@@ -66,6 +67,45 @@ export function usePortalRootOf(
     }
   });
   return place;
+}
+
+/**
+ * Like `usePortalRootOf`, for a popup that is not opened from a button or a
+ * field, like a Modal: the place is where the popup is in the page.
+ *
+ * A portal on the body would be behind a native <dialog> or [popover] the
+ * popup is in, and inert, so it goes into that. It keeps the language there
+ * too. To find it, render `<template ref={place.marker} />` while
+ * `place.needsMarker`. It is there for one render in the browser, before
+ * the page is drawn. It is gone after, so `:last-child` and the like in the
+ * page do not change. Ariakit makes the portal also when the popup is
+ * closed, so render the popup only when `place.found`. Its portal is then
+ * made in the right place, and never moved.
+ *
+ * The element the template was in stays while the popup is mounted. The
+ * place is found from it on each render, so a new `lang` is followed.
+ */
+export function usePortalPlace() {
+  const isClient = useClientOnly();
+  const [parent, setParent] = useState<Element | null>(null);
+  const place = usePortalRootOf(parent);
+  const marker = useCallback((element: HTMLTemplateElement | null) => {
+    if (element) {
+      // In the light DOM of a web component, the slot it is shown in leads
+      // to a <dialog> in the shadow root.
+      setParent(
+        element.assignedSlot ??
+          element.parentElement ??
+          element.ownerDocument.documentElement,
+      );
+    }
+  }, []);
+  return {
+    ...place,
+    found: parent != null,
+    needsMarker: isClient && parent == null,
+    marker,
+  };
 }
 
 export type PortalRoot = ReturnType<typeof portalRootOf>;
@@ -162,7 +202,9 @@ function composedContains(ancestor: Element, element: Element) {
  * once per user action, and Escape is not one.
  */
 export function usePopupEscape() {
-  const escape = useRef<KeyboardEvent | null>(null);
+  // The native event, or React's, which Ariakit can also give.
+  type Escape = Pick<KeyboardEvent, 'defaultPrevented' | 'preventDefault'>;
+  const escape = useRef<Escape | null>(null);
   return {
     onOpenChange: (open: boolean) => {
       const event = escape.current;
@@ -173,7 +215,7 @@ export function usePopupEscape() {
     // Ariakit asks this when Escape is for this popup, before a field in it
     // handles the key press. Kept only for this key press.
     // Each key press is its own task, so the next one finds it cleared.
-    hideOnEscape: (event: KeyboardEvent) => {
+    hideOnEscape: (event: Escape) => {
       escape.current = event;
       setTimeout(() => {
         escape.current = null;

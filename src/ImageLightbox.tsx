@@ -8,6 +8,7 @@ import {
   type MouseEventHandler,
   type PointerEvent,
   type ReactNode,
+  use,
   useCallback,
   useEffect,
   useRef,
@@ -15,8 +16,11 @@ import {
 import { IoIosArrowBack, IoIosArrowForward, IoIosClose } from 'react-icons/io';
 
 import { Image } from './Image';
+import { ThemeScopeContext } from './themeScopeContext';
+import { usePopupEscape, usePortalPlace } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
+import { cx } from './utils';
 
 // How far the finger must move before we decide on the swipe direction.
 const START_DISTANCE = 10;
@@ -112,11 +116,20 @@ export function ImageLightbox({
     0,
     Math.min(Math.floor(currentImage) || 0, images.length - 1),
   );
+  // Inside a native <dialog> or [popover] the lightbox goes into it, so it
+  // is not behind it. It keeps the language and the ThemeScope there.
+  const place = usePortalPlace();
+  const themeScope = use(ThemeScopeContext);
+  // Escape that closes the lightbox does not also close a <dialog> around it.
+  const escape = usePopupEscape();
   const dialog = Ariakit.useDialogStore({
     open,
     // Only Escape, a click outside and the close button change it, as
     // nothing in the lightbox opens it.
-    setOpen: () => onClose(),
+    setOpen: (value) => {
+      escape.onOpenChange(value);
+      onClose();
+    },
   });
   // The dialog stays on screen for a moment after it closes. Keep the
   // thumbnails until then, or the image moves down as it fades out. Not
@@ -511,130 +524,141 @@ export function ImageLightbox({
 
   const image = images.length > 0 ? toImage(images[shownIndex]) : null;
   return (
-    <Ariakit.Dialog
-      ref={containerRef}
-      store={dialog}
-      aria-label={t('imageLightbox.label')}
-      backdrop={<div ref={backdropRef} className={styles.backdrop} />}
-      modal
-      hideOnEscape={() => !isDismissing()}
-      hideOnInteractOutside={() => !isDismissing()}
-      onClickCapture={blockWhileDismissing}
-      className={styles.container}
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
-      onFocus={handleFocus}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
-    >
-      <div className={styles.viewport}>
-        <div ref={trackRef} className={styles.track}>
-          {hasMany && (
-            <Neighbor
-              className={styles.previousSlide}
-              image={toImage(images[indexFrom(-1)])}
-            />
-          )}
-          <div ref={stageRef} className={styles.stage}>
-            {image != null && (
-              <Image
-                className={styles.image}
-                src={image.src}
-                alt={imageAlt(image, shownIndex)}
-                fit="contain"
-                draggable={false}
-              />
-            )}
-            {image?.caption != null && (
-              <div className={styles.caption}>{image.caption}</div>
-            )}
-          </div>
-          {hasMany && (
-            <Neighbor
-              className={styles.nextSlide}
-              image={toImage(images[indexFrom(1)])}
-            />
-          )}
-        </div>
+    <>
+      {place.needsMarker && <template ref={place.marker} />}
+      {place.found && (
+        <Ariakit.PortalContext value={place.root}>
+          <Ariakit.Dialog
+            ref={containerRef}
+            store={dialog}
+            lang={place.lang}
+            aria-label={t('imageLightbox.label')}
+            backdrop={<div ref={backdropRef} className={styles.backdrop} />}
+            modal
+            hideOnEscape={(event) =>
+              !isDismissing() && escape.hideOnEscape(event)
+            }
+            hideOnInteractOutside={() => !isDismissing()}
+            onClickCapture={blockWhileDismissing}
+            className={cx(styles.container, themeScope?.className)}
+            style={themeScope?.style}
+            onClick={handleClick}
+            onKeyDown={handleKeyDown}
+            onFocus={handleFocus}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerCancel}
+          >
+            <div className={styles.viewport}>
+              <div ref={trackRef} className={styles.track}>
+                {hasMany && (
+                  <Neighbor
+                    className={styles.previousSlide}
+                    image={toImage(images[indexFrom(-1)])}
+                  />
+                )}
+                <div ref={stageRef} className={styles.stage}>
+                  {image != null && (
+                    <Image
+                      className={styles.image}
+                      src={image.src}
+                      alt={imageAlt(image, shownIndex)}
+                      fit="contain"
+                      draggable={false}
+                    />
+                  )}
+                  {image?.caption != null && (
+                    <div className={styles.caption}>{image.caption}</div>
+                  )}
+                </div>
+                {hasMany && (
+                  <Neighbor
+                    className={styles.nextSlide}
+                    image={toImage(images[indexFrom(1)])}
+                  />
+                )}
+              </div>
 
-        {hasMany && (
-          <>
-            <button
-              type="button"
-              className={styles.previousButton}
-              aria-label={t('imageLightbox.previous')}
-              onClick={() => changeImage(indexFrom(-1))}
-            >
-              <IoIosArrowBack aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={styles.nextButton}
-              aria-label={t('imageLightbox.next')}
-              onClick={() => changeImage(indexFrom(1))}
-            >
-              <IoIosArrowForward aria-hidden="true" />
-            </button>
-          </>
-        )}
-      </div>
+              {hasMany && (
+                <>
+                  <button
+                    type="button"
+                    className={styles.previousButton}
+                    aria-label={t('imageLightbox.previous')}
+                    onClick={() => changeImage(indexFrom(-1))}
+                  >
+                    <IoIosArrowBack aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.nextButton}
+                    aria-label={t('imageLightbox.next')}
+                    onClick={() => changeImage(indexFrom(1))}
+                  >
+                    <IoIosArrowForward aria-hidden="true" />
+                  </button>
+                </>
+              )}
+            </div>
 
-      {showThumbnails && (
-        <div
-          ref={observeStrip}
-          className={styles.thumbnails}
-          role="toolbar"
-          aria-label={t('imageLightbox.thumbnails')}
-        >
-          {images.map((item, index) => {
-            const thumbnail = toImage(item);
-            const isCurrent = index === shownIndex;
-            return (
-              <button
-                // The same image can be in the list twice.
-                // oxlint-disable-next-line react/no-array-index-key
-                key={index}
-                type="button"
-                className={styles.thumbnail}
-                aria-label={
-                  thumbnail.alt?.trim()
-                    ? thumbnail.alt
-                    : imageAlt({ src: thumbnail.src }, index)
-                }
-                aria-current={isCurrent ? 'true' : undefined}
-                // Only the current thumbnail is in the tab order. Arrow keys
-                // move between them.
-                tabIndex={isCurrent ? 0 : -1}
-                onClick={() => changeImage(index)}
+            {showThumbnails && (
+              <div
+                ref={observeStrip}
+                className={styles.thumbnails}
+                role="toolbar"
+                aria-label={t('imageLightbox.thumbnails')}
               >
-                <img
-                  src={thumbnail.thumbnail ?? thumbnail.src}
-                  alt=""
-                  loading="lazy"
-                  draggable={false}
-                />
-              </button>
-            );
-          })}
-        </div>
-      )}
+                {images.map((item, index) => {
+                  const thumbnail = toImage(item);
+                  const isCurrent = index === shownIndex;
+                  return (
+                    <button
+                      // The same image can be in the list twice.
+                      // oxlint-disable-next-line react/no-array-index-key
+                      key={index}
+                      type="button"
+                      className={styles.thumbnail}
+                      aria-label={
+                        thumbnail.alt?.trim()
+                          ? thumbnail.alt
+                          : imageAlt({ src: thumbnail.src }, index)
+                      }
+                      aria-current={isCurrent ? 'true' : undefined}
+                      // Only the current thumbnail is in the tab order. Arrow keys
+                      // move between them.
+                      tabIndex={isCurrent ? 0 : -1}
+                      onClick={() => changeImage(index)}
+                    >
+                      <img
+                        src={thumbnail.thumbnail ?? thumbnail.src}
+                        alt=""
+                        loading="lazy"
+                        draggable={false}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
-      {hasMany && (
-        <div className={styles.counter} aria-hidden="true">
-          {shownIndex + 1} / {images.length}
-        </div>
-      )}
+            {hasMany && (
+              <div className={styles.counter} aria-hidden="true">
+                {shownIndex + 1} / {images.length}
+              </div>
+            )}
 
-      <Ariakit.DialogDismiss
-        ref={closeButtonRef}
-        className={styles.closeButton}
-        aria-label={t('close')}
-      >
-        <IoIosClose aria-hidden="true" />
-      </Ariakit.DialogDismiss>
-    </Ariakit.Dialog>
+            <Ariakit.DialogDismiss
+              ref={closeButtonRef}
+              className={styles.closeButton}
+              aria-label={t('close')}
+            >
+              <IoIosClose aria-hidden="true" />
+            </Ariakit.DialogDismiss>
+          </Ariakit.Dialog>
+        </Ariakit.PortalContext>
+      )}
+    </>
   );
 }
 
