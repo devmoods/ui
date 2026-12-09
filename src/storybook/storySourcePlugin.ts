@@ -1,4 +1,5 @@
-import ts from 'typescript';
+// TypeScript 7 has no compiler API yet. This package has the one from 6.
+import ts from '@typescript/typescript6';
 import { type Plugin } from 'vite';
 
 /**
