@@ -89,7 +89,9 @@ test('<Calendar /> shows the next month after a swipe to the left', () => {
   }
   // The neighbors are hidden, so each day is found once.
   expect(
-    screen.getAllByRole('gridcell', { name: dayName('October 17th, 2026') }),
+    screen.getAllByRole('gridcell', {
+      name: dayName('Saturday, October 17, 2026'),
+    }),
   ).toHaveLength(1);
 
   up();
@@ -335,7 +337,9 @@ test('<Calendar /> does not pick the day a swipe ends on', async () => {
   drag(150, 50);
   up();
   fireEvent.click(
-    screen.getByRole('gridcell', { name: dayName('October 14th, 2026') }),
+    screen.getByRole('gridcell', {
+      name: dayName('Wednesday, October 14, 2026'),
+    }),
     { detail: 1 },
   );
   expect(onChange).not.toHaveBeenCalled();
@@ -345,7 +349,9 @@ test('<Calendar /> does not pick the day a swipe ends on', async () => {
   up();
   expect(shownMonth()).toBe('November 2026');
   fireEvent.click(
-    screen.getByRole('gridcell', { name: dayName('November 14th, 2026') }),
+    screen.getByRole('gridcell', {
+      name: dayName('Saturday, November 14, 2026'),
+    }),
     { detail: 1 },
   );
   expect(onChange).not.toHaveBeenCalled();
@@ -353,7 +359,9 @@ test('<Calendar /> does not pick the day a swipe ends on', async () => {
   // A later tap picks the day.
   vi.useRealTimers();
   await userEvent.click(
-    screen.getByRole('gridcell', { name: dayName('November 14th, 2026') }),
+    screen.getByRole('gridcell', {
+      name: dayName('Saturday, November 14, 2026'),
+    }),
   );
   expect(onChange).toHaveBeenCalledWith(new Date(2026, 10, 14));
 });
@@ -368,7 +376,9 @@ test('<Calendar /> picks the day of a click after a canceled swipe', async () =>
 
   vi.useRealTimers();
   await userEvent.click(
-    screen.getByRole('gridcell', { name: dayName('October 14th, 2026') }),
+    screen.getByRole('gridcell', {
+      name: dayName('Wednesday, October 14, 2026'),
+    }),
   );
   expect(onChange).toHaveBeenCalledWith(new Date(2026, 9, 14));
 });
@@ -385,7 +395,7 @@ test('<Calendar /> picks the day of a keyboard click after a swipe', () => {
   up();
   settle();
   expect(shownMonth()).toBe('October 2026');
-  fireEvent.click(day('October 14th, 2026'));
+  fireEvent.click(day('Wednesday, October 14, 2026'));
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 14));
 
   // The same after a swipe to the next month.
@@ -393,7 +403,7 @@ test('<Calendar /> picks the day of a keyboard click after a swipe', () => {
   up();
   settle();
   expect(shownMonth()).toBe('November 2026');
-  fireEvent.click(day('November 14th, 2026'));
+  fireEvent.click(day('Saturday, November 14, 2026'));
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 10, 14));
 });
 
@@ -478,7 +488,7 @@ test('<Calendar /> changes month at once with reduced motion', () => {
 test('<Calendar /> moves focus to the new month when it is in the days', () => {
   render(<Calendar value={value} />);
   const day = screen.getByRole('gridcell', {
-    name: dayName('October 17th, 2026'),
+    name: dayName('Saturday, October 17, 2026'),
   });
   act(() => day.focus());
 
@@ -487,7 +497,9 @@ test('<Calendar /> moves focus to the new month when it is in the days', () => {
   settle();
 
   expect(
-    screen.getByRole('gridcell', { name: dayName('November 17th, 2026') }),
+    screen.getByRole('gridcell', {
+      name: dayName('Tuesday, November 17, 2026'),
+    }),
   ).toHaveFocus();
 });
 
@@ -545,7 +557,7 @@ test('<DateRangeCalendar /> moves focus to the new month when it is in the days'
   render(<DateRangeCalendar value={{ start: value, end: null }} />);
   act(() =>
     screen
-      .getByRole('gridcell', { name: dayName('October 17th, 2026') })
+      .getByRole('gridcell', { name: dayName('Saturday, October 17, 2026') })
       .focus(),
   );
 
@@ -554,7 +566,9 @@ test('<DateRangeCalendar /> moves focus to the new month when it is in the days'
   settle();
 
   expect(
-    screen.getByRole('gridcell', { name: dayName('November 17th, 2026') }),
+    screen.getByRole('gridcell', {
+      name: dayName('Tuesday, November 17, 2026'),
+    }),
   ).toHaveFocus();
 });
 

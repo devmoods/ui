@@ -49,12 +49,14 @@ test('<DatePicker /> moves focus into the calendar on ArrowDown', async () => {
   await userEvent.keyboard('{ArrowDown}');
 
   expect(
-    screen.getByRole('gridcell', { name: dayName('October 17th, 2026') }),
+    screen.getByRole('gridcell', {
+      name: dayName('Saturday, October 17, 2026'),
+    }),
   ).toHaveFocus();
 
   await userEvent.keyboard('{ArrowRight}');
   expect(
-    screen.getByRole('gridcell', { name: dayName('October 18th, 2026') }),
+    screen.getByRole('gridcell', { name: dayName('Sunday, October 18, 2026') }),
   ).toHaveFocus();
 });
 
@@ -96,7 +98,7 @@ test('<DatePicker /> moves focus to an allowed day when minDate changes while it
 
   await userEvent.keyboard('{ArrowDown}');
   expect(
-    screen.getByRole('gridcell', { name: dayName('October 18th, 2026') }),
+    screen.getByRole('gridcell', { name: dayName('Sunday, October 18, 2026') }),
   ).toHaveFocus();
 });
 
@@ -136,7 +138,9 @@ test('<DatePicker /> moves focus to maxDate on ArrowDown when the value is after
   await userEvent.keyboard('{ArrowDown}');
 
   expect(
-    screen.getByRole('gridcell', { name: dayName('September 30th, 2026') }),
+    screen.getByRole('gridcell', {
+      name: dayName('Wednesday, September 30, 2026'),
+    }),
   ).toHaveFocus();
 });
 
@@ -155,7 +159,7 @@ test('<DatePicker /> moves focus to the nearest allowed day on ArrowDown', async
   await userEvent.keyboard('{ArrowDown}');
 
   expect(
-    screen.getByRole('gridcell', { name: dayName('October 16th, 2026') }),
+    screen.getByRole('gridcell', { name: dayName('Friday, October 16, 2026') }),
   ).toHaveFocus();
 });
 
@@ -340,7 +344,9 @@ test('<DatePicker /> sets the value when a day is picked', async () => {
 
   await userEvent.click(screen.getByLabelText('Date'));
   await userEvent.click(
-    screen.getByRole('gridcell', { name: dayName('October 20th, 2026') }),
+    screen.getByRole('gridcell', {
+      name: dayName('Tuesday, October 20, 2026'),
+    }),
   );
 
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 20));
@@ -447,7 +453,9 @@ test('<DatePicker /> toggles the calendar with the button', async () => {
   await user.click(button);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   expect(
-    screen.getByRole('gridcell', { name: dayName('October 17th, 2026') }),
+    screen.getByRole('gridcell', {
+      name: dayName('Saturday, October 17, 2026'),
+    }),
   ).toHaveFocus();
 
   await user.click(button);
@@ -543,7 +551,9 @@ test('<DatePicker /> leaves focus alone when a day is clicked after keyboard use
   await user.click(input);
   await user.keyboard('{ArrowDown}');
   await user.click(
-    screen.getByRole('gridcell', { name: dayName('October 20th, 2026') }),
+    screen.getByRole('gridcell', {
+      name: dayName('Tuesday, October 20, 2026'),
+    }),
   );
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 20));
   expect(input).not.toHaveFocus();
@@ -556,7 +566,9 @@ test('<DatePicker /> leaves focus alone when a day is clicked after keyboard use
   await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
   await user.click(input);
   await user.click(
-    screen.getByRole('gridcell', { name: dayName('October 21st, 2026') }),
+    screen.getByRole('gridcell', {
+      name: dayName('Wednesday, October 21, 2026'),
+    }),
   );
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 21));
   expect(input).not.toHaveFocus();
@@ -596,7 +608,7 @@ test('<DatePicker /> in a Modal: Escape closes the calendar, not the Modal', asy
   await user.click(screen.getByRole('button', { name: 'Choose date' }));
   expect(
     await screen.findByRole('gridcell', {
-      name: dayName('October 17th, 2026'),
+      name: dayName('Saturday, October 17, 2026'),
     }),
   ).toHaveFocus();
 
@@ -705,7 +717,9 @@ test('<DatePicker /> picks a clicked day after a date was typed (#188)', async (
   await user.clear(input);
   await user.type(input, '2027-03-15');
   await user.click(
-    screen.getByRole('gridcell', { name: dayName('October 20th, 2026') }),
+    screen.getByRole('gridcell', {
+      name: dayName('Tuesday, October 20, 2026'),
+    }),
   );
 
   expect(onChange).toHaveBeenCalledTimes(1);
@@ -847,7 +861,7 @@ describe('<DatePicker /> in a portal', () => {
     expect(calendar).toHaveAttribute('lang', 'nb');
     expect(
       await screen.findByRole('gridcell', {
-        name: dayName('October 17th, 2026'),
+        name: dayName('Saturday, October 17, 2026'),
       }),
     ).toHaveFocus();
 
