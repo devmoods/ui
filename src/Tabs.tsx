@@ -7,7 +7,13 @@ import {
   type TabPanelProps as AriakitTabPanelProps,
   type TabListProps,
 } from '@ariakit/react';
-import { createContext, type ReactNode, useContext, useId } from 'react';
+import {
+  createContext,
+  type ElementType,
+  type ReactNode,
+  useContext,
+  useId,
+} from 'react';
 
 import { cx, withAs } from './utils';
 
@@ -73,7 +79,11 @@ export function TabList(props: TabListProps) {
 
 export interface TabProps {
   to: string;
-  /** A disabled tab can not be selected, and the arrow keys go past it. */
+  /**
+   * A disabled tab can not be selected, and the arrow keys go past it. On
+   * `as="a"` the `href` is left out, so it can not be opened in a new tab
+   * either.
+   */
   disabled?: boolean;
   children?: ReactNode;
   className?: string;
@@ -89,6 +99,11 @@ export const Tab = withAs<TabProps, 'button'>(function Tab({
   ...props
 }) {
   const toId = useTabId();
+  // Ariakit stops a click, but a middle-click or Cmd+click would still
+  // open the link.
+  if (disabled && (Component as ElementType) === 'a') {
+    delete (props as { href?: string }).href;
+  }
   return (
     <Ariakit.Tab
       id={toId(to)}

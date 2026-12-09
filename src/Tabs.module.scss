@@ -45,6 +45,16 @@
   }
 }
 
+.tab[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
+
+  > span {
+    background: none;
+    opacity: 1;
+  }
+}
+
 .tab[aria-selected='true'] {
   color: var(--colors-gray-95);
   border-bottom: 2px solid var(--colors-primary);
