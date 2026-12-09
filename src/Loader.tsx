@@ -1,6 +1,6 @@
 import styles from './Loader.module.scss';
 
-import { useId } from 'react';
+import { useEffect, useState } from 'react';
 
 import { InsideLoaderContext } from './loaderContext';
 import { useText } from './useText';
@@ -20,18 +20,22 @@ export const Loader = withAs<LoaderProps, 'div'>(function Loader({
   ...props
 }) {
   const t = useText();
-  const textId = useId();
   const text = props['aria-label'] ?? t('loading');
-  const named = props['aria-label'] != null || props['aria-labelledby'] != null;
   // A polite status, not an alert: loading is not urgent, and an alert
-  // stops what the screen reader is saying. A status reads its content,
-  // not its name, so the text is in it, hidden. The Loader is hidden until
-  // `delay` has passed, so the text shows up then, and is read.
+  // stops what the screen reader is saying. A status reads changes to its
+  // content, not its name, and a region that comes with its content is
+  // often not read. So the text goes into the hidden span after the
+  // status is on the page. With a `delay`, the Loader is also hidden until
+  // then, and the text shows up when the delay is over.
+  const [announce, setAnnounce] = useState(false);
+  useEffect(() => {
+    setAnnounce(true);
+  }, []);
   return (
     <InsideLoaderContext value>
       <Component
         role="status"
-        aria-labelledby={named ? undefined : textId}
+        aria-label={props['aria-labelledby'] == null ? text : undefined}
         {...props}
         className={cx(
           styles.root,
@@ -40,9 +44,7 @@ export const Loader = withAs<LoaderProps, 'div'>(function Loader({
         )}
         style={{ ...props.style, ['--loader-delay' as any]: `${delay}ms` }}
       >
-        <VisuallyHidden as="span" id={textId}>
-          {text}
-        </VisuallyHidden>
+        <VisuallyHidden as="span">{announce && text}</VisuallyHidden>
         {children}
       </Component>
     </InsideLoaderContext>

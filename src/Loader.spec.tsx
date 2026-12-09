@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { renderToString } from 'react-dom/server';
 import { onTestFinished } from 'vitest';
 
@@ -15,6 +16,30 @@ test('<Loader /> is a polite status named Loading', () => {
   // aria-busy would tell screen readers to wait with the news.
   expect(loader).not.toHaveAttribute('aria-busy');
   expect(loader.style.getPropertyValue('--loader-delay')).toBe('0ms');
+});
+
+test('<Loader /> gets its text after it is on the page, so it is read', () => {
+  // The server HTML has the name, but not yet the text.
+  const html = renderToString(<Loader />);
+  expect(html).toContain('aria-label="Loading"');
+  expect(html).not.toContain('>Loading<');
+
+  // A live region that comes with its text is often not read. The text
+  // comes after the region is on the page.
+  let firstText: string | null = null;
+  function ReadOnMount() {
+    useLayoutEffect(() => {
+      firstText = screen.getByRole('status').textContent;
+    }, []);
+    return null;
+  }
+  render(
+    <Loader>
+      <ReadOnMount />
+    </Loader>,
+  );
+  expect(firstText).toBe('');
+  expect(screen.getByRole('status')).toHaveTextContent(/^Loading$/);
 });
 
 test('<Loader /> with a spinner says Loading once', () => {

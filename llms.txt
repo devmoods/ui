@@ -1319,8 +1319,9 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   (`lines`) while content loads.
 - `Loader`: shows its child (for example `CircularProgress`) only after
   `delay` ms, so fast loads do not flash. Screen readers read it as a
-  polite `status` with the hidden text "Loading" (`aria-label` changes
-  it), read when it shows. A `CircularProgress` in it without its own
+  polite `status` named "Loading" (`aria-label` changes it). The word is
+  also put into it, hidden, right after it is on the page, so it is read
+  also without a `delay`. A `CircularProgress` in it without its own
   name is not read again.
 - `ProgressBar` (`value` from 0 to 1). Values outside are kept at 0 or 1,
   and `NaN` (like `0 / 0`) shows an empty bar. It is a `progressbar` for
