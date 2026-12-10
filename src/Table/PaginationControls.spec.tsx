@@ -603,3 +603,21 @@ test('the plural form is picked from the number, not the formatted text', () => 
     screen.getByRole('option', { name: '1\u00a0234 rader' }),
   ).toBeInTheDocument();
 });
+
+test('<PaginationControls /> adds no field to a form around it', () => {
+  render(
+    <form aria-label="Filters">
+      <PaginationControls
+        page={2}
+        onPageChange={() => {}}
+        limit={10}
+        onLimitChange={() => {}}
+        total={25}
+      />
+    </form>,
+  );
+
+  const form = screen.getByRole('form', { name: 'Filters' });
+  expect([...new FormData(form as HTMLFormElement).keys()]).toEqual([]);
+  expect(screen.getByRole('spinbutton', { name: 'Page' })).toHaveValue('2');
+});
