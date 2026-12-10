@@ -452,6 +452,13 @@ describe('NumberInput with a locale', () => {
     [undefined, '1,234.5'],
     [undefined, '1.234,5'],
     [undefined, '1.2.3'],
+    // Other characters than digits, marks, spaces and a leading minus.
+    [undefined, '1e5'],
+    [undefined, '10-20'],
+    [undefined, '12:30'],
+    [undefined, '5 kg'],
+    [undefined, '+5'],
+    [undefined, '5-'],
   ])('%s gives an empty value for %j', async (locale, typed) => {
     const onChange = vi.fn();
     render(<NumberInput locale={locale} onChange={onChange} />);
@@ -465,6 +472,22 @@ describe('NumberInput with a locale', () => {
     // The text is kept on blur, so the user can fix it.
     await user.tab();
     expect(input).toHaveValue(typed);
+  });
+
+  test.each([
+    ['-1 234,5', '-1234.5'],
+    ['\u22121\u00a0234', '-1234'],
+    ['1\u2009234.5', '1234.5'],
+    [' 12 ', '12'],
+    ['.5', '0.5'],
+  ])('without a locale reads %j as %s', async (typed, expected) => {
+    const onChange = vi.fn();
+    render(<NumberInput onChange={onChange} />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('textbox'));
+    await user.paste(typed);
+    expect(lastValue(onChange)).toBe(expected);
   });
 
   test('keeps text in another style on blur and marks it invalid', async () => {

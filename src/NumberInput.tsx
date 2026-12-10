@@ -31,18 +31,20 @@ export interface NumberInputProps {
 }
 
 // Without a locale, `,` and `.` are both decimal marks, so `1,5` and `1.5`
-// are 1.5. Spaces and other characters are left out. Text with more than one
-// mark, like `1,234.5`, is not read, so it never becomes a smaller number.
+// are 1.5. Spaces are left out, and a minus may come first. Text with more
+// than one mark, like `1,234.5`, or with other characters, like `1e5` or
+// `12:30`, is not read, so it never becomes another number.
 const readWithoutLocale = (text: string) => {
-  const digits = text.replace(/[^0-9,.]/g, '');
-  if ((digits.match(/[,.]/g)?.length ?? 0) > 1) {
+  const negative = text.startsWith('-');
+  const digits = (negative ? text.slice(1) : text).replace(/\s/g, '');
+  if (!/^[0-9]*[,.]?[0-9]*$/.test(digits)) {
     return '';
   }
   const numberValue = parseFloat(digits.replace(',', '.'));
   if (isNaN(numberValue)) {
     return '';
   }
-  return text.startsWith('-') ? -numberValue : numberValue;
+  return negative ? -numberValue : numberValue;
 };
 
 /** Reads typed text as a number, or gives `''` for text that is not one. */
