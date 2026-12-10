@@ -15,8 +15,10 @@ export interface DialogProps {
   onCancel?: () => void;
   /**
    * Called when the user confirms. When it returns a promise, the confirm
-   * button shows as pending until the promise settles. Handle errors inside
-   * it, for example by showing a message.
+   * button shows as pending until the promise settles. The dialog can not
+   * be cancelled then: Cancel is disabled, and Escape, a click outside and
+   * a swipe do nothing. Handle errors inside it, for example by showing a
+   * message.
    */
   onConfirm?: () => void | Promise<unknown>;
   /** Text on the confirm button. Say what happens, like "Delete customer". */
@@ -64,7 +66,9 @@ export function Dialog({
       className={isSheet ? undefined : 'tx-fade-in'}
       sheet={sheet}
       isOpen={isOpen}
-      onDismiss={onCancel}
+      // While onConfirm runs, the dialog can not be cancelled: Escape, a
+      // click outside and a swipe do nothing, and Cancel is disabled.
+      onDismiss={isPending ? undefined : onCancel}
       hideCloseButton
     >
       {children}
@@ -76,7 +80,12 @@ export function Dialog({
         style={{ flexDirection: isSheet ? 'column-reverse' : 'row-reverse' }}
         justifyContent="flex-end"
       >
-        <Button ref={cancelRef} variant="text" onClick={onCancel}>
+        <Button
+          ref={cancelRef}
+          variant="text"
+          onClick={onCancel}
+          disabled={isPending}
+        >
           {cancelLabel === undefined ? t('dialog.cancel') : cancelLabel}
         </Button>
         <Button onClick={confirm} intent={intent} isPending={isPending}>

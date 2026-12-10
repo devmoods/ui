@@ -1183,7 +1183,8 @@ export function OrderFilters() {
   does ("Delete project", not "OK"). When `onConfirm` returns a promise,
   the confirm button shows as pending until it settles; close the dialog
   and handle errors inside `onConfirm`. Escape and a click outside call
-  `onCancel`. It has no close button in the corner. `sheet` works as on
+  `onCancel`, but not while the promise runs: then Cancel is disabled, and
+  the dialog can not be closed. It has no close button in the corner. `sheet` works as on
   `Modal`, and like `Modal` it keeps the colors of a `ThemeScope`.
 - `useConfirm()`: asks in one line, in place of `window.confirm()`.
   `await confirm({ title, description, intent, confirmLabel, cancelLabel })`

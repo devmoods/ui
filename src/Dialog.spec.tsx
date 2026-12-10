@@ -180,6 +180,58 @@ describe('<Dialog />', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  test('can not be cancelled while onConfirm runs', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    let resolve = () => {};
+    render(
+      <Dialog
+        isOpen
+        onCancel={onCancel}
+        onConfirm={() => new Promise<void>((r) => (resolve = r))}
+        confirmLabel="Delete"
+      >
+        Delete the customer?
+      </Dialog>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    expect(cancel).toBeDisabled();
+    await user.click(cancel);
+    await user.keyboard('{Escape}');
+    await user.click(document.body);
+    expect(onCancel).not.toHaveBeenCalled();
+
+    resolve();
+    await waitFor(() => expect(cancel).toBeEnabled());
+    await user.keyboard('{Escape}');
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  test('as a sheet, can not be swiped away while onConfirm runs', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    render(
+      <Dialog
+        isOpen
+        sheet
+        onCancel={onCancel}
+        onConfirm={() => new Promise<void>(() => {})}
+      >
+        Are you sure?
+      </Dialog>,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+    const header = screen.getByRole('dialog').querySelector('header')!;
+    const touch = { pointerId: 1, isPrimary: true, pointerType: 'touch' };
+    fireEvent.pointerDown(header, { ...touch, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(header, { ...touch, clientX: 100, clientY: 400 });
+    fireEvent.pointerUp(header, { ...touch, clientX: 100, clientY: 400 });
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
   test('has no close button in the corner', async () => {
     render(
       <Dialog isOpen onCancel={() => {}}>
