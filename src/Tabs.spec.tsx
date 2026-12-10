@@ -252,3 +252,50 @@ test('<Tab as="a" disabled /> can not be selected', async () => {
   await user.click(two);
   expect(two).toHaveAttribute('aria-selected', 'false');
 });
+
+test('a to with spaces and other signs gives working ids that do not collide', async () => {
+  const user = userEvent.setup();
+  const selected: string[] = [];
+  const tos = ['My account', 'My_20_account', 'a"b', 'æ ø'];
+  render(
+    <Tabs
+      defaultSelectedId="My account"
+      setSelectedId={(to) => selected.push(to)}
+    >
+      <TabList aria-label="Pages">
+        {tos.map((to) => (
+          <Tab key={to} to={to}>
+            Tab {to}
+          </Tab>
+        ))}
+      </TabList>
+      {tos.map((to) => (
+        <TabPanel key={to} id={to}>
+          Panel {to}
+        </TabPanel>
+      ))}
+    </Tabs>,
+  );
+
+  const tabs = screen.getAllByRole('tab');
+  const ids = tabs.map((tab) => tab.id);
+  expect(new Set(ids).size).toBe(tos.length);
+  for (const id of ids) {
+    expect(id).not.toMatch(/\s/);
+  }
+  // The panel is named by its tab, and the tab controls its panel.
+  expect(
+    await screen.findByRole('tabpanel', { name: 'Tab My account' }),
+  ).toHaveTextContent('Panel My account');
+  expect(tabs[0]).toHaveAttribute(
+    'aria-controls',
+    screen.getByRole('tabpanel').id,
+  );
+
+  await user.click(screen.getByRole('tab', { name: 'Tab æ ø' }));
+  expect(screen.getByRole('tabpanel', { name: 'Tab æ ø' })).toHaveTextContent(
+    'Panel æ ø',
+  );
+  await user.click(screen.getByRole('tab', { name: 'Tab My_20_account' }));
+  expect(selected).toEqual(['æ ø', 'My_20_account']);
+});

@@ -35,9 +35,23 @@ export interface TabsProps extends Omit<TabProviderProps, 'setSelectedId'> {
 // the app sees, in `active`, `setSelectedId` and the `id` of a TabPanel.
 const TabsIdContext = createContext('');
 
+// A `to` can be any text, like "My account". An id with a space breaks
+// aria-labelledby and aria-controls, which are lists of ids. So every sign
+// that is not a letter, digit or `-` is written as `_<hex>_`. `_` itself is
+// too, so two different `to` never give the same id.
+const encodeTo = (to: string) =>
+  to.replace(
+    /[^a-zA-Z0-9-]/g,
+    (sign) => `_${sign.charCodeAt(0).toString(16)}_`,
+  );
+const decodeTo = (encoded: string) =>
+  encoded.replace(/_([0-9a-f]+)_/g, (_, hex: string) =>
+    String.fromCharCode(parseInt(hex, 16)),
+  );
+
 function useTabId() {
   const prefix = useContext(TabsIdContext);
-  return (to: string) => prefix + to;
+  return (to: string) => prefix + encodeTo(to);
 }
 
 export function Tabs({
@@ -49,7 +63,7 @@ export function Tabs({
 }: TabsProps) {
   const prefix = `${useId()}tab-`;
   const toId = (to: string | null | undefined) =>
-    to == null ? to : prefix + to;
+    to == null ? to : prefix + encodeTo(to);
 
   return (
     <TabsIdContext.Provider value={prefix}>
@@ -64,7 +78,7 @@ export function Tabs({
           if (id == null) {
             return;
           }
-          setSelectedId?.(id.slice(prefix.length));
+          setSelectedId?.(decodeTo(id.slice(prefix.length)));
         }}
       />
     </TabsIdContext.Provider>
