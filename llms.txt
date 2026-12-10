@@ -717,7 +717,8 @@ Prefer `Stack` props over margin classes for space between elements.
 - `Button`: `variant` `contained` (default), `outlined` or `text`.
   `intent` `danger` or `none`. `size` `s`, `m`, `l`. `isPending` shows a
   spinner, and the button can not be pressed or submit its form. It keeps
-  focus, so it gets `aria-disabled` and not `disabled`. `startIcon` and
+  focus, so it gets `aria-disabled` and not `disabled`. In the server
+  HTML, before hydration, it is `disabled`. `startIcon` and
   `endIcon` put an icon before or after the text. For a button with only
   an icon, use `icon` and `aria-label`: `<Button icon={<HiOutlineTrash />} aria-label="Delete"
   variant="text" />`. It is square, and its tap area is at least 44px.

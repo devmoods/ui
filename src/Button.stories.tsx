@@ -158,7 +158,8 @@ export function Playground() {
 /**
  * The buttons at the end of a form. Save is the main action, so it is
  * `contained`, and Cancel is `text`. While the form saves, `isPending`
- * shows a spinner in Save, and both buttons are disabled.
+ * shows a spinner in Save. Save keeps focus but can not be pressed again,
+ * and Cancel is disabled.
  */
 export function SaveForm() {
   const [isPending, startTransition] = useTransition();
@@ -187,7 +188,8 @@ export function SaveForm() {
           <Button type="reset" variant="text" disabled={isPending}>
             Cancel
           </Button>
-          <Button type="submit" isPending={isPending} disabled={isPending}>
+          {/* Only isPending: the button keeps focus while it saves. */}
+          <Button type="submit" isPending={isPending}>
             Save changes
           </Button>
         </Stack>

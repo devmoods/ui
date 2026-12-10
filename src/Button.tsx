@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 import { CircularProgress } from './CircularProgress';
+import { useClientOnly } from './ClientOnly';
 import { adjustColor } from './color';
 import { responsiveCss } from './responsiveCss';
 import { type ResponsiveValue } from './useResponsiveValue';
@@ -29,7 +30,8 @@ export interface ButtonProps {
   disabled?: boolean;
   /**
    * Shows a spinner, and the button can not be pressed. It keeps focus, so
-   * it has `aria-disabled` and not `disabled`.
+   * it has `aria-disabled` and not `disabled`. In the server HTML, before
+   * hydration, it is `disabled`.
    */
   isPending?: boolean;
   /** An icon in front of the text. */
@@ -108,22 +110,31 @@ export const Button = withAs<ButtonProps, 'button'>(
     // A pending button is not disabled, only aria-disabled. A disabled
     // button loses focus, and focus would fall to the body while the user
     // waits. Its clicks do nothing, also from Enter and Space, and a submit
-    // button does not submit the form.
+    // button does not submit the form. Before hydration React has not added
+    // that guard, so a pending button in the server HTML is disabled.
+    const isHydrated = useClientOnly();
     const isDisabled = !!(disabled || isPending);
     const isElement = typeof Component === 'string';
     const canBeDisabled = Component === 'button' || Component === 'input';
     const isLink = (Component as ElementType) === 'a';
-    const isNativeDisabled = !!disabled && (canBeDisabled || !isElement);
+    const isNativeDisabled =
+      !!(disabled || (isPending && !isHydrated)) &&
+      (canBeDisabled || !isElement);
+    // In the capture phase, so the user's onClickCapture does not run.
     const block = (event: MouseEvent) => {
       event.preventDefault();
       event.stopPropagation();
     };
+    // A component may render a link, where `disabled` does nothing, so it
+    // gets the guard too.
     const disabledProps =
-      isDisabled && !isNativeDisabled
+      isDisabled && !(isNativeDisabled && canBeDisabled)
         ? {
             'aria-disabled': true,
             onClick: block,
+            onClickCapture: block,
             onAuxClick: block,
+            onAuxClickCapture: block,
             ...(isLink && {
               href: undefined,
               role: 'link',
