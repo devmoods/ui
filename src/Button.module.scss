@@ -40,10 +40,13 @@
   --CircularProgress-trackColor: transparent;
 }
 
+a.root:not(.text) {
+  text-decoration: none;
+}
+
 @media (hover: hover) {
-  a.root,
-  a.root:not(:disabled, [aria-disabled='true']):hover {
-    text-decoration: none !important;
+  a.root:not(.text):not(:disabled, [aria-disabled='true']):hover {
+    text-decoration: none;
   }
 
   .root:not(:disabled, [aria-disabled='true']):hover {

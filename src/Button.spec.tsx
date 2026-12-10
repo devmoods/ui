@@ -140,8 +140,7 @@ test.each(['disabled', 'pending'])(
 
     await user.click(link);
     expect(onClick).not.toHaveBeenCalled();
-    expect(followed).toHaveBeenCalledTimes(1);
-    expect(followed).not.toHaveBeenCalledWith(true);
+    expect(followed).not.toHaveBeenCalled();
 
     await user.tab({ shift: true });
     await user.tab();
@@ -282,4 +281,22 @@ test('<Button icon={false} /> is a normal button with visible text', () => {
   expect(button.className).not.toMatch(/iconOnly/);
   expect(screen.getByText('Edit').className).not.toMatch(/visuallyHidden/);
   expect(button.querySelector('[aria-hidden="true"]')).toBeNull();
+});
+
+test('disabled <Button as="a"> does not bubble click events to ancestors', async () => {
+  const user = userEvent.setup();
+  const onParentClick = vi.fn();
+  const onClick = vi.fn();
+
+  render(
+    <div role="presentation" onClick={onParentClick}>
+      <Button as="a" href="/docs" disabled onClick={onClick}>
+        Docs
+      </Button>
+    </div>,
+  );
+
+  await user.click(screen.getByRole('link', { name: 'Docs' }));
+  expect(onClick).not.toHaveBeenCalled();
+  expect(onParentClick).not.toHaveBeenCalled();
 });
