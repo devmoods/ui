@@ -5,8 +5,10 @@ import {
   type ChangeEvent,
   type ChangeEventHandler,
   type FocusEventHandler,
+  type KeyboardEventHandler,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 
 import { Input } from './Input';
 import { NUMERIC, numberStyleFor, type NumberStyle } from './numberStyle';
@@ -122,6 +124,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     defaultValue,
     onChange,
     onBlur,
+    onKeyDown,
     min: initialMinimum,
     max: initialMaximum,
     locale: localeProp,
@@ -211,6 +214,22 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
       onBlur?.(e);
     };
 
+    // Enter can send the form, so the number is fixed first, like on blur.
+    // At once, so the form gets the fixed text.
+    const handleKeyDown: KeyboardEventHandler<HTMLInputElement> = (e) => {
+      onKeyDown?.(e);
+      if (
+        e.key === 'Enter' &&
+        !e.defaultPrevented &&
+        !e.nativeEvent.isComposing &&
+        !props.readOnly &&
+        !props.disabled
+      ) {
+        const { name } = e.currentTarget;
+        flushSync(() => fixText(name));
+      }
+    };
+
     // Clamps the typed number to min and max, and writes it in the locale.
     const fixText = (name: string) => {
       const parsedValue = readNumber(shownText, style);
@@ -247,6 +266,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         min={minimum}
         max={maximum}
         {...props}
+        onKeyDown={handleKeyDown}
         ref={forkedRef}
       />
     );

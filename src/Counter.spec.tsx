@@ -305,10 +305,11 @@ test('<Counter /> leaves a number within the limits alone on blur', async () => 
   expect(input()).toHaveValue('5');
   expect(onChange).toHaveBeenCalledTimes(1);
 
+  // Text without a number is not left in the field.
   await user.clear(input());
   await user.type(input(), '-');
   await user.tab();
-  expect(input()).toHaveValue('-');
+  expect(input()).toHaveValue('');
 });
 
 test('<Counter /> arrow keys move a typed number into the limits', async () => {
@@ -410,4 +411,80 @@ test('<Counter error disabled /> has the state on the input, not the wrapper', (
   expect(container).toHaveAttribute('data-error', 'true');
   expect(input()).toHaveAttribute('aria-invalid', 'true');
   expect(input()).toBeDisabled();
+});
+
+describe('<Counter /> in a form', () => {
+  const sent = vi.fn();
+  function Order(props: Parameters<typeof Counter>[0]) {
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          sent(Object.fromEntries(new FormData(e.currentTarget)));
+        }}
+      >
+        <Counter aria-label="Amount" name="amount" {...props} />
+        <button type="submit">Send</button>
+      </form>
+    );
+  }
+
+  beforeEach(() => sent.mockReset());
+
+  test('Enter moves a typed number into the limits before the form is sent', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Order min={1} max={10} onChange={onChange} />);
+
+    await user.type(input(), '50{Enter}');
+    expect(sent).toHaveBeenLastCalledWith({ amount: '10' });
+    expect(input()).toHaveValue('10');
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        target: expect.objectContaining({ value: 10 }),
+      }),
+    );
+  });
+
+  test.each(['{Enter}', '{Tab}'])(
+    'a lone minus is cleared on %s',
+    async (key) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Order onChange={onChange} />);
+
+      await user.type(input(), `-${key}`);
+      expect(input()).toHaveValue('');
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          target: expect.objectContaining({ value: '' }),
+        }),
+      );
+      if (key === '{Enter}') {
+        expect(sent).toHaveBeenLastCalledWith({ amount: '' });
+      }
+    },
+  );
+
+  test('Enter leaves a number within the limits, and a prevented Enter, alone', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(<Order min={1} max={10} onChange={onChange} />);
+
+    await user.type(input(), '5{Enter}');
+    expect(sent).toHaveBeenLastCalledWith({ amount: '5' });
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <Order
+        min={1}
+        max={10}
+        onChange={onChange}
+        onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+      />,
+    );
+    await user.clear(input());
+    await user.type(input(), '50{Enter}');
+    expect(input()).toHaveValue('50');
+  });
 });

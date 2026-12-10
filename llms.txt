@@ -827,7 +827,7 @@ export function PriceRange() {
   text, from `rows` to half the screen. Good on phones, where a textarea
   can not be dragged larger.
 - `NumberInput`: numbers as text, clamps to `min`/`max` when leaving the
-  field. It reads numbers the way the locale writes them (`locale` prop or
+  field, and on Enter before a form is sent. It reads numbers the way the locale writes them (`locale` prop or
   `LocaleProvider`): `1 234,5` in `nb`, `1.234,5` in `de`, `1,234.5` in
   `en-US`. In `nb`, `1.5` is read as 1.5 too. When leaving the field, the
   number is written with the locale's decimal mark and no groups, like
@@ -844,7 +844,7 @@ export function PriceRange() {
   `12:30` without a locale, gives `''`, never another number. The text stays
   after blur so the user can fix it, and with a locale the field is
   `:invalid` (`pattern`). Text with no digits, like "-", is cleared on
-  blur. Setting `value` to `''` does not remove such text when `value` is
+  blur and on Enter. Setting `value` to `''` does not remove such text when `value` is
   already `''`. To clear the field, for example after a submit, also give
   it a new `key`. Set `min={0}` when the number can not be negative, so
   phones show a number keypad. Without `min`, or with a `min` below 0, the
@@ -852,7 +852,9 @@ export function PriceRange() {
   number keypad on iPhones has no minus key. The same goes for `Counter`.
 - `Counter`: a number with − and + buttons. `min`, `max`, `step`. The
   buttons and arrow keys stay inside `min` and `max`. A typed number is
-  kept as it is while the user types, and moved inside the limits on blur.
+  kept as it is while the user types, and moved inside the limits on blur
+  and on Enter, before a form is sent. Text without a number, like "-",
+  is cleared then.
   It is as tall as the other fields, so it lines up with them in a form.
   `compact` makes it 32px tall, for rows in a list or a toolbar.
   With `name`, a form gets the text in the field, like `2,5` in `nb`. Use

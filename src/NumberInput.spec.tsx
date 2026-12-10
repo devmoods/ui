@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { type ComponentProps, createRef, useState } from 'react';
 
 import { useInputState } from './Input';
 import { LocaleProvider } from './LocaleProvider';
@@ -740,4 +740,60 @@ test.each([
     'inputmode',
     inputMode,
   );
+});
+
+describe('<NumberInput /> in a form', () => {
+  const sent = vi.fn();
+  function Order(props: ComponentProps<typeof NumberInput>) {
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          sent(Object.fromEntries(new FormData(e.currentTarget)));
+        }}
+      >
+        <NumberInput aria-label="Amount" name="amount" {...props} />
+        <button type="submit">Send</button>
+      </form>
+    );
+  }
+
+  beforeEach(() => sent.mockReset());
+
+  test.each([
+    [undefined, '50', '10', '10'],
+    ['nb', '0,5', '1', '1'],
+    ['nb', '2,50', '2,5', '2.5'],
+    [undefined, '-', '', ''],
+  ])(
+    '%s: Enter fixes %j before the form is sent',
+    async (locale, typed, shown, number) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Order locale={locale} min={1} max={10} onChange={onChange} />);
+
+      await user.type(screen.getByRole('textbox'), `${typed}{Enter}`);
+      expect(sent).toHaveBeenLastCalledWith({ amount: shown });
+      expect(screen.getByRole('textbox')).toHaveValue(shown);
+      expect(lastValue(onChange)).toBe(number);
+    },
+  );
+
+  test('a prevented Enter, or a read-only field, is left alone', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <Order
+        min={1}
+        max={10}
+        onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+      />,
+    );
+    await user.type(screen.getByRole('textbox'), '50{Enter}');
+    expect(screen.getByRole('textbox')).toHaveValue('50');
+
+    rerender(<Order min={1} max={10} readOnly value="50" />);
+    await user.click(screen.getByRole('textbox'));
+    await user.keyboard('{Enter}');
+    expect(sent).toHaveBeenLastCalledWith({ amount: '50' });
+  });
 });
