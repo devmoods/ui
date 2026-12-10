@@ -614,11 +614,13 @@ export function Picker(props: PickerProps) {
   const forkedFieldRef = useForkedRef(fieldRef, ref);
   const hiddenSelectRef = useRef<HTMLSelectElement>(null);
   const defaultValueRef = useRef(props.defaultValue);
+  const valueRef = useRef(value);
   useEffect(() => {
     defaultValueRef.current = props.defaultValue;
+    valueRef.current = value;
   });
   useEffect(() => {
-    if (isControlled) {
+    if (isControlled && !hasHiddenSelect) {
       return;
     }
     // On the document, or the shadow root the picker is in, as the reset
@@ -631,13 +633,32 @@ export function Picker(props: PickerProps) {
         : form
           ? tree.getElementById(form)
           : root?.closest('form');
-      if (!event.defaultPrevented && owner && event.target === owner) {
+      if (event.defaultPrevented || !owner || event.target !== owner) {
+        return;
+      }
+      if (!isControlled) {
         setInnerValue(toStoreValue(defaultValueRef.current, multiple));
       }
+      // The browser then puts the hidden select on its first option. React
+      // does not write the value back when it is the same as before, so it
+      // is written here, after the reset.
+      setTimeout(() => {
+        const select = hiddenSelectRef.current;
+        if (event.defaultPrevented || !select) {
+          return;
+        }
+        const current = isControlled
+          ? valueRef.current
+          : toStoreValue(defaultValueRef.current, multiple);
+        const chosen = new Set(Array.isArray(current) ? current : [current]);
+        for (const option of select.options) {
+          option.selected = chosen.has(option.value);
+        }
+      });
     };
     tree.addEventListener('reset', onReset);
     return () => tree.removeEventListener('reset', onReset);
-  }, [form, isControlled, multiple]);
+  }, [form, hasHiddenSelect, isControlled, multiple]);
 
   const nativeOptions = useMemo(
     () =>

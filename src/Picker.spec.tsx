@@ -789,6 +789,103 @@ describe('in a form', () => {
     expect(field).toHaveTextContent('Date');
   });
 
+  // The browser puts the hidden select on its first option on reset. The
+  // form must still send what the field shows.
+  test.each([
+    ['an unchanged default value', { defaultValue: 'banana' }, false],
+    ['a changed default value', { defaultValue: 'banana' }, true],
+    ['a controlled value', { value: 'banana', onChange: () => {} }, false],
+  ])('reset keeps the form value in sync with %s', async (_, props, change) => {
+    const user = userEvent.setup();
+    render(
+      <form data-testid="form">
+        <Picker
+          label="Fruit"
+          sheet={false}
+          name="fruit"
+          required
+          options={fruits}
+          {...props}
+        />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const form = screen.getByTestId<HTMLFormElement>('form');
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+    if (change) {
+      await user.click(field);
+      await user.click(
+        within(await listbox()).getByRole('option', { name: 'Date' }),
+      );
+      expect(entries(form)).toEqual([['fruit', 'date']]);
+    }
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    await waitFor(() => expect(entries(form)).toEqual([['fruit', 'banana']]));
+    expect(field).toHaveTextContent('Banana');
+    expect(form.checkValidity()).toBe(true);
+  });
+
+  test('reset keeps the form value of more than one in sync', async () => {
+    render(
+      <form data-testid="form">
+        <Picker
+          label="Fruits"
+          name="fruits"
+          multiple
+          options={fruits}
+          defaultValue={['apple', 'date']}
+        />
+        <Picker
+          label="Fruits too"
+          name="controlled"
+          multiple
+          options={fruits}
+          value={['banana']}
+          onChange={() => {}}
+        />
+      </form>,
+    );
+    const form = screen.getByTestId<HTMLFormElement>('form');
+
+    act(() => form.reset());
+    await waitFor(() =>
+      expect(entries(form)).toEqual([
+        ['fruits', 'apple'],
+        ['fruits', 'date'],
+        ['controlled', 'banana'],
+      ]),
+    );
+  });
+
+  test('a stopped reset leaves the form value alone', async () => {
+    render(
+      <form data-testid="form">
+        <Picker
+          label="Fruit"
+          name="fruit"
+          options={fruits}
+          value="banana"
+          onChange={() => {}}
+        />
+      </form>,
+    );
+    const form = screen.getByTestId<HTMLFormElement>('form');
+    const select = form.querySelector('select')!;
+    // Stopped after the picker has seen the event.
+    const stop = (event: Event) => {
+      event.preventDefault();
+      // Changed by someone else, while the reset is stopped.
+      select.value = 'date';
+    };
+    window.addEventListener('reset', stop);
+    onTestFinished(() => window.removeEventListener('reset', stop));
+
+    act(() => form.reset());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(entries(form)).toEqual([['fruit', 'date']]);
+  });
+
   test('takes a value filled in by the browser', () => {
     const onChange = vi.fn();
     const { container } = render(
