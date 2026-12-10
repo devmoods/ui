@@ -74,7 +74,7 @@ const emitOnly = (type) => ({
   },
 });
 
-// PostCSS plugins for global.css. Exported for src/global.spec.mjs.
+// PostCSS plugins for global.css. Exported for src/global.spec.ts.
 export const globalCssPlugins = () => [
   postcssPresetEnv({
     stage: 2,

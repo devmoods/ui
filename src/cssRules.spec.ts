@@ -6,22 +6,26 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import postcss from 'postcss';
+import postcss, {
+  type AtRule,
+  type Container,
+  type Node,
+  type Root,
+  type Rule,
+} from 'postcss';
 import * as sass from 'sass';
 
 const src = fileURLToPath(new URL('.', import.meta.url));
 
 // The published styles: not the storybook, and not the styles of stories.
-const files = fs
-  .readdirSync(src, { recursive: true })
-  .filter(
-    (file) =>
-      file.endsWith('.scss') &&
-      !file.startsWith('storybook') &&
-      !file.endsWith('.stories.module.scss'),
-  );
+const files = (fs.readdirSync(src, { recursive: true }) as string[]).filter(
+  (file) =>
+    file.endsWith('.scss') &&
+    !file.startsWith('storybook') &&
+    !file.endsWith('.stories.module.scss'),
+);
 
-let sheets;
+let sheets: Array<{ file: string; root: Root }>;
 
 // Sass is slow, so compile once.
 beforeAll(() => {
@@ -31,14 +35,30 @@ beforeAll(() => {
   });
 }, 30_000);
 
-const where = (file, rule) => `${file}: ${rule.selector.replace(/\s+/g, ' ')}`;
+const getSheet = (file: string) => {
+  const sheet = sheets.find((item) => item.file === file);
+  if (!sheet) {
+    throw new Error(`Missing stylesheet: ${file}`);
+  }
+  return sheet;
+};
 
-const inHoverMedia = (rule) => {
-  for (let parent = rule.parent; parent; parent = parent.parent) {
+const selectorOf = (node: Container | undefined) =>
+  node?.type === 'rule' ? (node as Rule).selector : '';
+
+const where = (file: string, node: Container | undefined) =>
+  `${file}: ${selectorOf(node).replace(/\s+/g, ' ')}`;
+
+const inHoverMedia = (rule: Rule) => {
+  for (
+    let parent: Node | undefined = rule.parent;
+    parent;
+    parent = parent.parent
+  ) {
     if (
       parent.type === 'atrule' &&
-      parent.name === 'media' &&
-      /\(hover:\s*hover\)/.test(parent.params)
+      (parent as AtRule).name === 'media' &&
+      /\(hover:\s*hover\)/.test((parent as AtRule).params)
     ) {
       return true;
     }
@@ -55,7 +75,7 @@ test('finds the published styles', () => {
 // A touch screen keeps :hover after a tap, so a hover style stays on until
 // the user taps somewhere else.
 test('hover styles are only for devices that can hover', () => {
-  const outside = [];
+  const outside: string[] = [];
   for (const { file, root } of sheets) {
     root.walkRules((rule) => {
       if (rule.selector.includes(':hover') && !inHoverMedia(rule)) {
@@ -76,7 +96,7 @@ const statusColorIcons = [
 // --colors-danger and the others are hard to read as text in some themes.
 // Text uses --colors-danger-text and so on.
 test('text uses the -text tokens for status colors', () => {
-  const found = [];
+  const found: string[] = [];
   for (const { file, root } of sheets) {
     root.walkDecls('color', (decl) => {
       // The status color is fine as the fallback of its -text token, for
@@ -84,7 +104,7 @@ test('text uses the -text tokens for status colors', () => {
       // Only the same status: not --colors-success for danger text.
       const value = decl.value.replace(
         /^var\(--colors-(danger|warning|success|info)-text,(.*)\)$/s,
-        (_, status, fallback) =>
+        (_, status: string, fallback: string) =>
           fallback.replace(new RegExp(`--colors-${status}\\b(?!-)`, 'g'), ''),
       );
       if (/--colors-(danger|warning|success|info)\b(?!-)/.test(value)) {
@@ -100,7 +120,7 @@ test('text uses the -text tokens for status colors', () => {
 // Some themes map --colors-white to a dark color, and in others it is not
 // the surface color. Backgrounds use --colors-surface.
 test('backgrounds do not use --colors-white', () => {
-  const found = [];
+  const found: string[] = [];
   for (const { file, root } of sheets) {
     root.walkDecls(/^background(-color)?$/, (decl) => {
       if (/--colors-white\b(?!-)/.test(decl.value)) {
@@ -114,12 +134,10 @@ test('backgrounds do not use --colors-white', () => {
 // Fields that sit next to each other must have the same height, so a
 // Counter in a form lines up with an Input. Only `compact` is fixed.
 test('Counter is as tall as Input, from the forms tokens', () => {
-  const declarations = {};
-  sheets
-    .find(({ file }) => file === 'Counter.module.scss')
-    .root.walkDecls((decl) => {
-      declarations[`${decl.parent.selector} { ${decl.prop} }`] = decl.value;
-    });
+  const declarations: Record<string, string> = {};
+  getSheet('Counter.module.scss').root.walkDecls((decl) => {
+    declarations[`${selectorOf(decl.parent)} { ${decl.prop} }`] = decl.value;
+  });
   const height = declarations['.root { --Counter-height }'].replace(
     /\s+/g,
     ' ',
@@ -142,20 +160,18 @@ test.each([
   ['Rating.module.scss', '.rating:not([data-disabled=true]) label:active'],
   ['FileInput.module.scss', '.dropArea:active'],
 ])('%s has a tap style', (file, selector) => {
-  const selectors = [];
-  sheets
-    .find((sheet) => sheet.file === file)
-    .root.walkRules((rule) => {
-      // Sass leaves out the quotes.
-      selectors.push(...rule.selectors.map((s) => s.replace(/['"]/g, '')));
-    });
+  const selectors: string[] = [];
+  getSheet(file).root.walkRules((rule) => {
+    // Sass leaves out the quotes.
+    selectors.push(...rule.selectors.map((s) => s.replace(/['"]/g, '')));
+  });
   expect(selectors).toContain(selector);
 });
 
 // Dark mode flips --colors-black to white, so a shadow made from it glows.
 // Shadows use the --shadows-* tokens, which stay dark.
 test('shadows do not use --colors-black or --colors-white', () => {
-  const found = [];
+  const found: string[] = [];
   for (const { file, root } of sheets) {
     root.walkDecls(/^(box|text)-shadow$/, (decl) => {
       if (/--colors-(black|white)\b(?!-)/.test(decl.value)) {
@@ -174,11 +190,11 @@ const keyboardFocusOnly = [['Accordion.module.scss', '.accordionHeader']];
 test.each(keyboardFocusOnly)(
   '%s: %s shows focus only for the keyboard',
   (file, selector) => {
-    const { root } = sheets.find((sheet) => sheet.file === file);
+    const { root } = getSheet(file);
     const plainFocus = new RegExp(
       `${selector.replaceAll('.', '\\.')}:focus(?![-\\w])`,
     );
-    const found = [];
+    const found: string[] = [];
     root.walkRules((rule) => {
       if (rule.selectors.some((part) => plainFocus.test(part))) {
         rule.walkDecls(/^(background|box-shadow)/, (decl) => {
@@ -200,7 +216,7 @@ const tapTargets = [
 ];
 
 test.each(tapTargets)('%s: %s has an :active style', (file, selector) => {
-  const { root } = sheets.find((sheet) => sheet.file === file);
+  const { root } = getSheet(file);
   const active = new RegExp(`${selector.replaceAll('.', '\\.')}:active\\b`);
   let found = false;
   root.walkRules((rule) => {
@@ -212,7 +228,7 @@ test.each(tapTargets)('%s: %s has an :active style', (file, selector) => {
 });
 
 test('Loader keeps its delay under prefers-reduced-motion', () => {
-  const { root } = sheets.find((sheet) => sheet.file === 'Loader.module.scss');
+  const { root } = getSheet('Loader.module.scss');
   let found = false;
   root.walkAtRules('media', (atRule) => {
     if (!atRule.params.includes('prefers-reduced-motion')) {
