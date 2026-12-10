@@ -1,6 +1,7 @@
 import modalStyles from './Modal.module.scss';
 
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -10,6 +11,7 @@ import {
 import { userEvent } from '@testing-library/user-event';
 
 import { Dialog } from './Dialog';
+import { watchDialogEscape } from './testDialogEscape';
 
 describe('<Dialog />', () => {
   test('default', async () => {
@@ -208,6 +210,62 @@ describe('<Dialog />', () => {
     await user.keyboard('{Escape}');
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
+
+  test('inside a native <dialog>, Escape does not close it while onConfirm runs', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    render(
+      <dialog open data-testid="native">
+        <Dialog
+          isOpen
+          onCancel={onCancel}
+          onConfirm={() => new Promise<void>(() => {})}
+        >
+          Are you sure?
+        </Dialog>
+      </dialog>,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await user.keyboard('{Escape}');
+    await user.keyboard('{Escape}');
+    expect(native.closed).toEqual([false, false]);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  // Like a promise from an iframe, which is not `instanceof Promise`.
+  test.each(['resolves', 'rejects'])(
+    'is pending while a promise from another window runs, until it %s',
+    async (outcome) => {
+      const user = userEvent.setup();
+      const onCancel = vi.fn();
+      let settle = () => {};
+      const thenable = {
+        then(onResolve: () => void, onReject: (error: Error) => void) {
+          settle = () =>
+            outcome === 'resolves' ? onResolve() : onReject(new Error('No'));
+        },
+      };
+      render(
+        <Dialog
+          isOpen
+          onCancel={onCancel}
+          onConfirm={() => thenable as unknown as Promise<void>}
+        >
+          Are you sure?
+        </Dialog>,
+      );
+      await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+      const cancel = screen.getByRole('button', { name: 'Cancel' });
+      expect(cancel).toBeDisabled();
+
+      act(() => settle());
+      await waitFor(() => expect(cancel).toBeEnabled());
+      await user.click(cancel);
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    },
+  );
 
   test('as a sheet, can not be swiped away while onConfirm runs', async () => {
     const user = userEvent.setup();
