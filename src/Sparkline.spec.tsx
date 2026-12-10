@@ -123,6 +123,38 @@ test('<Sparkline variant="bar" /> highlights the current bar', () => {
   expect(bars[1]).toHaveAttribute('data-current');
 });
 
+const barBoxes = (chart: HTMLElement) =>
+  [...chart.querySelectorAll<HTMLElement>('[aria-hidden] > div')].map((bar) => [
+    Number(parseFloat(bar.style.top).toFixed(2)),
+    Number(parseFloat(bar.style.height).toFixed(2)),
+  ]);
+
+test('<Sparkline variant="bar" /> draws bars up and down from zero', () => {
+  const { rerender } = render(
+    <Sparkline variant="bar" data={[-50, -10, 0, 20]} aria-label="Profit" />,
+  );
+  const chart = screen.getByRole('img');
+  // Zero is 20 / 70 from the top. A loss goes down from it, a gain up, and
+  // zero is a thin bar on the line.
+  expect(barBoxes(chart)).toEqual([
+    [28.57, 71.43],
+    [28.57, 14.29],
+    [26.57, 2],
+    [0, 28.57],
+  ]);
+  const bars = chart.querySelectorAll('[aria-hidden] > div');
+  expect(bars[0]).toHaveAttribute('data-negative');
+  expect(bars[2]).not.toHaveAttribute('data-negative');
+
+  // Only losses: zero is the top of the chart.
+  rerender(<Sparkline variant="bar" data={[-3, -1, 0]} aria-label="Profit" />);
+  expect(barBoxes(chart)).toEqual([
+    [0, 100],
+    [0, 33.33],
+    [0, 2],
+  ]);
+});
+
 test('<Sparkline /> takes min and max, and handles one or no values', () => {
   const { rerender } = render(
     <Sparkline data={[5]} min={0} max={10} aria-label="One" />,

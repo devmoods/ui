@@ -39,9 +39,15 @@ export interface SparklineProps extends Omit<
   variant?: 'line' | 'bar';
   /** Height in pixels. The width fills the parent. */
   height?: number;
-  /** The bottom of the scale. Defaults to the lowest value, or 0 for bars. */
+  /**
+   * The bottom of the scale. Defaults to the lowest value, or 0 for bars
+   * when no value is lower.
+   */
   min?: number;
-  /** The top of the scale. Defaults to the highest value. */
+  /**
+   * The top of the scale. Defaults to the highest value, or 0 for bars
+   * when no value is higher.
+   */
   max?: number;
   /** Says what the chart shows, like "Price the last 30 days". */
   'aria-label': string;
@@ -113,7 +119,15 @@ export function Sparkline({
     (variant === 'bar' || values.length === 0
       ? Math.min(0, ...values)
       : Math.min(...values));
-  const max = maxProp ?? (values.length === 0 ? min : Math.max(...values));
+  // Bars grow from zero, so zero is in the scale. Only losses go down from
+  // the top.
+  const max =
+    maxProp ??
+    (values.length === 0
+      ? min
+      : variant === 'bar'
+        ? Math.max(0, ...values)
+        : Math.max(...values));
   const range = max - min || 1;
 
   // Positions in percent of the chart, from the left and from the top.
@@ -124,6 +138,18 @@ export function Sparkline({
         ? 50
         : (index / (data.length - 1)) * 100;
   const y = (value: number) => (1 - (value - min) / range) * 100;
+  // Bars go up from zero, and down for a negative value. With a scale that
+  // does not hold zero, they start at its edge.
+  const zero = y(Math.min(max, Math.max(min, 0)));
+  const barBox = (value: number) => {
+    // At least 2%, so a small value is not mistaken for a missing one.
+    const size = Math.max(2, Math.abs(y(value) - zero));
+    const top = value < 0 ? zero : zero - size;
+    return {
+      top: `${Math.min(100 - size, Math.max(0, top))}%`,
+      height: `${size}%`,
+    };
+  };
 
   const last = data.length - 1;
   // The data can get shorter while a point is active.
@@ -256,11 +282,8 @@ export function Sparkline({
                 key={index}
                 className={styles.bar}
                 data-current={index === shown || undefined}
-                style={{
-                  height: Number.isFinite(value)
-                    ? `${Math.max(2, 100 - y(value))}%`
-                    : 0,
-                }}
+                data-negative={value < 0 || undefined}
+                style={Number.isFinite(value) ? barBox(value) : { height: 0 }}
               />
             ))}
           </div>

@@ -170,3 +170,26 @@ export function StepsThisWeek() {
     </Card>
   );
 }
+
+const MONTHS = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const RESULT = [42_000, 18_500, -12_000, -31_500, 0, 27_000];
+
+/**
+ * Result per month for a small shop. Bars grow from zero: a profit goes up
+ * and a loss goes down, so the worst month is the longest bar below the
+ * line. November broke even, and shows as a thin bar on the line.
+ */
+export function ProfitAndLoss() {
+  return (
+    <Card title="Result, last 6 months" style={{ maxWidth: 320 }}>
+      <Sparkline
+        variant="bar"
+        height={64}
+        data={RESULT}
+        labels={MONTHS}
+        formatValue={(value) => `${formatNumber(value)} kr`}
+        aria-label="Result per month, last 6 months"
+      />
+    </Card>
+  );
+}
