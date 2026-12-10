@@ -66,8 +66,15 @@ test.each([
   ['dark theme with dark grays', convertToDarkTheme(createTheme({})), 'dark'],
   [
     'dark theme with light grays',
-    createTheme({ colors: { surface: '#06131c' } }),
+    createTheme({
+      colors: { surface: '#06131c', gray: { '05': '#f8fafc' } },
+    }),
     'light',
+  ],
+  [
+    'dark surface with the default grays',
+    createTheme({ colors: { surface: '#06131c' } }),
+    'dark',
   ],
 ])(
   '<ThemeScope /> isolates data-mode on itself and portaled Modals (%s)',

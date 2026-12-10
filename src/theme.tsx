@@ -365,6 +365,21 @@ export function isDarkTheme(theme: Pick<Theme, 'tokens'>) {
   return surface != null && relativeLuminance(surface) < 0.179;
 }
 
+/**
+ * `data-mode` for a dark theme. `[data-mode='dark']` styles, like the
+ * Modal background, count on a flipped gray scale where gray-05 is dark. A
+ * dark theme that keeps light grays is `light`, so Modal does not paint a
+ * light background under light text.
+ */
+export function getThemeMode(theme: Pick<Theme, 'tokens'>): 'dark' | 'light' {
+  const gray05 = parseCssColor(String(theme.tokens.colors.gray['05']));
+  return isDarkTheme(theme) &&
+    gray05 != null &&
+    relativeLuminance(gray05) < 0.179
+    ? 'dark'
+    : 'light';
+}
+
 // `0` is fine for `border-radius` and `padding`, but in `calc()` and `max()`
 // it is a number, not a length, and the whole expression breaks. Components
 // do math with radius and spacing tokens, so give a zero a unit.
@@ -423,7 +438,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     warning = '#f59e0b',
     success = '#15803d',
     info = '#0369a1',
-    base = '#ffffff',
+    base: baseOverride,
     surface = '#ffffff',
     gray: grayOverrides,
     red: redOverrides,
@@ -442,6 +457,8 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   const surfaceRgba = parseCssColor(surface);
   const darkSurface =
     surfaceRgba != null && relativeLuminance(surfaceRgba) < 0.179;
+  // A dark surface gets the header color of the page, not white.
+  const base = baseOverride ?? (darkSurface ? surface : '#ffffff');
   // Near-black, or a light slate on a dark surface so it stays visible
   const primary = primaryOverride ?? (darkSurface ? '#e2e8f0' : '#0f172a');
   const primaryRgba = parseCssColor(primary);
@@ -461,20 +478,41 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
       selectionOverrides?.text ??
       selectionTextColor(selectionBackground, surface, white),
   };
+  // A dark surface gets the slate scale flipped, so gray-05 is dark, like
+  // dark mode makes it. Hover backgrounds, like gray-10, then stay dark
+  // under the light text. Grays the theme sets win.
   const gray = {
-    '05': '#f8fafc',
-    10: '#f1f5f9',
-    20: '#e2e8f0',
-    30: '#cbd5e1',
-    40: '#94a3b8',
-    50: '#64748b',
-    60: '#475569',
-    70: '#334155',
-    80: '#1e293b',
-    90: '#0f172a',
-    95: '#020617',
+    ...(darkSurface
+      ? {
+          '05': '#020617',
+          10: '#0f172a',
+          20: '#1e293b',
+          30: '#334155',
+          40: '#475569',
+          50: '#64748b',
+          60: '#94a3b8',
+          70: '#cbd5e1',
+          80: '#e2e8f0',
+          90: '#f1f5f9',
+          95: '#f8fafc',
+        }
+      : {
+          '05': '#f8fafc',
+          10: '#f1f5f9',
+          20: '#e2e8f0',
+          30: '#cbd5e1',
+          40: '#94a3b8',
+          50: '#64748b',
+          60: '#475569',
+          70: '#334155',
+          80: '#1e293b',
+          90: '#0f172a',
+          95: '#020617',
+        }),
     ...grayOverrides,
   };
+  // Light text on a dark field: the theme's own gray-40, or a light slate.
+  const darkFieldMutedText = grayOverrides?.[40] ?? '#94a3b8';
 
   const red = {
     '05': '#fef2f2',
@@ -558,7 +596,11 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         infoLight: '#f0f9ff',
         white,
         black,
-        border: gray[20],
+        // The flipped gray-20 can be the surface color itself.
+        border:
+          darkSurface && grayOverrides?.[20] == null
+            ? adjustColor(surface, 30)
+            : gray[20],
         // Not from `gray`: dark themes often flip that scale
         tooltipBackground: '#0f172a',
         tooltipBorder: '#1e293b',
@@ -582,9 +624,9 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
           ? 'color-mix(in srgb, var(--colors-danger) 15%, var(--colors-surface))'
           : red['05'],
         formsText: darkSurface ? '#f9fafb' : gray[90],
-        formsTextDisabled: darkSurface ? gray[40] : gray[50],
+        formsTextDisabled: darkSurface ? darkFieldMutedText : gray[50],
         formsTextError: darkSurface ? '#f9fafb' : gray[90],
-        formsTextPlaceholder: darkSurface ? gray[40] : gray[50],
+        formsTextPlaceholder: darkSurface ? darkFieldMutedText : gray[50],
         formsError: red[60],
         formsShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
         selection,
@@ -866,7 +908,7 @@ export function ThemeProvider({
     updateGlobalTheme(providerId.current, {
       injectCssCustomProperties,
       variables: injectCssCustomProperties ? themeVariables : undefined,
-      mode: darkMode ? 'dark' : 'light',
+      mode: darkMode ? getThemeMode(currentTheme) : 'light',
       colorScheme,
       themeColor,
       metaColor: directMetaColor,

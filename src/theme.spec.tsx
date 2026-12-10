@@ -856,6 +856,46 @@ test('derives readable text and controls from an explicit dark surface', () => {
   expect(midtone.tokens.colors.primaryText).toBe('#000');
 });
 
+test('a dark surface without its own grays gets a dark gray scale', () => {
+  const colors = createTheme({ colors: { surface: '#1e293b' } }).tokens.colors;
+
+  // Hover and focus backgrounds, like in DropdownMenu, Combobox and
+  // Accordion, and the Modal background in dark mode.
+  for (const key of ['05', '10', '20'] as const) {
+    expect(
+      contrast(colors.primaryText, colors.gray[key]),
+    ).toBeGreaterThanOrEqual(7);
+  }
+  expect(contrast(colors.gray[70], colors.surface)).toBeGreaterThanOrEqual(7);
+  expect(colors.border).not.toBe(colors.surface);
+  expect(contrast(colors.border, colors.surface)).toBeGreaterThanOrEqual(1.3);
+  expect(colors.base).toBe('#1e293b');
+  expect(contrast(colors.baseText, colors.base)).toBeGreaterThanOrEqual(7);
+  expect(
+    contrast(colors.formsTextPlaceholder, colors.formsBackground),
+  ).toBeGreaterThanOrEqual(4.5);
+
+  // What the theme sets wins.
+  const custom = createTheme({
+    colors: {
+      surface: '#1e293b',
+      gray: { 50: '#555555' },
+      border: '#ff0000',
+      base: '#000000',
+    },
+  }).tokens.colors;
+  expect(custom.gray[50]).toBe('#555555');
+  expect(custom.gray['05']).toBe(colors.gray['05']);
+  expect(custom.border).toBe('#ff0000');
+  expect(custom.base).toBe('#000000');
+
+  // A light theme keeps the light grays.
+  const light = createTheme({}).tokens.colors;
+  expect(light.gray['05']).toBe('#f8fafc');
+  expect(light.base).toBe('#ffffff');
+  expect(light.border).toBe('#e2e8f0');
+});
+
 describe('convertToDarkTheme', () => {
   const lightness = (hex: string) => RGBAToHSLA(...hexToRGBA(hex))[2];
 
@@ -1192,6 +1232,42 @@ describe('<ThemeProvider />', () => {
     await userEvent.click(screen.getByRole('button'));
     expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
     expect(document.body).toHaveAttribute('data-mode', 'light');
+  });
+
+  test('dark mode is data-mode light when the dark theme keeps light grays', async () => {
+    onTestFinished(() => window.localStorage.removeItem('dmk-dark-mode'));
+    // `[data-mode='dark']` styles, like the Modal background, use gray-05.
+    const lightGrays = createTheme({
+      colors: {
+        surface: '#06131c',
+        gray: { '05': '#f8fafc', 10: '#f1f5f9', 20: '#e2e8f0' },
+      },
+    });
+    const { unmount } = render(
+      <ThemeProvider
+        theme={createTheme({})}
+        darkTheme={lightGrays}
+        allowDarkMode
+      >
+        <DarkModeSwitch />
+      </ThemeProvider>,
+    );
+    await userEvent.click(screen.getByRole('button'));
+    expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
+    expect(document.body).toHaveAttribute('data-mode', 'light');
+    unmount();
+
+    // Dark mode is still on: the choice is saved.
+    render(
+      <ThemeProvider
+        theme={createTheme({})}
+        darkTheme={createTheme({ colors: { surface: '#06131c' } })}
+        allowDarkMode
+      >
+        <DarkModeSwitch />
+      </ThemeProvider>,
+    );
+    expect(document.body).toHaveAttribute('data-mode', 'dark');
   });
 
   test('uses an explicitly supplied dark theme', async () => {
