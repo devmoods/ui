@@ -43,7 +43,9 @@
   color: var(--colors-forms-text-error);
 }
 
-.root[data-error='true'] .input {
+.root[data-error='true'] .input,
+.root[data-error='true'] .startAdornment,
+.root[data-error='true'] .endAdornment {
   color: var(--colors-forms-text-error);
 }
 

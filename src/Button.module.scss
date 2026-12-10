@@ -166,6 +166,17 @@ a.root:not(.text) {
 .size-s {
   --Button-padding: var(--Button-padding-s);
   --Button-height: var(--Button-height-s);
+  overflow: visible;
+}
+
+.size-s:not(.iconOnly)::after {
+  content: '';
+  position: absolute;
+  inset: min(
+      0px,
+      calc((var(--Button-height) - 44px) / 2 - var(--colors-forms-border-width))
+    )
+    0;
 }
 
 .size-m {
