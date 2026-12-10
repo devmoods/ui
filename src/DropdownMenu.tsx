@@ -5,7 +5,7 @@ import * as Ariakit from '@ariakit/react';
 import { use, type ComponentProps, type ReactNode } from 'react';
 import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io';
 
-import { type ButtonProps, useButtonStyles } from './Button';
+import { Button, type ButtonProps } from './Button';
 import { ThemeScopeContext } from './themeScopeContext';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useText } from './useText';
@@ -45,23 +45,11 @@ export function DropdownMenu({
 }: DropdownMenuProps) {
   const t = useText();
   const {
-    variant,
-    intent,
-    color,
-    size,
-    style,
     className,
-    isPending: _isPending,
+    disabled: isDisabled,
+    isPending,
     ...restButtonProps
   } = buttonProps;
-  const { className: buttonClassName, style: buttonStyle } = useButtonStyles({
-    variant,
-    intent,
-    color,
-    size,
-    style,
-    className,
-  });
 
   // In a portal, the menu is not inside a ThemeScope in the DOM.
   const themeScope = use(ThemeScopeContext);
@@ -72,9 +60,17 @@ export function DropdownMenu({
   return (
     <Ariakit.MenuProvider store={menu}>
       <Ariakit.MenuButton
-        {...restButtonProps}
-        className={cx(styles.menuButton, buttonClassName)}
-        style={buttonStyle}
+        // Pending, it does not open, but keeps focus (see Button).
+        disabled={isDisabled || isPending}
+        accessibleWhenDisabled={!isDisabled}
+        render={
+          <Button
+            {...restButtonProps}
+            disabled={isDisabled}
+            isPending={isPending}
+            className={cx(styles.menuButton, className)}
+          />
+        }
       >
         <span className="dmk-text-with-icon">
           {label === undefined ? t('dropdownMenu.label') : label}

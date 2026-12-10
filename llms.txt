@@ -731,8 +731,10 @@ Prefer `Stack` props over margin classes for space between elements.
   separator: true }` is a line between groups. For a choice, like a sort
   order, set `selected` on every option: `true` on the chosen one and
   `false` on the rest. They get a check mark, and screen readers say
-  "checked" or "not checked". `buttonProps` go to the button: `variant`,
-  `size` and any button prop. A button with only an icon needs a name:
+  "checked" or "not checked". `buttonProps` go to the button, which is a
+  `Button`: `variant`, `size`, `startIcon`, `isPending` and any button
+  prop. A pending button does not open the menu. A button with only an
+  icon needs a name:
   `label={<Icon aria-hidden />}` with `buttonProps={{ 'aria-label': 'Actions' }}`.
   The menu is in a portal, like `Popover`: it is put at the end of `<body>`,
   or inside the `Modal` or native `<dialog>` it is in.

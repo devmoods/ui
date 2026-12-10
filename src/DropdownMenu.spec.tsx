@@ -71,6 +71,66 @@ test('<DropdownMenu buttonProps /> passes ARIA and other props to the button', a
   expect(await screen.findByRole('menu')).toBeVisible();
 });
 
+test('<DropdownMenu buttonProps /> takes the icons of a Button', () => {
+  const error = vi.spyOn(console, 'error');
+  render(
+    <>
+      <DropdownMenu
+        label="Sort"
+        buttonProps={{
+          startIcon: <svg data-testid="start" />,
+          endIcon: <svg data-testid="end" />,
+        }}
+        items={[]}
+      />
+      <DropdownMenu
+        label="More"
+        buttonProps={{ icon: <svg data-testid="icon" />, 'aria-label': 'More' }}
+        items={[]}
+      />
+    </>,
+  );
+
+  const sort = screen.getByRole('button', { name: 'Sort' });
+  expect(sort).toContainElement(screen.getByTestId('start'));
+  expect(sort).toContainElement(screen.getByTestId('end'));
+  expect(sort).not.toHaveAttribute('startIcon');
+  const more = screen.getByRole('button', { name: 'More' });
+  expect(more).toContainElement(screen.getByTestId('icon'));
+  expect(more.className).toMatch(/iconOnly/);
+  // React warns about props it does not know on a DOM element.
+  expect(error).not.toHaveBeenCalled();
+  error.mockRestore();
+});
+
+test('<DropdownMenu buttonProps={{ isPending }} /> keeps focus and does not open', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <DropdownMenu
+      label="Export"
+      items={[{ label: 'CSV', action: () => {} }]}
+    />,
+  );
+  const button = screen.getByRole('button', { name: 'Export' });
+  await user.tab();
+  expect(button).toHaveFocus();
+
+  rerender(
+    <DropdownMenu
+      label="Export"
+      buttonProps={{ isPending: true }}
+      items={[{ label: 'CSV', action: () => {} }]}
+    />,
+  );
+  expect(button).toHaveAttribute('data-state', 'pending');
+  expect(button).toHaveAttribute('aria-disabled', 'true');
+  expect(button).toHaveFocus();
+
+  await user.click(button);
+  await user.keyboard('{Enter}{ArrowDown}');
+  expect(screen.queryByRole('menu')).toBeNull();
+});
+
 test('<DropdownMenu /> items take intent, icon and disabled', async () => {
   const user = userEvent.setup();
   const onArchive = vi.fn();
@@ -313,4 +373,15 @@ describe('<DropdownMenu /> in a portal', () => {
     expect(menu.style.getPropertyValue('--colors-surface')).toBe('#06131c');
     expect(menu.style.colorScheme).toBe('dark');
   });
+});
+
+test('<DropdownMenu buttonProps={{ disabled }} /> has a disabled button', () => {
+  render(
+    <DropdownMenu
+      label="Export"
+      buttonProps={{ disabled: true }}
+      items={[{ label: 'CSV', action: () => {} }]}
+    />,
+  );
+  expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
 });
