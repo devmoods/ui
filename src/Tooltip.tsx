@@ -19,6 +19,7 @@ import { cx } from './utils';
 
 // Touch screens have no hover. A long press on a button or link shows the
 // tooltip, and a tap does it on anything else.
+const HOVER_DELAY = 400;
 const LONG_PRESS_DELAY = 500;
 const TOUCH_HIDE_DELAY = 2000;
 const MOVE_TOLERANCE = 10;
@@ -39,7 +40,7 @@ export function Tooltip({ title, children }: TooltipProps) {
   const hasTitle = title != null && title !== false && title !== '';
   const escape = usePopupEscape();
   const store = Ariakit.useTooltipStore({
-    timeout: 400,
+    timeout: HOVER_DELAY,
     setOpen: escape.onOpenChange,
   });
   // In a portal, the tooltip is not inside a ThemeScope in the DOM.
@@ -55,6 +56,7 @@ export function Tooltip({ title, children }: TooltipProps) {
   const releaseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const removeOutsideListener = useRef<() => void>(undefined);
   const shownByLongPress = useRef(false);
+  const disabledHoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const hide = () => {
     clearTimeout(hideTimer.current);
@@ -67,6 +69,7 @@ export function Tooltip({ title, children }: TooltipProps) {
       clearTimeout(longPressTimer.current);
       clearTimeout(hideTimer.current);
       clearTimeout(releaseTimer.current);
+      clearTimeout(disabledHoverTimer.current);
       removeOutsideListener.current?.();
     },
     [],
@@ -139,8 +142,33 @@ export function Tooltip({ title, children }: TooltipProps) {
     }, LONG_PRESS_DELAY);
   };
 
+  // React sends no mouse events to a disabled button, so Ariakit does not
+  // see the hover. Pointer events still come, so the tooltip shows from
+  // them, after the same delay.
+  const isDisabledHover = (e: PointerEvent<HTMLElement>) =>
+    e.pointerType === 'mouse' && e.currentTarget.matches(':disabled');
+
+  const onPointerLeave = (e: PointerEvent<HTMLElement>) => {
+    if (isDisabledHover(e)) {
+      clearTimeout(disabledHoverTimer.current);
+      disabledHoverTimer.current = undefined;
+      hide();
+    }
+  };
+
   const onPointerMove = (e: PointerEvent<HTMLElement>) => {
     lastPointerType.current = e.pointerType;
+    if (
+      hasTitle &&
+      isDisabledHover(e) &&
+      disabledHoverTimer.current === undefined &&
+      !store.getState().open
+    ) {
+      disabledHoverTimer.current = setTimeout(() => {
+        disabledHoverTimer.current = undefined;
+        store.show();
+      }, HOVER_DELAY);
+    }
     const start = press.current;
     if (
       start &&
@@ -201,6 +229,7 @@ export function Tooltip({ title, children }: TooltipProps) {
         }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
+        onPointerLeave={onPointerLeave}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onClickCapture={onClickCapture}

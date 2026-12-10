@@ -1218,10 +1218,13 @@ export function OrderFilters() {
   pass one only sometimes without changing the markup. On touch
   screens it shows on a long press for buttons and links, and on a tap for
   other content. When the child wraps a button or field, a tap on that
-  control uses it, and a long press shows the tooltip. It is in a portal,
-  like `Popover`: inside a `Modal` or a native `<dialog>` it stays on top,
-  Escape closes only the tooltip, and it keeps the colors of a
-  `ThemeScope` and the language of the section it is in.
+  control uses it, and a long press shows the tooltip. On a `disabled`
+  button it shows on hover and long press, but not from the keyboard, as a
+  disabled button can not get focus. So do not put the only reason why a
+  button is disabled in a tooltip: show it as text next to the form too.
+  It is in a portal, like `Popover`: inside a `Modal` or a native
+  `<dialog>` it stays on top, Escape closes only the tooltip, and it keeps
+  the colors of a `ThemeScope` and the language of the section it is in.
 - `useToast()`: `toast({ title, description, intent, duration, action })`.
   `duration` is in ms (default 10000). `duration: Infinity` keeps the
   toast until the user closes it. Toasts can be swiped away.

@@ -10,6 +10,7 @@ import {
 import { userEvent } from '@testing-library/user-event';
 import { createPortal } from 'react-dom';
 
+import { Button } from './Button';
 import { watchDialogEscape } from './testDialogEscape';
 import { createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
@@ -452,6 +453,51 @@ describe('on touch screens', () => {
 
     expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
   });
+});
+
+// React sends no mouse events to a disabled button, only pointer events.
+test('<Tooltip /> shows on hover over a disabled Button, and hides when the mouse leaves', async () => {
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  render(
+    <Tooltip title="Fill in the name first">
+      <Button disabled>Save</Button>
+    </Tooltip>,
+  );
+  const button = screen.getByRole('button', { name: 'Save' });
+
+  await user.hover(button);
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  expect(screen.getByRole('tooltip')).toHaveTextContent(
+    'Fill in the name first',
+  );
+
+  await user.unhover(button);
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  expect(isShown()).toBe(false);
+});
+
+test('<Tooltip /> on a disabled button waits for the hover delay, and a quick pass shows nothing', async () => {
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const { unmount } = render(
+    <Tooltip title="Fill in the name first">
+      <button type="button" disabled>
+        Save
+      </button>
+    </Tooltip>,
+  );
+  const button = screen.getByRole('button', { name: 'Save' });
+
+  await user.hover(button);
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(isShown()).toBe(false);
+  await user.unhover(button);
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  expect(isShown()).toBe(false);
+
+  // A timer that is left is cleared when it unmounts.
+  await user.hover(button);
+  unmount();
+  await act(() => vi.advanceTimersByTimeAsync(500));
 });
 
 test('keeps the className of the child', () => {
