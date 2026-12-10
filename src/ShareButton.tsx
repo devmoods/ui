@@ -1,4 +1,9 @@
-import { useRef, type SubmitEventHandler } from 'react';
+import {
+  type ComponentPropsWithRef,
+  type MouseEvent,
+  useRef,
+  type SubmitEventHandler,
+} from 'react';
 
 import { Button } from './Button';
 import { Input } from './Input';
@@ -8,18 +13,32 @@ import { Tooltip } from './Tooltip';
 import { useCopyableText } from './useCopyableText';
 import { useText } from './useText';
 
-export interface ShareButtonProps {
+export interface ShareButtonProps extends Omit<
+  ComponentPropsWithRef<'button'>,
+  'title'
+> {
   title: string;
   url: string;
 }
 
-export function ShareButton({ title, url }: ShareButtonProps) {
+export function ShareButton({
+  title,
+  url,
+  onClick,
+  'aria-label': ariaLabel,
+  ...props
+}: ShareButtonProps) {
   const t = useText();
   const modal = useModal();
   const inputRef = useRef<HTMLInputElement>(null);
   const { isCopied, onCopy } = useCopyableText(url);
+  const label = ariaLabel ?? t('shareButton.share');
 
-  const handleShare = async () => {
+  const handleShare = async (event: MouseEvent<HTMLButtonElement>) => {
+    onClick?.(event);
+    if (event.defaultPrevented) {
+      return;
+    }
     // Checked on click, as there is no navigator in a server render.
     if (typeof navigator === 'undefined' || !navigator.share) {
       modal.open();
@@ -48,11 +67,12 @@ export function ShareButton({ title, url }: ShareButtonProps) {
 
   return (
     <>
-      <Tooltip title={t('shareButton.share')}>
+      <Tooltip title={label}>
         <Button
           variant="text"
+          {...props}
           onClick={handleShare}
-          aria-label={t('shareButton.share')}
+          aria-label={label}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"

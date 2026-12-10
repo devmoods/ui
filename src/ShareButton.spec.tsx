@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { ShareButton } from './ShareButton';
@@ -67,4 +68,32 @@ test('<ShareButton /> renders on the server, where there is no navigator', () =>
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+test('<ShareButton /> forwards ref, className, style, aria-label and onClick', async () => {
+  const user = userEvent.setup();
+  const ref = createRef<HTMLButtonElement>();
+  const onClick = vi.fn((e) => e.preventDefault());
+
+  render(
+    <ShareButton
+      ref={ref}
+      title="Recipe"
+      url="https://example.com/recipe"
+      className="custom"
+      style={{ marginTop: 8 }}
+      aria-label="Share recipe"
+      onClick={onClick}
+    />,
+  );
+
+  const button = screen.getByRole('button', { name: 'Share recipe' });
+  expect(ref.current).toBe(button);
+  expect(button).toHaveClass('custom');
+  expect(button).toHaveStyle({ marginTop: '8px' });
+
+  await user.click(button);
+  expect(onClick).toHaveBeenCalledTimes(1);
+  // defaultPrevented stops opening the share dialog
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
