@@ -838,6 +838,8 @@ export function PriceRange() {
   JavaScript text, like `1234.5`, in every locale, and `''` for an empty
   field or partial input such as "-"; store `''` as it is (not as 0), or
   the user can not clear the field.
+  With `name`, a form gets the text in the field, like `1,5` in `nb`, not
+  the number. Use the value from `onChange` for the number.
   Text that is not a number in the locale, like `1,2,3`, or `1,234.5` and
   `12:30` without a locale, gives `''`, never another number. The text stays
   after blur so the user can fix it, and with a locale the field is
@@ -853,6 +855,9 @@ export function PriceRange() {
   kept as it is while the user types, and moved inside the limits on blur.
   It is as tall as the other fields, so it lines up with them in a form.
   `compact` makes it 32px tall, for rows in a list or a toolbar.
+  With `name`, a form gets the text in the field, like `2,5` in `nb`. Use
+  `onChange` for the number: `e.target.value` is a number, or text such
+  as `''` or `-` while the user types.
 - `OtpInput`: a one-time code from SMS or email, one box per character.
   Use it instead of `Input` or `NumberInput` for login codes: it keeps
   leading zeros, the phone fills it in from the message, and pasting
@@ -951,6 +956,9 @@ export function PriceRange() {
   not submit the form either. Without typed text it submits as usual.
   `className` and `style` go on the outer element of both pickers. They
   are controlled: pass `value`, there is no `defaultValue`.
+  With `name`, a form gets the text in the field, which depends on the
+  locale, like `20.10.2026` or `2:30 PM`. Use the value from `onChange`
+  (a `Date`, or `"HH:mm"`) for the value, for example in a hidden input.
   `TimePicker` `min` and `max` (`"HH:mm"` or
   `"HH:mm:ss"`) disable the times outside them, and the picker opens at
   the nearest allowed time. `step` is in seconds (`300` shows every fifth
