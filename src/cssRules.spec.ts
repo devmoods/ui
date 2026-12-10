@@ -277,3 +277,19 @@ test.each([
   expect(declarations[`${scroller} { overflow-y }`]).toBe('auto');
   expect(declarations[`${scroller} { overscroll-behavior }`]).toBe('contain');
 });
+
+// Overflow cuts off what is outside the scroll area. Buttons draw their
+// focus ring 2px outside, so the room is the ring and the 2px.
+test('Popover leaves room for the focus ring of a button at its edge', () => {
+  const declarations: Record<string, string> = {};
+  getSheet('Popover.module.scss').root.walkDecls((decl) => {
+    declarations[`${selectorOf(decl.parent)} { ${decl.prop} }`] = decl.value;
+  });
+  const room = declarations['.content { --Popover-ring-room }'];
+  expect(room).toContain('var(--focus-ring-width');
+  expect(room).toContain('+ 2px');
+  expect(declarations['.content { padding }']).toBe('var(--Popover-ring-room)');
+  expect(declarations['.content { margin }']).toBe(
+    'calc(-1 * var(--Popover-ring-room))',
+  );
+});
