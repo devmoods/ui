@@ -11,8 +11,8 @@ import {
 } from './CheckboxGroup';
 import { Switch } from './Switch';
 
-test('a disabled option stays disabled inside an enabled group', () => {
-  render(
+test('propagates disabled from the group while keeping individually disabled options disabled', () => {
+  const { unmount } = render(
     <CheckboxGroup name="toppings" value={[]} onChange={() => {}}>
       <Checkbox value="cheese">Cheese</Checkbox>
       <Checkbox value="ham" disabled>
@@ -23,44 +23,48 @@ test('a disabled option stays disabled inside an enabled group', () => {
       </Switch>
     </CheckboxGroup>,
   );
-
   expect(screen.getByLabelText('Cheese')).toBeEnabled();
   expect(screen.getByLabelText('Ham')).toBeDisabled();
   expect(screen.getByLabelText('Extra')).toBeDisabled();
-});
+  unmount();
 
-test('a disabled group disables all options', () => {
   render(
     <CheckboxGroup name="toppings" value={[]} onChange={() => {}} disabled>
       <Checkbox value="cheese">Cheese</Checkbox>
     </CheckboxGroup>,
   );
-
   expect(screen.getByLabelText('Cheese')).toBeDisabled();
 });
 
-function StatefulGroup({
-  as = StandardCheckboxGroupLayout,
-}: {
-  as?: typeof InlineCheckboxGroupLayout;
-}) {
-  const state = useCheckboxGroupState(['cheese']);
-  return (
-    <>
-      <CheckboxGroup name="toppings" aria-label="Toppings" as={as} {...state}>
-        <Checkbox value="cheese">Cheese</Checkbox>
-        <Checkbox value="ham">Ham</Checkbox>
-      </CheckboxGroup>
-      <output>{state.value.join(',')}</output>
-    </>
-  );
-}
-
-test('checking and unchecking options updates the value', async () => {
+test('updates value with useCheckboxGroupState, supports InlineCheckboxGroupLayout, and keeps className', async () => {
   const user = userEvent.setup();
-  render(<StatefulGroup />);
+  function StatefulGroup({
+    as = StandardCheckboxGroupLayout,
+  }: {
+    as?: typeof InlineCheckboxGroupLayout;
+  }) {
+    const state = useCheckboxGroupState(['cheese']);
+    return (
+      <>
+        <CheckboxGroup
+          name="toppings"
+          aria-label="Toppings"
+          className="toppings"
+          as={as}
+          {...state}
+        >
+          <Checkbox value="cheese">Cheese</Checkbox>
+          <Checkbox value="ham">Ham</Checkbox>
+        </CheckboxGroup>
+        <output>{state.value.join(',')}</output>
+      </>
+    );
+  }
 
-  expect(screen.getByRole('group', { name: 'Toppings' })).toBeInTheDocument();
+  const { unmount } = render(<StatefulGroup />);
+  const group = screen.getByRole('group', { name: 'Toppings' });
+  expect(group).toBeInTheDocument();
+  expect(group).toHaveClass('toppings');
   expect(screen.getByRole('status')).toHaveTextContent('cheese');
 
   await user.click(screen.getByLabelText('Ham'));
@@ -70,52 +74,41 @@ test('checking and unchecking options updates the value', async () => {
   await user.click(screen.getByLabelText('Cheese'));
   expect(screen.getByLabelText('Cheese')).not.toBeChecked();
   expect(screen.getByRole('status')).toHaveTextContent(/^ham$/);
-});
+  unmount();
 
-test('the inline layout shows the options in a group', () => {
   render(<StatefulGroup as={InlineCheckboxGroupLayout} />);
-
   expect(screen.getByRole('group', { name: 'Toppings' })).toContainElement(
     screen.getByLabelText('Ham'),
   );
 });
 
-test('an error marks the group', () => {
-  render(
-    <CheckboxGroup name="toppings" value={[]} onChange={() => {}} error>
-      <Checkbox value="cheese">Cheese</Checkbox>
-    </CheckboxGroup>,
-  );
-
-  expect(screen.getByRole('group')).toHaveAttribute('data-error', 'true');
-});
-
-function TagFilter() {
-  const state = useCheckboxGroupState();
-  return (
-    <>
-      <CheckboxGroup
-        variant="chips"
-        name="tags"
-        aria-label="Tags"
-        className="filter"
-        {...state}
-      >
-        <Checkbox value="vegan">Vegan (3)</Checkbox>
-        <Checkbox value="cheap">Cheap</Checkbox>
-      </CheckboxGroup>
-      <output>{state.value.join(',')}</output>
-    </>
-  );
-}
-
-test('chips pick many, and pressing one again turns it off', async () => {
+test('chips variant picks many without checkbox indicators', async () => {
   const user = userEvent.setup();
+  function TagFilter() {
+    const state = useCheckboxGroupState();
+    return (
+      <>
+        <CheckboxGroup
+          variant="chips"
+          name="tags"
+          aria-label="Tags"
+          className="filter"
+          {...state}
+        >
+          <Checkbox value="vegan">Vegan (3)</Checkbox>
+          <Checkbox value="cheap">Cheap</Checkbox>
+        </CheckboxGroup>
+        <output>{state.value.join(',')}</output>
+      </>
+    );
+  }
   render(<TagFilter />);
 
   const group = screen.getByRole('group', { name: 'Tags' });
   expect(group).toHaveAttribute('data-variant', 'chips');
   expect(group).toHaveClass('filter');
+  const label = screen.getByText('Cheap').closest('label')!;
+  expect(label.querySelectorAll('span')).toHaveLength(1);
 
   await user.click(screen.getByText('Vegan (3)'));
   await user.click(screen.getByText('Cheap'));
@@ -127,31 +120,8 @@ test('chips pick many, and pressing one again turns it off', async () => {
   expect(screen.getByRole('status')).toHaveTextContent(/^cheap$/);
 });
 
-test('chips have no check box', () => {
-  render(<TagFilter />);
-
-  const label = screen.getByText('Cheap').closest('label')!;
-  expect(label.querySelectorAll('span')).toHaveLength(1);
-});
-
-test('the group keeps the className in the normal variant', () => {
-  render(
-    <CheckboxGroup
-      name="toppings"
-      value={[]}
-      onChange={() => {}}
-      className="toppings"
-    >
-      <Checkbox value="cheese">Cheese</Checkbox>
-    </CheckboxGroup>,
-  );
-
-  expect(screen.getByRole('group')).toHaveClass('toppings');
-});
-
-test.each(['normal', 'chips'] as const)(
-  'options are invalid when the group has an error (%s)',
-  (variant) => {
+test('marks group and options invalid on error in normal and chips variants unless overridden', () => {
+  for (const variant of ['normal', 'chips'] as const) {
     const group = (error: boolean) => (
       <CheckboxGroup
         variant={variant}
@@ -170,26 +140,31 @@ test.each(['normal', 'chips'] as const)(
         </Switch>
       </CheckboxGroup>
     );
-    const { rerender } = render(group(true));
+    const { rerender, unmount } = render(group(true));
 
-    expect(screen.getByLabelText('Cheese')).toBeInvalid();
-    expect(screen.getByLabelText('Extra')).toBeInvalid();
+    expect(screen.getByRole('group'), variant).toHaveAttribute(
+      'data-error',
+      'true',
+    );
+    expect(screen.getByLabelText('Cheese'), variant).toBeInvalid();
+    expect(screen.getByLabelText('Extra'), variant).toBeInvalid();
     // The option's own prop wins over the group.
-    expect(screen.getByLabelText('Ham')).toBeValid();
-    expect(screen.getByLabelText('Large')).toBeValid();
+    expect(screen.getByLabelText('Ham'), variant).toBeValid();
+    expect(screen.getByLabelText('Large'), variant).toBeValid();
 
     rerender(group(false));
-    expect(screen.getByLabelText('Cheese')).toBeValid();
-    expect(screen.getByLabelText('Extra')).toBeValid();
-  },
-);
+    expect(screen.getByLabelText('Cheese'), variant).toBeValid();
+    expect(screen.getByLabelText('Extra'), variant).toBeValid();
+    unmount();
+  }
+});
 
-test("an option's own onChange runs, and the group still updates", async () => {
+test("runs option's own onChange before updating the group and respects preventDefault", async () => {
   const user = userEvent.setup();
   const onGroupChange = vi.fn();
   const onCheese = vi.fn();
   const onExtra = vi.fn();
-  render(
+  const { unmount } = render(
     <CheckboxGroup name="toppings" value={[]} onChange={onGroupChange}>
       <Checkbox value="cheese" onChange={onCheese}>
         Cheese
@@ -207,13 +182,11 @@ test("an option's own onChange runs, and the group still updates", async () => {
   await user.click(screen.getByLabelText('Extra'));
   expect(onExtra).toHaveBeenCalledTimes(1);
   expect(onGroupChange).toHaveBeenLastCalledWith(['extra']);
-});
+  unmount();
 
-test('an option can stop the group change with preventDefault', async () => {
-  const user = userEvent.setup();
-  const onGroupChange = vi.fn();
+  const onPreventedGroupChange = vi.fn();
   render(
-    <CheckboxGroup name="toppings" value={[]} onChange={onGroupChange}>
+    <CheckboxGroup name="toppings" value={[]} onChange={onPreventedGroupChange}>
       <Checkbox value="cheese" onChange={(e) => e.preventDefault()}>
         Cheese
       </Checkbox>
@@ -221,10 +194,10 @@ test('an option can stop the group change with preventDefault', async () => {
   );
 
   await user.click(screen.getByLabelText('Cheese'));
-  expect(onGroupChange).not.toHaveBeenCalled();
+  expect(onPreventedGroupChange).not.toHaveBeenCalled();
 });
 
-test('options with number values show as checked', async () => {
+test('matches number and string option values', async () => {
   const user = userEvent.setup();
   function Sizes() {
     const sizes = useCheckboxGroupState();
@@ -235,7 +208,7 @@ test('options with number values show as checked', async () => {
       </CheckboxGroup>
     );
   }
-  render(<Sizes />);
+  const { unmount } = render(<Sizes />);
   const one = screen.getByRole('checkbox', { name: 'One' });
   const two = screen.getByRole('checkbox', { name: 'Two' });
 
@@ -247,10 +220,8 @@ test('options with number values show as checked', async () => {
   await user.click(one);
   expect(one).not.toBeChecked();
   expect(two).toBeChecked();
-});
+  unmount();
 
-test('a number in the value checks the option with that value', async () => {
-  const user = userEvent.setup();
   const onChange = vi.fn();
   render(
     // Not in the types, but JavaScript can pass it.

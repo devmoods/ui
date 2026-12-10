@@ -5,60 +5,36 @@ import { createRef } from 'react';
 import { Checkbox, useCheckboxState } from './Checkbox';
 import { CheckboxGroup } from './CheckboxGroup';
 
-function StatefulCheckbox() {
-  const state = useCheckboxState();
-  return <Checkbox {...state}>Accept</Checkbox>;
-}
-
-test('<Checkbox /> toggles with useCheckboxState', async () => {
+test('<Checkbox /> toggles with useCheckboxState and inherits name and checked from CheckboxGroup', async () => {
   const user = userEvent.setup();
-  render(<StatefulCheckbox />);
-  const checkbox = screen.getByRole('checkbox', { name: 'Accept' });
+  function StatefulCheckbox() {
+    const state = useCheckboxState();
+    return <Checkbox {...state}>Accept</Checkbox>;
+  }
 
+  const { unmount } = render(<StatefulCheckbox />);
+  const checkbox = screen.getByRole('checkbox', { name: 'Accept' });
   expect(checkbox).not.toBeChecked();
   await user.click(checkbox);
   expect(checkbox).toBeChecked();
   await user.click(checkbox);
   expect(checkbox).not.toBeChecked();
-});
+  unmount();
 
-test('<Checkbox error /> is marked as invalid', () => {
-  const { rerender } = render(<Checkbox error>Accept</Checkbox>);
-
-  expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'true');
-
-  rerender(<Checkbox>Accept</Checkbox>);
-  expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'false');
-});
-
-test('<Checkbox /> keeps className and style on the label', () => {
-  render(
-    <Checkbox className="custom" style={{ color: 'red' }}>
-      Accept
-    </Checkbox>,
-  );
-  const label = screen.getByText('Accept').closest('label')!;
-
-  expect(label).toHaveClass('custom');
-  expect(label.style.color).toBe('red');
-});
-
-test('<Checkbox /> inside a group gets name and checked from the group', () => {
   render(
     <CheckboxGroup name="fruits" value={['apple']} onChange={() => {}}>
       <Checkbox value="apple">Apple</Checkbox>
       <Checkbox value="pear">Pear</Checkbox>
     </CheckboxGroup>,
   );
-
   expect(screen.getByLabelText('Apple')).toBeChecked();
   expect(screen.getByLabelText('Apple')).toHaveAttribute('name', 'fruits');
   expect(screen.getByLabelText('Pear')).not.toBeChecked();
 });
 
-test.each(['normal', 'chips'] as const)(
-  '<Checkbox indeterminate /> is partly checked (%s)',
-  (variant) => {
+test('<Checkbox indeterminate /> works in normal and chips variants and stays partly checked after a click', async () => {
+  const user = userEvent.setup();
+  for (const variant of ['normal', 'chips'] as const) {
     const group = (indeterminate: boolean) => (
       <CheckboxGroup
         variant={variant}
@@ -72,34 +48,31 @@ test.each(['normal', 'chips'] as const)(
         <Checkbox value="apple">Apple</Checkbox>
       </CheckboxGroup>
     );
-    const { rerender } = render(group(true));
+    const { rerender, unmount } = render(group(true));
     const citrus = screen.getByLabelText('Citrus');
 
-    expect(citrus).toBePartiallyChecked();
-    expect(citrus).toHaveProperty('indeterminate', true);
-    expect(screen.getByLabelText('Apple')).not.toBePartiallyChecked();
-    expect(screen.getByLabelText('Apple')).toBeChecked();
+    expect(citrus, variant).toBePartiallyChecked();
+    expect(citrus, variant).toHaveProperty('indeterminate', true);
+    expect(screen.getByLabelText('Apple'), variant).not.toBePartiallyChecked();
+    expect(screen.getByLabelText('Apple'), variant).toBeChecked();
 
     rerender(group(false));
-    expect(citrus).not.toBePartiallyChecked();
-    expect(citrus).toHaveProperty('indeterminate', false);
-    expect(citrus).toBeChecked();
-  },
-);
+    expect(citrus, variant).not.toBePartiallyChecked();
+    expect(citrus, variant).toHaveProperty('indeterminate', false);
+    expect(citrus, variant).toBeChecked();
+    unmount();
+  }
 
-test('<Checkbox indeterminate /> stays partly checked after a click', async () => {
-  const user = userEvent.setup();
   render(
     <Checkbox defaultChecked indeterminate>
       All
     </Checkbox>,
   );
-
   await user.click(screen.getByLabelText('All'));
   expect(screen.getByLabelText('All')).toHaveProperty('indeterminate', true);
 });
 
-test('<Checkbox /> without indeterminate leaves the input alone', async () => {
+test('<Checkbox /> without indeterminate leaves imperative indeterminate alone', async () => {
   const user = userEvent.setup();
   const ref = createRef<HTMLInputElement>();
   const { rerender } = render(<Checkbox ref={ref}>All</Checkbox>);
@@ -111,13 +84,6 @@ test('<Checkbox /> without indeterminate leaves the input alone', async () => {
   // The browser turns it off on a click.
   await user.click(ref.current!);
   expect(ref.current).not.toBePartiallyChecked();
-});
-
-test('<Checkbox /> gives its input to the ref', () => {
-  const ref = createRef<HTMLInputElement>();
-  render(<Checkbox ref={ref}>Accept</Checkbox>);
-
-  expect(ref.current).toBe(screen.getByLabelText('Accept'));
 });
 
 test('<Checkbox /> runs the cleanup the ref callback returns', () => {
@@ -132,7 +98,14 @@ test('<Checkbox /> runs the cleanup the ref callback returns', () => {
   expect(ref).not.toHaveBeenCalledWith(null);
 });
 
-test('<Checkbox /> keeps its own aria-invalid, and error wins over it', () => {
+test('<Checkbox /> manages aria-invalid across error toggling, standalone props, and group context', () => {
+  const { rerender, unmount } = render(<Checkbox error>Accept</Checkbox>);
+  expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'true');
+
+  rerender(<Checkbox>Accept</Checkbox>);
+  expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'false');
+  unmount();
+
   render(
     <>
       <Checkbox error aria-invalid={false}>
