@@ -230,13 +230,17 @@ describe('<Dialog />', () => {
 
     await user.click(confirm);
     expect(confirm).toHaveAttribute('data-state', 'pending');
-    expect(confirm).toBeDisabled();
+    expect(confirm).toHaveAttribute('aria-disabled', 'true');
+    // It keeps focus, and pressing it again does nothing.
+    expect(confirm).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onConfirm).toHaveBeenCalledTimes(1);
 
     resolve();
     await waitFor(() =>
       expect(confirm).toHaveAttribute('data-state', 'initial'),
     );
-    expect(confirm).toBeEnabled();
+    expect(confirm).not.toHaveAttribute('aria-disabled');
 
     await user.click(confirm);
     expect(confirm).toHaveAttribute('data-state', 'pending');

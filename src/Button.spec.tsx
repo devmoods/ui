@@ -101,12 +101,58 @@ test('<Button isPending /> shows a spinner and can not be clicked', async () => 
   );
   const button = screen.getByRole('button');
 
-  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute('aria-disabled', 'true');
   expect(button).toHaveAttribute('data-state', 'pending');
   expect(button.querySelector('svg')).toBeInTheDocument();
 
   await userEvent.click(button);
   expect(onClick).not.toHaveBeenCalled();
+});
+
+// A disabled button loses focus, and focus falls to the body. A pending one
+// keeps it, so a keyboard user stays where they were.
+test('<Button isPending /> keeps focus, and keys do not press it', async () => {
+  const user = userEvent.setup();
+  const onClick = vi.fn();
+  const { rerender } = render(<Button onClick={onClick}>Save</Button>);
+  const button = screen.getByRole('button', { name: 'Save' });
+  await user.tab();
+  expect(button).toHaveFocus();
+
+  rerender(
+    <Button onClick={onClick} isPending>
+      Save
+    </Button>,
+  );
+  expect(button).toHaveFocus();
+  expect(button).not.toHaveAttribute('disabled');
+
+  await user.keyboard('{Enter} ');
+  expect(onClick).not.toHaveBeenCalled();
+
+  rerender(<Button onClick={onClick}>Save</Button>);
+  expect(button).not.toHaveAttribute('aria-disabled');
+  await user.keyboard('{Enter}');
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+
+test('a pending submit <Button /> does not submit the form again', async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn((e: { preventDefault: () => void }) =>
+    e.preventDefault(),
+  );
+  render(
+    <form aria-label="Order" onSubmit={onSubmit}>
+      <input aria-label="Name" />
+      <Button type="submit" isPending>
+        Send
+      </Button>
+    </form>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Ann{Enter}');
+  expect(onSubmit).not.toHaveBeenCalled();
 });
 
 test.each(['disabled', 'pending'])(
@@ -168,38 +214,50 @@ test('a disabled <Button as="a" /> has no href in the server HTML', () => {
   expect(enabled).not.toContain('aria-disabled');
 });
 
-test.each(['disabled', 'pending'])(
-  'a %s <Button as /> component that renders a button gets disabled',
-  async (state) => {
-    const user = userEvent.setup();
-    const onClick = vi.fn();
-    function NativeButton(props: ComponentProps<'button'>) {
-      return <button {...props} />;
-    }
-    render(
-      <>
-        <input aria-label="Before" />
-        {state === 'disabled' ? (
-          <Button as={NativeButton} onClick={onClick} disabled>
-            Save
-          </Button>
-        ) : (
-          <Button as={NativeButton} onClick={onClick} isPending>
-            Save
-          </Button>
-        )}
-      </>,
-    );
-    const button = screen.getByRole('button', { name: 'Save' });
-    expect(button).toBeDisabled();
+test('a disabled <Button as /> component that renders a button gets disabled', async () => {
+  const user = userEvent.setup();
+  const onClick = vi.fn();
+  function NativeButton(props: ComponentProps<'button'>) {
+    return <button {...props} />;
+  }
+  render(
+    <>
+      <input aria-label="Before" />
+      <Button as={NativeButton} onClick={onClick} disabled>
+        Save
+      </Button>
+    </>,
+  );
+  const button = screen.getByRole('button', { name: 'Save' });
+  expect(button).toBeDisabled();
 
-    await user.click(button);
-    await user.click(screen.getByLabelText('Before'));
-    await user.tab();
-    expect(button).not.toHaveFocus();
-    expect(onClick).not.toHaveBeenCalled();
-  },
-);
+  await user.click(button);
+  await user.click(screen.getByLabelText('Before'));
+  await user.tab();
+  expect(button).not.toHaveFocus();
+  expect(onClick).not.toHaveBeenCalled();
+});
+
+test('a pending <Button as /> component keeps focus and can not be pressed', async () => {
+  const user = userEvent.setup();
+  const onClick = vi.fn();
+  function NativeButton(props: ComponentProps<'button'>) {
+    return <button {...props} />;
+  }
+  render(
+    <Button as={NativeButton} onClick={onClick} isPending>
+      Save
+    </Button>,
+  );
+  const button = screen.getByRole('button', { name: 'Save' });
+  expect(button).toHaveAttribute('aria-disabled', 'true');
+  expect(button).toBeEnabled();
+
+  await user.click(button);
+  await user.keyboard('{Enter} ');
+  expect(button).toHaveFocus();
+  expect(onClick).not.toHaveBeenCalled();
+});
 
 test('<Button size /> takes a responsive value', () => {
   render(<Button size={['l', 'm', 'm']}>Save</Button>);
