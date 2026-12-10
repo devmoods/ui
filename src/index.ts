@@ -65,6 +65,8 @@ export * from './texts';
 export * from './Toast';
 export * from './Tooltip';
 export * from './Calendar';
+// Used by the `locale` and `weekStartsOn` props of Calendar and DatePicker.
+export type { DateLocale, WeekDay } from './dateLocale';
 export * from './DatePicker';
 export * from './TimePicker';
 export * from './theme';
