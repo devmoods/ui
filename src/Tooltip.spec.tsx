@@ -456,48 +456,135 @@ describe('on touch screens', () => {
 });
 
 // React sends no mouse events to a disabled button, only pointer events.
-test('<Tooltip /> shows on hover over a disabled Button, and hides when the mouse leaves', async () => {
-  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  render(
-    <Tooltip title="Fill in the name first">
-      <Button disabled>Save</Button>
-    </Tooltip>,
-  );
-  const button = screen.getByRole('button', { name: 'Save' });
+describe('on a disabled button', () => {
+  const setup = () =>
+    userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-  await user.hover(button);
-  await act(() => vi.advanceTimersByTimeAsync(500));
-  expect(screen.getByRole('tooltip')).toHaveTextContent(
-    'Fill in the name first',
-  );
+  test('shows on hover', async () => {
+    const user = setup();
+    render(
+      <Tooltip title="Fill in the name first">
+        <Button disabled>Save</Button>
+      </Tooltip>,
+    );
 
-  await user.unhover(button);
-  await act(() => vi.advanceTimersByTimeAsync(500));
-  expect(isShown()).toBe(false);
-});
+    await user.hover(screen.getByRole('button', { name: 'Save' }));
+    await wait(500);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'Fill in the name first',
+    );
+  });
 
-test('<Tooltip /> on a disabled button waits for the hover delay, and a quick pass shows nothing', async () => {
-  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  const { unmount } = render(
-    <Tooltip title="Fill in the name first">
-      <button type="button" disabled>
-        Save
-      </button>
-    </Tooltip>,
-  );
-  const button = screen.getByRole('button', { name: 'Save' });
+  test('stays when the mouse moves onto the tooltip', async () => {
+    const user = setup();
+    render(
+      <Tooltip title="Fill in the name first">
+        <Button disabled>Save</Button>
+      </Tooltip>,
+    );
+    await user.hover(screen.getByRole('button', { name: 'Save' }));
+    await wait(500);
 
-  await user.hover(button);
-  await act(() => vi.advanceTimersByTimeAsync(100));
-  expect(isShown()).toBe(false);
-  await user.unhover(button);
-  await act(() => vi.advanceTimersByTimeAsync(500));
-  expect(isShown()).toBe(false);
+    await user.hover(screen.getByRole('tooltip'));
+    await wait(500);
+    expect(isShown()).toBe(true);
+  });
 
-  // A timer that is left is cleared when it unmounts.
-  await user.hover(button);
-  unmount();
-  await act(() => vi.advanceTimersByTimeAsync(500));
+  test('stays closed after Escape until the mouse comes back', async () => {
+    const user = setup();
+    render(
+      <Tooltip title="Fill in the name first">
+        <Button disabled>Save</Button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button', { name: 'Save' });
+    await user.hover(button);
+    await wait(500);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(isShown()).toBe(false));
+
+    await user.pointer({ target: button, coords: { x: 5, y: 5 } });
+    await user.pointer({ target: button, coords: { x: 9, y: 6 } });
+    await wait(500);
+    expect(isShown()).toBe(false);
+
+    await user.unhover(button);
+    await user.hover(button);
+    await wait(500);
+    expect(isShown()).toBe(true);
+  });
+
+  test('a quick pass shows nothing, also when the button is enabled meanwhile', async () => {
+    const user = setup();
+    const { rerender, unmount } = render(
+      <Tooltip title="Fill in the name first">
+        <button type="button" disabled>
+          Save
+        </button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button', { name: 'Save' });
+
+    await user.hover(button);
+    await wait(100);
+    rerender(
+      <Tooltip title="Fill in the name first">
+        <button type="button">Save</button>
+      </Tooltip>,
+    );
+    await user.unhover(button);
+    await wait(500);
+    expect(isShown()).toBe(false);
+
+    // A timer that is left is cleared when it unmounts.
+    rerender(
+      <Tooltip title="Fill in the name first">
+        <button type="button" disabled>
+          Save
+        </button>
+      </Tooltip>,
+    );
+    await user.hover(button);
+    unmount();
+    await wait(500);
+  });
+
+  test('a button enabled during the delay is left to the normal hover', async () => {
+    const user = setup();
+    const tooltip = (disabled: boolean) => (
+      <Tooltip title="Fill in the name first">
+        <button type="button" disabled={disabled}>
+          Save
+        </button>
+      </Tooltip>
+    );
+    const { rerender } = render(tooltip(true));
+
+    await user.hover(screen.getByRole('button', { name: 'Save' }));
+    await wait(100);
+    rerender(tooltip(false));
+    await wait(500);
+    expect(isShown()).toBe(false);
+  });
+
+  test('a title that goes away during the delay does not show later', async () => {
+    const user = setup();
+    const tooltip = (title: string) => (
+      <Tooltip title={title}>
+        <Button disabled>Save</Button>
+      </Tooltip>
+    );
+    const { rerender } = render(tooltip('Fill in the name first'));
+
+    await user.hover(screen.getByRole('button', { name: 'Save' }));
+    await wait(100);
+    rerender(tooltip(''));
+    await wait(500);
+    rerender(tooltip('Fill in the name first'));
+    await wait(500);
+    expect(isShown()).toBe(false);
+  });
 });
 
 test('keeps the className of the child', () => {
