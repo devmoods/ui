@@ -75,6 +75,10 @@ function hourFormat(locale: string) {
   return hour;
 }
 
+// The digits 0-9 in every locale, like the short date and the pickers, so
+// a time is the same text in `formatTime` and `formatDateTime`.
+const latin: Intl.DateTimeFormatOptions = { numberingSystem: 'latn' };
+
 function timeFieldsFor(locale: string, timeStyle: TimeStyle) {
   return { ...timeFields[timeStyle], hour: hourFormat(locale) };
 }
@@ -128,7 +132,7 @@ export function formatDateTime(
   }
   return dateTimeFormat(locale, {
     ...(dateStyle
-      ? { dateStyle, timeStyle: timeStyle ?? 'short' }
+      ? { dateStyle, timeStyle: timeStyle ?? 'short', ...latin }
       : { ...shortDate, ...timeFieldsFor(locale, timeStyle ?? 'short') }),
     ...(timeZone && { timeZone }),
   }).format(value);
@@ -181,6 +185,7 @@ export function formatDate(
   return dateStyle
     ? dateTimeFormat(locale, {
         dateStyle,
+        ...latin,
         ...(timeZone && { timeZone }),
       }).format(value)
     : formatShortDate(value, locale, timeZone);
@@ -229,6 +234,7 @@ export function formatTime(
   }
   return dateTimeFormat(locale, {
     timeStyle: timeStyle ?? (seconds ? 'medium' : 'short'),
+    ...latin,
     ...(timeZone && { timeZone }),
   }).format(value);
 }

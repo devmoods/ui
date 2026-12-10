@@ -107,6 +107,25 @@ describe('dates and times in a locale', () => {
     );
   });
 
+  test.each(['ar-EG', 'fa', 'bn'])(
+    'the time has the digits 0-9 in every helper in %s',
+    (locale) => {
+      const latin = /^[^\p{Nd}]*(?:[0-9][^\p{Nd}]*)+$/u;
+      expect(formatTime(date, { locale })).toMatch(latin);
+      expect(formatTime(date, { locale, seconds: true })).toMatch(latin);
+      expect(formatDateTime(date, { locale })).toMatch(latin);
+      expect(formatDateTime(date, { locale, dateStyle: 'long' })).toMatch(
+        latin,
+      );
+      expect(formatDate(date, { locale })).toMatch(latin);
+      expect(formatDate(date, { locale, dateStyle: 'long' })).toMatch(latin);
+      // The time is the same text alone and with the date.
+      expect(formatDateTime(date, { locale })).toContain(
+        formatTime(date, { locale }),
+      );
+    },
+  );
+
   test('a date-fns format wins over the locale', () => {
     expect(formatDate(date, { locale: 'nb-NO', format: 'd. MMMM' })).toBe(
       '20. October',

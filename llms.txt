@@ -2044,7 +2044,9 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   same as `DatePicker` shows, and `{ locale: 'nb-NO', dateStyle: 'long' }`
   gives `20. oktober 2026`. `formatDateTime` takes `dateStyle` and
   `timeStyle`, and `formatTime` takes `timeStyle` (`{ locale: 'en-US' }`
-  gives `2:30 PM`). A date-fns `format`, like `{ format: 'd. MMMM' }`,
+  gives `2:30 PM`). Dates and times always use the digits 0-9, like the
+  pickers, also in locales like `ar-EG` that write numbers with other
+  digits. A date-fns `format`, like `{ format: 'd. MMMM' }`,
   wins over `locale`, and its month and day names are always English.
 - Time zones: without `timeZone`, `formatDate`, `formatDateTime` and
   `formatTime` use the time zone of the machine. A server is often in
