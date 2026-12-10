@@ -74,7 +74,7 @@ export function useMedia(query: string): boolean;
 export function useMedia(query: string[]): boolean[];
 export function useMedia(query: string[] | string): boolean | boolean[] {
   const queries = toArray(query);
-  const queriesKey = queries.join('/');
+  const queriesKey = JSON.stringify(queries);
 
   const store = useMemo(
     // eslint-disable-next-line react-hooks/preserve-manual-memoization

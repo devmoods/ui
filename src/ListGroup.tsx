@@ -28,11 +28,11 @@ export const ListGroup = withAs<ListGroupProps, 'ul'>(function ListGroup({
       {...props}
       className={cx(styles.listGroup, className)}
       style={{
-        ...style,
         ['--list-group-padding' as string]: responsiveCss(
           padding,
           (x) => `var(--spacing-${x})`,
         ),
+        ...style,
       }}
       data-flush={flush}
     />

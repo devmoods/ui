@@ -162,6 +162,24 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  // Drop heights of toasts evicted by the 5-toast cap so the map does not grow.
+  useEffect(() => {
+    const activeIds = new Set(state.map((toast) => toast._id));
+    setHeights((prev) => {
+      const stale = Object.keys(prev).filter(
+        (key) => !activeIds.has(Number(key)),
+      );
+      if (stale.length === 0) {
+        return prev;
+      }
+      const next = { ...prev };
+      for (const key of stale) {
+        delete next[Number(key)];
+      }
+      return next;
+    });
+  }, [state]);
+
   const getOffsetY = (index: number) => {
     let offset = 0;
     for (let i = 0; i < index; i++) {

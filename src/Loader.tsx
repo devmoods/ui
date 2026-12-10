@@ -42,7 +42,7 @@ export const Loader = withAs<LoaderProps, 'div'>(function Loader({
           props.className,
           !inline && styles.container,
         )}
-        style={{ ...props.style, ['--loader-delay' as any]: `${delay}ms` }}
+        style={{ ['--loader-delay' as any]: `${delay}ms`, ...props.style }}
       >
         <span className={styles.content}>
           <VisuallyHidden as="span">{announce && text}</VisuallyHidden>
