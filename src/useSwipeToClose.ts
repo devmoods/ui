@@ -211,6 +211,15 @@ export function useSwipeToClose({
     const size = getSize(axis);
     const direction = Math.sign(offset);
 
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      stopRelease();
+      setOffset(axis, null);
+      return;
+    }
+
     const distance = closing
       ? Math.max(1, size - Math.abs(offset))
       : Math.max(1, Math.abs(offset));
