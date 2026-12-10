@@ -1007,6 +1007,42 @@ describe('convertToDarkTheme', () => {
     );
     expect(light.tokens.colors.tooltipBackground).toBe('#111111');
   });
+
+  test('keeps linkText and focusRing readable on a non-black dark surface', () => {
+    const contrastOver = (fg: string, bg: string) => {
+      const [fr, fgG, fb, fa] = hexToRGBA(fg);
+      const [br, bgG, bb] = hexToRGBA(bg);
+      const lum = ([r, g, b]: number[]) => {
+        const c = [r, g, b].map((v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+      };
+      const seen = [
+        fr * fa + br * (1 - fa),
+        fgG * fa + bgG * (1 - fa),
+        fb * fa + bb * (1 - fa),
+      ];
+      const [l1, l2] = [lum(seen), lum([br, bgG, bb])];
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+
+    // retro-os-like gray surface (#c0c0c0 -> #3f3f3f in dark mode)
+    const dark = convertToDarkTheme(
+      createTheme({
+        colors: { surface: '#c0c0c0', linkText: '#000080' },
+        focusRing: { color: 'rgba(64, 122, 230, 0.6)' },
+      }),
+    );
+
+    expect(
+      contrastOver(dark.tokens.colors.linkText, dark.tokens.colors.surface),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastOver(dark.tokens.focusRing.color, dark.tokens.colors.surface),
+    ).toBeGreaterThanOrEqual(3);
+  });
 });
 
 test.each([

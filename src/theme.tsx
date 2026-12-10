@@ -294,8 +294,57 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
     colors.surface,
     colors.selection.text,
   );
+  if (typeof colors.linkText === 'string') {
+    colors.linkText = contrastOnSurface(colors.linkText, colors.surface, 4.5);
+  }
+  const focusRing = darkTheme.tokens.focusRing;
+  if (focusRing != null && typeof focusRing.color === 'string') {
+    focusRing.color = contrastOnSurface(focusRing.color, colors.surface, 3);
+  }
 
   return darkTheme;
+}
+
+/**
+ * Lightens a color (and raises its alpha if needed) until it meets
+ * `minContrast` against a dark `surface`. Returns `color` unchanged if it
+ * already meets `minContrast` or cannot be parsed.
+ */
+function contrastOnSurface(
+  color: string,
+  surface: string,
+  minContrast: number,
+) {
+  const colorRgba = parseCssColor(color);
+  const surfaceRgba = parseCssColor(surface);
+  if (colorRgba == null || surfaceRgba == null) {
+    return color;
+  }
+  const seen = (rgb: readonly number[], alpha: number) => [
+    rgb[0] * alpha + surfaceRgba[0] * (1 - alpha),
+    rgb[1] * alpha + surfaceRgba[1] * (1 - alpha),
+    rgb[2] * alpha + surfaceRgba[2] * (1 - alpha),
+  ];
+  if (
+    contrastRatio(seen(colorRgba, colorRgba[3]), surfaceRgba) >= minContrast
+  ) {
+    return color;
+  }
+  const [h, s, startL, startA] = RGBAToHSLA(...colorRgba);
+  for (let lightness = Math.ceil(startL); lightness <= 100; lightness += 1) {
+    const rgb = HSLToRGB(h, s, lightness).map(Math.round);
+    if (contrastRatio(seen(rgb, startA), surfaceRgba) >= minContrast) {
+      return RGBAArrayToHex([...rgb, startA]);
+    }
+  }
+  for (let alpha = startA + 0.05; alpha < 1; alpha += 0.05) {
+    if (
+      contrastRatio(seen([255, 255, 255], alpha), surfaceRgba) >= minContrast
+    ) {
+      return RGBAArrayToHex([255, 255, 255, alpha]);
+    }
+  }
+  return '#ffffff';
 }
 
 /**
