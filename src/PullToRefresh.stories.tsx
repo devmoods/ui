@@ -142,7 +142,10 @@ export function Playground() {
               <HiOutlineArrowPath aria-hidden />
             </Button>
           </Stack>
+          {/* Scrollable region must be keyboard focusable (WCAG 2.1.1). */}
+          {/* oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex */}
           <PullToRefresh
+            tabIndex={0}
             className={styles.scroller}
             onRefresh={refresh}
             disabled={disabled}
@@ -171,7 +174,10 @@ export function WithQuery() {
 
   return (
     <div className={styles.phone}>
+      {/* Scrollable region must be keyboard focusable (WCAG 2.1.1). */}
+      {/* oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex */}
       <PullToRefresh
+        tabIndex={0}
         className={styles.scroller}
         onRefresh={messages.refetch}
         refreshing={messages.loading && messages.data != null}

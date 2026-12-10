@@ -14,6 +14,10 @@
   );
 }
 
+.price {
+  color: var(--colors-gray-60);
+}
+
 // Cards in one row get the same height.
 .item {
   display: flex;

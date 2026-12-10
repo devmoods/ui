@@ -267,7 +267,7 @@ export function AccountMenu({ action }: StoryProps) {
           arrow={false}
           buttonProps={{
             variant: 'text',
-            'aria-label': 'Account (KN)',
+            'aria-label': 'KN Account',
             // A text button underlines its content, also the initials.
             style: { textDecoration: 'none' },
           }}

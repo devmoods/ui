@@ -1,87 +1,9 @@
 {
-  "desktop default DropdownMenu": {
-    "label-content-name-mismatch": 1
-  },
-  "desktop default Grid": {
-    "color-contrast": 6
-  },
-  "desktop default in dark mode DropdownMenu": {
-    "label-content-name-mismatch": 1
-  },
-  "desktop default in dark mode Grid": {
-    "color-contrast": 6
-  },
-  "desktop default in dark mode Layout": {
-    "color-contrast": 2
-  },
-  "desktop default in dark mode PullToRefresh": {
-    "scrollable-region-focusable": 1
-  },
-  "desktop default Layout": {
-    "color-contrast": 2
-  },
-  "desktop default PullToRefresh": {
-    "scrollable-region-focusable": 1
-  },
-  "desktop retro-os Avatar": {
-    "color-contrast": 2
-  },
-  "desktop retro-os DropdownMenu": {
-    "label-content-name-mismatch": 1
-  },
-  "desktop retro-os PullToRefresh": {
-    "scrollable-region-focusable": 1
-  },
-  "desktop tron-legacy DropdownMenu": {
-    "label-content-name-mismatch": 1
-  },
-  "desktop tron-legacy PullToRefresh": {
-    "scrollable-region-focusable": 1
-  },
-  "desktop wall-street DropdownMenu": {
-    "label-content-name-mismatch": 1
-  },
-  "desktop wall-street PullToRefresh": {
-    "scrollable-region-focusable": 1
-  },
-  "phone default DropdownMenu": {
-    "label-content-name-mismatch": 1
-  },
-  "phone default Grid": {
-    "color-contrast": 6
-  },
-  "phone default in dark mode DropdownMenu": {
-    "label-content-name-mismatch": 1
-  },
-  "phone default in dark mode Grid": {
-    "color-contrast": 6
-  },
-  "phone default in dark mode Layout": {
-    "color-contrast": 2
-  },
-  "phone default in dark mode PullToRefresh": {
-    "scrollable-region-focusable": 2
-  },
   "phone default in dark mode Table": {
     "horizontal-overflow": 1
   },
-  "phone default Layout": {
-    "color-contrast": 2
-  },
-  "phone default PullToRefresh": {
-    "scrollable-region-focusable": 2
-  },
   "phone default Table": {
     "horizontal-overflow": 1
-  },
-  "phone retro-os Avatar": {
-    "color-contrast": 2
-  },
-  "phone retro-os DropdownMenu": {
-    "label-content-name-mismatch": 1
-  },
-  "phone retro-os PullToRefresh": {
-    "scrollable-region-focusable": 2
   },
   "phone retro-os Table": {
     "horizontal-overflow": 1
@@ -152,9 +74,6 @@
   "phone tap-target NumberInput": {
     "tap-target": 3
   },
-  "phone tap-target OtpInput": {
-    "tap-target": 1
-  },
   "phone tap-target PaginationControls": {
     "tap-target": 9
   },
@@ -176,9 +95,6 @@
   "phone tap-target Select": {
     "tap-target": 3
   },
-  "phone tap-target Slider": {
-    "tap-target": 6
-  },
   "phone tap-target Spreadsheet": {
     "tap-target": 6
   },
@@ -197,20 +113,8 @@
   "phone tap-target VisuallyHidden": {
     "tap-target": 3
   },
-  "phone tron-legacy DropdownMenu": {
-    "label-content-name-mismatch": 1
-  },
-  "phone tron-legacy PullToRefresh": {
-    "scrollable-region-focusable": 2
-  },
   "phone tron-legacy Table": {
     "horizontal-overflow": 1
-  },
-  "phone wall-street DropdownMenu": {
-    "label-content-name-mismatch": 1
-  },
-  "phone wall-street PullToRefresh": {
-    "scrollable-region-focusable": 2
   },
   "phone wall-street Table": {
     "horizontal-overflow": 1

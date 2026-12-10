@@ -29,7 +29,7 @@
     > :nth-child(5n + #{$i}):not(.more) {
       background: color-mix(
         in srgb,
-        var(--colors-#{$color}) 35%,
+        var(--colors-#{$color}) 25%,
         var(--colors-surface)
       );
     }

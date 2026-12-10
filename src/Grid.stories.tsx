@@ -98,7 +98,7 @@ export function Playground() {
               <Money
                 value={product.price}
                 fractionDigits={0}
-                className="dmk-text-muted"
+                className={styles.price}
               />
             </li>
           ))}
