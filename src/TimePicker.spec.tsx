@@ -2018,3 +2018,36 @@ test('<TimePicker /> tells screen readers that it opens a picker', async () => {
   expect(input).toHaveAttribute('aria-expanded', 'false');
   expect(input).not.toHaveAttribute('aria-controls');
 });
+
+test('<TimePicker /> commits or discards typed text when closing after moving into the popover', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <div>
+      <TimePicker label="Time" value="10:00" onChange={onChange} />
+      <button type="button">Outside</button>
+    </div>,
+  );
+  const input = screen.getByLabelText('Time');
+
+  // Type invalid text, click into the popover (e.g. an hour option), then click outside.
+  await user.click(input);
+  await user.clear(input);
+  await user.type(input, 'abc');
+  const dialog = screen.getByRole('dialog');
+  await user.click(dialog);
+  await user.click(screen.getByRole('button', { name: 'Outside' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(input).toHaveValue('10:00');
+  expect(onChange).not.toHaveBeenCalled();
+
+  // Type valid text, move focus into the popover, then press Escape.
+  await user.click(input);
+  await user.clear(input);
+  await user.type(input, '14:30');
+  await user.keyboard('{ArrowDown}');
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(input).toHaveValue('10:00');
+  expect(onChange).not.toHaveBeenCalled();
+});
