@@ -14,7 +14,7 @@
   }
 }
 
-.root[data-disabled='true'] {
+.root:has(.input:disabled) {
   cursor: not-allowed;
 }
 
@@ -44,12 +44,12 @@
   }
 }
 
-.root:not([data-disabled='true']):active > .radio {
+.root:not(:has(.input:disabled)):active > .radio {
   transform: scale(0.95);
 }
 
 // A checked radio keeps its primary border while pressed.
-.root:not([data-disabled='true']):active > .input:not(:checked) ~ .radio {
+.root:not(:has(.input:disabled)):active > .input:not(:checked) ~ .radio {
   border-color: var(--colors-forms-border-hover);
   background: var(--colors-forms-background-hover);
 }
@@ -152,7 +152,7 @@
     // A disabled option looks disabled, like a disabled Chip. A checked one
     // keeps its line and bold text in the disabled color, so the choice
     // still shows.
-    &[data-disabled='true'] {
+    &:has(.input:disabled) {
       background: var(--colors-forms-background-disabled);
       color: var(--colors-forms-text-disabled);
 
@@ -167,14 +167,14 @@
       }
     }
 
-    &:not([data-disabled='true']):active {
+    &:not(:has(.input:disabled)):active {
       background: var(--colors-forms-background-hover);
     }
 
     // The radio circle is hidden, so the option shows the error: a 1px
     // line inside its edge, and the error background when not checked.
     // The focus ring below is wider and drawn over it.
-    &[data-error='true']:not([data-disabled='true']) {
+    &[data-error='true']:not(:has(.input:disabled)) {
       box-shadow: inset 0 0 0 1px var(--colors-forms-error);
 
       &:not([data-checked='true']) {

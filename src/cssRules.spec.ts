@@ -154,19 +154,23 @@ test('Counter is as tall as Input, from the forms tokens', () => {
 });
 
 // A disabled option of a toggle group looks disabled, also when checked,
-// like a disabled Chip.
+// like a disabled Chip. The styles follow the input, so an option in a
+// disabled <fieldset> looks disabled too.
 test('RadioGroup toggleGroup has a disabled style, also when checked', () => {
+  const { root } = getSheet('RadioGroup.module.scss');
   const declarations: Record<string, string> = {};
-  getSheet('RadioGroup.module.scss').root.walkDecls((decl) => {
+  const selectors: string[] = [];
+  root.walkDecls((decl) => {
     // Sass leaves out the quotes.
     const selector = selectorOf(decl.parent).replace(/\s+/g, ' ');
+    selectors.push(selector);
     declarations[`${selector} { ${decl.prop} }`] = decl.value.replace(
       /\s+/g,
       ' ',
     );
   });
-  const option = '.radioGroup[data-variant=toggleGroup] .root';
-  const disabled = `${option}[data-disabled=true]`;
+  const disabled =
+    '.radioGroup[data-variant=toggleGroup] .root:has(.input:disabled)';
   expect(declarations[`${disabled} { color }`]).toBe(
     'var(--colors-forms-text-disabled)',
   );
@@ -176,6 +180,12 @@ test('RadioGroup toggleGroup has a disabled style, also when checked', () => {
   const checked = declarations[`${disabled}[data-checked=true] { background }`];
   expect(checked).toContain('var(--colors-forms-text-disabled)');
   expect(checked).toContain('var(--colors-forms-background-disabled)');
+  expect(declarations['.root:has(.input:disabled) { cursor }']).toBe(
+    'not-allowed',
+  );
+  expect(
+    selectors.filter((selector) => selector.includes('data-disabled')),
+  ).toEqual([]);
 });
 
 // global.scss turns off the browser's tap color, and hover styles are only
