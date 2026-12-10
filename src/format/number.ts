@@ -15,7 +15,8 @@ export interface FormatNumberOptions extends Intl.NumberFormatOptions {
  * Formats a number with `Intl.NumberFormat`, and keeps the formatter for the
  * next call. Takes all `Intl.NumberFormat` options, for example
  * `{ maximumFractionDigits: 1 }`, `{ style: 'percent' }` or
- * `{ notation: 'compact' }`.
+ * `{ notation: 'compact' }`. By default a number that rounds to zero, like
+ * `-0.0001`, has no minus.
  */
 export function formatNumber(
   value: number,
@@ -30,6 +31,18 @@ export function formatNumber(
   if (formatter == null) {
     formatter = new Intl.NumberFormat(intlLocales(locale), options);
     formatterCache.set(cacheKey, formatter);
+  }
+  // Intl writes `-0` for a number below zero that rounds to zero.
+  // signDisplay `negative` leaves the minus out, but throws before Firefox
+  // 116, so do the same here.
+  if (
+    (options.signDisplay == null || options.signDisplay === 'auto') &&
+    (value < 0 || Object.is(value, -0))
+  ) {
+    const zero = formatter.format(0);
+    if (formatter.format(-value) === zero) {
+      return zero;
+    }
   }
   return formatter.format(value);
 }

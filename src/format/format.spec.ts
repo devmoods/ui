@@ -7,6 +7,8 @@ import {
   formatTime,
 } from '.';
 
+import { numberText } from '../numberText';
+
 test('a date-only string is that day in local time, not midnight UTC', () => {
   // Midnight UTC would be 01:00 in Oslo and the day before in New York.
   expect(formatDateTime('2024-01-15')).toBe('2024-01-15 00:00');
@@ -289,6 +291,25 @@ test('formatNumber without a locale is English', () => {
   expect(formatNumber(1234.5)).toBe('1,234.5');
   expect(formatNumber(1234.5, { locale: undefined })).toBe('1,234.5');
   expect(formatNumber(-0.5, { style: 'percent' })).toBe('-50%');
+});
+
+test('a number that rounds to zero has no minus', () => {
+  expect(formatNumber(-0.0001)).toBe('0');
+  expect(formatNumber(-0)).toBe('0');
+  expect(formatNumber(-0.004, { maximumFractionDigits: 2 })).toBe('0');
+  expect(formatNumber(-0.0001, { style: 'percent' })).toBe('0%');
+  expect(formatNumber(-0.01, { maximumFractionDigits: 2 })).toBe('-0.01');
+  // A sign the caller asks for is kept.
+  expect(formatNumber(-0.0001, { signDisplay: 'always' })).toBe('-0');
+  expect(formatCurrency(-0.001, { locale: 'en-US', currency: 'USD' })).toBe(
+    '$0.00',
+  );
+});
+
+test('numberText of a number that rounds to zero has no minus', () => {
+  expect(numberText(-1e-30, 'nb')).toBe('0');
+  expect(numberText(-0, undefined)).toBe('0');
+  expect(numberText(-0.5, 'nb')).toBe('−0,5');
 });
 
 describe('formatRelativeTime', () => {
