@@ -337,6 +337,14 @@ export function Toast({
     }
   };
 
+  // Also when the provider removes the toast at once, like the oldest when
+  // a sixth comes. A layout cleanup runs while the toast is still in the
+  // page, so it can still tell that focus is in it.
+  useSafeLayoutEffect(
+    () => () => returnFocus(),
+    [], // eslint-disable-line react-hooks/exhaustive-deps -- reads refs
+  );
+
   // The action runs once. During the fade out the toast takes no clicks,
   // but keys still reach the button.
   const actedRef = useRef(false);
@@ -430,8 +438,9 @@ export function Toast({
                     return;
                   }
                   actedRef.current = true;
-                  action.onClick();
+                  // First, so the toast closes also when the action throws.
                   setIsExiting(true);
+                  action.onClick();
                 }}
               >
                 {action.label}

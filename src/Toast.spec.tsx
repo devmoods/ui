@@ -647,6 +647,70 @@ test('<Toast /> leaves focus alone when it is not in the toast', async () => {
   expect(other).toHaveFocus();
 });
 
+test('<ToastProvider /> gives focus back when a toast with focus is pushed out by a sixth', async () => {
+  const user = setup();
+  let addToast: ReturnType<typeof useToast> = () => {};
+  function Capture() {
+    addToast = useToast();
+    return null;
+  }
+  render(
+    <ToastProvider>
+      <UndoApp />
+      <Capture />
+    </ToastProvider>,
+  );
+  const remove = screen.getByRole('button', { name: 'Remove' });
+  await user.click(remove);
+  await focusUndo(user);
+
+  // Five more, without moving focus. The oldest, with focus, goes.
+  act(() => {
+    for (let i = 0; i < 5; i++) {
+      addToast({ title: `Toast ${i}`, description: 'Text' });
+    }
+  });
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  expect(remove).toHaveFocus();
+});
+
+test('<Toast action /> that throws still closes the toast once', async () => {
+  const user = setup();
+  const onClose = vi.fn();
+  const action = vi.fn(() => {
+    throw new Error('Undo failed');
+  });
+  // React reports an error from an event handler on the window.
+  const onError = (event: ErrorEvent) => event.preventDefault();
+  window.addEventListener('error', onError);
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  render(
+    <>
+      <button type="button">Before</button>
+      <Toast
+        title="Item removed"
+        description="Milk"
+        duration={Infinity}
+        action={{ label: 'Undo', onClick: action }}
+        onClose={onClose}
+      />
+    </>,
+  );
+  const before = screen.getByRole('button', { name: 'Before' });
+  await user.click(before);
+  await focusUndo(user);
+
+  await user.keyboard('{Enter}{Enter}');
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+  window.removeEventListener('error', onError);
+  consoleError.mockRestore();
+  expect(action).toHaveBeenCalledTimes(1);
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(before).toHaveFocus();
+});
+
 test('<ToastProvider /> lets clicks through a toast that fades out', async () => {
   const user = setup();
   renderProvider();
