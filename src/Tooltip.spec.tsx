@@ -10,6 +10,9 @@ import {
 import { userEvent } from '@testing-library/user-event';
 import { createPortal } from 'react-dom';
 
+import { watchDialogEscape } from './testDialogEscape';
+import { createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
 import { Tooltip } from './Tooltip';
 
 const isShown = () =>
@@ -32,33 +35,32 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test('<Tooltip /> shows on hover, wraps text in a span, and keeps child className', async () => {
-  const { unmount } = render(
+test('<Tooltip /> shows on hover', async () => {
+  render(
     <Tooltip title="Tooltip content">
-      <a href="/" className="link">
-        Hello
-      </a>
+      <a href="/">Hello</a>
     </Tooltip>,
   );
-  const link = screen.getByRole('link');
-  expect(link).toHaveClass('link', styles.anchor);
   expect(isShown()).toBe(false);
 
-  await userEvent.hover(link);
+  await userEvent.hover(screen.getByRole('link'));
   await act(() => vi.advanceTimersByTimeAsync(500));
-  expect(screen.getByRole('tooltip')).toHaveTextContent('Tooltip content');
-  unmount();
 
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Tooltip content');
+});
+
+test('<Tooltip /> wraps text in a span', () => {
   const { container } = render(<Tooltip title="Title">Text</Tooltip>);
+
   expect(container.querySelector('span')).toHaveTextContent('Text');
 });
 
-test('<Tooltip /> with empty or falsy title shows nothing and lets a long press click', async () => {
-  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-
-  for (const title of [undefined, null, false, ''] as const) {
+test.each([undefined, null, false, ''])(
+  '<Tooltip /> with title %j shows nothing and lets a long press click',
+  async (title) => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onClick = vi.fn();
-    const { unmount } = render(
+    render(
       <Tooltip title={title}>
         <button type="button" onClick={onClick}>
           Reset
@@ -69,18 +71,15 @@ test('<Tooltip /> with empty or falsy title shows nothing and lets a long press 
 
     await user.hover(button);
     await act(() => vi.advanceTimersByTimeAsync(500));
-    expect(isShown(), `hover with title=${String(title)}`).toBe(false);
+    expect(isShown()).toBe(false);
 
     await user.pointer({ keys: '[TouchA>]', target: button });
     await act(() => vi.advanceTimersByTimeAsync(600));
-    expect(isShown(), `long press with title=${String(title)}`).toBe(false);
+    expect(isShown()).toBe(false);
     await user.pointer({ keys: '[/TouchA]', target: button });
-    expect(onClick, `click with title=${String(title)}`).toHaveBeenCalledTimes(
-      1,
-    );
-    unmount();
-  }
-});
+    expect(onClick).toHaveBeenCalledTimes(1);
+  },
+);
 
 test('<Tooltip /> with an empty title stays closed on keyboard focus', async () => {
   // Real timers: Ariakit updates on focus in a timer, which fake timers run
@@ -148,18 +147,14 @@ test('<Tooltip /> closes when the title goes away, and keeps the child', async (
 });
 
 describe('on touch screens', () => {
-  test('tapping text toggles the tooltip, outside tap hides it, and it auto-hides', async () => {
+  test('a tap on text shows the tooltip, and another tap hides it', async () => {
     render(
-      <>
-        <Tooltip title="Accessible Rich Internet Applications">
-          <abbr>ARIA</abbr>
-        </Tooltip>
-        <p>Somewhere else</p>
-      </>,
+      <Tooltip title="Accessible Rich Internet Applications">
+        <abbr>ARIA</abbr>
+      </Tooltip>,
     );
     const abbr = screen.getByText('ARIA');
 
-    // Tap shows, second tap hides.
     touch(abbr, 'pointerDown');
     await act(() => vi.advanceTimersByTimeAsync(50));
     expect(isShown()).toBe(true);
@@ -167,29 +162,48 @@ describe('on touch screens', () => {
     touch(abbr, 'pointerDown');
     await act(() => vi.advanceTimersByTimeAsync(50));
     expect(isShown()).toBe(false);
+  });
 
-    // Non-touch pointerDown on anchor does not hide; outside pointerDown hides.
-    touch(abbr, 'pointerDown');
+  test('a tap somewhere else hides it', async () => {
+    render(
+      <>
+        <Tooltip title="Title">
+          <abbr>ARIA</abbr>
+        </Tooltip>
+        <p>Somewhere else</p>
+      </>,
+    );
+
+    touch(screen.getByText('ARIA'), 'pointerDown');
     await act(() => vi.advanceTimersByTimeAsync(50));
     expect(isShown()).toBe(true);
 
-    fireEvent.pointerDown(abbr);
+    // Taps on the anchor itself are handled by the anchor.
+    fireEvent.pointerDown(screen.getByText('ARIA'));
     await act(() => vi.advanceTimersByTimeAsync(50));
     expect(isShown()).toBe(true);
 
     fireEvent.pointerDown(screen.getByText('Somewhere else'));
     await act(() => vi.advanceTimersByTimeAsync(50));
     expect(isShown()).toBe(false);
+  });
 
-    // Auto-hides after timeout.
-    touch(abbr, 'pointerDown');
+  test('it hides by itself after a while', async () => {
+    render(
+      <Tooltip title="Title">
+        <abbr>ARIA</abbr>
+      </Tooltip>,
+    );
+
+    touch(screen.getByText('ARIA'), 'pointerDown');
     await act(() => vi.advanceTimersByTimeAsync(50));
     expect(isShown()).toBe(true);
+
     await act(() => vi.advanceTimersByTimeAsync(2100));
     expect(isShown()).toBe(false);
   });
 
-  test('short tap clicks a button, long press shows tooltip without clicking, and mouse presses are left alone', async () => {
+  test('a long press on a button shows the tooltip without pressing it', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onClick = vi.fn();
     render(
@@ -201,43 +215,32 @@ describe('on touch screens', () => {
     );
     const button = screen.getByRole('button');
 
-    // Short tap presses button and shows nothing.
-    await user.pointer({ keys: '[TouchA>]', target: button });
-    await act(() => vi.advanceTimersByTimeAsync(100));
-    await user.pointer({ keys: '[/TouchA]', target: button });
-    expect(fireEvent.contextMenu(button)).toBe(true);
-    await act(() => vi.advanceTimersByTimeAsync(600));
-    expect(onClick).toHaveBeenCalledTimes(1);
-    expect(isShown()).toBe(false);
-
-    // Long press shows tooltip, prevents contextmenu, and suppresses click.
     await user.pointer({ keys: '[TouchA>]', target: button });
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(isShown()).toBe(true);
-    expect(fireEvent.contextMenu(button)).toBe(false);
+
+    const contextMenu = fireEvent.contextMenu(button);
+    expect(contextMenu).toBe(false); // default prevented
+
+    // The finger goes up, and the browser sends a click.
     await user.pointer({ keys: '[/TouchA]', target: button });
-    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
+
     await act(() => vi.advanceTimersByTimeAsync(2100));
     expect(isShown()).toBe(false);
-
-    // Mouse press is left alone even when held.
-    await user.pointer({ keys: '[MouseLeft>]', target: button });
-    await act(() => vi.advanceTimersByTimeAsync(600));
-    await user.pointer({ keys: '[/MouseLeft]', target: button });
-    expect(onClick).toHaveBeenCalledTimes(2);
   });
 
-  test('when the browser sends no click after a long press, keyboard, mouse, tap, and delayed click still work', async () => {
+  describe('when the browser sends no click after a long press', () => {
     const renderButton = () => {
       const onClick = vi.fn();
-      const { unmount } = render(
+      render(
         <Tooltip title="Reset state">
           <button type="button" onClick={onClick}>
             Reset
           </button>
         </Tooltip>,
       );
-      return { onClick, button: screen.getByRole('button'), unmount };
+      return { onClick, button: screen.getByRole('button') };
     };
 
     const longPress = async (button: HTMLElement, end: 'up' | 'cancel') => {
@@ -251,65 +254,87 @@ describe('on touch screens', () => {
       }
     };
 
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    test.each(['up', 'cancel'] as const)(
+      'the keyboard still presses the button (pointer %s)',
+      async (end) => {
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        const { onClick, button } = renderButton();
 
-    for (const end of ['up', 'cancel'] as const) {
-      const { onClick, button, unmount } = renderButton();
-      await longPress(button, end);
-      button.focus();
-      await user.keyboard('{Enter}');
-      expect(onClick, `keyboard after pointer ${end}`).toHaveBeenCalledTimes(1);
-      await act(() => vi.advanceTimersByTimeAsync(2100));
-      expect(isShown()).toBe(false);
-      unmount();
-    }
+        await longPress(button, end);
+        button.focus();
+        await user.keyboard('{Enter}');
+        expect(onClick).toHaveBeenCalledTimes(1);
 
-    // Mouse click after cancel.
-    {
-      const { onClick, button, unmount } = renderButton();
+        await act(() => vi.advanceTimersByTimeAsync(2100));
+        expect(isShown()).toBe(false);
+      },
+    );
+
+    test('the mouse still presses the button', async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { onClick, button } = renderButton();
+
       await longPress(button, 'cancel');
       await user.click(button);
-      expect(onClick, 'mouse click after cancel').toHaveBeenCalledTimes(1);
-      unmount();
-    }
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
 
-    // Later tap after cancel.
-    {
-      const { onClick, button, unmount } = renderButton();
+    test('a later tap still presses the button', async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const { onClick, button } = renderButton();
+
       await longPress(button, 'cancel');
       await user.pointer({ keys: '[TouchA]', target: button });
-      expect(onClick, 'later tap after cancel').toHaveBeenCalledTimes(1);
-      unmount();
-    }
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
 
-    // Delayed click without a prior press is not swallowed.
-    {
-      const { onClick, button, unmount } = renderButton();
+    test('a later click without a press first is not swallowed', async () => {
+      const { onClick, button } = renderButton();
+
       await longPress(button, 'up');
       await act(() => vi.advanceTimersByTimeAsync(1100));
       fireEvent.click(button, { detail: 1 });
-      expect(onClick, 'delayed click after up').toHaveBeenCalledTimes(1);
+      expect(onClick).toHaveBeenCalledTimes(1);
       expect(fireEvent.contextMenu(button)).toBe(true);
-      unmount();
-    }
+    });
   });
 
-  test('handles interactive wrappers, adjacent text, and ignores portals inside the anchor', async () => {
+  test('a short tap on a button presses it and shows nothing', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onClick = vi.fn();
-    const { unmount } = render(
+    render(
+      <Tooltip title="Reset state">
+        <button type="button" onClick={onClick}>
+          Reset
+        </button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button');
+
+    await user.pointer({ keys: '[TouchA>]', target: button });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    await user.pointer({ keys: '[/TouchA]', target: button });
+    expect(fireEvent.contextMenu(button)).toBe(true);
+
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(isShown()).toBe(false);
+  });
+
+  test('a wrapper around a button acts like the button: a tap presses it, a long press shows the tooltip', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onClick = vi.fn();
+    render(
       <Tooltip title="Change color theme">
         <div>
-          <span>Theme</span>
           <button type="button" onClick={onClick}>
-            Open
+            Theme
           </button>
         </div>
       </Tooltip>,
     );
     const button = screen.getByRole('button');
 
-    // Short tap on wrapped button clicks it.
     await user.pointer({ keys: '[TouchA>]', target: button });
     await act(() => vi.advanceTimersByTimeAsync(100));
     expect(isShown()).toBe(false);
@@ -318,28 +343,35 @@ describe('on touch screens', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(isShown()).toBe(false);
 
-    // Long press on wrapped button shows tooltip without clicking.
     await user.pointer({ keys: '[TouchA>]', target: button });
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(isShown()).toBe(true);
     await user.pointer({ keys: '[/TouchA]', target: button });
     expect(onClick).toHaveBeenCalledTimes(1);
-    await act(() => vi.advanceTimersByTimeAsync(2100));
-    expect(isShown()).toBe(false);
+  });
 
-    // Tapping non-interactive text next to the button shows tooltip immediately.
+  test('a tap on the text next to a button in a wrapper shows the tooltip', async () => {
+    render(
+      <Tooltip title="Change color theme">
+        <div>
+          <span>Theme</span>
+          <button type="button">Open</button>
+        </div>
+      </Tooltip>,
+    );
+
     touch(screen.getByText('Theme'), 'pointerDown');
     expect(isShown()).toBe(true);
-    unmount();
+  });
 
-    // A touch in a portal rendered from inside the anchor is left alone.
-    const onOptionClick = vi.fn();
+  test('a touch in a portal from inside the anchor is left alone', async () => {
+    const onClick = vi.fn();
     render(
       <Tooltip title="Change locale">
         <div>
           Locale
           {createPortal(
-            <button type="button" onClick={onOptionClick}>
+            <button type="button" onClick={onClick}>
               nb-NO
             </button>,
             document.body,
@@ -348,24 +380,24 @@ describe('on touch screens', () => {
       </Tooltip>,
     );
     const option = screen.getByRole('button', { name: 'nb-NO' });
+
     touch(option, 'pointerDown');
     expect(isShown()).toBe(false);
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(isShown()).toBe(false);
     touch(option, 'pointerUp');
     fireEvent.click(option);
-    expect(onOptionClick).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  test('moving the finger, pointerCancel, or unmounting cancels the long press', async () => {
-    const { unmount } = render(
+  test('moving the finger or a cancel stops the long press', async () => {
+    render(
       <Tooltip title="Reset state">
         <button type="button">Reset</button>
       </Tooltip>,
     );
     const button = screen.getByRole('button');
 
-    // Moving past threshold cancels long press.
     touch(button, 'pointerDown');
     fireEvent.pointerMove(button, {
       pointerType: 'touch',
@@ -382,16 +414,104 @@ describe('on touch screens', () => {
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(isShown()).toBe(false);
 
-    // pointerCancel cancels long press.
     touch(button, 'pointerDown');
     fireEvent.pointerCancel(button);
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(isShown()).toBe(false);
+  });
 
-    // Unmounting clears pending timers.
-    touch(button, 'pointerDown');
+  test('mouse presses are left alone', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onClick = vi.fn();
+    render(
+      <Tooltip title="Reset state">
+        <button type="button" onClick={onClick}>
+          Reset
+        </button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button');
+
+    await user.pointer({ keys: '[MouseLeft>]', target: button });
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    await user.pointer({ keys: '[/MouseLeft]', target: button });
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  test('timers are cleared when it unmounts', async () => {
+    const { unmount } = render(
+      <Tooltip title="Reset state">
+        <button type="button">Reset</button>
+      </Tooltip>,
+    );
+
+    touch(screen.getByRole('button'), 'pointerDown');
     unmount();
     await act(() => vi.advanceTimersByTimeAsync(600));
+
     expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
+  });
+});
+
+test('keeps the className of the child', () => {
+  render(
+    <Tooltip title="Opens the invoice">
+      <a href="/invoice" className="link">
+        Invoice
+      </a>
+    </Tooltip>,
+  );
+
+  expect(screen.getByRole('link')).toHaveClass('link', styles.anchor);
+});
+
+describe('in a portal', () => {
+  const showTooltip = async (anchor: HTMLElement) => {
+    await userEvent.hover(anchor);
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    return screen.getByRole('tooltip');
+  };
+
+  test('keeps the colors and language of the section it is in', async () => {
+    render(
+      <ThemeScope
+        theme={createTheme({ colors: { surface: '#06131c' } })}
+        data-testid="scope"
+        lang="nb"
+      >
+        <Tooltip title="Lagre">
+          <button>Lagre</button>
+        </Tooltip>
+      </ThemeScope>,
+    );
+
+    const tooltip = await showTooltip(screen.getByRole('button'));
+    expect(screen.getByTestId('scope')).not.toContainElement(tooltip);
+    expect(tooltip.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+    expect(tooltip.closest('[lang]')).toHaveAttribute('lang', 'nb');
+  });
+
+  test('inside a native <dialog>, it goes into the dialog, and Escape closes only the tooltip', async () => {
+    render(
+      <dialog open data-testid="native">
+        <Tooltip title="Saves the draft">
+          <button>Save</button>
+        </Tooltip>
+      </dialog>,
+    );
+
+    const tooltip = await showTooltip(screen.getByRole('button'));
+    // A modal <dialog> is in the top layer, above the body.
+    expect(screen.getByTestId('native')).toContainElement(tooltip);
+
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await userEvent.keyboard('{Escape}');
+    expect(native.closed).toEqual([false]);
+    expect(isShown()).toBe(false);
+
+    // With the tooltip closed, Escape closes the <dialog>.
+    await userEvent.keyboard('{Escape}');
+    expect(native.closed).toEqual([false, true]);
   });
 });

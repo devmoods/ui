@@ -83,19 +83,18 @@ describe('the Norwegian texts', () => {
       (form: string) => (form.match(/\{\w+\}/g) ?? []).sort(),
     );
 
-  test('bokmål and nynorsk have the same keys and placeholders as English', () => {
-    for (const texts of [nbTexts, nnTexts]) {
-      expect(Object.keys(texts)).toHaveLength(Object.keys(enTexts).length);
-    }
-    for (const key of Object.keys(enTexts) as (keyof ComponentTexts)[]) {
+  test.each(Object.keys(enTexts) as (keyof ComponentTexts)[])(
+    '%s has the same values as the English text, in bokmål and nynorsk',
+    (key) => {
       const [expected] = placeholders(enTexts[key]);
       for (const texts of [nbTexts, nnTexts]) {
+        expect(Object.keys(texts)).toHaveLength(Object.keys(enTexts).length);
         for (const actual of placeholders(texts[key])) {
-          expect(actual, key).toEqual(expected);
+          expect(actual).toEqual(expected);
         }
       }
-    }
-  });
+    },
+  );
 
   test('nynorsk is not bokmål where the words differ', () => {
     const nynorsk: Partial<ComponentTexts> = {
@@ -137,131 +136,9 @@ describe('the Norwegian texts', () => {
     ).toBeInTheDocument();
   });
 
-  test('renders Norwegian texts across simple components', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(noop);
-    function Broken(): ReactNode {
-      throw new Error('broken');
-    }
-
-    try {
-      const { unmount } = renderWithTexts(
-        <>
-          <Alert onClose={noop}>Hei</Alert>
-          <Loader />
-          <CircularProgress />
-          <Counter aria-label="Antall" />
-          <DropdownMenu items={[]} />
-          <PaginationControlsRowLimitSelect
-            value={1}
-            onChange={noop}
-            options={[1, 10]}
-          />
-          <div data-testid="rating">
-            <Rating
-              value={1}
-              labels={['Dårlig', 'God']}
-              max={3}
-              onChange={noop}
-            />
-          </div>
-          <SearchInput label="Søk" value="a" onChange={noop} />
-          <ThemePicker
-            label="Tema"
-            options={[{ value: 'a', label: 'A', theme: createTheme({}) }]}
-            value="a"
-            onChange={noop}
-          />
-          <ErrorBoundary>
-            <Broken />
-          </ErrorBoundary>
-        </>,
-      );
-
-      expect(button('Lukk')).toBeVisible();
-      expect(
-        screen.getByRole('status', { name: 'Laster' }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole('progressbar', { name: 'Laster' }),
-      ).toBeInTheDocument();
-      expect(button('Reduser')).toBeVisible();
-      expect(button('Øk')).toBeVisible();
-      expect(button('Meny')).toBeVisible();
-      expect(screen.getByRole('option', { name: '1 rad' })).toBeInTheDocument();
-      expect(
-        screen.getByRole('option', { name: '10 rader' }),
-      ).toBeInTheDocument();
-      expect(
-        within(screen.getByTestId('rating'))
-          .getAllByRole('radio')
-          .map((radio) => radio.getAttribute('aria-label')),
-      ).toEqual([
-        'Ingen vurdering',
-        '1 stjerne, Dårlig',
-        '2 stjerner, God',
-        '3 stjerner',
-      ]);
-      expect(button('Tøm søket')).toBeVisible();
-      expect(screen.getByText('Knapp')).toBeInTheDocument();
-      expect(screen.getByText('Feil')).toBeVisible();
-      expect(screen.getByText('Det oppstod en feil')).toBeVisible();
-      unmount();
-    } finally {
-      error.mockRestore();
-    }
-
-    // Calendar, outside-month day, and DateRangeCalendar.
-    const { unmount: unmountCal } = renderWithTexts(
-      <>
-        <Calendar value={new Date()} />
-        <Calendar value={new Date(2026, 7, 15)} />
-        <DateRangeCalendar
-          value={{ start: new Date(2020, 5, 10), end: new Date(2020, 5, 12) }}
-        />
-      </>,
-    );
-    expect(screen.getAllByRole('group', { name: 'Kalender' })).toHaveLength(2);
-    expect(
-      screen.getAllByRole('button', { name: 'Forrige måned' }),
-    ).toHaveLength(3);
-    expect(screen.getAllByRole('button', { name: 'Neste måned' })).toHaveLength(
-      3,
-    );
-    expect(
-      screen.getByRole('gridcell', { name: /, valgt, i dag$/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getAllByRole('gridcell', { name: /, utenfor denne måneden$/ })
-        .length,
-    ).toBeGreaterThan(0);
-    const rangeCal = screen.getByRole('group', { name: 'Datoperiode' });
-    const rangeDay = (name: RegExp) =>
-      within(rangeCal).getByRole('gridcell', { name });
-    expect(rangeDay(/, start på perioden$/)).toBeInTheDocument();
-    expect(rangeDay(/, i perioden$/)).toBeInTheDocument();
-    expect(rangeDay(/, slutt på perioden$/)).toBeInTheDocument();
-    unmountCal();
-
-    const spy = vi
-      .spyOn(responsive, 'useResponsiveValue')
-      .mockImplementation((value: any) =>
-        Array.isArray(value) ? value[0] : value,
-      );
-    onTestFinished(() => spy.mockRestore());
-    renderWithTexts(
-      <ResponsiveSidebarAppLayout
-        header={
-          <ResponsiveSidebarAppHeader logo="Logo">
-            {null}
-          </ResponsiveSidebarAppHeader>
-        }
-        sidebar="Lenker"
-      >
-        Innhold
-      </ResponsiveSidebarAppLayout>,
-    );
-    // One in the header and one in the closed menu.
-    expect(screen.getAllByRole('button', { name: 'Meny' })).toHaveLength(2);
+  test('Alert', () => {
+    renderWithTexts(<Alert onClose={noop}>Hei</Alert>);
+    expect(button('Lukk')).toBeVisible();
   });
 
   test('Toast', async () => {
@@ -284,6 +161,54 @@ describe('the Norwegian texts', () => {
     await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
   });
 
+  test('Loader and CircularProgress', () => {
+    renderWithTexts(
+      <>
+        <Loader />
+        <CircularProgress />
+      </>,
+    );
+    expect(screen.getByRole('status', { name: 'Laster' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Laster' }),
+    ).toBeInTheDocument();
+  });
+
+  test('Calendar', () => {
+    renderWithTexts(<Calendar value={new Date()} />);
+    expect(screen.getByRole('group', { name: 'Kalender' })).toBeVisible();
+    expect(button('Forrige måned')).toBeVisible();
+    expect(button('Neste måned')).toBeVisible();
+    expect(
+      screen.getByRole('gridcell', { name: /, valgt, i dag$/ }),
+    ).toBeInTheDocument();
+  });
+
+  test('a day in another month in Calendar', () => {
+    // August 2026 ends on a Monday.
+    renderWithTexts(<Calendar value={new Date(2026, 7, 15)} />);
+    expect(
+      screen.getAllByRole('gridcell', { name: /, utenfor denne måneden$/ })
+        .length,
+    ).toBeGreaterThan(0);
+  });
+
+  test('DateRangeCalendar', () => {
+    renderWithTexts(
+      <DateRangeCalendar
+        value={{ start: new Date(2020, 5, 10), end: new Date(2020, 5, 12) }}
+      />,
+    );
+    const calendar = screen.getByRole('group', { name: 'Datoperiode' });
+    const day = (name: RegExp) =>
+      within(calendar).getByRole('gridcell', { name });
+    expect(day(/, start på perioden$/)).toBeInTheDocument();
+    expect(day(/, i perioden$/)).toBeInTheDocument();
+    expect(day(/, slutt på perioden$/)).toBeInTheDocument();
+    expect(button('Forrige måned')).toBeVisible();
+    expect(button('Neste måned')).toBeVisible();
+  });
+
   test('Combobox', async () => {
     function Example() {
       const [value, setValue] = useState('');
@@ -304,6 +229,12 @@ describe('the Norwegian texts', () => {
     expect(screen.getByRole('option', { name: 'Bruk a' })).toBeInTheDocument();
   });
 
+  test('Counter', () => {
+    renderWithTexts(<Counter aria-label="Antall" />);
+    expect(button('Reduser')).toBeVisible();
+    expect(button('Øk')).toBeVisible();
+  });
+
   test('DarkModeSwitch', async () => {
     renderWithTexts(
       <ThemeProvider allowDarkMode>
@@ -318,50 +249,27 @@ describe('the Norwegian texts', () => {
     await user.click(button('Mørk modus'));
   });
 
-  test('DatePicker and TimePicker (24h and 12h)', async () => {
-    Element.prototype.scrollIntoView = vi.fn();
-    const { unmount } = renderWithTexts(
-      <DatePicker label="Dato" value={new Date()} />,
-    );
+  test('DatePicker', async () => {
+    renderWithTexts(<DatePicker label="Dato" value={new Date()} />);
     await userEvent.click(button('Velg dato'));
     expect(screen.getByRole('group', { name: 'Velg dato' })).toBeVisible();
-    unmount();
-
-    const { unmount: unmount24 } = renderWithTexts(
-      <TimePicker label="Tid" showSeconds value="14:30" />,
-    );
-    await userEvent.click(button('Velg klokkeslett'));
-    expect(
-      screen.getByRole('dialog', { name: 'Klokkeslett' }),
-    ).toBeInTheDocument();
-    for (const name of ['TT', 'MM', 'SS']) {
-      expect(screen.getByRole('listbox', { name })).toBeInTheDocument();
-    }
-    for (const name of ['Tøm', 'Nå', 'OK']) {
-      expect(button(name)).toBeInTheDocument();
-    }
-    unmount24();
-
-    renderWithTexts(<TimePicker label="Tid" use12Hour value="14:30" />);
-    await userEvent.click(button('Velg klokkeslett'));
-    expect(screen.getByRole('listbox', { name: 'Time' })).toBeInTheDocument();
-    expect(screen.getByText('Del av døgnet')).toBeInTheDocument();
   });
 
-  test('Dialog, useConfirm, ImageLightbox, PaginationControls, ShareButton, and TableFilterPanel', async () => {
-    const { unmount: u1 } = renderWithTexts(<Dialog isOpen>Sikker?</Dialog>);
+  test('Dialog', async () => {
+    renderWithTexts(<Dialog isOpen>Sikker?</Dialog>);
     await dialogIsReady();
     expect(button('Bekreft')).toBeInTheDocument();
     expect(button('Avbryt')).toBeInTheDocument();
-    u1();
+  });
 
+  test('useConfirm', async () => {
     function Delete() {
       const confirm = useConfirm();
       return (
         <button onClick={() => confirm({ title: 'Slette?' })}>Slett</button>
       );
     }
-    const { unmount: u2 } = renderWithTexts(
+    renderWithTexts(
       <ConfirmProvider>
         <Delete />
       </ConfirmProvider>,
@@ -371,9 +279,30 @@ describe('the Norwegian texts', () => {
       await screen.findByRole('button', { name: 'Bekreft' }),
     ).toBeInTheDocument();
     expect(button('Avbryt')).toBeInTheDocument();
-    u2();
+  });
 
-    const { unmount: u3 } = renderWithTexts(
+  test('DropdownMenu', () => {
+    renderWithTexts(<DropdownMenu items={[]} />);
+    expect(button('Meny')).toBeVisible();
+  });
+
+  test('ErrorBoundary', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(noop);
+    function Broken(): ReactNode {
+      throw new Error('broken');
+    }
+    renderWithTexts(
+      <ErrorBoundary>
+        <Broken />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByText('Feil')).toBeVisible();
+    expect(screen.getByText('Det oppstod en feil')).toBeVisible();
+    error.mockRestore();
+  });
+
+  test('ImageLightbox', async () => {
+    renderWithTexts(
       <ImageLightbox
         open
         onClose={noop}
@@ -388,21 +317,55 @@ describe('the Norwegian texts', () => {
     expect(button('Forrige bilde')).toBeInTheDocument();
     expect(button('Neste bilde')).toBeInTheDocument();
     expect(button('Lukk')).toBeInTheDocument();
-    u3();
+  });
 
-    const { container, unmount: u4 } = renderWithTexts(pagination());
+  test('PaginationControls', async () => {
+    const { container } = renderWithTexts(pagination());
     expect(container).toHaveTextContent('1 til 10 av 50');
     expect(screen.getByRole('spinbutton', { name: 'Side' })).toBeVisible();
     await userEvent.click(button('10 per side'));
     expect(
       await screen.findByRole('menuitemcheckbox', { name: '50 per side' }),
     ).toBeVisible();
-    u4();
+  });
 
-    const user = userEvent.setup();
-    const { unmount: u5 } = renderWithTexts(
-      <ShareButton title="Oppskrift" url="https://a.no" />,
+  test('PaginationControlsRowLimitSelect', () => {
+    renderWithTexts(
+      <PaginationControlsRowLimitSelect
+        value={1}
+        onChange={noop}
+        options={[1, 10]}
+      />,
     );
+    expect(screen.getByRole('option', { name: '1 rad' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: '10 rader' }),
+    ).toBeInTheDocument();
+  });
+
+  test('Rating', () => {
+    renderWithTexts(
+      <Rating value={1} labels={['Dårlig', 'God']} max={3} onChange={noop} />,
+    );
+    const names = screen
+      .getAllByRole('radio')
+      .map((radio) => radio.getAttribute('aria-label'));
+    expect(names).toEqual([
+      'Ingen vurdering',
+      '1 stjerne, Dårlig',
+      '2 stjerner, God',
+      '3 stjerner',
+    ]);
+  });
+
+  test('SearchInput', () => {
+    renderWithTexts(<SearchInput label="Søk" value="a" onChange={noop} />);
+    expect(button('Tøm søket')).toBeVisible();
+  });
+
+  test('ShareButton', async () => {
+    const user = userEvent.setup();
+    renderWithTexts(<ShareButton title="Oppskrift" url="https://a.no" />);
     await user.hover(button('Del'));
     expect(await screen.findByText('Del')).toBeInTheDocument();
     await user.click(button('Del'));
@@ -412,13 +375,72 @@ describe('the Norwegian texts', () => {
     expect(
       await screen.findByRole('button', { name: 'Kopiert!' }),
     ).toBeInTheDocument();
-    u5();
+  });
 
+  test('ResponsiveSidebarAppLayout', () => {
+    const spy = vi
+      .spyOn(responsive, 'useResponsiveValue')
+      .mockImplementation((value: any) =>
+        Array.isArray(value) ? value[0] : value,
+      );
+    renderWithTexts(
+      <ResponsiveSidebarAppLayout
+        header={
+          <ResponsiveSidebarAppHeader logo="Logo">
+            {null}
+          </ResponsiveSidebarAppHeader>
+        }
+        sidebar="Lenker"
+      >
+        Innhold
+      </ResponsiveSidebarAppLayout>,
+    );
+    // One in the header and one in the closed menu.
+    expect(screen.getAllByRole('button', { name: 'Meny' })).toHaveLength(2);
+    spy.mockRestore();
+  });
+
+  test('TableFilterPanel', async () => {
     renderWithTexts(<TableFilterPanel>Valg</TableFilterPanel>);
     await userEvent.click(button('Filtre'));
     expect(
       await screen.findByRole('heading', { name: 'Filtre' }),
     ).toBeInTheDocument();
+  });
+
+  test('ThemePicker', () => {
+    renderWithTexts(
+      <ThemePicker
+        label="Tema"
+        options={[{ value: 'a', label: 'A', theme: createTheme({}) }]}
+        value="a"
+        onChange={noop}
+      />,
+    );
+    expect(screen.getByText('Knapp')).toBeInTheDocument();
+  });
+
+  test('TimePicker with 24 hours', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    renderWithTexts(<TimePicker label="Tid" showSeconds value="14:30" />);
+    await userEvent.click(button('Velg klokkeslett'));
+    expect(
+      screen.getByRole('dialog', { name: 'Klokkeslett' }),
+    ).toBeInTheDocument();
+    for (const name of ['TT', 'MM', 'SS']) {
+      expect(screen.getByRole('listbox', { name })).toBeInTheDocument();
+    }
+    for (const name of ['Tøm', 'Nå', 'OK']) {
+      expect(button(name)).toBeInTheDocument();
+    }
+  });
+
+  test('TimePicker with 12 hours', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    renderWithTexts(<TimePicker label="Tid" use12Hour value="14:30" />);
+    await userEvent.click(button('Velg klokkeslett'));
+    expect(screen.getByRole('listbox', { name: 'Time' })).toBeInTheDocument();
+    expect(screen.getByText('Del av døgnet')).toBeInTheDocument();
   });
 });
 
@@ -554,9 +576,10 @@ describe('plurals and values', () => {
     expect(starNames()).toEqual(['1 star', '2 stars']);
   });
 
-  test('a locale like undefined or unknown falls back to English plurals', () => {
-    for (const tag of [undefined, 'qq']) {
-      const { unmount } = render(
+  test.each([undefined, 'qq'])(
+    'a locale like %s has English plurals',
+    (tag) => {
+      render(
         <LocaleProvider
           locale={tag}
           texts={{ 'rating.stars': { one: 'one', other: 'more' } }}
@@ -564,10 +587,9 @@ describe('plurals and values', () => {
           <Rating value={1} max={2} onChange={noop} />
         </LocaleProvider>,
       );
-      expect(starNames(), String(tag)).toEqual(['one', 'more']);
-      unmount();
-    }
-  });
+      expect(starNames()).toEqual(['one', 'more']);
+    },
+  );
 
   test('values can have another order', () => {
     const { container } = renderWithTexts(pagination(), {

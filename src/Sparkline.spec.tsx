@@ -12,8 +12,8 @@ function stubWidth(element: HTMLElement, width = 100) {
     ({ left: 0, top: 50, width, height: 40 }) as DOMRect;
 }
 
-test('<Sparkline /> renders line geometry, min/max, single/flat/empty data, and forwards HTML props', () => {
-  const first = render(
+test('<Sparkline /> is an image with a label, and tells the last value', () => {
+  render(
     <Sparkline
       data={[1, 3, 2]}
       labels={['Mon', 'Tue', 'Wed']}
@@ -22,6 +22,7 @@ test('<Sparkline /> renders line geometry, min/max, single/flat/empty data, and 
       className="custom"
     />,
   );
+
   const chart = screen.getByRole('img', { name: 'Distance this week' });
   expect(chart).toHaveClass('custom');
   expect(chart).toHaveAccessibleDescription('Wed: 2 km');
@@ -29,70 +30,11 @@ test('<Sparkline /> renders line geometry, min/max, single/flat/empty data, and 
     'points',
     '0,100 50,0 100,50',
   );
-  first.unmount();
-
-  const second = render(
-    <Sparkline data={[5]} min={0} max={10} aria-label="One" />,
-  );
-  const one = screen.getByRole('img');
-  expect(one.querySelector('polyline')).toHaveAttribute('points', '50,50');
-  // One value is a dot in the middle, with no area around it.
-  expect(one.querySelector('polygon')).toHaveAttribute(
-    'points',
-    '50,100 50,50 50,100',
-  );
-  expect(one.querySelector('[style*="top: 50%"]')).toBeInTheDocument();
-
-  second.rerender(<Sparkline data={[4, 4]} aria-label="Flat" />);
-  expect(screen.getByRole('img').querySelector('polyline')).toHaveAttribute(
-    'points',
-    '0,100 100,100',
-  );
-
-  second.rerender(
-    <Sparkline data={[]} aria-label="Empty" style={{ width: 80 }} />,
-  );
-  const empty = screen.getByRole('img', { name: 'Empty' });
-  expect(empty.children).toHaveLength(0);
-  expect(empty.style.width).toBe('80px');
-  second.unmount();
-
-  // Forwards ref, id, data, style, and aria-describedby for both populated and empty data.
-  for (const data of [[1, 3], []] as number[][]) {
-    const ref = createRef<HTMLDivElement>();
-    const { unmount } = render(
-      <>
-        <p id="note">Updated today</p>
-        <Sparkline
-          ref={ref}
-          data={data}
-          aria-label="Sales"
-          aria-describedby="note"
-          id="sales"
-          data-testid="sales"
-          title="Sales"
-          className="custom"
-          style={{ color: 'red' }}
-        />
-      </>,
-    );
-    const sales = screen.getByRole('img', { name: 'Sales' });
-    expect(ref.current, JSON.stringify(data)).toBe(sales);
-    expect(sales).toHaveAttribute('id', 'sales');
-    expect(sales).toHaveAttribute('data-testid', 'sales');
-    expect(sales).toHaveAttribute('title', 'Sales');
-    expect(sales).toHaveClass('custom');
-    expect(sales).toHaveStyle({ color: 'rgb(255, 0, 0)' });
-    expect(sales, JSON.stringify(data)).toHaveAccessibleDescription(
-      data.length > 0 ? 'Updated today 3' : 'Updated today',
-    );
-    unmount();
-  }
 });
 
-test('<Sparkline /> navigates with keyboard, announces via live region only when active, and clamps shorter data', async () => {
+test('<Sparkline /> moves between values with the arrow keys', async () => {
   const user = userEvent.setup();
-  const first = render(<Sparkline data={[1, 3, 2]} aria-label="Chart" />);
+  render(<Sparkline data={[1, 3, 2]} aria-label="Chart" />);
   const chart = screen.getByRole('img');
   stubWidth(chart);
 
@@ -120,56 +62,127 @@ test('<Sparkline /> navigates with keyboard, announces via live region only when
   expect(chart).toHaveAttribute('data-active');
   await user.tab();
   expect(chart).not.toHaveAttribute('data-active');
-  first.unmount();
+});
 
-  // Live region stays quiet on background data polls and announces only while navigating.
-  const second = render(
-    <Sparkline data={[1, 3]} labels={['Mon', 'Tue']} aria-label="Chart" />,
-  );
-  const liveChart = screen.getByRole('img');
-  stubWidth(liveChart);
-  const live = () => document.querySelectorAll('[aria-live]');
-
-  expect(live()).toHaveLength(1);
-  expect(live()[0]).toBeEmptyDOMElement();
-  second.rerender(
+test('<Sparkline /> shows the value under the pointer, and hides it on scroll', () => {
+  render(
     <Sparkline
-      data={[1, 3, 5]}
+      data={[1, 3, 2]}
       labels={['Mon', 'Tue', 'Wed']}
       aria-label="Chart"
     />,
   );
-  expect(live()[0]).toBeEmptyDOMElement();
-  expect(liveChart).toHaveAccessibleDescription('Wed: 5');
+  const chart = screen.getByRole('img');
+  stubWidth(chart);
 
-  await user.tab();
-  await user.keyboard('{ArrowLeft}');
-  expect(live()[0]).toHaveTextContent('Tue: 3');
-  expect(liveChart).toHaveAccessibleDescription('Tue: 3');
+  fireEvent.pointerMove(chart, { clientX: 48 });
+  expect(chart).toHaveAccessibleDescription('Tue: 3');
+  const tooltip = document
+    .querySelector('[data-edge], strong')!
+    .closest('[aria-hidden]') as HTMLElement;
+  expect(tooltip.style.left).toBe('50px');
+  expect(tooltip.style.top).toBe('50px');
+  expect(tooltip).toHaveTextContent('3Tue');
 
-  await user.keyboard('{Escape}');
-  expect(live()[0]).toBeEmptyDOMElement();
-  second.unmount();
+  fireEvent.pointerDown(chart, { clientX: 0 });
+  expect(chart).toHaveAccessibleDescription('Mon: 1');
+  expect(document.querySelector('[data-edge="start"]')).toBeInTheDocument();
 
-  // Shows the last value when the data gets shorter while focused on the end.
-  const formatValue = (value: number) => value.toFixed(1);
-  const third = render(
-    <Sparkline data={[1, 3, 2]} formatValue={formatValue} aria-label="Chart" />,
-  );
-  const shortChart = screen.getByRole('img');
-  stubWidth(shortChart);
+  fireEvent.pointerMove(chart, { clientX: 200 });
+  expect(chart).toHaveAccessibleDescription('Wed: 2');
+  expect(document.querySelector('[data-edge="end"]')).toBeInTheDocument();
 
-  await user.tab();
-  await user.keyboard('{End}');
-  third.rerender(
-    <Sparkline data={[5, 4]} formatValue={formatValue} aria-label="Chart" />,
-  );
-  expect(shortChart).toHaveAccessibleDescription('4.0');
-  await user.keyboard('{ArrowLeft}');
-  expect(shortChart).toHaveAccessibleDescription('5.0');
+  fireEvent.scroll(window);
+  expect(chart).not.toHaveAttribute('data-active');
+
+  fireEvent.pointerMove(chart, { clientX: 0 });
+  fireEvent(window, new Event('resize'));
+  expect(chart).not.toHaveAttribute('data-active');
+
+  fireEvent.pointerMove(chart, { clientX: 0 });
+  fireEvent.pointerLeave(chart);
+  expect(chart).not.toHaveAttribute('data-active');
 });
 
-test('<Sparkline /> calls custom event handlers and respects defaultPrevented', async () => {
+test('<Sparkline variant="bar" /> highlights the current bar', () => {
+  render(
+    <Sparkline variant="bar" data={[2, 4]} height={60} aria-label="Bars" />,
+  );
+  const chart = screen.getByRole('img');
+  stubWidth(chart, 0);
+
+  const bars = chart.querySelectorAll('[aria-hidden] > div');
+  expect(bars).toHaveLength(2);
+  // Bars start at 0, so the first is half the height of the second.
+  expect((bars[0] as HTMLElement).style.height).toBe('50%');
+  expect(bars[1]).toHaveAttribute('data-current');
+  expect(chart.style.height).toBe('60px');
+
+  // With no width, the pointer points at the last bar.
+  fireEvent.pointerMove(chart, { clientX: 10 });
+  expect(bars[1]).toHaveAttribute('data-current');
+});
+
+test('<Sparkline /> takes min and max, and handles one or no values', () => {
+  const { rerender } = render(
+    <Sparkline data={[5]} min={0} max={10} aria-label="One" />,
+  );
+  const one = screen.getByRole('img');
+  expect(one.querySelector('polyline')).toHaveAttribute('points', '50,50');
+  // One value is a dot in the middle, with no area around it.
+  expect(one.querySelector('polygon')).toHaveAttribute(
+    'points',
+    '50,100 50,50 50,100',
+  );
+  expect(one.querySelector('[style*="top: 50%"]')).toBeInTheDocument();
+
+  rerender(<Sparkline data={[4, 4]} aria-label="Flat" />);
+  expect(screen.getByRole('img').querySelector('polyline')).toHaveAttribute(
+    'points',
+    '0,100 100,100',
+  );
+
+  rerender(<Sparkline data={[]} aria-label="Empty" style={{ width: 80 }} />);
+  const empty = screen.getByRole('img', { name: 'Empty' });
+  expect(empty.children).toHaveLength(0);
+  expect(empty.style.width).toBe('80px');
+});
+
+test.each([[[1, 3]], [[]]])(
+  '<Sparkline data={%j} /> passes ref, id, data and aria props to the chart',
+  (data) => {
+    const ref = createRef<HTMLDivElement>();
+    render(
+      <>
+        <p id="note">Updated today</p>
+        <Sparkline
+          ref={ref}
+          data={data}
+          aria-label="Sales"
+          aria-describedby="note"
+          id="sales"
+          data-testid="sales"
+          title="Sales"
+          className="custom"
+          style={{ color: 'red' }}
+        />
+      </>,
+    );
+
+    const chart = screen.getByRole('img', { name: 'Sales' });
+    expect(ref.current).toBe(chart);
+    expect(chart).toHaveAttribute('id', 'sales');
+    expect(chart).toHaveAttribute('data-testid', 'sales');
+    expect(chart).toHaveAttribute('title', 'Sales');
+    expect(chart).toHaveClass('custom');
+    expect(chart).toHaveStyle({ color: 'rgb(255, 0, 0)' });
+    expect(chart).toHaveAccessibleDescription(
+      data.length > 0 ? 'Updated today 3' : 'Updated today',
+    );
+  },
+);
+
+test('<Sparkline /> calls the handlers from the props, and keeps its own', async () => {
   const user = userEvent.setup();
   const onKeyDown = vi.fn((e: KeyboardEvent) => {
     if (e.key === 'Home') {
@@ -208,65 +221,58 @@ test('<Sparkline /> calls custom event handlers and respects defaultPrevented', 
   expect(chart).not.toHaveAttribute('data-active');
 });
 
-test('<Sparkline /> tracks pointer, dismisses on scroll/resize/leave, and supports bar variant', () => {
-  const first = render(
+test('<Sparkline /> only announces values while the user moves between them', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <Sparkline data={[1, 3]} labels={['Mon', 'Tue']} aria-label="Chart" />,
+  );
+  const chart = screen.getByRole('img');
+  stubWidth(chart);
+  const live = () => document.querySelectorAll('[aria-live]');
+
+  // New data from a dashboard that polls is not read out loud.
+  expect(live()).toHaveLength(1);
+  expect(live()[0]).toBeEmptyDOMElement();
+  rerender(
     <Sparkline
-      data={[1, 3, 2]}
+      data={[1, 3, 5]}
       labels={['Mon', 'Tue', 'Wed']}
       aria-label="Chart"
     />,
   );
+  expect(live()[0]).toBeEmptyDOMElement();
+  expect(chart).toHaveAccessibleDescription('Wed: 5');
+
+  await user.tab();
+  await user.keyboard('{ArrowLeft}');
+  expect(live()[0]).toHaveTextContent('Tue: 3');
+  expect(chart).toHaveAccessibleDescription('Tue: 3');
+
+  await user.keyboard('{Escape}');
+  expect(live()[0]).toBeEmptyDOMElement();
+});
+
+test('<Sparkline /> shows the last value when the data gets shorter', async () => {
+  const user = userEvent.setup();
+  const formatValue = (value: number) => value.toFixed(1);
+  const { rerender } = render(
+    <Sparkline data={[1, 3, 2]} formatValue={formatValue} aria-label="Chart" />,
+  );
   const chart = screen.getByRole('img');
   stubWidth(chart);
 
-  fireEvent.pointerMove(chart, { clientX: 48 });
-  expect(chart).toHaveAccessibleDescription('Tue: 3');
-  const tooltip = document
-    .querySelector('[data-edge], strong')!
-    .closest('[aria-hidden]') as HTMLElement;
-  expect(tooltip.style.left).toBe('50px');
-  expect(tooltip.style.top).toBe('50px');
-  expect(tooltip).toHaveTextContent('3Tue');
-
-  fireEvent.pointerDown(chart, { clientX: 0 });
-  expect(chart).toHaveAccessibleDescription('Mon: 1');
-  expect(document.querySelector('[data-edge="start"]')).toBeInTheDocument();
-
-  fireEvent.pointerMove(chart, { clientX: 200 });
-  expect(chart).toHaveAccessibleDescription('Wed: 2');
-  expect(document.querySelector('[data-edge="end"]')).toBeInTheDocument();
-
-  fireEvent.scroll(window);
-  expect(chart).not.toHaveAttribute('data-active');
-
-  fireEvent.pointerMove(chart, { clientX: 0 });
-  fireEvent(window, new Event('resize'));
-  expect(chart).not.toHaveAttribute('data-active');
-
-  fireEvent.pointerMove(chart, { clientX: 0 });
-  fireEvent.pointerLeave(chart);
-  expect(chart).not.toHaveAttribute('data-active');
-  first.unmount();
-
-  // Bar variant highlights current bar and falls back to last bar when width is 0.
-  render(
-    <Sparkline variant="bar" data={[2, 4]} height={60} aria-label="Bars" />,
+  await user.tab();
+  await user.keyboard('{End}');
+  rerender(
+    <Sparkline data={[5, 4]} formatValue={formatValue} aria-label="Chart" />,
   );
-  const barChart = screen.getByRole('img');
-  stubWidth(barChart, 0);
 
-  const bars = barChart.querySelectorAll('[aria-hidden] > div');
-  expect(bars).toHaveLength(2);
-  // Bars start at 0, so the first is half the height of the second.
-  expect((bars[0] as HTMLElement).style.height).toBe('50%');
-  expect(bars[1]).toHaveAttribute('data-current');
-  expect(barChart.style.height).toBe('60px');
-
-  fireEvent.pointerMove(barChart, { clientX: 10 });
-  expect(bars[1]).toHaveAttribute('data-current');
+  expect(chart).toHaveAccessibleDescription('4.0');
+  await user.keyboard('{ArrowLeft}');
+  expect(chart).toHaveAccessibleDescription('5.0');
 });
 
-test('<Sparkline /> leaves out non-finite values in line and bar charts', async () => {
+test('<Sparkline /> leaves out values that are not numbers', async () => {
   const user = userEvent.setup();
   const { rerender } = render(
     <Sparkline
@@ -320,29 +326,28 @@ test('<Sparkline /> leaves out non-finite values in line and bar charts', async 
   expect(chart.querySelector('polygon')).not.toBeInTheDocument();
 });
 
-test('<Sparkline /> formats values per locale and portals tooltip into <dialog> with ThemeScope and lang', () => {
-  const cases = [
-    // Intl puts a no-break space between the groups.
-    ['nb-NO', 1234.5, '1\u00a0234,5'],
-    [undefined, 1234.5, '1,234.5'],
-    // All the digits, not only 3.
-    ['nb-NO', 0.00012, '0,00012'],
-    ['nb-NO', 1.23456, '1,23456'],
-  ] as const;
-
-  for (const [locale, last, value] of cases) {
-    const { unmount } = render(
+test.each([
+  // Intl puts a no-break space between the groups.
+  ['nb-NO', 1234.5, '1\u00a0234,5'],
+  [undefined, 1234.5, '1,234.5'],
+  // All the digits, not only 3.
+  ['nb-NO', 0.00012, '0,00012'],
+  ['nb-NO', 1.23456, '1,23456'],
+])(
+  '<Sparkline /> shows the value as %s writes it (%s)',
+  (locale, last, value) => {
+    render(
       <LocaleProvider locale={locale}>
         <Sparkline data={[1, last]} aria-label="Sales" />
       </LocaleProvider>,
     );
     expect(
       screen.getByRole('img', { name: 'Sales' }),
-      `${locale ?? 'default'}: ${last}`,
     ).toHaveAccessibleDescription(value);
-    unmount();
-  }
+  },
+);
 
+test('<Sparkline /> portals its tooltip into a native <dialog> and keeps ThemeScope and lang', () => {
   const darkTheme = createTheme({ colors: { surface: '#06131c' } });
   render(
     <dialog open>

@@ -8,13 +8,13 @@ import { Button, type ButtonProps } from './Button';
 
 const defaultProps: ButtonProps = {};
 
-test('<Button /> renders button and link markup', async () => {
-  const buttonRender = render(<Button {...defaultProps}>Click me</Button>);
+test('<Button />', async () => {
+  const { container } = render(<Button {...defaultProps}>Click me</Button>);
 
   await screen.findByRole('button');
   await screen.findByText('Click me');
 
-  expect(buttonRender.container.firstChild).toMatchInlineSnapshot(`
+  expect(container.firstChild).toMatchInlineSnapshot(`
     <button
       class="_root_6ac91b _contained_6ac91b _intent-none_6ac91b _size-m_6ac91b"
       data-state="initial"
@@ -27,9 +27,10 @@ test('<Button /> renders button and link markup', async () => {
       </span>
     </button>
   `);
-  buttonRender.unmount();
+});
 
-  const linkRender = render(
+test('<Button /> with as', async () => {
+  const { container } = render(
     <Button as="a" {...defaultProps} href="/">
       Click me
     </Button>,
@@ -38,7 +39,7 @@ test('<Button /> renders button and link markup', async () => {
   await screen.findByRole('link');
   await screen.findByText('Click me');
 
-  expect(linkRender.container.firstChild).toMatchInlineSnapshot(`
+  expect(container.firstChild).toMatchInlineSnapshot(`
     <a
       class="_root_6ac91b _contained_6ac91b _intent-none_6ac91b _size-m_6ac91b"
       data-state="initial"
@@ -53,113 +54,69 @@ test('<Button /> renders button and link markup', async () => {
   `);
 });
 
-test('<Button /> supports onClick, ref, custom color, and responsive size', async () => {
+test('<Button /> onClick', async () => {
   const onClick = vi.fn();
-  const ref = createRef<HTMLButtonElement>();
 
-  const first = render(
-    <Button {...defaultProps} ref={ref} onClick={onClick} color="#ff0000">
+  render(
+    <Button {...defaultProps} onClick={onClick}>
       Click me
     </Button>,
   );
 
-  const button = screen.getByRole('button');
-  expect(ref.current?.nodeName).toEqual('BUTTON');
-  expect(button.style.getPropertyValue('--Button-color' as any)).toEqual(
-    '#ff0000',
-  );
-  expect(button.style.getPropertyValue('--Button-hoverColor')).toEqual(
-    '#ff1414',
-  );
+  await userEvent.click(screen.getByRole('button'));
 
-  await userEvent.click(button);
   expect(onClick).toHaveBeenCalledTimes(1);
-  first.unmount();
-
-  render(<Button size={['l', 'm', 'm']}>Save</Button>);
-  const responsive = screen.getByRole('button', { name: 'Save' });
-  expect(responsive.style.getPropertyValue('--Button-height')).toBe(
-    'var(--dmk-bp-0, var(--Button-height-l)) var(--dmk-bp-1, var(--Button-height-m)) var(--dmk-bp-2, var(--Button-height-m))',
-  );
-  expect(responsive.style.getPropertyValue('--Button-padding')).toBe(
-    'var(--dmk-bp-0, var(--Button-padding-l)) var(--dmk-bp-1, var(--Button-padding-m)) var(--dmk-bp-2, var(--Button-padding-m))',
-  );
-  expect(responsive.className).not.toContain('size');
 });
 
-test('<Button /> disables native and custom-component buttons when disabled or pending', async () => {
-  const user = userEvent.setup();
+test('<Button /> ref', () => {
+  const ref = createRef<HTMLButtonElement>();
+
+  render(
+    <Button {...defaultProps} ref={ref}>
+      Click me
+    </Button>,
+  );
+
+  expect(ref.current?.nodeName).toEqual('BUTTON');
+});
+
+test('<Button /> color', () => {
+  render(<Button color="#ff0000" />);
+
+  const element = screen.getByRole('button');
+  expect(element.style.getPropertyValue('--Button-color' as any)).toEqual(
+    '#ff0000',
+  );
+  expect(element.style.getPropertyValue('--Button-hoverColor')).toEqual(
+    '#ff1414',
+  );
+});
+
+test('<Button isPending /> shows a spinner and can not be clicked', async () => {
   const onClick = vi.fn();
-  const pendingRender = render(
+  render(
     <Button isPending onClick={onClick}>
       Save
     </Button>,
   );
-  const pendingButton = screen.getByRole('button');
+  const button = screen.getByRole('button');
 
-  expect(pendingButton).toBeDisabled();
-  expect(pendingButton).toHaveAttribute('data-state', 'pending');
-  expect(pendingButton.querySelector('svg')).toBeInTheDocument();
+  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute('data-state', 'pending');
+  expect(button.querySelector('svg')).toBeInTheDocument();
 
-  await user.click(pendingButton);
+  await userEvent.click(button);
   expect(onClick).not.toHaveBeenCalled();
-  pendingRender.unmount();
-
-  function NativeButton(props: ComponentProps<'button'>) {
-    return <button {...props} />;
-  }
-
-  for (const state of ['disabled', 'pending'] as const) {
-    const customClick = vi.fn();
-    const { unmount } = render(
-      <>
-        <input aria-label="Before" />
-        {state === 'disabled' ? (
-          <Button as={NativeButton} onClick={customClick} disabled>
-            Save
-          </Button>
-        ) : (
-          <Button as={NativeButton} onClick={customClick} isPending>
-            Save
-          </Button>
-        )}
-      </>,
-    );
-    const button = screen.getByRole('button', { name: 'Save' });
-    expect(button, state).toBeDisabled();
-
-    await user.click(button);
-    await user.click(screen.getByLabelText('Before'));
-    await user.tab();
-    expect(button, state).not.toHaveFocus();
-    expect(customClick, state).not.toHaveBeenCalled();
-    unmount();
-  }
 });
 
-test('a disabled or pending <Button as="a" /> can not be clicked and omits href in SSR (#178)', async () => {
-  const disabledHtml = renderToString(
-    <Button as="a" href="/next" disabled>
-      Next
-    </Button>,
-  );
-  expect(disabledHtml).not.toContain('href');
-  expect(disabledHtml).toContain('role="link"');
-
-  const enabledHtml = renderToString(
-    <Button as="a" href="/next">
-      Next
-    </Button>,
-  );
-  expect(enabledHtml).toContain('href="/next"');
-  expect(enabledHtml).not.toContain('aria-disabled');
-
-  const user = userEvent.setup();
-  for (const state of ['disabled', 'pending'] as const) {
+test.each(['disabled', 'pending'])(
+  'a %s <Button as="a" /> can not be clicked (#178)',
+  async (state) => {
+    const user = userEvent.setup();
     const onClick = vi.fn();
     const followed = vi.fn();
     // Written out, so the props are type-checked like in an app.
-    const { unmount } = render(
+    render(
       state === 'disabled' ? (
         <Button as="a" href="/next" onClick={onClick} disabled>
           Next
@@ -175,30 +132,91 @@ test('a disabled or pending <Button as="a" /> can not be clicked and omits href 
     document.addEventListener('click', listener);
     onTestFinished(() => document.removeEventListener('click', listener));
 
-    expect(link, state).toHaveAttribute('aria-disabled', 'true');
-    expect(link, state).not.toHaveAttribute('disabled');
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).not.toHaveAttribute('disabled');
     // No href, so it can not be followed without JavaScript or from the
     // context menu. It can still get focus.
-    expect(link, state).not.toHaveAttribute('href');
+    expect(link).not.toHaveAttribute('href');
 
     await user.click(link);
-    expect(onClick, state).not.toHaveBeenCalled();
-    expect(followed, state).toHaveBeenCalledTimes(1);
-    expect(followed, state).not.toHaveBeenCalledWith(true);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(followed).toHaveBeenCalledTimes(1);
+    expect(followed).not.toHaveBeenCalledWith(true);
 
     await user.tab({ shift: true });
     await user.tab();
-    expect(link, state).toHaveFocus();
+    expect(link).toHaveFocus();
     await user.keyboard('{Enter}');
-    expect(onClick, state).not.toHaveBeenCalled();
+    expect(onClick).not.toHaveBeenCalled();
+  },
+);
 
-    document.removeEventListener('click', listener);
-    unmount();
-  }
+test('a disabled <Button as="a" /> has no href in the server HTML', () => {
+  const disabled = renderToString(
+    <Button as="a" href="/next" disabled>
+      Next
+    </Button>,
+  );
+  expect(disabled).not.toContain('href');
+  expect(disabled).toContain('role="link"');
+
+  const enabled = renderToString(
+    <Button as="a" href="/next">
+      Next
+    </Button>,
+  );
+  expect(enabled).toContain('href="/next"');
+  expect(enabled).not.toContain('aria-disabled');
 });
 
-test('<Button /> renders startIcon, endIcon, icon-only accessible names, and icon={false}', () => {
-  const withIcons = render(
+test.each(['disabled', 'pending'])(
+  'a %s <Button as /> component that renders a button gets disabled',
+  async (state) => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    function NativeButton(props: ComponentProps<'button'>) {
+      return <button {...props} />;
+    }
+    render(
+      <>
+        <input aria-label="Before" />
+        {state === 'disabled' ? (
+          <Button as={NativeButton} onClick={onClick} disabled>
+            Save
+          </Button>
+        ) : (
+          <Button as={NativeButton} onClick={onClick} isPending>
+            Save
+          </Button>
+        )}
+      </>,
+    );
+    const button = screen.getByRole('button', { name: 'Save' });
+    expect(button).toBeDisabled();
+
+    await user.click(button);
+    await user.click(screen.getByLabelText('Before'));
+    await user.tab();
+    expect(button).not.toHaveFocus();
+    expect(onClick).not.toHaveBeenCalled();
+  },
+);
+
+test('<Button size /> takes a responsive value', () => {
+  render(<Button size={['l', 'm', 'm']}>Save</Button>);
+  const button = screen.getByRole('button', { name: 'Save' });
+
+  expect(button.style.getPropertyValue('--Button-height')).toBe(
+    'var(--dmk-bp-0, var(--Button-height-l)) var(--dmk-bp-1, var(--Button-height-m)) var(--dmk-bp-2, var(--Button-height-m))',
+  );
+  expect(button.style.getPropertyValue('--Button-padding')).toBe(
+    'var(--dmk-bp-0, var(--Button-padding-l)) var(--dmk-bp-1, var(--Button-padding-m)) var(--dmk-bp-2, var(--Button-padding-m))',
+  );
+  expect(button.className).not.toContain('size');
+});
+
+test('<Button startIcon endIcon /> puts icons around the text, hidden from screen readers', () => {
+  render(
     <Button
       startIcon={<svg data-testid="start" />}
       endIcon={<svg data-testid="end" />}
@@ -206,6 +224,7 @@ test('<Button /> renders startIcon, endIcon, icon-only accessible names, and ico
       Next
     </Button>,
   );
+
   const button = screen.getByRole('button', { name: 'Next' });
   const content = button.firstElementChild!;
   expect(content.firstElementChild).toContainElement(
@@ -216,36 +235,37 @@ test('<Button /> renders startIcon, endIcon, icon-only accessible names, and ico
     'aria-hidden',
     'true',
   );
-  withIcons.unmount();
+});
 
+test('<Button icon /> is a square button named by aria-label', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  try {
-    // Icon-only named by aria-label does not warn.
-    const labeled = render(
-      <Button icon={<svg data-testid="icon" />} aria-label="Delete" size="s" />,
-    );
-    const iconButton = screen.getByRole('button', { name: 'Delete' });
-    expect(iconButton.className).toMatch(/iconOnly/);
-    expect(iconButton).toContainElement(screen.getByTestId('icon'));
-    expect(warn).not.toHaveBeenCalled();
-    labeled.unmount();
+  render(
+    <Button icon={<svg data-testid="icon" />} aria-label="Delete" size="s" />,
+  );
 
-    // Icon-only with children hides text visually while keeping accessible name.
-    const withChildren = render(<Button icon={<svg />}>Delete</Button>);
-    const childButton = screen.getByRole('button', { name: 'Delete' });
-    expect(screen.getByText('Delete').className).toMatch(/visuallyHidden/);
-    expect(childButton.className).toMatch(/iconOnly/);
-    withChildren.unmount();
+  const button = screen.getByRole('button', { name: 'Delete' });
+  expect(button.className).toMatch(/iconOnly/);
+  expect(button).toContainElement(screen.getByTestId('icon'));
+  expect(warn).not.toHaveBeenCalled();
+  warn.mockRestore();
+});
 
-    // Icon-only without a name warns.
-    const unnamed = render(<Button icon={<svg />} />);
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/aria-label/));
-    unnamed.unmount();
-  } finally {
-    warn.mockRestore();
-  }
+test('<Button icon>Delete</Button> reads the children but does not show them', () => {
+  render(<Button icon={<svg />}>Delete</Button>);
 
-  // icon={false} turns off icon-only and shows visible text.
+  const button = screen.getByRole('button', { name: 'Delete' });
+  expect(screen.getByText('Delete').className).toMatch(/visuallyHidden/);
+  expect(button.className).toMatch(/iconOnly/);
+});
+
+test('<Button icon /> without a name warns', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  render(<Button icon={<svg />} />);
+  expect(warn).toHaveBeenCalledWith(expect.stringMatching(/aria-label/));
+  warn.mockRestore();
+});
+
+test('<Button icon={false} /> is a normal button with visible text', () => {
   const { rerender } = render(
     <Button icon={<svg />} startIcon={<svg />}>
       Edit
@@ -258,8 +278,8 @@ test('<Button /> renders startIcon, endIcon, icon-only accessible names, and ico
       Edit
     </Button>,
   );
-  const normal = screen.getByRole('button', { name: 'Edit' });
-  expect(normal.className).not.toMatch(/iconOnly/);
+  const button = screen.getByRole('button', { name: 'Edit' });
+  expect(button.className).not.toMatch(/iconOnly/);
   expect(screen.getByText('Edit').className).not.toMatch(/visuallyHidden/);
-  expect(normal.querySelector('[aria-hidden="true"]')).toBeNull();
+  expect(button.querySelector('[aria-hidden="true"]')).toBeNull();
 });

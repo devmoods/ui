@@ -54,44 +54,31 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-const BATCH_SIZE = 10;
-const storyFiles = Object.keys(modules).sort();
-const batches: [string, string[]][] = [];
-for (let i = 0; i < storyFiles.length; i += BATCH_SIZE) {
-  const slice = storyFiles.slice(i, i + BATCH_SIZE);
-  const label = `${slice[0].replace(/^\.\.\//, '')} .. ${slice.at(-1)!.replace(/^\.\.\//, '')}`;
-  batches.push([label, slice]);
-}
-
-test.each(batches)('every control has an accessible name (%s)', (_, files) => {
+test.each(Object.keys(modules))('every control in %s has a name', (file) => {
   const unnamed: string[] = [];
 
-  for (const file of files) {
-    for (const [name, Story] of getStories(modules[file])) {
-      render(
-        <ToastProvider>
-          <MemoryRouter>
-            <Story action={action} />
-          </MemoryRouter>
-        </ToastProvider>,
-        // A story may throw on the first render and not on the next, like
-        // the random ErrorBoundary story. React then reports that it
-        // recovered, and Vitest takes that report as an unhandled error.
-        { onRecoverableError: () => {} },
-      );
+  for (const [name, Story] of getStories(modules[file])) {
+    render(
+      <ToastProvider>
+        <MemoryRouter>
+          <Story action={action} />
+        </MemoryRouter>
+      </ToastProvider>,
+      // A story may throw on the first render and not on the next, like
+      // the random ErrorBoundary story. React then reports that it
+      // recovered, and Vitest takes that report as an unhandled error.
+      { onRecoverableError: () => {} },
+    );
 
-      for (const role of ROLES) {
-        for (const element of screen.queryAllByRole(role, {
-          name: (accessibleName) => accessibleName.trim() === '',
-        })) {
-          unnamed.push(
-            `${file} :: ${name}: ${element.outerHTML.slice(0, 120)}`,
-          );
-        }
+    for (const role of ROLES) {
+      for (const element of screen.queryAllByRole(role, {
+        name: (accessibleName) => accessibleName.trim() === '',
+      })) {
+        unnamed.push(`${name}: ${element.outerHTML.slice(0, 120)}`);
       }
-
-      cleanup();
     }
+
+    cleanup();
   }
 
   expect(unnamed).toEqual([]);

@@ -38,22 +38,26 @@ test('finds the texts', () => {
   expect(namesOf(enTexts['rating.stars'])).toEqual(['count']);
 });
 
-test('every translation matches English keys, placeholders, and plural forms', () => {
-  for (const [locale, texts] of translations) {
-    expect(Object.keys(texts).sort(), `${locale} keys`).toEqual(
-      [...keys].sort(),
-    );
+describe.each(translations)('%s', (locale, texts) => {
+  test('has the same texts as English', () => {
+    expect(Object.keys(texts).sort()).toEqual([...keys].sort());
+  });
 
-    const differentPlaceholders = keys.filter(
+  test('takes the same names in {} as English', () => {
+    const different = keys.filter(
       (key) => namesOf(texts[key]).join() !== namesOf(enTexts[key]).join(),
     );
-    expect(differentPlaceholders, `${locale} placeholders`).toEqual([]);
+    expect(different).toEqual([]);
+  });
 
-    const differentPlurals = keys.filter(
+  test('has plurals where English has them', () => {
+    const different = keys.filter(
       (key) => isPlural(texts[key]) !== isPlural(enTexts[key]),
     );
-    expect(differentPlurals, `${locale} plurals`).toEqual([]);
+    expect(different).toEqual([]);
+  });
 
+  test('has every plural form the language uses', () => {
     const { pluralCategories } = new Intl.PluralRules(locale).resolvedOptions();
     const missing = keys.flatMap((key) => {
       const text = texts[key];
@@ -63,6 +67,6 @@ test('every translation matches English keys, placeholders, and plural forms', (
             .map((category) => `${key}.${category}`)
         : [];
     });
-    expect(missing, `${locale} plural categories`).toEqual([]);
-  }
+    expect(missing).toEqual([]);
+  });
 });

@@ -20,11 +20,10 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-test('useQuery ignores stale responses and keeps the last data while loading', async () => {
+test('useQuery returns the data from the latest request', async () => {
   const requests: Record<string, ReturnType<typeof deferred<string>>> = {
     a: deferred(),
     ab: deferred(),
-    abc: deferred(),
   };
   // Ignores the abort signal, so old requests still resolve.
   const get = (query: string) => () => requests[query].promise;
@@ -42,89 +41,128 @@ test('useQuery ignores stale responses and keeps the last data while loading', a
   await act(async () => requests.a.resolve('results for a'));
   rerender({ query: 'ab' });
   expect(result.current.data).toBe('results for ab');
-
-  // While a newer request loads, the previous data stays visible.
-  rerender({ query: 'abc' });
-  expect(result.current.loading).toBe(true);
-  expect(result.current.data).toBe('results for ab');
-
-  await act(async () => requests.abc.resolve('results for abc'));
-  expect(result.current.loading).toBe(false);
-  expect(result.current.data).toBe('results for abc');
 });
 
-test('useQuery preserves equal references, supports null results, and refetches with a frozen clock', async () => {
-  // Keeps the same object reference when refetched data is structurally equal.
-  let user: { name: string } | null = { name: 'Ola' };
-  const refCheck = renderHook(() =>
-    useQuery(async () => (user ? { ...user } : null), []),
+test('useQuery keeps the last data while a new request loads', async () => {
+  const { result, rerender } = renderHook(
+    ({ id }) => useQuery(async () => ({ id }), [id]),
+    { initialProps: { id: 1 } },
   );
-  await waitFor(() =>
-    expect(refCheck.result.current.data).toEqual({ name: 'Ola' }),
+  await waitFor(() => expect(result.current.data).toEqual({ id: 1 }));
+
+  rerender({ id: 2 });
+  expect(result.current.loading).toBe(true);
+  expect(result.current.data).toEqual({ id: 1 });
+
+  await waitFor(() => expect(result.current.data).toEqual({ id: 2 }));
+});
+
+test('useQuery keeps the same object when the data is equal', async () => {
+  const { result } = renderHook(() =>
+    useQuery(async () => ({ name: 'Ola' }), []),
   );
-  const first = refCheck.result.current.data;
+  await waitFor(() => expect(result.current.data).toEqual({ name: 'Ola' }));
+  const first = result.current.data;
 
-  act(() => refCheck.result.current.refetch());
-  await waitFor(() => expect(refCheck.result.current.loading).toBe(false));
-  expect(refCheck.result.current.data).toBe(first);
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.loading).toBe(false));
 
-  // Returns null when a request resolves with null.
+  expect(result.current.data).toBe(first);
+});
+
+test('useQuery returns null when a request resolves with null', async () => {
+  let user: { name: string } | null = { name: 'Kari' };
+  const { result } = renderHook(() => useQuery(async () => user, []));
+  await waitFor(() => expect(result.current.data).toEqual({ name: 'Kari' }));
+
   user = null;
-  act(() => refCheck.result.current.refetch());
-  await waitFor(() => expect(refCheck.result.current.data).toBeNull());
-  refCheck.unmount();
+  act(() => result.current.refetch());
 
-  // Refetches every time even when performance.now() does not advance.
+  await waitFor(() => expect(result.current.data).toBeNull());
+});
+
+test('useQuery refetches every time, even when the clock does not move', async () => {
+  // Browsers round performance.now(), and fake timers freeze it.
   const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
   onTestFinished(() => now.mockRestore());
   let calls = 0;
-  const frozen = renderHook(() => useQuery(async () => ++calls, []));
-  await waitFor(() => expect(frozen.result.current.data).toBe(1));
+  const { result } = renderHook(() => useQuery(async () => ++calls, []));
+  await waitFor(() => expect(result.current.data).toBe(1));
 
-  act(() => frozen.result.current.refetch());
-  await waitFor(() => expect(frozen.result.current.data).toBe(2));
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.data).toBe(2));
 
-  act(() => frozen.result.current.refetch());
-  await waitFor(() => expect(frozen.result.current.data).toBe(3));
-  frozen.unmount();
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.data).toBe(3));
 });
 
-test('useMutation runs, resets, keeps stable handlers, retries with the latest closure, and leaves this unbound', async () => {
-  const calls: Array<{ token: string; item: string }> = [];
-  const { result, rerender, unmount } = renderHook(
-    ({ token }) =>
-      useMutation(async (item: string) => {
-        calls.push({ token, item });
-        if (token === 'expired') {
-          throw new Error('Unauthorized');
-        }
-        return `${token}:${item}`;
-      }),
-    { initialProps: { token: 'v1' } },
-  );
+test('useMutation runs the mutation and can be reset', async () => {
+  const save = vi.fn(async (name: string) => `saved ${name}`);
+  const { result } = renderHook(() => useMutation(save));
   expect(result.current.isPending).toBe(false);
+
+  await act(async () => {
+    await result.current.mutate('Ola');
+  });
+  expect(save).toHaveBeenCalledWith('Ola');
+  expect(result.current.data).toBe('saved Ola');
+  expect(result.current.isPending).toBe(false);
+
+  act(() => result.current.reset());
+  expect(result.current.data).toBeNull();
+});
+
+test('useMutation uses the latest closure after props change', async () => {
+  const deleted: Array<{ userId: number; item: string }> = [];
+  const { result, rerender } = renderHook(
+    ({ userId }) =>
+      useMutation(async (item: string) => {
+        deleted.push({ userId, item });
+        return `${userId}:${item}`;
+      }),
+    { initialProps: { userId: 1 } },
+  );
+
   const initialMutate = result.current.mutate;
   const initialReset = result.current.reset;
 
-  // Rerendering preserves handler identity and uses the latest closure.
-  rerender({ token: 'v2' });
+  rerender({ userId: 2 });
   expect(result.current.mutate).toBe(initialMutate);
   expect(result.current.reset).toBe(initialReset);
 
+  // Calling either the current or previously captured mutate runs the latest closure.
   let response: string | undefined;
   await act(async () => {
     response = await initialMutate('todo-1');
   });
-  expect(response).toBe('v2:todo-1');
-  expect(result.current.data).toBe('v2:todo-1');
-  expect(result.current.isPending).toBe(false);
+  expect(response).toBe('2:todo-1');
+  expect(deleted).toEqual([{ userId: 2, item: 'todo-1' }]);
+  expect(result.current.data).toBe('2:todo-1');
 
-  // Reset clears data.
-  act(() => result.current.reset());
-  expect(result.current.data).toBeNull();
+  rerender({ userId: 3 });
+  await act(async () => {
+    response = await result.current.mutate('todo-2');
+  });
+  expect(response).toBe('3:todo-2');
+  expect(deleted).toEqual([
+    { userId: 2, item: 'todo-1' },
+    { userId: 3, item: 'todo-2' },
+  ]);
+  expect(result.current.data).toBe('3:todo-2');
+});
 
-  // Errors are captured, and retrying after a prop update uses the new closure.
-  rerender({ token: 'expired' });
+test('useMutation uses the latest closure when retrying after an error', async () => {
+  const { result, rerender } = renderHook(
+    ({ token }) =>
+      useMutation(async (name: string) => {
+        if (token === 'expired') {
+          throw new Error('Unauthorized');
+        }
+        return `${token}:${name}`;
+      }),
+    { initialProps: { token: 'expired' } },
+  );
+
   await act(async () => {
     await expect(result.current.mutate('Ola')).rejects.toThrow('Unauthorized');
   });
@@ -139,25 +177,7 @@ test('useMutation runs, resets, keeps stable handlers, retries with the latest c
   });
   expect(result.current.error).toBeNull();
   expect(result.current.data).toBe('valid:Ola');
-  expect(calls).toEqual([
-    { token: 'v2', item: 'todo-1' },
-    { token: 'expired', item: 'Ola' },
-    { token: 'valid', item: 'Ola' },
-  ]);
-  unmount();
-
-  // Invokes the callback without binding the internal ref as `this`.
-  const receivers: unknown[] = [];
-  async function save(this: unknown, name: string) {
-    receivers.push(this);
-    return name;
-  }
-  const receiverHook = renderHook(() => useMutation(save));
-  await act(async () => {
-    await receiverHook.result.current.mutate('Ola');
-  });
-  expect(receivers).toEqual([undefined]);
-  receiverHook.unmount();
+  expect(result.current.isPending).toBe(false);
 });
 
 test('useMutation updates the closure for the next call while a request is in flight', async () => {
@@ -201,40 +221,85 @@ test('useMutation updates the closure for the next call while a request is in fl
   expect(result.current.data).toBe('user-2');
 });
 
-test('useMutation updates the ref before child useEffect and useLayoutEffect run', async () => {
-  for (const effectKind of ['effect', 'layoutEffect'] as const) {
-    const seen: number[] = [];
+test('useMutation updates the ref before child useEffect runs', async () => {
+  const seen: number[] = [];
 
-    function Child({
-      userId,
-      run,
-    }: {
-      userId: number;
-      run: (value: number) => Promise<number>;
-    }) {
-      const hook = effectKind === 'effect' ? useEffect : useLayoutEffect;
-      hook(() => {
-        if (userId > 1) {
-          void run(userId);
-        }
-      }, [userId, run]);
-      return null;
-    }
-
-    function Parent({ userId }: { userId: number }) {
-      const mutation = useMutation(async (argUserId: number) => {
-        seen.push(userId);
-        return argUserId;
-      });
-      return <Child userId={userId} run={mutation.mutate} />;
-    }
-
-    const { rerender, unmount } = render(<Parent userId={1} />);
-    await act(async () => {
-      rerender(<Parent userId={2} />);
-    });
-
-    expect(seen, `child ${effectKind} saw stale closure`).toEqual([2]);
-    unmount();
+  function Child({
+    userId,
+    run,
+  }: {
+    userId: number;
+    run: (value: undefined) => Promise<number>;
+  }) {
+    useEffect(() => {
+      if (userId > 1) {
+        void run(undefined);
+      }
+    }, [userId, run]);
+    return null;
   }
+
+  function Parent({ userId }: { userId: number }) {
+    const mutation = useMutation(async () => {
+      seen.push(userId);
+      return userId;
+    });
+    return <Child userId={userId} run={mutation.mutate} />;
+  }
+
+  const { rerender } = render(<Parent userId={1} />);
+  await act(async () => {
+    rerender(<Parent userId={2} />);
+  });
+
+  expect(seen).toEqual([2]);
+});
+
+test('useMutation updates the ref before child useLayoutEffect runs', async () => {
+  const seen: number[] = [];
+
+  function Child({
+    userId,
+    run,
+  }: {
+    userId: number;
+    run: (value: number) => Promise<number>;
+  }) {
+    useLayoutEffect(() => {
+      if (userId > 1) {
+        void run(userId);
+      }
+    }, [userId, run]);
+    return null;
+  }
+
+  function Parent({ userId }: { userId: number }) {
+    const mutation = useMutation(async (argUserId: number) => {
+      seen.push(userId);
+      return argUserId;
+    });
+    return <Child userId={userId} run={mutation.mutate} />;
+  }
+
+  const { rerender } = render(<Parent userId={1} />);
+  await act(async () => {
+    rerender(<Parent userId={2} />);
+  });
+
+  expect(seen).toEqual([2]);
+});
+
+test('useMutation invokes the callback without binding the internal ref as this', async () => {
+  const receivers: unknown[] = [];
+  async function save(this: unknown, name: string) {
+    receivers.push(this);
+    return name;
+  }
+
+  const { result } = renderHook(() => useMutation(save));
+  await act(async () => {
+    await result.current.mutate('Ola');
+  });
+
+  expect(receivers).toEqual([undefined]);
 });

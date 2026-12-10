@@ -11,31 +11,38 @@ import { watchDialogEscape } from './testDialogEscape';
 import { createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
 
-test('<Popover /> opens, closes, wraps text triggers, and supports controlled mode', async () => {
-  const first = render(
+test('<Popover /> opens and closes', async () => {
+  render(
     <Popover title="Title" content="Popover content" arrow className="custom">
       <button>Open</button>
     </Popover>,
   );
+
   expect(screen.queryByText('Popover content')).toBeNull();
+
   await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+
   const dialog = await screen.findByRole('dialog');
   expect(dialog).toHaveTextContent('Popover content');
   expect(dialog).toHaveClass('custom');
   expect(screen.getByRole('heading', { name: 'Title' })).toBeInTheDocument();
+
   await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByText('Popover content')).toBeNull());
-  first.unmount();
+});
 
-  // Plain text children are wrapped in a button, and no heading without title.
-  const second = render(<Popover content="Content">Trigger</Popover>);
+test('<Popover /> wraps text children in a button', async () => {
+  render(<Popover content="Content">Trigger</Popover>);
+
   await userEvent.click(screen.getByRole('button', { name: 'Trigger' }));
+
   expect(await screen.findByRole('dialog')).toHaveTextContent('Content');
   expect(screen.queryByRole('heading')).toBeNull();
-  second.unmount();
+});
 
-  // Controlled open/onOpenChange.
+test('<Popover /> controlled', async () => {
   const onOpenChange = vi.fn();
+
   function Controlled() {
     const [open, setOpen] = useState(false);
     return (
@@ -51,9 +58,12 @@ test('<Popover /> opens, closes, wraps text triggers, and supports controlled mo
       </Popover>
     );
   }
+
   render(<Controlled />);
+
   await userEvent.click(screen.getByRole('button', { name: 'Open' }));
   expect(onOpenChange).toHaveBeenCalledWith(true);
+
   await userEvent.click(await screen.findByRole('button', { name: 'Close' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
@@ -78,38 +88,45 @@ describe('<Popover /> focus on open', () => {
     ]);
   }
 
-  test('focuses dialog on touch, first field on keyboard/mouse, and respects autoFocus', async () => {
+  test('opened by touch, it focuses itself, not the first field', async () => {
     const user = userEvent.setup();
-
-    // 1. Touch focuses the dialog container, not the first field; Tab enters.
-    const touchRender = render(
+    render(
       <Popover title="Settings" content={<input aria-label="Name" />}>
         <button>Open</button>
       </Popover>,
     );
+
     await tap(user, screen.getByRole('button', { name: 'Open' }));
     const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+
+    // On a phone, focus in a field opens the keyboard or a picker.
     await waitFor(() => expect(dialog).toHaveFocus());
     expect(screen.getByRole('textbox', { name: 'Name' })).not.toHaveFocus();
 
+    // Tab moves into the content.
     await user.tab();
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
 
+    // The same when it opens again.
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await tap(user, screen.getByRole('button', { name: 'Open' }));
     const again = await screen.findByRole('dialog', { name: 'Settings' });
     await waitFor(() => expect(again).toHaveFocus());
-    touchRender.unmount();
+  });
 
-    // 2. Keyboard and mouse focus the first field (even after a prior tap).
-    for (const input of ['keyboard', 'mouse'] as const) {
-      const { unmount } = render(
+  test.each(['keyboard', 'mouse'])(
+    'opened with the %s, it focuses the first field',
+    async (input) => {
+      const user = userEvent.setup();
+      render(
         <Popover title="Settings" content={<input aria-label="Name" />}>
           <button>Open</button>
         </Popover>,
       );
+
       const trigger = screen.getByRole('button', { name: 'Open' });
+      // A tap first, so the last way it was opened does not stick.
       await tap(user, trigger);
       await screen.findByRole('dialog');
       await user.keyboard('{Escape}');
@@ -122,15 +139,18 @@ describe('<Popover /> focus on open', () => {
         await user.click(trigger);
       }
       const field = await screen.findByRole('textbox', { name: 'Name' });
-      await waitFor(() => expect(field, `opened by ${input}`).toHaveFocus());
-      await user.keyboard('abc');
-      expect(field, `typing after ${input}`).toHaveValue('abc');
-      unmount();
-    }
+      await waitFor(() => expect(field).toHaveFocus());
 
-    // 3. A field with autoFocus keeps focus for both touch and keyboard opens.
-    for (const input of ['touch', 'keyboard'] as const) {
-      const { unmount } = render(
+      await user.keyboard('abc');
+      expect(field).toHaveValue('abc');
+    },
+  );
+
+  test.each(['touch', 'keyboard'])(
+    'opened by %s, a field with autoFocus keeps focus',
+    async (input) => {
+      const user = userEvent.setup();
+      render(
         <Popover
           title="Search"
           content={
@@ -143,6 +163,7 @@ describe('<Popover /> focus on open', () => {
           <button>Open</button>
         </Popover>,
       );
+
       const trigger = screen.getByRole('button', { name: 'Open' });
       if (input === 'touch') {
         await tap(user, trigger);
@@ -151,36 +172,35 @@ describe('<Popover /> focus on open', () => {
         await user.keyboard('{Enter}');
       }
       const field = await screen.findByRole('textbox', { name: 'Query' });
-      await waitFor(() =>
-        expect(field, `autoFocus with ${input}`).toHaveFocus(),
-      );
+      await waitFor(() => expect(field).toHaveFocus());
+
       await user.keyboard('abc');
-      expect(field, `autoFocus typing with ${input}`).toHaveValue('abc');
-      unmount();
-    }
-  });
+      expect(field).toHaveValue('abc');
+    },
+  );
 
-  test('a tap does not stick to a later controlled open regardless of how it closed', async () => {
-    const user = userEvent.setup();
-    function Controlled() {
-      const [open, setOpen] = useState(false);
-      return (
-        <>
-          <Popover
-            title="Search"
-            open={open}
-            onOpenChange={setOpen}
-            content={<input aria-label="Query" />}
-          >
-            <button>Open</button>
-          </Popover>
-          <button onClick={() => setOpen(true)}>Search</button>
-        </>
-      );
-    }
+  test.each(['Escape', 'a tap on the button'])(
+    'a tap does not stick to a later controlled open (closed by %s)',
+    async (close) => {
+      function Controlled() {
+        const [open, setOpen] = useState(false);
+        return (
+          <>
+            <Popover
+              title="Search"
+              open={open}
+              onOpenChange={setOpen}
+              content={<input aria-label="Query" />}
+            >
+              <button>Open</button>
+            </Popover>
+            <button onClick={() => setOpen(true)}>Search</button>
+          </>
+        );
+      }
+      const user = userEvent.setup();
+      render(<Controlled />);
 
-    for (const close of ['Escape', 'a tap on the button'] as const) {
-      const { unmount } = render(<Controlled />);
       const trigger = screen.getByRole('button', { name: 'Open' });
       await tap(user, trigger);
       await screen.findByRole('dialog', { name: 'Search' });
@@ -195,14 +215,13 @@ describe('<Popover /> focus on open', () => {
       act(() => screen.getByRole('button', { name: 'Search' }).focus());
       await user.keyboard('{Enter}');
       const field = await screen.findByRole('textbox', { name: 'Query' });
-      await waitFor(() => expect(field, `closed by ${close}`).toHaveFocus());
+      await waitFor(() => expect(field).toHaveFocus());
       await user.keyboard('abc');
-      expect(field, `typing after ${close}`).toHaveValue('abc');
-      unmount();
-    }
-  });
+      expect(field).toHaveValue('abc');
+    },
+  );
 
-  test('without a title, trigger aria-labelledby, aria-label, or text names the popover and keeps trigger id', async () => {
+  test('without a title, a button labelled by another element names the popover', async () => {
     const user = userEvent.setup();
     render(
       <>
@@ -210,8 +229,20 @@ describe('<Popover /> focus on open', () => {
         <Popover content={<input aria-label="Name" />}>
           <button aria-labelledby="filters-label">⚙</button>
         </Popover>
-        <Popover content={<input aria-label="Other" />}>
-          <button aria-label="Sort">⇅</button>
+      </>,
+    );
+
+    await tap(user, screen.getByRole('button', { name: 'Filters' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Filters' });
+    await waitFor(() => expect(dialog).toHaveFocus());
+  });
+
+  test('without a title, the button names the popover', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Popover content={<input aria-label="Name" />}>
+          <button aria-label="Filters">⚙</button>
         </Popover>
         <Popover content="Text">
           <button id="own-id">Help</button>
@@ -220,17 +251,11 @@ describe('<Popover /> focus on open', () => {
     );
 
     await tap(user, screen.getByRole('button', { name: 'Filters' }));
-    const labelledByDialog = await screen.findByRole('dialog', {
-      name: 'Filters',
-    });
-    await waitFor(() => expect(labelledByDialog).toHaveFocus());
-    await user.keyboard('{Escape}');
+    const dialog = await screen.findByRole('dialog', { name: 'Filters' });
+    await waitFor(() => expect(dialog).toHaveFocus());
 
-    await tap(user, screen.getByRole('button', { name: 'Sort' }));
-    const ariaLabelDialog = await screen.findByRole('dialog', { name: 'Sort' });
-    await waitFor(() => expect(ariaLabelDialog).toHaveFocus());
+    // The button keeps its own id.
     await user.keyboard('{Escape}');
-
     await user.click(screen.getByRole('button', { name: 'Help' }));
     expect(await screen.findByRole('dialog', { name: 'Help' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Help' })).toHaveAttribute(
@@ -252,9 +277,9 @@ describe('<Popover /> in a portal', () => {
     vi.restoreAllMocks();
   });
 
-  test('portals outside Panel with tab order, and stacks inside Modal without becoming inert', async () => {
+  test('is not inside a Panel, so its overflow hidden does not cut it off', async () => {
     const user = userEvent.setup();
-    const first = render(
+    render(
       <Panel data-testid="panel">
         <Popover content={<input aria-label="Speed unit" />}>
           <button aria-label="Settings">⚙</button>
@@ -269,13 +294,24 @@ describe('<Popover /> in a portal', () => {
     const field = screen.getByRole('textbox', { name: 'Speed unit' });
     await waitFor(() => expect(field).toHaveFocus());
 
-    // Tab moves from the popover to what comes after its button and closes it.
+    // Tab goes on from the popover to what comes after its button.
     await user.tab();
     expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    first.unmount();
 
-    // Inside a Modal: in modal's portal (not inert, not fixed), Escape closes only popover.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    // Escape closes it and gives focus back to the button.
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Speed unit' })).toHaveFocus(),
+    );
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveFocus();
+  });
+
+  test('works inside a Modal, and Escape closes only the popover', async () => {
+    const user = userEvent.setup();
     const onDismiss = vi.fn();
     render(
       <Modal title="Calculator" onDismiss={onDismiss}>
@@ -287,12 +323,13 @@ describe('<Popover /> in a portal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Open' }));
     const popover = await screen.findByRole('dialog', { name: 'Settings' });
-    const modalField = screen.getByRole('textbox', { name: 'Speed unit' });
-    await waitFor(() => expect(modalField).toHaveFocus());
+    const field = screen.getByRole('textbox', { name: 'Speed unit' });
+    await waitFor(() => expect(field).toHaveFocus());
+    // In the modal's portal, so the modal does not make it inert.
     expect(popover.closest('[inert]')).toBeNull();
     expect(popover.parentElement).not.toHaveStyle({ position: 'fixed' });
     await user.keyboard('km/h');
-    expect(modalField).toHaveValue('km/h');
+    expect(field).toHaveValue('km/h');
 
     await user.keyboard('{Escape}');
     await waitFor(() =>
@@ -303,15 +340,47 @@ describe('<Popover /> in a portal', () => {
     expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
   });
 
-  test('inside a form, submits fields, keeps submitter order, and inherits disabled fieldset', async () => {
+  test('inside a native <dialog>, it goes into the dialog', async () => {
     const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native">
+        <Popover title="Settings" content={<input aria-label="Speed unit" />}>
+          <button>Open</button>
+        </Popover>
+      </dialog>,
+    );
 
-    // 1. Form submission includes popover fields and uses fixed positioning.
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const popover = await screen.findByRole('dialog', { name: 'Settings' });
+    // A modal <dialog> makes the rest of the page inert, and is drawn above
+    // it. Fixed, so the dialog's own overflow does not cut it off.
+    expect(screen.getByTestId('native')).toContainElement(popover);
+    expect(popover.parentElement).toHaveStyle({ position: 'fixed' });
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Speed unit' })).toHaveFocus(),
+    );
+
+    // Escape closes only the popover. The <dialog> stays open.
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await user.keyboard('{Escape}');
+    expect(native.closed).toEqual([false]);
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
+    );
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+
+    // With the popover closed, Escape closes the <dialog>.
+    await user.keyboard('{Escape}');
+    expect(native.closed).toEqual([false, true]);
+  });
+
+  test('inside a form, its fields are submitted with the form', async () => {
+    const user = userEvent.setup();
     const onSubmit = vi.fn((event: SyntheticEvent<HTMLFormElement>) => {
       event.preventDefault();
       return Object.fromEntries(new FormData(event.currentTarget));
     });
-    const first = render(
+    render(
       <form onSubmit={onSubmit} data-testid="form">
         <Panel>
           <input name="goal" defaultValue="3:30:00" aria-label="Goal" />
@@ -329,74 +398,16 @@ describe('<Popover /> in a portal', () => {
         </Panel>
       </form>,
     );
+
     await user.click(screen.getByRole('button', { name: 'Open' }));
     const popover = await screen.findByRole('dialog', { name: 'Settings' });
     expect(screen.getByTestId('form')).toContainElement(popover);
+    // Fixed, so the Panel's overflow hidden does not cut it off.
     expect(popover.parentElement).toHaveStyle({ position: 'fixed' });
+
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveReturnedWith({ goal: '3:30:00', unit: 'km/h' });
-    first.unmount();
-
-    // 2. Enter in a field uses the first submit button in the popover.
-    const onSubmitter = vi.fn((event: SyntheticEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      return (event.nativeEvent as SubmitEvent).submitter?.textContent;
-    });
-    const second = render(
-      <form onSubmit={onSubmitter}>
-        <Popover
-          title="Settings"
-          content={
-            <>
-              <input name="unit" aria-label="Unit" />
-              <button type="submit">Apply settings</button>
-            </>
-          }
-        >
-          <button type="button">Open</button>
-        </Popover>
-        <button type="submit">Publish</button>
-      </form>,
-    );
-    await user.click(screen.getByRole('button', { name: 'Open' }));
-    const field = await screen.findByRole('textbox', { name: 'Unit' });
-    await waitFor(() => expect(field).toHaveFocus());
-    await user.keyboard('km/h{Enter}');
-    expect(onSubmitter).toHaveBeenCalledTimes(1);
-    expect(onSubmitter).toHaveReturnedWith('Apply settings');
-    second.unmount();
-
-    // 3. Disabling an enclosing fieldset while open disables popover fields.
-    function Saving() {
-      const [saving, setSaving] = useState(false);
-      return (
-        <form data-testid="form">
-          <fieldset disabled={saving}>
-            <Popover
-              title="Settings"
-              content={
-                <input name="unit" defaultValue="km/h" aria-label="Unit" />
-              }
-            >
-              <button type="button">Open</button>
-            </Popover>
-          </fieldset>
-          <button type="button" onClick={() => setSaving(true)}>
-            Save
-          </button>
-        </form>
-      );
-    }
-    render(<Saving />);
-    await user.click(screen.getByRole('button', { name: 'Open' }));
-    const fieldsetField = await screen.findByRole('textbox', { name: 'Unit' });
-    const form = screen.getByTestId('form') as HTMLFormElement;
-    expect(Object.fromEntries(new FormData(form))).toEqual({ unit: 'km/h' });
-
-    act(() => screen.getByRole('button', { name: 'Save' }).click());
-    expect(fieldsetField).toBeDisabled();
-    expect(Object.fromEntries(new FormData(form))).toEqual({});
   });
 
   test('in a web component inside a form, it is in a portal, as the form does not own it', async () => {
@@ -421,10 +432,111 @@ describe('<Popover /> in a portal', () => {
     expect(form).not.toContainElement(popover);
   });
 
-  test('a field preventing Escape keeps the popover open on the page and in a <dialog>, without blocking requestClose', async () => {
+  test('inside a form, Enter in a field uses the first submit button in the popover', async () => {
     const user = userEvent.setup();
+    const onSubmit = vi.fn((event: SyntheticEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      return (event.nativeEvent as SubmitEvent).submitter?.textContent;
+    });
+    render(
+      <form onSubmit={onSubmit}>
+        <Popover
+          title="Settings"
+          content={
+            <>
+              <input name="unit" aria-label="Unit" />
+              <button type="submit">Apply settings</button>
+            </>
+          }
+        >
+          <button type="button">Open</button>
+        </Popover>
+        <button type="submit">Publish</button>
+      </form>,
+    );
 
-    for (const where of ['on the page', 'in a <dialog>'] as const) {
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const field = await screen.findByRole('textbox', { name: 'Unit' });
+    await waitFor(() => expect(field).toHaveFocus());
+    // In place, so the buttons keep their order in the form.
+    await user.keyboard('km/h{Enter}');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveReturnedWith('Apply settings');
+  });
+
+  test('inside a form, a fieldset disabled while it is open disables its fields', async () => {
+    const user = userEvent.setup();
+    function Saving() {
+      const [saving, setSaving] = useState(false);
+      return (
+        <form data-testid="form">
+          <fieldset disabled={saving}>
+            <Popover
+              title="Settings"
+              content={
+                <input name="unit" defaultValue="km/h" aria-label="Unit" />
+              }
+            >
+              <button type="button">Open</button>
+            </Popover>
+          </fieldset>
+          <button type="button" onClick={() => setSaving(true)}>
+            Save
+          </button>
+        </form>
+      );
+    }
+    render(<Saving />);
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const field = await screen.findByRole('textbox', { name: 'Unit' });
+    const form = screen.getByTestId('form') as HTMLFormElement;
+    expect(Object.fromEntries(new FormData(form))).toEqual({ unit: 'km/h' });
+
+    act(() => screen.getByRole('button', { name: 'Save' }).click());
+    expect(field).toBeDisabled();
+    expect(Object.fromEntries(new FormData(form))).toEqual({});
+  });
+
+  test('keeps the language of the section its button is in', async () => {
+    const user = userEvent.setup();
+    render(
+      <div lang="nb">
+        <section lang="en">
+          <Popover title="Settings" content="Content">
+            <button>Open</button>
+          </Popover>
+        </section>
+      </div>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const popover = await screen.findByRole('dialog', { name: 'Settings' });
+    expect(popover.closest('[lang]')).toHaveAttribute('lang', 'en');
+  });
+
+  test('inside an element opened with showPopover(), it goes into it', async () => {
+    const user = userEvent.setup();
+    render(
+      // jsdom has no showPopover(), and hides the element without it.
+      <div popover="manual" data-testid="native" style={{ display: 'block' }}>
+        <Popover title="Settings" content="Content">
+          <button>Open</button>
+        </Popover>
+      </div>,
+    );
+
+    const native = screen.getByTestId('native');
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const popover = await screen.findByRole('dialog', { name: 'Settings' });
+    expect(native).toContainElement(popover);
+  });
+
+  test.each(['on the page', 'in a <dialog>'])(
+    'a field can keep the popover open on Escape (%s)',
+    async (where) => {
+      const user = userEvent.setup();
+      // Like a field that cancels an edit on the first Escape.
       let editing = true;
       const field = (
         <input
@@ -442,7 +554,7 @@ describe('<Popover /> in a portal', () => {
           <button>Open</button>
         </Popover>
       );
-      const { unmount } = render(
+      render(
         where === 'in a <dialog>' ? (
           <dialog open data-testid="native">
             {popover}
@@ -461,24 +573,57 @@ describe('<Popover /> in a portal', () => {
           : null;
 
       await user.keyboard('{Escape}');
-      expect(
-        screen.getByRole('dialog', { name: 'Settings' }),
-        `kept open (${where})`,
-      ).toBeVisible();
-      expect(input, `kept focus (${where})`).toHaveFocus();
+      expect(screen.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+      expect(input).toHaveFocus();
 
       await user.keyboard('{Escape}');
       await waitFor(() =>
         expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
       );
-      expect(native?.closed ?? [false, false], `dialog (${where})`).toEqual([
-        false,
-        false,
-      ]);
-      unmount();
-    }
+      // The field took the first Escape, the popover the second. The
+      // <dialog> around it stays open on both.
+      expect(native?.closed ?? [false, false]).toEqual([false, false]);
+    },
+  );
 
-    // An Escape taken by a field does not block a later requestClose() on the dialog.
+  test('in a <dialog>, a menu in the popover is fixed, and each Escape closes one', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native">
+        <Popover
+          title="Settings"
+          content={
+            <DropdownMenu items={[{ label: 'Edit', action: () => {} }]} />
+          }
+        >
+          <button>Open</button>
+        </Popover>
+      </dialog>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await user.click(await screen.findByRole('button', { name: 'Menu' }));
+    const menu = await screen.findByRole('menu');
+    // In the popover's portal, in the dialog. Fixed, or the dialog's own
+    // overflow cuts it off.
+    expect(screen.getByTestId('native')).toContainElement(menu);
+    expect(menu.parentElement).toHaveStyle({ position: 'fixed' });
+
+    // The first Escape closes the menu, the second the popover. Neither
+    // closes the <dialog>.
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
+    );
+    expect(native.closed).toEqual([false, false]);
+  });
+
+  test('in a <dialog>, an Escape a field took does not stop a later close', async () => {
+    const user = userEvent.setup();
     render(
       <dialog open data-testid="native">
         <Popover
@@ -498,60 +643,27 @@ describe('<Popover /> in a portal', () => {
         </Popover>
       </dialog>,
     );
+
     await user.click(screen.getByRole('button', { name: 'Open' }));
     const input = await screen.findByRole('textbox', { name: 'Name' });
     await waitFor(() => expect(input).toHaveFocus());
     const native = watchDialogEscape(screen.getByTestId('native'));
 
+    // The field takes Escape, and the popover is closed with its button.
     await user.keyboard('{Escape}');
     expect(native.closed).toEqual([false]);
     await user.click(screen.getByRole('button', { name: 'Open' }));
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
     );
+
+    // A close button that calls requestClose() closes the dialog at once.
     expect(native.requestClose()).toBe(true);
   });
 
-  test('in a <dialog>, popover and nested menu use fixed positioning and each Escape closes one layer', async () => {
+  test('keeps the colors of a ThemeScope', async () => {
     const user = userEvent.setup();
     render(
-      <dialog open data-testid="native">
-        <Popover
-          title="Settings"
-          content={
-            <DropdownMenu items={[{ label: 'Edit', action: () => {} }]} />
-          }
-        >
-          <button>Open</button>
-        </Popover>
-      </dialog>,
-    );
-
-    await user.click(screen.getByRole('button', { name: 'Open' }));
-    const popover = await screen.findByRole('dialog', { name: 'Settings' });
-    expect(screen.getByTestId('native')).toContainElement(popover);
-    expect(popover.parentElement).toHaveStyle({ position: 'fixed' });
-
-    await user.click(await screen.findByRole('button', { name: 'Menu' }));
-    const menu = await screen.findByRole('menu');
-    expect(screen.getByTestId('native')).toContainElement(menu);
-    expect(menu.parentElement).toHaveStyle({ position: 'fixed' });
-
-    // The first Escape closes the menu, the second the popover. Neither closes <dialog>.
-    const native = watchDialogEscape(screen.getByTestId('native'));
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeVisible();
-    await user.keyboard('{Escape}');
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
-    );
-    expect(native.closed).toEqual([false, false]);
-  });
-
-  test('copies ThemeScope variables and colorScheme without layout styles, and sets none outside a scope', async () => {
-    const user = userEvent.setup();
-    const first = render(
       <ThemeScope
         theme={createTheme({ colors: { surface: '#06131c' } })}
         data-testid="scope"
@@ -573,20 +685,24 @@ describe('<Popover /> in a portal', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Settings' });
     expect(screen.getByTestId('scope')).not.toContainElement(dialog);
     expect(dialog.style.getPropertyValue('--colors-surface')).toBe('#06131c');
-    // Variables and color-scheme set in the scope's style win; layout styles are not copied.
+    // Variables and color-scheme set in the scope's style win, like they
+    // do on the scope. Other styles, like padding, are not copied.
     expect(dialog.style.getPropertyValue('--colors-border')).toBe('#ff0000');
     expect(dialog.style.colorScheme).toBe('light');
     expect(dialog).toHaveClass('custom');
     expect(dialog.style.padding).toBe('');
-    first.unmount();
+  });
 
+  test('outside a ThemeScope it sets no theme of its own', async () => {
+    const user = userEvent.setup();
     render(
       <Popover title="Settings" content="Content">
         <button>Open</button>
       </Popover>,
     );
+
     await user.click(screen.getByRole('button', { name: 'Open' }));
-    const unscoped = await screen.findByRole('dialog', { name: 'Settings' });
-    expect(unscoped.style.getPropertyValue('--colors-surface')).toBe('');
+    const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+    expect(dialog.style.getPropertyValue('--colors-surface')).toBe('');
   });
 });

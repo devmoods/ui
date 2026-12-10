@@ -48,30 +48,24 @@ describe('dates and times in a locale', () => {
   // Intl puts a narrow no-break space before AM and PM in some versions.
   const text = (value: string) => value.replace(/[\u202f\u00a0]/g, ' ');
 
-  test('formats dates and times across locales', () => {
-    const cases = [
-      ['nb-NO', '20.10.2026', '20. oktober 2026', '20.10.2026, 14:30', '14:30'],
-      [
-        'en-US',
-        '10/20/2026',
-        'October 20, 2026',
-        '10/20/2026, 2:30 PM',
-        '2:30 PM',
-      ],
-      ['de', '20.10.2026', '20. Oktober 2026', '20.10.2026, 14:30', '14:30'],
-    ] as const;
-    for (const [locale, short, long, dateTime, time] of cases) {
-      expect(formatDate(date, { locale }), locale).toBe(short);
-      expect(formatDate(date, { locale, dateStyle: 'long' }), locale).toBe(
-        long,
-      );
-      expect(text(formatDateTime(date, { locale })), locale).toBe(dateTime);
-      expect(
-        text(formatDateTime(date, { locale, timeStyle: 'short' })),
-        locale,
-      ).toBe(dateTime);
-      expect(text(formatTime(date, { locale })), locale).toBe(time);
-    }
+  test.each([
+    ['nb-NO', '20.10.2026', '20. oktober 2026', '20.10.2026, 14:30', '14:30'],
+    [
+      'en-US',
+      '10/20/2026',
+      'October 20, 2026',
+      '10/20/2026, 2:30 PM',
+      '2:30 PM',
+    ],
+    ['de', '20.10.2026', '20. Oktober 2026', '20.10.2026, 14:30', '14:30'],
+  ])('%s', (locale, short, long, dateTime, time) => {
+    expect(formatDate(date, { locale })).toBe(short);
+    expect(formatDate(date, { locale, dateStyle: 'long' })).toBe(long);
+    expect(text(formatDateTime(date, { locale }))).toBe(dateTime);
+    expect(text(formatDateTime(date, { locale, timeStyle: 'short' }))).toBe(
+      dateTime,
+    );
+    expect(text(formatTime(date, { locale }))).toBe(time);
   });
 
   test('seconds, styles and time zones', () => {
@@ -122,7 +116,6 @@ describe('dates and times in a locale', () => {
 
   test('a tag with _ works, and a tag that is not valid counts as none', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    onTestFinished(() => warn.mockRestore());
     expect(formatDate(date, { locale: 'nb_NO' })).toBe('20.10.2026');
     expect(formatDate(date, { locale: 'not a tag' })).toBe('2026-10-20');
     expect(formatDateTime(date, { locale: 'not a tag' })).toBe(
@@ -130,6 +123,7 @@ describe('dates and times in a locale', () => {
     );
     expect(formatTime(date, { locale: 'not a tag' })).toBe('14:30');
     expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 
   test('missing and invalid dates are the same as without a locale', () => {
@@ -202,7 +196,6 @@ describe('time zones', () => {
 
   test('a time zone that is not known is the time zone of the machine', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    onTestFinished(() => warn.mockRestore());
     expect(formatDateTime(instant, { timeZone: 'Mars/Olympus' })).toBe(
       formatDateTime(instant),
     );
@@ -210,65 +203,42 @@ describe('time zones', () => {
       formatTime(instant),
     );
     expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });
 
-test('formatCurrency and formatNumber handle locales, options, and fallbacks', () => {
+test('formatCurrency', () => {
   expect(formatCurrency(1234.5, { locale: 'nb' })).toBe(
     '1\u00a0234,50\u00a0kr',
   );
   expect(formatCurrency(10, { locale: 'en-US', currency: 'USD' })).toBe(
     '$10.00',
   );
-  expect(formatCurrency(1234.5)).toBe('NOK\u00a01,234.50');
-  expect(formatCurrency(1234.5, { locale: undefined })).toBe(
-    'NOK\u00a01,234.50',
-  );
-  expect(formatCurrency(10, { currency: 'USD' })).toBe('$10.00');
-  expect(formatCurrency(1234.5, { fractionDigits: 0 })).toBe('NOK\u00a01,235');
-  expect(
-    formatCurrency(10, {
-      locale: 'en-US',
-      currency: 'USD',
-      signDisplay: 'exceptZero',
-    }),
-  ).toBe('+$10.00');
+});
 
-  expect(formatNumber(1234.567, { locale: 'nb' })).toBe('1\u00a0234,567');
-  expect(formatNumber(1234.567, { maximumFractionDigits: 1 })).toBe('1,234.6');
-  expect(formatNumber(0.125, { style: 'percent', locale: 'en-US' })).toBe(
-    '13%',
-  );
-  expect(formatNumber(1500, { notation: 'compact', locale: 'en-US' })).toBe(
-    '1.5K',
-  );
-  expect(formatNumber(1500, { notation: 'compact', locale: 'en-US' })).toBe(
-    '1.5K',
-  );
-  expect(formatNumber(1234.5)).toBe('1,234.5');
-  expect(formatNumber(1234.5, { locale: undefined })).toBe('1,234.5');
-  expect(formatNumber(-0.5, { style: 'percent' })).toBe('-50%');
-
+test('formatNumber, formatCurrency and formatRelativeTime clean the locale', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  try {
-    const now = new Date(2026, 0, 1, 12);
-    const hourAgo = new Date(2026, 0, 1, 11);
-    expect(formatNumber(1234.5, { locale: 'nb_NO' })).toBe('1\u00a0234,5');
-    expect(formatCurrency(10, { locale: 'en_US', currency: 'USD' })).toBe(
-      '$10.00',
-    );
-    expect(formatRelativeTime(hourAgo, { now, locale: 'nb_NO' })).toBe(
-      'for 1 time siden',
-    );
-    for (const locale of ['', 'not a tag!']) {
-      expect(formatNumber(1234.5, { locale })).toBe('1,234.5');
-      expect(formatCurrency(10, { locale })).toBe('NOK\u00a010.00');
-      expect(formatRelativeTime(hourAgo, { now, locale })).toBe('1 hour ago');
-    }
-  } finally {
-    warn.mockRestore();
-  }
+  const now = new Date(2026, 0, 1, 12);
+  const hourAgo = new Date(2026, 0, 1, 11);
 
+  expect(formatNumber(1234.5, { locale: 'nb_NO' })).toBe('1\u00a0234,5');
+  expect(formatCurrency(10, { locale: 'en_US', currency: 'USD' })).toBe(
+    '$10.00',
+  );
+  expect(formatRelativeTime(hourAgo, { now, locale: 'nb_NO' })).toBe(
+    'for 1 time siden',
+  );
+
+  // An empty or broken tag counts as none
+  for (const locale of ['', 'not a tag!']) {
+    expect(formatNumber(1234.5, { locale })).toBe('1,234.5');
+    expect(formatCurrency(10, { locale })).toBe('NOK\u00a010.00');
+    expect(formatRelativeTime(hourAgo, { now, locale })).toBe('1 hour ago');
+  }
+  warn.mockRestore();
+});
+
+test('formatCurrency without Intl falls back to the plain number', () => {
   const originalIntl = globalThis.Intl;
   // @ts-expect-error: simulate an environment without Intl
   delete globalThis.Intl;
@@ -279,6 +249,48 @@ test('formatCurrency and formatNumber handle locales, options, and fallbacks', (
   }
 });
 
+test('formatCurrency without a locale is English, in NOK', () => {
+  // Pinned, so the fallback does not change by accident.
+  expect(formatCurrency(1234.5)).toBe('NOK\u00a01,234.50');
+  expect(formatCurrency(1234.5, { locale: undefined })).toBe(
+    'NOK\u00a01,234.50',
+  );
+  expect(formatCurrency(10, { currency: 'USD' })).toBe('$10.00');
+});
+
+test('formatCurrency takes decimals and a sign', () => {
+  expect(formatCurrency(1234.5, { fractionDigits: 0 })).toBe('NOK\u00a01,235');
+  expect(
+    formatCurrency(10, {
+      locale: 'en-US',
+      currency: 'USD',
+      signDisplay: 'exceptZero',
+    }),
+  ).toBe('+$10.00');
+});
+
+test('formatNumber', () => {
+  expect(formatNumber(1234.567, { locale: 'nb' })).toBe('1\u00a0234,567');
+  expect(formatNumber(1234.567, { maximumFractionDigits: 1 })).toBe('1,234.6');
+  expect(formatNumber(0.125, { style: 'percent', locale: 'en-US' })).toBe(
+    '13%',
+  );
+  expect(formatNumber(1500, { notation: 'compact', locale: 'en-US' })).toBe(
+    '1.5K',
+  );
+  // The same options again come from the cache.
+  expect(formatNumber(1500, { notation: 'compact', locale: 'en-US' })).toBe(
+    '1.5K',
+  );
+});
+
+test('formatNumber without a locale is English', () => {
+  // Pinned, so the fallback does not change by accident.
+  expect(formatNumber(1234.5)).toBe('1,234.5');
+  expect(formatNumber(1234.5, { locale: undefined })).toBe('1,234.5');
+  expect(formatNumber(-0.5, { style: 'percent' })).toBe('-50%');
+});
+
 describe('formatRelativeTime', () => {
   const now = Date.UTC(2026, 10, 30, 12, 0, 0);
   const ago = (ms: number) => now - ms;
@@ -286,12 +298,13 @@ describe('formatRelativeTime', () => {
   const HOUR = 60 * MINUTE;
   const DAY = 24 * HOUR;
 
-  test('formats past, future, Date/ISO inputs, locales, styles, and invalid values', () => {
+  test('picks the largest whole unit', () => {
     expect(formatRelativeTime(ago(59_000), { now })).toBe('now');
     expect(formatRelativeTime(ago(MINUTE), { now })).toBe('1 minute ago');
     expect(formatRelativeTime(ago(59 * MINUTE), { now })).toBe(
       '59 minutes ago',
     );
+    // Counted whole, not rounded up.
     expect(formatRelativeTime(ago(HOUR + 50 * MINUTE), { now })).toBe(
       '1 hour ago',
     );
@@ -299,15 +312,18 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(ago(13 * DAY), { now })).toBe('1 week ago');
     expect(formatRelativeTime(ago(60 * DAY), { now })).toBe('2 months ago');
     expect(formatRelativeTime(ago(800 * DAY), { now })).toBe('2 years ago');
+  });
 
-    // Times ahead are rounded up, so they never read sooner.
+  test('times ahead are rounded up, so they never read sooner', () => {
     expect(formatRelativeTime(now + 30_000, { now })).toBe('now');
     expect(formatRelativeTime(now + MINUTE, { now })).toBe('in 1 minute');
     expect(formatRelativeTime(now + HOUR + 59 * MINUTE, { now })).toBe(
       'in 2 hours',
     );
     expect(formatRelativeTime(now + 47 * HOUR, { now })).toBe('in 2 days');
+    // Exactly 2 days ahead, a moment after the render.
     expect(formatRelativeTime(now + 2 * DAY - 1, { now })).toBe('in 2 days');
+    // Rounding up into the next unit uses that unit.
     expect(formatRelativeTime(now + 59 * MINUTE + 30_000, { now })).toBe(
       'in 1 hour',
     );
@@ -315,7 +331,9 @@ describe('formatRelativeTime', () => {
       'in 1 day',
     );
     expect(formatRelativeTime(now + 400 * DAY, { now })).toBe('in 2 years');
+  });
 
+  test('takes a Date, an ISO string or a number, and new Date() as now', () => {
     const date = new Date(ago(5 * MINUTE));
     expect(formatRelativeTime(date, { now: new Date(now) })).toBe(
       '5 minutes ago',
@@ -324,7 +342,9 @@ describe('formatRelativeTime', () => {
       '5 minutes ago',
     );
     expect(formatRelativeTime(new Date())).toBe('now');
+  });
 
+  test('uses the locale and style', () => {
     expect(formatRelativeTime(ago(5 * MINUTE), { now, locale: 'nb' })).toBe(
       'for 5 minutter siden',
     );
@@ -332,7 +352,9 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(ago(3 * HOUR), { now, style: 'narrow' })).toBe(
       '3h ago',
     );
+  });
 
+  test('is empty for missing and invalid dates', () => {
     expect(formatRelativeTime(null)).toBe('');
     expect(formatRelativeTime(undefined)).toBe('');
     expect(formatRelativeTime('not a date')).toBe('');

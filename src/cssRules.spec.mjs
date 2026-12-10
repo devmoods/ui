@@ -137,21 +137,19 @@ test('Counter is as tall as Input, from the forms tokens', () => {
 
 // global.scss turns off the browser's tap color, and hover styles are only
 // for a mouse. So what can be tapped shows the tap with :active.
-test('interactive controls have tap (:active) styles', () => {
-  for (const [file, selector] of [
-    ['SearchInput.module.scss', '.clear:active:not(:disabled)'],
-    ['Rating.module.scss', '.rating:not([data-disabled=true]) label:active'],
-    ['FileInput.module.scss', '.dropArea:active'],
-  ]) {
-    const selectors = [];
-    sheets
-      .find((sheet) => sheet.file === file)
-      .root.walkRules((rule) => {
-        // Sass leaves out the quotes.
-        selectors.push(...rule.selectors.map((s) => s.replace(/['"]/g, '')));
-      });
-    expect(selectors, `${file}: ${selector}`).toContain(selector);
-  }
+test.each([
+  ['SearchInput.module.scss', '.clear:active:not(:disabled)'],
+  ['Rating.module.scss', '.rating:not([data-disabled=true]) label:active'],
+  ['FileInput.module.scss', '.dropArea:active'],
+])('%s has a tap style', (file, selector) => {
+  const selectors = [];
+  sheets
+    .find((sheet) => sheet.file === file)
+    .root.walkRules((rule) => {
+      // Sass leaves out the quotes.
+      selectors.push(...rule.selectors.map((s) => s.replace(/['"]/g, '')));
+    });
+  expect(selectors).toContain(selector);
 });
 
 // Dark mode flips --colors-black to white, so a shadow made from it glows.
@@ -201,19 +199,14 @@ const tapTargets = [
   ['ImageLightbox.module.scss', '.nextButton'],
 ];
 
-test('tap targets have an :active style', () => {
-  for (const [file, selector] of tapTargets) {
-    const { root } = sheets.find((sheet) => sheet.file === file);
-    const active = new RegExp(`${selector.replaceAll('.', '\\.')}:active\\b`);
-    let found = false;
-    root.walkRules((rule) => {
-      if (
-        rule.selectors.some((part) => active.test(part)) &&
-        rule.nodes.length
-      ) {
-        found = true;
-      }
-    });
-    expect(found, `${file}: ${selector}`).toBe(true);
-  }
+test.each(tapTargets)('%s: %s has an :active style', (file, selector) => {
+  const { root } = sheets.find((sheet) => sheet.file === file);
+  const active = new RegExp(`${selector.replaceAll('.', '\\.')}:active\\b`);
+  let found = false;
+  root.walkRules((rule) => {
+    if (rule.selectors.some((part) => active.test(part)) && rule.nodes.length) {
+      found = true;
+    }
+  });
+  expect(found).toBe(true);
 });

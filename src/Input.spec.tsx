@@ -10,12 +10,11 @@ import { SharedError } from './Input.stories';
 const defaultProps: InputProps = {};
 
 describe('<Input />', () => {
-  test('renders default input with inputClassName and names field and container with id', async () => {
-    const { unmount } = render(
-      <Input {...defaultProps} className="bar" inputClassName="foo" />,
-    );
+  test('default', async () => {
+    render(<Input {...defaultProps} className="bar" inputClassName="foo" />);
 
     const element = await screen.findByRole('textbox');
+
     expect(element).toMatchInlineSnapshot(`
       <input
         aria-describedby=""
@@ -24,38 +23,54 @@ describe('<Input />', () => {
         id="_r_0_"
       />
     `);
-    unmount();
-
-    const { container } = render(<Input label="Name" id="name" />);
-    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAttribute(
-      'id',
-      'name',
-    );
-    expect(container.firstChild).toHaveAttribute('id', 'name-container');
   });
 
-  test('renders textarea for as="textarea" and multiline, forwarding textarea props and rejecting them on single-line', async () => {
-    const user = userEvent.setup();
-    const { unmount } = render(<Input {...defaultProps} as="textarea" />);
-    expect(screen.getByRole('textbox').tagName).toEqual('TEXTAREA');
-    unmount();
+  test.each([true, false])('onChange (disabled=%s)', async (disabled) => {
+    const onChange = vi.fn();
 
-    for (const multiline of [true, false]) {
-      const { unmount: unmountCase } = render(
-        <Input {...defaultProps} multiline={multiline} />,
-      );
-      expect(
-        (await screen.findByRole('textbox')).tagName,
-        `multiline=${multiline}`,
-      ).toEqual(multiline ? 'TEXTAREA' : 'INPUT');
-      unmountCase();
+    render(<Input {...defaultProps} onChange={onChange} disabled={disabled} />);
+
+    const element = await screen.findByRole('textbox');
+    await userEvent.type(element, 'hello');
+
+    if (disabled) {
+      expect(element).toHaveAttribute('disabled');
+      expect(onChange).not.toHaveBeenCalled();
+    } else {
+      expect(element).not.toHaveAttribute('disabled');
+      expect(onChange).toHaveBeenCalledTimes(5);
     }
+  });
 
+  test('ref prop', () => {
+    const ref = createRef<HTMLInputElement>();
+
+    render(<Input {...defaultProps} ref={ref} />);
+
+    expect(ref.current?.nodeName).toEqual('INPUT');
+  });
+
+  test('as={}', async () => {
+    render(<Input {...defaultProps} as="textarea" />);
+
+    const element = screen.getByRole('textbox');
+    expect(element.tagName).toEqual('TEXTAREA');
+  });
+
+  test.each([true, false])('multiline=%s', async (multiline) => {
+    render(<Input {...defaultProps} multiline={multiline} />);
+
+    const element = await screen.findByRole('textbox');
+    expect(element.tagName).toEqual(multiline ? 'TEXTAREA' : 'INPUT');
+  });
+
+  test('multiline takes textarea props like rows', async () => {
+    const user = userEvent.setup();
     const ref = createRef<HTMLTextAreaElement>();
     const onChange = vi.fn((e: React.ChangeEvent<HTMLTextAreaElement>) =>
       e.currentTarget.value.toUpperCase(),
     );
-    const { unmount: unmountMultiline } = render(
+    render(
       <Input
         label="Message"
         multiline
@@ -64,37 +79,83 @@ describe('<Input />', () => {
         onChange={onChange}
       />,
     );
-    const textarea = screen.getByRole('textbox', { name: 'Message' });
-    expect(textarea).toHaveAttribute('rows', '6');
-    expect(ref.current).toBe(textarea);
-    await user.type(textarea, 'Hi');
-    expect(onChange).toHaveBeenCalledTimes(2);
-    unmountMultiline();
 
-    // @ts-expect-error `rows` only works with `multiline`
-    render(<Input label="Name" rows={6} />);
-    expect(screen.getByRole('textbox')).toHaveProperty('tagName', 'INPUT');
+    const element = screen.getByRole('textbox', { name: 'Message' });
+    expect(element).toHaveAttribute('rows', '6');
+    expect(ref.current).toBe(element);
+
+    await user.type(element, 'Hi');
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 
-  test('applies and disables autoGrow rows styling on multiline inputs', () => {
-    const { unmount } = render(
-      <Input label="Message" multiline autoGrow rows={3} />,
-    );
+  test('autoGrow gives the number of rows to the CSS', () => {
+    render(<Input label="Message" multiline autoGrow rows={3} />);
+
     const element = screen.getByRole('textbox', { name: 'Message' });
     expect(element).toHaveClass(styles.autoGrow);
     expect(element).toHaveStyle({ '--Input-rows': '3' });
     expect(element).not.toHaveAttribute('autoGrow');
-    unmount();
-
-    render(<Input label="Message" multiline autoGrow={false} rows={3} />);
-    const fixed = screen.getByRole('textbox', { name: 'Message' });
-    expect(fixed).not.toHaveClass(styles.autoGrow);
-    expect(fixed).not.toHaveAttribute('style');
   });
 
-  test('manages aria-invalid, data-error, and alert role across error and external aria-invalid', () => {
-    for (const ariaInvalid of [true, 'true'] as const) {
-      const { unmount } = render(
+  test('autoGrow can be turned off', () => {
+    render(<Input label="Message" multiline autoGrow={false} rows={3} />);
+
+    const element = screen.getByRole('textbox', { name: 'Message' });
+    expect(element).not.toHaveClass(styles.autoGrow);
+    expect(element).not.toHaveAttribute('style');
+  });
+
+  test('id={} names the field and its container', () => {
+    const { container } = render(<Input label="Name" id="name" />);
+
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAttribute(
+      'id',
+      'name',
+    );
+    expect(container.firstChild).toHaveAttribute('id', 'name-container');
+  });
+
+  test('a single line input does not take textarea props', () => {
+    // @ts-expect-error `rows` only works with `multiline`
+    render(<Input label="Name" rows={6} />);
+
+    expect(screen.getByRole('textbox')).toHaveProperty('tagName', 'INPUT');
+  });
+
+  test('label={}', () => {
+    render(<Input {...defaultProps} label="Username" />);
+
+    const element = screen.getByRole('textbox');
+    const label = screen.getByText('Username');
+
+    expect(label?.tagName).toEqual('LABEL');
+
+    expect(label.getAttribute('for')).toEqual(element.id);
+  });
+
+  test('hint={}', () => {
+    render(<Input {...defaultProps} hint="A long one" />);
+
+    const element = screen.getByRole('textbox');
+    const hint = screen.getByText('A long one');
+
+    expect(element.getAttribute('aria-describedby')).toContain(hint.id);
+  });
+
+  test('error={}', () => {
+    render(<Input {...defaultProps} error="Too long" />);
+
+    const element = screen.getByRole('textbox');
+    const error = screen.getByRole('alert');
+
+    expect(element.getAttribute('aria-describedby')).toContain(error.id);
+    expect(element).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test.each([true, 'true'] as const)(
+    'keeps aria-invalid={%j} from an error shown outside the field',
+    (ariaInvalid) => {
+      render(
         <>
           <Input
             label="Email"
@@ -105,54 +166,47 @@ describe('<Input />', () => {
         </>,
       );
       const element = screen.getByRole('textbox', { name: 'Email' });
-      expect(element, `aria-invalid=${String(ariaInvalid)}`).toHaveAttribute(
-        'aria-invalid',
+
+      expect(element).toHaveAttribute('aria-invalid', 'true');
+      expect(element).toHaveAccessibleDescription('Email is taken');
+      // The field shows the error border too, like Select and Picker.
+      expect(element.closest(`.${styles.root}`)).toHaveAttribute(
+        'data-error',
         'true',
       );
-      expect(
-        element,
-        `aria-invalid=${String(ariaInvalid)}`,
-      ).toHaveAccessibleDescription('Email is taken');
-      // The field shows the error border too, like Select and Picker.
-      expect(
-        element.closest(`.${styles.root}`),
-        `aria-invalid=${String(ariaInvalid)}`,
-      ).toHaveAttribute('data-error', 'true');
-      unmount();
-    }
+    },
+  );
 
-    const { unmount } = render(
-      <Input aria-label="Email" aria-invalid="false" />,
-    );
-    const valid = screen.getByRole('textbox');
-    expect(valid).toHaveAttribute('aria-invalid', 'false');
-    expect(valid.closest(`.${styles.root}`)).toHaveAttribute(
+  test('aria-invalid="false" does not show the error border', () => {
+    render(<Input aria-label="Email" aria-invalid="false" />);
+    const element = screen.getByRole('textbox');
+
+    expect(element).toHaveAttribute('aria-invalid', 'false');
+    expect(element.closest(`.${styles.root}`)).toHaveAttribute(
       'data-error',
       'false',
     );
-    unmount();
+  });
 
+  test('error wins over aria-invalid={false}', () => {
     render(<Input aria-label="Email" aria-invalid={false} error="Required" />);
-    const input = screen.getByRole('textbox');
-    const alert = screen.getByRole('alert');
-    expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(input.getAttribute('aria-describedby')).toContain(alert.id);
+
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
   });
 
-  test('renders start and end adornments', () => {
-    render(
-      <Input
-        {...defaultProps}
-        startAdornment={<span>Start</span>}
-        endAdornment={<span>End</span>}
-      />,
-    );
+  test('startAdornment={}', () => {
+    render(<Input {...defaultProps} startAdornment={<span>Start</span>} />);
 
-    expect(screen.getByText('Start')).toBeInTheDocument();
-    expect(screen.getByText('End')).toBeInTheDocument();
+    expect(screen.queryByText('Start')).toBeInTheDocument();
   });
 
-  test('updates value with useInputState', async () => {
+  test('endAdornment={}', () => {
+    render(<Input {...defaultProps} endAdornment={<span>End</span>} />);
+
+    expect(screen.queryByText('End')).toBeInTheDocument();
+  });
+
+  test('with useInputState()', async () => {
     const App = () => {
       const state = useInputState('hello');
       return <Input {...state} />;
@@ -162,6 +216,7 @@ describe('<Input />', () => {
 
     const element = await screen.findByRole('textbox');
     await userEvent.type(element, ' world');
+
     expect(element).toHaveValue('hello world');
   });
 });

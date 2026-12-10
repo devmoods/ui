@@ -4,33 +4,19 @@ import { userEvent } from '@testing-library/user-event';
 import { DropdownMenu } from './DropdownMenu';
 import { Modal } from './Modal';
 import { Panel } from './Panel';
+import { watchDialogEscape } from './testDialogEscape';
+import { createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
 
-function nextFrames(count: number): Promise<void> {
-  return new Promise((resolve) =>
-    requestAnimationFrame(() =>
-      count > 1 ? resolve(nextFrames(count - 1)) : resolve(),
-    ),
-  );
-}
-
-test('<DropdownMenu /> opens, renders separators, icons, intent, and disabled items, and runs actions', async () => {
+test('<DropdownMenu /> opens and runs the action of an item', async () => {
   const user = userEvent.setup();
   const onEdit = vi.fn();
-  const onArchive = vi.fn();
-  const onDelete = vi.fn();
   render(
     <DropdownMenu
       items={[
         { label: 'Edit', action: onEdit },
         { label: '', separator: true },
-        { label: 'No action' },
-        {
-          label: 'Archive',
-          action: onArchive,
-          disabled: true,
-          icon: <svg data-testid="archive-icon" />,
-        },
-        { label: 'Delete', action: onDelete, intent: 'danger' },
+        { label: 'Delete' },
       ]}
     />,
   );
@@ -38,42 +24,24 @@ test('<DropdownMenu /> opens, renders separators, icons, intent, and disabled it
   await user.click(screen.getByRole('button', { name: 'Menu' }));
   expect(await screen.findByRole('menu')).toBeVisible();
   expect(screen.getByRole('separator')).toBeInTheDocument();
-  expect(screen.getByRole('menuitem', { name: 'No action' })).toHaveAttribute(
+  expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveAttribute(
     'aria-disabled',
     'true',
   );
 
-  const archive = screen.getByRole('menuitem', { name: 'Archive' });
-  expect(archive).toHaveAttribute('aria-disabled', 'true');
-  expect(screen.getByTestId('archive-icon').parentElement).toHaveAttribute(
-    'aria-hidden',
-    'true',
-  );
-  expect(archive).toHaveStyle({ pointerEvents: 'none' });
-  expect(onArchive).not.toHaveBeenCalled();
-
-  const remove = screen.getByRole('menuitem', { name: 'Delete' });
-  expect(remove).toHaveAttribute('data-intent', 'danger');
-
   await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
   expect(onEdit).toHaveBeenCalledTimes(1);
-
-  await user.click(screen.getByRole('button', { name: 'Menu' }));
-  await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-  expect(onDelete).toHaveBeenCalledTimes(1);
 });
 
-test('<DropdownMenu /> configures trigger with label, arrow={false}, and buttonProps', async () => {
+test('<DropdownMenu label arrow={false} /> shows only the label', () => {
+  render(<DropdownMenu label="Options" arrow={false} items={[]} />);
+
+  const button = screen.getByRole('button', { name: 'Options' });
+  expect(button.querySelector('svg')).toBeNull();
+});
+
+test('<DropdownMenu buttonProps /> passes ARIA and other props to the button', async () => {
   const user = userEvent.setup();
-  const { unmount } = render(
-    <DropdownMenu label="Options" arrow={false} items={[]} />,
-  );
-
-  expect(
-    screen.getByRole('button', { name: 'Options' }).querySelector('svg'),
-  ).toBeNull();
-  unmount();
-
   const onClick = vi.fn();
   render(
     <DropdownMenu
@@ -101,6 +69,40 @@ test('<DropdownMenu /> configures trigger with label, arrow={false}, and buttonP
   await user.click(button);
   expect(onClick).toHaveBeenCalledTimes(1);
   expect(await screen.findByRole('menu')).toBeVisible();
+});
+
+test('<DropdownMenu /> items take intent, icon and disabled', async () => {
+  const user = userEvent.setup();
+  const onArchive = vi.fn();
+  const onDelete = vi.fn();
+  render(
+    <DropdownMenu
+      items={[
+        {
+          label: 'Archive',
+          action: onArchive,
+          disabled: true,
+          icon: <svg data-testid="archive-icon" />,
+        },
+        { label: 'Delete', action: onDelete, intent: 'danger' },
+      ]}
+    />,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Menu' }));
+  const archive = await screen.findByRole('menuitem', { name: 'Archive' });
+  expect(archive).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByTestId('archive-icon').parentElement).toHaveAttribute(
+    'aria-hidden',
+    'true',
+  );
+  expect(archive).toHaveStyle({ pointerEvents: 'none' });
+  expect(onArchive).not.toHaveBeenCalled();
+
+  const remove = screen.getByRole('menuitem', { name: 'Delete' });
+  expect(remove).toHaveAttribute('data-intent', 'danger');
+  await user.click(remove);
+  expect(onDelete).toHaveBeenCalledTimes(1);
 });
 
 test('<DropdownMenu /> tells screen readers which items are selected', async () => {
@@ -137,6 +139,30 @@ test('<DropdownMenu /> tells screen readers which items are selected', async () 
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 });
 
+test('<DropdownMenu /> puts the open menu outside its parent, so overflow does not cut it off', async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <div style={{ overflow: 'hidden' }}>
+      <DropdownMenu items={[{ label: 'Edit', action: () => {} }]} />
+    </div>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Menu' }));
+  const menu = await screen.findByRole('menu');
+  expect(container).not.toContainElement(menu);
+
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+});
+
+function nextFrames(count: number): Promise<void> {
+  return new Promise((resolve) =>
+    requestAnimationFrame(() =>
+      count > 1 ? resolve(nextFrames(count - 1)) : resolve(),
+    ),
+  );
+}
+
 describe('<DropdownMenu /> in a portal', () => {
   beforeEach(() => {
     // jsdom has no layout, and Ariakit only moves focus to what is visible.
@@ -150,10 +176,10 @@ describe('<DropdownMenu /> in a portal', () => {
     vi.restoreAllMocks();
   });
 
-  test('portals outside Panel and form, and works with the keyboard', async () => {
+  test('is not inside a Panel, and works with the keyboard', async () => {
     const user = userEvent.setup();
     const onDelete = vi.fn();
-    const { unmount } = render(
+    render(
       <Panel data-testid="panel">
         <DropdownMenu
           items={[
@@ -191,28 +217,13 @@ describe('<DropdownMenu /> in a portal', () => {
     await user.keyboard('{ArrowDown}{Enter}');
     expect(onDelete).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-    unmount();
-
-    // Inside a form, it is still in a portal (menu items are not form fields).
-    render(
-      <div lang="nb">
-        <form data-testid="form" lang="en">
-          <DropdownMenu items={[{ label: 'Edit', action: () => {} }]} />
-        </form>
-      </div>,
-    );
-    await user.click(screen.getByRole('button', { name: 'Menu' }));
-    const formMenu = await screen.findByRole('menu');
-    expect(screen.getByTestId('form')).not.toContainElement(formMenu);
-    expect(formMenu.parentElement).not.toHaveStyle({ position: 'fixed' });
-    expect(formMenu.closest('[lang]')).toHaveAttribute('lang', 'en');
   });
 
-  test('stacks inside a Modal and uses fixed positioning inside a native <dialog>', async () => {
+  test('works inside a Modal, and Escape closes only the menu', async () => {
     const user = userEvent.setup();
     const onDismiss = vi.fn();
     const onEdit = vi.fn();
-    const { unmount } = render(
+    render(
       <Modal title="Route" onDismiss={onDismiss}>
         <DropdownMenu items={[{ label: 'Edit', action: onEdit }]} />
       </Modal>,
@@ -228,25 +239,78 @@ describe('<DropdownMenu /> in a portal', () => {
     expect(onDismiss).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'Route' })).toBeVisible();
 
-    // Wait for Ariakit's last focus move before reopening.
+    // See the Panel test: wait for Ariakit's last focus move.
     await act(() => nextFrames(2));
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onDismiss).not.toHaveBeenCalled();
-    unmount();
+  });
 
-    // Inside a native <dialog>, fixed positioning prevents overflow clipping.
+  test('inside a native <dialog>, it goes into the dialog', async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
     render(
       <dialog open data-testid="native">
         <DropdownMenu items={[{ label: 'Edit', action: onEdit }]} />
       </dialog>,
     );
+
     await user.click(screen.getByRole('button', { name: 'Menu' }));
-    const dialogMenu = await screen.findByRole('menu');
-    expect(screen.getByTestId('native')).toContainElement(dialogMenu);
-    expect(dialogMenu.parentElement).toHaveStyle({ position: 'fixed' });
+    const menu = await screen.findByRole('menu');
+    expect(screen.getByTestId('native')).toContainElement(menu);
+    expect(menu.parentElement).toHaveStyle({ position: 'fixed' });
+
+    // Escape closes only the menu. The <dialog> stays open.
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await user.keyboard('{Escape}');
+    expect(native.closed).toEqual([false]);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
+    // With the menu closed, Escape closes the <dialog>.
+    await user.keyboard('{Escape}');
+    expect(native.closed).toEqual([false, true]);
+
+    await act(() => nextFrames(2));
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
-    expect(onEdit).toHaveBeenCalledTimes(2);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+
+  test('inside a form, it is still in a portal, so overflow does not cut it off', async () => {
+    const user = userEvent.setup();
+    render(
+      <div lang="nb">
+        <form data-testid="form" lang="en">
+          <DropdownMenu items={[{ label: 'Edit', action: () => {} }]} />
+        </form>
+      </div>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const menu = await screen.findByRole('menu');
+    // Menu items are not form fields, so the menu does not need the form.
+    expect(screen.getByTestId('form')).not.toContainElement(menu);
+    expect(menu.parentElement).not.toHaveStyle({ position: 'fixed' });
+    // It keeps the language of the section its button is in.
+    expect(menu.closest('[lang]')).toHaveAttribute('lang', 'en');
+  });
+
+  test('keeps the colors of a ThemeScope', async () => {
+    const user = userEvent.setup();
+    render(
+      <ThemeScope
+        theme={createTheme({ colors: { surface: '#06131c' } })}
+        data-testid="scope"
+      >
+        <DropdownMenu items={[{ label: 'Edit', action: () => {} }]} />
+      </ThemeScope>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const menu = await screen.findByRole('menu');
+    expect(screen.getByTestId('scope')).not.toContainElement(menu);
+    expect(menu.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+    expect(menu.style.colorScheme).toBe('dark');
   });
 });

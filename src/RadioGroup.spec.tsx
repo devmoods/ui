@@ -9,7 +9,7 @@ import {
   useRadioGroupState,
 } from './RadioGroup';
 
-test('<RadioGroup /> renders default structure', () => {
+test('<RadioGroup />', () => {
   const { container } = render(
     <RadioGroup name="best-food" value="PIZZA" onChange={() => {}}>
       <Radio value="PIZZA">Pizza</Radio>
@@ -76,8 +76,22 @@ test('<RadioGroup /> renders default structure', () => {
   `);
 });
 
-test('<RadioGroup /> manages state with useRadioGroupState, render-prop children, and option onChange', async () => {
-  const user = userEvent.setup();
+test('<RadioGroup /> onChange', async () => {
+  const onChange = vi.fn();
+
+  render(
+    <RadioGroup name="best-food" value="PIZZA" onChange={onChange}>
+      <Radio value="PIZZA">Pizza</Radio>
+      <Radio value="SPAGHETTI">Spaghetti</Radio>
+    </RadioGroup>,
+  );
+
+  await userEvent.click(screen.getByText('Spaghetti'));
+
+  expect(onChange).toHaveBeenCalledTimes(1);
+});
+
+test('<RadioGroup /> with useRadioGroupState', async () => {
   const App = () => {
     const state = useRadioGroupState('1');
     return (
@@ -91,13 +105,114 @@ test('<RadioGroup /> manages state with useRadioGroupState, render-prop children
     );
   };
 
-  const { unmount } = render(<App />);
-  await user.click(screen.getByText('2'));
-  expect(screen.getByRole('form')).toHaveFormValues({ kv: '2' });
-  await user.click(screen.getByText('3'));
-  expect(screen.getByText('3x')).toBeInTheDocument();
-  unmount();
+  render(<App />);
 
+  await userEvent.click(screen.getByText('2'));
+
+  expect(screen.getByRole('form')).toHaveFormValues({ kv: '2' });
+});
+
+test.each([true, false])('<Radio disabled={%s} />', (disabled) => {
+  render(<Radio disabled={disabled} />);
+
+  if (disabled) {
+    expect(screen.getByRole('radio')).toHaveAttribute('disabled');
+  } else {
+    expect(screen.getByRole('radio')).not.toHaveAttribute('disabled');
+  }
+});
+
+test.each([true, false])('<Radio error={%s} />', (error) => {
+  render(<Radio error={error} />);
+
+  expect(screen.getByRole('radio')).toHaveAttribute(
+    'aria-invalid',
+    error ? 'true' : 'false',
+  );
+});
+
+test('<RadioGroup error /> marks its options as invalid', () => {
+  render(
+    <RadioGroup error as={InlineRadioGroupLayout} onChange={() => {}}>
+      <Radio value="a" />
+      <Radio value="b" error={false} />
+    </RadioGroup>,
+  );
+  const [first, second] = screen.getAllByRole('radio');
+
+  expect(screen.getByRole('radiogroup')).toHaveAttribute('data-error', 'true');
+  expect(first).toHaveAttribute('aria-invalid', 'true');
+  // The option's own prop wins over the group.
+  expect(second).toHaveAttribute('aria-invalid', 'false');
+});
+
+test('<Radio disabled /> stays disabled inside an enabled group', () => {
+  render(
+    <RadioGroup name="food" value="PIZZA" onChange={() => {}}>
+      <Radio value="PIZZA">Pizza</Radio>
+      <Radio value="SPAGHETTI" disabled>
+        Spaghetti
+      </Radio>
+    </RadioGroup>,
+  );
+
+  expect(screen.getByLabelText('Pizza')).toBeEnabled();
+  expect(screen.getByLabelText('Spaghetti')).toBeDisabled();
+});
+
+function StatusFilter() {
+  const state = useRadioGroupState('');
+  return (
+    <>
+      <RadioGroup
+        variant="chips"
+        name="status"
+        aria-label="Status"
+        className="filter"
+        {...state}
+      >
+        <Radio value="">All</Radio>
+        <Radio value="sent">Sent ({12})</Radio>
+        <Radio value="lost" disabled>
+          Lost
+        </Radio>
+      </RadioGroup>
+      <output>{state.value}</output>
+    </>
+  );
+}
+
+test('<RadioGroup variant="chips" /> picks one, and the All chip clears it', async () => {
+  const user = userEvent.setup();
+  render(<StatusFilter />);
+
+  const group = screen.getByRole('radiogroup', { name: 'Status' });
+  expect(group).toHaveAttribute('data-variant', 'chips');
+  expect(group).toHaveClass('filter');
+  expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
+
+  await user.click(screen.getByText('Sent (12)'));
+  expect(screen.getByRole('radio', { name: 'Sent (12)' })).toBeChecked();
+  expect(screen.getByRole('status')).toHaveTextContent('sent');
+
+  await user.click(screen.getByText('Lost'));
+  expect(screen.getByRole('status')).toHaveTextContent('sent');
+
+  await user.click(screen.getByText('All'));
+  expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
+});
+
+test('chips have no radio dot and are not in a Stack', () => {
+  render(<StatusFilter />);
+
+  const label = screen.getByText('All').closest('label')!;
+  expect(label.querySelector('[aria-hidden]')).toBeNull();
+  expect(screen.getByRole('radiogroup')).not.toHaveAttribute('style');
+});
+
+test('<Radio onChange /> runs, and the group still updates', async () => {
+  const user = userEvent.setup();
   const onGroupChange = vi.fn();
   const onSpaghetti = vi.fn();
   render(
@@ -114,122 +229,23 @@ test('<RadioGroup /> manages state with useRadioGroupState, render-prop children
   expect(onGroupChange).toHaveBeenCalledTimes(1);
 });
 
-test('<RadioGroup /> propagates error and aria-invalid while letting option props win, and supports InlineRadioGroupLayout', () => {
-  for (const error of [true, false]) {
-    const { unmount } = render(<Radio error={error} />);
-    expect(screen.getByRole('radio'), `error=${error}`).toHaveAttribute(
-      'aria-invalid',
-      error ? 'true' : 'false',
-    );
-    unmount();
-  }
-
-  const { unmount } = render(
-    <RadioGroup error as={InlineRadioGroupLayout} onChange={() => {}}>
-      <Radio value="a" />
-      <Radio value="b" error={false} />
-    </RadioGroup>,
-  );
-  const [first, second] = screen.getAllByRole('radio');
-  expect(screen.getByRole('radiogroup')).toHaveAttribute('data-error', 'true');
-  expect(first).toHaveAttribute('aria-invalid', 'true');
-  // The option's own prop wins over the group.
-  expect(second).toHaveAttribute('aria-invalid', 'false');
-  unmount();
-
+test('<Radio onChange /> can stop the group change with preventDefault', async () => {
+  const user = userEvent.setup();
+  const onGroupChange = vi.fn();
   render(
-    <>
-      <Radio name="alone" value="a" error aria-invalid={false}>
-        Alone, error
-      </Radio>
-      <RadioGroup name="food" value="" onChange={() => {}}>
-        <Radio value="pizza" aria-invalid>
-          In a group, aria-invalid
-        </Radio>
-        <Radio value="pasta">In a group</Radio>
-      </RadioGroup>
-    </>,
-  );
-  const invalid = (name: string) =>
-    screen.getByRole('radio', { name }).getAttribute('aria-invalid');
-  expect(invalid('Alone, error')).toBe('true');
-  expect(invalid('In a group, aria-invalid')).toBe('true');
-  expect(invalid('In a group')).toBe('false');
-});
-
-test('<Radio disabled /> works standalone and stays disabled inside an enabled group', () => {
-  for (const disabled of [true, false]) {
-    const { unmount } = render(<Radio disabled={disabled} />);
-    if (disabled) {
-      expect(screen.getByRole('radio'), 'disabled=true').toHaveAttribute(
-        'disabled',
-      );
-    } else {
-      expect(screen.getByRole('radio'), 'disabled=false').not.toHaveAttribute(
-        'disabled',
-      );
-    }
-    unmount();
-  }
-
-  render(
-    <RadioGroup name="food" value="PIZZA" onChange={() => {}}>
+    <RadioGroup name="best-food" value="PIZZA" onChange={onGroupChange}>
       <Radio value="PIZZA">Pizza</Radio>
-      <Radio value="SPAGHETTI" disabled>
+      <Radio value="SPAGHETTI" onChange={(e) => e.preventDefault()}>
         Spaghetti
       </Radio>
     </RadioGroup>,
   );
-  expect(screen.getByLabelText('Pizza')).toBeEnabled();
-  expect(screen.getByLabelText('Spaghetti')).toBeDisabled();
+
+  await user.click(screen.getByText('Spaghetti'));
+  expect(onGroupChange).not.toHaveBeenCalled();
 });
 
-test('<RadioGroup variant="chips" /> picks one without radio dots or Stack styles', async () => {
-  const user = userEvent.setup();
-  function StatusFilter() {
-    const state = useRadioGroupState('');
-    return (
-      <>
-        <RadioGroup
-          variant="chips"
-          name="status"
-          aria-label="Status"
-          className="filter"
-          {...state}
-        >
-          <Radio value="">All</Radio>
-          <Radio value="sent">Sent ({12})</Radio>
-          <Radio value="lost" disabled>
-            Lost
-          </Radio>
-        </RadioGroup>
-        <output>{state.value}</output>
-      </>
-    );
-  }
-  render(<StatusFilter />);
-
-  const group = screen.getByRole('radiogroup', { name: 'Status' });
-  expect(group).toHaveAttribute('data-variant', 'chips');
-  expect(group).toHaveClass('filter');
-  expect(group).not.toHaveAttribute('style');
-  const label = screen.getByText('All').closest('label')!;
-  expect(label.querySelector('[aria-hidden]')).toBeNull();
-  expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
-
-  await user.click(screen.getByText('Sent (12)'));
-  expect(screen.getByRole('radio', { name: 'Sent (12)' })).toBeChecked();
-  expect(screen.getByRole('status')).toHaveTextContent('sent');
-
-  await user.click(screen.getByText('Lost'));
-  expect(screen.getByRole('status')).toHaveTextContent('sent');
-
-  await user.click(screen.getByText('All'));
-  expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
-  expect(screen.getByRole('status')).toBeEmptyDOMElement();
-});
-
-test('<RadioGroup /> without name gives its radios a shared generated name per group', () => {
+test('<RadioGroup /> without name gives its radios a shared name', () => {
   render(
     <>
       <RadioGroup aria-label="First" value="a" onChange={() => {}}>
@@ -248,7 +264,29 @@ test('<RadioGroup /> without name gives its radios a shared generated name per g
   expect(other.getAttribute('name')).not.toBe(a.getAttribute('name'));
 });
 
-test('<RadioGroup /> matches number and string values and leaves valueless options unchecked', async () => {
+test('<Radio /> keeps its own aria-invalid, and error wins over it', () => {
+  render(
+    <>
+      <Radio name="alone" value="a" error aria-invalid={false}>
+        Alone, error
+      </Radio>
+      <RadioGroup name="food" value="" onChange={() => {}}>
+        <Radio value="pizza" aria-invalid>
+          In a group, aria-invalid
+        </Radio>
+        <Radio value="pasta">In a group</Radio>
+      </RadioGroup>
+    </>,
+  );
+  const invalid = (name: string) =>
+    screen.getByRole('radio', { name }).getAttribute('aria-invalid');
+
+  expect(invalid('Alone, error')).toBe('true');
+  expect(invalid('In a group, aria-invalid')).toBe('true');
+  expect(invalid('In a group')).toBe('false');
+});
+
+test('options with number values show as checked', async () => {
   const user = userEvent.setup();
   function Size() {
     const size = useRadioGroupState();
@@ -259,13 +297,16 @@ test('<RadioGroup /> matches number and string values and leaves valueless optio
       </RadioGroup>
     );
   }
-  const { unmount } = render(<Size />);
+  render(<Size />);
+
   await user.click(screen.getByRole('radio', { name: 'Two' }));
+
   expect(screen.getByRole('radio', { name: 'Two' })).toBeChecked();
   expect(screen.getByRole('radio', { name: 'One' })).not.toBeChecked();
-  unmount();
+});
 
-  const { unmount: unmountNumberToString } = render(
+test('a number value checks the option with that value as text', () => {
+  render(
     <RadioGroup name="size" value={2} onChange={() => {}}>
       <Radio value="1">One</Radio>
       <Radio value="2">Two</Radio>
@@ -273,8 +314,9 @@ test('<RadioGroup /> matches number and string values and leaves valueless optio
   );
   expect(screen.getByRole('radio', { name: 'Two' })).toBeChecked();
   expect(screen.getByRole('radio', { name: 'One' })).not.toBeChecked();
-  unmountNumberToString();
+});
 
+test('an option without a value is not checked when the group has none', () => {
   render(
     <RadioGroup name="size" onChange={() => {}}>
       <Radio>Any</Radio>

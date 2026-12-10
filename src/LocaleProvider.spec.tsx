@@ -21,37 +21,38 @@ import { TimePicker } from './TimePicker';
 
 const date = new Date(2026, 9, 5);
 
-test('formatShortDate formats per locale, strips marks and words, and uses Gregorian', () => {
+test('formatShortDate writes the date as the locale does', () => {
   expect(formatShortDate(date, undefined)).toBe('2026-10-05');
   expect(formatShortDate(date, 'nb-NO')).toBe('05.10.2026');
   expect(formatShortDate(date, 'en-US')).toBe('10/05/2026');
   expect(formatShortDate(date, 'en-GB')).toBe('05/10/2026');
   expect(formatShortDate(date, 'ja-JP')).toBe('2026/10/05');
-  // Leaves out direction marks and words so the date can be edited.
+});
+
+test('formatShortDate leaves out direction marks', () => {
   expect(formatShortDate(date, 'ar-EG')).toBe('05/10/2026');
-  expect(formatShortDate(date, 'bg')).toBe('05.10.2026');
-  // Uses the Gregorian calendar, like the grid.
+});
+
+test('formatShortDate uses the Gregorian calendar, like the grid', () => {
   expect(formatShortDate(date, 'fa-IR')).toBe('2026/10/05');
   expect(formatShortDate(date, 'th-TH')).toBe('05/10/2026');
   expect(formatCalendarText(date, 'month', 'th-TH')).toMatch(/2026$/);
 });
 
-test('parseShortDate reads locale order, ISO, low years, rejects invalid text, and round-trips', () => {
-  // Locale order with any separator.
+test('parseShortDate reads the locale order with any separator', () => {
   expect(parseShortDate('5.10.2026', 'nb-NO')).toEqual(date);
   expect(parseShortDate('05/10/2026', 'nb')).toEqual(date);
   expect(parseShortDate('10/5/2026', 'en-US')).toEqual(date);
   expect(parseShortDate('2026. 10. 5.', 'ko-KR')).toEqual(date);
   expect(parseShortDate('2026-10-05', undefined)).toEqual(date);
+});
 
-  // ISO dates work in every locale.
+test('parseShortDate reads ISO dates in every locale', () => {
   expect(parseShortDate('2026-10-05', 'nb-NO')).toEqual(date);
   expect(parseShortDate('2026-10-05', 'en-US')).toEqual(date);
+});
 
-  // Years below 100 are read as written.
-  expect(parseShortDate('05.10.0099', 'nb')?.getFullYear()).toBe(99);
-
-  // Rejects text that is not a whole valid date.
+test('parseShortDate rejects text that is not a whole date', () => {
   expect(parseShortDate('', 'nb')).toBeNull();
   expect(parseShortDate('5.10', 'nb')).toBeNull();
   expect(parseShortDate('5.10.26', 'nb')).toBeNull();
@@ -59,8 +60,13 @@ test('parseShortDate reads locale order, ISO, low years, rejects invalid text, a
   expect(parseShortDate('30.02.2026', 'nb')).toBeNull();
   expect(parseShortDate('5.13.2026', 'nb')).toBeNull();
   expect(parseShortDate('5-10-2026', undefined)).toBeNull();
+});
 
-  // Reads back what formatShortDate writes across supported locales.
+test('parseShortDate reads years below 100 as written', () => {
+  expect(parseShortDate('05.10.0099', 'nb')?.getFullYear()).toBe(99);
+});
+
+test('parseShortDate reads back what formatShortDate writes', () => {
   const locales = Intl.DateTimeFormat.supportedLocalesOf(
     'af ar-EG bg bn cs da de-DE el en-US en-GB es fa-IR fi fr-FR he-IL hi-IN hu hy id it ja-JP ka kk ko-KR ky lt lv mk mn nb-NO nl pl pt-BR pt-PT ro ru sk sr sv sw th-TH tr uk uz vi zh-CN zh-TW'.split(
       ' ',
@@ -73,6 +79,10 @@ test('parseShortDate reads locale order, ISO, low years, rejects invalid text, a
       expect(parseShortDate(text, locale), `${locale}: ${text}`).toEqual(day);
     }
   }
+});
+
+test('formatShortDate leaves out words, so the date can be edited', () => {
+  expect(formatShortDate(date, 'bg')).toBe('05.10.2026');
 });
 
 test('parseShortDate reads year, day, month in ky, not as ISO', () => {
@@ -99,7 +109,7 @@ test('parseShortDate reads year, day, month in ky, not as ISO', () => {
   }
 });
 
-test('dateLocale helpers follow locale conventions for week start, clock, text, and weekdays', () => {
+test('getWeekStart follows the region', () => {
   expect(getWeekStart(undefined)).toBe(1);
   expect(getWeekStart('nb-NO')).toBe(1);
   expect(getWeekStart('en')).toBe(0);
@@ -109,20 +119,25 @@ test('dateLocale helpers follow locale conventions for week start, clock, text, 
   expect(getWeekStart('dv-MV')).toBe(5);
   // A language with no region.
   expect(getWeekStart('zxx')).toBe(1);
+});
 
+test('uses12Hours follows the locale', () => {
   expect(uses12Hours(undefined)).toBe(false);
   expect(uses12Hours('nb-NO')).toBe(false);
   expect(uses12Hours('en-US')).toBe(true);
+});
 
+test('formatCalendarText uses Intl for a language tag and date-fns otherwise', () => {
   expect(formatCalendarText(date, 'month', 'nb-NO')).toBe('oktober 2026');
   expect(formatCalendarText(date, 'day', 'nb-NO')).toBe(
     'mandag 5. oktober 2026',
   );
   expect(formatCalendarText(date, 'month', undefined)).toBe('October 2026');
   expect(formatCalendarText(date, 'day', enUS)).toBe('Monday, October 5, 2026');
+});
 
+test('formatWeekdays keeps short names when one letter would repeat', () => {
   const monday = new Date(2026, 9, 5);
-  // Keeps short names when one letter would repeat.
   expect(formatWeekdays(monday, 'da')).toEqual([
     'man.',
     'tirs.',
@@ -133,9 +148,13 @@ test('dateLocale helpers follow locale conventions for week start, clock, text, 
     'søn.',
   ]);
   expect(formatWeekdays(monday, 'pl')[6]).toBe('niedz.');
+});
+
+test('formatWeekdays uses one letter when short names are long', () => {
+  // A Monday.
+  const monday = new Date(2026, 9, 5);
   expect(formatWeekdays(monday, 'nb-NO')[0]).toBe('man.');
   expect(formatWeekdays(monday, undefined)[0]).toBe('Mon');
-  // Uses one letter when short names are long.
   expect(formatWeekdays(monday, 'ar-EG')).toEqual([
     'ن',
     'ث',
@@ -147,39 +166,32 @@ test('dateLocale helpers follow locale conventions for week start, clock, text, 
   ]);
 });
 
-test('LocaleProvider and useLocale normalize tags, handle invalid or empty tags, and default to undefined', () => {
-  function Show() {
-    return <>{useLocale() ?? 'none'}</>;
-  }
-  const { rerender, unmount } = render(<Show />);
-  expect(screen.getByText('none')).toBeInTheDocument();
-
-  rerender(
-    <LocaleProvider locale="de-DE">
-      <Show />
-    </LocaleProvider>,
-  );
-  expect(screen.getByText('de-DE')).toBeInTheDocument();
-
-  rerender(
-    <LocaleProvider locale={undefined}>
-      <Show />
-    </LocaleProvider>,
-  );
-  expect(screen.getByText('none')).toBeInTheDocument();
-  unmount();
-
-  // Normalizes en_US on provider.
-  const first = render(
+test('LocaleProvider reads en_US as en-US', () => {
+  render(
     <LocaleProvider locale="en_US">
       <DatePicker label="Date" value={date} />
     </LocaleProvider>,
   );
   expect(screen.getByLabelText('Date')).toHaveValue('10/05/2026');
-  first.unmount();
+});
 
-  // Normalizes en_US on component locale props inside another provider.
-  const second = render(
+test('LocaleProvider gives the defaults for a tag that is not valid', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  render(
+    <LocaleProvider locale="nb-NO,nb;q=0.9">
+      <DatePicker label="Date" value={date} />
+      <Calendar value={date} />
+    </LocaleProvider>,
+  );
+  expect(screen.getByLabelText('Date')).toHaveValue('2026-10-05');
+  expect(warn).toHaveBeenCalledWith(
+    expect.stringContaining('"nb-NO,nb;q=0.9" is not a language tag'),
+  );
+  warn.mockRestore();
+});
+
+test('a locale prop reads en_US as en-US', () => {
+  render(
     <LocaleProvider locale="nb-NO">
       <DatePicker label="Date" value={date} locale="en_US" />
       <Calendar value={date} locale="en_US" aria-label="One" />
@@ -203,57 +215,63 @@ test('LocaleProvider and useLocale normalize tags, handle invalid or empty tags,
   ).toHaveLength(2);
   expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
   expect(screen.getByText('$1,234.50')).toBeInTheDocument();
-  second.unmount();
+});
 
-  // Invalid tags on provider and props fall back to defaults and warn once per tag.
+test('a locale prop that is not valid gives the defaults, also inside a provider', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  try {
-    const invalidProvider = render(
-      <LocaleProvider locale="nb-NO,nb;q=0.9">
-        <DatePicker label="Date" value={date} />
-        <Calendar value={date} />
-      </LocaleProvider>,
-    );
-    expect(screen.getByLabelText('Date')).toHaveValue('2026-10-05');
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('"nb-NO,nb;q=0.9" is not a language tag'),
-    );
-    invalidProvider.unmount();
+  render(
+    <LocaleProvider locale="en-US">
+      <DatePicker label="Date" value={date} locale="en US" />
+      <Calendar value={date} locale="en US" />
+      <TimePicker label="Time" value="14:30" locale="en US" />
+      <Money value={1234.5} currency="USD" locale="en US" />
+    </LocaleProvider>,
+  );
+  expect(screen.getByLabelText('Date')).toHaveValue('2026-10-05');
+  expect(screen.getByRole('grid').textContent).toMatch(/^Mon/);
+  expect(screen.getByLabelText('Time')).toHaveValue('14:30');
+  // Money without a locale. Not by text, as that changes the spaces in it.
+  const money = formatCurrency(1234.5, { currency: 'USD' });
+  expect(
+    screen.getByText((_, node) => node?.textContent === money),
+  ).toBeInTheDocument();
+  // Once for the tag, not once per component.
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn).toHaveBeenCalledWith(
+    expect.stringContaining('"en US" is not a language tag'),
+  );
+  warn.mockRestore();
+});
 
-    warn.mockClear();
-    const invalidProp = render(
-      <LocaleProvider locale="en-US">
-        <DatePicker label="Date" value={date} locale="en US" />
-        <Calendar value={date} locale="en US" />
-        <TimePicker label="Time" value="14:30" locale="en US" />
-        <Money value={1234.5} currency="USD" locale="en US" />
-      </LocaleProvider>,
-    );
-    expect(screen.getByLabelText('Date')).toHaveValue('2026-10-05');
-    expect(screen.getByRole('grid').textContent).toMatch(/^Mon/);
-    expect(screen.getByLabelText('Time')).toHaveValue('14:30');
-    // Money without a locale. Not by text, as that changes the spaces in it.
-    const money = formatCurrency(1234.5, { currency: 'USD' });
-    expect(
-      screen.getByText((_, node) => node?.textContent === money),
-    ).toBeInTheDocument();
-    // Once for the tag, not once per component.
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('"en US" is not a language tag'),
-    );
-    invalidProp.unmount();
-  } finally {
-    warn.mockRestore();
-  }
-
-  // Empty locale prop gives defaults.
+test('an empty locale prop gives the defaults', () => {
   render(
     <LocaleProvider locale="en-US">
       <Calendar value={date} locale="" />
     </LocaleProvider>,
   );
   expect(screen.getByRole('grid').textContent).toMatch(/^Mon/);
+});
+
+test('useLocale is undefined without a provider', () => {
+  function Show() {
+    return <>{useLocale() ?? 'none'}</>;
+  }
+  const { rerender } = render(<Show />);
+  expect(screen.getByText('none')).toBeInTheDocument();
+
+  rerender(
+    <LocaleProvider locale="de-DE">
+      <Show />
+    </LocaleProvider>,
+  );
+  expect(screen.getByText('de-DE')).toBeInTheDocument();
+
+  rerender(
+    <LocaleProvider locale={undefined}>
+      <Show />
+    </LocaleProvider>,
+  );
+  expect(screen.getByText('none')).toBeInTheDocument();
 });
 
 function NorwegianDatePicker() {
@@ -266,9 +284,9 @@ function NorwegianDatePicker() {
   );
 }
 
-test('<DatePicker /> shows and reads dates in the locale from LocaleProvider or date-fns locale', async () => {
+test('<DatePicker /> shows and reads dates in the locale from LocaleProvider', async () => {
   const user = userEvent.setup();
-  const { unmount } = render(<NorwegianDatePicker />);
+  render(<NorwegianDatePicker />);
   const input = screen.getByLabelText('Dato');
   expect(input).toHaveValue('05.10.2026');
 
@@ -280,18 +298,29 @@ test('<DatePicker /> shows and reads dates in the locale from LocaleProvider or 
   await user.type(input, '7.11.2026{Enter}');
   expect(screen.getByRole('status')).toHaveTextContent('Sat Nov 07 2026');
   expect(input).toHaveValue('07.11.2026');
-  unmount();
+});
 
+test('a locale prop wins over LocaleProvider', () => {
+  render(
+    <LocaleProvider locale="nb-NO">
+      <DatePicker label="Date" value={date} locale="en-US" />
+      <Money value={1234.5} currency="USD" locale="en-US" />
+    </LocaleProvider>,
+  );
+  expect(screen.getByLabelText('Date')).toHaveValue('10/05/2026');
+  expect(screen.getByText('$1,234.50')).toBeInTheDocument();
+});
+
+test('<DatePicker /> with a date-fns locale uses its date format', () => {
   render(<DatePicker label="Date" value={date} locale={enUS} />);
   expect(screen.getByLabelText('Date')).toHaveValue('10/05/2026');
 });
 
-test('Calendar, DateRangeCalendar, TimePicker, and Money follow LocaleProvider and respect overrides', () => {
-  const first = render(
+test('<Calendar /> starts the week on the locale first day', () => {
+  render(
     <LocaleProvider locale="en-US">
       <Calendar value={date} aria-label="One" />
       <DateRangeCalendar value={{ start: date, end: null }} aria-label="Two" />
-      <TimePicker label="Time" value="14:30" />
     </LocaleProvider>,
   );
   const [one, two] = screen.getAllByRole('grid');
@@ -302,32 +331,43 @@ test('Calendar, DateRangeCalendar, TimePicker, and Money follow LocaleProvider a
       name: dayName('Monday, October 5, 2026'),
     }),
   ).toHaveLength(2);
-  expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
+});
 
-  first.rerender(
+test('<Calendar weekStartsOn /> wins over the locale', () => {
+  render(
     <LocaleProvider locale="en-US">
       <Calendar value={date} weekStartsOn={1} />
-      <TimePicker label="Time" value="14:30" use12Hour={false} />
     </LocaleProvider>,
   );
   expect(screen.getByRole('grid').textContent).toMatch(/^Mon/);
-  expect(screen.getByLabelText('Time')).toHaveValue('14:30');
-  first.unmount();
+});
 
-  // Locale prop wins over LocaleProvider across components.
-  const second = render(
-    <LocaleProvider locale="nb-NO">
-      <DatePicker label="Date" value={date} locale="en-US" />
-      <TimePicker label="Time" value="14:30" locale="en-US" />
-      <Money value={1234.5} currency="USD" locale="en-US" />
+test('<TimePicker /> uses AM and PM when the locale does', () => {
+  const { rerender } = render(
+    <LocaleProvider locale="en-US">
+      <TimePicker label="Time" value="14:30" />
     </LocaleProvider>,
   );
-  expect(screen.getByLabelText('Date')).toHaveValue('10/05/2026');
   expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
-  expect(screen.getByText('$1,234.50')).toBeInTheDocument();
-  second.unmount();
 
-  // Money uses LocaleProvider when no locale prop is given.
+  rerender(
+    <LocaleProvider locale="en-US">
+      <TimePicker label="Time" value="14:30" use12Hour={false} />
+    </LocaleProvider>,
+  );
+  expect(screen.getByLabelText('Time')).toHaveValue('14:30');
+});
+
+test('<TimePicker locale /> wins over LocaleProvider', () => {
+  render(
+    <LocaleProvider locale="nb-NO">
+      <TimePicker label="Time" value="14:30" locale="en-US" />
+    </LocaleProvider>,
+  );
+  expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
+});
+
+test('<Money /> uses the locale from LocaleProvider', () => {
   render(
     <LocaleProvider locale="de-DE">
       <Money value={1234.5} currency="EUR" />

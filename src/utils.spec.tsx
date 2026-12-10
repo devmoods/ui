@@ -20,7 +20,7 @@ type Equal<X, Y> =
     ? true
     : false;
 
-test('pure helpers: cx, requiredProp, flatten, groupBy, toArray, indexByKey', () => {
+test('cx', () => {
   expect(cx()).toEqual('');
   expect(cx('foo', 'bar', 'baz')).toEqual('foo bar baz');
   expect(cx(['foo', 'bar', 'baz'])).toEqual('foo bar baz');
@@ -28,73 +28,114 @@ test('pure helpers: cx, requiredProp, flatten, groupBy, toArray, indexByKey', ()
   expect(cx(false && 'foo', 'bar')).toEqual('bar');
   expect(cx({ foo: true })).toEqual('foo');
   expect(cx({ foo: false })).toEqual('');
+});
 
+test('requiredProp', () => {
   const object: Record<string, string | undefined> = {};
+
   expect(() => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { value = requiredProp('value') } = object;
+
     // oxlint-disable-next-line no-unused-vars
     type Assertions = [Expect<Equal<typeof value, string>>];
   }).toThrow(new Error('The prop "value" is required'));
+
   expect(() => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { value = requiredProp() } = object;
+
     // oxlint-disable-next-line no-unused-vars
     type Assertions = [Expect<Equal<typeof value, string>>];
   }).toThrow(new Error('The prop "undefined" is required'));
+});
 
+test('flatten', () => {
   const flattened = flatten({
-    foo: { bar: { baz: 1, qux: [1] } },
+    foo: {
+      bar: {
+        baz: 1,
+        qux: [1],
+      },
+    },
     bar: true,
     baz: 'hello',
   });
+
   expect(flattened).toEqual({
     bar: true,
     baz: 'hello',
     'foo-bar-baz': 1,
     'foo-bar-qux-0': 1,
   });
+
   // oxlint-disable-next-line no-unused-vars
-  type FlattenAssertion = [
+  type Assertions = [
     Expect<Equal<typeof flattened, Record<string, string | number | boolean>>>,
   ];
+});
 
-  const items = [
+test('groupBy simple array', () => {
+  const values = [
     { name: 'A', group: 1 },
     { name: 'B', group: 2 },
     { name: 'C', group: 1 },
   ];
-  expect(groupBy(items, (n) => n.group)).toEqual({
-    1: [items[0], items[2]],
-    2: [items[1]],
+
+  const grouped = groupBy(values, (n) => n.group);
+
+  expect(grouped).toEqual({
+    1: [values[0], values[2]],
+    2: [values[1]],
+  });
+});
+
+test('groupBy with string keys', () => {
+  const values = [1, 2, 3, 4, 5, 6];
+
+  const grouped = groupBy(values, (n) => (n % 2 === 0 ? 'even' : 'odd'));
+
+  expect(grouped).toEqual({
+    even: [2, 4, 6],
+    odd: [1, 3, 5],
   });
 
-  const groupedStrings = groupBy([1, 2, 3, 4, 5, 6], (n) =>
-    n % 2 === 0 ? 'even' : 'odd',
-  );
-  expect(groupedStrings).toEqual({ even: [2, 4, 6], odd: [1, 3, 5] });
   // oxlint-disable-next-line no-unused-vars
-  type GroupByAssertion = [
-    Expect<Equal<typeof groupedStrings, Record<'even' | 'odd', number[]>>>,
+  type Assertions = [
+    Expect<Equal<typeof grouped, Record<'even' | 'odd', number[]>>>,
   ];
+});
 
-  expect(toArray('hello')).toEqual(['hello']);
-  expect(toArray(['hello'])).toEqual(['hello']);
+test('toArray', () => {
+  const value = 'hello';
+  expect(toArray(value)).toEqual([value]);
+  expect(toArray([value])).toEqual([value]);
+});
 
-  const indexed = indexByKey([{ id: 1 }, { id: 2 }, { id: 3 }], 'id');
-  expect(indexed).toEqual({ 1: { id: 1 }, 2: { id: 2 }, 3: { id: 3 } });
+test('indexByKey', () => {
+  const value = indexByKey([{ id: 1 }, { id: 2 }, { id: 3 }], 'id');
+
+  expect(value).toEqual({
+    1: { id: 1 },
+    2: { id: 2 },
+    3: { id: 3 },
+  });
+
   // oxlint-disable-next-line no-unused-vars
-  type IndexAssertion = [Expect<Equal<keyof typeof indexed, number>>];
+  type Assertions = [Expect<Equal<keyof typeof value, number>>];
+});
 
-  const indexedConst = indexByKey(
-    [{ id: 1 }, { id: 2 }, { id: 3 }] as const,
-    'id',
-  );
-  expect(indexedConst).toEqual({ 1: { id: 1 }, 2: { id: 2 }, 3: { id: 3 } });
+test('indexByKey const', () => {
+  const value = indexByKey([{ id: 1 }, { id: 2 }, { id: 3 }] as const, 'id');
+
+  expect(value).toEqual({
+    1: { id: 1 },
+    2: { id: 2 },
+    3: { id: 3 },
+  });
+
   // oxlint-disable-next-line no-unused-vars
-  type IndexConstAssertion = [
-    Expect<Equal<keyof typeof indexedConst, 1 | 2 | 3>>,
-  ];
+  type Assertions = [Expect<Equal<keyof typeof value, 1 | 2 | 3>>];
 });
 
 function ForkedDiv({ refs }: { refs: AssignableRef<HTMLDivElement>[] }) {

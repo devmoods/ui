@@ -305,49 +305,21 @@ test('every popup is checked', () => {
 });
 
 describe.each(overlays)('$name', (overlay) => {
-  test('closes on Escape, restores focus, and inherits theme and language', async () => {
+  test('Escape closes it, and focus goes back to where it was', async () => {
     const user = userEvent.setup();
-    const { unmount: unmountPlain } = render(overlay.render(), {
-      wrapper: overlay.wrapper,
-    });
+    render(overlay.render(), { wrapper: overlay.wrapper });
     await overlay.open(user);
     expect(overlay.isOpen()).toBe(true);
 
     await user.keyboard('{Escape}');
-    await waitFor(() => expect(overlay.isOpen()).toBe(false));
-    await waitFor(() => expect(trigger()).toHaveFocus());
-    unmountPlain();
 
-    const theme = createTheme({ colors: { surface: '#06131c' } });
-    const { rerender } = render(
-      <div lang="en">
-        <ThemeScope theme={theme}>{overlay.render()}</ThemeScope>
-      </div>,
-      { wrapper: overlay.wrapper },
-    );
-    const popup = await overlay.open(user);
-    expect(overlay.isOpen()).toBe(true);
-    expect(popup.closest('[lang]')).toHaveAttribute('lang', 'en');
-    expect(variable(popup, '--colors-surface')).toBe('#06131c');
-
-    // React sets the new lang after the popup rendered, so the popup must
-    // look again after that.
-    rerender(
-      <div lang="nb">
-        <ThemeScope theme={theme}>{overlay.render()}</ThemeScope>
-      </div>,
-    );
-    expect(overlay.isOpen()).toBe(true);
-    expect(popup.closest('[lang]')).toHaveAttribute('lang', 'nb');
-
-    await user.keyboard('{Escape}');
     await waitFor(() => expect(overlay.isOpen()).toBe(false));
     await waitFor(() => expect(trigger()).toHaveFocus());
   });
 
-  test('portals into a native <dialog> or [popover], and Escape closes only it', async () => {
+  test('inside a native <dialog>, it goes into the dialog, and Escape closes only it', async () => {
     const user = userEvent.setup();
-    const { unmount } = render(
+    render(
       <dialog open data-testid="native" data-host>
         {overlay.render()}
       </dialog>,
@@ -371,8 +343,10 @@ describe.each(overlays)('$name', (overlay) => {
     await user.keyboard('{Escape}');
     await act(() => new Promise((resolve) => setTimeout(resolve)));
     expect(native.closed).toEqual([false, true]);
-    unmount();
+  });
 
+  test('inside a [popover], it goes into the popover', async () => {
+    const user = userEvent.setup();
     render(
       // jsdom can not show a popover, so it is shown with CSS.
       <div popover="manual" data-testid="host" style={{ display: 'block' }}>
@@ -380,8 +354,38 @@ describe.each(overlays)('$name', (overlay) => {
       </div>,
       { wrapper: overlay.wrapper },
     );
-    const popoverPopup = await overlay.open(user);
-    expect(screen.getByTestId('host')).toContainElement(popoverPopup);
+    const popup = await overlay.open(user);
+    expect(screen.getByTestId('host')).toContainElement(popup);
+  });
+
+  test('keeps the theme and language of the place it is opened from', async () => {
+    const user = userEvent.setup();
+    render(
+      <div lang="nb">
+        <ThemeScope theme={createTheme({ colors: { surface: '#06131c' } })}>
+          {overlay.render()}
+        </ThemeScope>
+      </div>,
+      { wrapper: overlay.wrapper },
+    );
+    const popup = await overlay.open(user);
+    expect(popup.closest('[lang]')).toHaveAttribute('lang', 'nb');
+    expect(variable(popup, '--colors-surface')).toBe('#06131c');
+  });
+
+  test('follows a new language of the page while it is open', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<div lang="en">{overlay.render()}</div>, {
+      wrapper: overlay.wrapper,
+    });
+    const popup = await overlay.open(user);
+    expect(popup.closest('[lang]')).toHaveAttribute('lang', 'en');
+
+    // React sets the new lang after the popup rendered, so the popup must
+    // look again after that.
+    rerender(<div lang="nb">{overlay.render()}</div>);
+    expect(overlay.isOpen()).toBe(true);
+    expect(popup.closest('[lang]')).toHaveAttribute('lang', 'nb');
   });
 });
 

@@ -26,14 +26,19 @@ function advance(ms: number, clockMs = ms) {
 }
 
 describe('useThrottle', () => {
-  it('returns the initial value and throttles subsequent updates by the full limit', () => {
+  it('returns the first value at once', () => {
+    const { result } = renderHook(() => useThrottle('a', 100));
+    expect(result.current).toBe('a');
+  });
+
+  it('updates to the latest value when the limit has passed', () => {
     const { result, rerender } = renderHook(
       ({ value }) => useThrottle(value, 100),
-      { initialProps: { value: 'a' } },
+      {
+        initialProps: { value: 'a' },
+      },
     );
-    expect(result.current).toBe('a');
 
-    // Coalesces rapid updates until the limit elapses.
     rerender({ value: 'ab' });
     advance(40);
     rerender({ value: 'abc' });
@@ -42,82 +47,114 @@ describe('useThrottle', () => {
 
     advance(20);
     expect(result.current).toBe('abc');
-
-    // Waits a full limit after the last update.
-    rerender({ value: 'abcd' });
-    advance(99);
-    expect(result.current).toBe('abc');
-    advance(1);
-    expect(result.current).toBe('abcd');
   });
 
-  it('updates immediately after an idle period or when the timer fires before Date.now() catches up', () => {
-    // Timer runs after 100ms, while the wall clock only moved 99ms.
-    const skew = renderHook(({ value }) => useThrottle(value, 100), {
-      initialProps: { value: 'a' },
-    });
-    skew.rerender({ value: 'b' });
-    advance(100, 99);
-    expect(skew.result.current).toBe('b');
-    skew.unmount();
-
-    // First change after an idle mount or long-elapsed limit updates at once.
-    for (const idleMs of [150, 500]) {
-      const idle = renderHook(({ value }) => useThrottle(value, 100), {
+  it('still updates when the timer fires before Date.now() reaches the limit', () => {
+    const { result, rerender } = renderHook(
+      ({ value }) => useThrottle(value, 100),
+      {
         initialProps: { value: 'a' },
-      });
-      advance(idleMs);
-      idle.rerender({ value: 'b' });
-      advance(0);
-      expect(
-        idle.result.current,
-        `expected immediate update after ${idleMs}ms idle`,
-      ).toBe('b');
-      idle.unmount();
-    }
+      },
+    );
+
+    rerender({ value: 'b' });
+    // The timer runs after 100ms, but the wall clock only moved 99ms.
+    advance(100, 99);
+    expect(result.current).toBe('b');
   });
 
-  it('keeps the initial value without scheduling timers for non-finite limits', () => {
-    for (const limit of [Infinity, -Infinity, NaN]) {
-      const { result, rerender, unmount } = renderHook(
+  it('does not delay the first change after an idle mount', () => {
+    const { result, rerender } = renderHook(
+      ({ value }) => useThrottle(value, 100),
+      {
+        initialProps: { value: 'a' },
+      },
+    );
+
+    advance(150);
+    rerender({ value: 'b' });
+    advance(0);
+    expect(result.current).toBe('b');
+  });
+
+  it('updates at once when the limit passed long ago', () => {
+    const { result, rerender } = renderHook(
+      ({ value }) => useThrottle(value, 100),
+      {
+        initialProps: { value: 'a' },
+      },
+    );
+
+    advance(500);
+    rerender({ value: 'b' });
+    advance(0);
+    expect(result.current).toBe('b');
+  });
+
+  it('waits a full limit after the last update', () => {
+    const { result, rerender } = renderHook(
+      ({ value }) => useThrottle(value, 100),
+      {
+        initialProps: { value: 'a' },
+      },
+    );
+
+    rerender({ value: 'b' });
+    advance(100);
+    expect(result.current).toBe('b');
+
+    rerender({ value: 'c' });
+    advance(99);
+    expect(result.current).toBe('b');
+    advance(1);
+    expect(result.current).toBe('c');
+  });
+
+  it.each([Infinity, -Infinity, NaN])(
+    'keeps the value when the limit is %s',
+    (limit) => {
+      const { result, rerender } = renderHook(
         ({ value }) => useThrottle(value, limit),
-        { initialProps: { value: 'a' } },
+        {
+          initialProps: { value: 'a' },
+        },
       );
 
       rerender({ value: 'b' });
       advance(1);
-      expect(result.current, `limit=${String(limit)}`).toBe('a');
-      expect(vi.getTimerCount(), `timer count for limit=${String(limit)}`).toBe(
-        0,
-      );
-      unmount();
-    }
-  });
+      expect(result.current).toBe('a');
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
 
-  it('waits the full limit when it is longer than setTimeout allows', () => {
-    for (const limit of [2 ** 31, 2 ** 32 + 5]) {
-      const { result, rerender, unmount } = renderHook(
+  it.each([2 ** 31, 2 ** 32 + 5])(
+    'waits the full limit when it is longer than setTimeout allows (%s)',
+    (limit) => {
+      const { result, rerender } = renderHook(
         ({ value }) => useThrottle(value, limit),
-        { initialProps: { value: 'a' } },
+        {
+          initialProps: { value: 'a' },
+        },
       );
 
       rerender({ value: 'b' });
       advance(1);
-      expect(result.current, `after 1ms for limit=${limit}`).toBe('a');
+      expect(result.current).toBe('a');
 
       advance(limit - 2);
-      expect(result.current, `before end for limit=${limit}`).toBe('a');
+      expect(result.current).toBe('a');
 
       advance(1);
-      expect(result.current, `at end for limit=${limit}`).toBe('b');
-      unmount();
-    }
-  });
+      expect(result.current).toBe('b');
+    },
+  );
 
   it('clears the timer on unmount', () => {
     const { rerender, unmount } = renderHook(
       ({ value }) => useThrottle(value, 100),
-      { initialProps: { value: 'a' } },
+      {
+        initialProps: { value: 'a' },
+      },
     );
 
     rerender({ value: 'b' });
