@@ -41,12 +41,12 @@ export interface SparklineProps extends Omit<
   height?: number;
   /**
    * The bottom of the scale. Defaults to the lowest value, or 0 for bars
-   * when no value is lower.
+   * when no value is lower. A lower value is drawn at the bottom edge.
    */
   min?: number;
   /**
    * The top of the scale. Defaults to the highest value, or 0 for bars
-   * when no value is higher.
+   * when no value is higher. A higher value is drawn at the top edge.
    */
   max?: number;
   /** Says what the chart shows, like "Price the last 30 days". */
@@ -137,7 +137,10 @@ export function Sparkline({
       : data.length === 1
         ? 50
         : (index / (data.length - 1)) * 100;
-  const y = (value: number) => (1 - (value - min) / range) * 100;
+  // A value outside `min` and `max` is drawn at the edge, inside the
+  // chart. The text keeps the true value.
+  const y = (value: number) =>
+    Math.min(100, Math.max(0, (1 - (value - min) / range) * 100));
   // Bars go up from zero, and down for a negative value. With a scale that
   // does not hold zero, they start at its edge.
   const zero = y(Math.min(max, Math.max(min, 0)));

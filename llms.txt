@@ -1433,8 +1433,9 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   and `formatValue` for the value shown on hover, touch and arrow keys
   (the number as the locale writes it by default),
   `variant` (`line` for change over time, `bar` for amounts per day or
-  week), `height` (default 40), `min`, `max`. Bars grow from zero: up
-  for a positive value, down for a negative one. A value that is not a
+  week), `height` (default 40), `min`, `max` (a value outside them is
+  drawn at the edge, and the text keeps the true value). Bars grow from
+  zero: up for a positive value, down for a negative one. A value that is not a
   finite number, like `NaN` for a missing day, is left out of the chart and
   reads "No value". It fills the width of its parent. Other props
   (`className`, `style`, `ref`, `id`, `aria-*`, `data-*`) go on the chart.

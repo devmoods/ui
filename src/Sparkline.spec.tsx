@@ -155,6 +155,49 @@ test('<Sparkline variant="bar" /> draws bars up and down from zero', () => {
   ]);
 });
 
+test('<Sparkline /> keeps values outside min and max inside the chart', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <Sparkline data={[-5, 20]} min={0} max={10} aria-label="Chart" />,
+  );
+  const chart = screen.getByRole('img');
+  expect(chart.querySelector('polyline')).toHaveAttribute(
+    'points',
+    '0,100 100,0',
+  );
+  expect(chart.querySelector('[style*="top"]')).toHaveStyle({ top: '0%' });
+  // The text keeps the true value.
+  expect(chart).toHaveAccessibleDescription('20');
+  await user.tab();
+  await user.keyboard('{Home}');
+  expect(chart).toHaveAccessibleDescription('-5');
+  expect(chart.querySelector('[style*="top"]')).toHaveStyle({ top: '100%' });
+
+  rerender(
+    <Sparkline
+      variant="bar"
+      data={[-5, 20, 5]}
+      min={0}
+      max={10}
+      aria-label="Chart"
+    />,
+  );
+  expect(barBoxes(chart)).toEqual([
+    [98, 2],
+    [0, 100],
+    [50, 50],
+  ]);
+
+  // A scale above zero: bars start at the bottom.
+  rerender(
+    <Sparkline variant="bar" data={[15, 20]} min={10} aria-label="Chart" />,
+  );
+  expect(barBoxes(chart)).toEqual([
+    [50, 50],
+    [0, 100],
+  ]);
+});
+
 test('<Sparkline /> takes min and max, and handles one or no values', () => {
   const { rerender } = render(
     <Sparkline data={[5]} min={0} max={10} aria-label="One" />,
