@@ -97,20 +97,41 @@ test('<Toast /> only closes on the end of the fade out', () => {
 });
 
 test.each([
-  ['hovered', 'mouseEnter', 'mouseLeave'],
+  ['hovered', 'pointerEnter', 'pointerLeave'],
   ['pressed', 'pointerDown', 'pointerUp'],
   ['pressed and cancelled', 'pointerDown', 'pointerCancel'],
   ['focused', 'focus', 'blur'],
 ] as const)('<Toast /> stays while %s', (_, start, end) => {
   const { swipeArea, fader } = renderToast();
 
-  fireEvent[start](swipeArea, { pointerId: 1, isPrimary: true });
+  fireEvent[start](swipeArea, {
+    pointerId: 1,
+    isPrimary: true,
+    pointerType: 'mouse',
+  });
   act(() => {
     vi.advanceTimersByTime(5000);
   });
   expect(fader.style.opacity).toBe('1');
 
-  fireEvent[end](swipeArea, { pointerId: 1 });
+  fireEvent[end](swipeArea, { pointerId: 1, pointerType: 'mouse' });
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+  expect(fader.style.opacity).toBe('0');
+});
+
+// After a tap, the browser also sends mouseenter, but no mouseleave until
+// the user taps somewhere else. A tap is not a hover.
+test('<Toast /> closes after the duration when it was tapped', () => {
+  const { swipeArea, fader } = renderToast();
+
+  const touch = { pointerId: 1, isPrimary: true, pointerType: 'touch' };
+  fireEvent.pointerEnter(swipeArea, touch);
+  fireEvent.pointerDown(swipeArea, touch);
+  fireEvent.pointerUp(swipeArea, touch);
+  fireEvent.pointerLeave(swipeArea, touch);
+  fireEvent.mouseEnter(swipeArea);
   act(() => {
     vi.advanceTimersByTime(1000);
   });

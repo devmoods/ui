@@ -359,8 +359,18 @@ export function Toast({
           touchAction: 'none',
           transition: 'transform 200ms ease-out, opacity 200ms ease-out',
         }}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
+        // Only a mouse hovers. After a tap the browser also sends
+        // mouseenter, and no mouseleave until the next tap somewhere else.
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') {
+            setIsHovered(true);
+          }
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === 'mouse') {
+            setIsHovered(false);
+          }
+        }}
         onFocus={() => setHasFocus(true)}
         onBlur={() => setHasFocus(false)}
         onPointerDown={(e) => {
