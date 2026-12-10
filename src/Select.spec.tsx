@@ -108,5 +108,5 @@ test('<Select /> uses the id prop and can be disabled', () => {
 
   expect(select).toHaveAttribute('id', 'city');
   expect(select).toBeDisabled();
-  expect(select.closest('.custom')).toHaveAttribute('aria-disabled', 'true');
+  expect(select.closest('.custom')).toHaveAttribute('data-disabled', 'true');
 });

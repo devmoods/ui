@@ -509,7 +509,7 @@ test('a disabled picker can not be opened or cleared', async () => {
   });
 
   expect(field).toBeDisabled();
-  expect(container.firstChild).toHaveAttribute('aria-disabled', 'true');
+  expect(container.firstChild).toHaveAttribute('data-disabled', 'true');
   expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
   fireEvent.click(field);
   await user.keyboard('{ArrowDown}');

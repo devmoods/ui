@@ -47,7 +47,7 @@ export function Select({
     <div
       className={cx(styles.root, className)}
       data-error={!!error}
-      aria-disabled={!!disabled}
+      data-disabled={!!disabled}
       style={style}
     >
       {label && <Label htmlFor={inputId}>{label}</Label>}

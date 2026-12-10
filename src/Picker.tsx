@@ -703,7 +703,7 @@ export function Picker(props: PickerProps) {
       ref={rootRef}
       className={cx(styles.root, className)}
       data-error={!!error}
-      aria-disabled={!!disabled}
+      data-disabled={!!disabled}
       style={style}
     >
       {label && (

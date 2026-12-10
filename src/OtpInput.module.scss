@@ -61,7 +61,7 @@
   z-index: 1;
 }
 
-.root[aria-disabled='true'] .slot {
+.root[data-disabled='true'] .slot {
   border-color: var(--colors-forms-border-disabled);
   background: var(--colors-forms-background-disabled);
   color: var(--colors-forms-text-disabled);

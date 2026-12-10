@@ -74,7 +74,7 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
       className={cx(styles.root, className)}
       style={{ maxWidth: size, ...style }}
       data-error={invalid === true || invalid === 'true'}
-      aria-disabled={!!disabled}
+      data-disabled={!!disabled}
       id={id ? `${id}-container` : undefined}
       ref={wrapperRef}
     >

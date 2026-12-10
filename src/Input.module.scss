@@ -25,7 +25,7 @@
   }
 }
 
-.root[aria-disabled='true'] .inputContainer {
+.root[data-disabled='true'] .inputContainer {
   border-color: var(--colors-forms-border-disabled);
   background: var(--colors-forms-background-disabled);
 }

@@ -50,7 +50,7 @@ export function Switch({
     <label
       className={cx(styles.root, className)}
       style={style}
-      aria-disabled={inputProps.disabled}
+      data-disabled={inputProps.disabled}
       data-checked={inputProps.checked}
       data-error={!!isInvalid}
       data-label-position={labelPosition}
