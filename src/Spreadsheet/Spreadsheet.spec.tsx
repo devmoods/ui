@@ -1894,6 +1894,7 @@ describe('Spreadsheet', () => {
       // Clamps to minimum width and ignores moves after pointerUp.
       fireEvent.pointerDown(handle, { pointerId: 1, clientX: 100 });
       fireEvent.pointerMove(handle, { pointerId: 1, clientX: -500 });
+      fireEvent.pointerMove(handle, { pointerId: 1, clientX: -600 });
       expect(header).toHaveStyle({ width: '24px' });
       fireEvent.pointerUp(handle, { pointerId: 1 });
       fireEvent.pointerMove(handle, { pointerId: 1, clientX: 300 });

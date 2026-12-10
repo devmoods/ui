@@ -1,6 +1,6 @@
 import type * as DateFns from 'date-fns';
 
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { addDays, format } from 'date-fns';
 import { enUS, nb } from 'date-fns/locale';
@@ -322,6 +322,7 @@ describe('<Calendar />', () => {
     await userEvent.tab();
     await userEvent.tab();
     await userEvent.keyboard('{ArrowRight}{Enter}');
+    fireEvent.keyDown(screen.getByRole('grid'), { key: 'Enter' });
     expect(onAllDisabled).not.toHaveBeenCalled();
     unmountAll();
 
@@ -732,13 +733,18 @@ describe('<DateRangeCalendar />', () => {
   });
 
   test('skips disabled days, clamps focus to minDate/maxDate, and handles all days disabled', async () => {
+    const onChange = vi.fn();
     const { unmount: unmountSkip } = render(
       <DateRangeCalendar
         value={{ start: new Date(2026, 9, 17), end: null }}
         isDateDisabled={(date) => date.getDate() === 18}
+        onChange={onChange}
       />,
     );
-    expect(day('Sunday, October 18, 2026')).toBeDisabled();
+    const disabledDay = day('Sunday, October 18, 2026');
+    expect(disabledDay).toBeDisabled();
+    fireEvent.click(disabledDay);
+    expect(onChange).not.toHaveBeenCalled();
     await tabToDays();
     await userEvent.keyboard('{ArrowRight}');
     expect(day('Monday, October 19, 2026')).toHaveFocus();
@@ -759,6 +765,7 @@ describe('<DateRangeCalendar />', () => {
     await userEvent.tab();
     await userEvent.tab();
     await userEvent.keyboard('{ArrowRight}{Enter}');
+    fireEvent.keyDown(screen.getByRole('grid'), { key: 'Enter' });
     expect(onAllDisabled).not.toHaveBeenCalled();
     unmountAll();
 
