@@ -59,6 +59,22 @@ export const ThemeScope = withAs<ThemeScopeProps, 'div'>(function ThemeScope({
       }) as CSSProperties,
     [theme, overrides],
   );
+  // `[data-mode='dark']` styles rely on the flipped gray scale where gray-05
+  // is dark. A dark theme that keeps light grays stays `light` so Modal does
+  // not paint a light background under light text.
+  const mode: 'dark' | 'light' =
+    isDarkTheme(theme) &&
+    isDarkTheme({
+      tokens: {
+        ...theme.tokens,
+        colors: {
+          ...theme.tokens.colors,
+          surface: theme.tokens.colors.gray['05'],
+        },
+      },
+    })
+      ? 'dark'
+      : 'light';
   // A popup in a portal is next to the Modal or page it is in, not inside
   // the scope. It stacks by their z-index scale, so it is not put behind a
   // Modal when the scope's theme has a lower scale.
@@ -70,13 +86,15 @@ export const ThemeScope = withAs<ThemeScopeProps, 'div'>(function ThemeScope({
           ([key]) => !key.startsWith('--z-index-'),
         ),
       ) as CSSProperties,
+      mode,
     }),
-    [themeStyle],
+    [themeStyle, mode],
   );
   return (
     <ThemeScopeContext value={scope}>
       <Component
         {...props}
+        data-mode={mode}
         className={cx(scope.className, className)}
         style={{ ...themeStyle, ...ownStyle }}
       />

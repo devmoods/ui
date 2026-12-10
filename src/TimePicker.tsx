@@ -700,6 +700,9 @@ export function TimePicker({
       const isInsidePopover = popoverRef.current?.contains(element) ?? false;
 
       if (!isInsideInput && !isInsidePopover) {
+        if (hasUserInput && document.activeElement !== inputRef.current) {
+          commitFromText();
+        }
         setOpen(false);
       }
     };
@@ -719,6 +722,8 @@ export function TimePicker({
         return;
       }
       setOpen(false);
+      setHasUserInput(false);
+      setTextValue(formattedValue);
     };
 
     // Close when focus moves somewhere else, for example with Tab.
@@ -728,6 +733,9 @@ export function TimePicker({
         !containerRef.current?.contains(target) &&
         !popoverRef.current?.contains(target)
       ) {
+        if (hasUserInput && event.relatedTarget !== inputRef.current) {
+          commitFromText();
+        }
         setOpen(false);
       }
     };
@@ -746,7 +754,7 @@ export function TimePicker({
       document.removeEventListener('focusin', handleFocusIn, true);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, focusInput]);
+  }, [open, focusInput, hasUserInput, commitFromText, formattedValue]);
 
   usePopoverPosition(open, inputRef, popoverRef);
 
@@ -1096,6 +1104,8 @@ export function TimePicker({
           if (event.key === 'Escape' && !event.defaultPrevented) {
             event.preventDefault();
             setOpen(false);
+            setHasUserInput(false);
+            setTextValue(formattedValue);
             focusInput();
           }
         }}

@@ -68,9 +68,20 @@ export function useMutation<Input, ReturnValue>(
 }
 
 export function hashKey(obj: unknown): string {
-  return JSON.stringify(obj, (_key, value) => {
+  return JSON.stringify(obj, function (key, value) {
+    // JSON.stringify calls toJSON() before the replacer, turning URL into a string.
+    const raw =
+      this != null && typeof this === 'object'
+        ? (this as Record<string, unknown>)[key]
+        : value;
+    if (raw instanceof URL) {
+      return `\0URL:${raw.href}`;
+    }
     if (value === undefined) {
       return '\0undefined';
+    }
+    if (typeof value === 'number' && !Number.isFinite(value)) {
+      return `\0${value}`;
     }
     if (typeof value === 'string' && value.startsWith('\0')) {
       return `\0${value}`;
@@ -79,6 +90,15 @@ export function hashKey(obj: unknown): string {
     if (value !== null && typeof value === 'object') {
       if (Array.isArray(value)) {
         return value;
+      }
+      if (value instanceof Set) {
+        return `\0Set:${hashKey([...value])}`;
+      }
+      if (value instanceof Map) {
+        return `\0Map:${hashKey([...value.entries()])}`;
+      }
+      if (value instanceof RegExp) {
+        return `\0RegExp:${value.toString()}`;
       }
       return Object.keys(value)
         .sort()

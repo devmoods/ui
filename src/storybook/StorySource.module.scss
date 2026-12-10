@@ -43,7 +43,7 @@
   :global(.token.class-name) {
     color: color-mix(
       in srgb,
-      var(--colors-info) 75%,
+      var(--colors-info-text) 75%,
       var(--colors-primary-text)
     );
   }
@@ -52,7 +52,7 @@
   :global(.token.tag .token.class-name) {
     color: color-mix(
       in srgb,
-      var(--colors-primary) 80%,
+      var(--colors-primary) 75%,
       var(--colors-primary-text)
     );
   }
@@ -60,7 +60,7 @@
   :global(.token.attr-name) {
     color: color-mix(
       in srgb,
-      var(--colors-danger) 75%,
+      var(--colors-danger-text) 75%,
       var(--colors-primary-text)
     );
   }
@@ -69,7 +69,7 @@
   :global(.token.string) {
     color: color-mix(
       in srgb,
-      var(--colors-success) 75%,
+      var(--colors-success-text) 75%,
       var(--colors-primary-text)
     );
   }
@@ -80,7 +80,7 @@
   :global(.token.builtin) {
     color: color-mix(
       in srgb,
-      var(--colors-warning) 55%,
+      var(--colors-warning-text) 75%,
       var(--colors-primary-text)
     );
   }

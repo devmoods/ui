@@ -50,8 +50,9 @@ export function Toolbar() {
     <Panel padding="s" style={{ width: 'fit-content', maxWidth: '100%' }}>
       <Stack
         horizontal
+        wrap
         alignItems="center"
-        spacing="xs"
+        spacing="s"
         role="group"
         aria-label="Text formatting"
       >
@@ -60,24 +61,32 @@ export function Toolbar() {
             key={mark}
             variant={marks.includes(mark) ? 'contained' : 'text'}
             size="s"
+            icon={icon}
             aria-label={label}
             aria-pressed={marks.includes(mark)}
             onClick={() => toggle(mark)}
-          >
-            {icon}
-          </Button>
+          />
         ))}
         <Divider />
-        <Button variant="text" size="s" aria-label="Bulleted list">
-          <HiOutlineListBullet aria-hidden />
-        </Button>
-        <Button variant="text" size="s" aria-label="Numbered list">
-          <HiOutlineNumberedList aria-hidden />
-        </Button>
+        <Button
+          variant="text"
+          size="s"
+          icon={<HiOutlineListBullet />}
+          aria-label="Bulleted list"
+        />
+        <Button
+          variant="text"
+          size="s"
+          icon={<HiOutlineNumberedList />}
+          aria-label="Numbered list"
+        />
         <Divider />
-        <Button variant="text" size="s" aria-label="Insert link">
-          <HiOutlineLink aria-hidden />
-        </Button>
+        <Button
+          variant="text"
+          size="s"
+          icon={<HiOutlineLink />}
+          aria-label="Insert link"
+        />
       </Stack>
     </Panel>
   );

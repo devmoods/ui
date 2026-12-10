@@ -2071,6 +2071,17 @@ describe('Spreadsheet', () => {
     expect(lastData(onChange)).toEqual([['', '', ''], [], ['']]);
   });
 
+  it('formats status bar Count as a plain count in a currency or percent column', async () => {
+    const { user } = setup({
+      columns: [{ format: { style: 'currency', currency: 'USD' } }],
+      defaultValue: [[10], [20]],
+    });
+    await user.click(cell(0, 0));
+    await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
+    expect(screen.getByText('Sum: $30.00')).toBeVisible();
+    expect(screen.getByText('Count: 2')).toBeVisible();
+  });
+
   describe('status bar on a big selection', () => {
     beforeEach(() => {
       vi.useFakeTimers({ shouldAdvanceTime: true });

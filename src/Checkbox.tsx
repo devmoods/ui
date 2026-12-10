@@ -70,7 +70,7 @@ export function Checkbox({
 
   return (
     <label
-      aria-disabled={inputProps.disabled}
+      data-disabled={inputProps.disabled}
       data-error={isInvalid}
       className={cx(isChip ? chipStyles.chip : styles.root, className)}
       style={style}

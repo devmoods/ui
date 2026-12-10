@@ -150,7 +150,7 @@ export function Radio({
       className={cx(isChip ? chipStyles.chip : styles.root, className)}
       data-checked={inputProps.checked}
       data-error={isInvalid}
-      aria-disabled={inputProps.disabled}
+      data-disabled={inputProps.disabled}
       style={style}
     >
       {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props */}

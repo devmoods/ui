@@ -64,7 +64,9 @@ export function CodeBlock({
   className?: string;
 }) {
   return (
-    <pre className={cx(styles.source, className)}>
+    // Scrollable code blocks must be keyboard focusable (WCAG 2.1.1).
+    // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
+    <pre tabIndex={0} className={cx(styles.source, className)}>
       <Tokens tokens={Prism.tokenize(code, Prism.languages['tsx'])} />
     </pre>
   );

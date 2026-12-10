@@ -17,6 +17,26 @@
   isolation: isolate;
 }
 
+button.avatar {
+  border: 0;
+  padding: 0;
+}
+
+button.avatar,
+a.avatar {
+  cursor: var(--cursor-pointer);
+  transition: transform 0.1s ease;
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+}
+
 .image {
   position: absolute;
   inset: 0;

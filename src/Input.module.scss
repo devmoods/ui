@@ -25,7 +25,7 @@
   }
 }
 
-.root[aria-disabled='true'] .inputContainer {
+.root[data-disabled='true'] .inputContainer {
   border-color: var(--colors-forms-border-disabled);
   background: var(--colors-forms-background-disabled);
 }
@@ -40,6 +40,12 @@
 .root[data-error='true'] .inputContainer {
   border-color: var(--colors-forms-border-error);
   background: var(--colors-forms-background-error);
+  color: var(--colors-forms-text-error);
+}
+
+.root[data-error='true'] .input,
+.root[data-error='true'] .startAdornment,
+.root[data-error='true'] .endAdornment {
   color: var(--colors-forms-text-error);
 }
 

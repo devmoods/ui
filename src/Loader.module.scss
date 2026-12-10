@@ -22,3 +22,10 @@
     visibility: visible;
   }
 }
+
+// The delay is not motion: it keeps a quick load from flashing a spinner.
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    animation-delay: var(--loader-delay) !important;
+  }
+}

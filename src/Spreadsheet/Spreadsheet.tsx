@@ -1986,7 +1986,9 @@ export function Spreadsheet({
           )}
           {stats && stats.count > 1 && (
             <span>
-              {t('spreadsheet.count', { value: formatStat(stats.count) })}
+              {t('spreadsheet.count', {
+                value: formatSpreadsheetValue(stats.count, numberStyle),
+              })}
             </span>
           )}
         </div>

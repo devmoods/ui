@@ -10,6 +10,22 @@ test('hashKey', () => {
   expect(hashKey([null])).not.toEqual(hashKey(['null']));
   expect(hashKey([undefined])).not.toEqual(hashKey(['undefined']));
   expect(hashKey([null])).not.toEqual(hashKey([undefined]));
+  expect(hashKey([new Set([1])])).not.toEqual(hashKey([new Set([2])]));
+  expect(hashKey([new Set([1])])).not.toEqual(hashKey([[1]]));
+  expect(hashKey([new Map([['a', 1]])])).not.toEqual(
+    hashKey([new Map([['a', 2]])]),
+  );
+  expect(hashKey([/abc/i])).not.toEqual(hashKey([/abc/g]));
+  expect(hashKey([new URL('https://a.test')])).not.toEqual(
+    hashKey([new URL('https://b.test')]),
+  );
+  expect(hashKey([new URL('https://a.test')])).not.toEqual(
+    hashKey(['https://a.test/']),
+  );
+  expect(hashKey([NaN])).not.toEqual(hashKey([null]));
+  expect(hashKey([Infinity])).not.toEqual(hashKey([-Infinity]));
+  expect(hashKey([Infinity])).not.toEqual(hashKey([null]));
+  expect(hashKey([NaN])).not.toEqual(hashKey(['\0NaN']));
 });
 
 function deferred<T>() {

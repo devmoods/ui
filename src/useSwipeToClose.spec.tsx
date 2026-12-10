@@ -992,3 +992,28 @@ test('does not start on a pointer down that was handled', () => {
   expect(touchMove()).toBe(true);
   expect(panel.style.transform).toBe('');
 });
+
+test('clears inline styles immediately on release when reduced motion is enabled', () => {
+  const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }) as unknown as MediaQueryList,
+  );
+  try {
+    const onClose = vi.fn();
+    render(<Sheet onClose={onClose} />);
+    const panel = screen.getByTestId('panel');
+
+    swipe(panel, [{ x: 0, y: 200 }]);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(panel.style.transition).toBe('');
+    expect(panel.style.transform).toBe('');
+  } finally {
+    matchMedia.mockRestore();
+  }
+});

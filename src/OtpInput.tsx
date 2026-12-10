@@ -228,7 +228,7 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
       className={cx(styles.root, className)}
       style={style}
       data-error={isInvalid}
-      aria-disabled={!!disabled}
+      data-disabled={!!disabled}
     >
       {label && <Label htmlFor={inputId}>{label}</Label>}
       {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}

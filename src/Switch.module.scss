@@ -19,7 +19,7 @@
   }
 }
 
-.root[aria-disabled='true'] {
+.root[data-disabled='true'] {
   cursor: not-allowed;
 }
 
@@ -85,7 +85,7 @@
   }
 }
 
-.root:not([aria-disabled='true']):active > .input {
+.root:not([data-disabled='true']):active > .input {
   border-color: var(--colors-forms-border-hover);
   transform: scale(0.96);
 }

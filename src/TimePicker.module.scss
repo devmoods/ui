@@ -13,7 +13,7 @@
 
 .popoverInner {
   background-color: var(--colors-surface);
-  border-radius: 8px;
+  border-radius: var(--border-radius-m);
   box-shadow: var(--shadows-elevation2);
   padding: var(--spacing-s);
   display: flex;
@@ -66,14 +66,14 @@
 
 .timeOption {
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--border-radius-s);
   border: none;
   background: transparent;
   font-size: calc(0.875rem * var(--typography-scale, 1));
   line-height: 1;
   text-align: center;
   color: var(--colors-forms-text);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 
   @media (hover: hover) {
     &:hover:not([data-disabled='true'], [data-selected='true']) {
@@ -112,17 +112,17 @@
   justify-content: flex-end;
   gap: var(--spacing-xs);
   padding-top: var(--spacing-xs);
-  border-top: 1px solid var(--colors-gray-10);
+  border-top: var(--borders-width) var(--borders-style) var(--colors-border);
 }
 
 .nowButton {
   font-size: calc(0.75rem * var(--typography-scale, 1));
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: var(--border-radius-s);
   border: none;
   background: var(--colors-gray-10);
   color: var(--colors-forms-text);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 
   @media (hover: hover) {
     &:hover {
@@ -143,11 +143,11 @@
 .clearButton {
   font-size: calc(0.75rem * var(--typography-scale, 1));
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: var(--border-radius-s);
   border: none;
   background: transparent;
   color: var(--colors-gray-50);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 
   @media (hover: hover) {
     &:hover {

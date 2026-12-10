@@ -46,7 +46,7 @@
     transform: translateY(-50%);
   }
 
-  &:active:not([aria-disabled='true']) {
+  &:active:not([data-disabled='true']) {
     transform: scale(0.97);
   }
 
@@ -66,7 +66,7 @@
 
 @media (hover: hover) {
   .chip:hover:not(
-      [aria-disabled='true'],
+      [data-disabled='true'],
       [data-error='true'],
       :has(input:checked)
     ) {
@@ -75,7 +75,7 @@
   }
 }
 
-.group .chip[aria-disabled='true'] {
+.group .chip[data-disabled='true'] {
   cursor: not-allowed;
   border-color: var(--colors-forms-border-disabled);
   background: var(--colors-forms-background-disabled);
@@ -89,7 +89,7 @@
   // Themes with an inset shadow would draw it on top of the color.
   box-shadow: none;
 
-  &[aria-disabled='true'] {
+  &[data-disabled='true'] {
     opacity: 0.6;
     filter: grayscale(100%);
   }
@@ -116,7 +116,7 @@
     border-top: 2px solid currentColor;
   }
 
-  &[aria-disabled='true'] {
+  &[data-disabled='true'] {
     opacity: 0.6;
     filter: grayscale(100%);
   }
@@ -124,7 +124,7 @@
 
 // Only the border, as the text is picked for the background of a checked chip.
 @media (hover: hover) {
-  .group .chip:hover:has(input:checked):not([aria-disabled='true']) {
+  .group .chip:hover:has(input:checked):not([data-disabled='true']) {
     border-color: var(--colors-primary-dark);
   }
 }
@@ -135,7 +135,7 @@
     border-width: max(1px, var(--colors-forms-border-width));
   }
 
-  .group .chip[aria-disabled='true'] {
+  .group .chip[data-disabled='true'] {
     border-color: GrayText;
     color: GrayText;
   }
@@ -147,7 +147,7 @@
     color: HighlightText;
     outline-color: CanvasText;
 
-    &[aria-disabled='true'] {
+    &[data-disabled='true'] {
       opacity: 1;
       filter: none;
       border-color: GrayText;
@@ -161,7 +161,7 @@
     background: Canvas;
     color: CanvasText;
 
-    &[aria-disabled='true'] {
+    &[data-disabled='true'] {
       opacity: 1;
       filter: none;
       border-color: GrayText;
@@ -171,7 +171,7 @@
   }
 
   @media (hover: hover) {
-    .group .chip:hover:has(input:checked):not([aria-disabled='true']) {
+    .group .chip:hover:has(input:checked):not([data-disabled='true']) {
       border-color: Highlight;
     }
   }

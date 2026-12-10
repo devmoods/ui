@@ -113,6 +113,7 @@ export function Modal({
         <Ariakit.PortalContext value={place.root}>
           <Ariakit.Dialog
             lang={place.lang}
+            data-mode={themeScope?.mode}
             {...props}
             ref={forkedRef}
             initialFocus={initialFocusRef}

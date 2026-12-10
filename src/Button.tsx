@@ -102,7 +102,10 @@ export const Button = withAs<ButtonProps, 'button'>(
     const isDisabled = !!(disabled || isPending);
     const isElement = typeof Component === 'string';
     const canBeDisabled = Component === 'button' || Component === 'input';
-    const block = (event: MouseEvent) => event.preventDefault();
+    const block = (event: MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
     const disabledProps =
       isDisabled && !canBeDisabled
         ? {

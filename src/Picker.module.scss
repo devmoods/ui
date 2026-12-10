@@ -20,7 +20,7 @@
   border: var(--colors-forms-border-width) solid var(--colors-forms-border);
   background: var(--colors-forms-background);
   border-radius: var(--colors-forms-border-radius);
-  color: var(--colors-primary-text);
+  color: var(--colors-forms-text);
   padding: var(--Select-padding, var(--colors-forms-padding, 12px));
   // Room for the arrow, so the text never runs in under it.
   padding-right: 36px;
@@ -93,7 +93,7 @@
 }
 
 .field[data-placeholder] .value {
-  color: var(--colors-gray-50);
+  color: var(--colors-forms-text-placeholder);
 }
 
 .field:disabled .value {

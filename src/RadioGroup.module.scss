@@ -14,7 +14,7 @@
   }
 }
 
-.root[aria-disabled='true'] {
+.root[data-disabled='true'] {
   cursor: not-allowed;
 }
 
@@ -44,12 +44,12 @@
   }
 }
 
-.root:not([aria-disabled='true']):active > .radio {
+.root:not([data-disabled='true']):active > .radio {
   transform: scale(0.95);
 }
 
 // A checked radio keeps its primary border while pressed.
-.root:not([aria-disabled='true']):active > .input:not(:checked) ~ .radio {
+.root:not([data-disabled='true']):active > .input:not(:checked) ~ .radio {
   border-color: var(--colors-forms-border-hover);
   background: var(--colors-forms-background-hover);
 }
@@ -149,14 +149,14 @@
       color: var(--Radio-color, var(--colors-primary));
     }
 
-    &:not([aria-disabled='true']):active {
+    &:not([data-disabled='true']):active {
       background: var(--colors-forms-background-hover);
     }
 
     // The radio circle is hidden, so the option shows the error: a 1px
     // line inside its edge, and the error background when not checked.
     // The focus ring below is wider and drawn over it.
-    &[data-error='true']:not([aria-disabled='true']) {
+    &[data-error='true']:not([data-disabled='true']) {
       box-shadow: inset 0 0 0 1px var(--colors-forms-error);
 
       &:not([data-checked='true']) {

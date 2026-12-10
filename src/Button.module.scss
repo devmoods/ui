@@ -40,10 +40,13 @@
   --CircularProgress-trackColor: transparent;
 }
 
+a.root:not(.text) {
+  text-decoration: none;
+}
+
 @media (hover: hover) {
-  a.root,
-  a.root:not(:disabled, [aria-disabled='true']):hover {
-    text-decoration: none !important;
+  a.root:not(.text):not(:disabled, [aria-disabled='true']):hover {
+    text-decoration: none;
   }
 
   .root:not(:disabled, [aria-disabled='true']):hover {
@@ -163,6 +166,22 @@
 .size-s {
   --Button-padding: var(--Button-padding-s);
   --Button-height: var(--Button-height-s);
+  overflow: visible;
+}
+
+.size-s:not(.iconOnly) .content {
+  overflow: hidden;
+  min-width: 0;
+}
+
+.size-s:not(.iconOnly)::after {
+  content: '';
+  position: absolute;
+  inset: min(
+      0px,
+      calc((var(--Button-height) - 44px) / 2 - var(--colors-forms-border-width))
+    )
+    0;
 }
 
 .size-m {
@@ -216,6 +235,10 @@
   align-items: center;
   gap: inherit;
   transition: opacity 0.2s;
+}
+
+.root[data-state='pending'] {
+  overflow: hidden;
 }
 
 .root[data-state='pending'] .content {
