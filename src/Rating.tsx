@@ -48,7 +48,12 @@ export function Rating({
   const id = useId();
   const groupName = name ?? id;
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
-  const value = valueProp ?? uncontrolledValue;
+  // The checked star: the nearest whole star from 0 to `max`, so a value
+  // like 3.5 or one over `max` still checks one radio. NaN is no rating.
+  const rawValue = valueProp ?? uncontrolledValue;
+  const value = Number.isNaN(rawValue)
+    ? 0
+    : Math.min(max, Math.max(0, Math.round(rawValue)));
 
   // Without `value`, a form reset goes back to `defaultValue`.
   const noneRef = useRef<HTMLInputElement>(null);
