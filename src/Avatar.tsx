@@ -21,17 +21,29 @@ const INTERACTIVE_TAGS = new Set([
   'textarea',
 ]);
 
+let graphemes: Intl.Segmenter | undefined;
+
+// The first letter as the user sees it. `charAt(0)` would split an emoji
+// like 😀 in half, and leave out the accent in a name like "E\u0301mile".
+function firstLetter(name: string) {
+  if (typeof Intl.Segmenter === 'function') {
+    graphemes ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    return graphemes.segment(name)[Symbol.iterator]().next().value!.segment;
+  }
+  return Array.from(name)[0];
+}
+
 function getInitials(name: string, locale?: string) {
   // Extra spaces, like in " Kari  Nordmann ", do not count as names.
   const names = name.trim().split(/\s+/);
   const tag = locale ?? 'en';
 
   if (names.length === 1) {
-    return names[0].charAt(0).toLocaleUpperCase(tag);
+    return firstLetter(names[0]).toLocaleUpperCase(tag);
   }
 
   return [names.at(0)!, names.at(-1)!]
-    .map((p) => p.charAt(0))
+    .map(firstLetter)
     .join('')
     .toLocaleUpperCase(tag);
 }

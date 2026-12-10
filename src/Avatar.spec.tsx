@@ -9,10 +9,23 @@ test.each([
   ['Kari Anne Nordmann', 'KN'],
   ['kari', 'K'],
   ['Kari ', 'K'],
+  ['😀 Smith', '😀S'],
+  ['👩‍💻 Dev', '👩‍💻D'],
+  ['E\u0301mile', 'E\u0301'],
 ])('<Avatar name="%s" /> shows %s', (name, initials) => {
   render(<Avatar name={name} />);
 
   expect(screen.getByText(initials)).toBeInTheDocument();
+});
+
+test('<Avatar name /> keeps an emoji whole without Intl.Segmenter', () => {
+  vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined });
+  try {
+    render(<Avatar name="😀 Smith" />);
+    expect(screen.getByText('😀S')).toBeInTheDocument();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 test('<Avatar /> keeps the style prop and sets the size', () => {
