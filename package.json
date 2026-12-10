@@ -1,7 +1,7 @@
 {
   "name": "@devmoods/ui",
   "version": "2.26.0",
-  "description": "",
+  "description": "React components, hooks and other utils for building great web applications.",
   "author": {
     "name": "hanse",
     "email": "hanse@koren.im"
