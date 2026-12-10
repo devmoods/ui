@@ -454,6 +454,7 @@ describe('numbers in other languages', () => {
 
   it('parses localized numbers and handles invalid tags', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
     const cases: [string, string | undefined, SpreadsheetValue][] = [
       // Norwegian: a comma, and spaces between thousands.
       ['1,5', 'nb', 1.5],
@@ -488,7 +489,6 @@ describe('numbers in other languages', () => {
     for (const [cell, locale, expected] of cases) {
       expect(value(cell, locale), `${cell} (${locale})`).toBe(expected);
     }
-    warn.mockRestore();
   });
 
   it('shows numbers with the decimal mark of the language', () => {
@@ -525,10 +525,10 @@ describe('numbers in other languages', () => {
         { type: 'decimal', value: ',' },
         { type: 'fraction', value: '6' },
       ]);
+    onTestFinished(() => formatToParts.mockRestore());
     // A tag no other test uses, so the style is not cached yet.
     expect(value('1,5', 'nn-SJ')).toBe(1.5);
     expect(value('1 234', 'nn-SJ')).toBe('1 234');
-    formatToParts.mockRestore();
   });
 
   it('keeps the language when updated', () => {

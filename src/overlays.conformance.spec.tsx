@@ -307,6 +307,17 @@ test('every popup is checked', () => {
 describe.each(overlays)('$name', (overlay) => {
   test('closes on Escape, restores focus, and inherits theme and language', async () => {
     const user = userEvent.setup();
+    const { unmount: unmountPlain } = render(overlay.render(), {
+      wrapper: overlay.wrapper,
+    });
+    await overlay.open(user);
+    expect(overlay.isOpen()).toBe(true);
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(overlay.isOpen()).toBe(false));
+    await waitFor(() => expect(trigger()).toHaveFocus());
+    unmountPlain();
+
     const theme = createTheme({ colors: { surface: '#06131c' } });
     const { rerender } = render(
       <div lang="en">

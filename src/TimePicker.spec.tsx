@@ -251,6 +251,7 @@ describe('<TimePicker /> typing', () => {
     const onBlurChange = vi.fn();
     render(<TimePicker label="Time" value="10:00" onChange={onBlurChange} />);
     await user.click(screen.getByLabelText('Time'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
     await user.tab();
     expect(onBlurChange).not.toHaveBeenCalled();
   });
@@ -435,12 +436,15 @@ describe('<TimePicker /> in other languages', () => {
         { type: 'literal', value: ':' },
         { type: 'minute', value: '30' },
       ]);
-    const { unmount: unmountFallback } = render(
-      <TimePicker label="Time" value="14:30" locale="en-ZZ" use12Hour />,
-    );
-    spy.mockRestore();
-    expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
-    unmountFallback();
+    try {
+      const { unmount: unmountFallback } = render(
+        <TimePicker label="Time" value="14:30" locale="en-ZZ" use12Hour />,
+      );
+      expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
+      unmountFallback();
+    } finally {
+      spy.mockRestore();
+    }
 
     // Puts seconds before the period.
     const { rerender } = render(
@@ -716,6 +720,7 @@ describe('<TimePicker /> opening and closing', () => {
       </>,
     );
     await user.click(screen.getByLabelText('Time'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
     await user.tab();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByLabelText('Time')).not.toHaveFocus();
@@ -1663,6 +1668,7 @@ describe('<TimePicker /> in a Modal', () => {
     );
     const note = screen.getByLabelText('Note');
     await user.click(screen.getByLabelText('Time'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
     await user.tab();
     expect(note).toHaveFocus();
     expect(screen.queryByRole('dialog')).toBeNull();

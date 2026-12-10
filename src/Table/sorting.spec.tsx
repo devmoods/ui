@@ -539,9 +539,9 @@ test('useSorting sorts as English without a LocaleProvider', () => {
   // Not the runtime's language, which can differ on the server and in the
   // browser.
   const Collator = vi.spyOn(Intl, 'Collator');
+  onTestFinished(() => Collator.mockRestore());
   expect(namesIn()).toEqual(['Åse', 'Zoe']);
   expect(Collator).toHaveBeenCalledWith(['en']);
-  Collator.mockRestore();
 });
 
 test('createCompare and sorted handle collators, infinities, nulls, lists, and custom comparators', () => {

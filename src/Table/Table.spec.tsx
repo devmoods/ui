@@ -351,16 +351,19 @@ test('<Table /> recounts header columns only when header structure or colSpan ch
 
   // Rendering again with the same header does not count again.
   const rows = vi.spyOn(HTMLTableSectionElement.prototype, 'rows', 'get');
-  rerender(
-    <Table
-      items={fruits.slice(0, 1)}
-      renderHeaderRow={header}
-      renderRow={row}
-      renderFooter={footer}
-    />,
-  );
-  expect(rows).not.toHaveBeenCalled();
-  rows.mockRestore();
+  try {
+    rerender(
+      <Table
+        items={fruits.slice(0, 1)}
+        renderHeaderRow={header}
+        renderRow={row}
+        renderFooter={footer}
+      />,
+    );
+    expect(rows).not.toHaveBeenCalled();
+  } finally {
+    rows.mockRestore();
+  }
 
   rerender(
     <Table

@@ -93,30 +93,33 @@ test('renders <time> with ref, HTML dateTime across input shapes, and nothing fo
 
 test('formats title by timeZone, skips DateTimeFormat for explicit title, and caches formatter per locale', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const zones = render(
-    <>
-      <RelativeTime date={NOW} timeZone="Asia/Tokyo" />
-      <RelativeTime date="2026-11-30T23:30" timeZone="Asia/Tokyo" />
-      <RelativeTime date={NOW} timeZone="Mars/Olympus" />
-    </>,
-  );
-  const [moment, clockTime, unknownZone] = Array.from(
-    document.querySelectorAll('time'),
-  );
-  // 12:00 UTC is 21:00 in Tokyo.
-  expect(moment.title).toMatch(/November 30, 2026.* 9:00\sPM/);
-  // A time without a time zone is shown as written.
-  expect(clockTime.title).toMatch(/November 30, 2026.* 11:30\sPM/);
-  // A time zone that is not known is the time zone of the browser.
-  expect(unknownZone.title).toBe(
-    new Intl.DateTimeFormat('en', {
-      dateStyle: 'long',
-      timeStyle: 'short',
-    }).format(NOW),
-  );
-  expect(warn).toHaveBeenCalledTimes(1);
-  warn.mockRestore();
-  zones.unmount();
+  try {
+    const zones = render(
+      <>
+        <RelativeTime date={NOW} timeZone="Asia/Tokyo" />
+        <RelativeTime date="2026-11-30T23:30" timeZone="Asia/Tokyo" />
+        <RelativeTime date={NOW} timeZone="Mars/Olympus" />
+      </>,
+    );
+    const [moment, clockTime, unknownZone] = Array.from(
+      document.querySelectorAll('time'),
+    );
+    // 12:00 UTC is 21:00 in Tokyo.
+    expect(moment.title).toMatch(/November 30, 2026.* 9:00\sPM/);
+    // A time without a time zone is shown as written.
+    expect(clockTime.title).toMatch(/November 30, 2026.* 11:30\sPM/);
+    // A time zone that is not known is the time zone of the browser.
+    expect(unknownZone.title).toBe(
+      new Intl.DateTimeFormat('en', {
+        dateStyle: 'long',
+        timeStyle: 'short',
+      }).format(NOW),
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    zones.unmount();
+  } finally {
+    warn.mockRestore();
+  }
 
   const DateTimeFormat = vi.spyOn(Intl, 'DateTimeFormat');
   try {

@@ -151,6 +151,7 @@ test('tracks uncontrolled value, defaultValue, and null value without React warn
   unmountDefault();
 
   const consoleError = vi.spyOn(console, 'error');
+  onTestFinished(() => consoleError.mockRestore());
   render(
     <SearchInput aria-label="Search" value={null as unknown as undefined} />,
   );
@@ -160,7 +161,6 @@ test('tracks uncontrolled value, defaultValue, and null value without React warn
   ).toBeInTheDocument();
   // No React warning about `null` on the input.
   expect(consoleError).not.toHaveBeenCalled();
-  consoleError.mockRestore();
 });
 
 test('updates clear button only on an uncanceled reset of its own form', async () => {

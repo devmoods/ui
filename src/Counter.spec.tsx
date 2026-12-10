@@ -233,12 +233,15 @@ test('<Counter /> buttons move focus to the input only on devices without touch'
     throw new Error('Not supported');
   });
 
-  const { unmount } = render(<Controlled />);
-  await user.click(screen.getByRole('button', { name: 'Increase' }));
-  expect(input()).toHaveValue('1');
-  expect(input()).toHaveFocus();
-  spy.mockRestore();
-  unmount();
+  try {
+    const { unmount } = render(<Controlled />);
+    await user.click(screen.getByRole('button', { name: 'Increase' }));
+    expect(input()).toHaveValue('1');
+    expect(input()).toHaveFocus();
+    unmount();
+  } finally {
+    spy.mockRestore();
+  }
 
   render(<Controlled />);
   await user.click(screen.getByRole('button', { name: 'Increase' }));

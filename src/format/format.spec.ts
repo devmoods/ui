@@ -122,6 +122,7 @@ describe('dates and times in a locale', () => {
 
   test('a tag with _ works, and a tag that is not valid counts as none', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
     expect(formatDate(date, { locale: 'nb_NO' })).toBe('20.10.2026');
     expect(formatDate(date, { locale: 'not a tag' })).toBe('2026-10-20');
     expect(formatDateTime(date, { locale: 'not a tag' })).toBe(
@@ -129,7 +130,6 @@ describe('dates and times in a locale', () => {
     );
     expect(formatTime(date, { locale: 'not a tag' })).toBe('14:30');
     expect(warn).toHaveBeenCalledTimes(1);
-    warn.mockRestore();
   });
 
   test('missing and invalid dates are the same as without a locale', () => {
@@ -202,6 +202,7 @@ describe('time zones', () => {
 
   test('a time zone that is not known is the time zone of the machine', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
     expect(formatDateTime(instant, { timeZone: 'Mars/Olympus' })).toBe(
       formatDateTime(instant),
     );
@@ -209,7 +210,6 @@ describe('time zones', () => {
       formatTime(instant),
     );
     expect(warn).toHaveBeenCalledTimes(1);
-    warn.mockRestore();
   });
 });
 
@@ -250,21 +250,24 @@ test('formatCurrency and formatNumber handle locales, options, and fallbacks', (
   expect(formatNumber(-0.5, { style: 'percent' })).toBe('-50%');
 
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const now = new Date(2026, 0, 1, 12);
-  const hourAgo = new Date(2026, 0, 1, 11);
-  expect(formatNumber(1234.5, { locale: 'nb_NO' })).toBe('1\u00a0234,5');
-  expect(formatCurrency(10, { locale: 'en_US', currency: 'USD' })).toBe(
-    '$10.00',
-  );
-  expect(formatRelativeTime(hourAgo, { now, locale: 'nb_NO' })).toBe(
-    'for 1 time siden',
-  );
-  for (const locale of ['', 'not a tag!']) {
-    expect(formatNumber(1234.5, { locale })).toBe('1,234.5');
-    expect(formatCurrency(10, { locale })).toBe('NOK\u00a010.00');
-    expect(formatRelativeTime(hourAgo, { now, locale })).toBe('1 hour ago');
+  try {
+    const now = new Date(2026, 0, 1, 12);
+    const hourAgo = new Date(2026, 0, 1, 11);
+    expect(formatNumber(1234.5, { locale: 'nb_NO' })).toBe('1\u00a0234,5');
+    expect(formatCurrency(10, { locale: 'en_US', currency: 'USD' })).toBe(
+      '$10.00',
+    );
+    expect(formatRelativeTime(hourAgo, { now, locale: 'nb_NO' })).toBe(
+      'for 1 time siden',
+    );
+    for (const locale of ['', 'not a tag!']) {
+      expect(formatNumber(1234.5, { locale })).toBe('1,234.5');
+      expect(formatCurrency(10, { locale })).toBe('NOK\u00a010.00');
+      expect(formatRelativeTime(hourAgo, { now, locale })).toBe('1 hour ago');
+    }
+  } finally {
+    warn.mockRestore();
   }
-  warn.mockRestore();
 
   const originalIntl = globalThis.Intl;
   // @ts-expect-error: simulate an environment without Intl

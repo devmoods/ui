@@ -54,10 +54,19 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-test('every control in every story has an accessible name', () => {
+const BATCH_SIZE = 10;
+const storyFiles = Object.keys(modules).sort();
+const batches: [string, string[]][] = [];
+for (let i = 0; i < storyFiles.length; i += BATCH_SIZE) {
+  const slice = storyFiles.slice(i, i + BATCH_SIZE);
+  const label = `${slice[0].replace(/^\.\.\//, '')} .. ${slice.at(-1)!.replace(/^\.\.\//, '')}`;
+  batches.push([label, slice]);
+}
+
+test.each(batches)('every control has an accessible name (%s)', (_, files) => {
   const unnamed: string[] = [];
 
-  for (const file of Object.keys(modules)) {
+  for (const file of files) {
     for (const [name, Story] of getStories(modules[file])) {
       render(
         <ToastProvider>
@@ -86,4 +95,4 @@ test('every control in every story has an accessible name', () => {
   }
 
   expect(unnamed).toEqual([]);
-}, 30_000);
+});

@@ -143,67 +143,72 @@ describe('the Norwegian texts', () => {
       throw new Error('broken');
     }
 
-    const { unmount } = renderWithTexts(
-      <>
-        <Alert onClose={noop}>Hei</Alert>
-        <Loader />
-        <CircularProgress />
-        <Counter aria-label="Antall" />
-        <DropdownMenu items={[]} />
-        <PaginationControlsRowLimitSelect
-          value={1}
-          onChange={noop}
-          options={[1, 10]}
-        />
-        <div data-testid="rating">
-          <Rating
+    try {
+      const { unmount } = renderWithTexts(
+        <>
+          <Alert onClose={noop}>Hei</Alert>
+          <Loader />
+          <CircularProgress />
+          <Counter aria-label="Antall" />
+          <DropdownMenu items={[]} />
+          <PaginationControlsRowLimitSelect
             value={1}
-            labels={['Dårlig', 'God']}
-            max={3}
+            onChange={noop}
+            options={[1, 10]}
+          />
+          <div data-testid="rating">
+            <Rating
+              value={1}
+              labels={['Dårlig', 'God']}
+              max={3}
+              onChange={noop}
+            />
+          </div>
+          <SearchInput label="Søk" value="a" onChange={noop} />
+          <ThemePicker
+            label="Tema"
+            options={[{ value: 'a', label: 'A', theme: createTheme({}) }]}
+            value="a"
             onChange={noop}
           />
-        </div>
-        <SearchInput label="Søk" value="a" onChange={noop} />
-        <ThemePicker
-          label="Tema"
-          options={[{ value: 'a', label: 'A', theme: createTheme({}) }]}
-          value="a"
-          onChange={noop}
-        />
-        <ErrorBoundary>
-          <Broken />
-        </ErrorBoundary>
-      </>,
-    );
+          <ErrorBoundary>
+            <Broken />
+          </ErrorBoundary>
+        </>,
+      );
 
-    expect(button('Lukk')).toBeVisible();
-    expect(screen.getByRole('status', { name: 'Laster' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('progressbar', { name: 'Laster' }),
-    ).toBeInTheDocument();
-    expect(button('Reduser')).toBeVisible();
-    expect(button('Øk')).toBeVisible();
-    expect(button('Meny')).toBeVisible();
-    expect(screen.getByRole('option', { name: '1 rad' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('option', { name: '10 rader' }),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId('rating'))
-        .getAllByRole('radio')
-        .map((radio) => radio.getAttribute('aria-label')),
-    ).toEqual([
-      'Ingen vurdering',
-      '1 stjerne, Dårlig',
-      '2 stjerner, God',
-      '3 stjerner',
-    ]);
-    expect(button('Tøm søket')).toBeVisible();
-    expect(screen.getByText('Knapp')).toBeInTheDocument();
-    expect(screen.getByText('Feil')).toBeVisible();
-    expect(screen.getByText('Det oppstod en feil')).toBeVisible();
-    error.mockRestore();
-    unmount();
+      expect(button('Lukk')).toBeVisible();
+      expect(
+        screen.getByRole('status', { name: 'Laster' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('progressbar', { name: 'Laster' }),
+      ).toBeInTheDocument();
+      expect(button('Reduser')).toBeVisible();
+      expect(button('Øk')).toBeVisible();
+      expect(button('Meny')).toBeVisible();
+      expect(screen.getByRole('option', { name: '1 rad' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('option', { name: '10 rader' }),
+      ).toBeInTheDocument();
+      expect(
+        within(screen.getByTestId('rating'))
+          .getAllByRole('radio')
+          .map((radio) => radio.getAttribute('aria-label')),
+      ).toEqual([
+        'Ingen vurdering',
+        '1 stjerne, Dårlig',
+        '2 stjerner, God',
+        '3 stjerner',
+      ]);
+      expect(button('Tøm søket')).toBeVisible();
+      expect(screen.getByText('Knapp')).toBeInTheDocument();
+      expect(screen.getByText('Feil')).toBeVisible();
+      expect(screen.getByText('Det oppstod en feil')).toBeVisible();
+      unmount();
+    } finally {
+      error.mockRestore();
+    }
 
     // Calendar, outside-month day, and DateRangeCalendar.
     const { unmount: unmountCal } = renderWithTexts(
@@ -242,6 +247,7 @@ describe('the Norwegian texts', () => {
       .mockImplementation((value: any) =>
         Array.isArray(value) ? value[0] : value,
       );
+    onTestFinished(() => spy.mockRestore());
     renderWithTexts(
       <ResponsiveSidebarAppLayout
         header={
@@ -256,7 +262,6 @@ describe('the Norwegian texts', () => {
     );
     // One in the header and one in the closed menu.
     expect(screen.getAllByRole('button', { name: 'Meny' })).toHaveLength(2);
-    spy.mockRestore();
   });
 
   test('Toast', async () => {

@@ -137,8 +137,11 @@ test('handles full, unreadable, or blocked storage gracefully', () => {
       .mockImplementation(() => {
         throw new Error('QuotaExceededError');
       });
-    act(() => inMemory.result.current[1](value));
-    spy.mockRestore();
+    try {
+      act(() => inMemory.result.current[1](value));
+    } finally {
+      spy.mockRestore();
+    }
     expect(inMemory.result.current[0]).toBe(value);
   };
   const sendStorageEvent = (key: string | null, newValue: string | null) =>

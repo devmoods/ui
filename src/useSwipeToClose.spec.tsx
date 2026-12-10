@@ -333,17 +333,20 @@ test('can be caught while springing back from matrix or translate, but not while
     .mockReturnValue({
       transform: 'matrix(1, 0, 0, 1, -40, 0)',
     } as CSSStyleDeclaration);
-  down(panel);
-  move(panel, 190);
-  expect(panel.style.transform).toBe('translateX(-40px)');
-  move(panel, 180);
-  expect(panel.style.transform).toBe('translateX(-50px)');
-  // The old spring-back timer no longer clears inline styles.
-  vi.runAllTimers();
-  expect(panel.style.transform).toBe('translateX(-50px)');
-  up(panel);
-  vi.runAllTimers();
-  getComputedStyle.mockRestore();
+  try {
+    down(panel);
+    move(panel, 190);
+    expect(panel.style.transform).toBe('translateX(-40px)');
+    move(panel, 180);
+    expect(panel.style.transform).toBe('translateX(-50px)');
+    // The old spring-back timer no longer clears inline styles.
+    vi.runAllTimers();
+    expect(panel.style.transform).toBe('translateX(-50px)');
+    up(panel);
+    vi.runAllTimers();
+  } finally {
+    getComputedStyle.mockRestore();
+  }
 
   // Reads current offset from translateX(...) and from 'none'.
   swipe(panel, [{ x: -50 }]);

@@ -5,14 +5,21 @@ import { createRef } from 'react';
 import { Checkbox, useCheckboxState } from './Checkbox';
 import { CheckboxGroup } from './CheckboxGroup';
 
-test('<Checkbox /> toggles with useCheckboxState and inherits name and checked from CheckboxGroup', async () => {
+test('<Checkbox /> toggles with useCheckboxState, places className/style on the outer label, and inherits name and checked from CheckboxGroup', async () => {
   const user = userEvent.setup();
   function StatefulCheckbox() {
     const state = useCheckboxState();
-    return <Checkbox {...state}>Accept</Checkbox>;
+    return (
+      <Checkbox {...state} className="mine" style={{ marginTop: '7px' }}>
+        Accept
+      </Checkbox>
+    );
   }
 
-  const { unmount } = render(<StatefulCheckbox />);
+  const { container, unmount } = render(<StatefulCheckbox />);
+  const label = container.querySelector('label')!;
+  expect(label).toHaveClass('mine');
+  expect(label.style.marginTop).toBe('7px');
   const checkbox = screen.getByRole('checkbox', { name: 'Accept' });
   expect(checkbox).not.toBeChecked();
   await user.click(checkbox);

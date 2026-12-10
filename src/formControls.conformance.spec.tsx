@@ -688,6 +688,15 @@ describe.each(controls)('$name', (control) => {
         const inputHint = screen.getByText('The hint').className;
         unmountInput();
 
+        // The same hint above the box keeps fields in a row at the same height,
+        // even without an error.
+        const { unmount: unmountHintOnly } = await renderControl({
+          ...control.controlled,
+          hint: 'The hint',
+        });
+        expect(screen.getByText('The hint').className).toBe(inputHint);
+        unmountHintOnly();
+
         const { unmount } = await renderControl({
           ...control.controlled,
           label: 'Name',
@@ -698,7 +707,6 @@ describe.each(controls)('$name', (control) => {
         expect(field()).toHaveAccessibleDescription(/The hint/);
         expect(field()).toHaveAccessibleDescription(/The error/);
         expect(field()).toHaveAttribute('aria-invalid', 'true');
-        // The same hint above the box keeps fields in a row at the same height.
         expect(screen.getByText('The hint').className).toBe(inputHint);
         unmount();
       } else {

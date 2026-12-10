@@ -312,12 +312,15 @@ describe('Spreadsheet', () => {
       const zeroWin = setup({ defaultValue: DATA_100K });
       const innerH = vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(0);
       const innerW = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(0);
-      size(zeroWin.grid, 500, 332);
-      fireEvent.scroll(zeroWin.grid);
-      expect(screen.getAllByRole('row')).toHaveLength(1 + 11 + 6);
-      innerH.mockRestore();
-      innerW.mockRestore();
-      zeroWin.unmount();
+      try {
+        size(zeroWin.grid, 500, 332);
+        fireEvent.scroll(zeroWin.grid);
+        expect(screen.getAllByRole('row')).toHaveLength(1 + 11 + 6);
+      } finally {
+        innerH.mockRestore();
+        innerW.mockRestore();
+        zeroWin.unmount();
+      }
 
       // Without CSS capping height, renders no more than the window can show.
       const uncapped = setup({ defaultValue: DATA_100K });
@@ -341,15 +344,18 @@ describe('Spreadsheet', () => {
           width: 500,
           height: 3200,
         } as DOMRect);
-      fireEvent.scroll(window);
-      // Row 2000 / 32 = 62 is at the top of the window.
-      expect(document.querySelector('[data-row="70"]')).not.toBeNull();
-      expect(document.querySelector('[data-row="10"]')).toBeNull();
-      // The grid's own scroll is handled by the grid.
-      fireEvent.scroll(pageScrolled.grid);
-      expect(document.querySelector('[data-row="70"]')).not.toBeNull();
-      pageScrolled.unmount();
-      rect.mockRestore();
+      try {
+        fireEvent.scroll(window);
+        // Row 2000 / 32 = 62 is at the top of the window.
+        expect(document.querySelector('[data-row="70"]')).not.toBeNull();
+        expect(document.querySelector('[data-row="10"]')).toBeNull();
+        // The grid's own scroll is handled by the grid.
+        fireEvent.scroll(pageScrolled.grid);
+        expect(document.querySelector('[data-row="70"]')).not.toBeNull();
+      } finally {
+        pageScrolled.unmount();
+        rect.mockRestore();
+      }
 
       const original = globalThis.ResizeObserver;
       const observe = vi.fn();
