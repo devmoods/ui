@@ -574,24 +574,22 @@ describe.each(controls)('$name', (control) => {
     expect(element.style.marginTop).toBe('7px');
   });
 
-  test.each(['disabled', 'readOnly'] as const)(
-    'a %s field can not be changed',
-    async (prop) => {
-      if (prop === 'readOnly' && notApplicable.readOnly) {
-        return;
-      }
-      // Also clicks what a user can not click, as a stricter test.
-      const user = userEvent.setup({ pointerEventsCheck: 0 });
-      const onChange = vi.fn();
-      await renderControl({ ...valueProps, onChange, [prop]: true });
-      const before = control.shown(field());
+  test.each(
+    notApplicable.readOnly
+      ? (['disabled'] as const)
+      : (['disabled', 'readOnly'] as const),
+  )('a %s field can not be changed', async (prop) => {
+    // Also clicks what a user can not click, as a stricter test.
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const onChange = vi.fn();
+    await renderControl({ ...valueProps, onChange, [prop]: true });
+    const before = control.shown(field());
 
-      await control.tries(user, field());
+    await control.tries(user, field());
 
-      expect(control.shown(field())).toBe(before);
-      expect(onChange).not.toHaveBeenCalled();
-    },
-  );
+    expect(control.shown(field())).toBe(before);
+    expect(onChange).not.toHaveBeenCalled();
+  });
 
   test('can be changed when it is not disabled', async () => {
     const user = userEvent.setup();
@@ -601,9 +599,8 @@ describe.each(controls)('$name', (control) => {
     await waitFor(() => expect(onChange).toHaveBeenCalled());
   });
 
-  test.skipIf(!!notApplicable.reset || !control.uncontrolled)(
-    'a form reset goes back to the default value',
-    async () => {
+  if (!notApplicable.reset && control.uncontrolled) {
+    test('a form reset goes back to the default value', async () => {
       const user = userEvent.setup();
       render(
         <form>
@@ -617,13 +614,12 @@ describe.each(controls)('$name', (control) => {
 
       await user.click(screen.getByRole('button', { name: 'Reset' }));
       await waitFor(() => expect(control.shown(field())).toBe(before));
-    },
-  );
+    });
+  }
 
-  test.skipIf(!control.prevented)(
-    'a handler of the user that prevents the default stops it',
-    async () => {
-      const { prop, action } = control.prevented!;
+  if (control.prevented) {
+    const { prop, action } = control.prevented;
+    test('a handler of the user that prevents the default stops it', async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
       let armed = false;
@@ -645,12 +641,11 @@ describe.each(controls)('$name', (control) => {
       expect(onChange).not.toHaveBeenCalled();
       expect(screen.queryByRole('listbox')).toBeNull();
       expect(screen.queryByRole('dialog')).toBeNull();
-    },
-  );
+    });
+  }
 
-  test.skipIf(control.error !== 'text')(
-    'links the label, hint and error to the field',
-    async () => {
+  if (control.error === 'text') {
+    test('links the label, hint and error to the field', async () => {
       await renderControl({
         ...control.controlled,
         label: 'Name',
@@ -661,36 +656,35 @@ describe.each(controls)('$name', (control) => {
       expect(field()).toHaveAccessibleDescription(/The hint/);
       expect(field()).toHaveAccessibleDescription(/The error/);
       expect(field()).toHaveAttribute('aria-invalid', 'true');
-    },
-  );
+    });
 
-  // The same hint above the box keeps fields in a row at the same height.
-  test.skipIf(control.error !== 'text')(
-    'shows the hint like Input does',
-    async () => {
+    // The same hint above the box keeps fields in a row at the same height.
+    test('shows the hint like Input does', async () => {
       const { unmount } = render(<Input hint="The hint" />);
       const inputHint = screen.getByText('The hint').className;
       unmount();
       await renderControl({ ...control.controlled, hint: 'The hint' });
       expect(screen.getByText('The hint').className).toBe(inputHint);
-    },
-  );
-
-  test.skipIf(!control.error)('error marks the field invalid', async () => {
-    await renderControl({
-      ...control.controlled,
-      error: control.error === 'text' ? 'Wrong' : true,
     });
-    expect(invalidTarget()).toHaveAttribute('aria-invalid', 'true');
-  });
+  }
 
-  test.skipIf(!control.error)('keeps aria-invalid from the user', async () => {
-    await renderControl({
-      ...control.controlled,
-      [control.ariaInvalidProp ?? 'aria-invalid']: true,
+  if (control.error) {
+    test('error marks the field invalid', async () => {
+      await renderControl({
+        ...control.controlled,
+        error: control.error === 'text' ? 'Wrong' : true,
+      });
+      expect(invalidTarget()).toHaveAttribute('aria-invalid', 'true');
     });
-    expect(invalidTarget()).toHaveAttribute('aria-invalid', 'true');
-  });
+
+    test('keeps aria-invalid from the user', async () => {
+      await renderControl({
+        ...control.controlled,
+        [control.ariaInvalidProp ?? 'aria-invalid']: true,
+      });
+      expect(invalidTarget()).toHaveAttribute('aria-invalid', 'true');
+    });
+  }
 
   test('two fields with the same name have their own ids', async () => {
     const extra =
