@@ -7,7 +7,7 @@
   box-shadow: var(--shadows-elevation1);
   background: var(--colors-surface);
   border: var(--borders-width) var(--borders-style) var(--colors-border);
-  border-radius: 4px;
+  border-radius: var(--border-radius-s);
   overflow: auto;
   overscroll-behavior: contain;
   max-height: min(var(--popover-available-height, 300px), 300px);
@@ -15,10 +15,14 @@
   z-index: var(--z-index-9);
 }
 
-// 44px tall with the 16px line, a good size for a finger.
+// At least 44px tall in every theme, a good size for a finger.
 .item {
-  padding: 14px 12px;
-  line-height: 1;
+  box-sizing: border-box;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  line-height: 1.25;
   outline: none;
   border-bottom: var(--borders-width) var(--borders-style) var(--colors-border);
 }

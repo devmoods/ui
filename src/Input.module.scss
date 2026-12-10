@@ -43,6 +43,10 @@
   color: var(--colors-forms-text-error);
 }
 
+.root[data-error='true'] .input {
+  color: var(--colors-forms-text-error);
+}
+
 .input {
   display: block;
   resize: vertical;

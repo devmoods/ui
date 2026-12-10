@@ -14,7 +14,7 @@
   min-width: max-content;
   z-index: var(--z-index-8);
   background-color: var(--colors-surface);
-  border-radius: 8px;
+  border-radius: var(--border-radius-m);
   box-shadow: var(--shadows-elevation2);
   padding: var(--spacing-s);
 }
