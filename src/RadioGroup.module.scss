@@ -149,6 +149,24 @@
       color: var(--Radio-color, var(--colors-primary));
     }
 
+    // A disabled option looks disabled, like a disabled Chip. A checked one
+    // keeps its line and bold text in the disabled color, so the choice
+    // still shows.
+    &[data-disabled='true'] {
+      background: var(--colors-forms-background-disabled);
+      color: var(--colors-forms-text-disabled);
+
+      &[data-checked='true'] {
+        background:
+          linear-gradient(
+              var(--colors-forms-text-disabled),
+              var(--colors-forms-text-disabled)
+            )
+            bottom / 100% 3px no-repeat,
+          var(--colors-forms-background-disabled);
+      }
+    }
+
     &:not([data-disabled='true']):active {
       background: var(--colors-forms-background-hover);
     }

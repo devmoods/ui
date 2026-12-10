@@ -153,6 +153,31 @@ test('Counter is as tall as Input, from the forms tokens', () => {
   );
 });
 
+// A disabled option of a toggle group looks disabled, also when checked,
+// like a disabled Chip.
+test('RadioGroup toggleGroup has a disabled style, also when checked', () => {
+  const declarations: Record<string, string> = {};
+  getSheet('RadioGroup.module.scss').root.walkDecls((decl) => {
+    // Sass leaves out the quotes.
+    const selector = selectorOf(decl.parent).replace(/\s+/g, ' ');
+    declarations[`${selector} { ${decl.prop} }`] = decl.value.replace(
+      /\s+/g,
+      ' ',
+    );
+  });
+  const option = '.radioGroup[data-variant=toggleGroup] .root';
+  const disabled = `${option}[data-disabled=true]`;
+  expect(declarations[`${disabled} { color }`]).toBe(
+    'var(--colors-forms-text-disabled)',
+  );
+  expect(declarations[`${disabled} { background }`]).toBe(
+    'var(--colors-forms-background-disabled)',
+  );
+  const checked = declarations[`${disabled}[data-checked=true] { background }`];
+  expect(checked).toContain('var(--colors-forms-text-disabled)');
+  expect(checked).toContain('var(--colors-forms-background-disabled)');
+});
+
 // global.scss turns off the browser's tap color, and hover styles are only
 // for a mouse. So what can be tapped shows the tap with :active.
 test.each([
