@@ -1509,4 +1509,31 @@ describe('form reset in a shadow root', () => {
     await user.click(within(container).getByRole('button', { name: 'Reset' }));
     expect(field).toHaveTextContent('Apple');
   });
+
+  test('returns focus to the field on Clear inside a shadow root', async () => {
+    const user = userEvent.setup();
+    const host = document.createElement('div');
+    document.body.append(host);
+    const shadow = host.attachShadow({ mode: 'open' });
+    const container = document.createElement('div');
+    shadow.append(container);
+    try {
+      render(
+        <Picker
+          label="Fruit"
+          sheet={false}
+          options={fruits}
+          defaultValue="apple"
+          clearable
+        />,
+        { container },
+      );
+      const field = within(container).getByRole('combobox', { name: 'Fruit' });
+      const clear = within(container).getByRole('button', { name: 'Clear' });
+      await user.click(clear);
+      expect(shadow.activeElement).toBe(field);
+    } finally {
+      host.remove();
+    }
+  });
 });

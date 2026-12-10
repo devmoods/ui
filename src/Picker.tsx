@@ -30,7 +30,7 @@ import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
-import { cx } from './utils';
+import { cx, useForkedRef } from './utils';
 
 export interface PickerOption {
   /** Unique, and not empty. An empty value means that nothing is chosen. */
@@ -420,16 +420,21 @@ export function Picker(props: PickerProps) {
 
   useSafeLayoutEffect(() => {
     const list = listRef.current;
+    const root = list?.getRootNode();
+    const getById = (elementId: string) =>
+      root instanceof ShadowRoot
+        ? root.getElementById(elementId)
+        : document.getElementById(elementId);
     const anchor = scrollAnchor.current;
     scrollAnchor.current = null;
     if (list && anchor) {
-      const element = document.getElementById(anchor.id);
+      const element = getById(anchor.id);
       if (element) {
         list.scrollTop += element.getBoundingClientRect().top - anchor.top;
       }
     }
     const move = pendingMove.current;
-    if (move && document.getElementById(move)) {
+    if (move && getById(move)) {
       pendingMove.current = null;
       store.move(move);
     }
@@ -605,6 +610,8 @@ export function Picker(props: PickerProps) {
   // select, it is the form named with `form`, or the form the picker is in,
   // like a select without a name.
   const rootRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLButtonElement>(null);
+  const forkedFieldRef = useForkedRef(fieldRef, ref);
   const hiddenSelectRef = useRef<HTMLSelectElement>(null);
   const defaultValueRef = useRef(props.defaultValue);
   useEffect(() => {
@@ -710,7 +717,7 @@ export function Picker(props: PickerProps) {
           {...fieldProps}
           store={store}
           id={fieldId}
-          ref={ref}
+          ref={forkedFieldRef}
           disabled={disabled}
           autoFocus={autoFocus}
           onFocus={onFocus}
@@ -755,7 +762,7 @@ export function Picker(props: PickerProps) {
             aria-label={t('picker.clear')}
             onClick={() => {
               setValue(multiple ? [] : '');
-              document.getElementById(fieldId)?.focus();
+              fieldRef.current?.focus();
             }}
           >
             <HiXMark aria-hidden="true" />
@@ -777,7 +784,7 @@ export function Picker(props: PickerProps) {
           multiple={multiple}
           value={value}
           // The browser points at this select when `required` fails.
-          onFocus={() => document.getElementById(fieldId)?.focus()}
+          onFocus={() => fieldRef.current?.focus()}
           onChange={(e) => {
             setValue(
               multiple
