@@ -16,6 +16,7 @@ import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { createRef, type ReactElement } from 'react';
 
 import { Checkbox } from './Checkbox';
+import { CheckboxGroup } from './CheckboxGroup';
 import { Combobox } from './Combobox';
 import { Counter } from './Counter';
 import { DatePicker } from './DatePicker';
@@ -280,6 +281,55 @@ const controls: FormControl[] = [
     },
   },
   {
+    name: 'CheckboxGroup',
+    render: ({
+      value,
+      onChange,
+      onCheckboxChange,
+      checkboxAriaInvalid,
+      ...props
+    }) => (
+      <CheckboxGroup
+        name="group"
+        value={value ?? []}
+        onChange={onChange ?? (() => {})}
+        {...props}
+      >
+        <Checkbox value="a">A</Checkbox>
+        <Checkbox
+          value="b"
+          onChange={onCheckboxChange}
+          aria-invalid={checkboxAriaInvalid}
+        >
+          B
+        </Checkbox>
+      </CheckboxGroup>
+    ),
+    invalidTarget: () => screen.getByRole('checkbox', { name: 'B' }),
+    ariaInvalidProp: 'checkboxAriaInvalid',
+    shown: () =>
+      screen
+        .getAllByRole<HTMLInputElement>('checkbox')
+        .filter((el) => el.checked)
+        .map((el) => el.value)
+        .join(','),
+    controlled: { value: ['a'] },
+    change: (user) => user.click(screen.getByRole('checkbox', { name: 'B' })),
+    tries: async (user) => {
+      await user.click(screen.getByRole('checkbox', { name: 'B' }));
+      await user.click(screen.getByText('B'));
+      screen.getByRole('checkbox', { name: 'A' }).focus();
+      await user.keyboard(' ');
+    },
+    error: 'boolean',
+    notApplicable: {
+      readOnly: 'HTML has no read-only checkbox. Use disabled.',
+      reset: 'The group is always controlled with `value`.',
+      prevented:
+        'Tested in CheckboxGroup.spec.tsx; jsdom flips a controlled checkbox twice when click is prevented in onChange.',
+    },
+  },
+  {
     name: 'Switch',
     render: (props) => <Switch {...props}>Accept</Switch>,
     shown: checked,
@@ -533,6 +583,7 @@ test('every form field is checked', () => {
     'FileInput',
     'Counter',
     'Checkbox',
+    'CheckboxGroup',
     'Switch',
     'RadioGroup',
     'Slider',
