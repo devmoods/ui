@@ -83,6 +83,8 @@
 
 .content {
   margin-top: var(--spacing-s);
+  // A URL or an id has no spaces. Wrap it, or it sticks out on a phone.
+  overflow-wrap: anywhere;
 }
 
 /**

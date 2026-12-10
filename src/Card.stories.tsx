@@ -244,3 +244,19 @@ export function TextOnly() {
     </Grid>
   );
 }
+
+/**
+ * A shared folder with its link. The link has no spaces, and wraps in the
+ * card instead of being cut off.
+ */
+export function SharedLink() {
+  return (
+    <Grid minItemWidth={220}>
+      <Card
+        title="Cabin photos 2026"
+        description="https://files.fjellstua.no/shared/folders/7f3c9a1e2b4d4f6a8c0e1d2f3a4b5c6d"
+        actions={<Button variant="outlined">Copy link</Button>}
+      />
+    </Grid>
+  );
+}

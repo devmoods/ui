@@ -9,6 +9,8 @@
   color: var(--colors-gray-50);
   font-size: calc(15px * var(--typography-scale, 1));
   line-height: calc(20px * var(--typography-scale, 1));
+  // A URL or an id has no spaces. Wrap it, or it sticks out on a phone.
+  overflow-wrap: anywhere;
 }
 
 .value {
@@ -80,6 +82,8 @@
   color: var(--colors-gray-50);
   font-size: calc(13px * var(--typography-scale, 1));
   line-height: calc(18px * var(--typography-scale, 1));
+  // A URL or an id has no spaces. Wrap it, or it sticks out on a phone.
+  overflow-wrap: anywhere;
 }
 
 .chart {

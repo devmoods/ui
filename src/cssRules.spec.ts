@@ -165,6 +165,29 @@ test('visually hidden text stays on one line', () => {
   expect(missing).toEqual(['Spreadsheet/Spreadsheet.module.scss: .copyTarget']);
 });
 
+// A URL, a token or an id in the text has no spaces. Without wrapping it
+// sticks out of the component and the page scrolls sideways on a phone.
+test.each([
+  ['Alert.module.scss', '.content'],
+  ['EmptyState.module.scss', '.title'],
+  ['EmptyState.module.scss', '.description'],
+  ['Stat.module.scss', '.label'],
+  ['Stat.module.scss', '.description'],
+  ['ListGroup.module.scss', '.description'],
+  ['Card.module.scss', '.description'],
+  ['DescriptionList.module.scss', '.label'],
+])('%s: %s wraps long words', (file, selector) => {
+  const values: string[] = [];
+  getSheet(file).root.walkRules((rule) => {
+    if (rule.selector === selector) {
+      rule.walkDecls('overflow-wrap', (decl) => {
+        values.push(decl.value);
+      });
+    }
+  });
+  expect(values).toContain('anywhere');
+});
+
 // Fields that sit next to each other must have the same height, so a
 // Counter in a form lines up with an Input. Only `compact` is fixed.
 test('Counter is as tall as Input, from the forms tokens', () => {

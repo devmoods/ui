@@ -41,6 +41,10 @@ $border: var(--borders-width) var(--borders-style) var(--colors-border);
   line-height: calc(20px * var(--typography-scale, 1));
   // Line the label up with the first line of the value.
   padding-top: pick($horizontal, 1px, 0);
+  // A long word wraps, so the label column stays at most 40% and the
+  // values keep their room.
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .value {
