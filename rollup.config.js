@@ -138,9 +138,11 @@ export default [
       esbuild({
         minify: true,
         target: 'es2020',
-        define: {
-          'process.env.NODE_ENV': JSON.stringify('production'),
-        },
+        // Keep `process.env.NODE_ENV` for the app's bundler to decide, so
+        // dev warnings reach apps in development and are dropped in
+        // production. With the browser platform, esbuild's minify would
+        // set it to 'production' here.
+        platform: 'neutral',
       }),
       cssModules(),
       // styles.css comes from the build below.

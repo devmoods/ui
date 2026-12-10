@@ -38,7 +38,11 @@ export function formatCurrency(
 ): string {
   if (!currencyCode.test(currency)) {
     // Once per code, not once per amount.
-    if (process.env.NODE_ENV !== 'production' && !warned.has(currency)) {
+    if (
+      typeof process !== 'undefined' &&
+      process.env.NODE_ENV !== 'production' &&
+      !warned.has(currency)
+    ) {
       warned.add(currency);
       // oxlint-disable-next-line no-console
       console.warn(

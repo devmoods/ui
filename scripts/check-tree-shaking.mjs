@@ -11,6 +11,7 @@
 /* eslint-disable no-console -- a command line script that prints results */
 
 import fs from 'node:fs';
+import vm from 'node:vm';
 import zlib from 'node:zlib';
 
 import * as esbuild from 'esbuild';
@@ -23,6 +24,10 @@ const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 // `uses` imports them. For code that is expensive when it loads.
 // `notIn`: text that must not be in the bundle, like the words of texts
 // the app did not import. Only ASCII: esbuild escapes other letters.
+// `has`: text that must be in the bundle, like the dev warnings in a
+// development build.
+// `development`: bundle like an app in development. Without it, the
+// bundle is minified, and esbuild sets NODE_ENV to production.
 // `maxGzip`: the most KB the bundle may be, after gzip. A bit above the
 // size today, so a heavy new dependency or a big import is seen. Raise it
 // when the code really needs it.
@@ -66,6 +71,24 @@ const cases = [
   {
     code: "export { formatCurrency } from '@devmoods/ui/format';",
     uses: 'dist/format/currency.js',
+    // Dev warnings are dropped in production.
+    notIn: ['is not a currency code', 'is not a language tag'],
+  },
+  // The app's bundler decides NODE_ENV, so dev warnings reach apps in
+  // development.
+  {
+    code: "export { formatCurrency } from '@devmoods/ui/format';",
+    development: true,
+    has: ['is not a currency code', 'is not a language tag'],
+  },
+  {
+    code: "export { Button } from '@devmoods/ui';",
+    notIn: ['needs a name'],
+  },
+  {
+    code: "export { Button } from '@devmoods/ui';",
+    development: true,
+    has: ['needs a name'],
   },
   {
     code: "export { Helmet } from '@devmoods/ui/helmet';",
@@ -83,15 +106,26 @@ const external = Object.keys(pkg.peerDependencies ?? {});
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const errors = [];
 
-for (const { code, uses, without = [], notIn = [], maxGzip } of cases) {
+for (const {
+  code,
+  uses,
+  without = [],
+  notIn = [],
+  has = [],
+  development = false,
+  maxGzip,
+} of cases) {
   // The package imports itself by name, so the `exports` in package.json
   // and its "sideEffects" are used, like in an app.
   const result = await esbuild.build({
     stdin: { contents: code, resolveDir: process.cwd(), loader: 'js' },
     bundle: true,
-    minify: true,
+    minify: !development,
     format: 'esm',
     platform: 'browser',
+    define: development
+      ? { 'process.env.NODE_ENV': JSON.stringify('development') }
+      : {},
     external,
     outfile: 'out.js',
     write: false,
@@ -101,10 +135,11 @@ for (const { code, uses, without = [], notIn = [], maxGzip } of cases) {
 
   const output = result.outputFiles[0].contents;
   const gzip = zlib.gzipSync(output).length;
-  console.log(`${code.padEnd(56)} ${kb(output.length)} (${kb(gzip)} gzip)`);
+  const label = development ? `${code} (development)` : code;
+  console.log(`${label.padEnd(56)} ${kb(output.length)} (${kb(gzip)} gzip)`);
   if (maxGzip != null && gzip > maxGzip * 1024) {
     errors.push(
-      `${code}\n  is ${kb(gzip)} after gzip. The budget is ${maxGzip} KB. Check what the bundle got (esbuild --analyze), or raise maxGzip in scripts/check-tree-shaking.mjs if the code needs it.`,
+      `${label}\n  is ${kb(gzip)} after gzip. The budget is ${maxGzip} KB. Check what the bundle got (esbuild --analyze), or raise maxGzip in scripts/check-tree-shaking.mjs if the code needs it.`,
     );
   }
 
@@ -113,18 +148,23 @@ for (const { code, uses, without = [], notIn = [], maxGzip } of cases) {
     kind: 'warning',
   });
   for (const message of warnings) {
-    errors.push(`${code}\n${message}`);
+    errors.push(`${label}\n${message}`);
   }
   if (result.warnings.length > warnings.length) {
     errors.push(
-      `${code}\n  and ${result.warnings.length - warnings.length} more warnings`,
+      `${label}\n  and ${result.warnings.length - warnings.length} more warnings`,
     );
   }
 
   const text = new TextDecoder().decode(output);
   for (const words of notIn) {
     if (text.includes(words)) {
-      errors.push(`${code}\n  must not have the text "${words}"`);
+      errors.push(`${label}\n  must not have the text "${words}"`);
+    }
+  }
+  for (const words of has) {
+    if (!text.includes(words)) {
+      errors.push(`${label}\n  must have the text "${words}"`);
     }
   }
 
@@ -135,7 +175,7 @@ for (const { code, uses, without = [], notIn = [], maxGzip } of cases) {
   const { inputs } = result.metafile;
   if (!inputs[uses]) {
     errors.push(
-      `${code}\n  ${uses} is not in the bundle. The build must make one file per source file (preserveModules in rollup.config.js).`,
+      `${label}\n  ${uses} is not in the bundle. The build must make one file per source file (preserveModules in rollup.config.js).`,
     );
     continue;
   }
@@ -166,7 +206,7 @@ for (const { code, uses, without = [], notIn = [], maxGzip } of cases) {
   const extra = files.filter((file) => !allowed.has(file));
   if (extra.length > 0) {
     errors.push(
-      `${code}\n  also gets code it does not use from: ${extra.join(', ')}`,
+      `${label}\n  also gets code it does not use from: ${extra.join(', ')}`,
     );
   }
   const unwanted = files.filter((file) =>
@@ -174,7 +214,31 @@ for (const { code, uses, without = [], notIn = [], maxGzip } of cases) {
   );
   if (unwanted.length > 0) {
     errors.push(
-      `${code}\n  must get no code from: ${unwanted.join(', ')}. Import less from these files, or move what is used to its own file.`,
+      `${label}\n  must get no code from: ${unwanted.join(', ')}. Import less from these files, or move what is used to its own file.`,
+    );
+  }
+}
+
+// Without a bundler, like plain ESM in a browser, there is no `process`.
+// The dev checks must not throw there.
+{
+  const code = `import { formatCurrency } from '@devmoods/ui/format';
+formatCurrency(1, { currency: 'kr', locale: 'not a tag!' });`;
+  const result = await esbuild.build({
+    stdin: { contents: code, resolveDir: process.cwd(), loader: 'js' },
+    bundle: true,
+    format: 'iife',
+    // Leaves `process.env.NODE_ENV` as it is, like no bundler.
+    platform: 'neutral',
+    outfile: 'out.js',
+    write: false,
+    logLevel: 'silent',
+  });
+  try {
+    vm.runInNewContext(result.outputFiles[0].text, { Intl, console });
+  } catch (error) {
+    errors.push(
+      `formatCurrency without a bundler\n  throws where there is no process: ${error}`,
     );
   }
 }

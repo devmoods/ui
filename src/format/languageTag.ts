@@ -13,7 +13,11 @@ export function toLanguageTag(locale: string | undefined) {
     return Intl.getCanonicalLocales(locale.replace(/_/g, '-'))[0];
   } catch {
     // Once per tag, not once per component that gets it.
-    if (process.env.NODE_ENV !== 'production' && !warned.has(locale)) {
+    if (
+      typeof process !== 'undefined' &&
+      process.env.NODE_ENV !== 'production' &&
+      !warned.has(locale)
+    ) {
       warned.add(locale);
       // oxlint-disable-next-line no-console
       console.warn(
