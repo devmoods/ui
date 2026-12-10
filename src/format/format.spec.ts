@@ -291,6 +291,30 @@ test('formatCurrency without a locale is English, in NOK', () => {
   expect(formatCurrency(10, { currency: 'USD' })).toBe('$10.00');
 });
 
+test('formatCurrency with a code that is not a currency gives the plain number', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+  expect(formatCurrency(1234.5, { currency: '' })).toBe('1,234.50');
+  expect(formatCurrency(1234.5, { currency: 'kr', locale: 'nb' })).toBe(
+    '1\u00a0234,50',
+  );
+  expect(formatCurrency(1234.5, { currency: 'kr', fractionDigits: 0 })).toBe(
+    '1,235',
+  );
+  expect(formatCurrency(-0.001, { currency: 'kr' })).toBe('0.00');
+  expect(formatCurrency(5, { currency: 'kr', signDisplay: 'exceptZero' })).toBe(
+    '+5.00',
+  );
+  // Once per code, not once per amount.
+  expect(warn).toHaveBeenCalledTimes(2);
+  expect(warn).toHaveBeenCalledWith(
+    '@devmoods/ui: "kr" is not a currency code. Use one like "NOK".',
+  );
+  // Any three letters are a code to Intl.
+  expect(formatCurrency(10, { currency: 'usd' })).toBe('$10.00');
+  warn.mockRestore();
+});
+
 test('formatCurrency takes decimals and a sign', () => {
   expect(formatCurrency(1234.5, { fractionDigits: 0 })).toBe('NOK\u00a01,235');
   expect(

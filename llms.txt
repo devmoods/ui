@@ -1405,7 +1405,9 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   or `none` (the size of the photo).
 - `Money`: an amount, like `1 234,50 kr` in `nb`, or `NOK 1,234.50`
   without a locale. `value`, `currency` (default `NOK` in every locale,
-  so set it for other currencies), `locale`, `fractionDigits`,
+  so set it for other currencies; a code that is not three letters, like
+  `kr` or `""`, shows the plain number, like `1,234.50`, and warns in
+  development), `locale`, `fractionDigits`,
   `signDisplay="exceptZero"` for a `+` on changes, and `minorUnits` when
   the value is in øre or cents. Digits have the same width, so amounts
   line up. Negative amounts get `data-negative`, but no color. An amount

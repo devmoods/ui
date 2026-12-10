@@ -17,7 +17,8 @@ export interface MoneyProps extends FormatCurrencyOptions {
  * amounts line up in lists and tables, and the amount never breaks over two
  * lines. Negative amounts get `data-negative`, with no color, so apps can
  * style them with `[data-negative]`. An amount that rounds to zero, like
- * `-0.001`, is `NOK 0.00`, with no minus and no `data-negative`.
+ * `-0.001`, is `NOK 0.00`, with no minus and no `data-negative`. A
+ * `currency` that is not a three-letter code shows the plain number.
  */
 export const Money = withAs<MoneyProps, 'span'>(function Money({
   as: Component = 'span',
