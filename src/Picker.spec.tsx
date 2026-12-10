@@ -649,6 +649,48 @@ describe('in a form', () => {
     expect(form.querySelectorAll('option')).toHaveLength(fruits.length * 2 + 1);
   });
 
+  test('sends a repeated value once, before and after its option comes', () => {
+    const picker = (options: PickerOption[]) => (
+      <form data-testid="form">
+        <Picker
+          label="Fruits"
+          name="fruits"
+          multiple
+          options={options}
+          value={['kiwi', 'kiwi']}
+          onChange={() => {}}
+        />
+      </form>
+    );
+    const { rerender } = render(picker(fruits));
+    const form = screen.getByTestId<HTMLFormElement>('form');
+    expect(entries(form)).toEqual([['fruits', 'kiwi']]);
+
+    rerender(picker([...fruits, { value: 'kiwi', label: 'Kiwi' }]));
+    expect(entries(form)).toEqual([['fruits', 'kiwi']]);
+  });
+
+  test('a reset sends a default value that is not in the options', () => {
+    render(
+      <form data-testid="form">
+        <Picker
+          label="Fruit"
+          name="fruit"
+          options={fruits}
+          defaultValue="kiwi"
+        />
+      </form>,
+    );
+    const form = screen.getByTestId<HTMLFormElement>('form');
+    fireEvent.change(form.querySelector('select')!, {
+      target: { value: 'date' },
+    });
+    expect(entries(form)).toEqual([['fruit', 'date']]);
+
+    act(() => form.reset());
+    expect(entries(form)).toEqual([['fruit', 'kiwi']]);
+  });
+
   test('is invalid when required and empty, and focuses the field', () => {
     render(
       <form data-testid="form">
@@ -849,7 +891,7 @@ describe('in a form', () => {
   });
 
   // The browser puts the hidden select on its first option on reset. The
-  // form must still send what the field shows.
+  // form must send what the field shows, also when read at once.
   test.each([
     ['an unchanged default value', { defaultValue: 'banana' }, false],
     ['a changed default value', { defaultValue: 'banana' }, true],
@@ -866,7 +908,6 @@ describe('in a form', () => {
           options={fruits}
           {...props}
         />
-        <button type="reset">Reset</button>
       </form>,
     );
     const form = screen.getByTestId<HTMLFormElement>('form');
@@ -879,18 +920,27 @@ describe('in a form', () => {
       expect(entries(form)).toEqual([['fruit', 'date']]);
     }
 
-    await user.click(screen.getByRole('button', { name: 'Reset' }));
-    await waitFor(() => expect(entries(form)).toEqual([['fruit', 'banana']]));
-    expect(field).toHaveTextContent('Banana');
-    expect(form.checkValidity()).toBe(true);
+    let sent: [string, FormDataEntryValue][] = [];
+    let valid = false;
+    act(() => {
+      form.reset();
+      sent = entries(form);
+      valid = form.checkValidity();
+    });
+    expect(sent).toEqual([['fruit', 'banana']]);
+    expect(valid).toBe(true);
+    await waitFor(() => expect(field).toHaveTextContent('Banana'));
+    expect(entries(form)).toEqual([['fruit', 'banana']]);
   });
 
   test('reset keeps the form value of more than one in sync', async () => {
+    const user = userEvent.setup();
     render(
       <form data-testid="form">
         <Picker
           label="Fruits"
           name="fruits"
+          sheet={false}
           multiple
           options={fruits}
           defaultValue={['apple', 'date']}
@@ -906,44 +956,84 @@ describe('in a form', () => {
       </form>,
     );
     const form = screen.getByTestId<HTMLFormElement>('form');
-
-    act(() => form.reset());
-    await waitFor(() =>
-      expect(entries(form)).toEqual([
-        ['fruits', 'apple'],
-        ['fruits', 'date'],
-        ['controlled', 'banana'],
-      ]),
+    await user.click(screen.getByRole('combobox', { name: 'Fruits' }));
+    await user.click(
+      within(await listbox()).getByRole('option', { name: 'Banana' }),
     );
+    await user.keyboard('{Escape}');
+
+    let sent: [string, FormDataEntryValue][] = [];
+    act(() => {
+      form.reset();
+      sent = entries(form);
+    });
+    const expected = [
+      ['fruits', 'apple'],
+      ['fruits', 'date'],
+      ['controlled', 'banana'],
+    ];
+    expect(sent).toEqual(expected);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: 'Fruits' }),
+      ).toHaveTextContent('Apple, Date'),
+    );
+    expect(entries(form)).toEqual(expected);
   });
 
-  test('a stopped reset leaves the form value alone', async () => {
+  test('a change right after a reset is kept', async () => {
     render(
       <form data-testid="form">
         <Picker
           label="Fruit"
           name="fruit"
           options={fruits}
-          value="banana"
-          onChange={() => {}}
+          defaultValue="banana"
         />
       </form>,
     );
     const form = screen.getByTestId<HTMLFormElement>('form');
     const select = form.querySelector('select')!;
-    // Stopped after the picker has seen the event.
-    const stop = (event: Event) => {
-      event.preventDefault();
-      // Changed by someone else, while the reset is stopped.
-      select.value = 'date';
-    };
-    window.addEventListener('reset', stop);
-    onTestFinished(() => window.removeEventListener('reset', stop));
 
-    act(() => form.reset());
+    act(() => {
+      form.reset();
+      // Filled in by the browser, in the same task.
+      select.value = 'date';
+      fireEvent.change(select);
+    });
     await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
+      'Date',
+    );
     expect(entries(form)).toEqual([['fruit', 'date']]);
   });
+
+  test.each([
+    ['a changed default value', { defaultValue: 'banana' }],
+    ['a controlled value', { value: 'date', onChange: () => {} }],
+  ])(
+    'a reset stopped after the picker saw it leaves %s alone',
+    async (_, props) => {
+      render(
+        <form data-testid="form">
+          <Picker label="Fruit" name="fruit" options={fruits} {...props} />
+        </form>,
+      );
+      const form = screen.getByTestId<HTMLFormElement>('form');
+      const select = form.querySelector('select')!;
+      fireEvent.change(select, { target: { value: 'date' } });
+      const stop = (event: Event) => event.preventDefault();
+      window.addEventListener('reset', stop);
+      onTestFinished(() => window.removeEventListener('reset', stop));
+
+      act(() => form.reset());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+      expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
+        'Date',
+      );
+      expect(entries(form)).toEqual([['fruit', 'date']]);
+    },
+  );
 
   test('takes a value filled in by the browser', () => {
     const onChange = vi.fn();
