@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { type CSSProperties, use } from 'react';
 
-import { createTheme } from './theme';
+import { Modal } from './Modal';
+import { convertToDarkTheme, createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
 import { ThemeScopeContext } from './themeScopeContext';
 
@@ -59,3 +60,33 @@ test('<ThemeScope /> keeps theme tokens when a style variable is undefined', () 
     colorScheme: 'light',
   });
 });
+
+test.each([
+  ['light theme', createTheme({}), 'light'],
+  ['dark theme with dark grays', convertToDarkTheme(createTheme({})), 'dark'],
+  [
+    'dark theme with light grays',
+    createTheme({ colors: { surface: '#06131c' } }),
+    'light',
+  ],
+])(
+  '<ThemeScope /> isolates data-mode on itself and portaled Modals (%s)',
+  async (_label, theme, expectedMode) => {
+    render(
+      <ThemeScope theme={theme}>
+        Scope
+        <Modal isOpen title="Scoped modal">
+          Body
+        </Modal>
+      </ThemeScope>,
+    );
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Scoped modal' }),
+    ).toHaveAttribute('data-mode', expectedMode);
+    expect(screen.getByText('Scope')).toHaveAttribute(
+      'data-mode',
+      expectedMode,
+    );
+  },
+);

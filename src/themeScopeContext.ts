@@ -9,4 +9,5 @@ import { createContext, type CSSProperties } from 'react';
 export const ThemeScopeContext = createContext<{
   className: string;
   style: CSSProperties;
+  mode: 'dark' | 'light';
 } | null>(null);
