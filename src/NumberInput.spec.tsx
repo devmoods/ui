@@ -480,6 +480,7 @@ describe('NumberInput with a locale', () => {
     ['1\u2009234.5', '1234.5'],
     [' 12 ', '12'],
     ['.5', '0.5'],
+    ['5.', '5'],
   ])('without a locale reads %j as %s', async (typed, expected) => {
     const onChange = vi.fn();
     render(<NumberInput onChange={onChange} />);
@@ -488,6 +489,19 @@ describe('NumberInput with a locale', () => {
     await user.click(screen.getByRole('textbox'));
     await user.paste(typed);
     expect(lastValue(onChange)).toBe(expected);
+  });
+
+  test('reads a long paste that is not a number at once', () => {
+    const onChange = vi.fn();
+    render(<NumberInput onChange={onChange} />);
+    const typed = `${'1'.repeat(100_000)}x`;
+
+    const start = performance.now();
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: typed },
+    });
+    expect(lastValue(onChange)).toBe('');
+    expect(performance.now() - start).toBeLessThan(1000);
   });
 
   test('keeps text in another style on blur and marks it invalid', async () => {
@@ -776,6 +790,31 @@ describe('<NumberInput /> in a form', () => {
       expect(sent).toHaveBeenLastCalledWith({ amount: shown });
       expect(screen.getByRole('textbox')).toHaveValue(shown);
       expect(lastValue(onChange)).toBe(number);
+    },
+  );
+
+  // JavaScript writes such numbers as 1e-7, which the field does not take.
+  test.each([
+    [undefined, {}, '0.0000001', '0.0000001'],
+    ['nb', {}, '0,0000001', '0,0000001'],
+    [undefined, { min: 0.0000001 }, '0', '0.0000001'],
+    [
+      undefined,
+      { max: 1e21 },
+      '5000000000000000000000',
+      '1000000000000000000000',
+    ],
+  ])(
+    '%s %o: Enter sends %j as %j, without an exponent',
+    async (locale, limits, typed, shown) => {
+      const user = userEvent.setup();
+      render(<Order locale={locale} {...limits} />);
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, `${typed}{Enter}`);
+      expect(input).toHaveValue(shown);
+      expect(input).toBeValid();
+      expect(sent).toHaveBeenLastCalledWith({ amount: shown });
     },
   );
 

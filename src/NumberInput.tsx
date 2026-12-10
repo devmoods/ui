@@ -39,7 +39,9 @@ export interface NumberInputProps {
 const readWithoutLocale = (text: string) => {
   const negative = text.startsWith('-');
   const digits = (negative ? text.slice(1) : text).replace(/\s/g, '');
-  if (!/^[0-9]*[,.]?[0-9]*$/.test(digits)) {
+  // The mark and the digits after it are one group, so a long text that
+  // is not a number is turned down at once.
+  if (!/^[0-9]*(?:[,.][0-9]*)?$/.test(digits)) {
     return '';
   }
   const numberValue = parseFloat(digits.replace(',', '.'));
@@ -83,9 +85,30 @@ const readValue = (value: unknown, style: NumberStyle | undefined) => {
   return NUMERIC.test(text) ? Number(text) : readNumber(text, style);
 };
 
+/**
+ * Writes a number as plain digits, like `0.0000001`. JavaScript writes very
+ * small and very big numbers with an exponent, like `1e-7`, which the field
+ * does not take.
+ */
+const plainNumber = (value: number) => {
+  const text = `${value}`;
+  const match = /^(-?)(\d+)(?:\.(\d+))?e([+-]\d+)$/.exec(text);
+  if (!match) {
+    return text;
+  }
+  const [, sign, whole, fraction = '', exponent] = match;
+  const digits = whole! + fraction;
+  const point = whole!.length + Number(exponent);
+  // JavaScript uses an exponent only below 1e-6 and from 1e21 up, so the
+  // point is before or after all the digits.
+  return point <= 0
+    ? `${sign}0.${'0'.repeat(-point)}${digits}`
+    : `${sign}${digits}${'0'.repeat(point - digits.length)}`;
+};
+
 /** Writes a number with the locale's decimal mark, without groups. */
 const formatNumber = (value: number, style: NumberStyle | undefined) =>
-  style ? `${value}`.replace('.', style.decimal) : `${value}`;
+  style ? plainNumber(value).replace('.', style.decimal) : plainNumber(value);
 
 /**
  * The text to show for `value` or `defaultValue`. A JavaScript number gets
