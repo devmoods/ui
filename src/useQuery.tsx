@@ -72,6 +72,9 @@ export function hashKey(obj: unknown): string {
     if (value === undefined) {
       return '\0undefined';
     }
+    if (typeof value === 'number' && !Number.isFinite(value)) {
+      return `\0${value}`;
+    }
     if (typeof value === 'string' && value.startsWith('\0')) {
       return `\0${value}`;
     }
@@ -79,6 +82,18 @@ export function hashKey(obj: unknown): string {
     if (value !== null && typeof value === 'object') {
       if (Array.isArray(value)) {
         return value;
+      }
+      if (value instanceof Set) {
+        return `\0Set:${hashKey([...value])}`;
+      }
+      if (value instanceof Map) {
+        return `\0Map:${hashKey([...value.entries()])}`;
+      }
+      if (value instanceof RegExp) {
+        return `\0RegExp:${value.toString()}`;
+      }
+      if (value instanceof URL) {
+        return `\0URL:${value.href}`;
       }
       return Object.keys(value)
         .sort()
