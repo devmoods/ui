@@ -18,36 +18,59 @@ beforeEach(() => {
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-test.each([
-  ['text', 'Something broke', 'Something broke'],
-  ['a number', 404, '404'],
-  ['an element', <p key="p">Something broke</p>, 'Something broke'],
-])('shows a fallback that is %s', (_, fallback, expected) => {
-  render(
-    <ErrorBoundary fallback={fallback} onError={() => {}}>
-      <Bomb />
-    </ErrorBoundary>,
-  );
+test('shows default or custom fallbacks and reports or logs errors', () => {
+  const fallbacks = [
+    ['text', 'Something broke', 'Something broke'],
+    ['a number', 404, '404'],
+    ['an element', <p key="p">Something broke</p>, 'Something broke'],
+  ] as const;
 
-  expect(screen.getByText(expected)).toBeInTheDocument();
-});
+  for (const [label, fallback, expected] of fallbacks) {
+    const { unmount } = render(
+      <ErrorBoundary fallback={fallback} onError={() => {}}>
+        <Bomb />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByText(expected), label).toBeInTheDocument();
+    unmount();
+  }
 
-test('shows the default fallback and reports the error', () => {
+  // Default fallback and custom onError handler.
   const onError = vi.fn();
-  render(
+  const withHandler = render(
     <ErrorBoundary onError={onError}>
       <Bomb />
     </ErrorBoundary>,
   );
-
   expect(screen.getByText('An error occurred')).toBeInTheDocument();
   expect(onError).toHaveBeenCalledWith(
     expect.objectContaining({ message: 'Boom' }),
     expect.anything(),
   );
+  withHandler.unmount();
+
+  // Logs to console by default when onError is omitted.
+  const defaultLog = render(
+    <ErrorBoundary>
+      <Bomb />
+    </ErrorBoundary>,
+  );
+  expect(consoleError).toHaveBeenCalledWith(
+    expect.objectContaining({ message: 'Boom' }),
+    expect.anything(),
+  );
+  defaultLog.unmount();
+
+  // onError can be turned off with null.
+  render(
+    <ErrorBoundary onError={null as never}>
+      <Bomb />
+    </ErrorBoundary>,
+  );
+  expect(screen.getByText('An error occurred')).toBeInTheDocument();
 });
 
-test('a function fallback can reset the boundary', async () => {
+test('a function fallback resets the boundary with and without onReset', async () => {
   const onReset = vi.fn();
   function App() {
     const [explode, setExplode] = useState(true);
@@ -70,40 +93,16 @@ test('a function fallback can reset the boundary', async () => {
       </ErrorBoundary>
     );
   }
-  render(<App />);
+  const first = render(<App />);
 
   await userEvent.click(
     screen.getByRole('button', { name: 'Retry after Boom' }),
   );
-
   expect(onReset).toHaveBeenCalled();
   expect(screen.getByText('All good')).toBeInTheDocument();
-});
+  first.unmount();
 
-test('logs the error to the console by default', () => {
-  render(
-    <ErrorBoundary>
-      <Bomb />
-    </ErrorBoundary>,
-  );
-
-  expect(consoleError).toHaveBeenCalledWith(
-    expect.objectContaining({ message: 'Boom' }),
-    expect.anything(),
-  );
-});
-
-test('onError can be turned off with null', () => {
-  render(
-    <ErrorBoundary onError={null as never}>
-      <Bomb />
-    </ErrorBoundary>,
-  );
-
-  expect(screen.getByText('An error occurred')).toBeInTheDocument();
-});
-
-test('resets without onReset', async () => {
+  // Also resets when onReset is not provided.
   let explode = true;
   function MaybeBomb() {
     return <Bomb explode={explode} />;
@@ -123,48 +122,50 @@ test('resets without onReset', async () => {
 
   explode = false;
   await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
   expect(screen.getByText('All good')).toBeInTheDocument();
 });
 
-test.each([
-  ['an empty string', ''],
-  ['zero', 0],
-  ['false', false],
-  ['null', null],
-  ['undefined', undefined],
-])('catches %s that is thrown', (_, thrown) => {
-  const onError = vi.fn();
-  function Thrower(): never {
-    throw thrown;
-  }
-  render(
-    <ErrorBoundary onError={onError} fallback="Something broke">
-      <Thrower />
-    </ErrorBoundary>,
-  );
+test('catches falsy thrown values', () => {
+  const falsyValues = [
+    ['an empty string', ''],
+    ['zero', 0],
+    ['false', false],
+    ['null', null],
+    ['undefined', undefined],
+  ] as const;
 
-  expect(screen.getByText('Something broke')).toBeInTheDocument();
-  expect(onError).toHaveBeenCalledWith(thrown, expect.anything());
-});
-
-describe('useErrorHandler', () => {
-  test('throws a given error to the boundary', () => {
-    function App() {
-      useErrorHandler(new Error('Given'));
-      return null;
+  for (const [label, thrown] of falsyValues) {
+    const onError = vi.fn();
+    function Thrower(): never {
+      throw thrown;
     }
-    render(
-      <ErrorBoundary onError={() => {}} fallback={({ error }) => error.message}>
-        <App />
+    const { unmount } = render(
+      <ErrorBoundary onError={onError} fallback="Something broke">
+        <Thrower />
       </ErrorBoundary>,
     );
 
-    expect(screen.getByText('Given')).toBeInTheDocument();
-  });
+    expect(screen.getByText('Something broke'), label).toBeInTheDocument();
+    expect(onError, label).toHaveBeenCalledWith(thrown, expect.anything());
+    unmount();
+  }
+});
 
-  test('throws an error set later, like from an event handler', async () => {
-    function App() {
+describe('useErrorHandler', () => {
+  test('throws given and event-handler errors, and ignores null/undefined', async () => {
+    function Given() {
+      useErrorHandler(new Error('Given'));
+      return null;
+    }
+    const first = render(
+      <ErrorBoundary onError={() => {}} fallback={({ error }) => error.message}>
+        <Given />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByText('Given')).toBeInTheDocument();
+    first.unmount();
+
+    function Later() {
       const handleError = useErrorHandler();
       return (
         <button type="button" onClick={() => handleError(new Error('Later'))}>
@@ -172,52 +173,16 @@ describe('useErrorHandler', () => {
         </button>
       );
     }
-    render(
+    const second = render(
       <ErrorBoundary onError={() => {}} fallback={({ error }) => error.message}>
-        <App />
+        <Later />
       </ErrorBoundary>,
     );
-
     await userEvent.click(screen.getByRole('button', { name: 'Fail' }));
-
     expect(screen.getByText('Later')).toBeInTheDocument();
-  });
+    second.unmount();
 
-  test.each([
-    ['an empty string', ''],
-    ['zero', 0],
-    ['false', false],
-  ])('throws %s to the boundary', async (_, thrown) => {
-    function Given() {
-      useErrorHandler(thrown as never);
-      return <p>All good</p>;
-    }
-    function Later() {
-      const handleError = useErrorHandler();
-      return (
-        <button type="button" onClick={() => handleError(thrown as never)}>
-          Fail
-        </button>
-      );
-    }
-    render(
-      <>
-        <ErrorBoundary onError={() => {}} fallback={<p>Given broke</p>}>
-          <Given />
-        </ErrorBoundary>
-        <ErrorBoundary onError={() => {}} fallback={<p>Later broke</p>}>
-          <Later />
-        </ErrorBoundary>
-      </>,
-    );
-    expect(screen.getByText('Given broke')).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Fail' }));
-    expect(screen.getByText('Later broke')).toBeInTheDocument();
-  });
-
-  test('null and undefined are no error', async () => {
-    function App() {
+    function Ignored() {
       const handleError = useErrorHandler(null as never);
       return (
         <button type="button" onClick={() => handleError(null)}>
@@ -227,11 +192,48 @@ describe('useErrorHandler', () => {
     }
     render(
       <ErrorBoundary onError={() => {}} fallback="Broke">
-        <App />
+        <Ignored />
       </ErrorBoundary>,
     );
-
     await userEvent.click(screen.getByRole('button', { name: 'Nothing' }));
     expect(screen.getByRole('button', { name: 'Nothing' })).toBeInTheDocument();
+  });
+
+  test('throws falsy non-nullish values to the boundary', async () => {
+    const falsyValues = [
+      ['an empty string', ''],
+      ['zero', 0],
+      ['false', false],
+    ] as const;
+
+    for (const [label, thrown] of falsyValues) {
+      function Given() {
+        useErrorHandler(thrown as never);
+        return <p>All good</p>;
+      }
+      function Later() {
+        const handleError = useErrorHandler();
+        return (
+          <button type="button" onClick={() => handleError(thrown as never)}>
+            Fail
+          </button>
+        );
+      }
+      const { unmount } = render(
+        <>
+          <ErrorBoundary onError={() => {}} fallback={<p>Given broke</p>}>
+            <Given />
+          </ErrorBoundary>
+          <ErrorBoundary onError={() => {}} fallback={<p>Later broke</p>}>
+            <Later />
+          </ErrorBoundary>
+        </>,
+      );
+      expect(screen.getByText('Given broke'), label).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Fail' }));
+      expect(screen.getByText('Later broke'), label).toBeInTheDocument();
+      unmount();
+    }
   });
 });

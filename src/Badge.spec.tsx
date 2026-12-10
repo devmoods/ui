@@ -4,62 +4,63 @@ import { Badge, NotificationBadge } from './Badge';
 import { LocaleProvider } from './LocaleProvider';
 import { nbTexts } from './texts';
 
-test('<Badge /> shows its content', () => {
-  render(
+test('<Badge /> shows content, merges className, and respects uppercase', () => {
+  const { rerender } = render(
     <Badge intent="success" pill className="custom">
       New
     </Badge>,
   );
-
-  expect(screen.getByText('New')).toHaveClass('custom');
-});
-
-test('<NotificationBadge /> shows the count next to the children', () => {
-  const { container } = render(
-    <NotificationBadge count={3} style={{ color: 'red' }}>
-      Inbox
-    </NotificationBadge>,
-  );
-  const root = container.firstChild as HTMLElement;
-
-  expect(screen.getByText('Inbox')).toBeInTheDocument();
-  expect(screen.getByText('3')).toBeInTheDocument();
-  expect(root.style.color).toBe('red');
-  expect(root.style.getPropertyValue('--notification-badge-gap')).toBe('2px');
-});
-
-test('<NotificationBadge max /> caps the count', () => {
-  const { rerender } = render(<NotificationBadge count={120} max={99} />);
-  expect(screen.getByText('99+')).toBeInTheDocument();
-
-  rerender(<NotificationBadge count={50} max={99} />);
-  expect(screen.getByText('50')).toBeInTheDocument();
-});
-
-test('<NotificationBadge dot pulse /> shows a dot without a number', () => {
-  const { container } = render(<NotificationBadge count={5} dot pulse />);
-  const badge = container.querySelector('[data-dot]')!;
-
-  expect(badge).toHaveAttribute('data-dot', 'true');
-  expect(badge).toHaveClass('dmk-animate-pulse');
-  expect(badge).toBeEmptyDOMElement();
-});
-
-test('<NotificationBadge count={0} /> hides the badge', () => {
-  const { container } = render(<NotificationBadge count={0} />);
-
-  expect(container.querySelector('[data-dot]')).toBeNull();
-});
-
-test('<Badge uppercase={false} /> keeps the case of the text', () => {
-  const { rerender } = render(<Badge>New</Badge>);
-  expect(screen.getByText('New').className).not.toMatch(/badge-keepCase/);
+  const badge = screen.getByText('New');
+  expect(badge).toHaveClass('custom');
+  expect(badge.className).not.toMatch(/badge-keepCase/);
 
   rerender(<Badge uppercase={false}>New</Badge>);
   expect(screen.getByText('New').className).toMatch(/badge-keepCase/);
 });
 
-test('<NotificationBadge /> writes the count as the locale does', () => {
+test('<NotificationBadge /> renders counts, max caps, dot/pulse, zero hiding, and locale formatting', () => {
+  const basic = render(
+    <NotificationBadge count={3} style={{ color: 'red' }}>
+      Inbox
+    </NotificationBadge>,
+  );
+  const root = basic.container.firstChild as HTMLElement;
+  expect(screen.getByText('Inbox')).toBeInTheDocument();
+  expect(screen.getByText('3')).toBeInTheDocument();
+  expect(root.style.color).toBe('red');
+  expect(root.style.getPropertyValue('--notification-badge-gap')).toBe('2px');
+  basic.unmount();
+
+  const capped = render(<NotificationBadge count={120} max={99} />);
+  expect(screen.getByText('99+')).toBeInTheDocument();
+  capped.rerender(<NotificationBadge count={50} max={99} />);
+  expect(screen.getByText('50')).toBeInTheDocument();
+  capped.unmount();
+
+  const dot = render(<NotificationBadge count={5} dot pulse />);
+  const dotEl = dot.container.querySelector('[data-dot]')!;
+  expect(dotEl).toHaveAttribute('data-dot', 'true');
+  expect(dotEl).toHaveClass('dmk-animate-pulse');
+  expect(dotEl).toBeEmptyDOMElement();
+  dot.unmount();
+
+  const zero = render(<NotificationBadge count={0} />);
+  expect(zero.container.querySelector('[data-dot]')).toBeNull();
+  zero.unmount();
+
+  // Locale number formatting (English default vs LocaleProvider).
+  const en = render(
+    <>
+      <NotificationBadge count={1500}>Inbox</NotificationBadge>
+      <NotificationBadge count={1500} max={1000}>
+        Sent
+      </NotificationBadge>
+    </>,
+  );
+  expect(screen.getByText('Inbox')).toHaveTextContent('Inbox1,500');
+  expect(screen.getByText('Sent')).toHaveTextContent('Sent1,000+');
+  en.unmount();
+
   render(
     <LocaleProvider locale="nb-NO">
       <NotificationBadge count={1500}>Inbox</NotificationBadge>
@@ -72,21 +73,8 @@ test('<NotificationBadge /> writes the count as the locale does', () => {
   expect(screen.getByText('Sent')).toHaveTextContent('Sent1 000+');
 });
 
-test('<NotificationBadge /> writes the count in English without a locale', () => {
-  render(
-    <>
-      <NotificationBadge count={1500}>Inbox</NotificationBadge>
-      <NotificationBadge count={1500} max={1000}>
-        Sent
-      </NotificationBadge>
-    </>,
-  );
-  expect(screen.getByText('Inbox')).toHaveTextContent('Inbox1,500');
-  expect(screen.getByText('Sent')).toHaveTextContent('Sent1,000+');
-});
-
-test('<NotificationBadge /> tells screen readers the count in words', () => {
-  render(
+test('<NotificationBadge /> announces screen reader labels in English and localized texts', () => {
+  const en = render(
     <>
       <button type="button">
         <NotificationBadge count={4}>
@@ -124,9 +112,8 @@ test('<NotificationBadge /> tells screen readers the count in words', () => {
   expect(
     screen.getByRole('button', { name: 'Orders waiting' }),
   ).toBeInTheDocument();
-});
+  en.unmount();
 
-test('<NotificationBadge /> uses the texts of the locale', () => {
   render(
     <LocaleProvider locale="nb-NO" texts={nbTexts}>
       <button type="button">
@@ -137,7 +124,6 @@ test('<NotificationBadge /> uses the texts of the locale', () => {
       </button>
     </LocaleProvider>,
   );
-
   expect(
     screen.getByRole('button', { name: '1\u00a0500 nye' }),
   ).toBeInTheDocument();

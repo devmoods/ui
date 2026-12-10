@@ -55,19 +55,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test('<ResponsiveMobileAppLayout /> reads a number as pixels', () => {
-  const { container } = render(
-    <ResponsiveMobileAppLayout header={<header>Header</header>} maxWidth={600}>
-      Content
-    </ResponsiveMobileAppLayout>,
-  );
-  const root = container.firstChild as HTMLElement;
-
-  expect(root.style.getPropertyValue('--max-width')).toBe('600px');
-});
-
-test('<ResponsiveMobileAppLayout /> shows the header and the content', () => {
-  const { container } = render(
+test('layout, header, and content view render slots, dimensions, and custom elements', () => {
+  const first = render(
     <ResponsiveMobileAppLayout
       header={<header>Header</header>}
       maxWidth="600px"
@@ -77,97 +66,91 @@ test('<ResponsiveMobileAppLayout /> shows the header and the content', () => {
       Content
     </ResponsiveMobileAppLayout>,
   );
-  const root = container.firstChild as HTMLElement;
-
+  const root = first.container.firstChild as HTMLElement;
   expect(screen.getByText('Header')).toBeInTheDocument();
   expect(screen.getByRole('main')).toHaveTextContent('Content');
   expect(root).toHaveClass('app');
   expect(root.style.color).toBe('red');
   expect(root.style.getPropertyValue('--max-width')).toBe('600px');
-});
+  first.unmount();
 
-test('<ResponsiveMobileAppHeader /> shows the title and the actions', () => {
-  const { container } = render(
+  // Numeric maxWidth becomes pixels.
+  const numeric = render(
+    <ResponsiveMobileAppLayout header={<header>Header</header>} maxWidth={600}>
+      Content
+    </ResponsiveMobileAppLayout>,
+  );
+  expect(
+    (numeric.container.firstChild as HTMLElement).style.getPropertyValue(
+      '--max-width',
+    ),
+  ).toBe('600px');
+  numeric.unmount();
+
+  // Header shows title, actions, custom height, and default height (96px).
+  const customHeader = render(
     <ResponsiveMobileAppHeader title="Inbox" height={120}>
       <button type="button">Edit</button>
     </ResponsiveMobileAppHeader>,
   );
-
   expect(getTitle()).toHaveTextContent('Inbox');
   expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
   expect(
-    (container.firstChild as HTMLElement).style.getPropertyValue(
+    (customHeader.container.firstChild as HTMLElement).style.getPropertyValue(
       '--header-height',
     ),
   ).toBe('120px');
-});
+  customHeader.unmount();
 
-test('<ResponsiveMobileAppHeader /> has a default height', () => {
-  const { container } = render(
+  const defaultHeader = render(
     <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
   );
-
   expect(
-    (container.firstChild as HTMLElement).style.getPropertyValue(
+    (defaultHeader.container.firstChild as HTMLElement).style.getPropertyValue(
       '--header-height',
     ),
   ).toBe('96px');
+  defaultHeader.unmount();
+
+  render(
+    <ResponsiveMobileAppContentView as="section" aria-label="Body">
+      Text
+    </ResponsiveMobileAppContentView>,
+  );
+  expect(screen.getByRole('region', { name: 'Body' })).toHaveTextContent(
+    'Text',
+  );
 });
 
-test('<ResponsiveMobileAppHeader /> shows the small title after scrolling down', () => {
+test('<ResponsiveMobileAppHeader /> toggles small title on scroll, ignores tiny scrolls, and coalesces rAF', () => {
   render(
     <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
   );
   flushFrames();
   expect(getTitle().className).not.toMatch(/visible/);
 
-  scrollTo(50);
-  expect(getTitle().className).toMatch(/visible/);
-
-  // Still past the limit: no change.
-  scrollTo(60);
-  expect(getTitle().className).toMatch(/visible/);
-
-  scrollTo(10);
-  expect(getTitle().className).not.toMatch(/visible/);
-});
-
-test('<ResponsiveMobileAppHeader /> ignores tiny scroll changes', () => {
-  render(
-    <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
-  );
-  flushFrames();
-
+  // Ignores tiny scroll changes.
   scrollTo(0.5);
   expect(getTitle().className).not.toMatch(/visible/);
-});
 
-test('<ResponsiveMobileAppHeader /> only handles the last scroll in a frame', () => {
-  render(
-    <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
-  );
-  flushFrames();
-
+  // Only handles the last scroll in a single animation frame.
   scrollTop = 50;
   fireEvent.scroll(window);
   fireEvent.scroll(window);
   expect(frames.size).toBe(1);
-
   flushFrames();
   expect(getTitle().className).toMatch(/visible/);
-});
 
-test('<ResponsiveMobileAppHeader /> shows the small title when it mounts scrolled down', () => {
-  scrollTop = 100;
-  render(
-    <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
-  );
-  flushFrames();
-
+  // Still past the limit: stays visible.
+  scrollTo(60);
   expect(getTitle().className).toMatch(/visible/);
+
+  // Back near the top: hides again.
+  scrollTo(10);
+  expect(getTitle().className).not.toMatch(/visible/);
 });
 
-test('<ResponsiveMobileAppHeader /> hides the small title when shown again at the top', () => {
+test('<ResponsiveMobileAppHeader /> syncs small title when mounted scrolled down and across Activity visibility', () => {
   scrollTop = 100;
   const header = (
     <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>
@@ -180,48 +163,41 @@ test('<ResponsiveMobileAppHeader /> hides the small title when shown again at th
   scrollTop = 0;
   rerender(<Activity mode="visible">{header}</Activity>);
   flushFrames();
-
   expect(getTitle().className).not.toMatch(/visible/);
 });
 
-test('<ResponsiveMobileAppHeader /> works when the frame id is 0', () => {
-  window.requestAnimationFrame = vi.fn(() => 0);
-  const { unmount } = render(
+test('<ResponsiveMobileAppHeader /> cleans up scroll listeners and handles frame id 0', () => {
+  const first = render(
     <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
   );
-
-  fireEvent.scroll(window);
-  unmount();
-
-  expect(window.cancelAnimationFrame).not.toHaveBeenCalled();
-});
-
-test('<ResponsiveMobileAppHeader /> stops listening on unmount', () => {
-  const { unmount } = render(
-    <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
-  );
-  unmount();
+  first.unmount();
   expect(window.cancelAnimationFrame).toHaveBeenCalled();
 
   fireEvent.scroll(window);
   expect(frames.size).toBe(0);
-});
 
-test('<ResponsiveMobileAppHeader /> scrolls to the top when the title is clicked', async () => {
-  const user = userEvent.setup();
-  window.scrollTo = vi.fn();
-  render(
+  vi.mocked(window.cancelAnimationFrame).mockClear();
+  window.requestAnimationFrame = vi.fn(() => 0);
+  const second = render(
     <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
   );
-
-  await user.click(screen.getByRole('button', { name: 'Inbox' }));
-
-  expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+  fireEvent.scroll(window);
+  second.unmount();
+  expect(window.cancelAnimationFrame).not.toHaveBeenCalled();
 });
 
-test('<ResponsiveMobileAppHeader /> scrolls to the top without motion when the user asks for less', async () => {
+test('<ResponsiveMobileAppHeader /> scrolls to top on click, respecting reduced motion', async () => {
   const user = userEvent.setup();
   window.scrollTo = vi.fn();
+
+  const first = render(
+    <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Inbox' }));
+  expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+  first.unmount();
+
+  vi.mocked(window.scrollTo).mockClear();
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (query) =>
       ({
@@ -234,15 +210,14 @@ test('<ResponsiveMobileAppHeader /> scrolls to the top without motion when the u
   render(
     <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
   );
-
   await user.click(screen.getByRole('button', { name: 'Inbox' }));
-
   expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
 });
 
-test('<ResponsiveMobileAppHeader /> the small title is a button only while it shows', async () => {
+test('<ResponsiveMobileAppHeader /> makes the small title a tabbable button only while visible', async () => {
   const user = userEvent.setup();
   window.scrollTo = vi.fn();
+
   render(
     <>
       <ResponsiveMobileAppHeader title="Inbox">
@@ -267,16 +242,4 @@ test('<ResponsiveMobileAppHeader /> the small title is a button only while it sh
 
   scrollTo(0);
   expect(button).toHaveAttribute('tabindex', '-1');
-});
-
-test('<ResponsiveMobileAppContentView /> renders as another element', () => {
-  render(
-    <ResponsiveMobileAppContentView as="section" aria-label="Body">
-      Text
-    </ResponsiveMobileAppContentView>,
-  );
-
-  expect(screen.getByRole('region', { name: 'Body' })).toHaveTextContent(
-    'Text',
-  );
 });

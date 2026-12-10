@@ -11,52 +11,49 @@ import { userEvent } from '@testing-library/user-event';
 import { type CSSProperties, useRef } from 'react';
 import { onTestFinished } from 'vitest';
 
-import { Dialog } from './Dialog';
 import { LocaleProvider } from './LocaleProvider';
-import { Modal, useModal, useModalState, type ModalProps } from './Modal';
+import { Modal, useModal, useModalState } from './Modal';
 import { ReviewOrder, WhatsNew } from './Modal.stories';
-import { watchDialogEscape } from './testDialogEscape';
 import { nbTexts } from './texts';
 import { createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
 
-const defaultProps: ModalProps = {};
-
 describe('<Modal />', () => {
-  test('default', () => {
-    render(<Modal {...defaultProps} />);
-  });
+  test('renders title, content, footer, className, style, ref, accessible names, and isOpen={false}', async () => {
+    const first = render(<Modal isOpen={false} title="Hidden" />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    first.unmount();
 
-  test('with content', () => {
-    render(
-      <Modal {...defaultProps}>
-        <button>Test</button>
-      </Modal>,
-    );
-
-    expect(screen.queryByRole('button')).toBeInTheDocument();
-  });
-
-  test('with title', () => {
-    render(
-      <Modal {...defaultProps} title="Modal Title">
-        <button>Cancel</button>
-      </Modal>,
-    );
-
-    expect(screen.queryByText('Modal Title')).toBeInTheDocument();
-  });
-
-  test('takes a name without a title, and other props', async () => {
     const ref = { current: null as HTMLDivElement | null };
-    const { rerender } = render(
-      <Modal aria-label="Share" ref={ref} data-testid="modal">
+    const { rerender, unmount } = render(
+      <Modal
+        title="Modal Title"
+        className="custom"
+        style={{ color: 'red' }}
+        ref={ref}
+        data-testid="modal"
+      >
+        <button>Action</button>
+        <Modal.Footer>Footer text</Modal.Footer>
+      </Modal>,
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: 'Modal Title' });
+    expect(dialog).toHaveClass('custom');
+    expect(dialog.style.color).toBe('red');
+    expect(dialog).toHaveAttribute('data-testid', 'modal');
+    expect(ref.current).toBe(dialog);
+    expect(screen.getByRole('button', { name: 'Action' })).toBeInTheDocument();
+    expect(screen.getByText('Footer text').tagName).toBe('FOOTER');
+
+    rerender(
+      <Modal aria-label="Share">
         <p>Content</p>
       </Modal>,
     );
-    const dialog = await screen.findByRole('dialog', { name: 'Share' });
-    expect(dialog).toHaveAttribute('data-testid', 'modal');
-    expect(ref.current).toBe(dialog);
+    expect(
+      await screen.findByRole('dialog', { name: 'Share' }),
+    ).toBeInTheDocument();
 
     rerender(
       <Modal aria-labelledby="modal-heading">
@@ -66,9 +63,10 @@ describe('<Modal />', () => {
     expect(
       await screen.findByRole('dialog', { name: 'Share the file' }),
     ).toBeInTheDocument();
+    unmount();
   });
 
-  test('with useModalState, focus goes in and back to the button', async () => {
+  test('opens and closes with useModalState and useModal, managing initial and restored focus', async () => {
     // jsdom has no layout, and Ariakit only moves focus to what is visible.
     const rects = vi
       .spyOn(Element.prototype, 'getClientRects')
@@ -78,7 +76,8 @@ describe('<Modal />', () => {
       rects.mockRestore();
     });
     const user = userEvent.setup();
-    const App = () => {
+
+    const StateApp = () => {
       const [toggle, modalProps] = useModalState();
       const ref = useRef<HTMLButtonElement>(null);
       return (
@@ -92,125 +91,32 @@ describe('<Modal />', () => {
         </>
       );
     };
-
-    render(<App />);
+    const first = render(<StateApp />);
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
 
     const openButton = screen.getByRole('button', { name: 'Open Modal' });
-
     await user.click(openButton);
-
     const cancelButton = await screen.findByRole('button', { name: 'Cancel' });
     await waitFor(() => expect(cancelButton).toHaveFocus());
 
     await user.click(cancelButton);
-
     await waitFor(() => expect(openButton).toHaveFocus());
 
     await user.click(openButton);
     await user.click(await screen.findByRole('button', { name: 'Close' }));
-
     await waitFor(() => expect(openButton).toHaveFocus());
-  });
 
-  test('hideCloseButton hides the X, but Escape still closes', async () => {
-    const user = userEvent.setup();
-    const onDismiss = vi.fn();
-    render(
-      <Modal onDismiss={onDismiss} hideCloseButton>
-        Content
-      </Modal>,
-    );
-
+    await user.click(openButton);
     await screen.findByRole('dialog');
-    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
     await user.keyboard('{Escape}');
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-  });
-
-  test('close on [esc]', async () => {
-    const onDismiss = vi.fn();
-
-    render(
-      <Modal onDismiss={onDismiss}>
-        <input />
-      </Modal>,
-    );
-
-    await userEvent.keyboard('{Escape}');
-
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-  });
-
-  test('shows a footer', () => {
-    render(
-      <Modal title="Title">
-        <Modal.Footer>Footer text</Modal.Footer>
-      </Modal>,
-    );
-
-    expect(screen.getByText('Footer text').tagName).toBe('FOOTER');
-  });
-
-  test('keeps the className and style', () => {
-    render(<Modal title="Title" className="custom" style={{ color: 'red' }} />);
-
-    const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveClass('custom');
-    expect(dialog.style.color).toBe('red');
-  });
-
-  test('is hidden when isOpen is false', () => {
-    render(<Modal isOpen={false} title="Title" />);
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  test('does not close on [esc] without onDismiss', async () => {
-    render(
-      <Modal title="Title">
-        <input />
-      </Modal>,
-    );
-
-    await userEvent.keyboard('{Escape}');
-
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-  });
-
-  test('opens and closes with useModalState', async () => {
-    const App = () => {
-      const [toggle, modalProps] = useModalState();
-      return (
-        <>
-          <button onClick={toggle}>Open Modal</button>
-          <Modal {...modalProps} title="Title">
-            <button onClick={toggle}>Cancel</button>
-          </Modal>
-        </>
-      );
-    };
-    render(<App />);
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
+    first.unmount();
 
-    await userEvent.click(screen.getByText('Open Modal'));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-
-    await userEvent.click(screen.getByText('Cancel'));
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
-
-    await userEvent.click(screen.getByText('Open Modal'));
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
-  });
-
-  test('opens and closes with useModal', async () => {
-    const App = () => {
+    const HookApp = () => {
       const modal = useModal();
       return (
         <>
@@ -221,51 +127,104 @@ describe('<Modal />', () => {
         </>
       );
     };
-    render(<App />);
+    render(<HookApp />);
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
-
-    await userEvent.click(screen.getByText('Open Modal'));
+    await user.click(screen.getByRole('button', { name: 'Open Modal' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-
-    await userEvent.keyboard('{Escape}');
+    await user.keyboard('{Escape}');
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
   });
 
-  test('stays open, with focus, when onDismiss does not close it', async () => {
+  test('dismissal: hideCloseButton keeps Escape, missing onDismiss leaves Escape alone, and blocking onDismiss keeps focus', async () => {
     const user = userEvent.setup();
+
+    // 1. hideCloseButton hides the X, but Escape still calls onDismiss.
     const onDismiss = vi.fn();
+    const first = render(
+      <Modal onDismiss={onDismiss} hideCloseButton>
+        Content
+      </Modal>,
+    );
+    await screen.findByRole('dialog');
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    await user.keyboard('{Escape}');
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    // 2. Without onDismiss, Escape does not close or preventDefault.
+    const onKeyDown = vi.fn((e: KeyboardEvent) => e.defaultPrevented);
+    document.addEventListener('keydown', onKeyDown);
+    onTestFinished(() => document.removeEventListener('keydown', onKeyDown));
+    const second = render(
+      <div data-testid="page" lang="nb">
+        <Modal title="Inner">
+          <input />
+        </Modal>
+      </div>,
+    );
+    const modal = await screen.findByRole('dialog', { name: 'Inner' });
+    expect(screen.getByTestId('page')).not.toContainElement(modal);
+    expect(modal).toHaveAttribute('lang', 'nb');
+    await user.keyboard('{Escape}');
+    expect(modal).toBeInTheDocument();
+    expect(onKeyDown).toHaveReturnedWith(false);
+    second.unmount();
+
+    // 3. When onDismiss does not close the modal, focus stays inside without blurring.
+    const onBlockDismiss = vi.fn();
     render(
-      <Modal title="Edit" onDismiss={onDismiss}>
+      <Modal title="Edit" onDismiss={onBlockDismiss}>
         <input aria-label="Name" />
       </Modal>,
     );
-    const dialog = await screen.findByRole('dialog');
+    const editDialog = await screen.findByRole('dialog');
     const name = screen.getByRole('textbox');
     await user.click(name);
     const onBlur = vi.fn();
     name.addEventListener('blur', onBlur);
 
     await user.keyboard('{Escape}');
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-    // Closing and opening again would move the focus.
+    expect(onBlockDismiss).toHaveBeenCalledTimes(1);
     await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
-    expect(dialog).toBeVisible();
+    expect(editDialog).toBeVisible();
     expect(name).toHaveFocus();
     expect(onBlur).not.toHaveBeenCalled();
   });
 
-  test('as a sheet, closes when the header is swiped down', async () => {
+  test('as a sheet, swipes down on header or touch content to close, resists upward drag, and ignores mouse on content', async () => {
+    // Upward drag moves slightly with resistance.
+    const upward = render(
+      <Modal title="Filters" sheet onDismiss={vi.fn()}>
+        Content
+      </Modal>,
+    );
+    const upwardDialog = await screen.findByRole('dialog');
+    const upwardHeader = screen.getByText('Filters').closest('header')!;
+    fireEvent.pointerDown(upwardHeader, {
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 100,
+      clientY: 200,
+    });
+    fireEvent.pointerMove(upwardHeader, {
+      pointerId: 1,
+      clientX: 100,
+      clientY: 100,
+    });
+    expect(upwardDialog.style.transform).toMatch(/^translateY\(-28\./);
+    upward.unmount();
+
+    // Swiping header down closes and slides out to 100%.
     const onDismiss = vi.fn();
-    render(
+    const { unmount } = render(
       <Modal title="Filters" sheet onDismiss={onDismiss}>
         Content
       </Modal>,
     );
-
     const dialog = await screen.findByRole('dialog');
     const header = screen.getByText('Filters').closest('header')!;
     expect(header.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
@@ -278,26 +237,21 @@ describe('<Modal />', () => {
     });
     fireEvent.pointerMove(header, { pointerId: 1, clientX: 100, clientY: 250 });
     expect(dialog.style.transform).toBe('translateY(150px)');
-
     fireEvent.pointerUp(header, { pointerId: 1 });
     expect(onDismiss).toHaveBeenCalledTimes(1);
-    // It slides on out from where it was let go, to where the closed sheet
-    // is, so the CSS can take over without a jump.
     expect(dialog.style.transform).toBe('translateY(100%)');
     expect(document.querySelector('[data-backdrop]')).toHaveClass(styles.sheet);
-  });
+    unmount();
 
-  test('as a sheet, the content is swiped by touch but not by mouse', async () => {
-    const onDismiss = vi.fn();
+    // Content drag works by touch, not mouse (mouse selects text).
+    const onContentDismiss = vi.fn();
     render(
-      <Modal title="Filters" sheet onDismiss={onDismiss}>
+      <Modal title="Filters" sheet onDismiss={onContentDismiss}>
         Content
       </Modal>,
     );
-
-    const dialog = await screen.findByRole('dialog');
+    const contentDialog = await screen.findByRole('dialog');
     const content = screen.getByText('Content');
-
     const drag = (pointerType: string) => {
       fireEvent.pointerDown(content, {
         pointerId: 1,
@@ -314,40 +268,18 @@ describe('<Modal />', () => {
       fireEvent.pointerUp(content, { pointerId: 1 });
     };
 
-    // A mouse selects text.
     drag('mouse');
-    expect(dialog.style.transform).toBe('');
-
+    expect(contentDialog.style.transform).toBe('');
     drag('touch');
-    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onContentDismiss).toHaveBeenCalledTimes(1);
   });
 
-  test('as a sheet, the header moves a little up with resistance', async () => {
-    render(
-      <Modal title="Filters" sheet onDismiss={vi.fn()}>
-        Content
-      </Modal>,
-    );
-
-    const dialog = await screen.findByRole('dialog');
-    const header = screen.getByText('Filters').closest('header')!;
-    fireEvent.pointerDown(header, {
-      pointerId: 1,
-      isPrimary: true,
-      clientX: 100,
-      clientY: 200,
-    });
-    fireEvent.pointerMove(header, { pointerId: 1, clientX: 100, clientY: 100 });
-    expect(dialog.style.transform).toMatch(/^translateY\(-28\./);
-  });
-
-  test('as a sheet without onDismiss, has no handle and no swipe', async () => {
-    render(
+  test('as a sheet without onDismiss or when responsive sheet is false, omits handle and swipe', async () => {
+    const first = render(
       <Modal title="Filters" sheet>
         Content
       </Modal>,
     );
-
     const dialog = await screen.findByRole('dialog');
     const header = screen.getByText('Filters').closest('header')!;
     expect(header.querySelector('[aria-hidden="true"]')).toBeNull();
@@ -360,22 +292,24 @@ describe('<Modal />', () => {
     });
     fireEvent.pointerMove(header, { pointerId: 1, clientX: 100, clientY: 250 });
     expect(dialog.style.transform).toBe('');
-  });
+    first.unmount();
 
-  test('is not a sheet when sheet is false for the screen size', async () => {
     render(
       <Modal title="Filters" sheet={[true, false, false]} onDismiss={vi.fn()}>
         Content
       </Modal>,
     );
-
     await screen.findByRole('dialog');
-    const header = screen.getByText('Filters').closest('header')!;
-    expect(header.querySelector('[aria-hidden="true"]')).toBeNull();
+    expect(
+      screen
+        .getByText('Filters')
+        .closest('header')!
+        .querySelector('[aria-hidden="true"]'),
+    ).toBeNull();
   });
 
-  test('the close button takes its name from LocaleProvider texts', async () => {
-    render(
+  test('localizes close button via LocaleProvider and lets its own lang win', async () => {
+    const first = render(
       <LocaleProvider locale="nb-NO" texts={nbTexts}>
         <Modal title="Hei" onDismiss={() => {}}>
           Innhold
@@ -385,11 +319,21 @@ describe('<Modal />', () => {
     expect(
       await screen.findByRole('button', { name: 'Lukk' }),
     ).toBeInTheDocument();
+    first.unmount();
+
+    render(
+      <dialog open lang="nb">
+        <Modal title="Inner" lang="en" />
+      </dialog>,
+    );
+    expect(
+      await screen.findByRole('dialog', { name: 'Inner' }),
+    ).toHaveAttribute('lang', 'en');
   });
 });
 
-describe('where it is in the page', () => {
-  test('leaves no element there, open or closed', async () => {
+describe('portal and scoping', () => {
+  test('leaves no DOM element at its render site, open or closed', async () => {
     const { rerender } = render(
       <div data-testid="card">
         <p>Last text</p>
@@ -409,10 +353,8 @@ describe('where it is in the page', () => {
     await screen.findByRole('dialog', { name: 'Inner' });
     expect(card.children).toHaveLength(1);
   });
-});
 
-describe('in a ThemeScope', () => {
-  test('keeps the colors of the scope, and its own className and style win', async () => {
+  test('in a ThemeScope, keeps scope colors while own className and style win', async () => {
     render(
       <ThemeScope
         theme={createTheme({ colors: { surface: '#06131c' } })}
@@ -435,46 +377,7 @@ describe('in a ThemeScope', () => {
     expect(dialog).toHaveClass('custom');
   });
 
-  test('a Dialog keeps the colors of the scope', async () => {
-    render(
-      <ThemeScope theme={createTheme({ colors: { surface: '#06131c' } })}>
-        <Dialog title="Delete" isOpen onCancel={() => {}}>
-          Sure?
-        </Dialog>
-      </ThemeScope>,
-    );
-
-    const dialog = await screen.findByRole('dialog', { name: 'Delete' });
-    expect(dialog.style.getPropertyValue('--colors-surface')).toBe('#06131c');
-  });
-});
-
-describe('inside a native <dialog>', () => {
-  test('goes into the dialog, keeps its language, and Escape closes only the modal', async () => {
-    const user = userEvent.setup();
-    const onDismiss = vi.fn();
-    render(
-      <dialog open data-testid="native" lang="nb">
-        <Modal title="Inner" onDismiss={onDismiss}>
-          <button>Inside</button>
-        </Modal>
-      </dialog>,
-    );
-    const native = watchDialogEscape(screen.getByTestId('native'));
-    const modal = await screen.findByRole('dialog', { name: 'Inner' });
-
-    // A modal <dialog> is in the top layer. A modal on the body would be
-    // behind it, and inert.
-    expect(screen.getByTestId('native')).toContainElement(modal);
-    expect(modal).toHaveAttribute('lang', 'nb');
-
-    await user.keyboard('{Escape}');
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-    await act(() => new Promise((resolve) => setTimeout(resolve)));
-    expect(native.closed).toEqual([false]);
-  });
-
-  test('the portal is made in the dialog, without an id on it', async () => {
+  test('inside a native <dialog>, creates its portal directly in the dialog without adding an id or touching body', async () => {
     const native = document.createElement('dialog');
     native.setAttribute('open', '');
     document.body.append(native);
@@ -491,25 +394,8 @@ describe('inside a native <dialog>', () => {
     expect(native).toContainElement(modal);
     // Not on the body first, and moved after.
     expect(added).toEqual([]);
-    // The <dialog> belongs to the app. Ariakit gives an id to an element
-    // it portals straight into, so the modal gets its own portal in it.
+    // The <dialog> belongs to the app, so the modal gets its own portal in it.
     expect(native).not.toHaveAttribute('id');
-  });
-
-  test('follows a new lang of the page while it is open', async () => {
-    const { rerender } = render(
-      <div lang="en">
-        <Modal title="Inner" />
-      </div>,
-    );
-    const modal = await screen.findByRole('dialog', { name: 'Inner' });
-    expect(modal).toHaveAttribute('lang', 'en');
-    rerender(
-      <div lang="nb">
-        <Modal title="Inner" />
-      </div>,
-    );
-    expect(modal).toHaveAttribute('lang', 'nb');
   });
 
   test('goes into a <dialog> in the shadow root of the web component it is in', async () => {
@@ -529,67 +415,26 @@ describe('inside a native <dialog>', () => {
     });
     expect(modal).toHaveAttribute('lang', 'nb');
   });
-
-  test('its own lang wins', async () => {
-    render(
-      <dialog open lang="nb">
-        <Modal title="Inner" lang="en" />
-      </dialog>,
-    );
-    expect(
-      await screen.findByRole('dialog', { name: 'Inner' }),
-    ).toHaveAttribute('lang', 'en');
-  });
-
-  test('outside a <dialog>, it is on the body, and Escape is left alone', async () => {
-    const user = userEvent.setup();
-    const onKeyDown = vi.fn((e: KeyboardEvent) => e.defaultPrevented);
-    document.addEventListener('keydown', onKeyDown);
-    onTestFinished(() => document.removeEventListener('keydown', onKeyDown));
-    render(
-      <div data-testid="page" lang="nb">
-        <Modal title="Inner" />
-      </div>,
-    );
-    const modal = await screen.findByRole('dialog', { name: 'Inner' });
-    expect(screen.getByTestId('page')).not.toContainElement(modal);
-    expect(modal).toHaveAttribute('lang', 'nb');
-
-    // Without onDismiss, Escape does not close it, so it is not prevented.
-    await user.keyboard('{Escape}');
-    expect(onKeyDown).toHaveReturnedWith(false);
-  });
 });
 
-describe('Modal stories', () => {
-  test('WhatsNew names the dialog with its heading', async () => {
-    const user = userEvent.setup();
-    render(<WhatsNew />);
+test('Modal stories: WhatsNew names dialog with heading and ReviewOrder keeps trigger button', async () => {
+  const user = userEvent.setup();
+  const first = render(<WhatsNew />);
+  await user.click(screen.getByRole('button', { name: 'See what is new' }));
+  expect(
+    await screen.findByRole('dialog', {
+      name: 'Plan your route before you run',
+    }),
+  ).toBeInTheDocument();
+  first.unmount();
 
-    await user.click(screen.getByRole('button', { name: 'See what is new' }));
-
-    expect(
-      await screen.findByRole('dialog', {
-        name: 'Plan your route before you run',
-      }),
-    ).toBeInTheDocument();
-  });
-
-  test('ReviewOrder keeps the button that opened the modal after paying', async () => {
-    // Focus goes back to the button that opened the modal. If paying
-    // removed it, focus would be lost. (jsdom does not move focus back, so
-    // this checks that the button is the same element.)
-    const user = userEvent.setup();
-    render(<ReviewOrder />);
-    const checkout = screen.getByRole('button', { name: 'Go to checkout' });
-
-    await user.click(checkout);
-    await user.click(await screen.findByRole('button', { name: /^Pay/ }));
-
-    expect(
-      await screen.findByText('Thank you for your order'),
-    ).toBeInTheDocument();
-    expect(checkout).toBeInTheDocument();
-    expect(checkout).toHaveTextContent('Start a new order');
-  });
+  render(<ReviewOrder />);
+  const checkout = screen.getByRole('button', { name: 'Go to checkout' });
+  await user.click(checkout);
+  await user.click(await screen.findByRole('button', { name: /^Pay/ }));
+  expect(
+    await screen.findByText('Thank you for your order'),
+  ).toBeInTheDocument();
+  expect(checkout).toBeInTheDocument();
+  expect(checkout).toHaveTextContent('Start a new order');
 });

@@ -18,8 +18,9 @@ function Example() {
   );
 }
 
-test('<Tabs /> shows the panel for the selected tab', async () => {
-  render(<Example />);
+test('<Tabs /> supports controlled active/setSelectedId and uncontrolled defaultSelectedId', async () => {
+  const user = userEvent.setup();
+  const controlled = render(<Example />);
 
   expect(await screen.findByRole('tabpanel')).toHaveTextContent('Panel one');
   expect(screen.getByRole('tablist')).toHaveClass('custom');
@@ -28,16 +29,53 @@ test('<Tabs /> shows the panel for the selected tab', async () => {
     'true',
   );
 
-  await userEvent.click(screen.getByRole('tab', { name: 'Two' }));
+  await user.click(screen.getByRole('tab', { name: 'Two' }));
   expect(screen.getByRole('tab', { name: 'Two' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
   expect(screen.getByRole('tabpanel')).toHaveTextContent('Panel two');
+  controlled.unmount();
+
+  // setSelectedId receives the tab's `to` string for both controlled and inline callbacks.
+  const setSelectedId = vi.fn();
+  const controlledCb = render(
+    <Tabs active="one" setSelectedId={setSelectedId}>
+      <TabList aria-label="Pages">
+        <Tab to="one">One</Tab>
+        <Tab to="two">Two</Tab>
+      </TabList>
+    </Tabs>,
+  );
+  await user.click(screen.getByRole('tab', { name: 'Two' }));
+  expect(setSelectedId).toHaveBeenLastCalledWith('two');
+  controlledCb.unmount();
+
+  const seen: string[] = [];
+  const uncontrolled = render(
+    <Tabs defaultSelectedId="two" setSelectedId={(to) => seen.push(to)}>
+      <TabList aria-label="Pages">
+        <Tab to="one">One</Tab>
+        <Tab to="two">Two</Tab>
+      </TabList>
+      <TabPanel>Panel</TabPanel>
+    </Tabs>,
+  );
+  expect(await screen.findByRole('tab', { name: 'Two' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await user.click(screen.getByRole('tab', { name: 'One' }));
+  expect(screen.getByRole('tab', { name: 'One' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  expect(seen).toContain('one');
+  uncontrolled.unmount();
 });
 
-test('<TabPanel id /> belongs to the tab with that id', async () => {
-  render(
+test('<TabPanel /> associates with its tab, keeps unique IDs across instances, ignores tabId, and throws outside Tabs', async () => {
+  const byId = render(
     <Tabs active="one">
       <TabList aria-label="Pages">
         <Tab to="one">One</Tab>
@@ -46,15 +84,14 @@ test('<TabPanel id /> belongs to the tab with that id', async () => {
       <TabPanel id="two">Second</TabPanel>
     </Tabs>,
   );
+  const hiddenPanel = await screen.findByRole('tabpanel', { hidden: true });
+  const twoTab = screen.getByRole('tab', { name: 'Two' });
+  expect(hiddenPanel).toHaveTextContent('Second');
+  expect(hiddenPanel).toHaveAttribute('aria-labelledby', twoTab.id);
+  expect(twoTab).toHaveAttribute('aria-controls', hiddenPanel.id);
+  byId.unmount();
 
-  const panel = await screen.findByRole('tabpanel', { hidden: true });
-  const tab = screen.getByRole('tab', { name: 'Two' });
-  expect(panel).toHaveTextContent('Second');
-  expect(panel).toHaveAttribute('aria-labelledby', tab.id);
-  expect(tab).toHaveAttribute('aria-controls', panel.id);
-});
-
-test('tabs and panels get their own ids, also with two Tabs on a page', async () => {
+  // Two Tabs on one page get unique IDs, none equal to raw `to`.
   function Pages() {
     return (
       <Tabs active="one">
@@ -67,15 +104,14 @@ test('tabs and panels get their own ids, also with two Tabs on a page', async ()
       </Tabs>
     );
   }
-  const { container } = render(
+  const multi = render(
     <>
       <Pages />
       <Pages />
     </>,
   );
-
   await screen.findAllByRole('tabpanel');
-  const ids = [...container.querySelectorAll('[id]')].map((e) => e.id);
+  const ids = [...multi.container.querySelectorAll('[id]')].map((e) => e.id);
   expect(ids).toHaveLength(8);
   expect(new Set(ids).size).toBe(8);
   expect(ids).not.toContain('one');
@@ -85,58 +121,10 @@ test('tabs and panels get their own ids, also with two Tabs on a page', async ()
   expect(panel).toHaveTextContent('First');
   expect(tab).toHaveAttribute('aria-controls', panel.id);
   expect(panel).toHaveAttribute('aria-labelledby', tab.id);
-});
+  multi.unmount();
 
-test('setSelectedId gets the to of the tab', async () => {
-  const user = userEvent.setup();
-  const setSelectedId = vi.fn();
-  render(
-    <Tabs active="one" setSelectedId={setSelectedId}>
-      <TabList aria-label="Pages">
-        <Tab to="one">One</Tab>
-        <Tab to="two">Two</Tab>
-      </TabList>
-    </Tabs>,
-  );
-
-  await user.click(screen.getByRole('tab', { name: 'Two' }));
-  expect(setSelectedId).toHaveBeenLastCalledWith('two');
-});
-
-test('defaultSelectedId takes a to', async () => {
-  const user = userEvent.setup();
-  render(
-    <Tabs defaultSelectedId="two">
-      <TabList aria-label="Pages">
-        <Tab to="one">One</Tab>
-        <Tab to="two">Two</Tab>
-      </TabList>
-      <TabPanel>Panel</TabPanel>
-    </Tabs>,
-  );
-
-  expect(await screen.findByRole('tab', { name: 'Two' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-
-  await user.click(screen.getByRole('tab', { name: 'One' }));
-  expect(screen.getByRole('tab', { name: 'One' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-});
-
-test('<TabPanel /> outside Tabs throws', () => {
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  expect(() => render(<TabPanel>Panel</TabPanel>)).toThrow(
-    'TabPanel must be wrapped in a Tabs component',
-  );
-  vi.restoreAllMocks();
-});
-
-test('<TabPanel /> does not take a tabId, so id always picks the tab', async () => {
-  render(
+  // tabId does not bypass id.
+  const noTabId = render(
     <Tabs active="one">
       <TabList aria-label="Pages">
         <Tab to="one">One</Tab>
@@ -148,34 +136,28 @@ test('<TabPanel /> does not take a tabId, so id always picks the tab', async () 
       </TabPanel>
     </Tabs>,
   );
-
-  const panel = await screen.findByRole('tabpanel');
-  expect(panel).toHaveTextContent('First');
-  expect(panel).toHaveAttribute(
+  const firstPanel = await screen.findByRole('tabpanel');
+  expect(firstPanel).toHaveTextContent('First');
+  expect(firstPanel).toHaveAttribute(
     'aria-labelledby',
     screen.getByRole('tab', { name: 'One' }).id,
   );
+  noTabId.unmount();
+
+  // Throws outside Tabs.
+  const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    expect(() => render(<TabPanel>Panel</TabPanel>)).toThrow(
+      'TabPanel must be wrapped in a Tabs component',
+    );
+  } finally {
+    errorSpy.mockRestore();
+  }
 });
 
-test('an inline setSelectedId gets the to as a string', async () => {
+test('<Tab /> handles disabled keyboard navigation (#206), custom router links, and disabled anchors', async () => {
   const user = userEvent.setup();
-  const seen: string[] = [];
-  render(
-    <Tabs defaultSelectedId="one" setSelectedId={(to) => seen.push(to)}>
-      <TabList aria-label="Pages">
-        <Tab to="one">One</Tab>
-        <Tab to="two">Two</Tab>
-      </TabList>
-    </Tabs>,
-  );
-
-  await user.click(screen.getByRole('tab', { name: 'Two' }));
-  expect(seen).toContain('two');
-});
-
-test('arrow keys go past a disabled tab, which can not be selected (#206)', async () => {
-  const user = userEvent.setup();
-  render(
+  const disabledNav = render(
     <Tabs defaultSelectedId="one">
       <TabList aria-label="Pages">
         <Tab to="one">One</Tab>
@@ -189,8 +171,7 @@ test('arrow keys go past a disabled tab, which can not be selected (#206)', asyn
   const one = screen.getByRole('tab', { name: 'One' });
   expect(one).not.toHaveAttribute('to');
 
-  // Like WAI-ARIA allows, the disabled tab can get focus, so screen
-  // reader users find it.
+  // Like WAI-ARIA allows, the disabled tab can get focus, so screen reader users find it.
   await user.click(one);
   await user.keyboard('{ArrowRight}');
   const two = screen.getByRole('tab', { name: 'Two' });
@@ -201,9 +182,9 @@ test('arrow keys go past a disabled tab, which can not be selected (#206)', asyn
 
   await user.keyboard('{ArrowRight}');
   expect(screen.getByRole('tab', { name: 'Three' })).toHaveFocus();
-});
+  disabledNav.unmount();
 
-test('<Tab as /> gets the to, like a router link', async () => {
+  // Custom router link component receives `to`.
   function Link({
     to,
     children,
@@ -218,7 +199,7 @@ test('<Tab as /> gets the to, like a router link', async () => {
       </a>
     );
   }
-  render(
+  const routerLink = render(
     <Tabs>
       <TabList aria-label="Pages">
         <Tab as={Link} to="one">
@@ -231,10 +212,9 @@ test('<Tab as /> gets the to, like a router link', async () => {
     'href',
     '/one',
   );
-});
+  routerLink.unmount();
 
-test('<Tab as="a" disabled /> can not be selected', async () => {
-  const user = userEvent.setup();
+  // Disabled <Tab as="a" /> omits href and can not be selected.
   render(
     <Tabs defaultSelectedId="one">
       <TabList aria-label="Pages">
@@ -245,10 +225,10 @@ test('<Tab as="a" disabled /> can not be selected', async () => {
       </TabList>
     </Tabs>,
   );
-  const two = await screen.findByRole('tab', { name: 'Two' });
-  expect(two).toHaveAttribute('aria-disabled', 'true');
+  const disabledLink = await screen.findByRole('tab', { name: 'Two' });
+  expect(disabledLink).toHaveAttribute('aria-disabled', 'true');
   // No href, so a middle-click or Cmd+click can not open it either.
-  expect(two).not.toHaveAttribute('href');
-  await user.click(two);
-  expect(two).toHaveAttribute('aria-selected', 'false');
+  expect(disabledLink).not.toHaveAttribute('href');
+  await user.click(disabledLink);
+  expect(disabledLink).toHaveAttribute('aria-selected', 'false');
 });

@@ -29,11 +29,13 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test.each(['ResponsiveSidebarAppLayout', 'ResponsiveMobileAppLayout'] as const)(
-  'a tap on the phone settings in %s opens a named dialog, and Escape gives focus back',
-  async (layout) => {
-    const user = userEvent.setup();
-    render(
+test('a tap on the phone settings opens a named dialog and Escape gives focus back in both layouts', async () => {
+  const user = userEvent.setup();
+  for (const layout of [
+    'ResponsiveSidebarAppLayout',
+    'ResponsiveMobileAppLayout',
+  ] as const) {
+    const { unmount } = render(
       <Providers>
         <WithLayout layout={layout}>Content</WithLayout>
       </Providers>,
@@ -48,31 +50,36 @@ test.each(['ResponsiveSidebarAppLayout', 'ResponsiveMobileAppLayout'] as const)(
 
     const dialog = await screen.findByRole('dialog', { name: 'Settings' });
     const theme = within(dialog).getByRole('combobox', { name: 'Theme' });
-    expect(theme).toBeVisible();
+    expect(theme, layout).toBeVisible();
     // Focus in the theme picker would open it on a phone.
-    await waitFor(() => expect(dialog).toHaveFocus());
-    expect(theme).not.toHaveFocus();
+    await waitFor(() => expect(dialog, layout).toHaveFocus());
+    expect(theme, layout).not.toHaveFocus();
     expect(
       within(dialog).getByRole('button', { name: 'Share' }),
+      layout,
     ).toBeInTheDocument();
 
     await user.keyboard('{Escape}');
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
+      expect(
+        screen.queryByRole('dialog', { name: 'Settings' }),
+        layout,
+      ).toBeNull(),
     );
-    await waitFor(() => expect(trigger).toHaveFocus());
-  },
-);
+    await waitFor(() => expect(trigger, layout).toHaveFocus());
+    unmount();
+  }
+});
 
-test('the phone row has a sign in icon with a name', () => {
+test('phone row sign-in icon and popover layout radio names are accessible and isolated from the header', async () => {
+  const user = userEvent.setup();
   render(
     <Providers>
       <WithLayout>Content</WithLayout>
     </Providers>,
   );
 
-  // The phone row is the one with the settings button. CSS shows it on
-  // phones only.
+  // The phone row is the one with the settings button. CSS shows it on phones only.
   const phoneRow = screen.getByRole('button', { name: 'Settings' })
     .parentElement as HTMLElement;
   const icon = within(phoneRow).getByRole('link', { name: 'Sign in' });
@@ -87,16 +94,8 @@ test('the phone row has a sign in icon with a name', () => {
   const words = links.find((link) => link !== icon);
   expect(words).toHaveTextContent('Sign in');
   expect(words).toHaveAttribute('href', '/login');
-});
 
-test('the layout picker in the popover does not share its radio name with the header', async () => {
-  const user = userEvent.setup();
-  render(
-    <Providers>
-      <WithLayout>Content</WithLayout>
-    </Providers>,
-  );
-
+  // Layout picker in popover does not share its radio name with the header.
   await user.click(screen.getByRole('button', { name: 'Settings' }));
   const dialog = await screen.findByRole('dialog', { name: 'Settings' });
 
@@ -111,9 +110,9 @@ test('the layout picker in the popover does not share its radio name with the he
   ).not.toBeChecked();
 });
 
-test('the theme picker in the header searches and chooses a theme', async () => {
+test('the theme picker searches, selects, and falls back to Default for invalid stored themes', async () => {
   const user = userEvent.setup();
-  render(
+  const first = render(
     <Providers>
       <WithLayout>Content</WithLayout>
     </Providers>,
@@ -133,59 +132,25 @@ test('the theme picker in the header searches and chooses a theme', async () => 
 
   await waitFor(() => expect(theme).toHaveTextContent('Tron Legacy'));
   expect(localStorage.getItem('theme')).toBe('"tron-legacy"');
-});
+  first.unmount();
 
-test('the locale picker in the header goes back to no locale with Default', async () => {
-  localStorage.setItem('locale', '"nb-NO"');
-  const user = userEvent.setup();
-  render(
-    <Providers>
-      <WithLayout>Content</WithLayout>
-    </Providers>,
-  );
-
-  const locale = screen.getByRole('combobox', { name: 'Locale' });
-  await waitFor(() => expect(locale).toHaveTextContent('nb-NO'));
-
-  await user.click(locale);
-  await user.click(await screen.findByRole('option', { name: 'Default' }));
-
-  await waitFor(() => expect(locale).toHaveTextContent('Default'));
-  expect(JSON.parse(localStorage.getItem('locale') ?? '""')).toBe('');
-});
-
-test.each(['"gone"', '"toString"', '["github"]', '{"toString":null}'])(
-  'the theme picker shows the first theme when the stored theme %s is not a theme',
-  async (stored) => {
+  // Invalid stored themes fall back to the first theme (Default).
+  for (const stored of [
+    '"gone"',
+    '"toString"',
+    '["github"]',
+    '{"toString":null}',
+  ]) {
     localStorage.setItem('theme', stored);
-    render(
+    const { unmount } = render(
       <Providers>
         <WithLayout>Content</WithLayout>
       </Providers>,
     );
-
-    const theme = screen.getByRole('combobox', { name: 'Theme' });
-    await waitFor(() => expect(theme).toHaveTextContent('Default'));
-  },
-);
-
-test('Tab goes from the theme picker straight to the locale picker, and Enter opens it', async () => {
-  const user = userEvent.setup();
-  render(
-    <Providers>
-      <WithLayout>Content</WithLayout>
-    </Providers>,
-  );
-
-  const theme = screen.getByRole('combobox', { name: 'Theme' });
-  act(() => theme.focus());
-  await user.tab();
-  expect(screen.getByRole('combobox', { name: 'Locale' })).toHaveFocus();
-
-  await user.keyboard('{Enter}');
-  expect(
-    await screen.findByRole('option', { name: 'Default' }),
-  ).toBeInTheDocument();
+    const picker = screen.getByRole('combobox', { name: 'Theme' });
+    await waitFor(() => expect(picker, stored).toHaveTextContent('Default'));
+    unmount();
+  }
 });
 
 test('the theme dots follow dark mode', async () => {
@@ -209,4 +174,30 @@ test('the theme dots follow dark mode', async () => {
   // The header row and the phone row both have a dark mode button.
   await user.click(screen.getAllByRole('button', { name: 'Dark mode' })[0]);
   await waitFor(() => expect(dot()).toContain(darkSurface));
+});
+
+test('the locale picker resets to Default and is reached by Tab then Enter from the theme picker', async () => {
+  localStorage.setItem('locale', '"nb-NO"');
+  const user = userEvent.setup();
+  render(
+    <Providers>
+      <WithLayout>Content</WithLayout>
+    </Providers>,
+  );
+
+  const theme = screen.getByRole('combobox', { name: 'Theme' });
+  const locale = screen.getByRole('combobox', { name: 'Locale' });
+  await waitFor(() => expect(locale).toHaveTextContent('nb-NO'));
+
+  act(() => theme.focus());
+  await user.tab();
+  expect(locale).toHaveFocus();
+
+  await user.keyboard('{Enter}');
+  const defaultOption = await screen.findByRole('option', { name: 'Default' });
+  expect(defaultOption).toBeInTheDocument();
+  await user.click(defaultOption);
+
+  await waitFor(() => expect(locale).toHaveTextContent('Default'));
+  expect(JSON.parse(localStorage.getItem('locale') ?? '""')).toBe('');
 });

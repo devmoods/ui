@@ -10,66 +10,51 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test('calls the callback on every interval', () => {
-  const callback = vi.fn();
-  renderHook(() => useInterval(callback, 100));
-
-  vi.advanceTimersByTime(350);
-
-  expect(callback).toHaveBeenCalledTimes(3);
-});
-
-test('uses the latest callback without restarting the interval', () => {
+test('calls the latest callback on every interval, restarts on delay change, and stops on unmount', () => {
   const first = vi.fn();
   const second = vi.fn();
-  const { rerender } = renderHook(({ cb }) => useInterval(cb, 100), {
-    initialProps: { cb: first },
-  });
+  const { rerender, unmount } = renderHook(
+    ({ cb, delay }) => useInterval(cb, delay),
+    { initialProps: { cb: first, delay: 100 } },
+  );
 
+  // Uses the latest callback without restarting the interval.
   vi.advanceTimersByTime(60);
-  rerender({ cb: second });
+  rerender({ cb: second, delay: 100 });
   vi.advanceTimersByTime(40);
-
   expect(first).not.toHaveBeenCalled();
   expect(second).toHaveBeenCalledTimes(1);
-});
 
-test('restarts when the delay changes', () => {
-  const callback = vi.fn();
-  const { rerender } = renderHook(({ delay }) => useInterval(callback, delay), {
-    initialProps: { delay: 100 },
-  });
+  // Keeps firing on every interval.
+  vi.advanceTimersByTime(250);
+  expect(second).toHaveBeenCalledTimes(3);
 
-  rerender({ delay: 1000 });
+  // Restarts when the delay changes.
+  rerender({ cb: second, delay: 1000 });
   vi.advanceTimersByTime(500);
+  expect(second).toHaveBeenCalledTimes(3);
 
-  expect(callback).not.toHaveBeenCalled();
+  // Stops on unmount.
+  unmount();
+  vi.advanceTimersByTime(2000);
+  expect(second).toHaveBeenCalledTimes(3);
 });
 
-test('a null delay pauses the interval', () => {
-  const callback = vi.fn();
-  renderHook(() => useInterval(callback, null));
-
-  vi.advanceTimersByTime(1000);
-
-  expect(callback).not.toHaveBeenCalled();
-});
-
-test.each([NaN, Infinity, -Infinity])(
-  'a %s delay pauses the interval',
-  (delay) => {
+test('pauses for null or non-finite delays and resumes when given a finite delay', () => {
+  for (const delay of [null, NaN, Infinity, -Infinity] as const) {
     const callback = vi.fn();
-    renderHook(() => useInterval(callback, delay));
+    const { unmount } = renderHook(() => useInterval(callback, delay));
 
     vi.advanceTimersByTime(1000);
+    expect(
+      callback,
+      `expected pause for delay=${String(delay)}`,
+    ).not.toHaveBeenCalled();
+    unmount();
+  }
 
-    expect(callback).not.toHaveBeenCalled();
-  },
-);
-
-test('resumes when the delay goes from null to a number', () => {
   const callback = vi.fn();
-  const { rerender } = renderHook(
+  const { rerender, unmount } = renderHook(
     ({ delay }: { delay: number | null }) => useInterval(callback, delay),
     { initialProps: { delay: null as number | null } },
   );
@@ -77,8 +62,8 @@ test('resumes when the delay goes from null to a number', () => {
   vi.advanceTimersByTime(500);
   rerender({ delay: 100 });
   vi.advanceTimersByTime(250);
-
   expect(callback).toHaveBeenCalledTimes(2);
+  unmount();
 });
 
 const MAX_DELAY = 2 ** 31 - 1;
@@ -101,36 +86,25 @@ test('a delay longer than setInterval allows waits the full time', () => {
   expect(callback).toHaveBeenCalledTimes(2);
 });
 
-test('a long delay stops on unmount', () => {
+test('a long delay stops on unmount, including when the callback unmounts', () => {
   const callback = vi.fn();
-  const { unmount } = renderHook(() => useInterval(callback, MAX_DELAY + 1));
+  const first = renderHook(() => useInterval(callback, MAX_DELAY + 1));
 
   vi.advanceTimersByTime(MAX_DELAY);
-  unmount();
+  first.unmount();
   vi.advanceTimersByTime(MAX_DELAY * 2);
-
   expect(callback).not.toHaveBeenCalled();
-});
 
-test('a long delay stops when the callback unmounts', () => {
-  let unmount = () => {};
-  const callback = vi.fn(() => unmount());
-  ({ unmount } = renderHook(() => useInterval(callback, MAX_DELAY + 1)));
+  let unmountSelf = () => {};
+  const selfUnmounting = vi.fn(() => unmountSelf());
+  ({ unmount: unmountSelf } = renderHook(() =>
+    useInterval(selfUnmounting, MAX_DELAY + 1),
+  ));
 
   vi.advanceTimersByTime(MAX_DELAY + 1);
-  expect(callback).toHaveBeenCalledTimes(1);
+  expect(selfUnmounting).toHaveBeenCalledTimes(1);
 
   vi.advanceTimersByTime(MAX_DELAY * 4);
-  expect(callback).toHaveBeenCalledTimes(1);
+  expect(selfUnmounting).toHaveBeenCalledTimes(1);
   expect(vi.getTimerCount()).toBe(0);
-});
-
-test('stops on unmount', () => {
-  const callback = vi.fn();
-  const { unmount } = renderHook(() => useInterval(callback, 100));
-
-  unmount();
-  vi.advanceTimersByTime(1000);
-
-  expect(callback).not.toHaveBeenCalled();
 });

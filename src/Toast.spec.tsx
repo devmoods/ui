@@ -6,6 +6,7 @@ import {
   screen,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { onTestFinished } from 'vitest';
 
 import { Popover } from './Popover';
 import { Toast, ToastProvider, useToast } from './Toast';
@@ -13,7 +14,7 @@ import { WithUndo } from './Toast.stories';
 
 function renderToast(duration = 1000) {
   const onClose = vi.fn();
-  render(
+  const result = render(
     <Toast
       title="Saved"
       description="Your changes are saved"
@@ -26,7 +27,7 @@ function renderToast(duration = 1000) {
   const swipeArea = alert.closest('[style*="touch-action"]') as HTMLElement;
   // The element that fades out.
   const fader = swipeArea.parentElement!;
-  return { onClose, swipeArea, fader };
+  return { onClose, swipeArea, fader, unmount: result.unmount };
 }
 
 beforeEach(() => {
@@ -44,216 +45,6 @@ function setup() {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 }
-
-test('<Toast /> fades out and closes after the duration', () => {
-  const { onClose, fader } = renderToast();
-
-  act(() => {
-    vi.advanceTimersByTime(1000);
-  });
-  expect(fader.style.opacity).toBe('0');
-
-  fireEvent.transitionEnd(fader);
-  expect(onClose).toHaveBeenCalledTimes(1);
-});
-
-test('<Toast /> closes when the browser drops the fade out', () => {
-  const { onClose, fader } = renderToast();
-
-  act(() => {
-    vi.advanceTimersByTime(1000);
-  });
-  // A toast that fades out does not block the page under it.
-  expect(fader.style.pointerEvents).toBe('none');
-  expect(onClose).not.toHaveBeenCalled();
-
-  // No transitionend, like when the toast region moved during the fade.
-  act(() => {
-    vi.advanceTimersByTime(500);
-  });
-  expect(onClose).toHaveBeenCalledTimes(1);
-
-  // A late transitionend does not close it again.
-  fireEvent.transitionEnd(fader);
-  expect(onClose).toHaveBeenCalledTimes(1);
-});
-
-test('<Toast /> can be closed with the close button', async () => {
-  const user = setup();
-  const { onClose, fader } = renderToast();
-
-  await user.click(screen.getByRole('button', { name: 'Close' }));
-  expect(fader.style.opacity).toBe('0');
-
-  fireEvent.transitionEnd(fader);
-  expect(onClose).toHaveBeenCalledTimes(1);
-});
-
-test('<Toast /> only closes on the end of the fade out', () => {
-  const { onClose, fader } = renderToast();
-
-  fireEvent.transitionEnd(fader);
-  expect(onClose).not.toHaveBeenCalled();
-});
-
-test.each([
-  ['hovered', 'mouseEnter', 'mouseLeave'],
-  ['pressed', 'pointerDown', 'pointerUp'],
-  ['pressed and cancelled', 'pointerDown', 'pointerCancel'],
-  ['focused', 'focus', 'blur'],
-] as const)('<Toast /> stays while %s', (_, start, end) => {
-  const { swipeArea, fader } = renderToast();
-
-  fireEvent[start](swipeArea, { pointerId: 1, isPrimary: true });
-  act(() => {
-    vi.advanceTimersByTime(5000);
-  });
-  expect(fader.style.opacity).toBe('1');
-
-  fireEvent[end](swipeArea, { pointerId: 1 });
-  act(() => {
-    vi.advanceTimersByTime(1000);
-  });
-  expect(fader.style.opacity).toBe('0');
-});
-
-test.each(['pointerUp', 'pointerCancel'] as const)(
-  '<Toast /> stays while one finger is down and another gets %s',
-  (end) => {
-    const { swipeArea, fader } = renderToast();
-
-    fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
-    fireEvent.pointerDown(swipeArea, { pointerId: 2, isPrimary: false });
-    fireEvent[end](swipeArea, { pointerId: 2 });
-    act(() => {
-      vi.advanceTimersByTime(5000);
-    });
-    expect(fader.style.opacity).toBe('1');
-
-    fireEvent[end](swipeArea, { pointerId: 1 });
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(fader.style.opacity).toBe('0');
-  },
-);
-
-test.each(['pointerUp', 'pointerCancel'] as const)(
-  '<Toast /> closes after a press that gets %s outside the toast',
-  (end) => {
-    const { swipeArea, fader } = renderToast();
-
-    fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
-    act(() => {
-      vi.advanceTimersByTime(5000);
-    });
-    expect(fader.style.opacity).toBe('1');
-
-    fireEvent[end](document.body, { pointerId: 1 });
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(fader.style.opacity).toBe('0');
-  },
-);
-
-test('<Toast /> sees a release outside even when the page stops it', () => {
-  const { swipeArea, fader } = renderToast();
-  const outside = document.createElement('div');
-  document.body.append(outside);
-  onTestFinished(() => outside.remove());
-  outside.addEventListener('pointerup', (e) => e.stopPropagation());
-
-  fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
-  fireEvent.pointerUp(outside, { pointerId: 1 });
-  act(() => {
-    vi.advanceTimersByTime(1000);
-  });
-  expect(fader.style.opacity).toBe('0');
-});
-
-test('<Toast /> stays when another pointer is released outside', () => {
-  const { swipeArea, fader } = renderToast();
-
-  fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
-  fireEvent.pointerUp(document.body, { pointerId: 2 });
-  act(() => {
-    vi.advanceTimersByTime(5000);
-  });
-  expect(fader.style.opacity).toBe('1');
-});
-
-test('<Toast /> stops listening on the window when unmounted while pressed', () => {
-  const removeListener = vi.spyOn(window, 'removeEventListener');
-  const { swipeArea } = renderToast();
-
-  fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
-  cleanup();
-
-  expect(removeListener).toHaveBeenCalledWith(
-    'pointerup',
-    expect.any(Function),
-    true,
-  );
-  expect(removeListener).toHaveBeenCalledWith(
-    'pointercancel',
-    expect.any(Function),
-    true,
-  );
-});
-
-test('<Toast /> can be swiped away', () => {
-  const { onClose, swipeArea } = renderToast();
-
-  fireEvent.pointerDown(swipeArea, {
-    pointerId: 1,
-    isPrimary: true,
-    clientX: 100,
-    clientY: 100,
-  });
-  fireEvent.pointerMove(swipeArea, {
-    pointerId: 1,
-    clientX: 250,
-    clientY: 100,
-  });
-  expect(swipeArea.style.transform).toBe('translateX(150px)');
-
-  fireEvent.pointerUp(swipeArea, { pointerId: 1 });
-  expect(onClose).toHaveBeenCalledTimes(1);
-});
-
-test('<Toast /> moves its shadow along when swiped', () => {
-  const { swipeArea, fader } = renderToast();
-
-  // Some themes draw the border with the shadow, so it must be on the
-  // element that follows the finger.
-  expect(swipeArea.style.boxShadow).not.toBe('');
-  expect(fader.style.boxShadow).toBe('');
-});
-
-test('<ToastProvider /> shows toasts from useToast', async () => {
-  const user = setup();
-  function App() {
-    const toast = useToast();
-    return (
-      <button
-        type="button"
-        onClick={() => toast({ title: 'Hello', description: 'World' })}
-      >
-        Show
-      </button>
-    );
-  }
-
-  render(
-    <ToastProvider>
-      <App />
-    </ToastProvider>,
-  );
-
-  await user.click(screen.getByRole('button', { name: 'Show' }));
-  expect(screen.getByText('Hello')).toBeInTheDocument();
-});
 
 function ToastApp() {
   const toast = useToast();
@@ -280,7 +71,7 @@ function ToastApp() {
 }
 
 function renderProvider() {
-  render(
+  return render(
     <ToastProvider>
       <ToastApp />
     </ToastProvider>,
@@ -291,13 +82,257 @@ async function showToast(user: ReturnType<typeof setup>, name = 'Show') {
   await user.click(screen.getByRole('button', { name }));
 }
 
-test('<ToastProvider /> stacks toasts below each other', async () => {
+test('<Toast /> fades out after default or custom duration, handles dropped transitions, and ignores premature transitionEnd', () => {
+  // 1. Ignores premature transitionEnd and closes on transitionEnd after custom duration.
+  const first = renderToast(1000);
+  fireEvent.transitionEnd(first.fader);
+  expect(first.onClose).not.toHaveBeenCalled();
+
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+  expect(first.fader.style.opacity).toBe('0');
+  fireEvent.transitionEnd(first.fader);
+  expect(first.onClose).toHaveBeenCalledTimes(1);
+  first.unmount();
+
+  // 2. Closes via fallback timer when transitionEnd is dropped, ignoring late transitionEnd.
+  const second = renderToast(1000);
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+  expect(second.fader.style.pointerEvents).toBe('none');
+  expect(second.onClose).not.toHaveBeenCalled();
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+  expect(second.onClose).toHaveBeenCalledTimes(1);
+  fireEvent.transitionEnd(second.fader);
+  expect(second.onClose).toHaveBeenCalledTimes(1);
+  second.unmount();
+
+  // 3. Default duration is 10 seconds.
+  render(<Toast title="Saved" description="Done" onClose={() => {}} />);
+  const defaultFader = screen
+    .getByText('Saved')
+    .closest('[style*="touch-action"]')!.parentElement as HTMLElement;
+  act(() => {
+    vi.advanceTimersByTime(9999);
+  });
+  expect(defaultFader.style.opacity).toBe('1');
+  act(() => {
+    vi.advanceTimersByTime(1);
+  });
+  expect(defaultFader.style.opacity).toBe('0');
+});
+
+test('<Toast /> closes via close button, action button, or manual close with duration={Infinity}', async () => {
+  const user = setup();
+
+  // 1. Close button.
+  const first = renderToast();
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  expect(first.fader.style.opacity).toBe('0');
+  fireEvent.transitionEnd(first.fader);
+  expect(first.onClose).toHaveBeenCalledTimes(1);
+  first.unmount();
+
+  // 2. duration={Infinity} stays until manually closed.
+  const second = renderToast(Infinity);
+  act(() => {
+    vi.advanceTimersByTime(2 ** 32);
+  });
+  expect(second.fader.style.opacity).toBe('1');
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  expect(second.fader.style.opacity).toBe('0');
+  fireEvent.transitionEnd(second.fader);
+  expect(second.onClose).toHaveBeenCalledTimes(1);
+  second.unmount();
+
+  // 3. Action button runs its handler and closes.
+  const onClose = vi.fn();
+  const onUndo = vi.fn();
+  render(
+    <Toast
+      title="Item removed"
+      description="Milk"
+      action={{ label: 'Undo', onClick: onUndo }}
+      onClose={onClose}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(onUndo).toHaveBeenCalledTimes(1);
+  const fader = screen
+    .getByText('Item removed')
+    .closest('[style*="touch-action"]')!.parentElement!;
+  expect(fader.style.opacity).toBe('0');
+  fireEvent.transitionEnd(fader);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test('<Toast /> stays open while hovered, pressed, or focused', () => {
+  const interactions = [
+    ['hovered', 'mouseEnter', 'mouseLeave'],
+    ['pressed', 'pointerDown', 'pointerUp'],
+    ['pressed and cancelled', 'pointerDown', 'pointerCancel'],
+    ['focused', 'focus', 'blur'],
+  ] as const;
+
+  for (const [label, start, end] of interactions) {
+    const { swipeArea, fader, unmount } = renderToast();
+
+    fireEvent[start](swipeArea, { pointerId: 1, isPrimary: true });
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(fader.style.opacity, `while ${label}`).toBe('1');
+
+    fireEvent[end](swipeArea, { pointerId: 1 });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(fader.style.opacity, `after ${label}`).toBe('0');
+    unmount();
+  }
+});
+
+test('<Toast /> tracks multi-pointer releases, outside releases with stopPropagation, and cleans up on unmount', () => {
+  // 1. Secondary pointer up/cancel does not unpause while primary pointer is down.
+  for (const end of ['pointerUp', 'pointerCancel'] as const) {
+    const { swipeArea, fader, unmount } = renderToast();
+    fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
+    fireEvent.pointerDown(swipeArea, { pointerId: 2, isPrimary: false });
+    fireEvent[end](swipeArea, { pointerId: 2 });
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(fader.style.opacity, `secondary ${end}`).toBe('1');
+
+    fireEvent[end](swipeArea, { pointerId: 1 });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(fader.style.opacity, `primary ${end}`).toBe('0');
+    unmount();
+  }
+
+  // 2. Release/cancel outside the toast unpauses; unrelated pointer outside does not.
+  for (const end of ['pointerUp', 'pointerCancel'] as const) {
+    const { swipeArea, fader, unmount } = renderToast();
+    fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
+    fireEvent[end](document.body, { pointerId: 2 });
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(fader.style.opacity, `other pointer outside ${end}`).toBe('1');
+
+    fireEvent[end](document.body, { pointerId: 1 });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(fader.style.opacity, `primary outside ${end}`).toBe('0');
+    unmount();
+  }
+
+  // 3. Sees release outside even when page calls stopPropagation().
+  {
+    const { swipeArea, fader, unmount } = renderToast();
+    const outside = document.createElement('div');
+    document.body.append(outside);
+    onTestFinished(() => outside.remove());
+    outside.addEventListener('pointerup', (e) => e.stopPropagation());
+
+    fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
+    fireEvent.pointerUp(outside, { pointerId: 1 });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(fader.style.opacity).toBe('0');
+    unmount();
+  }
+
+  // 4. Unmounting while pressed removes window capture listeners.
+  const removeListener = vi.spyOn(window, 'removeEventListener');
+  const { swipeArea } = renderToast();
+  fireEvent.pointerDown(swipeArea, { pointerId: 1, isPrimary: true });
+  cleanup();
+
+  expect(removeListener).toHaveBeenCalledWith(
+    'pointerup',
+    expect.any(Function),
+    true,
+  );
+  expect(removeListener).toHaveBeenCalledWith(
+    'pointercancel',
+    expect.any(Function),
+    true,
+  );
+});
+
+test('<Toast /> can be swiped away with its shadow on the swiped element', () => {
+  const { onClose, swipeArea, fader } = renderToast();
+
+  // Some themes draw the border with the shadow, so it must be on the element that follows the finger.
+  expect(swipeArea.style.boxShadow).not.toBe('');
+  expect(fader.style.boxShadow).toBe('');
+
+  fireEvent.pointerDown(swipeArea, {
+    pointerId: 1,
+    isPrimary: true,
+    clientX: 100,
+    clientY: 100,
+  });
+  fireEvent.pointerMove(swipeArea, {
+    pointerId: 1,
+    clientX: 250,
+    clientY: 100,
+  });
+  expect(swipeArea.style.transform).toBe('translateX(150px)');
+
+  fireEvent.pointerUp(swipeArea, { pointerId: 1 });
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test('<ToastProvider /> shows toasts in a live region, caps at five, removes closed ones, and handles same-ms collisions', async () => {
+  const user = setup();
+  const first = renderProvider();
+
+  await showToast(user, 'Fail');
+  const alert = screen.getByRole('alert');
+  expect(alert).toHaveTextContent('Oops');
+  expect(alert.closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
+
+  for (let i = 0; i < 7; i++) {
+    await showToast(user);
+  }
+  expect(screen.getAllByText(/^Toast/)).toHaveLength(5);
+  first.unmount();
+
+  // Closing a toast removes only that toast, even when two are added in the same millisecond.
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+  renderProvider();
+  await showToast(user);
+  await showToast(user, 'Fail');
+  act(() => {
+    vi.advanceTimersByTime(20);
+  });
+
+  const fader = screen.getByText('Oops').closest('[style*="touch-action"]')!
+    .parentElement as HTMLElement;
+  await user.click(screen.getAllByRole('button', { name: 'Close' })[1]);
+  fireEvent.transitionEnd(fader);
+
+  expect(screen.queryByText('Oops')).not.toBeInTheDocument();
+  expect(screen.getByText(/^Toast/)).toBeInTheDocument();
+});
+
+test('<ToastProvider /> stacks toasts, handles extra option fields, and lets clicks through fading toasts', async () => {
   const user = setup();
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
     height: 50,
   } as DOMRect);
-  renderProvider();
 
+  const first = renderProvider();
   await showToast(user);
   await showToast(user);
   await showToast(user);
@@ -313,32 +348,72 @@ test('<ToastProvider /> stacks toasts below each other', async () => {
     'translateY(58px)',
     'translateY(116px)',
   ]);
-  vi.restoreAllMocks();
+  first.unmount();
+
+  // Stacks toasts even when option objects include extra fields like toastId.
+  function ExtraFieldsApp() {
+    const toast = useToast();
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          const options = { title: 'First', description: '', toastId: 99 };
+          toast(options);
+          toast({ title: 'Second', description: '' });
+        }}
+      >
+        Show two
+      </button>
+    );
+  }
+  const second = render(
+    <ToastProvider>
+      <ExtraFieldsApp />
+    </ToastProvider>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Show two' }));
+  const secondWrapper = screen
+    .getByText('Second')
+    .closest('[style*="translateY"]') as HTMLElement;
+  expect(secondWrapper.style.transform).toBe('translateY(58px)');
+  second.unmount();
+
+  // Only the toast itself takes clicks, and fading out disables pointer events.
+  renderProvider();
+  await showToast(user, 'Fail');
+  const fader = screen.getByRole('alert').closest('[style*="opacity:"]')!;
+  for (
+    let element = fader.parentElement;
+    element && !element.hasAttribute('data-dmk-toasts');
+    element = element.parentElement
+  ) {
+    expect(element.style.pointerEvents).toBe('');
+  }
+  expect(fader).toHaveStyle({ pointerEvents: 'auto' });
+
+  await user.click(screen.getByRole('button', { name: /close/i }));
+  expect(fader).toHaveStyle({ pointerEvents: 'none' });
 });
 
-test('<ToastProvider /> measures a toast once, not on every frame', async () => {
+test('<ToastProvider /> measures a toast once and repositions toasts below on resize', async () => {
   const user = setup();
   const measure = vi
     .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
     .mockReturnValue({ height: 50 } as DOMRect);
-  renderProvider();
 
+  const first = renderProvider();
   await showToast(user);
-  // Let some real animation frames pass. The fake clock does not run them.
+  // Let some real animation frames pass; the fake clock does not run them.
   await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
-
   expect(measure).toHaveBeenCalledTimes(1);
-});
+  first.unmount();
 
-test('<ToastProvider /> moves the toasts below when a toast changes size', async () => {
-  const user = setup();
   const observers: {
     callback: () => void;
     targets: Element[];
     disconnect: ReturnType<typeof vi.fn>;
   }[] = [];
   const OldResizeObserver = globalThis.ResizeObserver;
-  // Not vi.unstubAllGlobals(), as that also removes the mock in setupTests.
   onTestFinished(() => {
     vi.stubGlobal('ResizeObserver', OldResizeObserver);
   });
@@ -354,30 +429,27 @@ test('<ToastProvider /> moves the toasts below when a toast changes size', async
       }
     },
   );
-  const measure = vi
-    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-    .mockReturnValue({ height: 50 } as DOMRect);
+  measure.mockReturnValue({ height: 50 } as DOMRect);
   renderProvider();
 
   await showToast(user);
   await showToast(user, 'Fail');
-  const first = screen
+  const firstWrapper = screen
     .getByText(/^Toast/)
     .closest('[style*="translateY"]') as HTMLElement;
-  const second = screen
+  const secondWrapper = screen
     .getByText('Oops')
     .closest('[style*="translateY"]') as HTMLElement;
-  expect(second.style.transform).toBe('translateY(58px)');
+  expect(secondWrapper.style.transform).toBe('translateY(58px)');
 
-  // The browser reports a new size for the element the first toast observes.
   const firstObserver = observers.find((observer) =>
-    observer.targets.includes(first.firstElementChild!),
+    observer.targets.includes(firstWrapper.firstElementChild!),
   )!;
   measure.mockReturnValue({ height: 80 } as DOMRect);
   act(() => firstObserver.callback());
-  expect(second.style.transform).toBe('translateY(88px)');
+  expect(secondWrapper.style.transform).toBe('translateY(88px)');
 
-  // The first toast closes, so its observer stops.
+  // Closing the first toast disconnects its observer and shifts the second up.
   await user.click(screen.getAllByRole('button', { name: 'Close' })[0]);
   const fader = screen.getByText(/^Toast/).closest('[style*="touch-action"]')!
     .parentElement as HTMLElement;
@@ -386,206 +458,23 @@ test('<ToastProvider /> moves the toasts below when a toast changes size', async
   expect(
     observers.filter((observer) => !observer.disconnect.mock.calls.length),
   ).toHaveLength(1);
-  expect(second.style.transform).toBe('translateY(0px)');
+  expect(secondWrapper.style.transform).toBe('translateY(0px)');
 });
 
-test('<ToastProvider /> stacks toasts that have extra fields', async () => {
-  const user = setup();
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-    height: 50,
-  } as DOMRect);
-  function App() {
-    const toast = useToast();
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          // An object from the app can have more fields than the options.
-          const options = { title: 'First', description: '', toastId: 99 };
-          toast(options);
-          toast({ title: 'Second', description: '' });
-        }}
-      >
-        Show two
-      </button>
-    );
-  }
-  render(
-    <ToastProvider>
-      <App />
-    </ToastProvider>,
-  );
-
-  await user.click(screen.getByRole('button', { name: 'Show two' }));
-
-  const second = screen
-    .getByText('Second')
-    .closest('[style*="translateY"]') as HTMLElement;
-  expect(second.style.transform).toBe('translateY(58px)');
-});
-
-test('<ToastProvider /> shows at most five toasts', async () => {
-  const user = setup();
-  renderProvider();
-
-  for (let i = 0; i < 7; i++) {
-    await showToast(user);
-  }
-
-  expect(screen.getAllByText(/^Toast/)).toHaveLength(5);
-});
-
-test('<ToastProvider /> removes a toast when it is closed', async () => {
-  const user = setup();
-  renderProvider();
-  await showToast(user);
-  await showToast(user, 'Fail');
-  act(() => {
-    vi.advanceTimersByTime(20);
-  });
-
-  const title = screen.getByText('Oops');
-  const fader = title.closest('[style*="touch-action"]')!
-    .parentElement as HTMLElement;
-  await user.click(screen.getAllByRole('button', { name: 'Close' })[1]);
-  fireEvent.transitionEnd(fader);
-
-  expect(screen.queryByText('Oops')).not.toBeInTheDocument();
-  expect(screen.getByText(/^Toast/)).toBeInTheDocument();
-});
-
-test('<ToastProvider /> keeps a toast added in the same millisecond', async () => {
-  const user = setup();
-  vi.spyOn(Date, 'now').mockReturnValue(Date.now());
-  renderProvider();
-  await user.click(screen.getByRole('button', { name: 'Show' }));
-  await user.click(screen.getByRole('button', { name: 'Fail' }));
-  act(() => {
-    vi.advanceTimersByTime(20);
-  });
-
-  const fader = screen.getByText('Oops').closest('[style*="touch-action"]')!
-    .parentElement as HTMLElement;
-  await user.click(screen.getAllByRole('button', { name: 'Close' })[1]);
-  fireEvent.transitionEnd(fader);
-
-  expect(screen.queryByText('Oops')).not.toBeInTheDocument();
-  expect(screen.getByText(/^Toast/)).toBeInTheDocument();
-});
-
-test('<Toast /> closes after ten seconds by default', () => {
-  render(<Toast title="Saved" description="Done" onClose={() => {}} />);
-  const fader = screen.getByText('Saved').closest('[style*="touch-action"]')!
-    .parentElement as HTMLElement;
-
-  act(() => {
-    vi.advanceTimersByTime(9999);
-  });
-  expect(fader.style.opacity).toBe('1');
-  act(() => {
-    vi.advanceTimersByTime(1);
-  });
-  expect(fader.style.opacity).toBe('0');
-});
-
-test('<Toast duration={Infinity} /> stays until it is closed', async () => {
-  const user = setup();
-  const { onClose, fader } = renderToast(Infinity);
-
-  act(() => {
-    vi.advanceTimersByTime(2 ** 32);
-  });
-  expect(fader.style.opacity).toBe('1');
-
-  await user.click(screen.getByRole('button', { name: 'Close' }));
-  expect(fader.style.opacity).toBe('0');
-  fireEvent.transitionEnd(fader);
-  expect(onClose).toHaveBeenCalledTimes(1);
-});
-
-test('useToast throws outside <ToastProvider />', () => {
+test('useToast throws outside <ToastProvider />, and WithUndo cleans up on unmount', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  function App() {
+  function MissingProvider() {
     useToast();
     return null;
   }
+  expect(() => render(<MissingProvider />)).toThrow(/<ToastProvider>/);
 
-  expect(() => render(<App />)).toThrow();
-  vi.restoreAllMocks();
-});
-
-test('<Toast action /> runs the action and closes', async () => {
   const user = setup();
-  const onClose = vi.fn();
-  const onUndo = vi.fn();
-  render(
-    <Toast
-      title="Item removed"
-      description="Milk"
-      action={{ label: 'Undo', onClick: onUndo }}
-      onClose={onClose}
-    />,
-  );
-
-  await user.click(screen.getByRole('button', { name: 'Undo' }));
-  expect(onUndo).toHaveBeenCalledTimes(1);
-
-  const fader = screen
-    .getByText('Item removed')
-    .closest('[style*="touch-action"]')!.parentElement!;
-  expect(fader.style.opacity).toBe('0');
-  fireEvent.transitionEnd(fader);
-  expect(onClose).toHaveBeenCalledTimes(1);
-});
-
-test('<ToastProvider /> lets clicks through a toast that fades out', async () => {
-  const user = setup();
-  renderProvider();
-  await showToast(user, 'Fail');
-
-  const fader = screen.getByRole('alert').closest('[style*="opacity:"]')!;
-  // Nothing around the toast takes clicks itself, only the toast.
-  for (
-    let element = fader.parentElement;
-    element && !element.hasAttribute('data-dmk-toasts');
-    element = element.parentElement
-  ) {
-    expect(element.style.pointerEvents).toBe('');
-  }
-  expect(fader).toHaveStyle({ pointerEvents: 'auto' });
-
-  await user.click(screen.getByRole('button', { name: /close/i }));
-  expect(fader).toHaveStyle({ pointerEvents: 'none' });
-});
-
-test('<ToastProvider /> puts toasts in a live region', async () => {
-  const user = setup();
-  renderProvider();
-  await showToast(user, 'Fail');
-
-  const alert = screen.getByRole('alert');
-  expect(alert).toHaveTextContent('Oops');
-  expect(alert.closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
-});
-
-test('useToast() says what is missing without a ToastProvider', () => {
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  function App() {
-    useToast();
-    return null;
-  }
-  expect(() => render(<App />)).toThrow(/<ToastProvider>/);
-});
-
-test('WithUndo story takes its Undo toast away when the story unmounts', async () => {
-  const user = setup();
-  // The storybook has a ToastProvider at the root, like an app.
   const { rerender } = render(
     <ToastProvider>
       <WithUndo />
     </ToastProvider>,
   );
-
   await user.click(screen.getByRole('button', { name: 'Remove Milk' }));
   expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
 
@@ -637,7 +526,7 @@ describe('<ToastProvider /> with a native modal <dialog>', () => {
   const region = () =>
     document.querySelector<HTMLElement>('[data-dmk-toasts]')!;
 
-  test('shows the toasts in the dialog while it is open, and on top', async () => {
+  test('moves live region into open modal dialog, stays on top, and recovers on close or removal', async () => {
     const user = setup();
     const app = (open: boolean) => (
       <ToastProvider>
@@ -647,18 +536,16 @@ describe('<ToastProvider /> with a native modal <dialog>', () => {
         </dialog>
       </ToastProvider>
     );
-    const { rerender } = render(app(true));
+    const { rerender, unmount } = render(app(true));
     const native = screen.getByTestId('native');
-    // The live region is there before a toast is added, so screen readers
-    // read it.
     expect(native).toContainElement(region());
 
     const showPopover = vi.mocked(HTMLElement.prototype.showPopover);
     showPopover.mockClear();
     await user.click(screen.getByRole('button', { name: 'In the dialog' }));
     expect(native).toContainElement(screen.getByText('Saved.'));
-    // Shown again, so it is above what opened since.
     expect(showPopover.mock.contexts).toContain(region());
+
     // A toggle of something else, like <details>, does not move it.
     fireEvent(
       screen.getByRole('button', { name: 'On the page' }),
@@ -666,16 +553,34 @@ describe('<ToastProvider /> with a native modal <dialog>', () => {
     );
     expect(native).toContainElement(region());
 
-    // When the dialog closes, the toast stays, on the page.
+    // When the dialog closes, the toast stays on the page.
     rerender(app(false));
     fireEvent(native, new Event('close'));
     expect(native).not.toContainElement(region());
     expect(screen.getByText('Saved.')).toBeInTheDocument();
 
-    // And goes into a dialog that opens.
+    // And goes back into a dialog that opens.
     rerender(app(true));
     fireEvent(native, new Event('toggle'));
     expect(native).toContainElement(screen.getByText('Saved.'));
+    unmount();
+
+    // Also recovers when the open dialog is removed from the DOM.
+    const removable = (shown: boolean) => (
+      <ToastProvider>
+        {shown && (
+          <dialog open data-modal>
+            <ShowToast label="In the dialog" />
+          </dialog>
+        )}
+      </ToastProvider>
+    );
+    const second = render(removable(true));
+    await user.click(screen.getByRole('button', { name: 'In the dialog' }));
+    second.rerender(removable(false));
+    await act(() => Promise.resolve());
+    expect(region().isConnected).toBe(true);
+    expect(screen.getByText('Saved.')).toBeInTheDocument();
   });
 
   test('opens a popup from a toast outside the live region, and it takes clicks', async () => {
@@ -706,36 +611,11 @@ describe('<ToastProvider /> with a native modal <dialog>', () => {
     await user.click(screen.getByRole('button', { name: 'Details' }));
 
     const popup = await screen.findByText('Who can see it');
-    // In the region, which is in the top layer, so it is on top.
     expect(region()).toContainElement(popup);
-    // Not in the live region, so it is not read out as a toast.
     expect(popup.closest('[aria-live]')).toBeNull();
-    // A direct child of the region, which takes clicks (the region and the
-    // live region do not).
     const child = [...region().children].find((element) =>
       element.contains(popup),
     )!;
     expect(child.matches('[aria-live]')).toBe(false);
-  });
-
-  test('takes the toasts out of a dialog that is removed', async () => {
-    const user = setup();
-    const app = (shown: boolean) => (
-      <ToastProvider>
-        {shown && (
-          <dialog open data-modal>
-            <ShowToast label="In the dialog" />
-          </dialog>
-        )}
-      </ToastProvider>
-    );
-    const { rerender } = render(app(true));
-    await user.click(screen.getByRole('button', { name: 'In the dialog' }));
-
-    rerender(app(false));
-    // The MutationObserver runs after the change.
-    await act(() => Promise.resolve());
-    expect(region().isConnected).toBe(true);
-    expect(screen.getByText('Saved.')).toBeInTheDocument();
   });
 });
