@@ -131,6 +131,40 @@ test('backgrounds do not use --colors-white', () => {
   expect(found).toEqual([]);
 });
 
+// Text hidden in a 1px box wraps to one word per line, and some screen
+// readers then read the words with pauses or run them together.
+test('visually hidden text stays on one line', () => {
+  const found: string[] = [];
+  const missing: string[] = [];
+  for (const { file, root } of sheets) {
+    root.walkRules((rule) => {
+      let hides = false;
+      let nowrap = false;
+      rule.walkDecls((decl) => {
+        hides ||=
+          (decl.prop === 'clip' && /rect\(0/.test(decl.value)) ||
+          (decl.prop === 'clip-path' && decl.value === 'inset(50%)');
+        nowrap ||= decl.prop === 'white-space' && decl.value === 'nowrap';
+      });
+      if (hides) {
+        found.push(where(file, rule));
+        if (!nowrap) {
+          missing.push(where(file, rule));
+        }
+      }
+    });
+  }
+  expect(found).toContain(
+    'VisuallyHidden.module.scss: .visuallyHidden, .focusable:not(:focus):not(:focus-within)',
+  );
+  expect(found).toContain(
+    'global.scss: .dmk-visually-hidden, .dmk-visually-hidden-focusable:not(:focus):not(:focus-within)',
+  );
+  // Not read (aria-hidden). It holds rows for Ctrl+C, and nowrap would
+  // copy its line breaks as spaces.
+  expect(missing).toEqual(['Spreadsheet/Spreadsheet.module.scss: .copyTarget']);
+});
+
 // Fields that sit next to each other must have the same height, so a
 // Counter in a form lines up with an Input. Only `compact` is fixed.
 test('Counter is as tall as Input, from the forms tokens', () => {

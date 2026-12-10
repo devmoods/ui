@@ -212,6 +212,8 @@
   padding: 0;
   overflow: hidden;
   position: absolute;
+  // Else the text wraps to one word per line in the 1px box.
+  white-space: nowrap;
 }
 
 //
