@@ -890,7 +890,7 @@ describe('convertToDarkTheme', () => {
           warning: 'oklch(1 0)',
           danger: 'rgb(a, b, c)',
           base: 'var(--brand)',
-          surface: 'rebeccapurple',
+          surface: 'White',
           formsBorder: 'oklch(0% 0 0)',
         },
       }),
@@ -903,7 +903,7 @@ describe('convertToDarkTheme', () => {
     expect(dark.tokens.colors.warning).toBe('oklch(1 0)');
     expect(dark.tokens.colors.danger).toBe('rgb(a, b, c)');
     expect(dark.tokens.colors.base).toBe('var(--brand)');
-    expect(dark.tokens.colors.surface).toBe('rebeccapurple');
+    expect(dark.tokens.colors.surface).toBe('#000000');
     expect(dark.tokens.colors.formsBorder).toBe('#ffffff');
   });
 
@@ -1563,10 +1563,10 @@ describe('<ThemeProvider />', () => {
 
   test('keeps the meta tag color when another token changes on a probed base color', () => {
     const first = createTheme({
-      colors: { base: 'rebeccapurple', primary: '#111111' },
+      colors: { base: 'hwb(270 20% 40%)', primary: '#111111' },
     });
     const second = createTheme({
-      colors: { base: 'rebeccapurple', primary: '#222222' },
+      colors: { base: 'hwb(270 20% 40%)', primary: '#222222' },
     });
 
     const { rerender } = render(
@@ -1604,7 +1604,7 @@ describe('<ThemeProvider />', () => {
       expect(() =>
         render(
           <ThemeProvider
-            theme={createTheme({ colors: { base: 'rebeccapurple' } })}
+            theme={createTheme({ colors: { base: 'currentcolor' } })}
           >
             <div />
           </ThemeProvider>,
@@ -1772,7 +1772,10 @@ test.each([
   ['  #ff000080  ', '#ff000080'],
   ['#xyz', '#ffffff'],
   ['fade', '#ffffff'],
-  ['transparent', '#ffffff'],
+  ['transparent', '#00000000'],
+  ['White', '#ffffff'],
+  ['rebeccapurple', '#663399'],
+  ['currentcolor', '#ffffff'],
   ['', '#ffffff'],
   ['color(display-p3 1 0 0)', '#ffffff'],
   ['color(srgb 1 0)', '#ffffff'],
@@ -1825,6 +1828,35 @@ test('isDarkTheme tells dark themes from light ones by the surface', () => {
   expect(isDarkTheme(createTheme({ colors: { surface: 'var(--page)' } }))).toBe(
     false,
   );
+});
+
+test('reads CSS color names, like other color formats', () => {
+  expect(isDarkTheme(createTheme({ colors: { surface: 'black' } }))).toBe(true);
+  expect(
+    isDarkTheme(createTheme({ colors: { surface: 'MidnightBlue' } })),
+  ).toBe(true);
+  expect(isDarkTheme(createTheme({ colors: { surface: 'white' } }))).toBe(
+    false,
+  );
+  expect(
+    createTheme({ colors: { surface: 'black' } }).tokens.colors.primaryText,
+  ).toBe('#f8fafc');
+
+  // Only colors are converted, not an id or a font with the name of a color.
+  const named = convertToDarkTheme(
+    createTheme({ id: 'olive', fonts: { base: 'Tomato' } }),
+  );
+  expect(named.id).toBe('olive');
+  expect(named.tokens.fonts.base).toBe('Tomato');
+
+  // Dark mode turns a white page dark, under the light text it gets.
+  const dark = convertToDarkTheme(
+    createTheme({ colors: { surface: 'white' } }),
+  );
+  expect(dark.tokens.colors.surface).toBe('#000000');
+  expect(
+    contrast(dark.tokens.colors.primaryText, dark.tokens.colors.surface),
+  ).toBeGreaterThanOrEqual(7);
 });
 
 describe('server rendering with dark mode', () => {

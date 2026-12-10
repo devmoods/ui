@@ -2299,6 +2299,12 @@ export const theme = createTheme({
   your own CSS, for example `var(--colors-danger-text)` for error text.
 - `colors.surface` is the page and component background, `colors.base` is
   the header and browser theme color.
+- Colors can be hex (`#7c3aed`), `rgb()`, `hsl()`, `oklch()`, `oklab()`,
+  `color(srgb …)` or a CSS color name (`white`). The theme reads these to
+  pick readable text, darken colors for dark mode and tell if a theme is
+  dark. Other values, like `var(--brand)` or `hwb()`, work in CSS, but the
+  theme can not read them, so it treats them as light and keeps them as
+  they are in dark mode.
 - Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you
   with `convertToDarkTheme`. A theme that is dark already stays as it is.
   A dark theme (see `isDarkTheme`) gets `color-scheme: dark`, also
