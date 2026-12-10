@@ -733,7 +733,7 @@ export function TimePicker({
         !containerRef.current?.contains(target) &&
         !popoverRef.current?.contains(target)
       ) {
-        if (hasUserInput) {
+        if (hasUserInput && event.relatedTarget !== inputRef.current) {
           commitFromText();
         }
         setOpen(false);

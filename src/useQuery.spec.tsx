@@ -19,6 +19,9 @@ test('hashKey', () => {
   expect(hashKey([new URL('https://a.test')])).not.toEqual(
     hashKey([new URL('https://b.test')]),
   );
+  expect(hashKey([new URL('https://a.test')])).not.toEqual(
+    hashKey(['https://a.test/']),
+  );
   expect(hashKey([NaN])).not.toEqual(hashKey([null]));
   expect(hashKey([Infinity])).not.toEqual(hashKey([-Infinity]));
   expect(hashKey([Infinity])).not.toEqual(hashKey([null]));

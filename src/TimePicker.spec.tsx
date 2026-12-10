@@ -2050,4 +2050,13 @@ test('<TimePicker /> commits or discards typed text when closing after moving in
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(input).toHaveValue('10:00');
   expect(onChange).not.toHaveBeenCalled();
+
+  // Moving focus out of the typed input programmatically commits only once.
+  await user.click(input);
+  await user.clear(input);
+  await user.type(input, '14:30');
+  const outside = screen.getByRole('button', { name: 'Outside' });
+  act(() => outside.focus());
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(onChange).toHaveBeenCalledWith('14:30');
 });

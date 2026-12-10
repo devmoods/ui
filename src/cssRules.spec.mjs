@@ -210,3 +210,24 @@ test.each(tapTargets)('%s: %s has an :active style', (file, selector) => {
   });
   expect(found).toBe(true);
 });
+
+test('Loader keeps its delay under prefers-reduced-motion', () => {
+  const { root } = sheets.find((sheet) => sheet.file === 'Loader.module.scss');
+  let found = false;
+  root.walkAtRules('media', (atRule) => {
+    if (!atRule.params.includes('prefers-reduced-motion')) {
+      return;
+    }
+    atRule.walkRules((rule) => {
+      if (!rule.selectors.includes('.content')) {
+        return;
+      }
+      rule.walkDecls('animation-delay', (decl) => {
+        if (decl.value.includes('--loader-delay') && decl.important) {
+          found = true;
+        }
+      });
+    });
+  });
+  expect(found).toBe(true);
+});

@@ -169,6 +169,11 @@ a.root:not(.text) {
   overflow: visible;
 }
 
+.size-s:not(.iconOnly) .content {
+  overflow: hidden;
+  min-width: 0;
+}
+
 .size-s:not(.iconOnly)::after {
   content: '';
   position: absolute;
@@ -230,6 +235,10 @@ a.root:not(.text) {
   align-items: center;
   gap: inherit;
   transition: opacity 0.2s;
+}
+
+.root[data-state='pending'] {
+  overflow: hidden;
 }
 
 .root[data-state='pending'] .content {
