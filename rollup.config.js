@@ -84,14 +84,13 @@ export const globalCssPlugins = () => [
   }),
 ];
 
-const external = [
+const externalPackages = [
   ...Object.keys(pkg.dependencies),
   ...Object.keys(pkg.peerDependencies || {}),
-  'react-dom/client',
-  'react-icons/io',
-  'react-icons/hi2',
-  'react/jsx-runtime',
 ];
+
+const external = (id) =>
+  externalPackages.some((dep) => id === dep || id.startsWith(`${dep}/`));
 
 const bundle = (config) => ({
   input: {
