@@ -25,39 +25,27 @@ const users: User[] = [
   { name: 'B', age: 20, id: 3 },
 ];
 
-test('sort objects', () => {
+test('sorted handles primitives, keys, functions, tuples, and multi-column order', () => {
   expect(sorted(users)).toEqual(users);
-});
-
-test('sort', () => {
   expect(sorted([1, 3, 2, 4])).toEqual([1, 2, 3, 4]);
-});
-
-test('sort asc/desc', () => {
   expect(sorted(users, 'age').map((u) => u.id)).toEqual([2, 1, 3]);
   expect(sorted(users, '-age').map((u) => u.id)).toEqual([1, 3, 2]);
-});
-
-test('sort by functions and keys', () => {
   expect(sorted(users, [(u) => u.age < 10]).map((u) => u.id)).toEqual([
     1, 3, 2,
   ]);
   expect(sorted(users, ['-name', (u) => u.age]).map((u) => u.id)).toEqual([
     2, 3, 1,
   ]);
-
   expect(sorted(['a', 'c', 'b', 'aa'], [(x) => x.length, sortSelf])).toEqual([
     'a',
     'b',
     'c',
     'aa',
   ]);
-
   expect(sorted([1, null, 3, 4, 5, null])).toEqual([null, null, 1, 3, 4, 5]);
   expect(
     sorted([1, null, 3, 5, 4, null], [(x) => x == null, (x) => x]),
   ).toEqual([1, 3, 4, 5, null, null]);
-
   expect(sorted([1, 2, 10])).toEqual([1, 2, 10]);
   expect(sorted(['1', '2', '10'])).toEqual(['1', '10', '2']);
   expect(sorted(['a', 'aaa', 'aa'], (x) => x.length)).toEqual([
@@ -66,40 +54,14 @@ test('sort by functions and keys', () => {
     'aaa',
   ]);
   expect(sorted([1, 5, 2, 3, 4], (x) => x % 2 === 0)).toEqual([1, 5, 3, 2, 4]);
-});
 
-test('sort array of tuples', () => {
   const entries = [
     [0, 'a', 2],
     [1, 'b', 1],
   ];
-
   expect(sorted(entries, [(k) => k[0]])).toEqual([entries[0], entries[1]]);
   expect(sorted(entries, [(k) => k[2]])).toEqual([entries[1], entries[0]]);
-});
 
-test('sort with nulls', () => {
-  const names = ['a', 'b', 'c', 'D', null, undefined].map((name) => ({ name }));
-  expect(sorted(names, 'name').map((x) => x.name)).toEqual([
-    'a',
-    'b',
-    'c',
-    'D',
-    null,
-    undefined,
-  ]);
-
-  expect(sorted(names, '-name').map((x) => x.name)).toEqual([
-    'D',
-    'c',
-    'b',
-    'a',
-    null,
-    undefined,
-  ]);
-});
-
-test('sort multi', () => {
   expect(
     sorted([
       [1, 2, 1],
@@ -109,45 +71,58 @@ test('sort multi', () => {
     [1, 1, 1],
     [1, 2, 1],
   ]);
-});
 
-test('sort fn tuple', () => {
   const values = [
     { name: 'a', n: 2, m: 1 },
     { name: 'a', n: 1, m: 1 },
     { name: 'b', n: 1, m: 1 },
   ];
-
   expect(sorted(values, ['name', '-n'])).toEqual(
     sorted(values, (x) => [x.name, -x.n]),
   );
-});
 
-test('sort by a number, then by text', () => {
-  const rows = [
+  const byNumThenName = [
     { n: 1, name: 'b' },
     { n: 1, name: 'a' },
     { n: 1, name: 'a' },
     { n: 0, name: 'c' },
   ];
-  expect(sorted(rows, ['n', 'name'])).toEqual([
-    rows[3],
-    rows[1],
-    rows[2],
-    rows[0],
+  expect(sorted(byNumThenName, ['n', 'name'])).toEqual([
+    byNumThenName[3],
+    byNumThenName[1],
+    byNumThenName[2],
+    byNumThenName[0],
   ]);
 });
 
-test('sort puts NaN and invalid dates last, like null', () => {
-  const rows = [10, NaN, 2, null, 1].map((value) => ({ value }));
-  expect(sorted(rows, 'value').map((x) => x.value)).toEqual([
+test('sorted handles nulls, NaN, invalid dates, mixed types, and non-objects', () => {
+  const names = ['a', 'b', 'c', 'D', null, undefined].map((name) => ({ name }));
+  expect(sorted(names, 'name').map((x) => x.name)).toEqual([
+    'a',
+    'b',
+    'c',
+    'D',
+    null,
+    undefined,
+  ]);
+  expect(sorted(names, '-name').map((x) => x.name)).toEqual([
+    'D',
+    'c',
+    'b',
+    'a',
+    null,
+    undefined,
+  ]);
+
+  const numRows = [10, NaN, 2, null, 1].map((value) => ({ value }));
+  expect(sorted(numRows, 'value').map((x) => x.value)).toEqual([
     1,
     2,
     10,
     NaN,
     null,
   ]);
-  expect(sorted(rows, '-value').map((x) => x.value)).toEqual([
+  expect(sorted(numRows, '-value').map((x) => x.value)).toEqual([
     10,
     2,
     1,
@@ -163,36 +138,29 @@ test('sort puts NaN and invalid dates last, like null', () => {
       'date',
     ).map((x) => x.date),
   ).toEqual([dates[2], dates[0], invalid]);
-});
 
-test('sort mixed types in the same order, whatever the input order', () => {
-  const values = ['b', 10, 'a', 9, true];
-  const expected = [true, 9, 10, 'a', 'b'];
+  const mixed = ['b', 10, 'a', 9, true];
+  const expectedMixed = [true, 9, 10, 'a', 'b'];
+  expect(sorted(mixed)).toEqual(expectedMixed);
+  expect(sorted(mixed.slice().reverse())).toEqual(expectedMixed);
 
-  expect(sorted(values)).toEqual(expected);
-  expect(sorted(values.slice().reverse())).toEqual(expected);
-});
-
-test('sort keeps missing values first without keys', () => {
   expect(sorted([null, 2, NaN, 1])).toEqual([null, NaN, 1, 2]);
   expect(sorted([2, null])).toEqual([null, 2]);
-});
 
-test('sort dates, booleans and other values', () => {
   const a = new Date(2020, 0, 1);
   const b = new Date(2021, 0, 1);
   expect(sorted([b, a])).toEqual([a, b]);
   expect(sorted(['x', b, 1])).toEqual([1, b, 'x']);
   expect(sorted([true, false, true])).toEqual([false, true, true]);
   expect(sorted([{ a: 1 }, 'b'])).toEqual(['b', { a: 1 }]);
-});
 
-test('sort by a key with values of different types', () => {
   const other = { x: 1 };
   const list = ['c'];
-  const rows = ['b', list, other, 1, true, 'a'].map((value) => ({ value }));
+  const typedRows = ['b', list, other, 1, true, 'a'].map((value) => ({
+    value,
+  }));
   // Other values are compared as text: '[object Object]', then 'c'.
-  expect(sorted(rows, 'value').map((x) => x.value)).toEqual([
+  expect(sorted(typedRows, 'value').map((x) => x.value)).toEqual([
     true,
     1,
     'a',
@@ -200,14 +168,9 @@ test('sort by a key with values of different types', () => {
     other,
     list,
   ]);
-});
 
-test('sort with a string key on values that are not objects', () => {
   expect(sorted([2, 1], 'x' as never)).toEqual([1, 2]);
   expect(sorted([null, { x: 1 }], 'x' as never)).toEqual([{ x: 1 }, null]);
-});
-
-test('sort puts a shorter key after a longer one', () => {
   expect(sorted([[1], [1, 2]], (x) => x)).toEqual([[1, 2], [1]]);
 });
 
@@ -581,36 +544,29 @@ test('useSorting sorts as English without a LocaleProvider', () => {
   Collator.mockRestore();
 });
 
-test('createCompare orders text with the given collator', () => {
-  const compare = createCompare(new Intl.Collator('nb'));
-  expect(['Åse', 'Zoe'].sort(compare)).toEqual(['Zoe', 'Åse']);
-  expect(compare(true, true)).toBe(0);
-  expect(compare(false, true)).toBeLessThan(0);
-  expect(compare(true, false)).toBeGreaterThan(0);
-});
+test('createCompare and sorted handle collators, infinities, nulls, lists, and custom comparators', () => {
+  const nbCompare = createCompare(new Intl.Collator('nb'));
+  expect(['Åse', 'Zoe'].sort(nbCompare)).toEqual(['Zoe', 'Åse']);
+  expect(nbCompare(true, true)).toBe(0);
+  expect(nbCompare(false, true)).toBeLessThan(0);
+  expect(nbCompare(true, false)).toBeGreaterThan(0);
 
-test('createCompare sees equal infinite numbers as equal', () => {
-  const compare = createCompare(new Intl.Collator('en'));
-  expect(compare(Infinity, Infinity)).toBe(0);
-  expect(compare(-Infinity, -Infinity)).toBe(0);
-  expect(compare(-Infinity, Infinity)).toBeLessThan(0);
-  expect(compare(Infinity, 1)).toBeGreaterThan(0);
-  expect(compare(1, 2)).toBeLessThan(0);
-});
+  const enCompare = createCompare(new Intl.Collator('en'));
+  expect(enCompare(Infinity, Infinity)).toBe(0);
+  expect(enCompare(-Infinity, -Infinity)).toBe(0);
+  expect(enCompare(-Infinity, Infinity)).toBeLessThan(0);
+  expect(enCompare(Infinity, 1)).toBeGreaterThan(0);
+  expect(enCompare(1, 2)).toBeLessThan(0);
 
-test('sort uses the next value of a list when infinite numbers are equal', () => {
-  const items = [
+  const infItems = [
     { score: Infinity, name: 'b' },
     { score: -Infinity, name: 'd' },
     { score: Infinity, name: 'a' },
     { score: -Infinity, name: 'c' },
   ];
-  expect(sorted(items, (x) => [x.score, x.name]).map((x) => x.name)).toEqual([
-    'c',
-    'd',
-    'a',
-    'b',
-  ]);
+  expect(sorted(infItems, (x) => [x.score, x.name]).map((x) => x.name)).toEqual(
+    ['c', 'd', 'a', 'b'],
+  );
   expect(sorted([Infinity, 1, -Infinity, Infinity, -Infinity])).toEqual([
     -Infinity,
     -Infinity,
@@ -618,49 +574,46 @@ test('sort uses the next value of a list when infinite numbers are equal', () =>
     Infinity,
     Infinity,
   ]);
-});
 
-test('sort puts null from a sort function last', () => {
-  const items = [2, null, 1, null, 3].map((value) => ({ value }));
-  expect(sorted(items, (row) => row.value).map((x) => x.value)).toEqual([
+  const nullItems = [2, null, 1, null, 3].map((value) => ({ value }));
+  expect(sorted(nullItems, (row) => row.value).map((x) => x.value)).toEqual([
     1,
     2,
     3,
     null,
     null,
   ]);
-  const sort = createSorter<{ value: number | null }>(['-value'], {
+  const descNullSort = createSorter<{ value: number | null }>(['-value'], {
     value: (row) => row.value,
   });
-  expect(sort(items).map((x) => x.value)).toEqual([3, 2, 1, null, null]);
-});
+  expect(descNullSort(nullItems).map((x) => x.value)).toEqual([
+    3,
+    2,
+    1,
+    null,
+    null,
+  ]);
 
-test('sort puts a value after a list that starts with it', () => {
   expect(sorted([1, [1, 2]] as never[], (x) => x)).toEqual([[1, 2], 1]);
   expect(sorted([[1, 2], 1] as never[], (x) => x)).toEqual([[1, 2], 1]);
-});
 
-test('sort keeps texts the collator sees as equal in their order', () => {
-  // The same letter, written in two ways.
-  const items = ['é', 'b', 'e\u0301', 'a'].map((name, id) => ({ id, name }));
-  expect(sorted(items, 'name').map((x) => x.id)).toEqual([3, 1, 0, 2]);
-  expect(sorted(items, '-name').map((x) => x.id)).toEqual([0, 2, 1, 3]);
-});
+  // The same letter, written in two ways, keeps its original order.
+  const eqItems = ['é', 'b', 'e\u0301', 'a'].map((name, id) => ({ id, name }));
+  expect(sorted(eqItems, 'name').map((x) => x.id)).toEqual([3, 1, 0, 2]);
+  expect(sorted(eqItems, '-name').map((x) => x.id)).toEqual([0, 2, 1, 3]);
 
-test('createSorter uses its own compare function', () => {
   const reverse = (a: unknown, b: unknown) =>
     String(b).localeCompare(String(a));
-  const items = ['a', null, 'c', 'b', NaN].map((name) => ({ name }));
-  const sortBy = (key: 'name' | '-name') =>
+  const revItems = ['a', null, 'c', 'b', NaN].map((name) => ({ name }));
+  const sortRev = (key: 'name' | '-name') =>
     createSorter<{ name: unknown }>(
       [key],
       {},
       undefined,
       reverse,
-    )(items).map((x) => x.name);
-
-  expect(sortBy('name')).toEqual(['c', 'b', 'a', null, NaN]);
-  expect(sortBy('-name')).toEqual(['a', 'b', 'c', null, NaN]);
+    )(revItems).map((x) => x.name);
+  expect(sortRev('name')).toEqual(['c', 'b', 'a', null, NaN]);
+  expect(sortRev('-name')).toEqual(['a', 'b', 'c', null, NaN]);
 });
 
 // Counts the calls to `compare` of every collator.

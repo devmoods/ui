@@ -54,32 +54,36 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-test.each(Object.keys(modules))('every control in %s has a name', (file) => {
+test('every control in every story has an accessible name', () => {
   const unnamed: string[] = [];
 
-  for (const [name, Story] of getStories(modules[file])) {
-    render(
-      <ToastProvider>
-        <MemoryRouter>
-          <Story action={action} />
-        </MemoryRouter>
-      </ToastProvider>,
-      // A story may throw on the first render and not on the next, like
-      // the random ErrorBoundary story. React then reports that it
-      // recovered, and Vitest takes that report as an unhandled error.
-      { onRecoverableError: () => {} },
-    );
+  for (const file of Object.keys(modules)) {
+    for (const [name, Story] of getStories(modules[file])) {
+      render(
+        <ToastProvider>
+          <MemoryRouter>
+            <Story action={action} />
+          </MemoryRouter>
+        </ToastProvider>,
+        // A story may throw on the first render and not on the next, like
+        // the random ErrorBoundary story. React then reports that it
+        // recovered, and Vitest takes that report as an unhandled error.
+        { onRecoverableError: () => {} },
+      );
 
-    for (const role of ROLES) {
-      for (const element of screen.queryAllByRole(role, {
-        name: (accessibleName) => accessibleName.trim() === '',
-      })) {
-        unnamed.push(`${name}: ${element.outerHTML.slice(0, 120)}`);
+      for (const role of ROLES) {
+        for (const element of screen.queryAllByRole(role, {
+          name: (accessibleName) => accessibleName.trim() === '',
+        })) {
+          unnamed.push(
+            `${file} :: ${name}: ${element.outerHTML.slice(0, 120)}`,
+          );
+        }
       }
-    }
 
-    cleanup();
+      cleanup();
+    }
   }
 
   expect(unnamed).toEqual([]);
-});
+}, 30_000);

@@ -18,35 +18,38 @@ describe('toTsv', () => {
 });
 
 describe('parseTsv', () => {
-  it.each<[string, string[][]]>([
-    ['', []],
-    ['a', [['a']]],
-    [
-      'a\tb\nc\td',
+  it('parses TSV rows, line endings, and quoted cells', () => {
+    const cases: [string, string[][]][] = [
+      ['', []],
+      ['a', [['a']]],
       [
-        ['a', 'b'],
-        ['c', 'd'],
+        'a\tb\nc\td',
+        [
+          ['a', 'b'],
+          ['c', 'd'],
+        ],
       ],
-    ],
-    [
-      'a\tb\r\nc\td\r\n',
       [
-        ['a', 'b'],
-        ['c', 'd'],
+        'a\tb\r\nc\td\r\n',
+        [
+          ['a', 'b'],
+          ['c', 'd'],
+        ],
       ],
-    ],
-    ['a\rb', [['a'], ['b']]],
-    ['a\t', [['a', '']]],
-    ['\n\n', [[''], ['']]],
-    ['"a\tb"\t"line\nbreak"', [['a\tb', 'line\nbreak']]],
-    ['"say ""hi"""\tx', [['say "hi"', 'x']]],
-    ['"q"\r\nx', [['q'], ['x']]],
-    // Not quoted after all: the quote is part of the text.
-    ['"5" tall\tx', [['"5" tall', 'x']]],
-    ['"open', [['"open']]],
-    ['x"y"', [['x"y"']]],
-  ])('reads %j', (text, rows) => {
-    expect(parseTsv(text)).toEqual(rows);
+      ['a\rb', [['a'], ['b']]],
+      ['a\t', [['a', '']]],
+      ['\n\n', [[''], ['']]],
+      ['"a\tb"\t"line\nbreak"', [['a\tb', 'line\nbreak']]],
+      ['"say ""hi"""\tx', [['say "hi"', 'x']]],
+      ['"q"\r\nx', [['q'], ['x']]],
+      // Not quoted after all: the quote is part of the text.
+      ['"5" tall\tx', [['"5" tall', 'x']]],
+      ['"open', [['"open']]],
+      ['x"y"', [['x"y"']]],
+    ];
+    for (const [text, rows] of cases) {
+      expect(parseTsv(text), JSON.stringify(text)).toEqual(rows);
+    }
   });
 
   it('reads what toTsv writes', () => {
@@ -76,35 +79,33 @@ describe('toHtmlTable', () => {
     );
   });
 
-  it.each([' a', 'a ', 'a  b', 'a\tb', 'a\n b'])(
-    'keeps the spaces in %j',
-    (cell) => {
-      expect(toHtmlTable([[cell, 'plain text']], 'x')).toContain(
+  it('preserves leading, trailing, repeated, and multiline whitespace', () => {
+    for (const cell of [' a', 'a ', 'a  b', 'a\tb', 'a\n b']) {
+      expect(
+        toHtmlTable([[cell, 'plain text']], 'x'),
+        JSON.stringify(cell),
+      ).toContain(
         `<td style="white-space:pre-wrap">${cell.replace('\n', '<br>')}</td><td>plain text</td>`,
       );
-    },
-  );
+    }
+  });
 });
 
 describe('clipIdFromHtml', () => {
-  it('reads the id back', () => {
+  it('reads clip ids and ignores HTML from other apps', () => {
     expect(clipIdFromHtml(toHtmlTable([['a']], 'abc-1'))).toBe('abc-1');
-  });
-
-  it('reads the id after the browser changed the HTML', () => {
     expect(
       clipIdFromHtml(
         "<meta charset='utf-8'><table style=\"x\" data-devmoods-spreadsheet='abc-1'><tbody>",
       ),
     ).toBe('abc-1');
-  });
-
-  it.each([
-    '',
-    'just text',
-    '<table><tr><td>data-devmoods-spreadsheet="abc-1"</td></tr></table>',
-    '<table x-data-devmoods-spreadsheet="abc-1">',
-  ])('gives no id for HTML from other apps: %j', (html) => {
-    expect(clipIdFromHtml(html)).toBe('');
+    for (const html of [
+      '',
+      'just text',
+      '<table><tr><td>data-devmoods-spreadsheet="abc-1"</td></tr></table>',
+      '<table x-data-devmoods-spreadsheet="abc-1">',
+    ]) {
+      expect(clipIdFromHtml(html), JSON.stringify(html)).toBe('');
+    }
   });
 });

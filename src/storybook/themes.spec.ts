@@ -78,9 +78,9 @@ function compositedContrast(fg: string, bg: string) {
 
 // The status text colors are the title, icon and close button of an Alert,
 // on its background: 25% of the status color on the surface.
-test.each(Object.keys(themes) as ThemeKey[])(
-  'status text colors are readable on the surface and an alert in %s, light and dark',
-  (key) => {
+test('status text colors are readable on the surface and an alert in all themes, light and dark', () => {
+  const failures: string[] = [];
+  for (const key of Object.keys(themes) as ThemeKey[]) {
     const light: Theme = themes[key];
     const dark = getDarkTheme(key) ?? convertToDarkTheme(light);
 
@@ -97,18 +97,23 @@ test.each(Object.keys(themes) as ThemeKey[])(
         const tint = status.map(
           (channel, i) => channel * 0.25 + surface[i] * 0.75,
         ) as unknown as RGB;
-        expect(
-          rgbContrast(text, surface),
-          `${name} on surface`,
-        ).toBeGreaterThanOrEqual(4.5);
-        expect(
-          rgbContrast(text, tint),
-          `${name} on alert`,
-        ).toBeGreaterThanOrEqual(4.5);
+        const surfaceContrast = rgbContrast(text, surface);
+        if (surfaceContrast < 4.5) {
+          failures.push(
+            `${key}: ${name} on surface = ${surfaceContrast.toFixed(2)}`,
+          );
+        }
+        const alertContrast = rgbContrast(text, tint);
+        if (alertContrast < 4.5) {
+          failures.push(
+            `${key}: ${name} on alert = ${alertContrast.toFixed(2)}`,
+          );
+        }
       }
     }
-  },
-);
+  }
+  expect(failures).toEqual([]);
+});
 
 // The themes the Storybook tests check, light and in dark mode.
 const CANARY_THEMES = [
@@ -194,21 +199,20 @@ test('the default spinner color has 3:1 contrast in light and dark', () => {
   }
 });
 
-test.each(presetThemeKeys)(
-  '%s has readable contrast, focus ring, and touch targets in light and dark',
-  (key) => {
+test('every preset theme has readable contrast, focus ring, and touch targets in light and dark', () => {
+  const failures: string[] = [];
+
+  for (const key of presetThemeKeys) {
     const light: Theme = themes[key];
     const pairedDark = getDarkTheme(key);
     const variants: [string, Theme][] = [['light', light]];
     if (pairedDark) {
-      expect(isDarkTheme(pairedDark)).toBe(true);
+      expect(isDarkTheme(pairedDark), `${key} paired dark`).toBe(true);
       variants.push(['paired-dark', pairedDark]);
     } else {
       // Every new preset without a paired dark theme must already be dark.
-      expect(isDarkTheme(light)).toBe(true);
+      expect(isDarkTheme(light), `${key} is dark`).toBe(true);
     }
-
-    const failures: string[] = [];
 
     for (const [mode, { tokens }] of variants) {
       const c = tokens.colors;
@@ -362,7 +366,7 @@ test.each(presetThemeKeys)(
         );
       }
     }
+  }
 
-    expect(failures).toEqual([]);
-  },
-);
+  expect(failures).toEqual([]);
+});

@@ -500,31 +500,27 @@ const contrast = (a: string, b: string) => {
 };
 
 describe('default focus ring', () => {
-  test('is the primary color when that has 3:1 on the surface', () => {
+  test('uses primary when contrast >= 3:1, adjusts light/dark primaries, and preserves custom or unmeasurable colors', () => {
     expect(createTheme({}).tokens.focusRing).toEqual({
       width: '2px',
       color: '#0f172a',
     });
-  });
 
-  test('is darkened for a light primary color', () => {
-    const { focusRing, colors } = createTheme({
+    const lightPrimary = createTheme({
       colors: { primary: '#fde047' },
     }).tokens;
+    expect(lightPrimary.focusRing.color).not.toBe('#fde047');
+    expect(
+      contrast(lightPrimary.focusRing.color, lightPrimary.colors.surface),
+    ).toBeGreaterThanOrEqual(3);
 
-    expect(focusRing.color).not.toBe('#fde047');
-    expect(contrast(focusRing.color, colors.surface)).toBeGreaterThanOrEqual(3);
-  });
-
-  test('is lightened for a dark primary on a dark surface', () => {
-    const { focusRing, colors } = createTheme({
+    const darkOnDark = createTheme({
       colors: { primary: '#1e3a8a', surface: '#0b1120' },
     }).tokens;
+    expect(
+      contrast(darkOnDark.focusRing.color, darkOnDark.colors.surface),
+    ).toBeGreaterThanOrEqual(3);
 
-    expect(contrast(focusRing.color, colors.surface)).toBeGreaterThanOrEqual(3);
-  });
-
-  test('keeps a primary color it cannot measure, and a color set by the theme', () => {
     expect(
       createTheme({ colors: { primary: 'var(--brand)' } }).tokens.focusRing
         .color,
@@ -536,122 +532,96 @@ describe('default focus ring', () => {
 });
 
 describe('link text', () => {
-  test('is the primary color when that looks different from the text', () => {
+  test('picks primary, info, or fallback blue with readable contrast', () => {
     expect(
       createTheme({ colors: { primary: '#0f766e' } }).tokens.colors.linkText,
     ).toBe('#0f766e');
-  });
 
-  test('is the info color when the primary looks like the text', () => {
-    const { colors } = createTheme({
-      colors: { primary: '#111111', primaryText: '#000000', info: '#1d4ed8' },
-    }).tokens;
+    expect(
+      createTheme({
+        colors: { primary: '#111111', primaryText: '#000000', info: '#1d4ed8' },
+      }).tokens.colors.linkText,
+    ).toBe('#1d4ed8');
 
-    expect(colors.linkText).toBe('#1d4ed8');
-  });
-
-  test('makes the info color readable on the surface', () => {
-    const { colors } = createTheme({
+    const paleInfo = createTheme({
       colors: { primary: '#111111', primaryText: '#000000', info: '#bae6fd' },
-    }).tokens;
+    }).tokens.colors;
+    expect(paleInfo.linkText).toBe('#5d737f');
+    expect(
+      contrast(paleInfo.linkText, paleInfo.surface),
+    ).toBeGreaterThanOrEqual(4.5);
 
-    expect(colors.linkText).toBe('#5d737f');
-    expect(contrast(colors.linkText, colors.surface)).toBeGreaterThanOrEqual(
-      4.5,
-    );
-  });
-
-  test('measures a see-through info color on the surface', () => {
-    const { colors } = createTheme({ colors: { info: '#0369a180' } }).tokens;
-
+    const translucentInfo = createTheme({ colors: { info: '#0369a180' } })
+      .tokens.colors;
     // Half of #0369a1 on white is #81b4d0, made readable
-    expect(colors.linkText).toBe('#53758e');
-    expect(contrast(colors.linkText, colors.surface)).toBeGreaterThanOrEqual(
-      4.5,
-    );
+    expect(translucentInfo.linkText).toBe('#53758e');
+    expect(
+      contrast(translucentInfo.linkText, translucentInfo.surface),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    expect(
+      createTheme({ colors: { info: '#0f172a' } }).tokens.colors.linkText,
+    ).toBe('#0369a1');
+    expect(
+      createTheme({ colors: { info: 'var(--info)' } }).tokens.colors.linkText,
+    ).toBe('#0369a1');
   });
 
-  test('is a blue when the info color looks like the text too', () => {
-    const { colors } = createTheme({ colors: { info: '#0f172a' } }).tokens;
-
-    expect(colors.linkText).toBe('#0369a1');
-  });
-
-  test('skips an info color it can not measure', () => {
-    const { colors } = createTheme({ colors: { info: 'var(--info)' } }).tokens;
-
-    expect(colors.linkText).toBe('#0369a1');
-  });
-
-  test('measures see-through text on the surface', () => {
+  test('handles translucent/unmeasurable text and explicit linkText overrides', () => {
     // The text is seen as #333333, the same as the primary and info colors
-    const { colors } = createTheme({
-      colors: { primary: '#333333', primaryText: '#000000cc', info: '#333333' },
-    }).tokens;
+    expect(
+      createTheme({
+        colors: {
+          primary: '#333333',
+          primaryText: '#000000cc',
+          info: '#333333',
+        },
+      }).tokens.colors.linkText,
+    ).toBe('#0369a1');
 
-    expect(colors.linkText).toBe('#0369a1');
-  });
+    expect(
+      createTheme({ colors: { primaryText: 'var(--colors-gray-90)' } }).tokens
+        .colors.linkText,
+    ).toBe('#0369a1');
 
-  test('takes text it can not measure as the default text color', () => {
-    const { colors } = createTheme({
-      colors: { primaryText: 'var(--colors-gray-90)' },
-    }).tokens;
+    expect(
+      createTheme({
+        colors: { primary: '#0f766e', primaryText: 'var(--text)' },
+      }).tokens.colors.linkText,
+    ).toBe('#0f766e');
 
-    expect(colors.linkText).toBe('#0369a1');
-  });
+    expect(
+      createTheme({
+        colors: { primary: '#0369a2', primaryText: '#0369a1', info: '#0369a1' },
+      }).tokens.colors.linkText,
+    ).toBe('#0369a2');
 
-  test('keeps a primary color that differs from text it can not measure', () => {
-    const { colors } = createTheme({
-      colors: { primary: '#0f766e', primaryText: 'var(--text)' },
-    }).tokens;
+    expect(
+      createTheme({
+        colors: { primary: 'var(--brand)', primaryText: '#000000' },
+      }).tokens.colors.linkText,
+    ).toBe('var(--brand)');
 
-    expect(colors.linkText).toBe('#0f766e');
-  });
-
-  test('is the primary color when no link color looks different', () => {
-    const { colors } = createTheme({
-      colors: { primary: '#0369a2', primaryText: '#0369a1', info: '#0369a1' },
-    }).tokens;
-
-    expect(colors.linkText).toBe('#0369a2');
-  });
-
-  test('is the primary color when a color can not be measured', () => {
-    const { colors } = createTheme({
-      colors: { primary: 'var(--brand)', primaryText: '#000000' },
-    }).tokens;
-
-    expect(colors.linkText).toBe('var(--brand)');
-  });
-
-  test('keeps a link color set by the theme', () => {
-    const { colors } = createTheme({
-      colors: { primary: '#111111', linkText: '#7c3aed' },
-    }).tokens;
-
-    expect(colors.linkText).toBe('#7c3aed');
+    expect(
+      createTheme({
+        colors: { primary: '#111111', linkText: '#7c3aed' },
+      }).tokens.colors.linkText,
+    ).toBe('#7c3aed');
   });
 });
 
 describe('primary hover color', () => {
-  test('is darker than the primary color', () => {
+  test('darkens primary, lightens near-black primary, and keeps explicit overrides', () => {
     expect(
       createTheme({ colors: { primary: '#0f766e' } }).tokens.colors.primaryDark,
     ).toBe('#00625a');
-  });
-
-  test('is lighter than a near-black primary color', () => {
-    const { colors } = createTheme({ colors: { primary: '#111111' } }).tokens;
-
-    expect(colors.primaryDark).toBe('#313131');
-  });
-
-  test('keeps a hover color set by the theme', () => {
-    const { colors } = createTheme({
-      colors: { primary: '#111111', primaryDark: '#000000' },
-    }).tokens;
-
-    expect(colors.primaryDark).toBe('#000000');
+    expect(
+      createTheme({ colors: { primary: '#111111' } }).tokens.colors.primaryDark,
+    ).toBe('#313131');
+    expect(
+      createTheme({ colors: { primary: '#111111', primaryDark: '#000000' } })
+        .tokens.colors.primaryDark,
+    ).toBe('#000000');
   });
 });
 
@@ -749,52 +719,56 @@ describe('selection colors', () => {
     expect(selection.text).toBe('#fff');
   });
 
-  test.each([
-    'hsl(240 100% 50%)',
-    'hsl(240deg 100% 50%)',
-    'hsl(0.6667turn 100% 50%)',
-    'hsl(4.1888rad 100% 50%)',
-    'hsl(266.67grad 100% 50%)',
-    'hsl(-120deg 100% 50%)',
-    'hsl(600deg 100% 50%)',
-    'oklch(45% 0.31 0.73turn)',
-  ])('reads the hue of %s as blue', (background) => {
-    const { selection } = createTheme({ colors: { selection: { background } } })
-      .tokens.colors;
-
-    expect(selection.text).toBe('#fff');
+  test('reads hues in hsl() and oklch() as blue', () => {
+    for (const background of [
+      'hsl(240 100% 50%)',
+      'hsl(240deg 100% 50%)',
+      'hsl(0.6667turn 100% 50%)',
+      'hsl(4.1888rad 100% 50%)',
+      'hsl(266.67grad 100% 50%)',
+      'hsl(-120deg 100% 50%)',
+      'hsl(600deg 100% 50%)',
+      'oklch(45% 0.31 0.73turn)',
+    ]) {
+      const { selection } = createTheme({
+        colors: { selection: { background } },
+      }).tokens.colors;
+      expect(selection.text, background).toBe('#fff');
+    }
   });
 
-  test.each([
-    ['color-mix(in srgb, white 70%, black)', '#111827'],
-    ['color-mix(in srgb, 30% black, white)', '#111827'],
-    ['color-mix(in srgb, rgb(0, 0, 0) 80%, #fff)', '#fff'],
-    ['color-mix(in srgb, white, black)', '#000'],
-    ['color-mix(in srgb, black 40%, black 40%)', '#fff'],
-    ['color-mix(in srgb, black 60%, white 60%)', '#000'],
-    ['color-mix(in srgb, rgb(0 0 0 / 0) 20%, black)', '#fff'],
-    ['color-mix(in srgb, transparent, transparent)', '#111827'],
-  ])('measures %s', (background, text) => {
-    const { selection } = createTheme({ colors: { selection: { background } } })
-      .tokens.colors;
+  test('measures color-mix() backgrounds and falls back to white when unmeasurable', () => {
+    const measurable: [string, string][] = [
+      ['color-mix(in srgb, white 70%, black)', '#111827'],
+      ['color-mix(in srgb, 30% black, white)', '#111827'],
+      ['color-mix(in srgb, rgb(0, 0, 0) 80%, #fff)', '#fff'],
+      ['color-mix(in srgb, white, black)', '#000'],
+      ['color-mix(in srgb, black 40%, black 40%)', '#fff'],
+      ['color-mix(in srgb, black 60%, white 60%)', '#000'],
+      ['color-mix(in srgb, rgb(0 0 0 / 0) 20%, black)', '#fff'],
+      ['color-mix(in srgb, transparent, transparent)', '#111827'],
+    ];
+    for (const [background, text] of measurable) {
+      const { selection } = createTheme({
+        colors: { selection: { background } },
+      }).tokens.colors;
+      expect(selection.text, background).toBe(text);
+    }
 
-    expect(selection.text).toBe(text);
-  });
-
-  test.each([
-    'color-mix(in oklch, white, black)',
-    'color-mix(in srgb, var(--brand), white)',
-    'color-mix(in srgb, white, black, red)',
-    'color-mix(in srgb, 50% white 50%, black)',
-    'color-mix(in srgb, white 120%, black)',
-    'color-mix(in srgb, white 0%, black 0%)',
-    'hsl(240unknown 100% 50%)',
-  ])('keeps white text for %s, which it cannot measure', (background) => {
-    const { selection } = createTheme({
-      colors: { primary: '#f8e16c', selection: { background } },
-    }).tokens.colors;
-
-    expect(selection.text).toBe('#fff');
+    for (const background of [
+      'color-mix(in oklch, white, black)',
+      'color-mix(in srgb, var(--brand), white)',
+      'color-mix(in srgb, white, black, red)',
+      'color-mix(in srgb, 50% white 50%, black)',
+      'color-mix(in srgb, white 120%, black)',
+      'color-mix(in srgb, white 0%, black 0%)',
+      'hsl(240unknown 100% 50%)',
+    ]) {
+      const { selection } = createTheme({
+        colors: { primary: '#f8e16c', selection: { background } },
+      }).tokens.colors;
+      expect(selection.text, background).toBe('#fff');
+    }
   });
 
   test('keeps white text on a see-through surface', () => {
@@ -1009,36 +983,38 @@ describe('convertToDarkTheme', () => {
   });
 });
 
-test.each([
-  ['#ffffff', -20, '#ebebeb'],
-  ['#fff', -20, '#ebebeb'],
-  ['#fff8', -20, '#ebebeb88'],
-  ['rebeccapurple', 20, 'color-mix(in srgb, rebeccapurple, white 7.84%)'],
-  ['var(--brand)', -20, 'color-mix(in srgb, var(--brand), black 7.84%)'],
-  ['var(--brand)', 0, 'var(--brand)'],
-] as const)('adjusts %s by %s', (color, amount, expected) => {
-  expect(adjustColor(color, amount)).toBe(expected);
-});
+test('adjustColor and hex conversion helpers', () => {
+  const adjustCases = [
+    ['#ffffff', -20, '#ebebeb'],
+    ['#fff', -20, '#ebebeb'],
+    ['#fff8', -20, '#ebebeb88'],
+    ['rebeccapurple', 20, 'color-mix(in srgb, rebeccapurple, white 7.84%)'],
+    ['var(--brand)', -20, 'color-mix(in srgb, var(--brand), black 7.84%)'],
+    ['var(--brand)', 0, 'var(--brand)'],
+  ] as const;
+  for (const [color, amount, expected] of adjustCases) {
+    expect(adjustColor(color, amount), `${color} ${amount}`).toBe(expected);
+  }
 
-test.each([
-  ['fff', 'ffffff', [255, 255, 255, 1], [0, 0, 100, 1]],
-  ['#fff', '#ffffff', [255, 255, 255, 1], [0, 0, 100, 1]],
-  ['#fff0', '#ffffff00', [255, 255, 255, 0], [0, 0, 100, 0]],
-  ['#000', '#000000', [0, 0, 0, 1], [0, 0, 0, 1]],
-  ['#ccc', '#cccccc', [204, 204, 204, 1], [0, 0, 80, 1]],
-] as const)('convert hex colors', (short, long, rgba, hsla) => {
-  expect(hexToRGBA(short)).toEqual(rgba);
-  expect(hexToRGBA(long)).toEqual(rgba);
-  expect(hexToRGBA(short.toLocaleUpperCase())).toEqual(rgba);
-  expect(hexToRGBA(long.toLocaleUpperCase())).toEqual(rgba);
-  expect(hexToRGBA(short.toLocaleLowerCase())).toEqual(rgba);
-  expect(hexToRGBA(long.toLocaleLowerCase())).toEqual(rgba);
-  expect(hexToRGBA(short)).toEqual(hexToRGBA(long));
-  expect(RGBAToHSLA(...hexToRGBA(short))).toEqual(hsla);
-  expect(hexToHSLA(short)).toEqual(hsla);
-});
+  const hexCases = [
+    ['fff', 'ffffff', [255, 255, 255, 1], [0, 0, 100, 1]],
+    ['#fff', '#ffffff', [255, 255, 255, 1], [0, 0, 100, 1]],
+    ['#fff0', '#ffffff00', [255, 255, 255, 0], [0, 0, 100, 0]],
+    ['#000', '#000000', [0, 0, 0, 1], [0, 0, 0, 1]],
+    ['#ccc', '#cccccc', [204, 204, 204, 1], [0, 0, 80, 1]],
+  ] as const;
+  for (const [short, long, rgba, hsla] of hexCases) {
+    expect(hexToRGBA(short)).toEqual(rgba);
+    expect(hexToRGBA(long)).toEqual(rgba);
+    expect(hexToRGBA(short.toLocaleUpperCase())).toEqual(rgba);
+    expect(hexToRGBA(long.toLocaleUpperCase())).toEqual(rgba);
+    expect(hexToRGBA(short.toLocaleLowerCase())).toEqual(rgba);
+    expect(hexToRGBA(long.toLocaleLowerCase())).toEqual(rgba);
+    expect(hexToRGBA(short)).toEqual(hexToRGBA(long));
+    expect(RGBAToHSLA(...hexToRGBA(short))).toEqual(hsla);
+    expect(hexToHSLA(short)).toEqual(hsla);
+  }
 
-test('hexToRGBA illegal', () => {
   expect(() => hexToRGBA('')).toThrow();
   expect(() => hexToRGBA('#ggg')).toThrow();
 });
@@ -1693,80 +1669,83 @@ test('picks white text on a mid gray surface', () => {
   expect(theme.tokens.colors.primaryText).toBe('#fff');
 });
 
-test.each([
-  ['rgb(255, 0, 0)', '#ff0000'],
-  ['rgb(100%, 0%, 0%)', '#ff0000'],
-  ['rgba(255, 0, 0, 1)', '#ff0000'],
-  ['rgba(255, 0, 0, 0.5)', '#ff000080'],
-  ['rgb(255 0 0)', '#ff0000'],
-  ['rgb(255 0% 0%)', '#ff0000'],
-  ['rgb(127.5 .5 0)', '#800100'],
-  ['rgb(2.55e2 0 0 / 5e-1)', '#ff000080'],
-  ['rgb(none 0 255)', '#0000ff'],
-  ['rgb(255 0 0 / 0.5)', '#ff000080'],
-  ['rgb(255 0 0 / 50%)', '#ff000080'],
-  ['rgb(100% 0% 0%)', '#ff0000'],
-  ['rgba(300, -10, 0, 1.5)', '#ff0000'],
-  ['rgba(255, 0, 0, -0.5)', '#ff000000'],
-  ['hsl(0 100% 50%)', '#ff0000'],
-  ['hsl(0 100 50)', '#ff0000'],
-  ['hsla(0, 100%, 50%, 0.5)', '#ff000080'],
-  ['hsl(0.5turn 100% 50%)', '#00ffff'],
-  ['hsl(200grad 100% 50%)', '#00ffff'],
-  ['hsl(3.141592653589793rad 100% 50%)', '#00ffff'],
-  ['hsl(-120 100% 50%)', '#0000ff'],
-  ['hsl(none 0% 50%)', '#808080'],
-  ['oklch(0.32 0.09 285)', '#2f2a5e'],
-  ['oklch(0.32 0.09 285deg)', '#2f2a5e'],
-  ['oklch(0.32 0.09 285 / 0.5)', '#2f2a5e80'],
-  ['oklch(0.5 0 none)', '#636363'],
-  ['oklch(50% -0.1 0.5turn)', '#636363'],
-  ['oklch(1 0.2 30)', '#ffffff'],
-  ['oklch(0 0.2 30)', '#000000'],
-  ['oklch(1 0.2 30 / 0.5)', '#ffffff80'],
-  ['oklch(0 0.2 30 / 0.5)', '#00000080'],
-  ['oklab(0.5 0 0)', '#636363'],
-  ['oklab(0.5 0 0 / 50%)', '#63636380'],
-  ['oklab(1 0.2 0.1)', '#ffffff'],
-  ['oklab(0 0.2 0.1)', '#000000'],
-  ['oklab(1 0.2 0.1 / 0.5)', '#ffffff80'],
-  ['color(srgb 1 0 0)', '#ff0000'],
-  ['color(srgb 100% 0% 0% / 50%)', '#ff000080'],
-  ['#f00', '#ff0000'],
-  ['  #ff000080  ', '#ff000080'],
-  ['#xyz', '#ffffff'],
-  ['fade', '#ffffff'],
-  ['transparent', '#ffffff'],
-  ['', '#ffffff'],
-  ['color(display-p3 1 0 0)', '#ffffff'],
-  ['color(srgb 1 0)', '#ffffff'],
-  ['rgb()', '#ffffff'],
-  ['rgb(255., 0, 0)', '#ffffff'],
-  ['rgb(0. 0 0)', '#ffffff'],
-  ['rgb(255, 0%, 0%)', '#ffffff'],
-  ['rgb(100%, 0, 0)', '#ffffff'],
-  ['rgb(none, 0, 255)', '#ffffff'],
-  ['rgba(255, 0, 0, none)', '#ffffff'],
-  ['hsl(none, 0%, 50%)', '#ffffff'],
-  ['hsl(0, 100, 50%)', '#ffffff'],
-  ['hsl(0, 100%, 50)', '#ffffff'],
-  ['rgb(255px, 0, 0)', '#ffffff'],
-  ['rgb(255, 0)', '#ffffff'],
-  ['rgb(255, 0, 0, 0.5, 1)', '#ffffff'],
-  ['rgb(255, 0, 0, )', '#ffffff'],
-  ['rgb(255, 0 0)', '#ffffff'],
-  ['rgb(255, 0, 0 / 0.5)', '#ffffff'],
-  ['rgb(255 0 0 /)', '#ffffff'],
-  ['rgb(255 0 0 / 0.5 1)', '#ffffff'],
-  ['rgb(255 0 / 0.5)', '#ffffff'],
-  ['rgb(255 0 / 0 / 0.5)', '#ffffff'],
-  ['oklch(0.32, 0.09, 285)', '#ffffff'],
-  ['oklch(0.32 0.09 285px)', '#ffffff'],
-  ['oklch(0 foo 30)', '#ffffff'],
-  ['oklch(0 0.2 baddeg)', '#ffffff'],
-  ['oklch(-1e999 0.2 30)', '#ffffff'],
-])('RGBAToHex(%s)', (input, expected) => {
-  expect(RGBAToHex(input)).toBe(expected);
+test('RGBAToHex parses valid CSS color formats and rejects malformed inputs', () => {
+  const cases: [string, string][] = [
+    ['rgb(255, 0, 0)', '#ff0000'],
+    ['rgb(100%, 0%, 0%)', '#ff0000'],
+    ['rgba(255, 0, 0, 1)', '#ff0000'],
+    ['rgba(255, 0, 0, 0.5)', '#ff000080'],
+    ['rgb(255 0 0)', '#ff0000'],
+    ['rgb(255 0% 0%)', '#ff0000'],
+    ['rgb(127.5 .5 0)', '#800100'],
+    ['rgb(2.55e2 0 0 / 5e-1)', '#ff000080'],
+    ['rgb(none 0 255)', '#0000ff'],
+    ['rgb(255 0 0 / 0.5)', '#ff000080'],
+    ['rgb(255 0 0 / 50%)', '#ff000080'],
+    ['rgb(100% 0% 0%)', '#ff0000'],
+    ['rgba(300, -10, 0, 1.5)', '#ff0000'],
+    ['rgba(255, 0, 0, -0.5)', '#ff000000'],
+    ['hsl(0 100% 50%)', '#ff0000'],
+    ['hsl(0 100 50)', '#ff0000'],
+    ['hsla(0, 100%, 50%, 0.5)', '#ff000080'],
+    ['hsl(0.5turn 100% 50%)', '#00ffff'],
+    ['hsl(200grad 100% 50%)', '#00ffff'],
+    ['hsl(3.141592653589793rad 100% 50%)', '#00ffff'],
+    ['hsl(-120 100% 50%)', '#0000ff'],
+    ['hsl(none 0% 50%)', '#808080'],
+    ['oklch(0.32 0.09 285)', '#2f2a5e'],
+    ['oklch(0.32 0.09 285deg)', '#2f2a5e'],
+    ['oklch(0.32 0.09 285 / 0.5)', '#2f2a5e80'],
+    ['oklch(0.5 0 none)', '#636363'],
+    ['oklch(50% -0.1 0.5turn)', '#636363'],
+    ['oklch(1 0.2 30)', '#ffffff'],
+    ['oklch(0 0.2 30)', '#000000'],
+    ['oklch(1 0.2 30 / 0.5)', '#ffffff80'],
+    ['oklch(0 0.2 30 / 0.5)', '#00000080'],
+    ['oklab(0.5 0 0)', '#636363'],
+    ['oklab(0.5 0 0 / 50%)', '#63636380'],
+    ['oklab(1 0.2 0.1)', '#ffffff'],
+    ['oklab(0 0.2 0.1)', '#000000'],
+    ['oklab(1 0.2 0.1 / 0.5)', '#ffffff80'],
+    ['color(srgb 1 0 0)', '#ff0000'],
+    ['color(srgb 100% 0% 0% / 50%)', '#ff000080'],
+    ['#f00', '#ff0000'],
+    ['  #ff000080  ', '#ff000080'],
+    ['#xyz', '#ffffff'],
+    ['fade', '#ffffff'],
+    ['transparent', '#ffffff'],
+    ['', '#ffffff'],
+    ['color(display-p3 1 0 0)', '#ffffff'],
+    ['color(srgb 1 0)', '#ffffff'],
+    ['rgb()', '#ffffff'],
+    ['rgb(255., 0, 0)', '#ffffff'],
+    ['rgb(0. 0 0)', '#ffffff'],
+    ['rgb(255, 0%, 0%)', '#ffffff'],
+    ['rgb(100%, 0, 0)', '#ffffff'],
+    ['rgb(none, 0, 255)', '#ffffff'],
+    ['rgba(255, 0, 0, none)', '#ffffff'],
+    ['hsl(none, 0%, 50%)', '#ffffff'],
+    ['hsl(0, 100, 50%)', '#ffffff'],
+    ['hsl(0, 100%, 50)', '#ffffff'],
+    ['rgb(255px, 0, 0)', '#ffffff'],
+    ['rgb(255, 0)', '#ffffff'],
+    ['rgb(255, 0, 0, 0.5, 1)', '#ffffff'],
+    ['rgb(255, 0, 0, )', '#ffffff'],
+    ['rgb(255, 0 0)', '#ffffff'],
+    ['rgb(255, 0, 0 / 0.5)', '#ffffff'],
+    ['rgb(255 0 0 /)', '#ffffff'],
+    ['rgb(255 0 0 / 0.5 1)', '#ffffff'],
+    ['rgb(255 0 / 0.5)', '#ffffff'],
+    ['rgb(255 0 / 0 / 0.5)', '#ffffff'],
+    ['oklch(0.32, 0.09, 285)', '#ffffff'],
+    ['oklch(0.32 0.09 285px)', '#ffffff'],
+    ['oklch(0 foo 30)', '#ffffff'],
+    ['oklch(0 0.2 baddeg)', '#ffffff'],
+    ['oklch(-1e999 0.2 30)', '#ffffff'],
+  ];
+  for (const [input, expected] of cases) {
+    expect(RGBAToHex(input), input).toBe(expected);
+  }
 });
 
 test('RGBAToHex rejects a long malformed number channel without backtracking', () => {
@@ -2100,8 +2079,8 @@ describe('server rendering with dark mode', () => {
 describe('status text colors', () => {
   const colors = (theme: Theme) => theme.tokens.colors;
 
-  test('are the status colors when those are readable', () => {
-    const theme = createTheme({
+  test('adjust status colors for readability on light, dark, and mid-gray surfaces', () => {
+    const readable = createTheme({
       colors: {
         danger: '#991b1b',
         warning: '#78350f',
@@ -2109,125 +2088,113 @@ describe('status text colors', () => {
         info: '#0c4a6e',
       },
     });
+    expect(colors(readable).dangerText).toBe('#991b1b');
+    expect(colors(readable).warningText).toBe('#78350f');
+    expect(colors(readable).successText).toBe('#14532d');
+    expect(colors(readable).infoText).toBe('#0c4a6e');
 
-    expect(colors(theme).dangerText).toBe('#991b1b');
-    expect(colors(theme).warningText).toBe('#78350f');
-    expect(colors(theme).successText).toBe('#14532d');
-    expect(colors(theme).infoText).toBe('#0c4a6e');
-  });
+    const defaults = createTheme({});
+    expect(colors(defaults).dangerText).toBe('#af1738');
+    expect(colors(defaults).warningText).toBe('#8f5d06');
+    expect(colors(defaults).successText).toBe('#116a32');
+    expect(colors(defaults).infoText).toBe('#036092');
 
-  test('are made darker until they are readable on the surface and a tint', () => {
-    const theme = createTheme({});
-
-    expect(colors(theme).dangerText).toBe('#af1738');
-    expect(colors(theme).warningText).toBe('#8f5d06');
-    expect(colors(theme).successText).toBe('#116a32');
-    expect(colors(theme).infoText).toBe('#036092');
-  });
-
-  test('keep the hue of a pale color instead of turning gray', () => {
-    const light = createTheme({
+    // Keep the hue of a pale color instead of turning gray.
+    const pale = createTheme({
       colors: { danger: '#f25f5c', surface: '#e0e5ec', primaryText: '#3d4756' },
     });
+    expect(colors(pale).dangerText).toBe('#ac100e');
 
-    expect(colors(light).dangerText).toBe('#ac100e');
-  });
-
-  test('are made lighter on a dark surface', () => {
-    const theme = createTheme({
+    // Lightened on a dark surface.
+    const darkSurface = createTheme({
       colors: { info: '#1e3a8a', surface: '#0b0f17', primaryText: '#e5e7eb' },
     });
+    expect(colors(darkSurface).infoText).toBe('#5f81dc');
 
-    expect(colors(theme).infoText).toBe('#5f81dc');
-  });
-
-  test('are black or white when nothing else is readable', () => {
-    // No color is 4.5:1 on both #777 and the tint of the status color on it
-    const dark = createTheme({
+    // Fall back to black or white when nothing else is readable.
+    const darkMid = createTheme({
       colors: { danger: '#000000', surface: '#777777' },
     });
-    // Black is 4.4:1 on the tint here, white is less
-    const light = createTheme({
+    const lightMid = createTheme({
       colors: { danger: '#616161', surface: '#797979' },
     });
+    expect(colors(darkMid).dangerText).toBe('#ffffff');
+    expect(colors(lightMid).dangerText).toBe('#000000');
 
-    expect(colors(dark).dangerText).toBe('#ffffff');
-    expect(colors(light).dangerText).toBe('#000000');
+    const blackOnDark = createTheme({
+      colors: { danger: '#000000', surface: '#111111' },
+    });
+    expect(
+      alertContrast(
+        colors(blackOnDark).dangerText,
+        colors(blackOnDark).danger,
+        colors(blackOnDark).surface,
+      ),
+    ).toBeGreaterThan(4.5);
+
+    const whiteOnMid = createTheme({
+      colors: { warning: '#f0f0f0', surface: '#4e4e4e' },
+    });
+    expect(colors(whiteOnMid).warningText).toBe('#ffffff');
+    expect(
+      alertContrast(
+        colors(whiteOnMid).warningText,
+        colors(whiteOnMid).warning,
+        colors(whiteOnMid).surface,
+      ),
+    ).toBeGreaterThan(4.5);
   });
 
-  test('are readable when the text color is a CSS variable', () => {
-    const theme = createTheme({
+  test('handle CSS variables and translucent status colors', () => {
+    const varText = createTheme({
       colors: {
         warning: '#ffff00',
         surface: '#ffffff',
         primaryText: 'var(--ink)',
       },
     });
-    const { warningText, warning, surface } = colors(theme);
+    expect(
+      alertContrast(
+        colors(varText).warningText,
+        colors(varText).warning,
+        colors(varText).surface,
+      ),
+    ).toBeGreaterThan(4.5);
 
-    expect(alertContrast(warningText, warning, surface)).toBeGreaterThan(4.5);
-  });
-
-  test('are readable when the status color is see-through', () => {
-    const theme = createTheme({
+    const faint = createTheme({
       colors: { info: 'rgba(0, 0, 0, 0.2)', surface: '#ffffff' },
     });
-    const { infoText } = colors(theme);
+    expect(colors(faint).infoText).toMatch(/^#[0-9a-f]{6}$/);
+    expect(
+      alertContrast(colors(faint).infoText, '#cccccc', '#ffffff'),
+    ).toBeGreaterThan(4.5);
 
-    expect(infoText).toMatch(/^#[0-9a-f]{6}$/);
-    // The tint is 20% black, seen through at 25%
-    expect(alertContrast(infoText, '#cccccc', '#ffffff')).toBeGreaterThan(4.5);
-  });
-
-  test('keep a see-through status color that is readable', () => {
-    const theme = createTheme({
+    const readableAlpha = createTheme({
       colors: { info: 'rgba(0, 0, 0, 0.9)', surface: '#ffffff' },
     });
+    expect(colors(readableAlpha).infoText).toBe('#191919');
 
-    expect(colors(theme).infoText).toBe('#191919');
+    const unreadableVar = createTheme({ colors: { danger: 'var(--red)' } });
+    expect(colors(unreadableVar).dangerText).toBe('var(--red)');
   });
 
-  test('a black status color gets lighter on a dark surface', () => {
-    const theme = createTheme({
-      colors: { danger: '#000000', surface: '#111111' },
-    });
-    const { dangerText, danger, surface } = colors(theme);
-
-    expect(alertContrast(dangerText, danger, surface)).toBeGreaterThan(4.5);
-  });
-
-  test('can be white on a mid-gray surface', () => {
-    const theme = createTheme({
-      colors: { warning: '#f0f0f0', surface: '#4e4e4e' },
-    });
-    const { warningText, warning, surface } = colors(theme);
-
-    expect(warningText).toBe('#ffffff');
-    expect(alertContrast(warningText, warning, surface)).toBeGreaterThan(4.5);
-  });
-
-  test('a text color set by the theme is readable on the tint in dark mode', () => {
-    const light = createTheme({
+  test('adjust status text in automatic dark mode and preserve custom light values', () => {
+    const tinted = createTheme({
       colors: {
         surface: '#bbbbbb',
         warning: '#ffff00',
         warningText: '#444444',
       },
     });
-    const dark = colors(convertToDarkTheme(light));
-
+    const darkTinted = colors(convertToDarkTheme(tinted));
     expect(
-      alertContrast(dark.warningText, dark.warning, dark.surface),
+      alertContrast(
+        darkTinted.warningText,
+        darkTinted.warning,
+        darkTinted.surface,
+      ),
     ).toBeGreaterThan(4.5);
-  });
 
-  test('are the status colors when a color cannot be read', () => {
-    const theme = createTheme({ colors: { danger: 'var(--red)' } });
-
-    expect(colors(theme).dangerText).toBe('var(--red)');
-  });
-
-  test('follow the dark status colors in automatic dark mode', () => {
     const light = createTheme({
       colors: {
         danger: '#f25f5c',
@@ -2237,50 +2204,42 @@ describe('status text colors', () => {
       },
     });
     const dark = colors(convertToDarkTheme(light));
-
     expect(dark.warningText).toBe(dark.warning);
-    // The dark danger color is a bit too dark on its tint, so it gets lighter
     expect(dark.dangerText).not.toBe(colors(light).dangerText);
     expect(
       alertContrast(dark.dangerText, dark.danger, dark.surface),
     ).toBeGreaterThan(4.5);
-  });
 
-  test('are left out in dark mode when a theme from an older version has none', () => {
-    const light = createTheme({});
-    const { warningText: _, ...oldColors } = light.tokens.colors;
-    const dark = colors(
+    // Older theme missing warningText leaves it undefined in dark mode.
+    const base = createTheme({});
+    const { warningText: _, ...oldColors } = base.tokens.colors;
+    const darkOld = colors(
       convertToDarkTheme({
-        ...light,
-        tokens: { ...light.tokens, colors: oldColors },
-      } as typeof light),
+        ...base,
+        tokens: { ...base.tokens, colors: oldColors },
+      } as typeof base),
     );
+    expect(darkOld.warningText).toBeUndefined();
+    expect(darkOld.dangerText).toMatch(/^#/);
 
-    expect(dark.warningText).toBeUndefined();
-    expect(dark.dangerText).toMatch(/^#/);
-  });
-
-  test('a text color set by the theme is still adjusted in dark mode when the status color is a variable', () => {
-    const light = createTheme({
+    // Custom statusText with CSS variable status color still adjusts in dark mode.
+    const varStatus = createTheme({
       colors: { warning: 'var(--yellow)', warningText: '#444444' },
     });
-    const dark = colors(convertToDarkTheme(light));
-
+    const darkVar = colors(convertToDarkTheme(varStatus));
     expect(
-      alertContrast(dark.warningText, dark.surface, dark.surface),
+      alertContrast(darkVar.warningText, darkVar.surface, darkVar.surface),
     ).toBeGreaterThan(4.5);
-  });
 
-  test('can be set, and are only adjusted in automatic dark mode', () => {
-    const light = createTheme({
+    // Custom values stay as-is in light mode, adjusted in automatic dark mode.
+    const custom = createTheme({
       colors: { dangerText: '#aa0055', warningText: '#7a4b00' },
     });
-    const dark = colors(convertToDarkTheme(light));
-
-    expect(colors(light).dangerText).toBe('#aa0055');
-    expect(colors(light).warningText).toBe('#7a4b00');
-    expect(dark.dangerText).not.toBe(dark.danger);
-    expect(dark.warningText).not.toBe('#7a4b00');
+    const darkCustom = colors(convertToDarkTheme(custom));
+    expect(colors(custom).dangerText).toBe('#aa0055');
+    expect(colors(custom).warningText).toBe('#7a4b00');
+    expect(darkCustom.dangerText).not.toBe(darkCustom.danger);
+    expect(darkCustom.warningText).not.toBe('#7a4b00');
   });
 });
 
