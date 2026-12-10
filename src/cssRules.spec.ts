@@ -247,3 +247,14 @@ test('Loader keeps its delay under prefers-reduced-motion', () => {
   });
   expect(found).toBe(true);
 });
+
+// A long tooltip wraps. Without a max width, it is as wide as its text and
+// makes the page scroll sideways on a phone.
+test('Tooltip wraps and is never wider than the screen', () => {
+  const declarations: Record<string, string> = {};
+  getSheet('Tooltip.module.scss').root.walkDecls((decl) => {
+    declarations[`${selectorOf(decl.parent)} { ${decl.prop} }`] = decl.value;
+  });
+  expect(declarations['.tooltip { max-width }']).toContain('100vw');
+  expect(declarations['.tooltip { overflow-wrap }']).toBe('anywhere');
+});
