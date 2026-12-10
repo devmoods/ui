@@ -86,7 +86,9 @@ export function Alert({
         {title}
       </div>
 
-      {typeof children !== 'undefined' && (
+      {/* `{details && <p />}` gives `false`. No empty box with a margin
+          for that, but `0` is shown. */}
+      {children != null && children !== false && children !== '' && (
         <div className={styles.content}>{children}</div>
       )}
     </div>

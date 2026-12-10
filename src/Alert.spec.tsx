@@ -87,3 +87,19 @@ test('<Alert onClose /> makes room for the close button', () => {
     /dismissible/,
   );
 });
+
+test.each([
+  ['null', null],
+  ['false', false],
+  ['undefined', undefined],
+  ['an empty string', ''],
+])('<Alert /> has no content box when children is %s', (_, children) => {
+  const { container } = render(<Alert title="Saved">{children}</Alert>);
+  expect(container.firstChild!.childNodes).toHaveLength(1);
+});
+
+test('<Alert /> shows 0 as content', () => {
+  const { container } = render(<Alert title="Errors">{0}</Alert>);
+  expect(container.firstChild!.childNodes).toHaveLength(2);
+  expect(container.firstChild!.lastChild).toHaveTextContent('0');
+});
