@@ -1,13 +1,4 @@
 {
-  "phone default in dark mode Table": {
-    "horizontal-overflow": 1
-  },
-  "phone default Table": {
-    "horizontal-overflow": 1
-  },
-  "phone retro-os Table": {
-    "horizontal-overflow": 1
-  },
   "phone tap-target Alert": {
     "tap-target": 1
   },
@@ -112,11 +103,5 @@
   },
   "phone tap-target VisuallyHidden": {
     "tap-target": 3
-  },
-  "phone tron-legacy Table": {
-    "horizontal-overflow": 1
-  },
-  "phone wall-street Table": {
-    "horizontal-overflow": 1
   }
 }
