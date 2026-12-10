@@ -933,7 +933,9 @@ export function PriceRange() {
   `FileInput` (drop area or file dialog, `accept`, `multiple`).
   `Rating` shows whole stars: a `value` like 3.5 shows 4 stars, a value
   over `max` shows `max` stars, and a value below 0 or `NaN` shows none.
-  `onChange` gives a whole number.
+  `onChange` gives a whole number. Without `name`, `Rating` makes one up,
+  so its value is also sent with a form under a generated key. Pass
+  `name` to choose the key.
 - `DatePicker` (value is a `Date` or `null`), `TimePicker` (value is a
   `"HH:mm"` string or `null`), `Calendar`, `DateRangeCalendar`. Emptying
   the field of either picker sets the value to `null`. An Invalid Date,
