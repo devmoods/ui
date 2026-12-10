@@ -1764,7 +1764,8 @@ export function Todos({ userId }: { userId: number }) {
 - `useQuery(get, deps)` runs `get` again when `deps` change. Pass `signal`
   to `fetch`, so old requests are stopped. `data` keeps the last result
   while a new request loads. It also gives `loading`, `error` and
-  `refetch`.
+  `refetch`. `loading` is true from the first render until the request
+  is done, also in the server HTML, so show the loading state on it.
 - `useMutation(fn)` gives `mutate`, `isPending`, `error` and `reset`.
   `mutate` and `reset` keep the same identity across renders, so they are
   safe in dependency arrays. `mutate` always calls the latest `fn`.

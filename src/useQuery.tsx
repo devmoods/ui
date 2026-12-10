@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useInsertionEffect,
   useReducer,
   useRef,
@@ -18,9 +19,18 @@ export function useQuery<T>(
   inputs: DependencyList,
 ) {
   const [counter, refetch] = useReducer((count: number) => count + 1, 0);
-  const [result, abort] = useAbortablePromise(get, [
-    hashKey([...inputs, counter]),
-  ]);
+  const key = hashKey([...inputs, counter]);
+  const [result, abort] = useAbortablePromise(get, [key]);
+
+  // The request starts in an effect, so `result.loading` is false in the
+  // render before it: on the server, in the first browser render and when
+  // the inputs change. A key with no request started yet is loading too.
+  // Set in the same effect pass as the start, so it adds no render.
+  const [startedKey, setStartedKey] = useState<string | null>(null);
+  useEffect(() => {
+    setStartedKey(key);
+  }, [key]);
+  const loading = result.loading || startedKey !== key;
 
   // Keep the last data while a new request loads. It is taken from `result`,
   // which only holds data from the latest request, so a slow old request
@@ -40,7 +50,7 @@ export function useQuery<T>(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { data: _, ...rest } = result;
 
-  return { data: last.data, ...rest, abort, refetch };
+  return { data: last.data, ...rest, loading, abort, refetch };
 }
 
 export function useMutation<Input, ReturnValue>(
