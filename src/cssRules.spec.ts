@@ -258,3 +258,22 @@ test('Tooltip wraps and is never wider than the screen', () => {
   expect(declarations['.tooltip { max-width }']).toContain('100vw');
   expect(declarations['.tooltip { overflow-wrap }']).toBe('anywhere');
 });
+
+// A menu or popover taller than the screen, like on a phone held sideways,
+// must scroll, or the end of it can not be reached.
+test.each([
+  ['DropdownMenu.module.scss', '.list', '.list'],
+  ['Popover.module.scss', '.popover', '.content'],
+])('%s: %s fits the screen and scrolls', (file, popup, scroller) => {
+  const declarations: Record<string, string> = {};
+  getSheet(file).root.walkDecls((decl) => {
+    declarations[`${selectorOf(decl.parent)} { ${decl.prop} }`] = decl.value;
+  });
+  expect(declarations[`${popup} { max-height }`]).toContain(
+    '--popover-available-height',
+  );
+  // The padding and border are inside the max height.
+  expect(declarations[`${popup} { box-sizing }`]).toBe('border-box');
+  expect(declarations[`${scroller} { overflow-y }`]).toBe('auto');
+  expect(declarations[`${scroller} { overscroll-behavior }`]).toBe('contain');
+});

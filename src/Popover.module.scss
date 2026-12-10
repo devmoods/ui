@@ -7,10 +7,27 @@
   border: var(--borders-width) var(--borders-style) var(--colors-border);
   border-radius: var(--border-radius-m);
   box-shadow: var(--shadows-elevation1);
+  // Taller content, or a phone held sideways, scrolls inside .content. The
+  // title stays on top.
+  display: flex;
+  flex-direction: column;
+  // With the padding and border inside, also a padding set with className.
+  box-sizing: border-box;
+  max-height: var(--popover-available-height, 100vh);
 
   &:focus-visible {
     outline: none;
   }
+}
+
+.content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  // Room for the focus ring of a field at the edge, which overflow would
+  // cut off. The negative margin keeps the layout as before.
+  padding: var(--focus-ring-width, 3px);
+  margin: calc(-1 * var(--focus-ring-width, 3px));
 }
 
 .arrow {
