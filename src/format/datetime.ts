@@ -65,9 +65,12 @@ const hourFormats = new Map<string, '2-digit' | 'numeric'>();
 function hourFormat(locale: string) {
   let hour = hourFormats.get(locale);
   if (hour == null) {
-    const parts = dateTimeFormat(locale, { timeStyle: 'short' }).formatToParts(
-      new Date(2000, 0, 1, 9),
-    );
+    // The digits 0-9, like the text it is used for. Other digits, like
+    // Chakma ones, can take two UTF-16 code units each.
+    const parts = dateTimeFormat(locale, {
+      timeStyle: 'short',
+      numberingSystem: 'latn',
+    }).formatToParts(new Date(2000, 0, 1, 9));
     const digits = parts.find((part) => part.type === 'hour')?.value;
     hour = digits?.length === 2 ? '2-digit' : 'numeric';
     hourFormats.set(locale, hour);

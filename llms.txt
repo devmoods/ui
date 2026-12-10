@@ -2031,8 +2031,8 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   `formatCurrency` and `formatNumber` from `@devmoods/ui/format`.
   `formatNumber` takes all `Intl.NumberFormat` options, like
   `{ maximumFractionDigits: 1 }`, `{ style: 'percent' }` or
-  `{ notation: 'compact' }`. A number that rounds to zero, like
-  `-0.0001`, has no minus. The locale defaults to `en` (`1,234.5`), and
+  `{ notation: 'compact' }`. By default a number that rounds to zero, like
+  `-0.0001`, has no minus. With `signDisplay: 'always'` it keeps it. The locale defaults to `en` (`1,234.5`), and
   the currency to `NOK` (`NOK 1,234.50`). Like the components, they
   take `en_US` too, and a tag that is not valid counts as none. These are
   plain functions, so they do not read `LocaleProvider`. Pass

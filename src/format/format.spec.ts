@@ -126,6 +126,18 @@ describe('dates and times in a locale', () => {
     },
   );
 
+  test('a morning hour has the same digits alone and with the date', () => {
+    const morning = new Date(2026, 9, 20, 9, 5, 7);
+    // Chakma writes each of its own digits with two UTF-16 code units.
+    for (const locale of ['ccp', 'ar-EG', 'nb', 'en-US']) {
+      const time = formatTime(morning, { locale });
+      const escaped = time.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      expect(formatDateTime(morning, { locale })).toMatch(
+        new RegExp(`(^|[^0-9])${escaped}$`),
+      );
+    }
+  });
+
   test('a date-fns format wins over the locale', () => {
     expect(formatDate(date, { locale: 'nb-NO', format: 'd. MMMM' })).toBe(
       '20. October',
@@ -320,6 +332,15 @@ test('a number that rounds to zero has no minus', () => {
   expect(formatNumber(-0.01, { maximumFractionDigits: 2 })).toBe('-0.01');
   // A sign the caller asks for is kept.
   expect(formatNumber(-0.0001, { signDisplay: 'always' })).toBe('-0');
+  // The rounding mode decides, not the size of the number. The TypeScript
+  // lib here does not know `roundingMode` yet.
+  const rounded = (roundingMode: string) =>
+    formatNumber(-0.1, {
+      maximumFractionDigits: 0,
+      roundingMode,
+    } as Intl.NumberFormatOptions);
+  expect(rounded('floor')).toBe('-1');
+  expect(rounded('ceil')).toBe('0');
   expect(formatCurrency(-0.001, { locale: 'en-US', currency: 'USD' })).toBe(
     '$0.00',
   );
