@@ -24,7 +24,7 @@
     "tap-target": 1
   },
   "phone tap-target Divider": {
-    "tap-target": 11
+    "tap-target": 4
   },
   "phone tap-target EmptyState": {
     "tap-target": 1
@@ -65,6 +65,9 @@
   "phone tap-target NumberInput": {
     "tap-target": 3
   },
+  "phone tap-target OtpInput": {
+    "tap-target": 1
+  },
   "phone tap-target PaginationControls": {
     "tap-target": 9
   },
@@ -85,6 +88,9 @@
   },
   "phone tap-target Select": {
     "tap-target": 3
+  },
+  "phone tap-target Slider": {
+    "tap-target": 6
   },
   "phone tap-target Spreadsheet": {
     "tap-target": 6
