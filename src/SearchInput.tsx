@@ -70,14 +70,18 @@ export function SearchInput({
     internalRef.current?.focus();
   };
 
+  // Escape clears the text. It is then used, so it is prevented, and a
+  // Modal around the field stays open. With no text, it is left to others.
   const onKeyDown: KeyboardEventHandler<HTMLInputElement> = (e) => {
     props.onKeyDown?.(e);
     if (
       e.key === 'Escape' &&
       !e.defaultPrevented &&
       !props.readOnly &&
-      !props.disabled
+      !props.disabled &&
+      e.currentTarget.value !== ''
     ) {
+      e.preventDefault();
       onClear();
     }
   };

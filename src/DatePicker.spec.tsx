@@ -620,6 +620,35 @@ test('<DatePicker /> in a Modal: Escape closes the calendar, not the Modal', asy
   );
 });
 
+test('<DatePicker /> in a Modal: Escape throws away typed text, then closes the Modal', async () => {
+  const user = userEvent.setup();
+  const onDismiss = vi.fn();
+  render(
+    <Modal title="Booking" onDismiss={onDismiss}>
+      <DatePicker label="Date" value={new Date(2026, 9, 17)} />
+    </Modal>,
+  );
+  const input = await screen.findByLabelText('Date');
+  const value = (input as HTMLInputElement).value;
+
+  // Focus opens the calendar. Escape closes it.
+  await user.click(input);
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'false'));
+  expect(onDismiss).not.toHaveBeenCalled();
+
+  // Typed text with the calendar closed is thrown away.
+  await user.keyboard('abc');
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  await user.keyboard('{Escape}');
+  expect(input).toHaveValue(value);
+  expect(onDismiss).not.toHaveBeenCalled();
+
+  // With nothing to throw away, Escape closes the Modal.
+  await user.keyboard('{Escape}');
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+});
+
 test('<DatePicker /> shows an empty field for an Invalid Date', async () => {
   const onChange = vi.fn();
   const formatDate = vi.fn((date: Date | null) => (date ? 'a date' : ''));

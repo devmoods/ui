@@ -860,7 +860,7 @@ export function PriceRange() {
   (`"digits"` or `"alphanumeric"`), `value` and `onChange` like `Input`.
   `onComplete(code)` runs when the last character is in. See the example
   below.
-- `SearchInput`: an input with a search icon and a clear button ("Clear search"). The clear button shows when there is text, with `value` or `defaultValue`. Escape also clears it, unless your `onKeyDown` calls `e.preventDefault()`.
+- `SearchInput`: an input with a search icon and a clear button ("Clear search"). The clear button shows when there is text, with `value` or `defaultValue`. Escape also clears it, unless your `onKeyDown` calls `e.preventDefault()`. An Escape that clears text is prevented, so a `Modal` around the field stays open. With no text, Escape closes the `Modal`.
 - `Select`: a native select. Children are `<option>` elements.
   `placeholder` adds an empty first option.
 - `Picker`: a select for when the native one is not enough: search, long
@@ -890,7 +890,8 @@ export function PriceRange() {
   closed while it has nothing to show. Arrow keys mark a suggestion while
   focus stays in the field, so the user can keep typing.
   Escape closes the list. With the default input, a second Escape clears
-  the text.
+  the text, and the list stays closed. Only an Escape with nothing to
+  close or clear closes a `Modal` around it.
   `label`, `hint` and `error` go on the default input. Other input props,
   like `name`, `id`, `required`, `disabled`, `readOnly` and `ref`, go on it
   too. With your own input as `children`, set them on that input. A
@@ -958,6 +959,8 @@ export function PriceRange() {
   portal, like `Popover`: a `Panel` with overflow hidden does not cut them
   off, inside a `Modal` or a native `<dialog>` they stay on top, Escape
   closes only the open picker, and they keep the colors of a `ThemeScope`.
+  Escape in the field also throws away typed text. Only an Escape with
+  nothing to close or throw away closes a `Modal` around it.
   With server rendering, "today" is marked after hydration, since the
   server can be in another time zone or render the page on another day.
   Without a `value`, `Calendar` and `DateRangeCalendar` also show the month

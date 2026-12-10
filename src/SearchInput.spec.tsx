@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 
+import { Modal } from './Modal';
 import { SearchInput, type SearchInputProps } from './SearchInput';
 
 test('custom startAdornment replaces the default search icon', () => {
@@ -240,4 +241,23 @@ test('value null counts as no value', async () => {
   // No React warning about `null` on the input.
   expect(consoleError).not.toHaveBeenCalled();
   consoleError.mockRestore();
+});
+
+test('in a Modal, Escape first clears the text, then closes the Modal', async () => {
+  const user = userEvent.setup();
+  const onDismiss = vi.fn();
+  render(
+    <Modal title="Find" onDismiss={onDismiss}>
+      <StatefulSearch />
+    </Modal>,
+  );
+  const input = await screen.findByRole('searchbox');
+
+  await user.type(input, 'kiwi');
+  await user.keyboard('{Escape}');
+  expect(input).toHaveValue('');
+  expect(onDismiss).not.toHaveBeenCalled();
+
+  await user.keyboard('{Escape}');
+  expect(onDismiss).toHaveBeenCalledTimes(1);
 });

@@ -481,6 +481,13 @@ export function Picker(props: PickerProps) {
   };
 
   const onListKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    // Escape in the search field closes the list, which empties the search.
+    // Stopped here, so the field does not use it to clear the text first.
+    // Ariakit then closes the list.
+    if (e.key === 'Escape' && e.target instanceof HTMLInputElement) {
+      e.stopPropagation();
+      return;
+    }
     const { activeId } = store.getState();
     const activeIndex = shownOptions.findIndex(
       (option) => itemId(option) === activeId,

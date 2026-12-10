@@ -38,6 +38,8 @@ interface Overlay {
   isOpen: () => boolean;
   /** A provider at the root of the app, around everything else. */
   wrapper?: ComponentType<{ children: ReactNode }>;
+  /** Escape presses after it closes that the field itself uses. */
+  fieldEscapes?: number;
 }
 
 const trigger = () =>
@@ -256,6 +258,8 @@ const overlays: Overlay[] = [
       return screen.findByRole('listbox');
     },
     isOpen: () => visible('listbox'),
+    // The second Escape clears the typed text.
+    fieldEscapes: 1,
   },
 ];
 
@@ -339,10 +343,17 @@ describe.each(overlays)('$name', (overlay) => {
     await act(() => new Promise((resolve) => setTimeout(resolve)));
     expect(native.closed).toEqual([false]);
 
+    const fieldEscapes = Array<boolean>(overlay.fieldEscapes ?? 0).fill(false);
+    for (let i = 0; i < fieldEscapes.length; i++) {
+      await user.keyboard('{Escape}');
+    }
+    await act(() => new Promise((resolve) => setTimeout(resolve)));
+    expect(native.closed).toEqual([false, ...fieldEscapes]);
+
     // With it closed, Escape closes the <dialog>.
     await user.keyboard('{Escape}');
     await act(() => new Promise((resolve) => setTimeout(resolve)));
-    expect(native.closed).toEqual([false, true]);
+    expect(native.closed).toEqual([false, ...fieldEscapes, true]);
   });
 
   test('inside a [popover], it goes into the popover', async () => {

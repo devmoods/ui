@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { onTestFinished } from 'vitest';
 
+import { Modal } from './Modal';
 import { Panel } from './Panel';
 import { Picker, type PickerOption, type PickerProps } from './Picker';
 import { Popover } from './Popover';
@@ -1457,6 +1458,39 @@ describe('in a portal', () => {
       expect(native.closed).toEqual([false, true]);
     },
   );
+
+  test.each([
+    ['a list', false],
+    ['a sheet', true],
+  ])('in a Modal, Escape with search text closes only %s', async (_, sheet) => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    render(
+      <Modal title="Order" onDismiss={onDismiss}>
+        <Picker label="Fruit" sheet={sheet} searchable options={fruits} />
+      </Modal>,
+    );
+    const field = await screen.findByRole('combobox', { name: 'Fruit' });
+
+    await user.click(field);
+    const search = await screen.findByRole('combobox', { name: 'Search' });
+    await user.type(search, 'an');
+    await user.keyboard('{Escape}');
+    await waitForPopupClose();
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    // The search is empty when the list opens again.
+    await user.click(field);
+    expect(await screen.findByRole('combobox', { name: 'Search' })).toHaveValue(
+      '',
+    );
+    await user.keyboard('{Escape}');
+    await waitForPopupClose();
+
+    await waitFor(() => expect(field).toHaveFocus());
+    await user.keyboard('{Escape}');
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
 
   test('as a sheet inside a native <dialog>, it goes into the dialog, and Escape closes only it', async () => {
     const user = userEvent.setup();
