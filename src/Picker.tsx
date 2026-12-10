@@ -816,6 +816,14 @@ export function Picker(props: PickerProps) {
         >
           {!multiple && <option value="" />}
           {nativeOptions}
+          {/* A chosen value that is not in the options is still sent. */}
+          {selectedList
+            .filter((selectedValue) => !optionsByValue.has(selectedValue))
+            .map((selectedValue) => (
+              <option key={`missing-${selectedValue}`} value={selectedValue}>
+                {selectedValue}
+              </option>
+            ))}
         </select>
       )}
 

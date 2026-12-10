@@ -872,7 +872,8 @@ export function PriceRange() {
   Search ignores case and accents: `cafe` finds `Café`, and `a` finds `å`.
   `ø` and `æ` are letters of their own. `clearable` adds a button that clears the value. With `name` the value is
   sent with a form like a native select, and `required` and form reset
-  work. Lists of 10 000 options are fine. On
+  work. A value that is not in `options` is shown as it is, and sent too.
+  Lists of 10 000 options are fine. On
   phones the options open in a sheet from the bottom (`sheet` changes it).
   Other props, like `title` or `onKeyDown`, go to the field, so a
   `Tooltip` around a `Picker` sits on the field. `className` and `style`

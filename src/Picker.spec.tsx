@@ -590,6 +590,64 @@ describe('in a form', () => {
     ]);
   });
 
+  test('sends a value that is not in the options', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <form data-testid="form">
+        <Picker
+          label="Fruit"
+          sheet={false}
+          name="fruit"
+          required
+          options={fruits}
+          defaultValue="kiwi"
+        />
+        <Picker
+          label="Fruits"
+          name="fruits"
+          multiple
+          options={fruits}
+          value={['mango', 'apple']}
+          onChange={() => {}}
+        />
+      </form>,
+    );
+    const form = screen.getByTestId<HTMLFormElement>('form');
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
+      'kiwi',
+    );
+    expect(form.checkValidity()).toBe(true);
+    expect(entries(form)).toEqual([
+      ['fruit', 'kiwi'],
+      ['fruits', 'apple'],
+      ['fruits', 'mango'],
+    ]);
+
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    await user.click(
+      within(await listbox()).getByRole('option', { name: 'Date' }),
+    );
+    rerender(
+      <form data-testid="form">
+        <Picker label="Fruit" sheet={false} name="fruit" options={fruits} />
+        <Picker
+          label="Fruits"
+          name="fruits"
+          multiple
+          options={fruits}
+          value={['apple']}
+          onChange={() => {}}
+        />
+      </form>,
+    );
+    expect(entries(form)).toEqual([
+      ['fruit', 'date'],
+      ['fruits', 'apple'],
+    ]);
+    // The options of values no longer chosen are gone.
+    expect(form.querySelectorAll('option')).toHaveLength(fruits.length * 2 + 1);
+  });
+
   test('is invalid when required and empty, and focuses the field', () => {
     render(
       <form data-testid="form">
