@@ -251,3 +251,31 @@ export function Comments() {
     </Stack>
   );
 }
+
+/**
+ * Avatars as buttons, to pick whose tasks to show. A button or link Avatar
+ * gets a 44px tap area, also when it is drawn smaller, so leave room
+ * between small ones: 12px for `size={32}`.
+ */
+export function AsButtons() {
+  const [picked, setPicked] = useState(SHARED_WITH[0]);
+  return (
+    <Stack spacing="m">
+      <Stack horizontal spacing="m" alignItems="center">
+        {SHARED_WITH.map((name) => (
+          <Avatar
+            key={name}
+            as="button"
+            type="button"
+            name={name}
+            size={32}
+            aria-pressed={name === picked}
+            className={name === picked ? styles.picked : undefined}
+            onClick={() => setPicked(name)}
+          />
+        ))}
+      </Stack>
+      <p>Tasks for {picked}</p>
+    </Stack>
+  );
+}

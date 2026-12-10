@@ -67,3 +67,10 @@
     var(--colors-surface)
   );
 }
+
+// A ring around the picked avatar, outside the circle.
+.picked {
+  box-shadow:
+    0 0 0 2px var(--colors-surface),
+    0 0 0 4px var(--colors-primary);
+}

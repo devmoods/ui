@@ -26,6 +26,17 @@ button.avatar,
 a.avatar {
   cursor: var(--cursor-pointer);
   transition: transform 0.1s ease;
+  // The tap area below goes outside the circle. The photo is clipped to
+  // the circle by its own border-radius.
+  overflow: visible;
+
+  // A 44px tap area, also when the avatar is drawn smaller.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((var(--avatar-size) - 44px) / 2));
+    border-radius: 50%;
+  }
 
   &:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
@@ -40,6 +51,7 @@ a.avatar {
 .image {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   // Above the initials.
   z-index: 1;
 }
