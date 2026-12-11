@@ -541,37 +541,63 @@ test('<DatePicker /> does not scroll the page when the button moves focus to a d
   }
 });
 
-test('<DatePicker /> leaves focus alone when a day is clicked after keyboard use', async () => {
+// Focus goes back to the input after a pick, so the user keeps their place
+// in the form. Not after a touch, as that opens the on-screen keyboard.
+test('<DatePicker /> gives focus back to the input when a day is clicked', async () => {
   const user = userEvent.setup();
   const onChange = vi.fn();
   render(<WithSpy onChange={onChange} />);
   const input = screen.getByLabelText('Date');
 
-  // Opened with the keyboard, then a day is clicked.
+  // Opened by a click on the input.
   await user.click(input);
-  await user.keyboard('{ArrowDown}');
   await user.click(
     screen.getByRole('gridcell', {
       name: dayName('Tuesday, October 20, 2026'),
     }),
   );
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 20));
-  expect(input).not.toHaveFocus();
   await waitForClose();
+  await waitFor(() => expect(input).toHaveFocus());
 
-  // Opened with the keyboard and closed, then opened by a click.
-  await user.click(input);
-  await user.keyboard('{ArrowDown}{Escape}');
-  await waitForClose();
-  await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
-  await user.click(input);
+  // Opened with the button, which moves focus into the calendar.
+  await user.click(screen.getByRole('button', { name: 'Choose date' }));
   await user.click(
-    screen.getByRole('gridcell', {
+    await screen.findByRole('gridcell', {
       name: dayName('Wednesday, October 21, 2026'),
     }),
   );
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 21));
+  await waitForClose();
+  await waitFor(() => expect(input).toHaveFocus());
+});
+
+test('<DatePicker /> leaves focus alone when a day is tapped', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<WithSpy onChange={onChange} />);
+  const input = screen.getByLabelText('Date');
+
+  await user.click(screen.getByRole('button', { name: 'Choose date' }));
+  await user.pointer({
+    keys: '[TouchA]',
+    target: await screen.findByRole('gridcell', {
+      name: dayName('Tuesday, October 20, 2026'),
+    }),
+  });
+  expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 20));
+  await waitForClose();
   expect(input).not.toHaveFocus();
+
+  // A key after the tap gives focus back again.
+  await user.click(screen.getByRole('button', { name: 'Choose date' }));
+  await waitFor(() =>
+    expect(screen.getByRole('gridcell', { selected: true })).toHaveFocus(),
+  );
+  await user.keyboard('{ArrowRight}{Enter}');
+  expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 21));
+  await waitForClose();
+  await waitFor(() => expect(input).toHaveFocus());
 });
 
 test('<DatePicker /> closes when focus leaves with Tab', async () => {

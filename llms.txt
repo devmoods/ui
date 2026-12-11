@@ -970,7 +970,8 @@ export function PriceRange() {
   field. A time chosen in the columns is saved with Enter or OK. Escape, Tab
   from OK or a click outside closes the picker without a change. After OK,
   Now, Clear, Enter or Escape, focus goes back to the field (not after a
-  tap or a pen, so no on-screen keyboard opens). Enter in the field does
+  tap or a pen, so no on-screen keyboard opens). `DatePicker` does the
+  same when a day is picked. Enter in the field does
   not submit the form. In `DatePicker`, Enter saves a typed date and does
   not submit the form either. Without typed text it submits as usual.
   `className` and `style` go on the outer element of both pickers. They
