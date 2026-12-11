@@ -1,5 +1,5 @@
-// Type-checks the code examples in the usage guide (llms.txt), so the docs
-// never teach code that does not compile.
+// Type-checks the code examples in the usage guide (llms.txt) and the
+// README, so the docs never teach code that does not compile.
 //
 // Every ```tsx block must be a complete module. It is written to a temporary
 // folder in src/, with package imports pointed at the source, and checked
@@ -118,7 +118,7 @@ async function checkExportsInGuide(guide) {
 
 const files = process.argv.slice(2);
 if (files.length === 0) {
-  files.push('llms.txt');
+  files.push('llms.txt', 'README.md');
 }
 
 const dir = path.join('src', '__docs_check__');

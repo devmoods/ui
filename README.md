@@ -47,19 +47,24 @@ const theme = createTheme({ colors: { primary: '#2563eb' } });
 function Signup() {
   const toast = useToast();
   return (
-    <Stack as="form" spacing="m" padding="l">
+    <Stack
+      as="form"
+      spacing="m"
+      padding="l"
+      onSubmit={(event) => {
+        event.preventDefault();
+        toast({ title: 'Welcome!', description: 'Done.' });
+      }}
+    >
       <Text as="h1" variant="title1">
         Join us
       </Text>
-      <Input label="Email" type="email" />
+      <Input label="Email" name="email" type="email" required />
       <Stack horizontal justifyContent="flex-end" spacing="s">
-        <Button variant="text">Cancel</Button>
-        <Button
-          type="submit"
-          onClick={() => toast({ title: 'Welcome!', description: 'Done.' })}
-        >
-          Sign up
+        <Button type="reset" variant="text">
+          Cancel
         </Button>
+        <Button type="submit">Sign up</Button>
       </Stack>
     </Stack>
   );
@@ -112,17 +117,35 @@ every prop can change per breakpoint with an array for phone, tablet and
 desktop:
 
 ```tsx
-<Stack horizontal={[false, true, true]} spacing={['s', 'm', 'xl']}>
-  <Card />
-  <Card />
-</Stack>
+import { Card, Stack } from '@devmoods/ui';
+
+export function Plans() {
+  return (
+    <Stack horizontal={[false, true, true]} spacing={['s', 'm', 'xl']}>
+      <Card title="Free" description="For trying it out." />
+      <Card title="Pro" description="For teams." />
+    </Stack>
+  );
+}
 ```
 
 Use `Text` for headings and text in the theme's sizes:
 
 ```tsx
-<Text as="h2" variant="title2">Orders</Text>
-<Text variant="footnote" muted>Updated today</Text>
+import { Text } from '@devmoods/ui';
+
+export function OrdersHeading() {
+  return (
+    <>
+      <Text as="h2" variant="title2">
+        Orders
+      </Text>
+      <Text variant="footnote" muted>
+        Updated today
+      </Text>
+    </>
+  );
+}
 ```
 
 `global.css` also has classes for text (`dmk-text-title1`, `dmk-text-muted`,
@@ -150,8 +173,9 @@ root of the application:
 ```tsx
 import '@devmoods/ui/styles.css';
 import { ThemeProvider, createTheme } from '@devmoods/ui';
+import { type ReactNode } from 'react';
 
-const theme = createTheme({
+export const theme = createTheme({
   colors: {
     primary: '#2563eb',
     gray: { 50: '#64748b' },
@@ -159,8 +183,8 @@ const theme = createTheme({
   spacing: { page: '2rem' },
 });
 
-export function App() {
-  return <ThemeProvider theme={theme}>{/* application */}</ThemeProvider>;
+export function App({ children }: { children: ReactNode }) {
+  return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
 }
 ```
 
@@ -182,13 +206,14 @@ Components can access typed CSS variable references with `useTokens`. Supply
 the application theme type when accessing custom tokens:
 
 ```tsx
-import { useTokens } from '@devmoods/ui';
+import { createTheme, useTokens } from '@devmoods/ui';
 
+const theme = createTheme({ colors: { brand: '#ea580c' } });
 type AppTheme = typeof theme;
 
 function Example() {
   const tokens = useTokens<AppTheme>();
-  return <div style={{ color: tokens.colors.primary }} />;
+  return <div style={{ color: tokens.colors.brand }}>Hello</div>;
 }
 ```
 
