@@ -66,7 +66,8 @@ export function Providers({ children }: { children: ReactNode }) {
   `NotificationBadge` and the texts follow it too: `12 345` in `nb-NO`,
   and `12,345` in `en-US` and without a locale. `Counter` uses only the
   decimal mark of the locale, like `2,5` in `nb-NO`, and no groups, as
-  the user edits the number.
+  the user edits the number. It ignores a typed group mark of the locale,
+  like `,` in `en-US` or `.` in `de-DE`, so `1,500` is never read as 1.5.
   `useLocale()` reads the locale.
 - The words in the components are English until you set `texts` on
   `LocaleProvider` (see "Language of the components").
