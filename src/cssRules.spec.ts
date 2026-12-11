@@ -289,8 +289,8 @@ test('Input keeps the error border and background with focus', () => {
 
 // A toggle group sits next to fields in a form, so it is as tall as Input:
 // the same line height, padding and borders. On touch screens each option
-// is a 44px tap target instead: the line height of the page, as the group
-// border takes 2px.
+// is still a 44px tap target, from the min-height of every option there.
+// The group border takes 2px, so the group can be 2px taller than Input.
 test('RadioGroup toggleGroup is as tall as Input', () => {
   const declarations: Record<string, string> = {};
   for (const file of ['RadioGroup.module.scss', 'Input.module.scss']) {
@@ -309,19 +309,21 @@ test('RadioGroup toggleGroup is as tall as Input', () => {
     ],
   ).toBe(declarations['Input.module.scss .input { line-height }']);
 
+  expect(
+    declarations[
+      'RadioGroup.module.scss .radioGroup[data-variant=toggleGroup] .root { min-height }'
+    ],
+  ).toBeUndefined();
+
   const touch: string[] = [];
   getSheet('RadioGroup.module.scss').root.walkAtRules('media', (media) => {
     if (media.params.includes('pointer: coarse')) {
-      media.walkDecls('line-height', (decl) => {
-        touch.push(
-          `${selectorOf(decl.parent).replace(/\s+/g, ' ')} { ${decl.value} }`,
-        );
+      media.walkDecls('min-height', (decl) => {
+        touch.push(`${selectorOf(decl.parent)} { ${decl.value} }`);
       });
     }
   });
-  expect(touch).toContain(
-    '.radioGroup[data-variant=toggleGroup] .root { 1.5 }',
-  );
+  expect(touch).toEqual(['.root { 44px }']);
 });
 
 // A disabled option of a toggle group looks disabled, also when checked,

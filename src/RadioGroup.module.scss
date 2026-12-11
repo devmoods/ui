@@ -156,9 +156,9 @@
   .root {
     border: 0;
     // Same height as the other form fields, such as Select and Input. The
-    // group has a 1px border of its own. Not 44px on touch screens, when the
-    // fields are lower.
-    min-height: auto;
+    // group has a 1px border of its own. On touch screens each option is
+    // still at least 44px tall (see .root above), so there the group can be
+    // 2px taller than an Input next to it.
     padding: calc(
         var(--colors-forms-padding) + var(--colors-forms-border-width) - 1px
       )
@@ -230,14 +230,5 @@
       align-items: center;
       min-height: calc(22px * var(--typography-scale, 1));
     }
-  }
-}
-
-// On touch screens the option is the tap target. With the line height of
-// Input it is 2px lower than 44px, as the group border takes 2px. So the
-// group is 2px taller than an Input there, and each option is 44px tall.
-@media (pointer: coarse) {
-  .radioGroup[data-variant='toggleGroup'] .root {
-    line-height: 1.5;
   }
 }
