@@ -358,6 +358,39 @@ function contrastOnSurface(
 }
 
 /**
+ * The slate gray scale, flipped for a dark surface. Gray-50 is muted text,
+ * so it is made light enough to read on the surface. On a lighter dark
+ * surface that makes it lighter than gray-60, so each step after it is made
+ * at least as light as the one before. The scale then still goes from dark
+ * to light.
+ */
+function darkGrayScale(surface: string) {
+  const scale = {
+    '05': '#020617',
+    10: '#0f172a',
+    20: '#1e293b',
+    30: '#334155',
+    40: '#475569',
+    50: '#64748b',
+    60: '#94a3b8',
+    70: '#cbd5e1',
+    80: '#e2e8f0',
+    90: '#f1f5f9',
+    95: '#f8fafc',
+  };
+  const surfaceRgba = parseCssColor(surface);
+  if (surfaceRgba == null) {
+    return scale;
+  }
+  let minContrast = 4.5;
+  for (const key of [50, 60, 70, 80, 90, 95] as const) {
+    scale[key] = contrastOnSurface(scale[key], surface, minContrast);
+    minContrast = contrastRatio(hexToRGBA(scale[key]), surfaceRgba);
+  }
+  return scale;
+}
+
+/**
  * Whether a theme is dark, from the lightness of its surface color.
  */
 export function isDarkTheme(theme: Pick<Theme, 'tokens'>) {
@@ -490,23 +523,10 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   };
   // A dark surface gets the slate scale flipped, so gray-05 is dark, like
   // dark mode makes it. Hover backgrounds, like gray-10, then stay dark
-  // under the light text. Gray-50 is muted text, so it is made light enough
-  // to read on the surface. Grays the theme sets win.
+  // under the light text. Grays the theme sets win.
   const gray = {
     ...(darkSurface
-      ? {
-          '05': '#020617',
-          10: '#0f172a',
-          20: '#1e293b',
-          30: '#334155',
-          40: '#475569',
-          50: contrastOnSurface('#64748b', surface, 4.5),
-          60: '#94a3b8',
-          70: '#cbd5e1',
-          80: '#e2e8f0',
-          90: '#f1f5f9',
-          95: '#f8fafc',
-        }
+      ? darkGrayScale(surface)
       : {
           '05': '#f8fafc',
           10: '#f1f5f9',

@@ -910,6 +910,59 @@ test('muted text (gray-50) stays the same in a light theme', () => {
   expect(createTheme({}).tokens.colors.gray[50]).toBe('#64748b');
 });
 
+const grayKeys = [
+  '05',
+  '10',
+  '20',
+  '30',
+  '40',
+  '50',
+  '60',
+  '70',
+  '80',
+  '90',
+  '95',
+] as const;
+
+// Contrast with black grows with the lightness of a color.
+const lightnessOrder = (gray: Record<string, string>) =>
+  grayKeys.map((key) => contrast(gray[key], '#000000'));
+
+test.each([
+  '#000000',
+  '#0f172a',
+  '#1e293b',
+  '#334155',
+  '#475569',
+  '#3f3f46',
+  '#4c1d95',
+  '#14532d',
+])(
+  'the gray scale on the dark surface %s goes from dark to light',
+  (surface) => {
+    const { gray } = createTheme({ colors: { surface } }).tokens.colors;
+    const order = lightnessOrder(gray);
+    for (let i = 1; i < order.length; i++) {
+      expect(
+        order[i],
+        `gray-${grayKeys[i]} ${gray[grayKeys[i]]} after gray-${grayKeys[i - 1]} ${gray[grayKeys[i - 1]]}`,
+      ).toBeGreaterThanOrEqual(order[i - 1]);
+    }
+  },
+);
+
+test('the gray scale of a light theme, and grays a theme sets, stay the same', () => {
+  expect(createTheme({}).tokens.colors.gray).toMatchObject({
+    50: '#64748b',
+    60: '#475569',
+    70: '#334155',
+  });
+  const own = createTheme({
+    colors: { surface: '#334155', gray: { 60: '#808080' } },
+  }).tokens.colors.gray;
+  expect(own[60]).toBe('#808080');
+});
+
 describe('convertToDarkTheme', () => {
   const lightness = (hex: string) => RGBAToHSLA(...hexToRGBA(hex))[2];
 
