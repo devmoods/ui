@@ -109,7 +109,7 @@ const typeText =
 
 // Leaves the field, which fixes typed text in some fields.
 const blur = async (user: UserEvent, field: HTMLElement) => {
-  field.focus();
+  act(() => field.focus());
   await user.tab();
 };
 
@@ -604,7 +604,7 @@ const controls: FormControl[] = [
       prop: 'onKeyDown',
       action: async (user, field, arm) => {
         arm();
-        field.focus();
+        act(() => field.focus());
         await user.keyboard('{ArrowDown}');
       },
     },

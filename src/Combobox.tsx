@@ -114,6 +114,7 @@ export function Combobox({
   children,
   renderCreateOption = defaultRenderCreateOption,
   onBlur,
+  onFocus,
   onKeyDown,
   ref,
   ...props
@@ -151,6 +152,10 @@ export function Combobox({
   // show, leave the list out and tell screen readers it is closed, instead
   // of showing an empty listbox. It shows up when suggestions arrive.
   const [open, setOpen] = useState(false);
+  // The status for screen readers is there while the field has focus, and
+  // gets its text when the list opens. A live region that shows up with its
+  // text already in it is often not read.
+  const [focused, setFocused] = useState(false);
   // A <fieldset> around the field can be disabled while the list is open.
   // The list is not a form field, so it is closed then, and a choice made
   // first is ignored.
@@ -185,8 +190,13 @@ export function Combobox({
         showOnChange={() => !escapeRef.current}
         // Without the list, Ariakit does not see focus leave, so close it
         // here. Otherwise suggestions that arrive later open it again.
+        onFocus={(event: FocusEvent<HTMLInputElement>) => {
+          onFocus?.(event);
+          setFocused(true);
+        }}
         onBlur={(event: FocusEvent<HTMLInputElement>) => {
           onBlur?.(event);
+          setFocused(false);
           if (!hasOptions) {
             setOpen(false);
           }
@@ -248,12 +258,12 @@ export function Combobox({
           )}
         </Ariakit.ComboboxPopover>
       )}
-      {/* Only while the list is open, like the list next to the field, so
-          a row of fields has no extra element in it. Screen readers read
-          it when it shows up, and when the count changes. */}
-      {open && hasOptions && hiddenCount > 0 && (
+      {/* Only while the field has focus, so a row of fields has no extra
+          element in it. Empty until the list opens, so screen readers read
+          the text when it comes, and when the count changes. */}
+      {focused && !locked && (
         <VisuallyHidden as="span" role="status">
-          {moreText}
+          {open && hasOptions && hiddenCount > 0 ? moreText : null}
         </VisuallyHidden>
       )}
     </Ariakit.ComboboxProvider>
