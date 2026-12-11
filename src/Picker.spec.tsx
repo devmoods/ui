@@ -649,6 +649,61 @@ describe('in a form', () => {
     expect(form.querySelectorAll('option')).toHaveLength(fruits.length * 2 + 1);
   });
 
+  // Browsers leave a selected disabled option out of the form data, but it
+  // still counts for `required`. jsdom sends it, so the test checks the
+  // option itself.
+  test('sends a chosen value whose option is disabled', () => {
+    const { rerender } = render(
+      <form data-testid="form">
+        <Picker
+          label="Fruit"
+          sheet={false}
+          name="fruit"
+          options={fruits}
+          defaultValue="cherry"
+        />
+        <Picker
+          label="Fruits"
+          name="fruits"
+          multiple
+          options={fruits}
+          value={['cherry']}
+          onChange={() => {}}
+        />
+      </form>,
+    );
+    const form = screen.getByTestId<HTMLFormElement>('form');
+    const cherries = () =>
+      [...form.querySelectorAll('option')].filter(
+        (item) => item.value === 'cherry',
+      );
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
+      'Cherry',
+    );
+    expect(cherries().map((item) => item.disabled)).toEqual([false, false]);
+    expect(entries(form)).toEqual([
+      ['fruit', 'cherry'],
+      ['fruits', 'cherry'],
+    ]);
+
+    // An option that is not chosen stays disabled, so autofill can not
+    // pick it.
+    rerender(
+      <form data-testid="form">
+        <Picker label="Fruit" sheet={false} name="fruit" options={fruits} />
+        <Picker
+          label="Fruits"
+          name="fruits"
+          multiple
+          options={fruits}
+          value={[]}
+          onChange={() => {}}
+        />
+      </form>,
+    );
+    expect(cherries().map((item) => item.disabled)).toEqual([false, true]);
+  });
+
   test('sends a repeated value once, before and after its option comes', () => {
     const picker = (options: PickerOption[]) => (
       <form data-testid="form">

@@ -705,18 +705,25 @@ export function Picker(props: PickerProps) {
     return () => tree.removeEventListener('reset', onReset);
   }, [form, isControlled, multiple]);
 
+  // A browser leaves a selected disabled option out of the form data, while
+  // the field shows it. So a chosen or default value stays enabled here.
+  // Other disabled options stay disabled, so autofill can not pick them.
   const nativeOptions = useMemo(
-    () =>
-      options.map((option) => (
+    () => {
+      const enabled = new Set([...selectedList, ...resetList]);
+      return options.map((option) => (
         <option
           key={option.value}
           value={option.value}
-          disabled={option.disabled}
+          disabled={option.disabled && !enabled.has(option.value)}
         >
           {option.label}
         </option>
-      )),
-    [options],
+      ));
+    },
+    // The keys hold the lists.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [options, selectedKey, resetKey],
   );
 
   const describedBy = cx(ariaDescribedBy, !!hint && hintId, !!error && errorId);
