@@ -283,6 +283,11 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
     }
   }
 
+  // The surfaces to measure other colors on. One that can not be read,
+  // like `transparent`, keeps those colors as they are.
+  const lightSurface = surfaceToMeasure(lightColors.surface);
+  const surface = surfaceToMeasure(colors.surface);
+
   // Same for the status text colors, but a color set by the theme is only
   // adjusted.
   for (const name of ['danger', 'warning', 'success', 'info']) {
@@ -291,25 +296,24 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
       continue;
     }
     const isDerived =
-      lightColors[key] ===
-      statusTextColor(lightColors[name], lightColors.surface);
+      lightColors[key] === statusTextColor(lightColors[name], lightSurface);
     colors[key] = statusTextColor(
       isDerived ? colors[name] : colors[key],
-      colors.surface,
+      surface,
       colors[name],
     );
   }
   colors.selection.text = selectionTextColor(
     colors.selection.background,
-    colors.surface,
+    surface,
     colors.selection.text,
   );
   if (typeof colors.linkText === 'string') {
-    colors.linkText = contrastOnSurface(colors.linkText, colors.surface, 4.5);
+    colors.linkText = contrastOnSurface(colors.linkText, surface, 4.5);
   }
   const focusRing = darkTheme.tokens.focusRing;
   if (focusRing != null && typeof focusRing.color === 'string') {
-    focusRing.color = contrastOnSurface(focusRing.color, colors.surface, 3);
+    focusRing.color = contrastOnSurface(focusRing.color, surface, 3);
   }
 
   return darkTheme;
@@ -405,6 +409,15 @@ function parseSurfaceColor(surface: string) {
   return rgba == null || rgba[3] === 0 ? null : rgba;
 }
 
+// The surface to measure other colors on. A surface that can not be read
+// gives a `var()`, which the color helpers can not read either, so they
+// keep their colors as they are.
+function surfaceToMeasure(surface: unknown) {
+  return parseSurfaceColor(String(surface)) == null
+    ? 'var(--colors-surface)'
+    : String(surface);
+}
+
 // `data-gray-scale` for a theme in dark mode. Dark mode styles, like the
 // Modal background, count on a flipped gray scale where gray-05 is dark. A
 // dark theme that keeps light grays is `light`, so Modal does not paint a
@@ -487,10 +500,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
 
   const restColors = restColorsWithBase;
   const surfaceRgba = parseSurfaceColor(surface);
-  // The surface to measure other colors on. One that can not be read is
-  // left out, so colors are kept as they are.
-  const measuredSurface =
-    surfaceRgba == null ? 'var(--colors-surface)' : surface;
+  const measuredSurface = surfaceToMeasure(surface);
   const primaryText =
     typeof restColors.primaryText === 'string'
       ? restColors.primaryText

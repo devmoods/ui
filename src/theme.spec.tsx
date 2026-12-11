@@ -1997,6 +1997,23 @@ test.each(['transparent', '#00000000', 'rgb(0 0 0 / 0)'])(
     const { surface: __, ...unknownColors } = unknown.tokens.colors;
     expect(colors).toEqual(unknownColors);
     expect(theme.tokens.colors.surface).toBe(surface);
+
+    // Also in dark mode: no colors are measured against it.
+    const dark = convertToDarkTheme(theme);
+    const unknownDark = convertToDarkTheme(unknown);
+    for (const key of [
+      'dangerText',
+      'warningText',
+      'successText',
+      'infoText',
+      'linkText',
+    ] as const) {
+      expect(dark.tokens.colors[key]).toBe(unknownDark.tokens.colors[key]);
+    }
+    expect(dark.tokens.colors.selection).toEqual(
+      unknownDark.tokens.colors.selection,
+    );
+    expect(dark.tokens.focusRing).toEqual(unknownDark.tokens.focusRing);
   },
 );
 
