@@ -2340,7 +2340,9 @@ export const theme = createTheme({
   when needed so it has 3:1 contrast on the surface. Fields hide their
   border on focus, so the ring is what shows focus. Set `focusRing.color`
   to choose it yourself.
-- Links (`colors.linkText`) are the primary color. Links are not
+- Links (`colors.linkText`) are the primary color, made darker or
+  lighter when needed so it has 4.5:1 contrast on the surface, like a
+  light orange on white. Links are not
   underlined, so when the primary color looks like the text (as the
   near-black default does), links use the `info` color instead, or a
   blue when `info` looks like the text too. Buttons get darker on hover
@@ -2372,6 +2374,10 @@ export const theme = createTheme({
   `#1e293b`, the defaults follow it: `base` is the surface, and the gray
   scale is flipped, so `gray['05']` is near black and `gray[90]` near
   white, like in dark mode. Grays, `base` and `border` you set win.
+  The default muted text (`gray[50]`) is made darker or lighter to 4.5:1
+  contrast on the surface, also on a tinted one like `#f1f5f9`, and in
+  dark mode. Placeholders (`formsTextPlaceholder`) have 4.5:1 on the
+  field backgrounds. Text on a light tooltip is picked again in dark mode.
 - Colors can be hex (`#7c3aed`), `rgb()`, `hsl()`, `oklch()`, `oklab()`,
   `color(srgb …)` or a CSS color name (`white`). The theme reads these to
   pick readable text, darken colors for dark mode and tell if a theme is

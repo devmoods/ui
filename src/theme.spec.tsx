@@ -2610,3 +2610,74 @@ function alertContrast(text: string, status: string, surface: string) {
   const tint = rgb(status).map((c, i) => c * 0.25 + background[i] * 0.75);
   return Math.min(ratio(rgb(text), background), ratio(rgb(text), tint));
 }
+
+// Text the theme makes itself must be readable on what it sits on, for any
+// surface and primary color an app picks, in light and in auto dark mode.
+describe('derived text colors are readable', () => {
+  const surfaces = [
+    '#ffffff',
+    '#f5f5f4',
+    '#f1f5f9',
+    '#e0e5ec',
+    '#fef3c7',
+    '#0f172a',
+    '#111827',
+    '#334155',
+    '#3f3f46',
+    '#4b5563',
+  ];
+  const primaries = [
+    '#f97316',
+    '#10b981',
+    '#0ea5e9',
+    '#fbbf24',
+    '#2563eb',
+    '#4f46e5',
+    '#e2e8f0',
+  ];
+  const seenOn = (fg: string, bg: string) => {
+    const [r, g, b, a] = hexToRGBA(fg);
+    const [br, bg2, bb] = hexToRGBA(bg);
+    return RGBAToHex(
+      `rgba(${r * a + br * (1 - a)}, ${g * a + bg2 * (1 - a)}, ${b * a + bb * (1 - a)}, 1)`,
+    );
+  };
+  const failures = (theme: Theme) => {
+    const c = theme.tokens.colors;
+    const pairs: [string, string, string][] = [
+      ['linkText', c.linkText, c.surface],
+      ['gray-50', c.gray[50], c.surface],
+      ['placeholder', c.formsTextPlaceholder, c.formsBackground],
+      ['placeholder on hover', c.formsTextPlaceholder, c.formsBackgroundHover],
+      ['placeholder on focus', c.formsTextPlaceholder, c.formsBackgroundFocus],
+      ['tooltipText', c.tooltipText, c.tooltipBackground],
+    ];
+    return pairs
+      .filter(([, fg, bg]) => contrast(seenOn(fg, bg), bg) < 4.5)
+      .map(([name, fg, bg]) => `${name} ${fg} on ${bg}`);
+  };
+
+  test.each(surfaces)('on the surface %s', (surface) => {
+    const found: string[] = [];
+    for (const primary of primaries) {
+      const theme = createTheme({ colors: { surface, primary } });
+      found.push(...failures(theme).map((f) => `${primary}: ${f}`));
+      if (!isDarkTheme(theme)) {
+        const dark = convertToDarkTheme(theme);
+        found.push(...failures(dark).map((f) => `${primary} dark: ${f}`));
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  test('keeps a bright tooltip readable in auto dark mode', () => {
+    const theme = createTheme({
+      colors: { tooltipBackground: '#ffcc00', tooltipText: '#111111' },
+    });
+    const dark = convertToDarkTheme(theme);
+
+    expect(failures(dark)).toEqual([]);
+    // A tooltip that is readable keeps its colors.
+    expect(theme.tokens.colors.tooltipText).toBe('#111111');
+  });
+});

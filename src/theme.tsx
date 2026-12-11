@@ -252,6 +252,22 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
     for (const key of ['tooltipBackground', 'tooltipBorder', 'tooltipText']) {
       colors[key] = lightColors[key];
     }
+  } else if (typeof colors.tooltipText === 'string') {
+    // A bright tooltip, like yellow, stays bright, while its dark text is
+    // made light. Then the text is picked again.
+    const text = parseCssColor(colors.tooltipText);
+    const background = parseCssColor(String(colors.tooltipBackground));
+    if (
+      text != null &&
+      background != null &&
+      contrastRatio(text, background) < 4.5
+    ) {
+      colors.tooltipText = contrastTextColor(
+        colors.tooltipBackground,
+        '#111827',
+        '#f9fafb',
+      );
+    }
   }
   if (isDark(lightColors.base)) {
     colors.base = lightColors.base;
@@ -310,6 +326,10 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
   );
   if (typeof colors.linkText === 'string') {
     colors.linkText = contrastOnSurface(colors.linkText, surface, 4.5);
+  }
+  // Muted text, like on a cream surface that turns dark brown.
+  if (colors.gray != null && typeof colors.gray === 'object') {
+    keepReadable(colors.gray, surface);
   }
   const focusRing = darkTheme.tokens.focusRing;
   if (focusRing != null && typeof focusRing.color === 'string') {
@@ -392,6 +412,51 @@ function darkGrayScale(surface: string) {
     minContrast = contrastRatio(hexToRGBA(scale[key]), surfaceRgba);
   }
   return scale;
+}
+
+/**
+ * The slate gray scale for a light surface. Gray-50 is muted text, so on a
+ * tinted surface, like `#f1f5f9`, it is made dark enough to read. Each step
+ * after it is then made at least as dark, so the scale still goes from light
+ * to dark.
+ */
+function lightGrayScale(surface: string) {
+  const scale = {
+    '05': '#f8fafc',
+    10: '#f1f5f9',
+    20: '#e2e8f0',
+    30: '#cbd5e1',
+    40: '#94a3b8',
+    50: '#64748b',
+    60: '#475569',
+    70: '#334155',
+    80: '#1e293b',
+    90: '#0f172a',
+    95: '#020617',
+  };
+  keepReadable(scale, surface);
+  return scale;
+}
+
+/**
+ * Makes gray-50 readable on `surface` (4.5:1), and each step after it at
+ * least as readable as the one before.
+ */
+function keepReadable(scale: Record<string, string>, surface: string) {
+  const surfaceRgba = parseCssColor(surface);
+  if (surfaceRgba == null) {
+    return;
+  }
+  let minContrast = 4.5;
+  for (const key of ['50', '60', '70', '80', '90', '95']) {
+    const color = scale[key];
+    // A gray the theme sets as `var()` can not be measured.
+    if (typeof color !== 'string' || parseCssColor(color) == null) {
+      return;
+    }
+    scale[key] = readableOn(color, [surface], minContrast);
+    minContrast = contrastRatio(parseCssColor(scale[key])!, surfaceRgba);
+  }
 }
 
 /**
@@ -535,25 +600,23 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   // dark mode makes it. Hover backgrounds, like gray-10, then stay dark
   // under the light text. Grays the theme sets win.
   const gray = {
-    ...(darkSurface
-      ? darkGrayScale(surface)
-      : {
-          '05': '#f8fafc',
-          10: '#f1f5f9',
-          20: '#e2e8f0',
-          30: '#cbd5e1',
-          40: '#94a3b8',
-          50: '#64748b',
-          60: '#475569',
-          70: '#334155',
-          80: '#1e293b',
-          90: '#0f172a',
-          95: '#020617',
-        }),
+    ...(darkSurface ? darkGrayScale(surface) : lightGrayScale(measuredSurface)),
     ...grayOverrides,
   };
   // Light text on a dark field: the theme's own gray-40, or a light slate.
   const darkFieldMutedText = grayOverrides?.[40] ?? '#94a3b8';
+  const formsBackground = darkSurface ? adjustColor(surface, 8) : white;
+  const formsBackgroundHover = darkSurface ? adjustColor(surface, 16) : white;
+  // Placeholder text is read, so it is readable on the field in every state,
+  // also when the theme sets the field backgrounds.
+  const formsTextPlaceholder = readableOn(
+    darkSurface ? darkFieldMutedText : gray[50],
+    [
+      restColors.formsBackground ?? formsBackground,
+      restColors.formsBackgroundHover ?? formsBackgroundHover,
+      restColors.formsBackgroundFocus ?? formsBackgroundHover,
+    ].filter((color): color is string => typeof color === 'string'),
+  );
 
   const red = {
     '05': '#fef2f2',
@@ -655,9 +718,9 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         formsBorderWidth: '1px',
         formsBorderRadius: '10px',
         formsPadding: '10px',
-        formsBackground: darkSurface ? adjustColor(surface, 8) : white,
-        formsBackgroundHover: darkSurface ? adjustColor(surface, 16) : white,
-        formsBackgroundFocus: darkSurface ? adjustColor(surface, 16) : white,
+        formsBackground,
+        formsBackgroundHover,
+        formsBackgroundFocus: formsBackgroundHover,
         formsBackgroundDisabled: darkSurface
           ? adjustColor(surface, 4)
           : gray['05'],
@@ -667,7 +730,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         formsText: darkSurface ? '#f9fafb' : gray[90],
         formsTextDisabled: darkSurface ? darkFieldMutedText : gray[50],
         formsTextError: darkSurface ? '#f9fafb' : gray[90],
-        formsTextPlaceholder: darkSurface ? darkFieldMutedText : gray[50],
+        formsTextPlaceholder,
         formsError: red[60],
         formsShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
         selection,
@@ -1298,7 +1361,7 @@ function contrastTextColor(
 /**
  * The color for links. Links are not underlined, so they need a color that
  * looks different from the text: the primary color, else the info color,
- * else a blue, made readable on the surface. See-through colors are
+ * else a blue, made readable on the surface (4.5:1). See-through colors are
  * measured on top of the surface. Text that can not be measured, such as
  * `var()`, is taken to be the default text color for the surface.
  */
@@ -1329,7 +1392,12 @@ function linkTextColor(
   const seenText = seen(textRgba);
   const differs = (rgba: RGBA) => contrastRatio(seen(rgba), seenText) >= 1.5;
   if (differs(primaryRgba)) {
-    return primary;
+    // Darker or lighter until it is readable, like a light orange on white.
+    const readablePrimary = readableOn(primary, [surface]);
+    const readableRgba = parseCssColor(readablePrimary);
+    if (readableRgba != null && differs(readableRgba)) {
+      return readablePrimary;
+    }
   }
 
   for (const color of [info, '#0369a1']) {
@@ -1604,6 +1672,56 @@ function statusTextColor(color: string, background: string, tintColor = color) {
   }
 
   return score([0, 0, 0]) > score([255, 255, 255]) ? '#000000' : '#ffffff';
+}
+
+/**
+ * `color` made darker or lighter, as little as it takes, until it is
+ * readable on each of `backgrounds`. It keeps its hue. A see-through color
+ * is measured on top of each background. Backgrounds that can not be
+ * measured, like `var()`, are left out. Without one to measure on, or when
+ * `color` can not be measured, it returns `color`.
+ */
+function readableOn(
+  color: string,
+  backgrounds: readonly string[],
+  minContrast = 4.5,
+) {
+  const colorRgba = parseCssColor(color);
+  const measured = backgrounds
+    .map((background) => parseCssColor(background))
+    .filter((rgba): rgba is RGBA => rgba != null);
+  if (colorRgba == null || measured.length === 0) {
+    return color;
+  }
+  const score = (rgba: RGBA) =>
+    Math.min(
+      ...measured.map((background) =>
+        contrastRatio(
+          [0, 1, 2].map(
+            (i) => rgba[i] * rgba[3] + background[i] * (1 - rgba[3]),
+          ),
+          background,
+        ),
+      ),
+    );
+  if (score(colorRgba) >= minContrast) {
+    return color;
+  }
+  const [h, s, l, a] = RGBAToHSLA(...colorRgba);
+  for (let change = 1; change <= 100; change += 1) {
+    for (const lightness of [l - change, l + change]) {
+      if (lightness < 0 || lightness > 100) {
+        continue;
+      }
+      const [r, g, b] = HSLToRGB(h, s, lightness).map(Math.round);
+      if (score([r, g, b, a]) >= minContrast) {
+        return RGBAArrayToHex([r, g, b, a]);
+      }
+    }
+  }
+  return score([0, 0, 0, 1]) > score([255, 255, 255, 1])
+    ? '#000000'
+    : '#ffffff';
 }
 
 function contrastRatio(a: readonly number[], b: readonly number[]) {
