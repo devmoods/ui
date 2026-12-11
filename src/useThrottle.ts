@@ -9,7 +9,8 @@ const MAX_DELAY = 2 ** 31 - 1;
  * allows (about 24.8 days) still wait the full time.
  */
 export function useThrottle<T>(value: T, limit: number) {
-  const [throttledValue, setThrottledValue] = useState(value);
+  // The lazy and updater forms, so a function value is kept, not called.
+  const [throttledValue, setThrottledValue] = useState(() => value);
   // eslint-disable-next-line react-hooks/purity
   const lastRan = useRef(Date.now());
 
@@ -31,7 +32,7 @@ export function useThrottle<T>(value: T, limit: number) {
           schedule();
           return;
         }
-        setThrottledValue(value);
+        setThrottledValue(() => value);
         lastRan.current = Date.now();
       }, wait);
     };

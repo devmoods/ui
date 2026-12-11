@@ -1,5 +1,7 @@
 import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { useEffect, useLayoutEffect } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
 import { hashKey, useMutation, useQuery } from './useQuery';
 
@@ -110,6 +112,55 @@ test('useQuery refetches every time, even when the clock does not move', async (
 
   act(() => result.current.refetch());
   await waitFor(() => expect(result.current.data).toBe(3));
+});
+
+test('useQuery is loading from the first render, on the server too', async () => {
+  const request = deferred<string>();
+  const seen: [boolean, string | null][] = [];
+  function Results({ query }: { query: string }) {
+    const { data, loading } = useQuery(() => request.promise, [query]);
+    seen.push([loading, data]);
+    return <p>{loading ? 'Loading' : data}</p>;
+  }
+
+  expect(renderToString(<Results query="a" />)).toBe('<p>Loading</p>');
+
+  // The browser renders the same, so hydration has nothing to fix.
+  const container = document.createElement('div');
+  container.innerHTML = '<p>Loading</p>';
+  const onRecoverableError = vi.fn();
+  seen.length = 0;
+  const root = await act(async () =>
+    hydrateRoot(container, <Results query="a" />, { onRecoverableError }),
+  );
+  expect(seen[0]).toEqual([true, null]);
+  expect(onRecoverableError).not.toHaveBeenCalled();
+
+  await act(async () => request.resolve('results'));
+  expect(container).toHaveTextContent('results');
+  expect(seen.at(-1)).toEqual([false, 'results']);
+
+  // A new query is loading in the very render that starts it.
+  seen.length = 0;
+  act(() => root.render(<Results query="b" />));
+  expect(seen[0]).toEqual([true, 'results']);
+  act(() => root.unmount());
+});
+
+test('useQuery is not loading after an error or an abort', async () => {
+  const { result } = renderHook(() =>
+    useQuery(() => Promise.reject(new Error('Down')), []),
+  );
+  expect(result.current.loading).toBe(true);
+  await waitFor(() => expect(result.current.error?.message).toBe('Down'));
+  expect(result.current.loading).toBe(false);
+
+  const request = deferred<string>();
+  const aborted = renderHook(() => useQuery(() => request.promise, []));
+  expect(aborted.result.current.loading).toBe(true);
+  act(() => aborted.result.current.abort());
+  expect(aborted.result.current.loading).toBe(false);
+  expect(aborted.result.current.error?.message).toBe('Aborted');
 });
 
 test('useMutation runs the mutation and can be reset', async () => {

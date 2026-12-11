@@ -9,6 +9,8 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { onTestFinished } from 'vitest';
 
+import { type CalendarProps, type DateLocale, type WeekDay } from '.';
+
 import { Calendar, DateRangeCalendar } from './Calendar';
 import { dayName } from './testDayName';
 
@@ -1298,4 +1300,15 @@ test('<DateRangeCalendar /> keeps the valid end when the start is invalid', () =
   expect(screen.getByRole('gridcell', { selected: true })).toHaveAccessibleName(
     'Saturday, October 17, 2026, range end',
   );
+});
+
+test('the types of the locale props are exported from the package', () => {
+  // `npx tsc` fails when `DateLocale` or `WeekDay` is not exported.
+  const weekStartsOn: WeekDay = 1;
+  const locale: DateLocale = 'nb-NO';
+  const props: Pick<CalendarProps, 'locale' | 'weekStartsOn'> = {
+    locale,
+    weekStartsOn,
+  };
+  expect(props).toEqual({ locale: 'nb-NO', weekStartsOn: 1 });
 });

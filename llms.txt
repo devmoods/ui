@@ -1405,7 +1405,9 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   or `none` (the size of the photo).
 - `Money`: an amount, like `1 234,50 kr` in `nb`, or `NOK 1,234.50`
   without a locale. `value`, `currency` (default `NOK` in every locale,
-  so set it for other currencies), `locale`, `fractionDigits`,
+  so set it for other currencies; a code that is not three letters, like
+  `kr` or `""`, shows the plain number, like `1,234.50`, and warns in
+  development), `locale`, `fractionDigits`,
   `signDisplay="exceptZero"` for a `+` on changes, and `minorUnits` when
   the value is in øre or cents. Digits have the same width, so amounts
   line up. Negative amounts get `data-negative`, but no color. An amount
@@ -1762,7 +1764,8 @@ export function Todos({ userId }: { userId: number }) {
 - `useQuery(get, deps)` runs `get` again when `deps` change. Pass `signal`
   to `fetch`, so old requests are stopped. `data` keeps the last result
   while a new request loads. It also gives `loading`, `error` and
-  `refetch`.
+  `refetch`. `loading` is true from the first render until the request
+  is done, also in the server HTML, so show the loading state on it.
 - `useMutation(fn)` gives `mutate`, `isPending`, `error` and `reset`.
   `mutate` and `reset` keep the same identity across renders, so they are
   safe in dependency arrays. `mutate` always calls the latest `fn`.
@@ -2031,7 +2034,8 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   `formatCurrency` and `formatNumber` from `@devmoods/ui/format`.
   `formatNumber` takes all `Intl.NumberFormat` options, like
   `{ maximumFractionDigits: 1 }`, `{ style: 'percent' }` or
-  `{ notation: 'compact' }`. The locale defaults to `en` (`1,234.5`), and
+  `{ notation: 'compact' }`. By default a number that rounds to zero, like
+  `-0.0001`, has no minus. With `signDisplay: 'always'` it keeps it. The locale defaults to `en` (`1,234.5`), and
   the currency to `NOK` (`NOK 1,234.50`). Like the components, they
   take `en_US` too, and a tag that is not valid counts as none. These are
   plain functions, so they do not read `LocaleProvider`. Pass
@@ -2043,7 +2047,9 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   same as `DatePicker` shows, and `{ locale: 'nb-NO', dateStyle: 'long' }`
   gives `20. oktober 2026`. `formatDateTime` takes `dateStyle` and
   `timeStyle`, and `formatTime` takes `timeStyle` (`{ locale: 'en-US' }`
-  gives `2:30 PM`). A date-fns `format`, like `{ format: 'd. MMMM' }`,
+  gives `2:30 PM`). Dates and times always use the digits 0-9, like the
+  pickers, also in locales like `ar-EG` that write numbers with other
+  digits. A date-fns `format`, like `{ format: 'd. MMMM' }`,
   wins over `locale`, and its month and day names are always English.
 - Time zones: without `timeZone`, `formatDate`, `formatDateTime` and
   `formatTime` use the time zone of the machine. A server is often in
@@ -2292,7 +2298,16 @@ export const theme = createTheme({
   surface and on a light tint of the color. Use them for colored text in
   your own CSS, for example `var(--colors-danger-text)` for error text.
 - `colors.surface` is the page and component background, `colors.base` is
-  the header and browser theme color.
+  the header and browser theme color. With a dark `surface`, like
+  `#1e293b`, the defaults follow it: `base` is the surface, and the gray
+  scale is flipped, so `gray['05']` is near black and `gray[90]` near
+  white, like in dark mode. Grays, `base` and `border` you set win.
+- Colors can be hex (`#7c3aed`), `rgb()`, `hsl()`, `oklch()`, `oklab()`,
+  `color(srgb …)` or a CSS color name (`white`). The theme reads these to
+  pick readable text, darken colors for dark mode and tell if a theme is
+  dark. Other values, like `var(--brand)` or `hwb()`, work in CSS, but the
+  theme can not read them, so it treats them as light and keeps them as
+  they are in dark mode.
 - Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you
   with `convertToDarkTheme`. A theme that is dark already stays as it is.
   A dark theme (see `isDarkTheme`) gets `color-scheme: dark`, also

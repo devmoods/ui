@@ -65,15 +65,22 @@ const hourFormats = new Map<string, '2-digit' | 'numeric'>();
 function hourFormat(locale: string) {
   let hour = hourFormats.get(locale);
   if (hour == null) {
-    const parts = dateTimeFormat(locale, { timeStyle: 'short' }).formatToParts(
-      new Date(2000, 0, 1, 9),
-    );
+    // The digits 0-9, like the text it is used for. Other digits, like
+    // Chakma ones, can take two UTF-16 code units each.
+    const parts = dateTimeFormat(locale, {
+      timeStyle: 'short',
+      numberingSystem: 'latn',
+    }).formatToParts(new Date(2000, 0, 1, 9));
     const digits = parts.find((part) => part.type === 'hour')?.value;
     hour = digits?.length === 2 ? '2-digit' : 'numeric';
     hourFormats.set(locale, hour);
   }
   return hour;
 }
+
+// The digits 0-9 in every locale, like the short date and the pickers, so
+// a time is the same text in `formatTime` and `formatDateTime`.
+const latin: Intl.DateTimeFormatOptions = { numberingSystem: 'latn' };
 
 function timeFieldsFor(locale: string, timeStyle: TimeStyle) {
   return { ...timeFields[timeStyle], hour: hourFormat(locale) };
@@ -128,7 +135,7 @@ export function formatDateTime(
   }
   return dateTimeFormat(locale, {
     ...(dateStyle
-      ? { dateStyle, timeStyle: timeStyle ?? 'short' }
+      ? { dateStyle, timeStyle: timeStyle ?? 'short', ...latin }
       : { ...shortDate, ...timeFieldsFor(locale, timeStyle ?? 'short') }),
     ...(timeZone && { timeZone }),
   }).format(value);
@@ -181,6 +188,7 @@ export function formatDate(
   return dateStyle
     ? dateTimeFormat(locale, {
         dateStyle,
+        ...latin,
         ...(timeZone && { timeZone }),
       }).format(value)
     : formatShortDate(value, locale, timeZone);
@@ -229,6 +237,7 @@ export function formatTime(
   }
   return dateTimeFormat(locale, {
     timeStyle: timeStyle ?? (seconds ? 'medium' : 'short'),
+    ...latin,
     ...(timeZone && { timeZone }),
   }).format(value);
 }

@@ -7,6 +7,8 @@ import {
   formatTime,
 } from '.';
 
+import { numberText } from '../numberText';
+
 test('a date-only string is that day in local time, not midnight UTC', () => {
   // Midnight UTC would be 01:00 in Oslo and the day before in New York.
   expect(formatDateTime('2024-01-15')).toBe('2024-01-15 00:00');
@@ -103,6 +105,37 @@ describe('dates and times in a locale', () => {
     expect(formatDateTime(morning, { locale: 'fi' })).toBe(
       '20.10.2026 klo 9.05',
     );
+  });
+
+  test.each(['ar-EG', 'fa', 'bn'])(
+    'the time has the digits 0-9 in every helper in %s',
+    (locale) => {
+      const latin = /^[^\p{Nd}]*(?:[0-9][^\p{Nd}]*)+$/u;
+      expect(formatTime(date, { locale })).toMatch(latin);
+      expect(formatTime(date, { locale, seconds: true })).toMatch(latin);
+      expect(formatDateTime(date, { locale })).toMatch(latin);
+      expect(formatDateTime(date, { locale, dateStyle: 'long' })).toMatch(
+        latin,
+      );
+      expect(formatDate(date, { locale })).toMatch(latin);
+      expect(formatDate(date, { locale, dateStyle: 'long' })).toMatch(latin);
+      // The time is the same text alone and with the date.
+      expect(formatDateTime(date, { locale })).toContain(
+        formatTime(date, { locale }),
+      );
+    },
+  );
+
+  test('a morning hour has the same digits alone and with the date', () => {
+    const morning = new Date(2026, 9, 20, 9, 5, 7);
+    // Chakma writes each of its own digits with two UTF-16 code units.
+    for (const locale of ['ccp', 'ar-EG', 'nb', 'en-US']) {
+      const time = formatTime(morning, { locale });
+      const escaped = time.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      expect(formatDateTime(morning, { locale })).toMatch(
+        new RegExp(`(^|[^0-9])${escaped}$`),
+      );
+    }
   });
 
   test('a date-fns format wins over the locale', () => {
@@ -258,6 +291,30 @@ test('formatCurrency without a locale is English, in NOK', () => {
   expect(formatCurrency(10, { currency: 'USD' })).toBe('$10.00');
 });
 
+test('formatCurrency with a code that is not a currency gives the plain number', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+  expect(formatCurrency(1234.5, { currency: '' })).toBe('1,234.50');
+  expect(formatCurrency(1234.5, { currency: 'kr', locale: 'nb' })).toBe(
+    '1\u00a0234,50',
+  );
+  expect(formatCurrency(1234.5, { currency: 'kr', fractionDigits: 0 })).toBe(
+    '1,235',
+  );
+  expect(formatCurrency(-0.001, { currency: 'kr' })).toBe('0.00');
+  expect(formatCurrency(5, { currency: 'kr', signDisplay: 'exceptZero' })).toBe(
+    '+5.00',
+  );
+  // Once per code, not once per amount.
+  expect(warn).toHaveBeenCalledTimes(2);
+  expect(warn).toHaveBeenCalledWith(
+    '@devmoods/ui: "kr" is not a currency code. Use one like "NOK".',
+  );
+  // Any three letters are a code to Intl.
+  expect(formatCurrency(10, { currency: 'usd' })).toBe('$10.00');
+  warn.mockRestore();
+});
+
 test('formatCurrency takes decimals and a sign', () => {
   expect(formatCurrency(1234.5, { fractionDigits: 0 })).toBe('NOK\u00a01,235');
   expect(
@@ -289,6 +346,34 @@ test('formatNumber without a locale is English', () => {
   expect(formatNumber(1234.5)).toBe('1,234.5');
   expect(formatNumber(1234.5, { locale: undefined })).toBe('1,234.5');
   expect(formatNumber(-0.5, { style: 'percent' })).toBe('-50%');
+});
+
+test('a number that rounds to zero has no minus', () => {
+  expect(formatNumber(-0.0001)).toBe('0');
+  expect(formatNumber(-0)).toBe('0');
+  expect(formatNumber(-0.004, { maximumFractionDigits: 2 })).toBe('0');
+  expect(formatNumber(-0.0001, { style: 'percent' })).toBe('0%');
+  expect(formatNumber(-0.01, { maximumFractionDigits: 2 })).toBe('-0.01');
+  // A sign the caller asks for is kept.
+  expect(formatNumber(-0.0001, { signDisplay: 'always' })).toBe('-0');
+  // The rounding mode decides, not the size of the number. The TypeScript
+  // lib here does not know `roundingMode` yet.
+  const rounded = (roundingMode: string) =>
+    formatNumber(-0.1, {
+      maximumFractionDigits: 0,
+      roundingMode,
+    } as Intl.NumberFormatOptions);
+  expect(rounded('floor')).toBe('-1');
+  expect(rounded('ceil')).toBe('0');
+  expect(formatCurrency(-0.001, { locale: 'en-US', currency: 'USD' })).toBe(
+    '$0.00',
+  );
+});
+
+test('numberText of a number that rounds to zero has no minus', () => {
+  expect(numberText(-1e-30, 'nb')).toBe('0');
+  expect(numberText(-0, undefined)).toBe('0');
+  expect(numberText(-0.5, 'nb')).toBe('−0,5');
 });
 
 describe('formatRelativeTime', () => {

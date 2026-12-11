@@ -161,4 +161,22 @@ describe('useThrottle', () => {
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('keeps a function value without calling it', () => {
+    const first = vi.fn(() => 'first result');
+    const second = vi.fn(() => 'second result');
+    const { result, rerender } = renderHook(
+      ({ value }) => useThrottle(value, 100),
+      {
+        initialProps: { value: first as () => string },
+      },
+    );
+    expect(result.current).toBe(first);
+
+    rerender({ value: second });
+    advance(100);
+    expect(result.current).toBe(second);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
+  });
 });

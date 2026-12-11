@@ -81,3 +81,15 @@ test('<Money /> follows LocaleProvider, and stays in NOK', () => {
     screen.getByText('1\u00a0234,50\u00a0kr', { normalizer }),
   ).toBeInTheDocument();
 });
+
+test('<Money /> with a code that is not a currency shows the plain number', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  render(<Money value={-1234.5} currency="US Dollar" />);
+
+  const money = screen.getByText('-1,234.50');
+  expect(money).toHaveAttribute('data-negative');
+  expect(warn).toHaveBeenCalledWith(
+    '@devmoods/ui: "US Dollar" is not a currency code. Use one like "NOK".',
+  );
+  warn.mockRestore();
+});
