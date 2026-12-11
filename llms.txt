@@ -1405,13 +1405,18 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   and `NaN` (like `0 / 0`) shows an empty bar. It is a `progressbar` for
   screen readers: name it with `aria-label` or `aria-labelledby`, and add
   `aria-valuetext` when a percent is not the best words ("Step 2 of 4").
+  Set the colors in CSS with `--ProgressBar-color` (the bar, default
+  `--colors-primary`) and `--ProgressBar-background` (the track).
 - `CircularProgress` (`value` from 0 to 100, or none for a spinner).
   Values outside are kept at 0 or 100, and `NaN` shows an empty ring.
   Children show in the middle of the ring, in the text color. Both modes
   are a `progressbar`. Name a ring with `aria-label` (and
   `aria-valuetext` like "23 of 30 km"). A spinner is named "Loading"
   unless you give it an `aria-label`. Use `aria-hidden` when text next to
-  it already says that it loads.
+  it already says that it loads. `size` is the size in pixels (default
+  52), `thickness` the width of the ring (default 2), and `color` any CSS
+  color (default `--colors-secondary`). Or set `--CircularProgress-color`
+  and `--CircularProgress-trackColor` in CSS, for example on a parent.
 - `Tabs` with `TabList`, `Tab` and `TabPanel`. `active` is the `to` of
   the selected tab, `setSelectedId` gets the `to` of the clicked tab (pass
   your state setter: `setSelectedId={setTab}`), and a
@@ -1426,7 +1431,15 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   in the Accordion (also inside Fragments). Rows can come from your own
   components too; give such a row a `value` and open it at start with
   `defaultValue` on the Accordion.
-- `Image` with `fallback`, `ErrorBoundary` with `fallback`. Always give
+- `ErrorBoundary` shows `fallback` instead of its children when one of
+  them throws while rendering. The default fallback is an error `Alert`.
+  `fallback` can be a function that gets `{ error, resetErrorBoundary }`;
+  call `resetErrorBoundary` from a "Try again" button to show the
+  children again. `onReset` is called first, so fix the cause there, like
+  clearing bad state. `onError(error, info)` is called with each error,
+  for example to send it to an error service. React logs it to the
+  console already.
+- `Image` with `fallback`. Always give
   `Image` an `alt` that says what it shows, or `alt=""` when it is only
   decoration. Without `alt`, screen readers read the file name, and it
   warns in development. `Image` takes
