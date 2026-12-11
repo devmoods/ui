@@ -69,6 +69,7 @@ export function Alert({
         props.className,
         styles[intent],
         onClose && styles.dismissible,
+        title == null && styles.noTitle,
       )}
     >
       {onClose && (

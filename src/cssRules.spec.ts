@@ -181,6 +181,20 @@ test('an empty Alert content box is hidden', () => {
   expect(display).toEqual(['none']);
 });
 
+// Without a title, the text sits next to the icon, with no margin above.
+test('an Alert without a title puts the text next to the icon', () => {
+  const decls: Record<string, string> = {};
+  getSheet('Alert.module.scss').root.walkRules(/^\.noTitle/, (rule) => {
+    rule.walkDecls((decl) => {
+      decls[`${rule.selector} ${decl.prop}`] = decl.value;
+    });
+  });
+  expect(decls).toMatchObject({
+    '.noTitle display': 'flex',
+    '.noTitle .content margin-top': '0',
+  });
+});
+
 // In a flex box, each text run and inline element is its own item: it
 // goes on its own line, or loses the spaces at its edges. Boxes that take
 // free text, like `Posted <RelativeTime /> ago`, must not be flex.
