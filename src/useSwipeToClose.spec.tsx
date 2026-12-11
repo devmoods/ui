@@ -1034,7 +1034,11 @@ test('does not start on a field, an editable area or a slider', () => {
         <div role="slider" aria-label="Price" aria-valuenow={1} tabIndex={0}>
           <span data-testid="thumb" />
         </div>
-        <div contentEditable data-testid="editor">
+        <div
+          contentEditable
+          suppressContentEditableWarning
+          data-testid="editor"
+        >
           <b data-testid="bold">Text</b>
           <span contentEditable={false} data-testid="locked">
             Tag
