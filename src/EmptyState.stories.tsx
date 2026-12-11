@@ -6,6 +6,7 @@ import {
 } from 'react-icons/hi2';
 
 import { Button } from './Button';
+import { Card } from './Card';
 import { EmptyState } from './EmptyState';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
@@ -143,6 +144,24 @@ export function FirstUse() {
         }
       />
     </Panel>
+  );
+}
+
+/**
+ * Inside a Card. The card title is an `h3`, so the empty state title is an
+ * `h4` with `titleAs`, and the heading order stays right.
+ */
+export function InsideACard() {
+  return (
+    <Card title="Recent orders" style={{ maxWidth: 400 }}>
+      <EmptyState
+        size="s"
+        titleAs="h4"
+        icon={<HiOutlineInbox />}
+        title="No orders yet"
+        description="Orders show up here when customers buy something."
+      />
+    </Card>
   );
 }
 

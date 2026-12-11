@@ -39,3 +39,24 @@ test('<EmptyState /> takes as, size and className', () => {
   expect(root.children).toHaveLength(1);
   expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Empty');
 });
+
+test('<EmptyState titleAs /> sets the heading level, so heading order stays right', () => {
+  render(
+    <section>
+      <h3>Orders</h3>
+      <EmptyState titleAs="h4" title="No orders yet" />
+    </section>,
+  );
+
+  expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent(
+    'No orders yet',
+  );
+  expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+});
+
+test('<EmptyState titleAs="p" /> shows the title without a heading', () => {
+  render(<EmptyState titleAs="p" title="Nothing here" />);
+
+  expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  expect(screen.getByText('Nothing here').tagName).toBe('P');
+});

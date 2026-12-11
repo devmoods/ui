@@ -454,7 +454,8 @@ export function Features() {
   Other buttons and links in the box keep working. Do not wrap a whole card
   in `<a>`, and do not put an `onClick` on the card.
 - `EmptyState`: what to show when a list, a search or a page is empty.
-  Props: `icon`, `title` (an `h2`), `description`,
+  Props: `icon`, `title` (an `h2`), `titleAs` (the heading level, like
+  `titleAs="h4"` inside a `Card`, whose title is an `h3`), `description`,
   `actions`, `size` (`s` inside lists and panels, `m` for a page). Say why
   it is empty and give the user a way to move on.
 
