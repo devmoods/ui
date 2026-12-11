@@ -1390,7 +1390,8 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   readers read `name` as the name of the picture (`role="img"`), so a
   photo needs no `alt`. With `as="button"`, `as="a"` or `as` a component,
   like a router link, it keeps its own role, and `name` is the name of the
-  button or link. A button or link Avatar takes taps in a 44px circle,
+  button or link, as hidden text inside it. The initials are hidden from
+  screen readers, so the full name is read once. A button or link Avatar takes taps in a 44px circle,
   also when `size` is smaller, so leave `44 - size` pixels between them.
   A `role` prop wins. Next to a visible name, like in a
   list or a comment, add `aria-hidden` so the name is not read twice.

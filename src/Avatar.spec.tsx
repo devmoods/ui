@@ -187,3 +187,54 @@ test('<Avatar /> starts over when src changes', () => {
   expect(second).toHaveAttribute('src', 'ola.jpg');
   expect(second).not.toHaveAttribute('data-state', 'loaded');
 });
+
+// An aria-label replaces the visible initials as the name (axe
+// label-content-name-mismatch). The name comes from hidden text inside, and
+// the initials are hidden, so the name is read once.
+test.each([
+  [
+    'a button',
+    <Avatar key="b" as="button" type="button" name="Ingrid Haugen" />,
+    'button',
+  ],
+  [
+    'a link',
+    <Avatar key="a" as="a" href="/ingrid" name="Ingrid Haugen" />,
+    'link',
+  ],
+  [
+    'a role',
+    <Avatar key="r" role="button" tabIndex={0} name="Ingrid Haugen" />,
+    'button',
+  ],
+] as const)(
+  '<Avatar /> as %s is named by text inside, not aria-label',
+  (_, avatar, role) => {
+    render(avatar);
+
+    const element = screen.getByRole(role, { name: 'Ingrid Haugen' });
+    expect(element).not.toHaveAttribute('aria-label');
+    expect(screen.getByText('IH')).toHaveAttribute('aria-hidden', 'true');
+  },
+);
+
+test('<Avatar as="button" src /> is named by name, not by the photo', () => {
+  render(
+    <Avatar as="button" type="button" src="ingrid.jpg" name="Ingrid Haugen" />,
+  );
+
+  expect(
+    screen.getByRole('button', { name: 'Ingrid Haugen' }),
+  ).not.toHaveAttribute('aria-label');
+});
+
+test('<Avatar as="button" aria-label /> keeps the aria-label', () => {
+  render(
+    <Avatar as="button" type="button" name="Ingrid" aria-label="Open menu" />,
+  );
+
+  expect(screen.getByRole('button', { name: 'Open menu' })).toHaveAttribute(
+    'aria-label',
+    'Open menu',
+  );
+});

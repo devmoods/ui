@@ -3,6 +3,7 @@ import styles from './Avatar.module.scss';
 import { Image } from './Image';
 import { useLocale } from './LocaleProvider';
 import { cx, withAs } from './utils';
+import { VisuallyHidden } from './VisuallyHidden';
 
 export interface AvatarProps {
   src?: string;
@@ -69,11 +70,23 @@ export const Avatar = withAs<AvatarProps, 'div'>(function Avatar({
   // visible name it should be hidden instead, with aria-hidden.
   const hidden =
     props['aria-hidden'] === true || props['aria-hidden'] === 'true';
-  const label = props['aria-label'] ?? (hidden ? undefined : trimmedName);
-  // A plain element is a picture. A button, a link or a component, like a
-  // router link, keeps its own role and is named by the label.
+  // A plain element is a picture, named by aria-label. A button, a link, a
+  // component like a router link, or an element with its own role keeps
+  // that role.
   const isPicture =
-    typeof Component === 'string' && !INTERACTIVE_TAGS.has(Component);
+    typeof Component === 'string' &&
+    !INTERACTIVE_TAGS.has(Component) &&
+    (props.role == null || props.role === 'img');
+  const label =
+    props['aria-label'] ?? (hidden || !isPicture ? undefined : trimmedName);
+  // A button or a link is named by hidden text inside, not by aria-label,
+  // which would replace the visible initials as the name (axe
+  // label-content-name-mismatch, WCAG 2.5.3). The initials are hidden from
+  // screen readers, so the name is read once.
+  const nameText =
+    !isPicture && !hidden && props['aria-label'] == null
+      ? trimmedName
+      : undefined;
 
   return (
     <Component
@@ -100,10 +113,16 @@ export const Avatar = withAs<AvatarProps, 'div'>(function Avatar({
       {trimmedName ? (
         // A browser without Intl.Segmenter may split a letter that the
         // server kept whole. It keeps the server's letters then.
-        <span className={styles.fallback} suppressHydrationWarning>
+        // Only a picture of the name, which is read in full.
+        <span
+          className={styles.fallback}
+          aria-hidden="true"
+          suppressHydrationWarning
+        >
           {getInitials(trimmedName, locale)}
         </span>
       ) : null}
+      {nameText ? <VisuallyHidden as="span">{nameText}</VisuallyHidden> : null}
     </Component>
   );
 });
