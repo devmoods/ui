@@ -994,15 +994,16 @@ test('does not start on a pointer down that was handled', () => {
 });
 
 test('clears inline styles immediately on release when reduced motion is enabled', () => {
-  const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query) =>
-      ({
-        matches: query === '(prefers-reduced-motion: reduce)',
-        media: query,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      }) as unknown as MediaQueryList,
-  );
+  // Not vi.spyOn: matchMedia is a vi.fn from the test setup, and restoring
+  // a spy on it would remove its implementation for the tests after this.
+  const original = window.matchMedia;
+  window.matchMedia = (query) =>
+    ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }) as unknown as MediaQueryList;
   try {
     const onClose = vi.fn();
     render(<Sheet onClose={onClose} />);
@@ -1014,6 +1015,53 @@ test('clears inline styles immediately on release when reduced motion is enabled
     expect(panel.style.transition).toBe('');
     expect(panel.style.transform).toBe('');
   } finally {
-    matchMedia.mockRestore();
+    window.matchMedia = original;
   }
+});
+
+// Dragging in a text field selects text, and dragging a slider moves it.
+test('does not start on a field, an editable area or a slider', () => {
+  function Drawer({ onClose }: { onClose: () => void }) {
+    const panelRef = useRef<HTMLDivElement>(null);
+    const handlers = useSwipeToClose({ enabled: true, onClose, panelRef });
+    return (
+      <div data-testid="panel" ref={panelRef} {...handlers}>
+        <input aria-label="Search" />
+        <textarea aria-label="Note" />
+        <input type="range" aria-label="Volume" />
+        <div role="slider" aria-label="Price" aria-valuenow={1} tabIndex={0}>
+          <span data-testid="thumb" />
+        </div>
+        <div contentEditable data-testid="editor">
+          <b data-testid="bold">Text</b>
+          <span contentEditable={false} data-testid="locked">
+            Tag
+          </span>
+        </div>
+        <input type="checkbox" aria-label="Dark mode" />
+      </div>
+    );
+  }
+  const onClose = vi.fn();
+  render(<Drawer onClose={onClose} />);
+  const panel = screen.getByTestId('panel');
+
+  for (const element of [
+    screen.getByRole('textbox', { name: 'Search' }),
+    screen.getByRole('textbox', { name: 'Note' }),
+    screen.getByRole('slider', { name: 'Volume' }),
+    screen.getByTestId('thumb'),
+    screen.getByTestId('bold'),
+  ]) {
+    swipe(element, [{ x: -20 }, { x: -100 }]);
+    expect(panel.style.transform).toBe('');
+  }
+  expect(onClose).not.toHaveBeenCalled();
+
+  // Not an editable part, or a checkbox, which takes no drag.
+  swipe(screen.getByTestId('locked'), [{ x: -20 }, { x: -100 }]);
+  expect(onClose).toHaveBeenCalledTimes(1);
+  vi.runAllTimers();
+  swipe(screen.getByRole('checkbox'), [{ x: -20 }, { x: -100 }]);
+  expect(onClose).toHaveBeenCalledTimes(2);
 });

@@ -25,6 +25,16 @@ const EASE_SLOPE = 2.25; // start slope of cubic-bezier(0.32, 0.72, 0, 1)
 const RUBBER_BAND_LIMIT = 60;
 const RUBBER_BAND_STIFFNESS = 0.55;
 
+// A drag that starts on these selects text or moves a value, so it is not
+// a swipe. A checkbox or radio takes no drag.
+const NO_SWIPE = [
+  "input:not([type='checkbox']):not([type='radio'])",
+  'textarea',
+  'select',
+  "[contenteditable]:not([contenteditable='false'])",
+  "[role='slider']",
+].join(', ');
+
 export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 
 export interface UseSwipeToCloseOptions {
@@ -75,6 +85,8 @@ interface Release {
  *
  * A swipe that starts in a scroll area moves the panel only when the area
  * cannot scroll that way, for example a swipe down when it is at the top.
+ * A drag that starts in a text field, an editable area or a slider is left
+ * to it.
  */
 export function useSwipeToClose({
   enabled,
@@ -321,13 +333,24 @@ export function useSwipeToClose({
     ) {
       return;
     }
+    // The closest one decides: a part of an editable area that is not
+    // editable can be swiped.
+    const target = e.target as Element;
+    const noSwipe = target.closest(`${NO_SWIPE}, [contenteditable='false']`);
+    if (
+      noSwipe &&
+      noSwipe.getAttribute('contenteditable') !== 'false' &&
+      e.currentTarget.contains(noSwipe)
+    ) {
+      return;
+    }
     wasDragged.current = false;
     const now = performance.now();
     gesture.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      target: e.target as Element,
+      target,
       root: e.currentTarget,
       blocksScroll: false,
       axis: null,
