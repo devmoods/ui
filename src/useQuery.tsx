@@ -131,11 +131,16 @@ export function hashKey(obj: unknown): string {
       if (value instanceof RegExp) {
         return `\0RegExp:${value.toString()}`;
       }
-      // Other objects with a class, like `File` or an `AbortSignal`, have
-      // no own keys to compare, so they are compared by identity, like
-      // React compares dependencies. Plain objects are compared by value.
+      // Objects with a class and no own keys, like `File` or an
+      // `AbortSignal`, keep their state where it can not be read, so they
+      // are compared by identity, like React compares dependencies. Other
+      // objects, also class instances with own fields, by value.
       const prototype = Object.getPrototypeOf(value);
-      if (prototype !== Object.prototype && prototype !== null) {
+      if (
+        prototype !== Object.prototype &&
+        prototype !== null &&
+        Object.keys(value).length === 0
+      ) {
         return `\0Object:${objectId(value)}`;
       }
       return Object.keys(value)

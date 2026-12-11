@@ -53,16 +53,14 @@ test('hashKey compares search params, headers and form data by value', () => {
   expect(hashKey([form('a')])).not.toEqual(hashKey([form('b')]));
 });
 
-test('hashKey compares other class instances by identity', () => {
+test('hashKey compares class instances by their fields, or by identity without', () => {
   class Filter {
-    constructor(private readonly query: string) {}
-    get value() {
-      return this.query;
-    }
+    constructor(readonly query: string) {}
   }
-  const filter = new Filter('a');
-  expect(hashKey([filter])).toEqual(hashKey([filter]));
-  expect(hashKey([filter])).not.toEqual(hashKey([new Filter('a')]));
+  // Own fields are compared by value, so an instance made while rendering
+  // does not run the query again on each render.
+  expect(hashKey([new Filter('a')])).toEqual(hashKey([new Filter('a')]));
+  expect(hashKey([new Filter('a')])).not.toEqual(hashKey([new Filter('b')]));
   const signal = new AbortController().signal;
   expect(hashKey([signal])).not.toEqual(
     hashKey([new AbortController().signal]),
@@ -71,6 +69,26 @@ test('hashKey compares other class instances by identity', () => {
   // Plain objects, also with no prototype, are still compared by value.
   const bare = Object.assign(Object.create(null), { a: 1 });
   expect(hashKey([bare])).toEqual(hashKey([{ a: 1 }]));
+});
+
+test('useQuery with a class instance made while rendering runs once', async () => {
+  class Filter {
+    constructor(readonly query: string) {}
+  }
+  const get = vi.fn(async (filter: Filter) => `results for ${filter.query}`);
+  const { result, rerender } = renderHook(
+    ({ query }) => {
+      const filter = new Filter(query);
+      return useQuery(() => get(filter), [filter]);
+    },
+    { initialProps: { query: 'a' } },
+  );
+  await waitFor(() => expect(result.current.data).toBe('results for a'));
+  rerender({ query: 'a' });
+  expect(get).toHaveBeenCalledTimes(1);
+  rerender({ query: 'b' });
+  await waitFor(() => expect(result.current.data).toBe('results for b'));
+  expect(get).toHaveBeenCalledTimes(2);
 });
 
 test('useQuery runs again when the search params change', async () => {
