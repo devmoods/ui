@@ -1448,7 +1448,9 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   a time. `initialIndex` opens a row at start, counting the rows written
   in the Accordion (also inside Fragments). Rows can come from your own
   components too; give such a row a `value` and open it at start with
-  `defaultValue` on the Accordion.
+  `defaultValue` on the Accordion. Each title is a heading (`h3`), so
+  screen reader users can jump between the rows. Set `headingLevel` on
+  `AccordionRow` to fit the headings around it, like `2` under an `h1`.
 - `ErrorBoundary` shows `fallback` instead of its children when one of
   them throws while rendering. The default fallback is an error `Alert`.
   `fallback` can be a function that gets `{ error, resetErrorBoundary }`;
