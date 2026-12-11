@@ -491,7 +491,8 @@ const controls: FormControl[] = [
     },
     notApplicable: {
       readOnly: 'HTML has no read-only radio. Use disabled.',
-      prevented: 'Its onChange gets the number, not an event.',
+      prevented:
+        "The keys and clicks are the browser's radio buttons, with no behavior of its own to prevent.",
       error: 'It has no error state.',
     },
   },
