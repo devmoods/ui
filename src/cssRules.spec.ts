@@ -514,6 +514,31 @@ test.each([
   expect(selectors).toContain(selector);
 });
 
+// Firefox before 121 drops a rule with :has() in it. Then the controls in a
+// Card or ListGroupItem with a LinkOverlay must still sit above the overlay.
+test.each([
+  ['Card.module.scss', '.card'],
+  ['ListGroup.module.scss', '.rich'],
+])('%s lifts controls above a LinkOverlay without :has()', (file, root) => {
+  const lifted: string[] = [];
+  getSheet(file).root.walkRules((rule) => {
+    const parent = rule.parent as AtRule | undefined;
+    if (
+      parent?.type === 'atrule' &&
+      parent.name === 'supports' &&
+      /not\s+selector\(:has\(/.test(parent.params) &&
+      rule.selector.startsWith(root) &&
+      !rule.selector.includes(':has(') &&
+      rule.some((decl) => decl.type === 'decl' && decl.prop === 'z-index')
+    ) {
+      lifted.push(rule.selector.replace(/\s+/g, ' '));
+    }
+  });
+  expect(lifted).toEqual([
+    `${root} :is(a, button, input, select, textarea, label, [tabindex]):not([data-link-overlay])`,
+  ]);
+});
+
 // With viewport-fit=cover, a toast at the top must not go under the notch.
 test('the toast region keeps clear of the safe area', () => {
   const found: Record<string, string> = {};
