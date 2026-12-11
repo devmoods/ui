@@ -165,6 +165,17 @@ test('visually hidden text stays on one line', () => {
   expect(missing).toEqual(['Spreadsheet/Spreadsheet.module.scss: .copyTarget']);
 });
 
+// {a && <p />}{b && <p />} gives Alert children that render nothing.
+test('an empty Alert content box is hidden', () => {
+  const display: string[] = [];
+  getSheet('Alert.module.scss').root.walkRules('.content:empty', (rule) => {
+    rule.walkDecls('display', (decl) => {
+      display.push(decl.value);
+    });
+  });
+  expect(display).toEqual(['none']);
+});
+
 // A URL, a token or an id in the text has no spaces. Without wrapping it
 // sticks out of the component and the page scrolls sideways on a phone.
 test.each([

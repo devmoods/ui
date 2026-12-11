@@ -87,6 +87,12 @@
   overflow-wrap: anywhere;
 }
 
+// Children like {a && <p />}{b && <p />} can render nothing. Then the
+// margin would add space under the title.
+.content:empty {
+  display: none;
+}
+
 /**
  * Intents. `--alert-text` is the status color as text (`--colors-*-text`):
  * readable on the alert background in every theme, also when the theme's
