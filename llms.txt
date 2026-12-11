@@ -1461,10 +1461,15 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   warns in development. `Image` takes
   the normal `<img>` props too, like `loading="lazy"` for images below the
   fold, `fetchPriority="high"` for the main image at the top, `width`,
-  `height`, `srcSet` and `sizes`. `fit` says how the photo fills a box
-  with a fixed size, like `object-fit`: `cover` (default, fills the box
-  and cuts the edges, never stretched), `contain`, `fill`, `scale-down`
-  or `none` (the size of the photo).
+  `height`, `srcSet` and `sizes`. `Image` fills the width of the box it
+  is in, so `width` and `height` do not set its size. They give the
+  browser the shape of the photo, so the page does not jump when it
+  loads. To show an image at a fixed size, like a 64px thumbnail, put it
+  in a box with that size: `<div style={{ width: 64, height: 64 }}>`, or
+  an `ImageContainer` with that `style`. `fit` says how the photo fills a
+  box with a fixed size, like `object-fit`: `cover` (default, fills the
+  box and cuts the edges, never stretched), `contain`, `fill`,
+  `scale-down` or `none` (the size of the photo).
 - `Money`: an amount, like `1 234,50 kr` in `nb`, or `NOK 1,234.50`
   without a locale. `value`, `currency` (default `NOK` in every locale,
   so set it for other currencies; a code that is not three letters, like
