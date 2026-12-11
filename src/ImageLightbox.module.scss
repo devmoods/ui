@@ -102,6 +102,8 @@
 
   &:focus-visible {
     box-shadow: 0 0 0 2px white;
+    // Forced colors mode removes the shadow, but draws this outline.
+    outline: 2px solid transparent;
   }
 
   @media (hover: hover) {

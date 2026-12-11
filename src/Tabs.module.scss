@@ -67,5 +67,7 @@
 .tab:focus-visible,
 .tab[data-focus-visible] {
   outline: solid var(--focus-ring-width) var(--focus-ring-color);
-  outline-offset: 2px;
+  // Inside the tab. The list scrolls sideways, so it cuts off what is
+  // outside it, also above and below.
+  outline-offset: calc(-1 * var(--focus-ring-width));
 }

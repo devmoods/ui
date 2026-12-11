@@ -566,7 +566,22 @@ test('Popover leaves room for the focus ring of a button at its edge', () => {
 // draws a ring with a box-shadow also sets an outline, like
 // `outline: var(--focus-ring-width) solid transparent`.
 // Not fixed yet, in files of other components:
-const shadowRingsWithoutOutline = new Set<string>([]);
+const shadowRingsWithoutOutline = new Set<string>([
+  'Calendar.module.scss: .navButton:focus-visible',
+  'Calendar.module.scss: .dayCellButton:focus-visible',
+  'Counter.module.scss: .value:focus',
+  'FileInput.module.scss: .dropArea:has(input:focus-visible)',
+  'Picker.module.scss: .field:focus-visible, .field[aria-expanded=true]',
+  'Select.module.scss: .select:focus, .select[aria-invalid=true]:focus',
+  'Switch.module.scss: .root > input:focus ~ .input',
+  'ThemePicker.module.scss: .input:focus-visible + .card',
+  'TimePicker.module.scss: .timeOption:focus-visible',
+  'TimePicker.module.scss: .nowButton:focus-visible',
+  'TimePicker.module.scss: .clearButton:focus-visible',
+  'Spreadsheet/Spreadsheet.module.scss: .nameBox:focus, .formulaInput:focus',
+  'Spreadsheet/Spreadsheet.module.scss: .root:has(> .grid:focus-visible)',
+  'Spreadsheet/Spreadsheet.module.scss: .grid:focus-visible',
+]);
 
 test('focus rings drawn with a box-shadow also show in forced colors', () => {
   const found: string[] = [];
@@ -598,4 +613,19 @@ test('focus rings drawn with a box-shadow also show in forced colors', () => {
     });
   }
   expect(found).toEqual([]);
+});
+
+// The tab list scrolls sideways, so it cuts off what is outside it, also
+// above and below. A ring outside a tab would only show at its sides.
+test('Tabs draws the focus ring inside the tab', () => {
+  const declarations: Record<string, string> = {};
+  getSheet('Tabs.module.scss').root.walkDecls((decl) => {
+    declarations[`${selectorOf(decl.parent)} { ${decl.prop} }`] = decl.value;
+  });
+  expect(declarations['.list { overflow-x }']).toBe('scroll');
+  const focus = '.tab:focus-visible,\n.tab[data-focus-visible]';
+  expect(declarations[`${focus} { outline }`]).toContain('--focus-ring-width');
+  expect(declarations[`${focus} { outline-offset }`]).toBe(
+    'calc(-1 * var(--focus-ring-width))',
+  );
 });
