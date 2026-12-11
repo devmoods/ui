@@ -225,6 +225,24 @@ test('<Sparkline /> with only min or max keeps all values on the far side at tha
     '0,0 100,0',
   );
   expect(chart).toHaveAccessibleDescription('12');
+
+  // Small steps above the ceiling are no trend: both are at the top.
+  rerender(<Sparkline data={[10.25, 10.75]} max={10} aria-label="Chart" />);
+  expect(chart.querySelector('polyline')).toHaveAttribute(
+    'points',
+    '0,0 100,0',
+  );
+  expect(chart).toHaveAccessibleDescription('10.75');
+
+  // Values and zero above the ceiling: only the thin bars at the top.
+  rerender(
+    <Sparkline variant="bar" data={[-9, -8]} max={-10} aria-label="Chart" />,
+  );
+  expect(barBoxes(chart)).toEqual([
+    [0, 2],
+    [0, 2],
+  ]);
+  expect(chart).toHaveAccessibleDescription('-8');
 });
 
 test('<Sparkline /> takes min and max, and handles one or no values', () => {

@@ -138,7 +138,7 @@ export function Sparkline({
           : Math.max(...values),
       min,
     );
-  const range = max - min || 1;
+  const range = max - min;
 
   // Positions in percent of the chart, from the left and from the top.
   const x = (index: number) =>
@@ -149,11 +149,17 @@ export function Sparkline({
         : (index / (data.length - 1)) * 100;
   // A value outside `min` and `max` is drawn at the edge, inside the
   // chart. The text keeps the true value.
+  // With no range, like all values the same, a value above it is at the
+  // top and the rest at the bottom.
   const y = (value: number) =>
-    Math.min(100, Math.max(0, (1 - (value - min) / range) * 100));
+    range === 0
+      ? value > max
+        ? 0
+        : 100
+      : Math.min(100, Math.max(0, (1 - (value - min) / range) * 100));
   // Bars go up from zero, and down for a negative value. With a scale that
   // does not hold zero, they start at its edge.
-  const zero = y(Math.min(max, Math.max(min, 0)));
+  const zero = y(0);
   const barBox = (value: number) => {
     // At least 2%, so a small value is not mistaken for a missing one.
     const size = Math.max(2, Math.abs(y(value) - zero));
