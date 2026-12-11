@@ -27,9 +27,20 @@ const RUBBER_BAND_LIMIT = 60;
 const RUBBER_BAND_STIFFNESS = 0.55;
 
 // A drag that starts on these selects text or moves a value, so it is not
-// a swipe. A checkbox or radio takes no drag.
+// a swipe. Inputs like a checkbox, radio or button take no drag.
 const NO_SWIPE = [
-  "input:not([type='checkbox']):not([type='radio'])",
+  `input:not(${[
+    'checkbox',
+    'radio',
+    'button',
+    'submit',
+    'reset',
+    'image',
+    'color',
+    'file',
+  ]
+    .map((type) => `[type='${type}']`)
+    .join(', ')})`,
   'textarea',
   'select',
   "[contenteditable]:not([contenteditable='false'])",

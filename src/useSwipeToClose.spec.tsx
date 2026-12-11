@@ -1045,6 +1045,7 @@ test('does not start on a field, an editable area or a slider', () => {
           </span>
         </div>
         <input type="checkbox" aria-label="Dark mode" />
+        <input type="submit" value="Apply" />
       </div>
     );
   }
@@ -1064,12 +1065,18 @@ test('does not start on a field, an editable area or a slider', () => {
   }
   expect(onClose).not.toHaveBeenCalled();
 
-  // Not an editable part, or a checkbox, which takes no drag.
+  // Not an editable part, or a checkbox or button, which take no drag.
   swipe(screen.getByTestId('locked'), [{ x: -20 }, { x: -100 }]);
   expect(onClose).toHaveBeenCalledTimes(1);
   vi.runAllTimers();
   swipe(screen.getByRole('checkbox'), [{ x: -20 }, { x: -100 }]);
   expect(onClose).toHaveBeenCalledTimes(2);
+  vi.runAllTimers();
+  swipe(screen.getByRole('button', { name: 'Apply' }), [
+    { x: -20 },
+    { x: -100 },
+  ]);
+  expect(onClose).toHaveBeenCalledTimes(3);
 });
 
 // In right-to-left text, scrollLeft is 0 at the start, on the right, and

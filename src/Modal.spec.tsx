@@ -310,9 +310,9 @@ describe('<Modal />', () => {
     fireEvent.pointerDown(content, { ...touch, clientX: 100, clientY: 100 });
     fireEvent.pointerMove(content, { ...touch, clientX: 100, clientY: 250 });
     expect(fireEvent.touchMove(content, { cancelable: true })).toBe(false);
-    fireEvent.pointerUp(content, touch);
-    // Not outside the sheet.
+    // Not outside the sheet, also during the gesture.
     expect(fireEvent.touchMove(document.body, { cancelable: true })).toBe(true);
+    fireEvent.pointerUp(content, touch);
   });
 
   test('as a sheet, the content is swiped by touch but not by mouse', async () => {

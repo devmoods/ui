@@ -110,11 +110,10 @@ export function ResponsiveSidebarAppLayout({
       // the menu is outside it, and may leave Escape alone on purpose, like
       // a Modal without onDismiss or a Dialog that is saving.
       const menuElement = sidebarRef.current;
-      const doc = menuElement?.ownerDocument ?? document;
       const target = event.target;
       if (
-        target === doc.body ||
-        target === doc.documentElement ||
+        target === document.body ||
+        target === document.documentElement ||
         (menuElement && event.composedPath().includes(menuElement))
       ) {
         // So it does not also close a native <dialog> around the page.
