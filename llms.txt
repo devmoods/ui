@@ -975,7 +975,9 @@ export function PriceRange() {
   not submit the form. In `DatePicker`, Enter saves a typed date and does
   not submit the form either. Without typed text it submits as usual.
   `className` and `style` go on the outer element of both pickers. They
-  are controlled: pass `value`, there is no `defaultValue`.
+  are controlled: pass `value`, there is no `defaultValue`. `Calendar`
+  and `DateRangeCalendar` put `className`, `style`, `ref` and other HTML
+  props on their outer element too.
   With `name`, a form gets the text in the field, which depends on the
   locale, like `20.10.2026` or `2:30 PM`. Use the value from `onChange`
   (a `Date`, or `"HH:mm"`) for the value, for example in a hidden input.
