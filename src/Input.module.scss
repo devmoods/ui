@@ -37,13 +37,16 @@
   background: var(--colors-forms-background-disabled);
 }
 
-.inputContainer:focus-within,
-.root[data-error='true'] .inputContainer:focus-within {
+.inputContainer:focus-within {
   border-color: var(--colors-forms-border-focus);
   background: var(--colors-forms-background-focus);
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
 }
 
+// Stronger than the focus rule above, so a field with an error keeps its
+// error border and background while the user fixes it, with the focus
+// ring. Like Select and Picker. Themes without a border width, like
+// retro-os, still show the background.
 .root[data-error='true'] .inputContainer {
   border-color: var(--colors-forms-border-error);
   background: var(--colors-forms-background-error);

@@ -244,6 +244,44 @@ test('Counter is as tall as Input, from the forms tokens', () => {
   );
 });
 
+// A field with an error keeps its error look while it has focus, so the
+// user still sees what to fix. The focus ring is added to it.
+test('Input keeps the error border and background with focus', () => {
+  const rules: Array<{ selectors: string[]; props: Record<string, string> }> =
+    [];
+  getSheet('Input.module.scss').root.walkRules((rule) => {
+    const props: Record<string, string> = {};
+    rule.each((decl) => {
+      if (decl.type === 'decl') {
+        props[decl.prop] = decl.value;
+      }
+    });
+    // Sass leaves out the quotes.
+    rules.push({
+      selectors: rule.selectors.map((item) => item.replace(/\s+/g, ' ')),
+      props,
+    });
+  });
+  const error = rules.find(({ selectors }) =>
+    selectors.includes('.root[data-error=true] .inputContainer'),
+  );
+  expect(error?.props).toMatchObject({
+    'border-color': 'var(--colors-forms-border-error)',
+    background: 'var(--colors-forms-background-error)',
+  });
+  const focus = rules.find(({ selectors }) =>
+    selectors.includes('.inputContainer:focus-within'),
+  );
+  expect(focus?.props['box-shadow']).toContain('var(--focus-ring-color)');
+  // No focus rule for an error field takes the error look away.
+  for (const { selectors, props } of rules) {
+    if (selectors.some((item) => /data-error.*:focus/.test(item))) {
+      expect(props).not.toHaveProperty('background');
+      expect(props).not.toHaveProperty('border-color');
+    }
+  }
+});
+
 // A toggle group sits next to fields in a form, so it is as tall as Input:
 // the same line height, padding and borders.
 test('RadioGroup toggleGroup is as tall as Input', () => {
