@@ -163,6 +163,9 @@
         var(--colors-forms-padding) + var(--colors-forms-border-width) - 1px
       )
       var(--spacing-s);
+    // The line height of Input, not the 1.5 of the page, or the group is
+    // taller than the fields next to it.
+    line-height: calc(22px * var(--typography-scale, 1));
     justify-content: center;
     background: var(--colors-surface);
     flex: 1;

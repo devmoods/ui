@@ -244,6 +244,24 @@ test('Counter is as tall as Input, from the forms tokens', () => {
   );
 });
 
+// A toggle group sits next to fields in a form, so it is as tall as Input:
+// the same line height, padding and borders.
+test('RadioGroup toggleGroup is as tall as Input', () => {
+  const declarations: Record<string, string> = {};
+  for (const file of ['RadioGroup.module.scss', 'Input.module.scss']) {
+    getSheet(file).root.walkDecls((decl) => {
+      // Sass leaves out the quotes.
+      const selector = selectorOf(decl.parent).replace(/\s+/g, ' ');
+      declarations[`${file} ${selector} { ${decl.prop} }`] = decl.value;
+    });
+  }
+  expect(
+    declarations[
+      'RadioGroup.module.scss .radioGroup[data-variant=toggleGroup] .root { line-height }'
+    ],
+  ).toBe(declarations['Input.module.scss .input { line-height }']);
+});
+
 // A disabled option of a toggle group looks disabled, also when checked,
 // like a disabled Chip. An option in a disabled <fieldset> looks disabled
 // too, in browsers with :has().
