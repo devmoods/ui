@@ -49,7 +49,7 @@ const selectorOf = (node: Container | undefined) =>
 const where = (file: string, node: Container | undefined) =>
   `${file}: ${selectorOf(node).replace(/\s+/g, ' ')}`;
 
-const inHoverMedia = (rule: Rule) => {
+const inMedia = (rule: Rule, query: RegExp) => {
   for (
     let parent: Node | undefined = rule.parent;
     parent;
@@ -58,13 +58,18 @@ const inHoverMedia = (rule: Rule) => {
     if (
       parent.type === 'atrule' &&
       (parent as AtRule).name === 'media' &&
-      /\(hover:\s*hover\)/.test((parent as AtRule).params)
+      query.test((parent as AtRule).params)
     ) {
       return true;
     }
   }
   return false;
 };
+
+const inForcedColors = (rule: Rule) =>
+  inMedia(rule, /\(forced-colors:\s*active\)/);
+
+const inHoverMedia = (rule: Rule) => inMedia(rule, /\(hover:\s*hover\)/);
 
 test('finds the published styles', () => {
   expect(files.length).toBeGreaterThan(50);
@@ -176,6 +181,29 @@ test('an empty Alert content box is hidden', () => {
   expect(display).toEqual(['none']);
 });
 
+// In a flex box, each text run and inline element is its own item: it
+// goes on its own line, or loses the spaces at its edges. Boxes that take
+// free text, like `Posted <RelativeTime /> ago`, must not be flex.
+test('ListGroupItem content is not a flex box, so text flows', () => {
+  const display: string[] = [];
+  getSheet('ListGroup.module.scss').root.walkRules('.content', (rule) => {
+    rule.walkDecls('display', (decl) => {
+      display.push(decl.value);
+    });
+  });
+  expect(display).not.toContain('flex');
+});
+
+// Only the Alert's own icon. An svg in the title is part of the text.
+test('Alert styles its own icon by class, not every svg in the title', () => {
+  const selectors: string[] = [];
+  getSheet('Alert.module.scss').root.walkRules((rule) => {
+    selectors.push(rule.selector);
+  });
+  expect(selectors.filter((selector) => /\bsvg\b/.test(selector))).toEqual([]);
+  expect(selectors).toContain('.icon');
+});
+
 // A URL, a token or an id in the text has no spaces. Without wrapping it
 // sticks out of the component and the page scrolls sideways on a phone.
 test.each([
@@ -219,6 +247,83 @@ test('Counter is as tall as Input, from the forms tokens', () => {
   expect(declarations['.root[data-compact=true] { --Counter-height }']).toBe(
     '32px',
   );
+});
+
+// A field with an error keeps its error look while it has focus, so the
+// user still sees what to fix. The focus ring is added to it.
+test('Input keeps the error border and background with focus', () => {
+  const rules: Array<{ selectors: string[]; props: Record<string, string> }> =
+    [];
+  getSheet('Input.module.scss').root.walkRules((rule) => {
+    const props: Record<string, string> = {};
+    rule.each((decl) => {
+      if (decl.type === 'decl') {
+        props[decl.prop] = decl.value;
+      }
+    });
+    // Sass leaves out the quotes.
+    rules.push({
+      selectors: rule.selectors.map((item) => item.replace(/\s+/g, ' ')),
+      props,
+    });
+  });
+  const error = rules.find(({ selectors }) =>
+    selectors.includes('.root[data-error=true] .inputContainer'),
+  );
+  expect(error?.props).toMatchObject({
+    'border-color': 'var(--colors-forms-border-error)',
+    background: 'var(--colors-forms-background-error)',
+  });
+  const focus = rules.find(({ selectors }) =>
+    selectors.includes('.inputContainer:focus-within'),
+  );
+  expect(focus?.props['box-shadow']).toContain('var(--focus-ring-color)');
+  // No focus rule for an error field takes the error look away.
+  for (const { selectors, props } of rules) {
+    if (selectors.some((item) => /data-error.*:focus/.test(item))) {
+      expect(props).not.toHaveProperty('background');
+      expect(props).not.toHaveProperty('border-color');
+    }
+  }
+});
+
+// A toggle group sits next to fields in a form, so it is as tall as Input:
+// the same line height, padding and borders. On touch screens each option
+// is still a 44px tap target, from the min-height of every option there.
+// The group border takes 2px, so the group can be 2px taller than Input.
+test('RadioGroup toggleGroup is as tall as Input', () => {
+  const declarations: Record<string, string> = {};
+  for (const file of ['RadioGroup.module.scss', 'Input.module.scss']) {
+    getSheet(file).root.walkDecls((decl) => {
+      if (decl.parent?.parent?.type !== 'root') {
+        return;
+      }
+      // Sass leaves out the quotes.
+      const selector = selectorOf(decl.parent).replace(/\s+/g, ' ');
+      declarations[`${file} ${selector} { ${decl.prop} }`] = decl.value;
+    });
+  }
+  expect(
+    declarations[
+      'RadioGroup.module.scss .radioGroup[data-variant=toggleGroup] .root { line-height }'
+    ],
+  ).toBe(declarations['Input.module.scss .input { line-height }']);
+
+  expect(
+    declarations[
+      'RadioGroup.module.scss .radioGroup[data-variant=toggleGroup] .root { min-height }'
+    ],
+  ).toBeUndefined();
+
+  const touch: string[] = [];
+  getSheet('RadioGroup.module.scss').root.walkAtRules('media', (media) => {
+    if (media.params.includes('pointer: coarse')) {
+      media.walkDecls('min-height', (decl) => {
+        touch.push(`${selectorOf(decl.parent)} { ${decl.value} }`);
+      });
+    }
+  });
+  expect(touch).toEqual(['.root { 44px }']);
 });
 
 // A disabled option of a toggle group looks disabled, also when checked,
@@ -283,6 +388,116 @@ test('RadioGroup error and pressed styles work without :has()', () => {
   );
 });
 
+// A disabled <fieldset> disables the fields in it, but sets no
+// `data-disabled`. So fields also get the disabled look, and lose their
+// hover and press styles, from `:has(... :disabled)`. Each in a rule of its
+// own, as browsers before Firefox 121 drop a whole rule with :has() in it.
+const disabledColors = {
+  'border-color': 'var(--colors-forms-border-disabled)',
+  background: 'var(--colors-forms-background-disabled)',
+};
+test.each([
+  ['Input.module.scss', '.inputContainer:has(.input:disabled)', disabledColors],
+  [
+    'OtpInput.module.scss',
+    '.slots:has(.input:disabled) .slot',
+    { ...disabledColors, color: 'var(--colors-forms-text-disabled)' },
+  ],
+  [
+    'Chip.module.scss',
+    '.group .chip:has(input:disabled)',
+    {
+      ...disabledColors,
+      color: 'var(--colors-forms-text-disabled)',
+      cursor: 'not-allowed',
+    },
+  ],
+  [
+    'Chip.module.scss',
+    '.group .chip:has(input:disabled):active',
+    { transform: 'none' },
+  ],
+  [
+    'Rating.module.scss',
+    '.rating:has(input:disabled)',
+    { filter: 'grayscale(100%)', cursor: 'not-allowed' },
+  ],
+  [
+    'Rating.module.scss',
+    '.rating:has(input:disabled) label',
+    { 'pointer-events': 'none' },
+  ],
+  [
+    'Checkbox.module.scss',
+    '.root:has(> .hiddenCheckbox:disabled)',
+    { cursor: 'not-allowed' },
+  ],
+  [
+    'Checkbox.module.scss',
+    '.root:has(> .hiddenCheckbox:disabled):active > .checkbox',
+    { transform: 'none' },
+  ],
+  [
+    'Switch.module.scss',
+    '.root:has(> input:disabled)',
+    { cursor: 'not-allowed' },
+  ],
+  [
+    'Switch.module.scss',
+    '.root:has(> input:disabled):active > .input',
+    {
+      transform: 'none',
+      'border-color': 'var(--colors-forms-border-disabled)',
+    },
+  ],
+])('%s: %s looks disabled in a disabled fieldset', (file, selector, look) => {
+  const found: Record<string, string> = {};
+  getSheet(file).root.walkRules((rule) => {
+    if (inForcedColors(rule)) {
+      return;
+    }
+    const selectors = rule.selectors.map((item) => item.replace(/\s+/g, ' '));
+    if (selectors.includes(selector)) {
+      expect(selectors).toEqual([selector]);
+      rule.each((decl) => {
+        if (decl.type === 'decl') {
+          found[decl.prop] = decl.value;
+        }
+      });
+    }
+  });
+  expect(found).toMatchObject(look);
+});
+
+// In forced colors mode a disabled chip is drawn in GrayText. A chip in a
+// disabled <fieldset> has no `data-disabled`, so each of those rules has a
+// twin with `:has(input:disabled)`.
+test('Chip in a disabled fieldset looks disabled in forced colors', () => {
+  const rules: Record<string, string> = {};
+  getSheet('Chip.module.scss').root.walkRules((rule) => {
+    if (inForcedColors(rule)) {
+      const declarations: string[] = [];
+      rule.walkDecls((decl) => {
+        declarations.push(`${decl.prop}: ${decl.value}`);
+      });
+      rules[rule.selector.replace(/\s+/g, ' ')] = declarations.join('; ');
+    }
+  });
+  const disabled = Object.keys(rules).filter((selector) =>
+    selector
+      .replace(':not([data-disabled=true])', '')
+      .includes('[data-disabled=true]'),
+  );
+  expect(disabled.length).toBeGreaterThan(0);
+  for (const selector of disabled) {
+    const twin = selector.replace(
+      '[data-disabled=true]',
+      ':has(input:disabled)',
+    );
+    expect(rules[twin], twin).toBe(rules[selector]);
+  }
+});
+
 // global.scss turns off the browser's tap color, and hover styles are only
 // for a mouse. So what can be tapped shows the tap with :active.
 test.each([
@@ -306,6 +521,23 @@ test('shadows do not use --colors-black or --colors-white', () => {
     root.walkDecls(/^(box|text)-shadow$/, (decl) => {
       if (/--colors-(black|white)\b(?!-)/.test(decl.value)) {
         found.push(`${where(file, decl.parent)} { ${decl} }`);
+      }
+    });
+  }
+  expect(found).toEqual([]);
+});
+
+// `data-mode='dark'` on body only says dark mode is on. A dark theme can
+// keep light grays, so styles that use the dark grays, like gray-05 as a
+// background, check `data-gray-scale` on body instead.
+test('dark mode styles do not use data-mode on body for the grays', () => {
+  const found: string[] = [];
+  for (const { file, root } of sheets) {
+    root.walkRules((rule) => {
+      for (const selector of rule.selectors) {
+        if (/^(body)?\[data-mode=['"]?dark['"]?\]\s/.test(selector)) {
+          found.push(`${file}: ${selector}`);
+        }
       }
     });
   }
@@ -421,5 +653,130 @@ test('Popover leaves room for the focus ring of a button at its edge', () => {
   expect(declarations['.content { padding }']).toBe('var(--Popover-ring-room)');
   expect(declarations['.content { margin }']).toBe(
     'calc(-1 * var(--Popover-ring-room))',
+  );
+});
+
+// Forced colors mode (like Windows high contrast) removes box-shadows, so a
+// focus ring drawn with one is gone there. An outline is kept, and drawn in
+// a color the system picks, also a transparent one. So a focus rule that
+// draws a ring with a box-shadow also sets an outline, like
+// `outline: var(--focus-ring-width) solid transparent`. This is also for
+// the active slot of OtpInput, which shows the focus of its hidden input.
+test('focus rings drawn with a box-shadow also show in forced colors', () => {
+  const found: string[] = [];
+  for (const { file, root } of sheets) {
+    root.walkRules((rule) => {
+      const isFocus = rule.selectors.some((part) =>
+        /:focus|\[data-focus-visible\]|\[data-active\]/.test(part),
+      );
+      if (!isFocus) {
+        return;
+      }
+      let ring = false;
+      let outline = false;
+      rule.walkDecls((decl) => {
+        if (decl.prop === 'box-shadow' && !/^none\b/.test(decl.value)) {
+          ring = true;
+        }
+        if (
+          /^outline(-style)?$/.test(decl.prop) &&
+          !/^(none|0)\b/.test(decl.value)
+        ) {
+          outline = true;
+        }
+      });
+      if (ring && !outline) {
+        found.push(where(file, rule));
+      }
+    });
+  }
+  expect(found).toEqual([]);
+});
+
+// The focus outline is what forced colors mode shows. An error outline
+// must not beat it, so its `[aria-invalid]` is in `:where()`, like in
+// Checkbox, RadioGroup and Switch.
+test('error outlines do not hide the focus outline', () => {
+  const found: string[] = [];
+  for (const { file, root } of sheets) {
+    root.walkRules((rule) => {
+      // Sass leaves out the quotes.
+      const invalid = rule.selectors.some(
+        (part) =>
+          !part.includes(':focus') &&
+          part
+            .replace(/:where\(\[aria-invalid=true\]/g, '')
+            .includes('[aria-invalid'),
+      );
+      if (!invalid) {
+        return;
+      }
+      rule.walkDecls(/^outline$/, (decl) => {
+        if (!/^(none|0)\b/.test(decl.value)) {
+          found.push(where(file, rule));
+        }
+      });
+    });
+  }
+  expect(found).toEqual([]);
+});
+
+// An open Picker shows its ring with a box-shadow and an outline, also
+// when it was opened with the mouse. So the rule that hides the outline
+// of a mouse focus leaves out an open field.
+test('Picker keeps the outline of an open field in forced colors', () => {
+  const hidden: string[] = [];
+  getSheet('Picker.module.scss').root.walkDecls('outline', (decl) => {
+    const selector = selectorOf(decl.parent);
+    if (decl.value === 'none' && selector.startsWith('.field')) {
+      hidden.push(selector);
+    }
+  });
+  expect(hidden.length).toBeGreaterThan(0);
+  for (const selector of hidden) {
+    expect(selector).toMatch(/:not\([^)]*\[aria-expanded=true\]/);
+  }
+});
+
+// A combobox keeps focus in its field and marks the active option with
+// `data-active-item`. When only a background shows it, forced colors mode
+// replaces that background, so the option also needs an outline.
+test('the active option of a list also shows in forced colors', () => {
+  const found: string[] = [];
+  for (const { file, root } of sheets) {
+    root.walkRules((rule) => {
+      if (!rule.selector.includes('[data-active-item]')) {
+        return;
+      }
+      let background = false;
+      let outline = false;
+      rule.walkDecls((decl) => {
+        if (/^background(-color)?$/.test(decl.prop)) {
+          background = true;
+        }
+        if (decl.prop === 'outline' && !/^(none|0)\b/.test(decl.value)) {
+          outline = true;
+        }
+      });
+      if (background && !outline) {
+        found.push(where(file, rule));
+      }
+    });
+  }
+  expect(found).toEqual([]);
+});
+
+// The tab list scrolls sideways, so it cuts off what is outside it, also
+// above and below. A ring outside a tab would only show at its sides.
+test('Tabs draws the focus ring inside the tab', () => {
+  const declarations: Record<string, string> = {};
+  getSheet('Tabs.module.scss').root.walkDecls((decl) => {
+    declarations[`${selectorOf(decl.parent)} { ${decl.prop} }`] = decl.value;
+  });
+  expect(declarations['.list { overflow-x }']).toBe('scroll');
+  const focus = '.tab:focus-visible,\n.tab[data-focus-visible]';
+  expect(declarations[`${focus} { outline }`]).toContain('--focus-ring-width');
+  expect(declarations[`${focus} { outline-offset }`]).toBe(
+    'calc(-1 * var(--focus-ring-width))',
   );
 });

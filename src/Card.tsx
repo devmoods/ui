@@ -2,6 +2,7 @@ import styles from './Card.module.scss';
 
 import { type ReactNode } from 'react';
 
+import { flowText } from './flowText';
 import { type PanelProps } from './Panel';
 import { responsiveCss } from './responsiveCss';
 import { type ResponsiveValue } from './useResponsiveValue';
@@ -69,7 +70,7 @@ export const Card = withAs<CardProps, 'div'>(function Card({
         {description != null && (
           <div className={styles.description}>{description}</div>
         )}
-        {children}
+        {flowText(children, styles.text)}
         {actions != null && <div className={styles.actions}>{actions}</div>}
       </div>
     </Component>

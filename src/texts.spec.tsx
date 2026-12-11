@@ -325,7 +325,7 @@ describe('the Norwegian texts', () => {
     expect(screen.getByRole('spinbutton', { name: 'Side' })).toBeVisible();
     await userEvent.click(button('10 per side'));
     expect(
-      await screen.findByRole('menuitemcheckbox', { name: '50 per side' }),
+      await screen.findByRole('menuitemradio', { name: '50 per side' }),
     ).toBeVisible();
   });
 

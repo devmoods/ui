@@ -2085,3 +2085,40 @@ test('<TimePicker /> commits or discards typed text when closing after moving in
   expect(onChange).toHaveBeenCalledTimes(1);
   expect(onChange).toHaveBeenCalledWith('14:30');
 });
+
+describe('<TimePicker /> in a fieldset that is disabled while it is open', () => {
+  const renderOpen = async () => {
+    const onChange = vi.fn();
+    render(
+      <fieldset data-testid="fieldset">
+        <TimePicker label="Time" value="10:00" onChange={onChange} />
+      </fieldset>,
+    );
+    await userEvent.click(screen.getByLabelText('Time'));
+    const fieldset = screen.getByTestId<HTMLFieldSetElement>('fieldset');
+    return { onChange, fieldset };
+  };
+
+  test('closes the picker', async () => {
+    const { fieldset } = await renderOpen();
+    act(() => {
+      fieldset.disabled = true;
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  test.each(['Now', 'OK', 'Clear'])(
+    'does not change the value with %s',
+    async (button) => {
+      const { onChange, fieldset } = await renderOpen();
+      const target = screen.getByRole('button', { name: button });
+      // Before the picker sees it and closes.
+      act(() => {
+        fieldset.disabled = true;
+        fireEvent.click(target);
+      });
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(onChange).not.toHaveBeenCalled();
+    },
+  );
+});

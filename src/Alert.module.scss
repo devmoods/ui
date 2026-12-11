@@ -35,7 +35,12 @@
   padding-right: max(0px, calc(44px - var(--spacing-m)));
 }
 
-.title > svg {
+// The title is one item next to the icon, so it wraps as text.
+.titleText {
+  min-width: 0;
+}
+
+.icon {
   font-size: 24px;
   color: var(--alert-text);
   margin-right: 8px;

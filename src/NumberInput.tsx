@@ -171,10 +171,12 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     const forkedRef = useForkedRef(ref, inputRef);
 
     // Without `value`, a form reset goes back to `defaultValue`.
+    const defaultText = valueText(defaultValue, style);
     useFormReset(
       inputRef,
-      () => setText(valueText(defaultValue, style)),
+      () => setText(defaultText),
       value == null,
+      defaultText,
     );
 
     // When the locale changes, write the typed number in the new locale.

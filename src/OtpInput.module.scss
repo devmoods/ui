@@ -58,10 +58,21 @@
   border-color: var(--colors-forms-border-focus);
   background: var(--colors-forms-background-focus);
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  // Forced colors mode removes the shadow, but draws this outline.
+  outline: var(--focus-ring-width) solid transparent;
   z-index: 1;
 }
 
 .root[data-disabled='true'] .slot {
+  border-color: var(--colors-forms-border-disabled);
+  background: var(--colors-forms-background-disabled);
+  color: var(--colors-forms-text-disabled);
+}
+
+// The same for a field in a disabled <fieldset>, also on hover. A rule of
+// its own, as browsers before Firefox 121 drop a whole rule with :has() in
+// it.
+.slots:has(.input:disabled) .slot {
   border-color: var(--colors-forms-border-disabled);
   background: var(--colors-forms-background-disabled);
   color: var(--colors-forms-text-disabled);

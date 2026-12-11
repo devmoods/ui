@@ -94,9 +94,10 @@ export function Providers({ children }: { children: ReactNode }) {
   defaults, like the link color, win over Tailwind's reset, and Tailwind
   classes win over `dmk`.
 - In `global.css`, the text in buttons can not be selected (`button`,
-  `summary`, and `role` `button`, `tab`, `menuitem` or `menuitemcheckbox`),
-  so a long press on a phone does not select it. To allow it on one
-  element, set `-webkit-user-select: text; user-select: text;` on it.
+  `summary`, and `role` `button`, `tab`, `menuitem`, `menuitemcheckbox` or
+  `menuitemradio`), so a long press on a phone does not select it. To
+  allow it on one element, set
+  `-webkit-user-select: text; user-select: text;` on it.
 - The library needs a browser from 2023 or later: Safari 16.2, Chrome 111,
   Firefox 113. The component styles use `color-mix()`, and a browser
   without CSS layers (before Safari 15.4) skips the reset and the page
@@ -446,7 +447,14 @@ export function Features() {
   title), `title` (an `h3`), `description`, `actions`
   (buttons at the bottom), `horizontal` (media on the left, responsive),
   `padding`, `elevation`. Cards in a `Grid` get the same height, with the
-  actions at the bottom.
+  actions at the bottom. Children are a column with a gap. Text in them,
+  with the inline elements in it, flows as one paragraph, like
+  `Posted <RelativeTime /> ago`. A component counts as inline when a space
+  joins it to the text, so text before a block must not end with a space,
+  as in `{error && 'Error: '}<Input />`. End it without one, or put it in
+  its own element. Else the block is made again when that text comes or
+  goes.
+  The same goes for `EmptyState`.
 - `LinkOverlay`: put it around the title of a `Card` or `ListGroupItem` to
   make the whole box clickable. Use `as` for a router link or a button.
   For a checklist row, use `as="label"` with `htmlFor` set to the
@@ -454,7 +462,8 @@ export function Features() {
   Other buttons and links in the box keep working. Do not wrap a whole card
   in `<a>`, and do not put an `onClick` on the card.
 - `EmptyState`: what to show when a list, a search or a page is empty.
-  Props: `icon`, `title` (an `h2`), `description`,
+  Props: `icon`, `title` (an `h2`), `titleAs` (the heading level, like
+  `titleAs="h4"` inside a `Card`, whose title is an `h3`), `description`,
   `actions`, `size` (`s` inside lists and panels, `m` for a page). Say why
   it is empty and give the user a way to move on.
 
@@ -726,13 +735,15 @@ Prefer `Stack` props over margin classes for space between elements.
   `isPending` gets `aria-disabled` and no `href`, so it can not be
   followed.
 - `DropdownMenu`: `label`, and `items` with `{ label, action, separator,
-  selected, icon, intent, disabled }`. `icon` goes in front of the label,
+  selected, type, icon, intent, disabled }`. `icon` goes in front of the label,
   `intent: 'danger'` is for Delete and the like, and an item without
   `action` or with `disabled` can not be chosen. `{ label: null,
-  separator: true }` is a line between groups. For a choice, like a sort
-  order, set `selected` on every option: `true` on the chosen one and
-  `false` on the rest. They get a check mark, and screen readers say
-  "checked" or "not checked". `buttonProps` go to the button, which is a
+  separator: true }` is a line between groups. For a choice, set
+  `selected` on every option: `true` on the chosen ones and `false` on
+  the rest. They get a check mark, and screen readers say "checked" or
+  "not checked". When only one can be chosen, like a sort order, also set
+  `type: 'radio'` on each, so screen readers read them as radio items.
+  `buttonProps` go to the button, which is a
   `Button`: `variant`, `size`, `startIcon`, `isPending` and any button
   prop. A pending button does not open the menu. A button with only an
   icon needs a name:
@@ -871,7 +882,7 @@ export function PriceRange() {
   (`"digits"` or `"alphanumeric"`), `value` and `onChange` like `Input`.
   `onComplete(code)` runs when the last character is in. See the example
   below.
-- `SearchInput`: an input with a search icon and a clear button ("Clear search"). The clear button shows when there is text, with `value` or `defaultValue`. Escape also clears it, unless your `onKeyDown` calls `e.preventDefault()`. An Escape that clears text is prevented, so a `Modal` around the field stays open. With no text, Escape closes the `Modal`.
+- `SearchInput`: an input with a search icon and a clear button ("Clear search"). The clear button shows when there is text, with `value` or `defaultValue`. Your own `endAdornment`, like a shortcut hint, goes after the clear button. Escape also clears it, unless your `onKeyDown` calls `e.preventDefault()`. An Escape that clears text is prevented, so a `Modal` around the field stays open. With no text, Escape closes the `Modal`.
 - `Select`: a native select. Children are `<option>` elements.
   `placeholder` adds an empty first option.
 - `Picker`: a select for when the native one is not enough: search, long
@@ -1206,9 +1217,11 @@ export function OrderFilters() {
   does ("Delete project", not "OK"). When `onConfirm` returns a promise,
   the confirm button shows as pending until it settles; close the dialog
   and handle errors inside `onConfirm`. Escape and a click outside call
-  `onCancel`, but not while the promise runs: then Cancel is disabled, and
-  the dialog can not be closed. It has no close button in the corner.
+  `onCancel`, but not while the promise runs: then Cancel does nothing (it
+  keeps focus), and the dialog can not be closed. It has no close button in the corner.
   `sheet` works as on `Modal`, and like `Modal` it keeps the colors of a `ThemeScope`.
+  The `title` is its name for screen readers. Without a `title`, give it
+  `aria-label`, or `aria-labelledby` with the id of a heading in it.
 - `useConfirm()`: asks in one line, in place of `window.confirm()`.
   `await confirm({ title, description, intent, confirmLabel, cancelLabel })`
   is `true` when the user confirms, and `false` when they cancel, press
@@ -1389,7 +1402,8 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   readers read `name` as the name of the picture (`role="img"`), so a
   photo needs no `alt`. With `as="button"`, `as="a"` or `as` a component,
   like a router link, it keeps its own role, and `name` is the name of the
-  button or link. A button or link Avatar takes taps in a 44px circle,
+  button or link, as hidden text inside it. The initials are hidden from
+  screen readers, so the full name is read once. A button or link Avatar takes taps in a 44px circle,
   also when `size` is smaller, so leave `44 - size` pixels between them.
   A `role` prop wins. Next to a visible name, like in a
   list or a comment, add `aria-hidden` so the name is not read twice.
@@ -1405,13 +1419,18 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   and `NaN` (like `0 / 0`) shows an empty bar. It is a `progressbar` for
   screen readers: name it with `aria-label` or `aria-labelledby`, and add
   `aria-valuetext` when a percent is not the best words ("Step 2 of 4").
+  Set the colors in CSS with `--ProgressBar-color` (the bar, default
+  `--colors-primary`) and `--ProgressBar-background` (the track).
 - `CircularProgress` (`value` from 0 to 100, or none for a spinner).
   Values outside are kept at 0 or 100, and `NaN` shows an empty ring.
   Children show in the middle of the ring, in the text color. Both modes
   are a `progressbar`. Name a ring with `aria-label` (and
   `aria-valuetext` like "23 of 30 km"). A spinner is named "Loading"
   unless you give it an `aria-label`. Use `aria-hidden` when text next to
-  it already says that it loads.
+  it already says that it loads. `size` is the size in pixels (default
+  52), `thickness` the width of the ring (default 2), and `color` any CSS
+  color (default `--colors-secondary`). Or set `--CircularProgress-color`
+  and `--CircularProgress-trackColor` in CSS, for example on a parent.
 - `Tabs` with `TabList`, `Tab` and `TabPanel`. `active` is the `to` of
   the selected tab, `setSelectedId` gets the `to` of the clicked tab (pass
   your state setter: `setSelectedId={setTab}`), and a
@@ -1426,7 +1445,18 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   in the Accordion (also inside Fragments). Rows can come from your own
   components too; give such a row a `value` and open it at start with
   `defaultValue` on the Accordion.
-- `Image` with `fallback`, `ErrorBoundary` with `fallback`. `Image` takes
+- `ErrorBoundary` shows `fallback` instead of its children when one of
+  them throws while rendering. The default fallback is an error `Alert`.
+  `fallback` can be a function that gets `{ error, resetErrorBoundary }`;
+  call `resetErrorBoundary` from a "Try again" button to show the
+  children again. `onReset` is called first, so fix the cause there, like
+  clearing bad state. `onError(error, info)` is called with each error,
+  for example to send it to an error service. React logs it to the
+  console already.
+- `Image` with `fallback`. Always give
+  `Image` an `alt` that says what it shows, or `alt=""` when it is only
+  decoration. Without `alt`, screen readers read the file name, and it
+  warns in development. `Image` takes
   the normal `<img>` props too, like `loading="lazy"` for images below the
   fold, `fetchPriority="high"` for the main image at the top, `width`,
   `height`, `srcSet` and `sizes`. `fit` says how the photo fills a box
@@ -1494,7 +1524,6 @@ import {
   Sparkline,
   Stat,
 } from '@devmoods/ui';
-import { formatNumber } from '@devmoods/ui/format';
 
 export function KeyNumbers({ prices }: { prices: number[] }) {
   return (
@@ -1509,7 +1538,6 @@ export function KeyNumbers({ prices }: { prices: number[] }) {
           chart={
             <Sparkline
               data={prices}
-              formatValue={(value) => formatNumber(value)}
               aria-label="Value, last 12 weeks"
             />
           }
@@ -1793,9 +1821,17 @@ export function Todos({ userId }: { userId: number }) {
 }
 ```
 
-- `useQuery(get, deps)` runs `get` again when `deps` change. Pass `signal`
-  to `fetch`, so old requests are stopped. `data` keeps the last result
-  while a new request loads. It also gives `loading`, `error` and
+- `useQuery(get, deps)` runs `get` again when `deps` change. Plain
+  objects, arrays, `Date`, `URL`, `URLSearchParams`, `Headers`, `FormData`,
+  `Set`, `Map` and class instances with fields in `deps` are compared by
+  value. `File` is compared by name, size, type and `lastModified`, and
+  `Blob` by size and type, not by content: put something from the content,
+  like an id, in `deps` too. Objects with their own `toString`, like
+  `Intl.Locale`, are compared by that text. Other objects that hide their
+  state, like a class with only `#private` fields, are compared only by
+  their class: put the values they hold in `deps` instead. Pass `signal`
+  to `fetch`, so old requests are stopped. `data` keeps the last
+  result while a new request loads. It also gives `loading`, `error` and
   `refetch`. `loading` is true from the first render until the request
   is done, also in the server HTML, so show the loading state on it.
 - `useMutation(fn)` gives `mutate`, `isPending`, `error` and `reset`.

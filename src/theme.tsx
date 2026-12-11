@@ -283,6 +283,11 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
     }
   }
 
+  // The surfaces to measure other colors on. One that can not be read,
+  // like `transparent`, keeps those colors as they are.
+  const lightSurface = surfaceToMeasure(lightColors.surface);
+  const surface = surfaceToMeasure(colors.surface);
+
   // Same for the status text colors, but a color set by the theme is only
   // adjusted.
   for (const name of ['danger', 'warning', 'success', 'info']) {
@@ -291,25 +296,24 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
       continue;
     }
     const isDerived =
-      lightColors[key] ===
-      statusTextColor(lightColors[name], lightColors.surface);
+      lightColors[key] === statusTextColor(lightColors[name], lightSurface);
     colors[key] = statusTextColor(
       isDerived ? colors[name] : colors[key],
-      colors.surface,
+      surface,
       colors[name],
     );
   }
   colors.selection.text = selectionTextColor(
     colors.selection.background,
-    colors.surface,
+    surface,
     colors.selection.text,
   );
   if (typeof colors.linkText === 'string') {
-    colors.linkText = contrastOnSurface(colors.linkText, colors.surface, 4.5);
+    colors.linkText = contrastOnSurface(colors.linkText, surface, 4.5);
   }
   const focusRing = darkTheme.tokens.focusRing;
   if (focusRing != null && typeof focusRing.color === 'string') {
-    focusRing.color = contrastOnSurface(focusRing.color, colors.surface, 3);
+    focusRing.color = contrastOnSurface(focusRing.color, surface, 3);
   }
 
   return darkTheme;
@@ -358,18 +362,68 @@ function contrastOnSurface(
 }
 
 /**
+ * The slate gray scale, flipped for a dark surface. Gray-50 is muted text,
+ * so it is made light enough to read on the surface. On a lighter dark
+ * surface that makes it lighter than gray-60, so each step after it is made
+ * at least as light as the one before. The scale then still goes from dark
+ * to light.
+ */
+function darkGrayScale(surface: string) {
+  const scale = {
+    '05': '#020617',
+    10: '#0f172a',
+    20: '#1e293b',
+    30: '#334155',
+    40: '#475569',
+    50: '#64748b',
+    60: '#94a3b8',
+    70: '#cbd5e1',
+    80: '#e2e8f0',
+    90: '#f1f5f9',
+    95: '#f8fafc',
+  };
+  const surfaceRgba = parseCssColor(surface);
+  if (surfaceRgba == null) {
+    return scale;
+  }
+  let minContrast = 4.5;
+  for (const key of [50, 60, 70, 80, 90, 95] as const) {
+    scale[key] = contrastOnSurface(scale[key], surface, minContrast);
+    minContrast = contrastRatio(hexToRGBA(scale[key]), surfaceRgba);
+  }
+  return scale;
+}
+
+/**
  * Whether a theme is dark, from the lightness of its surface color.
  */
 export function isDarkTheme(theme: Pick<Theme, 'tokens'>) {
-  const surface = parseCssColor(String(theme.tokens.colors.surface));
+  const surface = parseSurfaceColor(String(theme.tokens.colors.surface));
   return surface != null && relativeLuminance(surface) < 0.179;
 }
 
-// `data-mode` for a dark theme. `[data-mode='dark']` styles, like the
+// A see-through surface, like `transparent`, shows a page color we do not
+// know, so it counts as a color that can not be read, like `var()`.
+function parseSurfaceColor(surface: string) {
+  const rgba = parseCssColor(surface);
+  return rgba == null || rgba[3] === 0 ? null : rgba;
+}
+
+// The surface to measure other colors on. A surface that can not be read
+// gives a `var()`, which the color helpers can not read either, so they
+// keep their colors as they are.
+function surfaceToMeasure(surface: unknown) {
+  return parseSurfaceColor(String(surface)) == null
+    ? 'var(--colors-surface)'
+    : String(surface);
+}
+
+// `data-gray-scale` for a theme in dark mode. Dark mode styles, like the
 // Modal background, count on a flipped gray scale where gray-05 is dark. A
 // dark theme that keeps light grays is `light`, so Modal does not paint a
-// light background under light text. ThemeScope does the same check.
-function themeMode(theme: Pick<Theme, 'tokens'>): 'dark' | 'light' {
+// light background under light text. ThemeScope does the same check for
+// its `data-mode`.
+function themeGrayScale(theme: Pick<Theme, 'tokens'>): 'dark' | 'light' {
   const gray05 = parseCssColor(String(theme.tokens.colors.gray['05']));
   return isDarkTheme(theme) &&
     gray05 != null &&
@@ -445,14 +499,15 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   } = colors;
 
   const restColors = restColorsWithBase;
+  const surfaceRgba = parseSurfaceColor(surface);
+  const measuredSurface = surfaceToMeasure(surface);
   const primaryText =
     typeof restColors.primaryText === 'string'
       ? restColors.primaryText
-      : contrastTextColor(surface, '#0f172a', '#f8fafc');
+      : contrastTextColor(measuredSurface, '#0f172a', '#f8fafc');
 
   const white = '#fff';
   const black = '#000';
-  const surfaceRgba = parseCssColor(surface);
   const darkSurface =
     surfaceRgba != null && relativeLuminance(surfaceRgba) < 0.179;
   // A dark surface gets the header color of the page, not white.
@@ -464,7 +519,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   // lighter instead.
   const blackishPrimary =
     primaryRgba != null && relativeLuminance(primaryRgba) < 0.02;
-  const linkText = linkTextColor(primary, info, primaryText, surface);
+  const linkText = linkTextColor(primary, info, primaryText, measuredSurface);
   // Text on the selection is picked for its background, so selected text
   // stays readable on a light primary color.
   const selectionBackground =
@@ -474,26 +529,14 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     background: selectionBackground,
     text:
       selectionOverrides?.text ??
-      selectionTextColor(selectionBackground, surface, white),
+      selectionTextColor(selectionBackground, measuredSurface, white),
   };
   // A dark surface gets the slate scale flipped, so gray-05 is dark, like
   // dark mode makes it. Hover backgrounds, like gray-10, then stay dark
   // under the light text. Grays the theme sets win.
   const gray = {
     ...(darkSurface
-      ? {
-          '05': '#020617',
-          10: '#0f172a',
-          20: '#1e293b',
-          30: '#334155',
-          40: '#475569',
-          50: '#64748b',
-          60: '#94a3b8',
-          70: '#cbd5e1',
-          80: '#e2e8f0',
-          90: '#f1f5f9',
-          95: '#f8fafc',
-        }
+      ? darkGrayScale(surface)
       : {
           '05': '#f8fafc',
           10: '#f1f5f9',
@@ -575,10 +618,10 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         danger,
         onDanger: contrastTextColor(danger, '#111827', white, white),
         // The status colors as text on the surface and on a tint
-        dangerText: statusTextColor(danger, surface),
-        warningText: statusTextColor(warning, surface),
-        successText: statusTextColor(success, surface),
-        infoText: statusTextColor(info, surface),
+        dangerText: statusTextColor(danger, measuredSurface),
+        warningText: statusTextColor(warning, measuredSurface),
+        successText: statusTextColor(success, measuredSurface),
+        infoText: statusTextColor(info, measuredSurface),
         dangerLight: adjustColor(danger, 20),
         dangerDark: adjustColor(danger, -20),
         warning,
@@ -651,7 +694,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         width: '2px',
         // Fields hide their border on focus, so the ring must be visible on
         // its own: 3:1 on the surface, also for a light primary color.
-        color: readableColor(primary, surface, primaryText, 3),
+        color: readableColor(primary, measuredSurface, primaryText, 3),
         ...withZeroUnitKeys(focusRing, ['width']),
       },
       zIndex: zIndex ?? Array.from({ length: 10 }).map((_, i) => i * 100),
@@ -858,8 +901,7 @@ export function ThemeProvider({
   const darkMode = allowDarkMode && darkModePreference;
   const currentTheme = darkMode ? darkThemeDefinition : currentThemeDefinition;
   // A theme that is dark by itself gets dark scroll bars and native inputs
-  // too, also without dark mode. `data-mode` stays with dark mode: CSS for
-  // `[data-mode='dark']` counts on the gray scale that dark mode flips.
+  // too, also without dark mode. `data-mode` stays with dark mode.
   const colorScheme = getColorScheme(currentTheme, darkMode);
   const themeVariables = getThemeVariables(currentTheme);
 
@@ -906,7 +948,8 @@ export function ThemeProvider({
     updateGlobalTheme(providerId.current, {
       injectCssCustomProperties,
       variables: injectCssCustomProperties ? themeVariables : undefined,
-      mode: darkMode ? themeMode(currentTheme) : 'light',
+      mode: darkMode ? 'dark' : 'light',
+      grayScale: darkMode ? themeGrayScale(currentTheme) : 'light',
       colorScheme,
       themeColor,
       metaColor: directMetaColor,
@@ -1051,6 +1094,7 @@ interface GlobalThemeState {
   injectCssCustomProperties?: boolean;
   variables?: Record<string, string | number | boolean>;
   mode?: 'light' | 'dark';
+  grayScale?: 'light' | 'dark';
   colorScheme?: 'light' | 'dark';
   themeColor?: string;
   metaColor?: string;
@@ -1062,7 +1106,9 @@ const originalProperties = new Map<
   string,
   { value: string; priority: string }
 >();
-let originalMode: string | null;
+// `data-mode` and `data-gray-scale` on body before the first provider.
+const bodyAttributes = { mode: 'data-mode', grayScale: 'data-gray-scale' };
+let originalBodyAttributes: Record<string, string | null> = {};
 let originalMeta: { element: Element | null; content: string | null } | null =
   null;
 
@@ -1109,7 +1155,12 @@ function probeGlobalTheme(id: symbol) {
 
 function registerGlobalTheme(id: symbol, depth: number) {
   if (globalThemes.size === 0) {
-    originalMode = document.body.getAttribute('data-mode');
+    originalBodyAttributes = Object.fromEntries(
+      Object.values(bodyAttributes).map((name) => [
+        name,
+        document.body.getAttribute(name),
+      ]),
+    );
     const element = document.querySelector('meta[name="theme-color"]');
     originalMeta = {
       element,
@@ -1178,14 +1229,15 @@ function applyGlobalTheme() {
     }
   }
 
-  if (active?.mode == null) {
-    if (originalMode == null) {
-      document.body.removeAttribute('data-mode');
+  for (const [key, name] of Object.entries(bodyAttributes)) {
+    const value =
+      active?.[key as keyof typeof bodyAttributes] ??
+      originalBodyAttributes[name];
+    if (value == null) {
+      document.body.removeAttribute(name);
     } else {
-      document.body.setAttribute('data-mode', originalMode);
+      document.body.setAttribute(name, value);
     }
-  } else {
-    document.body.setAttribute('data-mode', active.mode);
   }
 
   let meta = document.querySelector('meta[name="theme-color"]');

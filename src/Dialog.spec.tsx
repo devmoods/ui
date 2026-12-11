@@ -118,6 +118,42 @@ describe('<Dialog />', () => {
       expect(onCancel).toHaveBeenCalledTimes(1);
     });
 
+    // Safari does not move focus to a clicked button, so focus is still on
+    // Cancel when Confirm is pressed. A disabled button would lose it.
+    test('Cancel keeps focus while onConfirm runs, and does nothing', async () => {
+      const user = userEvent.setup();
+      const onCancel = vi.fn();
+      let reject: (error: Error) => void = () => {};
+      render(
+        <Dialog
+          isOpen
+          onCancel={onCancel}
+          onConfirm={() => new Promise<void>((_, r) => (reject = r))}
+        >
+          Are you sure?
+        </Dialog>,
+      );
+      const cancel = await screen.findByRole('button', { name: 'Cancel' });
+      await waitFor(() => expect(cancel).toHaveFocus());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      await waitFor(() =>
+        expect(cancel).toHaveAttribute('aria-disabled', 'true'),
+      );
+      expect(cancel).toBeEnabled();
+      expect(cancel).toHaveFocus();
+      await user.keyboard('{Enter}');
+      await user.keyboard(' ');
+      expect(onCancel).not.toHaveBeenCalled();
+
+      // A failed save keeps the dialog open, with focus where it was.
+      reject(new Error('Network error'));
+      await waitFor(() => expect(cancel).not.toHaveAttribute('aria-disabled'));
+      expect(cancel).toHaveFocus();
+      await user.keyboard('{Enter}');
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
     test('tab to focus confirm', async () => {
       const user = userEvent.setup();
       const onConfirm = vi.fn();
@@ -199,14 +235,14 @@ describe('<Dialog />', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     const cancel = screen.getByRole('button', { name: 'Cancel' });
-    expect(cancel).toBeDisabled();
+    expect(cancel).toHaveAttribute('aria-disabled', 'true');
     await user.click(cancel);
     await user.keyboard('{Escape}');
     await user.click(document.body);
     expect(onCancel).not.toHaveBeenCalled();
 
     resolve();
-    await waitFor(() => expect(cancel).toBeEnabled());
+    await waitFor(() => expect(cancel).not.toHaveAttribute('aria-disabled'));
     await user.keyboard('{Escape}');
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
@@ -258,10 +294,10 @@ describe('<Dialog />', () => {
       );
       await user.click(await screen.findByRole('button', { name: 'Confirm' }));
       const cancel = screen.getByRole('button', { name: 'Cancel' });
-      expect(cancel).toBeDisabled();
+      expect(cancel).toHaveAttribute('aria-disabled', 'true');
 
       act(() => settle());
-      await waitFor(() => expect(cancel).toBeEnabled());
+      await waitFor(() => expect(cancel).not.toHaveAttribute('aria-disabled'));
       await user.click(cancel);
       expect(onCancel).toHaveBeenCalledTimes(1);
     },
@@ -391,6 +427,26 @@ describe('<Dialog />', () => {
       });
     }
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  test('without a title, is named by aria-label or aria-labelledby', async () => {
+    const { rerender } = render(
+      <Dialog isOpen aria-label="Delete the customer">
+        Are you sure?
+      </Dialog>,
+    );
+    expect(
+      await screen.findByRole('dialog', { name: 'Delete the customer' }),
+    ).toBeInTheDocument();
+
+    rerender(
+      <Dialog isOpen aria-labelledby="question">
+        <p id="question">Delete the file?</p>
+      </Dialog>,
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Delete the file?' }),
+    ).toBeInTheDocument();
   });
 
   test('is hidden when isOpen is false', () => {

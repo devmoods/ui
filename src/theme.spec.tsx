@@ -896,6 +896,73 @@ test('a dark surface without its own grays gets a dark gray scale', () => {
   expect(light.border).toBe('#e2e8f0');
 });
 
+test.each(['#1e293b', '#0f172a', '#000000', '#334155'])(
+  'muted text (gray-50) is readable on the dark surface %s',
+  (surface) => {
+    const colors = createTheme({ colors: { surface } }).tokens.colors;
+    expect(contrast(colors.gray[50], colors.surface)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  },
+);
+
+test('muted text (gray-50) stays the same in a light theme', () => {
+  expect(createTheme({}).tokens.colors.gray[50]).toBe('#64748b');
+});
+
+const grayKeys = [
+  '05',
+  '10',
+  '20',
+  '30',
+  '40',
+  '50',
+  '60',
+  '70',
+  '80',
+  '90',
+  '95',
+] as const;
+
+// Contrast with black grows with the lightness of a color.
+const lightnessOrder = (gray: Record<string, string>) =>
+  grayKeys.map((key) => contrast(gray[key], '#000000'));
+
+test.each([
+  '#000000',
+  '#0f172a',
+  '#1e293b',
+  '#334155',
+  '#475569',
+  '#3f3f46',
+  '#4c1d95',
+  '#14532d',
+])(
+  'the gray scale on the dark surface %s goes from dark to light',
+  (surface) => {
+    const { gray } = createTheme({ colors: { surface } }).tokens.colors;
+    const order = lightnessOrder(gray);
+    for (let i = 1; i < order.length; i++) {
+      expect(
+        order[i],
+        `gray-${grayKeys[i]} ${gray[grayKeys[i]]} after gray-${grayKeys[i - 1]} ${gray[grayKeys[i - 1]]}`,
+      ).toBeGreaterThanOrEqual(order[i - 1]);
+    }
+  },
+);
+
+test('the gray scale of a light theme, and grays a theme sets, stay the same', () => {
+  expect(createTheme({}).tokens.colors.gray).toMatchObject({
+    50: '#64748b',
+    60: '#475569',
+    70: '#334155',
+  });
+  const own = createTheme({
+    colors: { surface: '#334155', gray: { 60: '#808080' } },
+  }).tokens.colors.gray;
+  expect(own[60]).toBe('#808080');
+});
+
 describe('convertToDarkTheme', () => {
   const lightness = (hex: string) => RGBAToHSLA(...hexToRGBA(hex))[2];
 
@@ -1234,9 +1301,10 @@ describe('<ThemeProvider />', () => {
     expect(document.body).toHaveAttribute('data-mode', 'light');
   });
 
-  test('dark mode is data-mode light when the dark theme keeps light grays', async () => {
+  test('dark mode is data-mode dark, also when the dark theme keeps light grays', async () => {
     onTestFinished(() => window.localStorage.removeItem('dmk-dark-mode'));
-    // `[data-mode='dark']` styles, like the Modal background, use gray-05.
+    // `data-mode` says dark mode is on. `data-gray-scale` says if gray-05
+    // is dark, for styles like the Modal background.
     const lightGrays = createTheme({
       colors: {
         surface: '#06131c',
@@ -1254,8 +1322,10 @@ describe('<ThemeProvider />', () => {
     );
     await userEvent.click(screen.getByRole('button'));
     expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
-    expect(document.body).toHaveAttribute('data-mode', 'light');
+    expect(document.body).toHaveAttribute('data-mode', 'dark');
+    expect(document.body).toHaveAttribute('data-gray-scale', 'light');
     unmount();
+    expect(document.body).not.toHaveAttribute('data-gray-scale');
 
     // Dark mode is still on: the choice is saved.
     render(
@@ -1268,6 +1338,10 @@ describe('<ThemeProvider />', () => {
       </ThemeProvider>,
     );
     expect(document.body).toHaveAttribute('data-mode', 'dark');
+    expect(document.body).toHaveAttribute('data-gray-scale', 'dark');
+    await userEvent.click(screen.getByRole('button'));
+    expect(document.body).toHaveAttribute('data-mode', 'light');
+    expect(document.body).toHaveAttribute('data-gray-scale', 'light');
   });
 
   test('uses an explicitly supplied dark theme', async () => {
@@ -1354,6 +1428,7 @@ describe('<ThemeProvider />', () => {
     root.style.setProperty('--colors-primary', 'hotpink', 'important');
     root.style.setProperty('color-scheme', 'normal', 'important');
     document.body.setAttribute('data-mode', 'system');
+    document.body.setAttribute('data-gray-scale', 'custom');
 
     const meta = document.createElement('meta');
     meta.setAttribute('name', 'theme-color');
@@ -1376,6 +1451,7 @@ describe('<ThemeProvider />', () => {
     expect(root.style.getPropertyValue('color-scheme')).toBe('light');
     expect(root.style.getPropertyPriority('color-scheme')).toBe('');
     expect(document.body).toHaveAttribute('data-mode', 'light');
+    expect(document.body).toHaveAttribute('data-gray-scale', 'light');
     expect(meta).toHaveAttribute('content', '#ffffff');
 
     unmount();
@@ -1388,11 +1464,13 @@ describe('<ThemeProvider />', () => {
     expect(root.style.getPropertyValue('color-scheme')).toBe('normal');
     expect(root.style.getPropertyPriority('color-scheme')).toBe('important');
     expect(document.body).toHaveAttribute('data-mode', 'system');
+    expect(document.body).toHaveAttribute('data-gray-scale', 'custom');
     expect(meta).toHaveAttribute('content', '#123456');
 
     root.style.removeProperty('--colors-primary');
     root.style.removeProperty('color-scheme');
     document.body.removeAttribute('data-mode');
+    document.body.removeAttribute('data-gray-scale');
     meta.remove();
   });
 
@@ -1905,6 +1983,39 @@ test('isDarkTheme tells dark themes from light ones by the surface', () => {
     false,
   );
 });
+
+test.each(['transparent', '#00000000', 'rgb(0 0 0 / 0)'])(
+  'a see-through surface (%s) counts as unknown, like var()',
+  (surface) => {
+    const theme = createTheme({ colors: { surface } });
+    const unknown = createTheme({ colors: { surface: 'var(--page)' } });
+    expect(isDarkTheme(theme)).toBe(false);
+    expect(isDarkTheme({ tokens: { colors: { surface } } } as Theme)).toBe(
+      false,
+    );
+    const { surface: _, ...colors } = theme.tokens.colors;
+    const { surface: __, ...unknownColors } = unknown.tokens.colors;
+    expect(colors).toEqual(unknownColors);
+    expect(theme.tokens.colors.surface).toBe(surface);
+
+    // Also in dark mode: no colors are measured against it.
+    const dark = convertToDarkTheme(theme);
+    const unknownDark = convertToDarkTheme(unknown);
+    for (const key of [
+      'dangerText',
+      'warningText',
+      'successText',
+      'infoText',
+      'linkText',
+    ] as const) {
+      expect(dark.tokens.colors[key]).toBe(unknownDark.tokens.colors[key]);
+    }
+    expect(dark.tokens.colors.selection).toEqual(
+      unknownDark.tokens.colors.selection,
+    );
+    expect(dark.tokens.focusRing).toEqual(unknownDark.tokens.focusRing);
+  },
+);
 
 test('reads CSS color names, like other color formats', () => {
   expect(isDarkTheme(createTheme({ colors: { surface: 'black' } }))).toBe(true);

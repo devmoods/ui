@@ -28,6 +28,10 @@
 
 .listItem {
   padding: 12px;
+  // Like the menu items in global.scss, also without global.css: no zoom
+  // on a fast tap, and no text selection on a long press.
+  touch-action: manipulation;
+  -webkit-user-select: none;
   user-select: none;
   line-height: 1;
   position: relative;
@@ -40,8 +44,11 @@
   align-items: center;
   width: 100%;
 
+  // The item with focus has a background. Forced colors mode replaces
+  // that, but draws this outline.
   &:focus-visible {
-    outline: none;
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
   @media (pointer: coarse) {

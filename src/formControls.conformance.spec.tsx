@@ -13,7 +13,8 @@ import {
   within,
 } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
-import { createRef, type ReactElement } from 'react';
+import { createRef, type ReactElement, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { Checkbox } from './Checkbox';
 import { CheckboxGroup } from './CheckboxGroup';
@@ -49,7 +50,12 @@ interface FormControl {
   shown: (field: HTMLElement) => string;
   /** Props with a value, for a field that is controlled. */
   controlled: Props;
-  /** Props with a default value, for a field that keeps its own value. */
+  /** The prop that holds a controlled value. Default: `value`. */
+  valueProp?: string;
+  /**
+   * Props with a default value, for a field that keeps its own value. Left
+   * out for a field that is always controlled.
+   */
   uncontrolled?: Props;
   /** Changes the value like a user does. */
   change: (user: UserEvent, field: HTMLElement) => Promise<void>;
@@ -76,6 +82,14 @@ interface FormControl {
 type Feature = 'readOnly' | 'reset' | 'prevented' | 'error';
 
 const inputValue = (field: HTMLElement) => (field as HTMLInputElement).value;
+// The new value from what a field gives `onChange`: an event, or the value.
+const fromChange = (arg: unknown, valueProp: string): unknown => {
+  if (arg && typeof arg === 'object' && 'target' in arg) {
+    const target = arg.target as { value: unknown; checked?: boolean };
+    return valueProp === 'checked' ? target.checked : target.value;
+  }
+  return arg;
+};
 const checked = (field: HTMLElement) =>
   String((field as HTMLInputElement).checked);
 // The checked radio of a group, or nothing.
@@ -141,6 +155,21 @@ const controls: FormControl[] = [
     change: typeText('x'),
     tries: async (user, field) => {
       await typeText('x{Backspace}{Backspace}')(user, field);
+      await blur(user, field);
+    },
+    prevented: { prop: 'onKeyDown', action: armedText('x') },
+    error: 'text',
+    notApplicable: {},
+  },
+  {
+    name: 'Input multiline',
+    render: (props) => <Input multiline {...props} />,
+    shown: inputValue,
+    controlled: { value: 'abc', onChange: () => {} },
+    uncontrolled: { defaultValue: 'abc' },
+    change: typeText('x'),
+    tries: async (user, field) => {
+      await typeText('x{Backspace}{Backspace}{Enter}')(user, field);
       await blur(user, field);
     },
     prevented: { prop: 'onKeyDown', action: armedText('x') },
@@ -265,6 +294,7 @@ const controls: FormControl[] = [
     render: (props) => <Checkbox {...props}>Accept</Checkbox>,
     shown: checked,
     controlled: { checked: true, onChange: () => {} },
+    valueProp: 'checked',
     uncontrolled: { defaultChecked: true },
     change: (user, field) => user.click(field),
     tries: async (user, field) => {
@@ -277,7 +307,7 @@ const controls: FormControl[] = [
     notApplicable: {
       readOnly: 'HTML has no read-only checkbox. Use disabled.',
       prevented:
-        'A lone checkbox has no behavior of its own. RadioGroup checks it for a group.',
+        'A lone checkbox has no behavior of its own. CheckboxGroup checks it for a group.',
     },
   },
   {
@@ -324,7 +354,6 @@ const controls: FormControl[] = [
     error: 'boolean',
     notApplicable: {
       readOnly: 'HTML has no read-only checkbox. Use disabled.',
-      reset: 'The group is always controlled with `value`.',
       prevented:
         'Tested in CheckboxGroup.spec.tsx; jsdom flips a controlled checkbox twice when click is prevented in onChange.',
     },
@@ -334,6 +363,7 @@ const controls: FormControl[] = [
     render: (props) => <Switch {...props}>Accept</Switch>,
     shown: checked,
     controlled: { checked: true, onChange: () => {} },
+    valueProp: 'checked',
     uncontrolled: { defaultChecked: true },
     change: (user, field) => user.click(field),
     tries: async (user, field) => {
@@ -346,7 +376,7 @@ const controls: FormControl[] = [
     notApplicable: {
       readOnly: 'HTML has no read-only checkbox. Use disabled.',
       prevented:
-        'A lone checkbox has no behavior of its own. RadioGroup checks it for a group.',
+        'A lone checkbox has no behavior of its own. CheckboxGroup checks it for a group.',
     },
   },
   {
@@ -391,7 +421,6 @@ const controls: FormControl[] = [
     error: 'boolean',
     notApplicable: {
       readOnly: 'HTML has no read-only radio. Use disabled.',
-      reset: 'The group is always controlled with `value`.',
     },
   },
   {
@@ -410,7 +439,8 @@ const controls: FormControl[] = [
     },
     notApplicable: {
       readOnly: 'HTML has no read-only range field. Use disabled.',
-      prevented: 'The browser changes a range field before any handler.',
+      prevented:
+        "It is a plain range input with no behavior of its own. The keys and the pointer are the browser's.",
       error: 'It has no error state.',
     },
   },
@@ -488,6 +518,38 @@ const controls: FormControl[] = [
     },
   },
   {
+    name: 'Picker multiple',
+    render: (props) => (
+      <Picker sheet={false} multiple options={fruits} {...props} />
+    ),
+    shown: (field) => field.textContent ?? '',
+    controlled: { value: ['apple'], onChange: () => {} },
+    uncontrolled: { defaultValue: ['apple'] },
+    change: async (user, field) => {
+      await user.click(field);
+      await user.click(await screen.findByRole('option', { name: 'Banana' }));
+      await user.keyboard('{Escape}');
+    },
+    tries: async (user, field) => {
+      await user.click(field);
+      field.focus();
+      await user.keyboard('{ArrowDown}{Enter}b');
+      expect(screen.queryByRole('listbox')).toBeNull();
+    },
+    prevented: {
+      prop: 'onKeyDown',
+      action: async (user, field, arm) => {
+        arm();
+        field.focus();
+        await user.keyboard('{ArrowDown}');
+      },
+    },
+    error: 'text',
+    notApplicable: {
+      readOnly: 'It is a button, like a select. Use disabled.',
+    },
+  },
+  {
     name: 'Combobox',
     render: (props) => (
       <Combobox
@@ -513,9 +575,7 @@ const controls: FormControl[] = [
       },
     },
     error: 'text',
-    notApplicable: {
-      reset: 'It is always controlled with `value`.',
-    },
+    notApplicable: {},
   },
   {
     name: 'DatePicker',
@@ -535,9 +595,7 @@ const controls: FormControl[] = [
     },
     prevented: { prop: 'onKeyDown', action: arrowDownAfterEscape },
     error: 'text',
-    notApplicable: {
-      reset: 'It is always controlled with `value`.',
-    },
+    notApplicable: {},
   },
   {
     name: 'TimePicker',
@@ -557,9 +615,7 @@ const controls: FormControl[] = [
     },
     prevented: { prop: 'onKeyDown', action: arrowDownAfterEscape },
     error: 'text',
-    notApplicable: {
-      reset: 'It is always controlled with `value`.',
-    },
+    notApplicable: {},
   },
 ];
 
@@ -577,6 +633,7 @@ const field = () => screen.getByTestId('field');
 test('every form field is checked', () => {
   expect(controls.map((control) => control.name)).toEqual([
     'Input',
+    'Input multiline',
     'NumberInput',
     'SearchInput',
     'OtpInput',
@@ -590,6 +647,7 @@ test('every form field is checked', () => {
     'Rating',
     'Select',
     'Picker',
+    'Picker multiple',
     'Combobox',
     'DatePicker',
     'TimePicker',
@@ -654,43 +712,122 @@ describe.each(controls)('$name', (control) => {
     test('a form reset goes back to the default value', async () => {
       const user = userEvent.setup();
       render(
-        <form>
-          {control.render({ 'data-testid': 'field', ...control.uncontrolled })}
-          <button type="reset">Reset</button>
+        <form data-testid="form">
+          {control.render({
+            'data-testid': 'field',
+            name: 'it',
+            ...control.uncontrolled,
+          })}
         </form>,
       );
+      const form = screen.getByTestId<HTMLFormElement>('form');
+      const sent = () => [...new FormData(form).entries()];
+      const sentBefore = sent();
       const before = control.shown(field());
       await control.change(user, field());
       await waitFor(() => expect(control.shown(field())).not.toBe(before));
 
-      await user.click(screen.getByRole('button', { name: 'Reset' }));
+      act(() => form.reset());
+      // Code that reads the form right after a reset gets the default too.
+      expect(sent()).toEqual(sentBefore);
       await waitFor(() => expect(control.shown(field())).toBe(before));
+      expect(sent()).toEqual(sentBefore);
+    });
+
+    // In a browser, React renders an update from a reset handler before
+    // the reset itself, as the handler of a real reset button runs on its
+    // own. flushSync does the same here.
+    test('a form reset goes back to the default value when the form renders in onReset', async () => {
+      const user = userEvent.setup();
+      function Form() {
+        const [, setResets] = useState(0);
+        return (
+          <form
+            data-testid="form"
+            onReset={() => flushSync(() => setResets((n) => n + 1))}
+          >
+            {control.render({
+              'data-testid': 'field',
+              name: 'it',
+              ...control.uncontrolled,
+            })}
+          </form>
+        );
+      }
+      render(<Form />);
+      const form = screen.getByTestId<HTMLFormElement>('form');
+      const sent = () => [...new FormData(form).entries()];
+      const sentBefore = sent();
+      const before = control.shown(field());
+      await control.change(user, field());
+      await waitFor(() => expect(control.shown(field())).not.toBe(before));
+
+      act(() => form.reset());
+      expect(sent()).toEqual(sentBefore);
+      await waitFor(() => expect(control.shown(field())).toBe(before));
+      expect(sent()).toEqual(sentBefore);
     });
   }
 
   if (!notApplicable.reset) {
     // The browser resets the native field the value is sent with. The form
     // must still send what the field shows.
-    test.each(
-      [
-        ['a default value', control.uncontrolled],
-        ['a controlled value', control.controlled],
-      ].filter((entry): entry is [string, Props] => !!entry[1]),
-    )('a form reset sends the same value with %s', async (_, props) => {
-      render(
-        <form data-testid="form">
-          {control.render({ 'data-testid': 'field', name: 'it', ...props })}
-        </form>,
-      );
+    const resetAndCheck = async () => {
       const form = screen.getByTestId<HTMLFormElement>('form');
       const sent = () => [...new FormData(form).entries()];
       const before = sent();
       const shown = control.shown(field());
 
       act(() => form.reset());
+      // Read at once, like code that reads the form right after a reset.
+      expect(sent()).toEqual(before);
       await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
       expect(sent()).toEqual(before);
       expect(control.shown(field())).toBe(shown);
+    };
+
+    if (control.uncontrolled) {
+      test('a form reset sends the same value with a default value', async () => {
+        render(
+          <form data-testid="form">
+            {control.render({
+              'data-testid': 'field',
+              name: 'it',
+              ...control.uncontrolled,
+            })}
+          </form>,
+        );
+        await resetAndCheck();
+      });
+    }
+
+    // The value is changed first, as the browser resets a field to its
+    // first value, not to the one the app holds.
+    test('a form reset keeps a controlled value the user changed', async () => {
+      const user = userEvent.setup();
+      const valueProp = control.valueProp ?? 'value';
+      function Controlled() {
+        const [value, setValue] = useState(control.controlled[valueProp]);
+        return control.render({
+          'data-testid': 'field',
+          name: 'it',
+          ...control.controlled,
+          [valueProp]: value,
+          onChange: (arg: unknown) => setValue(fromChange(arg, valueProp)),
+        });
+      }
+      render(
+        <form data-testid="form">
+          <Controlled />
+        </form>,
+      );
+      await act(async () => {});
+      const first = control.shown(field());
+      await control.change(user, field());
+      await waitFor(() => expect(control.shown(field())).not.toBe(first));
+      await blur(user, field());
+
+      await resetAndCheck();
     });
   }
 

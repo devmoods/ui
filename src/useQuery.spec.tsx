@@ -30,6 +30,101 @@ test('hashKey', () => {
   expect(hashKey([NaN])).not.toEqual(hashKey(['\0NaN']));
 });
 
+test('hashKey compares search params, headers and form data by value', () => {
+  expect(hashKey([new URLSearchParams('q=a')])).toEqual(
+    hashKey([new URLSearchParams('q=a')]),
+  );
+  expect(hashKey([new URLSearchParams('q=a')])).not.toEqual(
+    hashKey([new URLSearchParams('q=b')]),
+  );
+  expect(hashKey([new URLSearchParams('q=a')])).not.toEqual(hashKey(['q=a']));
+  expect(hashKey([new Headers({ a: '1' })])).toEqual(
+    hashKey([new Headers({ a: '1' })]),
+  );
+  expect(hashKey([new Headers({ a: '1' })])).not.toEqual(
+    hashKey([new Headers({ a: '2' })]),
+  );
+  const form = (value: string) => {
+    const data = new FormData();
+    data.set('name', value);
+    return data;
+  };
+  expect(hashKey([form('a')])).toEqual(hashKey([form('a')]));
+  expect(hashKey([form('a')])).not.toEqual(hashKey([form('b')]));
+});
+
+test('hashKey compares class instances by what can be read of them', () => {
+  class Filter {
+    constructor(readonly query: string) {}
+  }
+  // Own fields are compared by value, so an instance made while rendering
+  // does not run the query again on each render.
+  expect(hashKey([new Filter('a')])).toEqual(hashKey([new Filter('a')]));
+  expect(hashKey([new Filter('a')])).not.toEqual(hashKey([new Filter('b')]));
+  // A File or Blob by what it holds, an object with its own toString by
+  // that text.
+  const file = (name: string) => new File(['a'], name, { lastModified: 1 });
+  expect(hashKey([file('a.txt')])).toEqual(hashKey([file('a.txt')]));
+  expect(hashKey([file('a.txt')])).not.toEqual(hashKey([file('b.txt')]));
+  expect(hashKey([new Blob(['a'])])).not.toEqual(hashKey([new Blob(['ab'])]));
+  expect(hashKey([new Intl.Locale('nb')])).toEqual(
+    hashKey([new Intl.Locale('nb')]),
+  );
+  expect(hashKey([new Intl.Locale('nb')])).not.toEqual(
+    hashKey([new Intl.Locale('en')]),
+  );
+  // Others, like a class with only #private fields, by their class: the
+  // same key on each render, also when made while rendering.
+  class Secret {
+    #value: string;
+    constructor(value: string) {
+      this.#value = value;
+    }
+    get value() {
+      return this.#value;
+    }
+  }
+  expect(hashKey([new Secret('a')])).toEqual(hashKey([new Secret('a')]));
+  expect(hashKey([new Secret('a')])).not.toEqual(hashKey([{}]));
+  // Plain objects, also with no prototype, are still compared by value.
+  const bare = Object.assign(Object.create(null), { a: 1 });
+  expect(hashKey([bare])).toEqual(hashKey([{ a: 1 }]));
+});
+
+test('useQuery with a class instance made while rendering runs once', async () => {
+  class Filter {
+    constructor(readonly query: string) {}
+  }
+  const get = vi.fn(async (filter: Filter) => `results for ${filter.query}`);
+  const { result, rerender } = renderHook(
+    ({ query }) => {
+      const filter = new Filter(query);
+      return useQuery(() => get(filter), [filter]);
+    },
+    { initialProps: { query: 'a' } },
+  );
+  await waitFor(() => expect(result.current.data).toBe('results for a'));
+  rerender({ query: 'a' });
+  expect(get).toHaveBeenCalledTimes(1);
+  rerender({ query: 'b' });
+  await waitFor(() => expect(result.current.data).toBe('results for b'));
+  expect(get).toHaveBeenCalledTimes(2);
+});
+
+test('useQuery runs again when the search params change', async () => {
+  const get = vi.fn(async (query: string) => `results for ${query}`);
+  const { rerender } = renderHook(
+    ({ params }) => useQuery(() => get(params.toString()), [params]),
+    { initialProps: { params: new URLSearchParams('q=a') } },
+  );
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+
+  rerender({ params: new URLSearchParams('q=a') });
+  rerender({ params: new URLSearchParams('q=b') });
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  expect(get).toHaveBeenLastCalledWith('q=b');
+});
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((r) => {

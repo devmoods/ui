@@ -13,6 +13,7 @@ import {
 } from 'react';
 
 import { CheckboxGroupContext } from './CheckboxGroup';
+import { useResetChecked } from './useFormReset';
 import { cx, useForkedRef } from './utils';
 
 export type CheckboxProps = {
@@ -45,6 +46,7 @@ export function Checkbox({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const ref = useForkedRef(userRef, inputRef);
+  useResetChecked(inputRef, inputProps.checked);
 
   // There is no HTML attribute for this, and the browser turns it off on every
   // click, so it is set after every render. Without the prop the input is left

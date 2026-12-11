@@ -156,7 +156,12 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
   // Without `value`, go back to `defaultValue` instead. Also in a shadow
   // root, which the reset event does not leave.
   const defaultCode = `${defaultValue ?? ''}`;
-  useFormReset(inputRef, () => setInnerValue(defaultCode), !controlled);
+  useFormReset(
+    inputRef,
+    () => setInnerValue(defaultCode),
+    !controlled,
+    clean(defaultCode),
+  );
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;

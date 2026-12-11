@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ComponentProps, createRef, useState } from 'react';
 
@@ -740,6 +746,46 @@ test('NumberInput goes back to defaultValue on a form reset', async () => {
   // The field still works after the reset.
   await user.type(input, '0');
   expect(input).toHaveValue('50');
+});
+
+test('NumberInput sees the old text typed again after a form reset', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <form data-testid="form">
+      <NumberInput aria-label="Amount" defaultValue="5" onChange={onChange} />
+    </form>,
+  );
+  const input = screen.getByRole('textbox', { name: 'Amount' });
+  await user.type(input, '1');
+  expect(input).toHaveValue('51');
+
+  act(() => screen.getByTestId<HTMLFormElement>('form').reset());
+  expect(input).toHaveValue('5');
+  await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+  onChange.mockClear();
+  fireEvent.change(input, { target: { value: '51' } });
+  expect(lastValue(onChange)).toBe('51');
+});
+
+test('NumberInput keeps its text when a form reset is stopped', async () => {
+  const { rerender } = render(
+    <form data-testid="form" onReset={(e) => e.preventDefault()}>
+      <NumberInput aria-label="Amount" />
+    </form>,
+  );
+  // The user has not changed the field, so it shows its default text.
+  rerender(
+    <form data-testid="form" onReset={(e) => e.preventDefault()}>
+      <NumberInput aria-label="Amount" defaultValue="7" />
+    </form>,
+  );
+  const input = screen.getByRole('textbox', { name: 'Amount' });
+  expect(input).toHaveValue('');
+
+  act(() => screen.getByTestId<HTMLFormElement>('form').reset());
+  await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+  expect(input).toHaveValue('');
 });
 
 // The decimal keypad on iPhones has no minus key.

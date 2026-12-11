@@ -2,12 +2,19 @@ import styles from './EmptyState.module.scss';
 
 import { type ReactNode } from 'react';
 
+import { flowText } from './flowText';
 import { cx, withAs } from './utils';
 
 export interface EmptyStateProps {
   /** An icon or a small illustration. */
   icon?: ReactNode;
   title: ReactNode;
+  /**
+   * The element of the title. Defaults to `h2`. Pick the level that fits
+   * the page, like `h4` inside a `Card` (its title is an `h3`), or `p`
+   * when the title should not be a heading.
+   */
+  titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'div';
   description?: ReactNode;
   /** Buttons that help the user move on, like "Add item" or "Clear filters". */
   actions?: ReactNode;
@@ -22,6 +29,7 @@ export const EmptyState = withAs<EmptyStateProps, 'div'>(function EmptyState({
   className,
   icon,
   title,
+  titleAs: Title = 'h2',
   description,
   actions,
   size = 'm',
@@ -39,11 +47,11 @@ export const EmptyState = withAs<EmptyStateProps, 'div'>(function EmptyState({
           {icon}
         </div>
       )}
-      <h2 className={styles.title}>{title}</h2>
+      <Title className={styles.title}>{title}</Title>
       {description != null && (
         <div className={styles.description}>{description}</div>
       )}
-      {children}
+      {flowText(children, styles.text)}
       {actions != null && <div className={styles.actions}>{actions}</div>}
     </Component>
   );

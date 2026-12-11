@@ -12,6 +12,7 @@ import {
   type ReactNode,
   useState,
 } from 'react';
+import { onTestFinished } from 'vitest';
 
 import { Combobox } from './Combobox';
 import { ConfirmProvider, useConfirm } from './Confirm';
@@ -22,6 +23,10 @@ import { ImageLightbox } from './ImageLightbox';
 import { Modal } from './Modal';
 import { Picker } from './Picker';
 import { Popover } from './Popover';
+import {
+  ResponsiveSidebarAppHeader,
+  ResponsiveSidebarAppLayout,
+} from './ResponsiveSidebarApp';
 import { watchDialogEscape } from './testDialogEscape';
 import { createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
@@ -40,6 +45,8 @@ interface Overlay {
   wrapper?: ComponentType<{ children: ReactNode }>;
   /** Escape presses after it closes that the field itself uses. */
   fieldEscapes?: number;
+  /** The element that opens it, when it is not named "Open". */
+  trigger?: () => HTMLElement;
 }
 
 const trigger = () =>
@@ -96,6 +103,31 @@ function ControlledCombobox() {
       onChange={setValue}
     />
   );
+}
+
+// A screen 400px wide.
+const phoneMatchMedia = (query: string) => {
+  const minWidth = Number(/min-width: (\d+)/.exec(query)?.[1] ?? Infinity);
+  return {
+    matches: 400 >= minWidth,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  } as unknown as MediaQueryList;
+};
+
+// A phone for the rest of the test. Not vi.spyOn: matchMedia is a vi.fn
+// from the test setup, and restoring a spy on it would remove its
+// implementation.
+function onPhone() {
+  const original = window.matchMedia;
+  if (original === phoneMatchMedia) {
+    return;
+  }
+  window.matchMedia = phoneMatchMedia;
+  onTestFinished(() => {
+    window.matchMedia = original;
+  });
 }
 
 const overlays: Overlay[] = [
@@ -261,6 +293,31 @@ const overlays: Overlay[] = [
     // The second Escape clears the typed text.
     fieldEscapes: 1,
   },
+  {
+    // The menu that slides in on phones.
+    name: 'ResponsiveSidebarAppLayout',
+    render: () => (
+      onPhone(),
+      (
+        <ResponsiveSidebarAppLayout
+          header={
+            <ResponsiveSidebarAppHeader logo="Logo">
+              {null}
+            </ResponsiveSidebarAppHeader>
+          }
+          sidebar={<a href="#home">Home</a>}
+        >
+          Content
+        </ResponsiveSidebarAppLayout>
+      )
+    ),
+    trigger: () => screen.getAllByRole('button', { name: 'Menu' })[0],
+    open: async (user) => {
+      await user.click(screen.getAllByRole('button', { name: 'Menu' })[0]);
+      return findPopup('dialog', 'Menu');
+    },
+    isOpen: () => document.querySelector('aside')?.dataset.open === 'true',
+  },
 ];
 
 // jsdom has no layout. Ariakit only moves focus to elements that take up
@@ -305,6 +362,7 @@ test('every popup is checked', () => {
     'TimePicker',
     'Picker',
     'Combobox',
+    'ResponsiveSidebarAppLayout',
   ]);
 });
 
@@ -318,7 +376,7 @@ describe.each(overlays)('$name', (overlay) => {
     await user.keyboard('{Escape}');
 
     await waitFor(() => expect(overlay.isOpen()).toBe(false));
-    await waitFor(() => expect(trigger()).toHaveFocus());
+    await waitFor(() => expect((overlay.trigger ?? trigger)()).toHaveFocus());
   });
 
   test('inside a native <dialog>, it goes into the dialog, and Escape closes only it', async () => {

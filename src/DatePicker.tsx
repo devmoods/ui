@@ -26,6 +26,7 @@ import {
 } from './dateLocale';
 import { Input } from './Input';
 import { ThemeScopeContext } from './themeScopeContext';
+import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useLocaleProp } from './useLocaleProp';
 import { usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -145,6 +146,11 @@ export function DatePicker({
   const saveOnCloseRef = useRef(false);
   const [focusAfterPick, setFocusAfterPick] = useState(false);
   const mergedRef = useForkedRef(ref, inputRef);
+  // A <fieldset> around the field can be disabled while the calendar is
+  // open. The calendar is in a portal, outside the fieldset, so it is
+  // closed then, and a pick that comes first is ignored.
+  const isLocked = () => locked || isDisabledField(inputRef.current);
+  useOnDisabled(inputRef, open, () => closeCalendar(false));
 
   // Ariakit places the calendar below the input, or above when there is more
   // room, and closes it on Escape and on clicks and focus outside.
@@ -232,7 +238,7 @@ export function DatePicker({
   // Save a typed date when the user leaves the field. A date that is not
   // allowed is reset to the current value.
   const finishTyping = () => {
-    if (hasUserInput && !commitFromText()) {
+    if (hasUserInput && (isLocked() || !commitFromText())) {
       discardTyping();
     }
   };
@@ -385,6 +391,11 @@ export function DatePicker({
           // on a phone with the keyboard open.
           overlap
           hideOnEscape={(event: globalThis.KeyboardEvent) => {
+            // Ariakit keeps a closed calendar for a moment before it removes
+            // it. An Escape then is for a Modal around the field.
+            if (!open) {
+              return false;
+            }
             // Before focus goes back to the input, which forgets the typed
             // text that is waiting.
             closeCalendar(false);
@@ -416,6 +427,10 @@ export function DatePicker({
             <Calendar
               value={value}
               onChange={(date) => {
+                if (isLocked()) {
+                  closeCalendar(false);
+                  return;
+                }
                 saveOnCloseRef.current = false;
                 setFocusAfterPick(returnFocusRef.current);
                 setOpen(false);

@@ -86,8 +86,9 @@
   }
 
   &:focus-visible {
-    outline: none;
     box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+    // Forced colors mode removes the shadow, but draws this outline.
+    outline: var(--focus-ring-width) solid transparent;
   }
 
   &[data-selected='true'] {
@@ -135,8 +136,9 @@
   }
 
   &:focus-visible {
-    outline: none;
     box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+    // Forced colors mode removes the shadow, but draws this outline.
+    outline: var(--focus-ring-width) solid transparent;
   }
 }
 
@@ -160,8 +162,9 @@
   }
 
   &:focus-visible {
-    outline: none;
     box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+    // Forced colors mode removes the shadow, but draws this outline.
+    outline: var(--focus-ring-width) solid transparent;
   }
 }
 

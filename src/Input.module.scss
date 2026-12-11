@@ -30,13 +30,26 @@
   background: var(--colors-forms-background-disabled);
 }
 
-.inputContainer:focus-within,
-.root[data-error='true'] .inputContainer:focus-within {
+// The same for a field in a disabled <fieldset>. A rule of its own, as
+// browsers before Firefox 121 drop a whole rule with :has() in it.
+.inputContainer:has(.input:disabled) {
+  border-color: var(--colors-forms-border-disabled);
+  background: var(--colors-forms-background-disabled);
+}
+
+.inputContainer:focus-within {
   border-color: var(--colors-forms-border-focus);
   background: var(--colors-forms-background-focus);
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  // Forced colors mode removes the shadow, but draws this outline. The
+  // field inside has none.
+  outline: var(--focus-ring-width) solid transparent;
 }
 
+// Stronger than the focus rule above, so a field with an error keeps its
+// error border and background while the user fixes it, with the focus
+// ring. Like Select and Picker. Themes without a border width, like
+// retro-os, still show the background.
 .root[data-error='true'] .inputContainer {
   border-color: var(--colors-forms-border-error);
   background: var(--colors-forms-background-error);

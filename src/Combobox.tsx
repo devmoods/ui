@@ -16,9 +16,11 @@ import {
 
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
+import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useQuery } from './useQuery';
 import { RichText, useText } from './useText';
 import { useThrottle } from './useThrottle';
+import { useForkedRef } from './utils';
 
 export interface ComboboxProps extends Omit<
   ComponentPropsWithRef<'input'>,
@@ -78,14 +80,20 @@ function useComboboxSuggestions(
 
   // A list is filtered right away, so a new list is shown at once. Accents
   // are ignored. A function gets the text as typed.
+  // Each suggestion once, as two options with the same text would look the
+  // same and share a key.
   if (!isAsync) {
     const search = searchText(searchValue);
-    return searchable
-      .filter(({ text }) => text.includes(search))
-      .map(({ item }) => item);
+    return unique(
+      searchable
+        .filter(({ text }) => text.includes(search))
+        .map(({ item }) => item),
+    );
   }
-  return query.data ?? [];
+  return unique(query.data ?? []);
 }
+
+const unique = (items: string[]) => [...new Set(items)];
 
 const defaultRenderCreateOption = (value: string) => (
   <RichText
@@ -106,9 +114,12 @@ export function Combobox({
   renderCreateOption = defaultRenderCreateOption,
   onBlur,
   onKeyDown,
+  ref,
   ...props
 }: ComboboxProps) {
   const t = useText();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const forkedRef = useForkedRef(ref, inputRef);
   // Escape in the default input clears the text. That change must not open
   // the list again. Kept only for this key press.
   const escapeRef = useRef(false);
@@ -138,6 +149,10 @@ export function Combobox({
   // show, leave the list out and tell screen readers it is closed, instead
   // of showing an empty listbox. It shows up when suggestions arrive.
   const [open, setOpen] = useState(false);
+  // A <fieldset> around the field can be disabled while the list is open.
+  // The list is not a form field, so it is closed then, and a choice made
+  // first is ignored.
+  useOnDisabled(inputRef, open, () => setOpen(false));
   const hasOptions = !locked && (shownMatches.length > 0 || showCreateOption);
 
   return (
@@ -145,10 +160,15 @@ export function Combobox({
       inputValue={value}
       open={open && !locked}
       setOpen={(next) => setOpen(next && !locked)}
-      setInputValue={(nextValue: string) => onChange(nextValue)}
+      setInputValue={(nextValue: string) => {
+        if (!isDisabledField(inputRef.current)) {
+          onChange(nextValue);
+        }
+      }}
     >
       <Ariakit.Combobox
         {...props}
+        ref={forkedRef}
         placeholder={placeholder}
         aria-expanded={open && hasOptions}
         onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {

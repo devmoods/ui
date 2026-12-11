@@ -31,7 +31,10 @@
   outline: none;
 }
 
-[data-mode='dark'] .dialog:not([data-mode='light']),
+// In dark mode, but only when gray-05 is dark (`data-gray-scale` on body,
+// set by ThemeProvider). A dark theme can keep light grays. A ThemeScope
+// sets `data-mode` on the dialog with the same meaning.
+[data-gray-scale='dark'] .dialog:not([data-mode='light']),
 .dialog[data-mode='dark'] {
   box-shadow: none;
   border: var(--borders-width) var(--borders-style) var(--colors-border);
@@ -99,7 +102,7 @@
   z-index: 1;
 }
 
-[data-mode='dark'] .dialog.sheet:not([data-mode='light'])::after,
+[data-gray-scale='dark'] .dialog.sheet:not([data-mode='light'])::after,
 .dialog.sheet[data-mode='dark']::after {
   left: calc(var(--borders-width) * -1);
   right: calc(var(--borders-width) * -1);
@@ -108,7 +111,9 @@
   border-bottom: 0;
 }
 
-[data-mode='dark'] .dialog:not([data-mode='light']) .header.withTitle::after,
+[data-gray-scale='dark']
+  .dialog:not([data-mode='light'])
+  .header.withTitle::after,
 .dialog[data-mode='dark'] .header.withTitle::after {
   background: linear-gradient(180deg, var(--colors-gray-10), transparent 60%);
 }
@@ -124,7 +129,9 @@
   z-index: var(--z-index-1);
 }
 
-[data-mode='dark'] .dialog:not([data-mode='light']) .content.withTitle::before,
+[data-gray-scale='dark']
+  .dialog:not([data-mode='light'])
+  .content.withTitle::before,
 .dialog[data-mode='dark'] .content.withTitle::before {
   background: linear-gradient(180deg, var(--colors-gray-05), transparent 60%);
 }
@@ -191,7 +198,7 @@
   padding-right: calc(var(--modal-padding) - var(--modal-scrollbar-gap));
 }
 
-[data-mode='dark'] .dialog:not([data-mode='light']) .footer,
+[data-gray-scale='dark'] .dialog:not([data-mode='light']) .footer,
 .dialog[data-mode='dark'] .footer {
   background: var(--colors-gray-05);
 }

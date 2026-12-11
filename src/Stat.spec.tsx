@@ -113,3 +113,22 @@ test('<Stat trendLabel /> wins over the text', () => {
 
   expect(getChange()).toHaveTextContent('Costs went up, which is bad: +2');
 });
+
+test('<Stat /> keeps a change with text and elements together', () => {
+  render(
+    <Stat
+      label="Value"
+      value="100"
+      trend="up"
+      change={
+        <>
+          +<strong>2.4</strong> %
+        </>
+      }
+    />,
+  );
+
+  // `.change` is a flex row with the arrow. Each piece would lose the
+  // spaces at its edges.
+  expect(screen.getByText('2.4').parentElement).toHaveTextContent(/^\+2\.4 %$/);
+});

@@ -266,3 +266,22 @@ test('<Image /> updates data-state when src changes without remounting', () => {
   rerender(<Image src="b.jpg" alt="Photo" />);
   expect(image).toHaveAttribute('data-state', 'loading');
 });
+
+test('<Image /> without alt warns in development', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+  const { rerender } = render(<Image src="no-alt.jpg" />);
+  rerender(<Image src="no-alt.jpg" />);
+
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn.mock.calls[0][0]).toContain('no-alt.jpg');
+  expect(warn.mock.calls[0][0]).toContain('alt=""');
+});
+
+test('<Image alt="" /> for a decorative image does not warn', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+  render(<Image src="decorative.jpg" alt="" />);
+
+  expect(warn).not.toHaveBeenCalled();
+});

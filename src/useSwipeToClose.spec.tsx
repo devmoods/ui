@@ -851,8 +851,10 @@ function setScroll(
   }
 }
 
-// Returns false when the listener stopped the browser from scrolling.
-const touchMove = () => fireEvent.touchMove(document, { cancelable: true });
+// Returns false when the listener stopped the browser from scrolling. A
+// touch move goes to the element the touch started on.
+const touchMove = (element: HTMLElement) =>
+  fireEvent.touchMove(element, { cancelable: true });
 
 test('with a rubber band, moves a little the wrong way', () => {
   const onClose = vi.fn();
@@ -910,9 +912,9 @@ test('is swiped from a scroll area only when it is at the top', () => {
   // Scrolled down: the finger scrolls it back up, and the browser does that.
   down(item);
   move(item, 200, 204);
-  expect(touchMove()).toBe(true);
+  expect(touchMove(item)).toBe(true);
   move(item, 200, 300);
-  expect(touchMove()).toBe(true);
+  expect(touchMove(item)).toBe(true);
   up(item);
   expect(panel.style.transform).toBe('');
 
@@ -920,9 +922,9 @@ test('is swiped from a scroll area only when it is at the top', () => {
   setScroll(scroller, { scrollTop: 0 });
   down(item);
   move(item, 200, 204);
-  expect(touchMove()).toBe(false);
+  expect(touchMove(item)).toBe(false);
   move(item, 200, 300);
-  expect(touchMove()).toBe(false);
+  expect(touchMove(item)).toBe(false);
   expect(panel.style.transform).toBe('translateY(100px)');
   up(item);
   expect(onClose).toHaveBeenCalledTimes(1);
@@ -931,7 +933,7 @@ test('is swiped from a scroll area only when it is at the top', () => {
   // At the top, moving up scrolls.
   down(item);
   move(item, 200, 100);
-  expect(touchMove()).toBe(true);
+  expect(touchMove(item)).toBe(true);
   expect(panel.style.transform).toBe('');
 });
 
@@ -944,7 +946,7 @@ test('leaves a swipe up to a scroll area at the bottom only with a rubber band',
 
   down(item);
   move(item, 200, 100);
-  expect(touchMove()).toBe(false);
+  expect(touchMove(item)).toBe(false);
   expect(panel.style.transform).toMatch(/^translateY\(-/);
 });
 
@@ -989,20 +991,21 @@ test('does not start on a pointer down that was handled', () => {
 
   down(item);
   move(item, 200, 300);
-  expect(touchMove()).toBe(true);
+  expect(touchMove(item)).toBe(true);
   expect(panel.style.transform).toBe('');
 });
 
 test('clears inline styles immediately on release when reduced motion is enabled', () => {
-  const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query) =>
-      ({
-        matches: query === '(prefers-reduced-motion: reduce)',
-        media: query,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      }) as unknown as MediaQueryList,
-  );
+  // Not vi.spyOn: matchMedia is a vi.fn from the test setup, and restoring
+  // a spy on it would remove its implementation for the tests after this.
+  const original = window.matchMedia;
+  window.matchMedia = (query) =>
+    ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }) as unknown as MediaQueryList;
   try {
     const onClose = vi.fn();
     render(<Sheet onClose={onClose} />);
@@ -1014,6 +1017,154 @@ test('clears inline styles immediately on release when reduced motion is enabled
     expect(panel.style.transition).toBe('');
     expect(panel.style.transform).toBe('');
   } finally {
-    matchMedia.mockRestore();
+    window.matchMedia = original;
   }
+});
+
+// Dragging in a text field selects text, and dragging a slider moves it.
+test('does not start on a field, an editable area or a slider', () => {
+  function Drawer({ onClose }: { onClose: () => void }) {
+    const panelRef = useRef<HTMLDivElement>(null);
+    const handlers = useSwipeToClose({ enabled: true, onClose, panelRef });
+    return (
+      <div data-testid="panel" ref={panelRef} {...handlers}>
+        <input aria-label="Search" />
+        <textarea aria-label="Note" />
+        <input type="range" aria-label="Volume" />
+        <div role="slider" aria-label="Price" aria-valuenow={1} tabIndex={0}>
+          <span data-testid="thumb" />
+        </div>
+        <div
+          contentEditable
+          suppressContentEditableWarning
+          data-testid="editor"
+        >
+          <b data-testid="bold">Text</b>
+          <span contentEditable={false} data-testid="locked">
+            Tag
+          </span>
+        </div>
+        <input type="checkbox" aria-label="Dark mode" />
+        <input type="submit" value="Apply" />
+      </div>
+    );
+  }
+  const onClose = vi.fn();
+  render(<Drawer onClose={onClose} />);
+  const panel = screen.getByTestId('panel');
+
+  for (const element of [
+    screen.getByRole('textbox', { name: 'Search' }),
+    screen.getByRole('textbox', { name: 'Note' }),
+    screen.getByRole('slider', { name: 'Volume' }),
+    screen.getByTestId('thumb'),
+    screen.getByTestId('bold'),
+  ]) {
+    swipe(element, [{ x: -20 }, { x: -100 }]);
+    expect(panel.style.transform).toBe('');
+  }
+  expect(onClose).not.toHaveBeenCalled();
+
+  // Not an editable part, or a checkbox or button, which take no drag.
+  swipe(screen.getByTestId('locked'), [{ x: -20 }, { x: -100 }]);
+  expect(onClose).toHaveBeenCalledTimes(1);
+  vi.runAllTimers();
+  swipe(screen.getByRole('checkbox'), [{ x: -20 }, { x: -100 }]);
+  expect(onClose).toHaveBeenCalledTimes(2);
+  vi.runAllTimers();
+  swipe(screen.getByRole('button', { name: 'Apply' }), [
+    { x: -20 },
+    { x: -100 },
+  ]);
+  expect(onClose).toHaveBeenCalledTimes(3);
+});
+
+// In right-to-left text, scrollLeft is 0 at the start, on the right, and
+// goes below 0 towards the end, on the left.
+test('reads a sideways scroll area right to left', () => {
+  function Drawer() {
+    const panelRef = useRef<HTMLDivElement>(null);
+    const handlers = useSwipeToClose({
+      enabled: true,
+      onClose: vi.fn(),
+      panelRef,
+      directions: ['left', 'right'],
+    });
+    return (
+      <div data-testid="panel" ref={panelRef} dir="rtl" {...handlers}>
+        <div data-testid="row" style={{ overflowX: 'auto', direction: 'rtl' }}>
+          <button>Item</button>
+        </div>
+      </div>
+    );
+  }
+  render(<Drawer />);
+  const panel = screen.getByTestId('panel');
+  const row = screen.getByTestId('row');
+  const item = screen.getByRole('button');
+
+  // At the start. The finger to the right shows more, on the left.
+  setScroll(row, { scrollLeft: 0, scrollWidth: 600, clientWidth: 300 });
+  down(item);
+  move(item, 250);
+  expect(panel.style.transform).toBe('');
+  up(item);
+  // The finger to the left can not scroll back past the start.
+  down(item);
+  move(item, 150);
+  expect(panel.style.transform).toBe('translateX(-50px)');
+  up(item);
+  vi.runAllTimers();
+
+  // At the end, on the left. The finger to the left scrolls back.
+  setScroll(row, { scrollLeft: -300 });
+  down(item);
+  move(item, 150);
+  expect(panel.style.transform).toBe('');
+  up(item);
+  down(item);
+  move(item, 250);
+  expect(panel.style.transform).toBe('translateX(50px)');
+});
+
+// A listener that can stop scrolling makes the browser wait for the page
+// before it scrolls. Only touches on the panel need that.
+test('stops the browser from scrolling only on the panel and overlay', () => {
+  const addToDocument = vi.spyOn(document, 'addEventListener');
+  const addToWindow = vi.spyOn(window, 'addEventListener');
+  render(<Menu onClose={vi.fn()} />);
+  const panel = screen.getByTestId('panel');
+  const overlay = screen.getByTestId('overlay');
+  for (const add of [addToDocument, addToWindow]) {
+    expect(add.mock.calls.map(([type]) => type)).not.toContain('touchmove');
+  }
+
+  down(overlay);
+  move(overlay, 150);
+  expect(touchMove(overlay)).toBe(false);
+  // Not on the rest of the page.
+  expect(touchMove(document.body)).toBe(true);
+  up(overlay);
+  vi.runAllTimers();
+
+  down(panel);
+  move(panel, 190);
+  expect(touchMove(panel)).toBe(false);
+});
+
+test('stops listening for touch moves when turned off or removed', () => {
+  const { rerender, unmount } = render(<Menu onClose={vi.fn()} />);
+  const panel = screen.getByTestId('panel');
+  const remove = vi.spyOn(panel, 'removeEventListener');
+
+  // A render that keeps the elements keeps the listener.
+  rerender(<Menu onClose={vi.fn()} />);
+  expect(remove).not.toHaveBeenCalled();
+
+  rerender(<Menu onClose={vi.fn()} enabled={false} />);
+  expect(remove).toHaveBeenCalledWith('touchmove', expect.any(Function));
+  rerender(<Menu onClose={vi.fn()} />);
+  remove.mockClear();
+  unmount();
+  expect(remove).toHaveBeenCalledWith('touchmove', expect.any(Function));
 });

@@ -1,4 +1,10 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { onTestFinished } from 'vitest';
@@ -110,6 +116,26 @@ test('<Combobox /> loads suggestions from a function', async () => {
   ).toBeInTheDocument();
   expect(suggestions).toHaveBeenCalledWith('ki', expect.anything());
 });
+
+test.each([
+  ['a list', ['Oslo', 'Bergen', 'Oslo']],
+  ['a function', async () => ['Oslo', 'Bergen', 'Oslo']],
+])(
+  '<Combobox /> shows a suggestion once when %s has it twice',
+  async (_, suggestions) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => error.mockRestore());
+    render(<Combobox suggestions={suggestions} onChange={() => {}} value="" />);
+    await userEvent.click(screen.getByRole('combobox'));
+
+    await screen.findByRole('option', { name: 'Bergen' });
+    expect(
+      screen.getAllByRole('option').map((option) => option.textContent),
+    ).toEqual(['Oslo', 'Bergen']);
+    // React warns about two children with the same key.
+    expect(error).not.toHaveBeenCalled();
+  },
+);
 
 test('<Combobox /> a function gets the text with its accents', async () => {
   const suggestions = vi.fn(async () => ['Café']);
@@ -570,4 +596,44 @@ test('<Combobox /> in a Modal picks a suggestion without closing the modal', asy
   expect(input).toHaveValue('Bergen');
   expect(input).toHaveFocus();
   expect(onDismiss).not.toHaveBeenCalled();
+});
+
+describe('<Combobox /> in a fieldset that is disabled while it is open', () => {
+  const renderOpen = async () => {
+    const onChange = vi.fn();
+    render(
+      <fieldset data-testid="fieldset">
+        <Combobox
+          label="Fruit"
+          suggestions={['Apple', 'Banana']}
+          value=""
+          onChange={onChange}
+        />
+      </fieldset>,
+    );
+    await userEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    await screen.findByRole('listbox');
+    const fieldset = screen.getByTestId<HTMLFieldSetElement>('fieldset');
+    return { onChange, fieldset };
+  };
+
+  test('closes the list', async () => {
+    const { fieldset } = await renderOpen();
+    act(() => {
+      fieldset.disabled = true;
+    });
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  });
+
+  test('does not change the value', async () => {
+    const { onChange, fieldset } = await renderOpen();
+    const banana = screen.getByRole('option', { name: 'Banana' });
+    // Before the list sees it and closes.
+    act(() => {
+      fieldset.disabled = true;
+      fireEvent.click(banana);
+    });
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

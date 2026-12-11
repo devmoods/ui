@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type ReactNode } from 'react';
 
 import { Card } from './Card';
 import { LinkOverlay } from './LinkOverlay';
@@ -106,4 +107,87 @@ test('<Card /> with a LinkOverlay keeps its other buttons working', async () => 
   );
   await user.click(screen.getByRole('button', { name: 'Save' }));
   expect(onSave).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  [
+    'children',
+    <>
+      Posted <time>2 days</time> ago
+    </>,
+  ],
+  [
+    'a Fragment',
+    <>
+      <>
+        Posted <time>2 days</time> ago
+      </>
+    </>,
+  ],
+])(
+  '<Card /> keeps text in %s together, so it flows as one paragraph',
+  (_, children) => {
+    render(<Card title="Order 42">{children}</Card>);
+
+    // The body is a flex column. Each piece of text would be a line.
+    const text = screen.getByText('2 days').parentElement!;
+    expect(text).toHaveTextContent(/^Posted 2 days ago$/);
+    expect(text.tagName).toBe('DIV');
+  },
+);
+
+test('<Card /> keeps the gap between text and a block after it', () => {
+  function Stack({ children }: { children: ReactNode }) {
+    return <div>{children}</div>;
+  }
+  render(
+    <Card title="Plan">
+      Pro plan for teams.
+      <Stack>Price</Stack>
+      Billed <strong>yearly</strong>, from <time>May</time>.
+    </Card>,
+  );
+
+  const body = screen.getByRole('heading').parentElement!;
+  // Text and block are items of the body, which has a gap.
+  expect(screen.getByText('Pro plan for teams.').parentElement).toBe(body);
+  expect(screen.getByText('Price').parentElement).toBe(body);
+  expect(body.children).toHaveLength(4);
+  const text = screen.getByText('yearly').parentElement!;
+  expect(text.parentElement).toBe(body);
+  expect(text).toHaveTextContent(/^Billed yearly, from May\.$/);
+});
+
+test('<Card /> keeps the state of a child when text next to it comes and goes', async () => {
+  const user = userEvent.setup();
+  function Form() {
+    return <input aria-label="Name" />;
+  }
+  const card = (error: boolean) => (
+    <Card title="Sign up">
+      {error && 'Failed'}
+      <Form />
+    </Card>
+  );
+  const { rerender } = render(card(false));
+  await user.type(screen.getByRole('textbox'), 'Ada');
+
+  rerender(card(true));
+  expect(screen.getByText('Failed')).toBeInTheDocument();
+  expect(screen.getByRole('textbox')).toHaveValue('Ada');
+  rerender(card(false));
+  expect(screen.getByRole('textbox')).toHaveValue('Ada');
+});
+
+test('<Card /> puts block children straight in the body', () => {
+  render(
+    <Card title="Order 42">
+      <p>One</p>
+      <p>Two</p>
+    </Card>,
+  );
+
+  expect(screen.getByText('One').parentElement).toBe(
+    screen.getByRole('heading').parentElement,
+  );
 });

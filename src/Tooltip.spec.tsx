@@ -322,6 +322,31 @@ describe('on touch screens', () => {
     expect(isShown()).toBe(false);
   });
 
+  test.each(['menuitem', 'menuitemcheckbox', 'menuitemradio'])(
+    'a short tap on a %s presses it and shows nothing',
+    async (role) => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const onClick = vi.fn();
+      render(
+        <Tooltip title="Sort by name">
+          <div role={role} tabIndex={-1}>
+            Name
+          </div>
+        </Tooltip>,
+      );
+      const item = screen.getByRole(role);
+      item.addEventListener('click', onClick);
+
+      await user.pointer({ keys: '[TouchA>]', target: item });
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      await user.pointer({ keys: '[/TouchA]', target: item });
+
+      await act(() => vi.advanceTimersByTimeAsync(600));
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(isShown()).toBe(false);
+    },
+  );
+
   test('a wrapper around a button acts like the button: a tap presses it, a long press shows the tooltip', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onClick = vi.fn();

@@ -25,6 +25,7 @@ import {
 import { canUseDOM } from './dom';
 import { Input } from './Input';
 import { ThemeScopeContext } from './themeScopeContext';
+import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopoverPosition } from './usePopoverPosition';
 import { usePortalRootOf } from './usePortalRoot';
@@ -269,6 +270,18 @@ export function TimePicker({
     null,
   );
   const mergedRef = useForkedRef(ref, inputRef, setInputElement);
+  // A <fieldset> around the field can be disabled while the picker is
+  // open. The picker is in a portal, outside the fieldset, so a choice
+  // made then is ignored, and the picker is closed.
+  const change = useCallback(
+    (next: string | null) => {
+      if (!isDisabledField(inputRef.current)) {
+        onChange?.(next);
+      }
+    },
+    [onChange],
+  );
+  useOnDisabled(inputRef, open, () => setOpen(false));
   // The picker is in a portal on the body, or inside the Modal or native
   // <dialog> the field is in, so it is not behind it (see usePortalRoot).
   // In a portal, it is not inside a ThemeScope in the DOM.
@@ -562,7 +575,7 @@ export function TimePicker({
       selectedSecond,
       showSeconds,
     );
-    onChange?.(timeString);
+    change(timeString);
     setHasUserInput(false);
     closeAndFocusInput();
   }, [
@@ -574,7 +587,7 @@ export function TimePicker({
     showSeconds,
     minParsed,
     maxParsed,
-    onChange,
+    change,
     closeAndFocusInput,
   ]);
 
@@ -606,7 +619,7 @@ export function TimePicker({
     setSelectedSecond(seconds);
 
     const timeString = formatTime(hours, minutes, seconds, showSeconds);
-    onChange?.(timeString);
+    change(timeString);
     setHasUserInput(false);
     closeAndFocusInput();
   };
@@ -616,18 +629,18 @@ export function TimePicker({
     // The value can already be null: emptying the field and clicking Clear
     // clears it on blur, before the click.
     if (value !== null) {
-      onChange?.(null);
+      change(null);
     }
     setHasUserInput(false);
     closeAndFocusInput();
-  }, [value, onChange, closeAndFocusInput]);
+  }, [value, change, closeAndFocusInput]);
 
   // Parse and commit from text input
   const commitFromText = useCallback(() => {
     // An empty field clears the value. Text that is not a time is different:
     // it is thrown away below.
     if (textValue.trim() === '') {
-      onChange?.(null);
+      change(null);
       setHasUserInput(false);
       return;
     }
@@ -661,7 +674,7 @@ export function TimePicker({
 
     // Commit the valid time
     const timeString = formatTime(hours, minutes, seconds, showSeconds);
-    onChange?.(timeString);
+    change(timeString);
     setHasUserInput(false);
 
     // Update selection state
@@ -679,7 +692,7 @@ export function TimePicker({
     secondOptions,
     showSeconds,
     use12Hour,
-    onChange,
+    change,
   ]);
 
   // Close on outside click

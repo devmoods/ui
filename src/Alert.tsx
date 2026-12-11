@@ -82,8 +82,9 @@ export function Alert({
         </button>
       )}
       <div className={styles.title}>
-        <Icon />
-        {title}
+        <Icon className={styles.icon} />
+        {/* One flex item, so text and elements in the title flow as text. */}
+        {title != null && <span className={styles.titleText}>{title}</span>}
       </div>
 
       {/* `{details && <p />}` gives `false`. No empty box with a margin

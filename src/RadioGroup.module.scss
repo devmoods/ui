@@ -156,13 +156,16 @@
   .root {
     border: 0;
     // Same height as the other form fields, such as Select and Input. The
-    // group has a 1px border of its own. Not 44px on touch screens, when the
-    // fields are lower.
-    min-height: auto;
+    // group has a 1px border of its own. On touch screens each option is
+    // still at least 44px tall (see .root above), so there the group can be
+    // 2px taller than an Input next to it.
     padding: calc(
         var(--colors-forms-padding) + var(--colors-forms-border-width) - 1px
       )
       var(--spacing-s);
+    // The line height of Input, not the 1.5 of the page, or the group is
+    // taller than the fields next to it.
+    line-height: calc(22px * var(--typography-scale, 1));
     justify-content: center;
     background: var(--colors-surface);
     flex: 1;

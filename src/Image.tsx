@@ -19,6 +19,10 @@ export interface ImageProps extends DetailedHTMLProps<
 > {
   src: string;
   fallback?: string;
+  /**
+   * What the image shows, for screen readers. Use `alt=""` for an image
+   * that is only decoration. Without it, screen readers read the file name.
+   */
   alt?: string;
   /**
    * How the photo fills a box with a fixed size, like `object-fit`.
@@ -28,6 +32,9 @@ export interface ImageProps extends DetailedHTMLProps<
    */
   fit?: ImageFit;
 }
+
+// Each image without alt is reported once, not on every render.
+const warnedNoAlt = new Set<string>();
 
 export function Image({
   alt,
@@ -39,6 +46,18 @@ export function Image({
   ref: userRef,
   ...props
 }: ImageProps) {
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    alt == null &&
+    !warnedNoAlt.has(props.src)
+  ) {
+    warnedNoAlt.add(props.src);
+    // oxlint-disable-next-line no-console
+    console.warn(
+      `Image: "${props.src}" has no alt, so screen readers read the file name. Say what it shows, or use alt="" for decoration.`,
+    );
+  }
+
   const ref = useRef<HTMLImageElement>(null);
   const forkedRef = useForkedRef(userRef, ref);
 

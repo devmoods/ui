@@ -4,6 +4,7 @@ import {
   type RefObject,
   useEffect,
   useRef,
+  useState,
 } from 'react';
 
 // How far the finger must move before we decide between swipe and scroll.
@@ -24,6 +25,27 @@ const EASE_SLOPE = 2.25; // start slope of cubic-bezier(0.32, 0.72, 0, 1)
 // A rubber band never moves the panel further than this the wrong way.
 const RUBBER_BAND_LIMIT = 60;
 const RUBBER_BAND_STIFFNESS = 0.55;
+
+// A drag that starts on these selects text or moves a value, so it is not
+// a swipe. Inputs like a checkbox, radio or button take no drag.
+const NO_SWIPE = [
+  `input:not(${[
+    'checkbox',
+    'radio',
+    'button',
+    'submit',
+    'reset',
+    'image',
+    'color',
+    'file',
+  ]
+    .map((type) => `[type='${type}']`)
+    .join(', ')})`,
+  'textarea',
+  'select',
+  "[contenteditable]:not([contenteditable='false'])",
+  "[role='slider']",
+].join(', ');
 
 export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 
@@ -75,6 +97,8 @@ interface Release {
  *
  * A swipe that starts in a scroll area moves the panel only when the area
  * cannot scroll that way, for example a swipe down when it is at the top.
+ * A drag that starts in a text field, an editable area or a slider is left
+ * to it.
  */
 export function useSwipeToClose({
   enabled,
@@ -92,19 +116,65 @@ export function useSwipeToClose({
 
   // Stops the browser from scrolling while the panel follows the finger.
   // React adds touch listeners as passive, so they cannot do this. It must be
-  // in place before the touch starts.
-  useEffect(() => {
-    if (!enabled) {
-      return;
+  // in place before the touch starts. A touch move goes to the element the
+  // touch started on, so it is only on the panel and the overlay: a listener
+  // like this makes the browser wait for the page before it scrolls.
+  const [onTouchMove] = useState(() => (e: TouchEvent) => {
+    if (gesture.current?.blocksScroll && e.cancelable) {
+      e.preventDefault();
     }
-    const onTouchMove = (e: TouchEvent) => {
-      if (gesture.current?.blocksScroll && e.cancelable) {
-        e.preventDefault();
+  });
+  const listening = useRef<HTMLElement[]>([]);
+  // After every render, as the elements can change. A panel in a portal can
+  // come later, and first be a hidden placeholder, so until it is shown,
+  // this looks again each frame. That is before the user can touch it.
+  useEffect(() => {
+    let frame = 0;
+    let frames = 0;
+    const sync = () => {
+      const wanted = enabled ? [panelRef.current, overlayRef?.current] : [];
+      const elements = wanted.filter(
+        (element, index): element is HTMLElement =>
+          !!element && wanted.indexOf(element) === index,
+      );
+      const old = listening.current;
+      if (
+        elements.length !== old.length ||
+        elements.some((element, index) => element !== old[index])
+      ) {
+        for (const element of old) {
+          element.removeEventListener('touchmove', onTouchMove);
+        }
+        for (const element of elements) {
+          element.addEventListener('touchmove', onTouchMove, {
+            passive: false,
+          });
+        }
+        listening.current = elements;
+      }
+      const isShown = (element: HTMLElement | null | undefined) =>
+        !!element?.isConnected && !element.hidden;
+      const waiting =
+        enabled &&
+        (!isShown(panelRef.current) ||
+          (overlayRef != null && !isShown(overlayRef.current)));
+      // About a second, for a panel that never shows.
+      if (waiting && frames++ < 60) {
+        frame = requestAnimationFrame(sync);
       }
     };
-    document.addEventListener('touchmove', onTouchMove, { passive: false });
-    return () => document.removeEventListener('touchmove', onTouchMove);
-  }, [enabled]);
+    sync();
+    return () => cancelAnimationFrame(frame);
+  });
+  useEffect(
+    () => () => {
+      for (const element of listening.current) {
+        element.removeEventListener('touchmove', onTouchMove);
+      }
+      listening.current = [];
+    },
+    [onTouchMove],
+  );
 
   // Stops the timer that removes the inline styles after a release.
   const stopRelease = () => {
@@ -321,13 +391,24 @@ export function useSwipeToClose({
     ) {
       return;
     }
+    // The closest one decides: a part of an editable area that is not
+    // editable can be swiped.
+    const target = e.target as Element;
+    const noSwipe = target.closest(`${NO_SWIPE}, [contenteditable='false']`);
+    if (
+      noSwipe &&
+      noSwipe.getAttribute('contenteditable') !== 'false' &&
+      e.currentTarget.contains(noSwipe)
+    ) {
+      return;
+    }
     wasDragged.current = false;
     const now = performance.now();
     gesture.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      target: e.target as Element,
+      target,
       root: e.currentTarget,
       blocksScroll: false,
       axis: null,
@@ -504,11 +585,18 @@ function canScroll({ target, root }: Gesture, axis: 'x' | 'y', delta: number) {
     if (overflow !== 'auto' && overflow !== 'scroll') {
       continue;
     }
-    const position = axis === 'x' ? element.scrollLeft : element.scrollTop;
     const max =
       axis === 'x'
         ? element.scrollWidth - element.clientWidth
         : element.scrollHeight - element.clientHeight;
+    // Right to left, scrollLeft is 0 at the start, on the right, and goes
+    // down to -max on the left. Read it as 0 on the left, like left to right.
+    const position =
+      axis === 'y'
+        ? element.scrollTop
+        : style.direction === 'rtl'
+          ? max + element.scrollLeft
+          : element.scrollLeft;
     if (delta > 0 ? position > 0 : position < max - 1) {
       return true;
     }

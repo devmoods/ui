@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Button } from './Button';
+import { isPromiseLike } from './isPromiseLike';
 import { Stack } from './Layout';
 import { Modal, type ModalProps } from './Modal';
 import { useResponsiveValue } from './useResponsiveValue';
@@ -10,13 +11,22 @@ export type DialogIntent = 'none' | 'danger';
 
 export interface DialogProps {
   intent?: DialogIntent;
+  /**
+   * The heading, and the name screen readers say for the dialog. Without
+   * it, pass `aria-label`, or `aria-labelledby` with the id of a heading in
+   * the content.
+   */
   title?: ReactNode;
+  /** The name for screen readers, for a dialog without `title`. */
+  'aria-label'?: string;
+  /** The id of the element that names the dialog, when it has no `title`. */
+  'aria-labelledby'?: string;
   children: ReactNode;
   onCancel?: () => void;
   /**
    * Called when the user confirms. When it returns a promise, the confirm
    * button shows as pending until the promise settles. The dialog can not
-   * be cancelled then: Cancel is disabled, and Escape, a click outside and
+   * be cancelled then: Cancel does nothing, and Escape, a click outside and
    * a swipe do nothing. Handle errors inside it, for example by showing a
    * message.
    */
@@ -44,6 +54,8 @@ export function Dialog({
   cancelLabel,
   children,
   sheet = false,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
 }: DialogProps) {
   const t = useText();
   const isSheet = useResponsiveValue(sheet);
@@ -52,11 +64,7 @@ export function Dialog({
 
   const confirm = () => {
     const result = onConfirm?.();
-    // Not `instanceof Promise`, which is false for a promise from another
-    // window, like an iframe.
-    if (
-      typeof (result as PromiseLike<unknown> | undefined)?.then === 'function'
-    ) {
+    if (isPromiseLike(result)) {
       setPending(true);
       const done = () => setPending(false);
       Promise.resolve(result).then(done, done);
@@ -88,11 +96,13 @@ export function Dialog({
     <Modal
       initialFocusRef={cancelRef}
       title={title}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
       className={isSheet ? undefined : 'tx-fade-in'}
       sheet={sheet}
       isOpen={isOpen}
       // While onConfirm runs, the dialog can not be cancelled: Escape, a
-      // click outside and a swipe do nothing, and Cancel is disabled.
+      // click outside, a swipe and Cancel do nothing.
       onDismiss={isPending ? undefined : onCancel}
       hideCloseButton
     >
@@ -105,11 +115,14 @@ export function Dialog({
         style={{ flexDirection: isSheet ? 'column-reverse' : 'row-reverse' }}
         justifyContent="flex-end"
       >
+        {/* Not disabled while pending, only aria-disabled. Focus can be on
+            Cancel when Confirm is pressed, as Safari does not move focus to
+            a clicked button, and a disabled button would drop it. */}
         <Button
           ref={cancelRef}
           variant="text"
-          onClick={onCancel}
-          disabled={isPending}
+          onClick={isPending ? undefined : onCancel}
+          aria-disabled={isPending || undefined}
         >
           {cancelLabel === undefined ? t('dialog.cancel') : cancelLabel}
         </Button>

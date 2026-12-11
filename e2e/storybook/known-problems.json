@@ -1,28 +1,4 @@
 {
-  "desktop default Avatar": {
-    "label-content-name-mismatch": 4
-  },
-  "desktop default in dark mode Avatar": {
-    "label-content-name-mismatch": 4
-  },
-  "desktop retro-os Avatar": {
-    "label-content-name-mismatch": 4
-  },
-  "desktop tron-legacy Avatar": {
-    "label-content-name-mismatch": 4
-  },
-  "desktop wall-street Avatar": {
-    "label-content-name-mismatch": 4
-  },
-  "phone default Avatar": {
-    "label-content-name-mismatch": 4
-  },
-  "phone default in dark mode Avatar": {
-    "label-content-name-mismatch": 4
-  },
-  "phone retro-os Avatar": {
-    "label-content-name-mismatch": 4
-  },
   "phone tap-target Alert": {
     "tap-target": 1
   },
@@ -133,11 +109,5 @@
   },
   "phone tap-target VisuallyHidden": {
     "tap-target": 3
-  },
-  "phone tron-legacy Avatar": {
-    "label-content-name-mismatch": 4
-  },
-  "phone wall-street Avatar": {
-    "label-content-name-mismatch": 4
   }
 }

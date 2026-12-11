@@ -87,6 +87,15 @@ export function hashKey(obj: unknown): string {
     if (raw instanceof URL) {
       return `\0URL:${raw.href}`;
     }
+    if (raw instanceof URLSearchParams) {
+      return `\0URLSearchParams:${raw.toString()}`;
+    }
+    if (raw instanceof Headers) {
+      return `\0Headers:${hashKey([...raw.entries()])}`;
+    }
+    if (raw instanceof FormData) {
+      return `\0FormData:${hashKey([...raw.entries()])}`;
+    }
     if (value === undefined) {
       return '\0undefined';
     }
@@ -109,6 +118,26 @@ export function hashKey(obj: unknown): string {
       }
       if (value instanceof RegExp) {
         return `\0RegExp:${value.toString()}`;
+      }
+      if (typeof File !== 'undefined' && value instanceof File) {
+        return `\0File:${hashKey([value.name, value.size, value.type, value.lastModified])}`;
+      }
+      if (typeof Blob !== 'undefined' && value instanceof Blob) {
+        return `\0Blob:${hashKey([value.size, value.type])}`;
+      }
+      // Objects with a class and no own keys keep their state where it can
+      // not be read. One with its own toString, like `Intl.Locale`, is
+      // compared by that text. Others only by their class, like before, as
+      // identity would fetch on every render for one made while rendering.
+      const prototype = Object.getPrototypeOf(value);
+      if (
+        prototype !== Object.prototype &&
+        prototype !== null &&
+        Object.keys(value).length === 0
+      ) {
+        const text =
+          value.toString === Object.prototype.toString ? '' : String(value);
+        return `\0Object:${value.constructor?.name ?? ''}:${text}`;
       }
       return Object.keys(value)
         .sort()

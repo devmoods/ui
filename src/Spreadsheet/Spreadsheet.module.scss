@@ -57,9 +57,10 @@
 
   &:focus {
     border-color: var(--colors-forms-border-focus);
-    outline: none;
     background: var(--colors-forms-background-focus);
     box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+    // Forced colors mode removes the shadow, but draws this outline.
+    outline: var(--focus-ring-width) solid transparent;
   }
 }
 
@@ -119,12 +120,17 @@
 // On the root, since the sticky headers would cover a ring on the grid.
 .root:has(> .grid:focus-visible) {
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  // Forced colors mode removes the shadow, but draws this outline.
+  outline: var(--focus-ring-width) solid transparent;
 }
 
 // Browsers without :has() get a ring inside the grid.
 @supports not selector(:has(*)) {
   .grid:focus-visible {
     box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+    // Forced colors mode removes the shadow, but draws this outline.
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: calc(-1 * var(--focus-ring-width));
   }
 }
 

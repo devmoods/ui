@@ -231,8 +231,9 @@ const SORTS = [
 ] as const;
 
 /**
- * A sort menu. `selected` puts a check mark on the chosen item, and screen
- * readers say which one is checked. The button shows the current choice.
+ * A sort menu. `selected` puts a check mark on the chosen item, and
+ * `type: 'radio'` tells screen readers only one can be chosen. The button
+ * shows the current choice.
  */
 export function SortMenu() {
   const [sort, setSort] = useState<(typeof SORTS)[number][0]>('newest');
@@ -247,6 +248,7 @@ export function SortMenu() {
         items={SORTS.map(([key, label]) => ({
           label,
           selected: key === sort,
+          type: 'radio' as const,
           action: () => setSort(key),
         }))}
       />

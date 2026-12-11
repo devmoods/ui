@@ -70,10 +70,12 @@
 .field[aria-expanded='true'] {
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
   border-color: transparent;
-  outline: none;
+  // Forced colors mode removes the shadow, but draws this outline.
+  outline: var(--focus-ring-width) solid transparent;
 }
 
-.field:focus:not(:focus-visible) {
+// An open field keeps its outline, also when opened with the mouse.
+.field:focus:not(:focus-visible, [aria-expanded='true']) {
   outline: none;
 }
 
@@ -154,6 +156,12 @@
 
   &:active svg {
     opacity: 1;
+  }
+
+  // Not shown with `disabled`. In a disabled <fieldset> it is there, but
+  // can not be used.
+  &:disabled {
+    visibility: hidden;
   }
 }
 
@@ -262,6 +270,9 @@
     var(--colors-primary) 12%,
     var(--colors-surface)
   );
+  // Forced colors mode replaces the background, but draws this outline.
+  outline: var(--focus-ring-width) solid transparent;
+  outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 .item:not([aria-disabled='true']):active {

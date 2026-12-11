@@ -1,10 +1,11 @@
 import styles from './Switch.module.scss';
 
-import { type HTMLProps, type ReactNode, use, useId } from 'react';
+import { type HTMLProps, type ReactNode, use, useId, useRef } from 'react';
 
 import { useCheckboxGroupContext, useCheckboxState } from './Checkbox';
 import { CheckboxGroupContext } from './CheckboxGroup';
-import { cx } from './utils';
+import { useResetChecked } from './useFormReset';
+import { cx, useForkedRef } from './utils';
 import { VisuallyHidden } from './VisuallyHidden';
 
 export interface SwitchProps extends HTMLProps<HTMLInputElement> {
@@ -25,9 +26,13 @@ export function Switch({
   labelPosition = 'end',
   style,
   className,
+  ref: userRef,
   ...props
 }: SwitchProps) {
   const inputProps = useSwitchContext(props);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const ref = useForkedRef(userRef, inputRef);
+  useResetChecked(inputRef, inputProps.checked);
   const group = use(CheckboxGroupContext);
   // The option's own error wins over the group's.
   const isInvalid = error ?? group?.error;
@@ -66,6 +71,7 @@ export function Switch({
         aria-invalid={isInvalid ? 'true' : (props['aria-invalid'] ?? 'false')}
         {...inputProps}
         {...describedProps}
+        ref={ref}
       />
       <div className={styles.input}>
         <div className={styles.dot} />

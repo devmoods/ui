@@ -2,6 +2,7 @@ import styles from './PullToRefresh.module.scss';
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
+import { isPromiseLike } from './isPromiseLike';
 import { cx, useForkedRef, withAs } from './utils';
 
 // How far the finger must move before we decide between pull and scroll.
@@ -100,13 +101,10 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
         spinningRef.current = true;
         setMinSpin(true);
         const result = onRefreshRef.current();
-        if (result instanceof Promise) {
+        if (isPromiseLike(result)) {
           setPending(true);
-          result
-            .catch(() => {})
-            .finally(() => {
-              setPending(false);
-            });
+          const done = () => setPending(false);
+          Promise.resolve(result).then(done, done);
         }
       };
 

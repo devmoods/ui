@@ -18,6 +18,22 @@ test('custom startAdornment replaces the default search icon', () => {
   expect(customAdornment.parentElement?.querySelector('svg')).toBeNull();
 });
 
+test('shows an endAdornment after the clear button', () => {
+  render(
+    <SearchInput
+      aria-label="Search"
+      defaultValue="abc"
+      endAdornment={<kbd>⌘K</kbd>}
+    />,
+  );
+
+  const hint = screen.getByText('⌘K');
+  const clear = screen.getByRole('button', { name: 'Clear search' });
+  expect(clear.compareDocumentPosition(hint)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+});
+
 function StatefulSearch(props: Partial<SearchInputProps>) {
   const [value, setValue] = useState('');
   return (

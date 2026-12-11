@@ -1096,3 +1096,43 @@ test('<DatePicker /> tells screen readers that it opens a calendar', async () =>
   expect(input).toHaveAttribute('aria-expanded', 'false');
   expect(input).not.toHaveAttribute('aria-controls');
 });
+
+describe('<DatePicker /> in a fieldset that is disabled while it is open', () => {
+  const renderOpen = async () => {
+    const onChange = vi.fn();
+    render(
+      <fieldset data-testid="fieldset">
+        <DatePicker
+          label="Date"
+          value={new Date(2026, 9, 17)}
+          onChange={onChange}
+        />
+      </fieldset>,
+    );
+    await userEvent.click(screen.getByLabelText('Date'));
+    const fieldset = screen.getByTestId<HTMLFieldSetElement>('fieldset');
+    return { onChange, fieldset };
+  };
+
+  test('closes the calendar', async () => {
+    const { fieldset } = await renderOpen();
+    act(() => {
+      fieldset.disabled = true;
+    });
+    await waitForClose();
+  });
+
+  test('does not change the value', async () => {
+    const { onChange, fieldset } = await renderOpen();
+    const day = screen.getByRole('gridcell', {
+      name: dayName('Tuesday, October 20, 2026'),
+    });
+    // Before the calendar sees it and closes.
+    act(() => {
+      fieldset.disabled = true;
+      fireEvent.click(day);
+    });
+    await waitForClose();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

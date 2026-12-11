@@ -269,6 +269,9 @@ describe('<Modal />', () => {
     const dialog = await screen.findByRole('dialog');
     const header = screen.getByText('Filters').closest('header')!;
     expect(header.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
+    // The swipe finds the sheet in its portal on the next frame, before a
+    // user can touch it.
+    await act(() => new Promise(requestAnimationFrame));
 
     fireEvent.pointerDown(header, {
       pointerId: 1,
@@ -278,6 +281,8 @@ describe('<Modal />', () => {
     });
     fireEvent.pointerMove(header, { pointerId: 1, clientX: 100, clientY: 250 });
     expect(dialog.style.transform).toBe('translateY(150px)');
+    // The browser does not scroll the page while the sheet follows.
+    expect(fireEvent.touchMove(header, { cancelable: true })).toBe(false);
 
     fireEvent.pointerUp(header, { pointerId: 1 });
     expect(onDismiss).toHaveBeenCalledTimes(1);
@@ -285,6 +290,29 @@ describe('<Modal />', () => {
     // is, so the CSS can take over without a jump.
     expect(dialog.style.transform).toBe('translateY(100%)');
     expect(document.querySelector('[data-backdrop]')).toHaveClass(styles.sheet);
+  });
+
+  test('as a sheet opened later, the browser does not scroll while it is swiped', async () => {
+    const { rerender } = render(
+      <Modal title="Filters" sheet isOpen={false} onDismiss={vi.fn()}>
+        <p>Content</p>
+      </Modal>,
+    );
+    rerender(
+      <Modal title="Filters" sheet isOpen onDismiss={vi.fn()}>
+        <p>Content</p>
+      </Modal>,
+    );
+    await screen.findByRole('dialog');
+    const content = screen.getByText('Content');
+
+    const touch = { pointerId: 1, isPrimary: true, pointerType: 'touch' };
+    fireEvent.pointerDown(content, { ...touch, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(content, { ...touch, clientX: 100, clientY: 250 });
+    expect(fireEvent.touchMove(content, { cancelable: true })).toBe(false);
+    // Not outside the sheet, also during the gesture.
+    expect(fireEvent.touchMove(document.body, { cancelable: true })).toBe(true);
+    fireEvent.pointerUp(content, touch);
   });
 
   test('as a sheet, the content is swiped by touch but not by mouse', async () => {

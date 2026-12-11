@@ -22,6 +22,12 @@
   cursor: not-allowed;
 }
 
+// The same for a checkbox in a disabled <fieldset>. Rules of their own, as
+// browsers before Firefox 121 drop a whole rule with :has() in it.
+.root:has(> .hiddenCheckbox:disabled) {
+  cursor: not-allowed;
+}
+
 .checkbox {
   height: var(--Checkbox-size);
   width: var(--Checkbox-size);
@@ -58,6 +64,18 @@
   ~ .checkbox {
   background: var(--colors-forms-background-hover);
   border-color: var(--colors-forms-border-hover);
+}
+
+// No press in a disabled <fieldset> either.
+.root:has(> .hiddenCheckbox:disabled):active > .checkbox {
+  transform: none;
+}
+
+.root:has(> .hiddenCheckbox:disabled):active
+  > .hiddenCheckbox:not(:checked, [data-indeterminate='true'])
+  ~ .checkbox {
+  background: var(--colors-forms-background-disabled);
+  border-color: var(--colors-forms-border-disabled);
 }
 
 .hiddenCheckbox[aria-invalid='true'] ~ .checkbox {

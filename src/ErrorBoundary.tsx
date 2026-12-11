@@ -4,9 +4,18 @@ import { Alert } from './Alert';
 import { useText } from './useText';
 
 export interface ErrorBoundaryProps {
+  /**
+   * Shown instead of the children after an error. A function gets the
+   * error and `resetErrorBoundary`, which shows the children again.
+   */
   fallback?: ReactNode | ((props: ErrorBoundaryFallbackProps) => ReactNode);
+  /**
+   * Called with each caught error, for example to send it to an error
+   * service. React logs it to the console already.
+   */
   onError?: (error: Error, info: any) => void;
   children?: ReactNode;
+  /** Called by `resetErrorBoundary`, before the children show again. */
   onReset?: () => void;
 }
 
@@ -39,10 +48,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
     error: null,
   };
 
+  // React already logs caught errors, so there is no default `onError`.
   static defaultProps = {
     fallback: <DefaultFallback />,
-    // eslint-disable-next-line no-console
-    onError: (error: Error, info: any) => console.error(error, info),
   };
 
   static getDerivedStateFromError(error: Error): State {

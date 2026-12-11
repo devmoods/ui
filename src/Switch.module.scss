@@ -23,6 +23,12 @@
   cursor: not-allowed;
 }
 
+// The same for a switch in a disabled <fieldset>. Rules of their own, as
+// browsers before Firefox 121 drop a whole rule with :has() in it.
+.root:has(> input:disabled) {
+  cursor: not-allowed;
+}
+
 .input {
   position: relative;
   display: block;
@@ -90,6 +96,12 @@
   transform: scale(0.96);
 }
 
+// No press in a disabled <fieldset> either.
+.root:has(> input:disabled):active > .input {
+  border-color: var(--colors-forms-border-disabled);
+  transform: none;
+}
+
 .root > input:disabled ~ .input {
   background-color: var(--colors-forms-background-disabled);
   border-color: var(--colors-forms-border-disabled);
@@ -115,14 +127,21 @@
 
 .root > input:focus ~ .input {
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  // Forced colors mode removes the shadow, but draws this outline.
+  outline: var(--focus-ring-width) solid transparent;
+  outline-offset: 0;
 }
 
-// After the checked rule, so a checked switch shows the error too. Some
-// themes have no border (retro-os), so an outline on the edge shows it
-// too. The focus ring is a box-shadow and stays.
+// After the checked rule, so a checked switch shows the error too.
 .root > input[aria-invalid='true']:not(:disabled) ~ .input {
   border-color: var(--colors-forms-error);
   background-color: var(--colors-forms-background-error);
+}
+
+// Some themes have no border (retro-os), so an outline on the edge shows
+// the error too. With :where(), the focus outline above wins, so forced
+// colors mode shows focus.
+.root > input:where([aria-invalid='true']:not(:disabled)) ~ .input {
   outline: 1px solid var(--colors-forms-error);
   outline-offset: calc(var(--colors-forms-border-width) * -1);
 }

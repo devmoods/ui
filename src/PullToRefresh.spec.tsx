@@ -76,6 +76,29 @@ test('pulling down far enough and letting go refreshes', async () => {
   expect(indicator().className).not.toMatch(/refreshing/);
 });
 
+// Like a promise from an iframe, which is not `instanceof Promise`.
+test.each(['resolves', 'rejects'])(
+  'stays busy while a promise from another window runs, until it %s',
+  async (outcome) => {
+    let settle = () => {};
+    const thenable = {
+      then(onResolve: () => void, onReject: (error: Error) => void) {
+        settle = () =>
+          outcome === 'resolves' ? onResolve() : onReject(new Error('No'));
+      },
+    };
+    render(<List onRefresh={() => thenable} />);
+
+    pull(screen.getByText('Item'), [5, 30, 60, 95]);
+    const root = screen.getByTestId('root');
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(root).toHaveAttribute('aria-busy', 'true');
+
+    await act(async () => settle());
+    expect(root).not.toHaveAttribute('aria-busy');
+  },
+);
+
 test('the indicator follows the finger', () => {
   render(<List />);
   const item = screen.getByText('Item');

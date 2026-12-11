@@ -82,6 +82,20 @@
   color: var(--colors-forms-text-disabled);
 }
 
+// The same for a chip in a disabled <fieldset>, also on hover and press.
+// Rules of their own, as browsers before Firefox 121 drop a whole rule with
+// :has() in it.
+.group .chip:has(input:disabled) {
+  cursor: not-allowed;
+  border-color: var(--colors-forms-border-disabled);
+  background: var(--colors-forms-background-disabled);
+  color: var(--colors-forms-text-disabled);
+}
+
+.group .chip:has(input:disabled):active {
+  transform: none;
+}
+
 .group .chip:has(input:checked) {
   border-color: var(--colors-primary);
   background: var(--colors-primary);
@@ -90,6 +104,11 @@
   box-shadow: none;
 
   &[data-disabled='true'] {
+    opacity: 0.6;
+    filter: grayscale(100%);
+  }
+
+  &:has(input:disabled) {
     opacity: 0.6;
     filter: grayscale(100%);
   }
@@ -120,12 +139,21 @@
     opacity: 0.6;
     filter: grayscale(100%);
   }
+
+  &:has(input:disabled) {
+    opacity: 0.6;
+    filter: grayscale(100%);
+  }
 }
 
 // Only the border, as the text is picked for the background of a checked chip.
 @media (hover: hover) {
   .group .chip:hover:has(input:checked):not([data-disabled='true']) {
     border-color: var(--colors-primary-dark);
+  }
+
+  .group .chip:hover:has(input:checked):has(input:disabled) {
+    border-color: var(--colors-primary);
   }
 }
 
@@ -140,6 +168,13 @@
     color: GrayText;
   }
 
+  // The same for a chip in a disabled <fieldset>. Rules of their own, as
+  // above.
+  .group .chip:has(input:disabled) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
   .group .chip:has(input:checked) {
     forced-color-adjust: none;
     border-color: Highlight;
@@ -148,6 +183,14 @@
     outline-color: CanvasText;
 
     &[data-disabled='true'] {
+      opacity: 1;
+      filter: none;
+      border-color: GrayText;
+      background: GrayText;
+      color: Canvas;
+    }
+
+    &:has(input:disabled) {
       opacity: 1;
       filter: none;
       border-color: GrayText;
@@ -168,11 +211,23 @@
       background: Canvas;
       color: GrayText;
     }
+
+    &:has(input:disabled) {
+      opacity: 1;
+      filter: none;
+      border-color: GrayText;
+      background: Canvas;
+      color: GrayText;
+    }
   }
 
   @media (hover: hover) {
     .group .chip:hover:has(input:checked):not([data-disabled='true']) {
       border-color: Highlight;
+    }
+
+    .group .chip:hover:has(input:checked):has(input:disabled) {
+      border-color: GrayText;
     }
   }
 }

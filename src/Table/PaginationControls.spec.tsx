@@ -447,10 +447,10 @@ test('<PaginationControls /> changes the page size from the menu', async () => {
 
   await userEvent.click(screen.getByRole('button', { name: '10 per page' }));
   expect(
-    await screen.findByRole('menuitemcheckbox', { name: '10 per page' }),
+    await screen.findByRole('menuitemradio', { name: '10 per page' }),
   ).toHaveAttribute('aria-checked', 'true');
   await userEvent.click(
-    screen.getByRole('menuitemcheckbox', { name: '20 per page' }),
+    screen.getByRole('menuitemradio', { name: '20 per page' }),
   );
 
   expect(
@@ -476,10 +476,10 @@ test('<PaginationControls /> takes its own page sizes', async () => {
   expect(screen.getByText(/to/).parentElement).toHaveTextContent('1 to 3 of 3');
   await userEvent.click(screen.getByRole('button', { name: '5 per page' }));
   expect(
-    await screen.findByRole('menuitemcheckbox', { name: '15 per page' }),
+    await screen.findByRole('menuitemradio', { name: '15 per page' }),
   ).toBeInTheDocument();
   expect(
-    screen.queryByRole('menuitemcheckbox', { name: '10 per page' }),
+    screen.queryByRole('menuitemradio', { name: '10 per page' }),
   ).toBeNull();
 });
 

@@ -41,6 +41,17 @@ test.each([-0.001, -0, 0.1 + 0.2 - 0.3 - 2e-16])(
   },
 );
 
+test.each(['ar', 'ar-EG', 'he', 'fa'])(
+  '<Money locale="%s" /> is zero with no minus, as it rounds to zero',
+  (locale) => {
+    const { container } = render(<Money value={-0.001} locale={locale} />);
+
+    const money = container.firstElementChild!;
+    expect(money.textContent).toBe(formatCurrency(0, { locale }));
+    expect(money).not.toHaveAttribute('data-negative');
+  },
+);
+
 test('<Money /> marks an amount that rounds to below zero as negative', () => {
   render(<Money value={-0.005} />);
 
