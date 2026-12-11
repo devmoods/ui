@@ -52,9 +52,9 @@ worktree's own port. Components are at `/components/<Name>`, for example
   the bundles of some imports stay under a gzip size
   (`scripts/check-tree-shaking.mjs`). That script also checks that dev
   warnings are in development builds of an app and not in production
-  ones. Guard them with
-  `typeof process !== 'undefined' && process.env.NODE_ENV !== 'production'`,
-  so code without a bundler does not throw.
+  ones, and that they run in the browser. Check only
+  `process.env.NODE_ENV !== 'production'`, like React. Bundlers like Vite
+  replace that, but not `typeof process`, so that guard hides the warnings.
 - `e2e/`: apps that use the built library, with Playwright tests. One folder
   per framework, each its own pnpm project. `e2e/next/` tests server
   rendering in Next.js. Not published. See `e2e/README.md`.

@@ -219,8 +219,10 @@ for (const {
   }
 }
 
-// Without a bundler, like plain ESM in a browser, there is no `process`.
-// The dev checks must not throw there.
+// In the browser there is no `process`. Bundlers like Vite replace
+// `process.env.NODE_ENV`, but not `typeof process`, so a check on
+// `typeof process` would hide the dev warnings there. Run a development
+// build with no `process`, like Vite in the browser.
 {
   const code = `import { formatCurrency } from '@devmoods/ui/format';
 formatCurrency(1, { currency: 'kr', locale: 'not a tag!' });`;
@@ -228,18 +230,27 @@ formatCurrency(1, { currency: 'kr', locale: 'not a tag!' });`;
     stdin: { contents: code, resolveDir: process.cwd(), loader: 'js' },
     bundle: true,
     format: 'iife',
-    // Leaves `process.env.NODE_ENV` as it is, like no bundler.
-    platform: 'neutral',
+    platform: 'browser',
+    define: { 'process.env.NODE_ENV': JSON.stringify('development') },
     outfile: 'out.js',
     write: false,
     logLevel: 'silent',
   });
+  const warnings = [];
   try {
-    vm.runInNewContext(result.outputFiles[0].text, { Intl, console });
+    vm.runInNewContext(result.outputFiles[0].text, {
+      Intl,
+      console: { warn: (message) => warnings.push(String(message)) },
+    });
   } catch (error) {
-    errors.push(
-      `formatCurrency without a bundler\n  throws where there is no process: ${error}`,
-    );
+    errors.push(`formatCurrency in the browser\n  throws: ${error}`);
+  }
+  for (const words of ['is not a currency code', 'is not a language tag']) {
+    if (!warnings.some((warning) => warning.includes(words))) {
+      errors.push(
+        `formatCurrency in the browser in development\n  does not warn "${words}". Check with process.env.NODE_ENV only, not typeof process.`,
+      );
+    }
   }
 }
 

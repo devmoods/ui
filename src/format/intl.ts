@@ -91,11 +91,7 @@ export function toTimeZone(timeZone: string | undefined) {
     dateTimeFormat('en', { timeZone });
     return timeZone;
   } catch {
-    if (
-      typeof process !== 'undefined' &&
-      process.env.NODE_ENV !== 'production' &&
-      !warnedZones.has(timeZone)
-    ) {
+    if (process.env.NODE_ENV !== 'production' && !warnedZones.has(timeZone)) {
       warnedZones.add(timeZone);
       // oxlint-disable-next-line no-console
       console.warn(
