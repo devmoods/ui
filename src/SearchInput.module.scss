@@ -1,3 +1,10 @@
+// The clear button and the user's own end adornment, in a row.
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
 // Takes 24px in the layout like the search icon, so it does not make dense
 // themes taller. The 32px icon overflows it, and the hit area is 44px. The
 // extra area is drawn with ::before, so the field keeps its height.

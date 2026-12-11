@@ -30,6 +30,7 @@ export function SearchInput({
   startAdornment = (
     <IoIosSearch size={24} style={{ display: 'block' }} aria-hidden />
   ),
+  endAdornment,
   ...props
 }: SearchInputProps) {
   const t = useText();
@@ -101,19 +102,23 @@ export function SearchInput({
       // React warns about `null` on an input, so pass no value instead.
       value={isControlled ? value : undefined}
       startAdornment={startAdornment}
+      // The user's adornment goes after the clear button, at the end.
       endAdornment={
-        <button
-          type="button"
-          className={styles.clear}
-          onClick={onClearClick}
-          disabled={props.disabled}
-          aria-label={t('searchInput.clear')}
-          style={{
-            visibility: isClearButtonVisible ? undefined : 'hidden',
-          }}
-        >
-          <IoIosClose size={32} style={{ opacity: 0.75 }} aria-hidden />
-        </button>
+        <span className={styles.end}>
+          <button
+            type="button"
+            className={styles.clear}
+            onClick={onClearClick}
+            disabled={props.disabled}
+            aria-label={t('searchInput.clear')}
+            style={{
+              visibility: isClearButtonVisible ? undefined : 'hidden',
+            }}
+          >
+            <IoIosClose size={32} style={{ opacity: 0.75 }} aria-hidden />
+          </button>
+          {endAdornment}
+        </span>
       }
     />
   );

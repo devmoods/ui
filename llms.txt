@@ -872,7 +872,7 @@ export function PriceRange() {
   (`"digits"` or `"alphanumeric"`), `value` and `onChange` like `Input`.
   `onComplete(code)` runs when the last character is in. See the example
   below.
-- `SearchInput`: an input with a search icon and a clear button ("Clear search"). The clear button shows when there is text, with `value` or `defaultValue`. Escape also clears it, unless your `onKeyDown` calls `e.preventDefault()`. An Escape that clears text is prevented, so a `Modal` around the field stays open. With no text, Escape closes the `Modal`.
+- `SearchInput`: an input with a search icon and a clear button ("Clear search"). The clear button shows when there is text, with `value` or `defaultValue`. Your own `endAdornment`, like a shortcut hint, goes after the clear button. Escape also clears it, unless your `onKeyDown` calls `e.preventDefault()`. An Escape that clears text is prevented, so a `Modal` around the field stays open. With no text, Escape closes the `Modal`.
 - `Select`: a native select. Children are `<option>` elements.
   `placeholder` adds an empty first option.
 - `Picker`: a select for when the native one is not enough: search, long
