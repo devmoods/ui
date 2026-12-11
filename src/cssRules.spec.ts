@@ -49,7 +49,7 @@ const selectorOf = (node: Container | undefined) =>
 const where = (file: string, node: Container | undefined) =>
   `${file}: ${selectorOf(node).replace(/\s+/g, ' ')}`;
 
-const inHoverMedia = (rule: Rule) => {
+const inMedia = (rule: Rule, query: RegExp) => {
   for (
     let parent: Node | undefined = rule.parent;
     parent;
@@ -58,13 +58,18 @@ const inHoverMedia = (rule: Rule) => {
     if (
       parent.type === 'atrule' &&
       (parent as AtRule).name === 'media' &&
-      /\(hover:\s*hover\)/.test((parent as AtRule).params)
+      query.test((parent as AtRule).params)
     ) {
       return true;
     }
   }
   return false;
 };
+
+const inForcedColors = (rule: Rule) =>
+  inMedia(rule, /\(forced-colors:\s*active\)/);
+
+const inHoverMedia = (rule: Rule) => inMedia(rule, /\(hover:\s*hover\)/);
 
 test('finds the published styles', () => {
   expect(files.length).toBeGreaterThan(50);
@@ -446,6 +451,9 @@ test.each([
 ])('%s: %s looks disabled in a disabled fieldset', (file, selector, look) => {
   const found: Record<string, string> = {};
   getSheet(file).root.walkRules((rule) => {
+    if (inForcedColors(rule)) {
+      return;
+    }
     const selectors = rule.selectors.map((item) => item.replace(/\s+/g, ' '));
     if (selectors.includes(selector)) {
       expect(selectors).toEqual([selector]);
@@ -457,6 +465,35 @@ test.each([
     }
   });
   expect(found).toMatchObject(look);
+});
+
+// In forced colors mode a disabled chip is drawn in GrayText. A chip in a
+// disabled <fieldset> has no `data-disabled`, so each of those rules has a
+// twin with `:has(input:disabled)`.
+test('Chip in a disabled fieldset looks disabled in forced colors', () => {
+  const rules: Record<string, string> = {};
+  getSheet('Chip.module.scss').root.walkRules((rule) => {
+    if (inForcedColors(rule)) {
+      const declarations: string[] = [];
+      rule.walkDecls((decl) => {
+        declarations.push(`${decl.prop}: ${decl.value}`);
+      });
+      rules[rule.selector.replace(/\s+/g, ' ')] = declarations.join('; ');
+    }
+  });
+  const disabled = Object.keys(rules).filter((selector) =>
+    selector
+      .replace(':not([data-disabled=true])', '')
+      .includes('[data-disabled=true]'),
+  );
+  expect(disabled.length).toBeGreaterThan(0);
+  for (const selector of disabled) {
+    const twin = selector.replace(
+      '[data-disabled=true]',
+      ':has(input:disabled)',
+    );
+    expect(rules[twin], twin).toBe(rules[selector]);
+  }
 });
 
 // global.scss turns off the browser's tap color, and hover styles are only

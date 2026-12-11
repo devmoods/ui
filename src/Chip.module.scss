@@ -168,6 +168,13 @@
     color: GrayText;
   }
 
+  // The same for a chip in a disabled <fieldset>. Rules of their own, as
+  // above.
+  .group .chip:has(input:disabled) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
   .group .chip:has(input:checked) {
     forced-color-adjust: none;
     border-color: Highlight;
@@ -176,6 +183,14 @@
     outline-color: CanvasText;
 
     &[data-disabled='true'] {
+      opacity: 1;
+      filter: none;
+      border-color: GrayText;
+      background: GrayText;
+      color: Canvas;
+    }
+
+    &:has(input:disabled) {
       opacity: 1;
       filter: none;
       border-color: GrayText;
@@ -196,11 +211,23 @@
       background: Canvas;
       color: GrayText;
     }
+
+    &:has(input:disabled) {
+      opacity: 1;
+      filter: none;
+      border-color: GrayText;
+      background: Canvas;
+      color: GrayText;
+    }
   }
 
   @media (hover: hover) {
     .group .chip:hover:has(input:checked):not([data-disabled='true']) {
       border-color: Highlight;
+    }
+
+    .group .chip:hover:has(input:checked):has(input:disabled) {
+      border-color: GrayText;
     }
   }
 }
