@@ -58,6 +58,8 @@
   border-color: var(--colors-forms-border-focus);
   background: var(--colors-forms-background-focus);
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  // Forced colors mode removes the shadow, but draws this outline.
+  outline: var(--focus-ring-width) solid transparent;
   z-index: 1;
 }
 

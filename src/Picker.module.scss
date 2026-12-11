@@ -74,7 +74,8 @@
   outline: var(--focus-ring-width) solid transparent;
 }
 
-.field:focus:not(:focus-visible) {
+// An open field keeps its outline, also when opened with the mouse.
+.field:focus:not(:focus-visible, [aria-expanded='true']) {
   outline: none;
 }
 

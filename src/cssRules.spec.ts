@@ -658,13 +658,14 @@ test('Popover leaves room for the focus ring of a button at its edge', () => {
 // focus ring drawn with one is gone there. An outline is kept, and drawn in
 // a color the system picks, also a transparent one. So a focus rule that
 // draws a ring with a box-shadow also sets an outline, like
-// `outline: var(--focus-ring-width) solid transparent`.
+// `outline: var(--focus-ring-width) solid transparent`. This is also for
+// the active slot of OtpInput, which shows the focus of its hidden input.
 test('focus rings drawn with a box-shadow also show in forced colors', () => {
   const found: string[] = [];
   for (const { file, root } of sheets) {
     root.walkRules((rule) => {
       const isFocus = rule.selectors.some((part) =>
-        /:focus|\[data-focus-visible\]/.test(part),
+        /:focus|\[data-focus-visible\]|\[data-active\]/.test(part),
       );
       if (!isFocus) {
         return;
@@ -688,6 +689,51 @@ test('focus rings drawn with a box-shadow also show in forced colors', () => {
     });
   }
   expect(found).toEqual([]);
+});
+
+// The focus outline is what forced colors mode shows. An error outline
+// must not beat it, so its `[aria-invalid]` is in `:where()`, like in
+// Checkbox, RadioGroup and Switch.
+test('error outlines do not hide the focus outline', () => {
+  const found: string[] = [];
+  for (const { file, root } of sheets) {
+    root.walkRules((rule) => {
+      // Sass leaves out the quotes.
+      const invalid = rule.selectors.some(
+        (part) =>
+          !part.includes(':focus') &&
+          part
+            .replace(/:where\(\[aria-invalid=true\]/g, '')
+            .includes('[aria-invalid'),
+      );
+      if (!invalid) {
+        return;
+      }
+      rule.walkDecls(/^outline$/, (decl) => {
+        if (!/^(none|0)\b/.test(decl.value)) {
+          found.push(where(file, rule));
+        }
+      });
+    });
+  }
+  expect(found).toEqual([]);
+});
+
+// An open Picker shows its ring with a box-shadow and an outline, also
+// when it was opened with the mouse. So the rule that hides the outline
+// of a mouse focus leaves out an open field.
+test('Picker keeps the outline of an open field in forced colors', () => {
+  const hidden: string[] = [];
+  getSheet('Picker.module.scss').root.walkDecls('outline', (decl) => {
+    const selector = selectorOf(decl.parent);
+    if (decl.value === 'none' && selector.startsWith('.field')) {
+      hidden.push(selector);
+    }
+  });
+  expect(hidden.length).toBeGreaterThan(0);
+  for (const selector of hidden) {
+    expect(selector).toMatch(/:not\([^)]*\[aria-expanded=true\]/);
+  }
 });
 
 // A combobox keeps focus in its field and marks the active option with
