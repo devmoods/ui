@@ -107,3 +107,43 @@ test('<Card /> with a LinkOverlay keeps its other buttons working', async () => 
   await user.click(screen.getByRole('button', { name: 'Save' }));
   expect(onSave).toHaveBeenCalledTimes(1);
 });
+
+test.each([
+  [
+    'children',
+    <>
+      Posted <time>2 days</time> ago
+    </>,
+  ],
+  [
+    'a Fragment',
+    <>
+      <>
+        Posted <time>2 days</time> ago
+      </>
+    </>,
+  ],
+])(
+  '<Card /> keeps text in %s together, so it flows as one paragraph',
+  (_, children) => {
+    render(<Card title="Order 42">{children}</Card>);
+
+    // The body is a flex column. Each piece of text would be a line.
+    const text = screen.getByText('2 days').parentElement!;
+    expect(text).toHaveTextContent(/^Posted 2 days ago$/);
+    expect(text.tagName).toBe('DIV');
+  },
+);
+
+test('<Card /> puts block children straight in the body', () => {
+  render(
+    <Card title="Order 42">
+      <p>One</p>
+      <p>Two</p>
+    </Card>,
+  );
+
+  expect(screen.getByText('One').parentElement).toBe(
+    screen.getByRole('heading').parentElement,
+  );
+});

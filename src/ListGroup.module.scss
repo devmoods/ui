@@ -75,10 +75,10 @@
   text-align: right;
 }
 
+// Not a flex box: text in the children, like `Posted <RelativeTime /> ago`,
+// flows as one line. The title and description are blocks.
 .content {
-  display: flex;
   flex: 1;
-  flex-direction: column;
   min-width: 0;
 }
 

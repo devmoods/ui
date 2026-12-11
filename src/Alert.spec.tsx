@@ -22,6 +22,7 @@ test('<Alert />', async () => {
         class="_title_d237c6"
       >
         <svg
+          class="_icon_d237c6"
           fill="currentColor"
           height="1em"
           stroke="currentColor"
@@ -34,7 +35,11 @@ test('<Alert />', async () => {
             d="M256 48C141.1 48 48 141.1 48 256s93.1 208 208 208 208-93.1 208-208S370.9 48 256 48zm19 304h-38.2V207.9H275V352zm-19.1-159.8c-11.3 0-20.5-8.6-20.5-20s9.3-19.9 20.5-19.9c11.4 0 20.7 8.5 20.7 19.9s-9.3 20-20.7 20z"
           />
         </svg>
-        Alert
+        <span
+          class="_titleText_d237c6"
+        >
+          Alert
+        </span>
       </div>
       <div
         class="_content_d237c6"
@@ -102,4 +107,26 @@ test('<Alert /> shows 0 as content', () => {
   const { container } = render(<Alert title="Errors">{0}</Alert>);
   expect(container.firstChild!.childNodes).toHaveLength(2);
   expect(container.firstChild!.lastChild).toHaveTextContent('0');
+});
+
+test('<Alert /> keeps a title with text and elements together, apart from the icon', () => {
+  render(
+    <Alert
+      intent="error"
+      title={
+        <>
+          Payment for <strong>Order 42</strong> failed{' '}
+          <svg data-testid="own-icon" />
+        </>
+      }
+    />,
+  );
+
+  // One element holds the whole title, so it flows as text next to the
+  // icon. In the flex row, each piece would lose the spaces at its edges.
+  const text = screen.getByText('Order 42').parentElement!;
+  expect(text.tagName).toBe('SPAN');
+  expect(text).toHaveTextContent('Payment for Order 42 failed');
+  expect(screen.getByTestId('own-icon').parentElement).toBe(text);
+  expect(text.parentElement!.querySelectorAll(':scope > svg')).toHaveLength(1);
 });

@@ -176,6 +176,29 @@ test('an empty Alert content box is hidden', () => {
   expect(display).toEqual(['none']);
 });
 
+// In a flex box, each text run and inline element is its own item: it
+// goes on its own line, or loses the spaces at its edges. Boxes that take
+// free text, like `Posted <RelativeTime /> ago`, must not be flex.
+test('ListGroupItem content is not a flex box, so text flows', () => {
+  const display: string[] = [];
+  getSheet('ListGroup.module.scss').root.walkRules('.content', (rule) => {
+    rule.walkDecls('display', (decl) => {
+      display.push(decl.value);
+    });
+  });
+  expect(display).not.toContain('flex');
+});
+
+// Only the Alert's own icon. An svg in the title is part of the text.
+test('Alert styles its own icon by class, not every svg in the title', () => {
+  const selectors: string[] = [];
+  getSheet('Alert.module.scss').root.walkRules((rule) => {
+    selectors.push(rule.selector);
+  });
+  expect(selectors.filter((selector) => /\bsvg\b/.test(selector))).toEqual([]);
+  expect(selectors).toContain('.icon');
+});
+
 // A URL, a token or an id in the text has no spaces. Without wrapping it
 // sticks out of the component and the page scrolls sideways on a phone.
 test.each([

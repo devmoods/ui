@@ -95,7 +95,8 @@ export const Stat = withAs<StatProps, 'div'>(function Stat({
               {change != null && ' '}
             </span>
           )}
-          {change}
+          {/* One flex item, so text and elements flow as text. */}
+          {change != null && <span>{change}</span>}
         </div>
       )}
       {description != null && (

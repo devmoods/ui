@@ -2,6 +2,7 @@ import styles from './EmptyState.module.scss';
 
 import { type ReactNode } from 'react';
 
+import { flowText } from './flowText';
 import { cx, withAs } from './utils';
 
 export interface EmptyStateProps {
@@ -50,7 +51,7 @@ export const EmptyState = withAs<EmptyStateProps, 'div'>(function EmptyState({
       {description != null && (
         <div className={styles.description}>{description}</div>
       )}
-      {children}
+      {flowText(children, styles.text)}
       {actions != null && <div className={styles.actions}>{actions}</div>}
     </Component>
   );

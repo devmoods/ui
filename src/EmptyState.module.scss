@@ -68,6 +68,11 @@
   overflow-wrap: anywhere;
 }
 
+// Text in the children, in one block so it flows. See flowText.tsx.
+.text {
+  overflow-wrap: anywhere;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

@@ -60,3 +60,15 @@ test('<EmptyState titleAs="p" /> shows the title without a heading', () => {
   expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   expect(screen.getByText('Nothing here').tagName).toBe('P');
 });
+
+test('<EmptyState /> keeps text in children together, so it flows as one paragraph', () => {
+  render(
+    <EmptyState title="No orders">
+      Last order <time>2 days</time> ago
+    </EmptyState>,
+  );
+
+  const text = screen.getByText('2 days').parentElement!;
+  expect(text).toHaveTextContent(/^Last order 2 days ago$/);
+  expect(text).not.toContainElement(screen.getByRole('heading'));
+});
