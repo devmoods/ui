@@ -603,30 +603,12 @@ test('Popover leaves room for the focus ring of a button at its edge', () => {
 // a color the system picks, also a transparent one. So a focus rule that
 // draws a ring with a box-shadow also sets an outline, like
 // `outline: var(--focus-ring-width) solid transparent`.
-// Not fixed yet, in files of other components:
-const shadowRingsWithoutOutline = new Set<string>([
-  'Calendar.module.scss: .navButton:focus-visible',
-  'Calendar.module.scss: .dayCellButton:focus-visible',
-  'Counter.module.scss: .value:focus',
-  'FileInput.module.scss: .dropArea:has(input:focus-visible)',
-  'Picker.module.scss: .field:focus-visible, .field[aria-expanded=true]',
-  'Select.module.scss: .select:focus, .select[aria-invalid=true]:focus',
-  'Switch.module.scss: .root > input:focus ~ .input',
-  'ThemePicker.module.scss: .input:focus-visible + .card',
-  'TimePicker.module.scss: .timeOption:focus-visible',
-  'TimePicker.module.scss: .nowButton:focus-visible',
-  'TimePicker.module.scss: .clearButton:focus-visible',
-  'Spreadsheet/Spreadsheet.module.scss: .nameBox:focus, .formulaInput:focus',
-  'Spreadsheet/Spreadsheet.module.scss: .root:has(> .grid:focus-visible)',
-  'Spreadsheet/Spreadsheet.module.scss: .grid:focus-visible',
-]);
-
 test('focus rings drawn with a box-shadow also show in forced colors', () => {
   const found: string[] = [];
   for (const { file, root } of sheets) {
     root.walkRules((rule) => {
       const isFocus = rule.selectors.some((part) =>
-        /:focus(?!-within)|\[data-focus-visible\]/.test(part),
+        /:focus|\[data-focus-visible\]/.test(part),
       );
       if (!isFocus) {
         return;
@@ -644,9 +626,36 @@ test('focus rings drawn with a box-shadow also show in forced colors', () => {
           outline = true;
         }
       });
-      const name = where(file, rule);
-      if (ring && !outline && !shadowRingsWithoutOutline.has(name)) {
-        found.push(name);
+      if (ring && !outline) {
+        found.push(where(file, rule));
+      }
+    });
+  }
+  expect(found).toEqual([]);
+});
+
+// A combobox keeps focus in its field and marks the active option with
+// `data-active-item`. When only a background shows it, forced colors mode
+// replaces that background, so the option also needs an outline.
+test('the active option of a list also shows in forced colors', () => {
+  const found: string[] = [];
+  for (const { file, root } of sheets) {
+    root.walkRules((rule) => {
+      if (!rule.selector.includes('[data-active-item]')) {
+        return;
+      }
+      let background = false;
+      let outline = false;
+      rule.walkDecls((decl) => {
+        if (/^background(-color)?$/.test(decl.prop)) {
+          background = true;
+        }
+        if (decl.prop === 'outline' && !/^(none|0)\b/.test(decl.value)) {
+          outline = true;
+        }
+      });
+      if (background && !outline) {
+        found.push(where(file, rule));
       }
     });
   }

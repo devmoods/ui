@@ -42,6 +42,9 @@
 .item[data-active-item] {
   background: var(--colors-gray-10);
   font-weight: 600;
+  // Forced colors mode replaces the background, but draws this outline.
+  outline: var(--focus-ring-width) solid transparent;
+  outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 // A tap shows, as global.css turns off the browser's tap color.

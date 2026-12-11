@@ -70,7 +70,8 @@
 .field[aria-expanded='true'] {
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
   border-color: transparent;
-  outline: none;
+  // Forced colors mode removes the shadow, but draws this outline.
+  outline: var(--focus-ring-width) solid transparent;
 }
 
 .field:focus:not(:focus-visible) {
@@ -268,6 +269,9 @@
     var(--colors-primary) 12%,
     var(--colors-surface)
   );
+  // Forced colors mode replaces the background, but draws this outline.
+  outline: var(--focus-ring-width) solid transparent;
+  outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 .item:not([aria-disabled='true']):active {

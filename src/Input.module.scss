@@ -41,6 +41,9 @@
   border-color: var(--colors-forms-border-focus);
   background: var(--colors-forms-background-focus);
   box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  // Forced colors mode removes the shadow, but draws this outline. The
+  // field inside has none.
+  outline: var(--focus-ring-width) solid transparent;
 }
 
 // Stronger than the focus rule above, so a field with an error keeps its
