@@ -41,12 +41,14 @@ export interface SparklineProps extends Omit<
   height?: number;
   /**
    * The bottom of the scale. Defaults to the lowest value, or 0 for bars
-   * when no value is lower. A lower value is drawn at the bottom edge.
+   * when no value is lower, but not above `max`. A lower value is drawn at
+   * the bottom edge.
    */
   min?: number;
   /**
    * The top of the scale. Defaults to the highest value, or 0 for bars
-   * when no value is higher. A higher value is drawn at the top edge.
+   * when no value is higher, but not below `min`. A higher value is drawn
+   * at the top edge.
    */
   max?: number;
   /** Says what the chart shows, like "Price the last 30 days". */
