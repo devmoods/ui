@@ -281,6 +281,7 @@ export function Picker(props: PickerProps) {
   const value = toStoreValue(isControlled ? props.value : innerValue, multiple);
 
   const setValue = (next: StoreValue) => {
+    changeCount.current += 1;
     if (!isControlled) {
       setInnerValue(next);
     }
@@ -481,6 +482,13 @@ export function Picker(props: PickerProps) {
   };
 
   const onListKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    // Escape in the search field closes the list, which empties the search.
+    // Stopped here, so the field does not use it to clear the text first.
+    // Ariakit then closes the list.
+    if (e.key === 'Escape' && e.target instanceof HTMLInputElement) {
+      e.stopPropagation();
+      return;
+    }
     const { activeId } = store.getState();
     const activeIndex = shownOptions.findIndex(
       (option) => itemId(option) === activeId,
@@ -604,19 +612,61 @@ export function Picker(props: PickerProps) {
 
   // A hidden native select holds the value for forms and autofill.
   const hasHiddenSelect = !!(name || required || autoComplete);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLButtonElement>(null);
+  const forkedFieldRef = useForkedRef(fieldRef, ref);
+  const hiddenSelectRef = useRef<HTMLSelectElement>(null);
+
+  // The browser resets the hidden select to the options that are selected
+  // by default, at once. So those are the value a reset goes back to: the
+  // default value, or the controlled value, which a reset does not change.
+  const defaultList = toStoreValue(props.defaultValue, multiple);
+  const resetList = isControlled
+    ? selectedList
+    : Array.isArray(defaultList)
+      ? defaultList
+      : defaultList
+        ? [defaultList]
+        : [];
+  const resetKey = resetList.join('\u0000');
+  // Chosen values that are not in the options, and default values, get an
+  // option of their own, so they are still sent. Once each.
+  const missingValues = [
+    ...new Set(
+      [...selectedList, ...resetList].filter(
+        (missing) => !optionsByValue.has(missing),
+      ),
+    ),
+  ];
+  useSafeLayoutEffect(() => {
+    const select = hiddenSelectRef.current;
+    if (!select) {
+      return;
+    }
+    const resetTo = new Set(
+      resetList.length ? resetList : multiple ? [] : [''],
+    );
+    const chosen = new Set(selectedList.length ? selectedList : ['']);
+    for (const option of select.options) {
+      option.defaultSelected = resetTo.has(option.value);
+      // Setting the default can select an option the user has not touched.
+      option.selected = chosen.has(option.value);
+    }
+    // The keys hold the lists.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasHiddenSelect, options, multiple, selectedKey, resetKey]);
+
   // A form reset puts an uncontrolled value back to the default value, as
   // it is now. The form is found when it is reset, so a form that is
   // rendered later, and named with `form`, works too. Without the hidden
   // select, it is the form named with `form`, or the form the picker is in,
   // like a select without a name.
-  const rootRef = useRef<HTMLDivElement>(null);
-  const fieldRef = useRef<HTMLButtonElement>(null);
-  const forkedFieldRef = useForkedRef(fieldRef, ref);
-  const hiddenSelectRef = useRef<HTMLSelectElement>(null);
   const defaultValueRef = useRef(props.defaultValue);
   useEffect(() => {
     defaultValueRef.current = props.defaultValue;
   });
+  // Counts the changes of the value, so a reset does not undo a newer one.
+  const changeCount = useRef(0);
   useEffect(() => {
     if (isControlled) {
       return;
@@ -631,9 +681,17 @@ export function Picker(props: PickerProps) {
         : form
           ? tree.getElementById(form)
           : root?.closest('form');
-      if (!event.defaultPrevented && owner && event.target === owner) {
-        setInnerValue(toStoreValue(defaultValueRef.current, multiple));
+      if (!owner || event.target !== owner) {
+        return;
       }
+      // A listener after this one can still stop the reset. Wait until the
+      // event is done, like the browser does before it resets the form.
+      const count = changeCount.current;
+      setTimeout(() => {
+        if (!event.defaultPrevented && count === changeCount.current) {
+          setInnerValue(toStoreValue(defaultValueRef.current, multiple));
+        }
+      });
     };
     tree.addEventListener('reset', onReset);
     return () => tree.removeEventListener('reset', onReset);
@@ -795,6 +853,11 @@ export function Picker(props: PickerProps) {
         >
           {!multiple && <option value="" />}
           {nativeOptions}
+          {missingValues.map((missing) => (
+            <option key={`missing-${missing}`} value={missing}>
+              {missing}
+            </option>
+          ))}
         </select>
       )}
 

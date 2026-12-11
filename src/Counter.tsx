@@ -7,6 +7,7 @@ import {
   useCallback,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
 import { useLocale } from './LocaleProvider';
@@ -80,7 +81,7 @@ export function Counter({
   const isControlled = value !== undefined;
   const inputRef = useRef<HTMLInputElement>(null);
   // Whether the user typed since the field got focus. Only typed text is
-  // clamped on blur.
+  // clamped on blur and Enter.
   const typed = useRef(false);
   const forkedRef = useForkedRef(inputRef, ref);
 
@@ -109,8 +110,9 @@ export function Counter({
   const step = Number(_step);
   const integersOnly = Number.isInteger(step) && min >= 0;
 
-  // Buttons and keys clamp at once. Typed text is clamped on blur, so the
-  // user can type "25" when `min` is 18 without "2" turning into 18.
+  // Buttons and keys clamp at once. Typed text is clamped on blur and
+  // Enter, so the user can type "25" when `min` is 18 without "2" turning
+  // into 18.
   const updateValue = (newValue: string | number, clamp = true) => {
     const nextValue = clamp
       ? clampValue(newValue, min, max)
@@ -153,6 +155,10 @@ export function Counter({
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       updateValue(addStep(currentNumber(), -step));
+    } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+      // Enter can send the form, so the number is fixed first, like on
+      // blur. At once, so the form gets the fixed number.
+      flushSync(fixTyped);
     }
   };
 
@@ -164,13 +170,26 @@ export function Counter({
     }
   };
 
-  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    // Only fix what the user typed. A `value` from the app is left alone.
-    const number = toNumber(inputValue);
-    if (typed.current && !isNaN(number) && (number < min || number > max)) {
-      updateValue(number);
+  // Fixes what the user typed: a number is moved inside the limits, and
+  // text without a number, like "-", is cleared. A `value` from the app is
+  // left alone.
+  const fixTyped = () => {
+    if (!typed.current) {
+      return;
     }
     typed.current = false;
+    const number = toNumber(inputValue);
+    if (isNaN(number)) {
+      if (`${inputValue}` !== '') {
+        updateValue('');
+      }
+    } else if (number < min || number > max) {
+      updateValue(number);
+    }
+  };
+
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    fixTyped();
     onBlur?.(e);
   };
 

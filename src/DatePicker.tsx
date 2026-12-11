@@ -274,7 +274,12 @@ export function DatePicker({
       event.preventDefault();
       commitFromText();
     }
+    // Escape closes the calendar and throws away typed text. When it does
+    // one of them, it is prevented, so a Modal around the field stays open.
     if (event.key === 'Escape') {
+      if (open || hasUserInput) {
+        event.preventDefault();
+      }
       setOpen(false);
       discardTyping();
     }

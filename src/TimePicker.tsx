@@ -1030,9 +1030,10 @@ export function TimePicker({
       }
     }
     if (event.key === 'Escape') {
-      if (open) {
+      if (open || hasUserInput) {
         // Preventing the default tells a Modal or other dialog around the
-        // picker to stay open when Escape only closes the picker.
+        // picker to stay open when Escape closes the picker or throws away
+        // typed text.
         event.preventDefault();
       }
       setOpen(false);

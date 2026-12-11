@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { type ComponentProps, createRef, useState } from 'react';
 
 import { useInputState } from './Input';
 import { LocaleProvider } from './LocaleProvider';
@@ -452,6 +452,13 @@ describe('NumberInput with a locale', () => {
     [undefined, '1,234.5'],
     [undefined, '1.234,5'],
     [undefined, '1.2.3'],
+    // Other characters than digits, marks, spaces and a leading minus.
+    [undefined, '1e5'],
+    [undefined, '10-20'],
+    [undefined, '12:30'],
+    [undefined, '5 kg'],
+    [undefined, '+5'],
+    [undefined, '5-'],
   ])('%s gives an empty value for %j', async (locale, typed) => {
     const onChange = vi.fn();
     render(<NumberInput locale={locale} onChange={onChange} />);
@@ -465,6 +472,36 @@ describe('NumberInput with a locale', () => {
     // The text is kept on blur, so the user can fix it.
     await user.tab();
     expect(input).toHaveValue(typed);
+  });
+
+  test.each([
+    ['-1 234,5', '-1234.5'],
+    ['\u22121\u00a0234', '-1234'],
+    ['1\u2009234.5', '1234.5'],
+    [' 12 ', '12'],
+    ['.5', '0.5'],
+    ['5.', '5'],
+  ])('without a locale reads %j as %s', async (typed, expected) => {
+    const onChange = vi.fn();
+    render(<NumberInput onChange={onChange} />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('textbox'));
+    await user.paste(typed);
+    expect(lastValue(onChange)).toBe(expected);
+  });
+
+  test('reads a long paste that is not a number at once', () => {
+    const onChange = vi.fn();
+    render(<NumberInput onChange={onChange} />);
+    const typed = `${'1'.repeat(100_000)}x`;
+
+    const start = performance.now();
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: typed },
+    });
+    expect(lastValue(onChange)).toBe('');
+    expect(performance.now() - start).toBeLessThan(1000);
   });
 
   test('keeps text in another style on blur and marks it invalid', async () => {
@@ -717,4 +754,85 @@ test.each([
     'inputmode',
     inputMode,
   );
+});
+
+describe('<NumberInput /> in a form', () => {
+  const sent = vi.fn();
+  function Order(props: ComponentProps<typeof NumberInput>) {
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          sent(Object.fromEntries(new FormData(e.currentTarget)));
+        }}
+      >
+        <NumberInput aria-label="Amount" name="amount" {...props} />
+        <button type="submit">Send</button>
+      </form>
+    );
+  }
+
+  beforeEach(() => sent.mockReset());
+
+  test.each([
+    [undefined, '50', '10', '10'],
+    ['nb', '0,5', '1', '1'],
+    ['nb', '2,50', '2,5', '2.5'],
+    [undefined, '-', '', ''],
+  ])(
+    '%s: Enter fixes %j before the form is sent',
+    async (locale, typed, shown, number) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Order locale={locale} min={1} max={10} onChange={onChange} />);
+
+      await user.type(screen.getByRole('textbox'), `${typed}{Enter}`);
+      expect(sent).toHaveBeenLastCalledWith({ amount: shown });
+      expect(screen.getByRole('textbox')).toHaveValue(shown);
+      expect(lastValue(onChange)).toBe(number);
+    },
+  );
+
+  // JavaScript writes such numbers as 1e-7, which the field does not take.
+  test.each([
+    [undefined, {}, '0.0000001', '0.0000001'],
+    ['nb', {}, '0,0000001', '0,0000001'],
+    [undefined, { min: 0.0000001 }, '0', '0.0000001'],
+    [
+      undefined,
+      { max: 1e21 },
+      '5000000000000000000000',
+      '1000000000000000000000',
+    ],
+  ])(
+    '%s %o: Enter sends %j as %j, without an exponent',
+    async (locale, limits, typed, shown) => {
+      const user = userEvent.setup();
+      render(<Order locale={locale} {...limits} />);
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, `${typed}{Enter}`);
+      expect(input).toHaveValue(shown);
+      expect(input).toBeValid();
+      expect(sent).toHaveBeenLastCalledWith({ amount: shown });
+    },
+  );
+
+  test('a prevented Enter, or a read-only field, is left alone', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <Order
+        min={1}
+        max={10}
+        onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+      />,
+    );
+    await user.type(screen.getByRole('textbox'), '50{Enter}');
+    expect(screen.getByRole('textbox')).toHaveValue('50');
+
+    rerender(<Order min={1} max={10} readOnly value="50" />);
+    await user.click(screen.getByRole('textbox'));
+    await user.keyboard('{Enter}');
+    expect(sent).toHaveBeenLastCalledWith({ amount: '50' });
+  });
 });

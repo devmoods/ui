@@ -831,7 +831,7 @@ export function PriceRange() {
   text, from `rows` to half the screen. Good on phones, where a textarea
   can not be dragged larger.
 - `NumberInput`: numbers as text, clamps to `min`/`max` when leaving the
-  field. It reads numbers the way the locale writes them (`locale` prop or
+  field, and on Enter before a form is sent. It reads numbers the way the locale writes them (`locale` prop or
   `LocaleProvider`): `1 234,5` in `nb`, `1.234,5` in `de`, `1,234.5` in
   `en-US`. In `nb`, `1.5` is read as 1.5 too. When leaving the field, the
   number is written with the locale's decimal mark and no groups, like
@@ -842,11 +842,13 @@ export function PriceRange() {
   JavaScript text, like `1234.5`, in every locale, and `''` for an empty
   field or partial input such as "-"; store `''` as it is (not as 0), or
   the user can not clear the field.
-  Text that is not a number in the locale, like `1,2,3` or `1,234.5`
-  without a locale, gives `''`, never a smaller number. The text stays
+  With `name`, a form gets the text in the field, like `1,5` in `nb`, not
+  the number. Use the value from `onChange` for the number.
+  Text that is not a number in the locale, like `1,2,3`, or `1,234.5` and
+  `12:30` without a locale, gives `''`, never another number. The text stays
   after blur so the user can fix it, and with a locale the field is
   `:invalid` (`pattern`). Text with no digits, like "-", is cleared on
-  blur. Setting `value` to `''` does not remove such text when `value` is
+  blur and on Enter. Setting `value` to `''` does not remove such text when `value` is
   already `''`. To clear the field, for example after a submit, also give
   it a new `key`. Set `min={0}` when the number can not be negative, so
   phones show a number keypad. Without `min`, or with a `min` below 0, the
@@ -854,9 +856,14 @@ export function PriceRange() {
   number keypad on iPhones has no minus key. The same goes for `Counter`.
 - `Counter`: a number with − and + buttons. `min`, `max`, `step`. The
   buttons and arrow keys stay inside `min` and `max`. A typed number is
-  kept as it is while the user types, and moved inside the limits on blur.
+  kept as it is while the user types, and moved inside the limits on blur
+  and on Enter, before a form is sent. Text without a number, like "-",
+  is cleared then.
   It is as tall as the other fields, so it lines up with them in a form.
   `compact` makes it 32px tall, for rows in a list or a toolbar.
+  With `name`, a form gets the text in the field, like `2,5` in `nb`. Use
+  `onChange` for the number: `e.target.value` is a number, or text such
+  as `''` or `-` while the user types.
 - `OtpInput`: a one-time code from SMS or email, one box per character.
   Use it instead of `Input` or `NumberInput` for login codes: it keeps
   leading zeros, the phone fills it in from the message, and pasting
@@ -864,7 +871,7 @@ export function PriceRange() {
   (`"digits"` or `"alphanumeric"`), `value` and `onChange` like `Input`.
   `onComplete(code)` runs when the last character is in. See the example
   below.
-- `SearchInput`: an input with a search icon and a clear button ("Clear search"). The clear button shows when there is text, with `value` or `defaultValue`. Escape also clears it, unless your `onKeyDown` calls `e.preventDefault()`.
+- `SearchInput`: an input with a search icon and a clear button ("Clear search"). The clear button shows when there is text, with `value` or `defaultValue`. Escape also clears it, unless your `onKeyDown` calls `e.preventDefault()`. An Escape that clears text is prevented, so a `Modal` around the field stays open. With no text, Escape closes the `Modal`.
 - `Select`: a native select. Children are `<option>` elements.
   `placeholder` adds an empty first option.
 - `Picker`: a select for when the native one is not enough: search, long
@@ -876,7 +883,8 @@ export function PriceRange() {
   Search ignores case and accents: `cafe` finds `Café`, and `a` finds `å`.
   `ø` and `æ` are letters of their own. `clearable` adds a button that clears the value. With `name` the value is
   sent with a form like a native select, and `required` and form reset
-  work. Lists of 10 000 options are fine. On
+  work. A value that is not in `options` is shown as it is, and sent too.
+  Lists of 10 000 options are fine. On
   phones the options open in a sheet from the bottom (`sheet` changes it).
   Other props, like `title` or `onKeyDown`, go to the field, so a
   `Tooltip` around a `Picker` sits on the field. `className` and `style`
@@ -893,7 +901,8 @@ export function PriceRange() {
   closed while it has nothing to show. Arrow keys mark a suggestion while
   focus stays in the field, so the user can keep typing.
   Escape closes the list. With the default input, a second Escape clears
-  the text.
+  the text, and the list stays closed. Only an Escape with nothing to
+  close or clear closes a `Modal` around it.
   `label`, `hint` and `error` go on the default input. Other input props,
   like `name`, `id`, `required`, `disabled`, `readOnly` and `ref`, go on it
   too. With your own input as `children`, set them on that input. A
@@ -933,6 +942,12 @@ export function PriceRange() {
 - `Slider`, `Rating` (`value` and `onChange`, or `defaultValue`; outside a
   `FieldSet` with a `Legend`, name the stars with `aria-label`),
   `FileInput` (drop area or file dialog, `accept`, `multiple`).
+  `Rating` shows whole stars: a `value` like 3.5 shows 4 stars, a value
+  over `max` shows `max` stars, and a value below 0 or `NaN` shows none.
+  `max` counts whole stars: 3.5 gives 3.
+  `onChange` gives a whole number. Without `name`, `Rating` makes one up,
+  so its value is also sent with a form under a generated key. Pass
+  `name` to choose the key.
 - `DatePicker` (value is a `Date` or `null`), `TimePicker` (value is a
   `"HH:mm"` string or `null`), `Calendar`, `DateRangeCalendar`. Emptying
   the field of either picker sets the value to `null`. An Invalid Date,
@@ -948,6 +963,9 @@ export function PriceRange() {
   not submit the form either. Without typed text it submits as usual.
   `className` and `style` go on the outer element of both pickers. They
   are controlled: pass `value`, there is no `defaultValue`.
+  With `name`, a form gets the text in the field, which depends on the
+  locale, like `20.10.2026` or `2:30 PM`. Use the value from `onChange`
+  (a `Date`, or `"HH:mm"`) for the value, for example in a hidden input.
   `TimePicker` `min` and `max` (`"HH:mm"` or
   `"HH:mm:ss"`) disable the times outside them, and the picker opens at
   the nearest allowed time. `step` is in seconds (`300` shows every fifth
@@ -961,6 +979,8 @@ export function PriceRange() {
   portal, like `Popover`: a `Panel` with overflow hidden does not cut them
   off, inside a `Modal` or a native `<dialog>` they stay on top, Escape
   closes only the open picker, and they keep the colors of a `ThemeScope`.
+  Escape in the field also throws away typed text. Only an Escape with
+  nothing to close or throw away closes a `Modal` around it.
   With server rendering, "today" is marked after hydration, since the
   server can be in another time zone or render the page on another day.
   Without a `value`, `Calendar` and `DateRangeCalendar` also show the month

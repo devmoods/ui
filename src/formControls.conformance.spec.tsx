@@ -668,6 +668,32 @@ describe.each(controls)('$name', (control) => {
     });
   }
 
+  if (!notApplicable.reset) {
+    // The browser resets the native field the value is sent with. The form
+    // must still send what the field shows.
+    test.each(
+      [
+        ['a default value', control.uncontrolled],
+        ['a controlled value', control.controlled],
+      ].filter((entry): entry is [string, Props] => !!entry[1]),
+    )('a form reset sends the same value with %s', async (_, props) => {
+      render(
+        <form data-testid="form">
+          {control.render({ 'data-testid': 'field', name: 'it', ...props })}
+        </form>,
+      );
+      const form = screen.getByTestId<HTMLFormElement>('form');
+      const sent = () => [...new FormData(form).entries()];
+      const before = sent();
+      const shown = control.shown(field());
+
+      act(() => form.reset());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+      expect(sent()).toEqual(before);
+      expect(control.shown(field())).toBe(shown);
+    });
+  }
+
   if (control.prevented) {
     const { prop, action } = control.prevented;
     test('a handler of the user that prevents the default stops it', async () => {

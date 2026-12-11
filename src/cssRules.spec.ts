@@ -153,6 +153,68 @@ test('Counter is as tall as Input, from the forms tokens', () => {
   );
 });
 
+// A disabled option of a toggle group looks disabled, also when checked,
+// like a disabled Chip. An option in a disabled <fieldset> looks disabled
+// too, in browsers with :has().
+test('RadioGroup toggleGroup has a disabled style, also when checked', () => {
+  const { root } = getSheet('RadioGroup.module.scss');
+  const declarations: Record<string, string> = {};
+  root.walkDecls((decl) => {
+    // Sass leaves out the quotes.
+    const selector = selectorOf(decl.parent).replace(/\s+/g, ' ');
+    declarations[`${selector} { ${decl.prop} }`] = decl.value.replace(
+      /\s+/g,
+      ' ',
+    );
+  });
+  const option = '.radioGroup[data-variant=toggleGroup] .root';
+  for (const disabled of [
+    `${option}[data-disabled=true]`,
+    `${option}:has(.input:disabled)`,
+  ]) {
+    expect(declarations[`${disabled} { color }`]).toBe(
+      'var(--colors-forms-text-disabled)',
+    );
+    expect(
+      declarations[`${disabled}:not([data-checked=true]) { background }`],
+    ).toBe('var(--colors-forms-background-disabled)');
+    const checked =
+      declarations[`${disabled}[data-checked=true] { background }`];
+    expect(checked).toContain('var(--colors-forms-text-disabled)');
+    expect(checked).toContain('var(--colors-forms-background-disabled)');
+  }
+  expect(declarations['.root[data-disabled=true] { cursor }']).toBe(
+    'not-allowed',
+  );
+  expect(declarations['.root:has(.input:disabled) { cursor }']).toBe(
+    'not-allowed',
+  );
+});
+
+// Browsers before Firefox 121 drop a whole rule with :has() in it. So the
+// error and pressed styles of a radio must not need it, or an invalid
+// option shows no error there.
+test('RadioGroup error and pressed styles work without :has()', () => {
+  const { root } = getSheet('RadioGroup.module.scss');
+  const selectors: string[] = [];
+  root.walkRules((rule) => {
+    selectors.push(...rule.selectors.map((s) => s.replace(/\s+/g, ' ')));
+    // Sass leaves out the quotes.
+    if (rule.selectors.length > 1) {
+      expect(rule.selector).not.toContain(':has(');
+    }
+  });
+  expect(selectors.filter((s) => s.includes(':not(:has('))).toEqual([]);
+  const option = '.radioGroup[data-variant=toggleGroup] .root';
+  expect(selectors).toEqual(
+    expect.arrayContaining([
+      `${option}[data-error=true]:not([data-disabled=true])`,
+      `${option}:not([data-disabled=true]):active`,
+      '.root:not([data-disabled=true]):active > .radio',
+    ]),
+  );
+});
+
 // global.scss turns off the browser's tap color, and hover styles are only
 // for a mouse. So what can be tapped shows the tap with :active.
 test.each([

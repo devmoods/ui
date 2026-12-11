@@ -59,6 +59,55 @@ test('<Rating showLabel /> shows the label for the value', () => {
   expect(screen.getByText('Okay')).toBeInTheDocument();
 });
 
+test.each([
+  [3.5, '4 stars', 'Great'],
+  [3.4, '3 stars', 'Good'],
+  [9, '5 stars', 'Best'],
+  [-2, 'No rating', undefined],
+  [NaN, 'No rating', undefined],
+])('<Rating value={%s} /> checks %s', (value, checked, label) => {
+  render(
+    <Rating
+      value={value}
+      labels={['Bad', 'Okay', 'Good', 'Great', 'Best']}
+      showLabel
+      onChange={() => {}}
+    />,
+  );
+
+  const radios = screen.getAllByRole<HTMLInputElement>('radio');
+  expect(radios.filter((radio) => radio.checked)).toEqual([
+    screen.getByRole('radio', { name: new RegExp(`^${checked}`) }),
+  ]);
+  if (label) {
+    expect(screen.getByText(label)).toBeInTheDocument();
+  } else {
+    expect(screen.queryByText(/Bad|Okay|Good|Great|Best/)).toBeNull();
+  }
+});
+
+test.each([
+  [3.5, 4, '3 stars', 3],
+  [NaN, 2, 'No rating', 0],
+  [-1, 2, 'No rating', 0],
+])(
+  '<Rating max={%s} value={%s} /> checks %s and sends it',
+  (max, value, checked, sent) => {
+    render(
+      <form data-testid="form">
+        <Rating name="stars" max={max} value={value} onChange={() => {}} />
+      </form>,
+    );
+    const radios = screen.getAllByRole<HTMLInputElement>('radio');
+    expect(radios).toHaveLength(sent + 1);
+    expect(radios.filter((radio) => radio.checked)).toEqual([
+      screen.getByRole('radio', { name: checked }),
+    ]);
+    const form = screen.getByTestId<HTMLFormElement>('form');
+    expect(new FormData(form).get('stars')).toBe(`${sent}`);
+  },
+);
+
 test('<Rating /> names each star for screen readers', () => {
   render(
     <Rating value={0} labels={['Bad', 'Okay']} max={3} onChange={() => {}} />,

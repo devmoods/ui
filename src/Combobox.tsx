@@ -5,6 +5,7 @@ import * as Ariakit from '@ariakit/react';
 import {
   type ComponentPropsWithRef,
   type FocusEvent,
+  type KeyboardEvent,
   useEffect,
   useMemo,
   useRef,
@@ -104,9 +105,13 @@ export function Combobox({
   children,
   renderCreateOption = defaultRenderCreateOption,
   onBlur,
+  onKeyDown,
   ...props
 }: ComboboxProps) {
   const t = useText();
+  // Escape in the default input clears the text. That change must not open
+  // the list again. Kept only for this key press.
+  const escapeRef = useRef(false);
   // A read-only or disabled field, also your own input in `children`, does
   // not open the list, so no suggestion can change its text.
   const childProps = (children?.props ?? {}) as {
@@ -146,6 +151,16 @@ export function Combobox({
         {...props}
         placeholder={placeholder}
         aria-expanded={open && hasOptions}
+        onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+          if (event.key === 'Escape') {
+            escapeRef.current = true;
+            setTimeout(() => {
+              escapeRef.current = false;
+            });
+          }
+          onKeyDown?.(event);
+        }}
+        showOnChange={() => !escapeRef.current}
         // Without the list, Ariakit does not see focus leave, so close it
         // here. Otherwise suggestions that arrive later open it again.
         onBlur={(event: FocusEvent<HTMLInputElement>) => {

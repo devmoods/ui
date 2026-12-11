@@ -14,7 +14,15 @@
   }
 }
 
+// Browsers before Firefox 121 drop a whole rule with :has() in it. So the
+// rules for a disabled option use `data-disabled`, which works everywhere,
+// and rules with :has() only add the same look for an option in a
+// disabled <fieldset>. Never put :has() in a selector list or in :not().
 .root[data-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.root:has(.input:disabled) {
   cursor: not-allowed;
 }
 
@@ -48,10 +56,19 @@
   transform: scale(0.95);
 }
 
+.root:has(.input:disabled):active > .radio {
+  transform: none;
+}
+
 // A checked radio keeps its primary border while pressed.
 .root:not([data-disabled='true']):active > .input:not(:checked) ~ .radio {
   border-color: var(--colors-forms-border-hover);
   background: var(--colors-forms-background-hover);
+}
+
+.root:has(.input:disabled):active > .input:not(:checked) ~ .radio {
+  border-color: var(--colors-forms-border-disabled);
+  background: var(--colors-forms-background-disabled);
 }
 
 .root:focus-within > .radio {
@@ -109,6 +126,25 @@
   transform: scale(1);
 }
 
+@mixin disabled-option {
+  color: var(--colors-forms-text-disabled);
+  box-shadow: none;
+
+  &:not([data-checked='true']) {
+    background: var(--colors-forms-background-disabled);
+  }
+
+  &[data-checked='true'] {
+    background:
+      linear-gradient(
+          var(--colors-forms-text-disabled),
+          var(--colors-forms-text-disabled)
+        )
+        bottom / 100% 3px no-repeat,
+      var(--colors-forms-background-disabled);
+  }
+}
+
 .radioGroup[data-variant='toggleGroup'] {
   background: var(--colors-forms-border);
   border-radius: var(--border-radius-s);
@@ -162,6 +198,17 @@
       &:not([data-checked='true']) {
         background: var(--colors-forms-background-error);
       }
+    }
+
+    // A disabled option looks disabled, like a disabled Chip, without the
+    // pressed and error styles above. A checked one keeps its line and
+    // bold text in the disabled color, so the choice still shows.
+    &[data-disabled='true'] {
+      @include disabled-option;
+    }
+
+    &:has(.input:disabled) {
+      @include disabled-option;
     }
 
     // The group clips what is outside, so the ring is drawn inside.

@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
+import { onTestFinished } from 'vitest';
 
 import { Combobox } from './Combobox';
 import { Modal } from './Modal';
@@ -299,17 +300,69 @@ test('<Combobox /> Escape first closes the list, then clears the text', async ()
   await user.type(input, 'k');
   expect(await screen.findByRole('listbox')).toBeInTheDocument();
   // Browsers clear a search field on Escape unless the default is prevented.
-  const prevented: boolean[] = [];
-  input.addEventListener('keydown', (e) => prevented.push(e.defaultPrevented));
+  // Seen first, and read after the key press, as the list stops it.
+  const presses: KeyboardEvent[] = [];
+  const watch = (e: KeyboardEvent) => presses.push(e);
+  window.addEventListener('keydown', watch, true);
+  onTestFinished(() => window.removeEventListener('keydown', watch, true));
+  const prevented = () => presses.map((e) => e.defaultPrevented);
 
   await user.keyboard('{Escape}');
-  expect(prevented).toEqual([true]);
+  expect(prevented()).toEqual([true]);
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
   expect(input).toHaveValue('k');
 
+  // The second Escape clears the text, and nothing above acts on it too.
   await user.keyboard('{Escape}');
   await waitFor(() => expect(input).toHaveValue(''));
-  expect(prevented).toEqual([true, false]);
+  expect(prevented()).toEqual([true, true]);
+
+  // With nothing to close or clear, Escape is left to others.
+  await user.keyboard('{Escape}');
+  expect(prevented()).toEqual([true, true, false]);
+
+  // Typing after the clear opens the list again.
+  await user.keyboard('k');
+  expect(await screen.findByRole('listbox')).toBeInTheDocument();
+});
+
+test('<Combobox /> in a Modal: Escape closes the list, clears the text, then closes the Modal', async () => {
+  const user = userEvent.setup();
+  const onDismiss = vi.fn();
+  function City() {
+    const [city, setCity] = useState('');
+    return (
+      <Modal title="Delivery" onDismiss={onDismiss}>
+        <Combobox
+          label="City"
+          suggestions={['Oslo', 'Bergen']}
+          value={city}
+          onChange={setCity}
+        />
+      </Modal>
+    );
+  }
+  render(<City />);
+  const input = await screen.findByRole('combobox', { name: 'City' });
+
+  await user.type(input, 'o');
+  expect(await screen.findByRole('listbox')).toBeInTheDocument();
+
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  expect(input).toHaveValue('o');
+  expect(onDismiss).not.toHaveBeenCalled();
+
+  // Clearing the text does not open the list again.
+  await user.keyboard('{Escape}');
+  expect(input).toHaveValue('');
+  await act(() => new Promise((resolve) => setTimeout(resolve, 150)));
+  expect(screen.queryByRole('listbox')).toBeNull();
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  expect(onDismiss).not.toHaveBeenCalled();
+
+  await user.keyboard('{Escape}');
+  expect(onDismiss).toHaveBeenCalledTimes(1);
 });
 
 describe('<Combobox /> keeps focus in the default input', () => {

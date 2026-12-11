@@ -5,8 +5,10 @@ import {
   type ChangeEvent,
   type ChangeEventHandler,
   type FocusEventHandler,
+  type KeyboardEventHandler,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 
 import { Input } from './Input';
 import { NUMERIC, numberStyleFor, type NumberStyle } from './numberStyle';
@@ -31,18 +33,22 @@ export interface NumberInputProps {
 }
 
 // Without a locale, `,` and `.` are both decimal marks, so `1,5` and `1.5`
-// are 1.5. Spaces and other characters are left out. Text with more than one
-// mark, like `1,234.5`, is not read, so it never becomes a smaller number.
+// are 1.5. Spaces are left out, and a minus may come first. Text with more
+// than one mark, like `1,234.5`, or with other characters, like `1e5` or
+// `12:30`, is not read, so it never becomes another number.
 const readWithoutLocale = (text: string) => {
-  const digits = text.replace(/[^0-9,.]/g, '');
-  if ((digits.match(/[,.]/g)?.length ?? 0) > 1) {
+  const negative = text.startsWith('-');
+  const digits = (negative ? text.slice(1) : text).replace(/\s/g, '');
+  // The mark and the digits after it are one group, so a long text that
+  // is not a number is turned down at once.
+  if (!/^[0-9]*(?:[,.][0-9]*)?$/.test(digits)) {
     return '';
   }
   const numberValue = parseFloat(digits.replace(',', '.'));
   if (isNaN(numberValue)) {
     return '';
   }
-  return text.startsWith('-') ? -numberValue : numberValue;
+  return negative ? -numberValue : numberValue;
 };
 
 /** Reads typed text as a number, or gives `''` for text that is not one. */
@@ -79,9 +85,30 @@ const readValue = (value: unknown, style: NumberStyle | undefined) => {
   return NUMERIC.test(text) ? Number(text) : readNumber(text, style);
 };
 
+/**
+ * Writes a number as plain digits, like `0.0000001`. JavaScript writes very
+ * small and very big numbers with an exponent, like `1e-7`, which the field
+ * does not take.
+ */
+const plainNumber = (value: number) => {
+  const text = `${value}`;
+  const match = /^(-?)(\d+)(?:\.(\d+))?e([+-]\d+)$/.exec(text);
+  if (!match) {
+    return text;
+  }
+  const [, sign, whole, fraction = '', exponent] = match;
+  const digits = whole! + fraction;
+  const point = whole!.length + Number(exponent);
+  // JavaScript uses an exponent only below 1e-6 and from 1e21 up, so the
+  // point is before or after all the digits.
+  return point <= 0
+    ? `${sign}0.${'0'.repeat(-point)}${digits}`
+    : `${sign}${digits}${'0'.repeat(point - digits.length)}`;
+};
+
 /** Writes a number with the locale's decimal mark, without groups. */
 const formatNumber = (value: number, style: NumberStyle | undefined) =>
-  style ? `${value}`.replace('.', style.decimal) : `${value}`;
+  style ? plainNumber(value).replace('.', style.decimal) : plainNumber(value);
 
 /**
  * The text to show for `value` or `defaultValue`. A JavaScript number gets
@@ -120,6 +147,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     defaultValue,
     onChange,
     onBlur,
+    onKeyDown,
     min: initialMinimum,
     max: initialMaximum,
     locale: localeProp,
@@ -209,6 +237,22 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
       onBlur?.(e);
     };
 
+    // Enter can send the form, so the number is fixed first, like on blur.
+    // At once, so the form gets the fixed text.
+    const handleKeyDown: KeyboardEventHandler<HTMLInputElement> = (e) => {
+      onKeyDown?.(e);
+      if (
+        e.key === 'Enter' &&
+        !e.defaultPrevented &&
+        !e.nativeEvent.isComposing &&
+        !props.readOnly &&
+        !props.disabled
+      ) {
+        const { name } = e.currentTarget;
+        flushSync(() => fixText(name));
+      }
+    };
+
     // Clamps the typed number to min and max, and writes it in the locale.
     const fixText = (name: string) => {
       const parsedValue = readNumber(shownText, style);
@@ -245,6 +289,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         min={minimum}
         max={maximum}
         {...props}
+        onKeyDown={handleKeyDown}
         ref={forkedRef}
       />
     );

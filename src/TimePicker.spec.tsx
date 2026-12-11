@@ -1764,6 +1764,31 @@ describe('<TimePicker /> in a Modal', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
+  test('an Escape that throws away typed text does not close the Modal', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    render(
+      <Modal title="Booking" onDismiss={onDismiss}>
+        <TimePicker label="Time" value="10:00" />
+      </Modal>,
+    );
+    const input = await screen.findByLabelText('Time');
+    const shown = (input as HTMLInputElement).value;
+
+    await user.click(input);
+    await user.keyboard('{Escape}');
+    expect(picker()).toBeNull();
+
+    await user.keyboard('{Backspace}');
+    expect(picker()).toBeNull();
+    await user.keyboard('{Escape}');
+    expect(input).toHaveValue(shown);
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
   test('Escape in the columns closes only the picker', async () => {
     const user = userEvent.setup();
     const onDismiss = vi.fn();
