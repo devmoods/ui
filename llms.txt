@@ -66,7 +66,8 @@ export function Providers({ children }: { children: ReactNode }) {
   `NotificationBadge` and the texts follow it too: `12 345` in `nb-NO`,
   and `12,345` in `en-US` and without a locale. `Counter` uses only the
   decimal mark of the locale, like `2,5` in `nb-NO`, and no groups, as
-  the user edits the number.
+  the user edits the number. It ignores a typed group mark of the locale,
+  like `,` in `en-US` or `.` in `de-DE`, so `1,500` is never read as 1.5.
   `useLocale()` reads the locale.
 - The words in the components are English until you set `texts` on
   `LocaleProvider` (see "Language of the components").
@@ -907,7 +908,8 @@ export function PriceRange() {
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an
   async function `(search) => Promise<string[]>`. A list is searched like
   in `Picker`, without case and accents. A function gets the text as
-  typed. It shows at most 50 matches, and the user types to narrow the list. The user can also pick
+  typed. It shows at most 50 matches, and the user types to narrow the list. A
+  note says how many more there are, also to screen readers. The user can also pick
   the text they typed, unless it is already a suggestion. The list stays
   closed while it has nothing to show. Arrow keys mark a suggestion while
   focus stays in the field, so the user can keep typing.
@@ -969,11 +971,14 @@ export function PriceRange() {
   field. A time chosen in the columns is saved with Enter or OK. Escape, Tab
   from OK or a click outside closes the picker without a change. After OK,
   Now, Clear, Enter or Escape, focus goes back to the field (not after a
-  tap or a pen, so no on-screen keyboard opens). Enter in the field does
+  tap or a pen, so no on-screen keyboard opens). `DatePicker` does the
+  same when a day is picked. Enter in the field does
   not submit the form. In `DatePicker`, Enter saves a typed date and does
   not submit the form either. Without typed text it submits as usual.
   `className` and `style` go on the outer element of both pickers. They
-  are controlled: pass `value`, there is no `defaultValue`.
+  are controlled: pass `value`, there is no `defaultValue`. `Calendar`
+  and `DateRangeCalendar` put `className`, `style`, `ref` and other HTML
+  props on their outer element too.
   With `name`, a form gets the text in the field, which depends on the
   locale, like `20.10.2026` or `2:30 PM`. Use the value from `onChange`
   (a `Date`, or `"HH:mm"`) for the value, for example in a hidden input.
@@ -1444,7 +1449,9 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   a time. `initialIndex` opens a row at start, counting the rows written
   in the Accordion (also inside Fragments). Rows can come from your own
   components too; give such a row a `value` and open it at start with
-  `defaultValue` on the Accordion.
+  `defaultValue` on the Accordion. Each title is a heading (`h3`), so
+  screen reader users can jump between the rows. Set `headingLevel` on
+  `AccordionRow` to fit the headings around it, like `2` under an `h1`.
 - `ErrorBoundary` shows `fallback` instead of its children when one of
   them throws while rendering. The default fallback is an error `Alert`.
   `fallback` can be a function that gets `{ error, resetErrorBoundary }`;
@@ -1459,10 +1466,15 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   warns in development. `Image` takes
   the normal `<img>` props too, like `loading="lazy"` for images below the
   fold, `fetchPriority="high"` for the main image at the top, `width`,
-  `height`, `srcSet` and `sizes`. `fit` says how the photo fills a box
-  with a fixed size, like `object-fit`: `cover` (default, fills the box
-  and cuts the edges, never stretched), `contain`, `fill`, `scale-down`
-  or `none` (the size of the photo).
+  `height`, `srcSet` and `sizes`. `Image` fills the width of the box it
+  is in, so `width` and `height` do not set its size. They give the
+  browser the shape of the photo, so the page does not jump when it
+  loads. To show an image at a fixed size, like a 64px thumbnail, put it
+  in a box with that size: `<div style={{ width: 64, height: 64 }}>`, or
+  an `ImageContainer` with that `style`. `fit` says how the photo fills a
+  box with a fixed size, like `object-fit`: `cover` (default, fills the
+  box and cuts the edges, never stretched), `contain`, `fill`,
+  `scale-down` or `none` (the size of the photo).
 - `Money`: an amount, like `1 234,50 kr` in `nb`, or `NOK 1,234.50`
   without a locale. `value`, `currency` (default `NOK` in every locale,
   so set it for other currencies; a code that is not three letters, like
@@ -1484,7 +1496,9 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   the page is open, so do not render it again on a timer yourself. It is a
   `<time>` with the exact time in `dateTime`, and the date and time as a
   tooltip on hover, in the time zone of the browser or in `timeZone`,
-  like `Europe/Oslo`. Less than a minute is `now`. It is safe with server
+  like `Europe/Oslo`. Less than a minute is `now`. A date without a time,
+  like a due date `2026-12-24`, counts whole days (`today`, `tomorrow`,
+  `in 3 days`), and the tooltip shows only the date. It is safe with server
   rendering: the server writes the text and the browser corrects it after
   hydration. Do not put it in a live region (`role="status"`), or screen
   readers read it each time it changes.
@@ -1821,7 +1835,8 @@ export function Todos({ userId }: { userId: number }) {
 }
 ```
 
-- `useQuery(get, deps)` runs `get` again when `deps` change. Plain
+- `useQuery(get, deps)` runs `get` again when `deps` change. Numbers,
+  `BigInt`, strings, plain
   objects, arrays, `Date`, `URL`, `URLSearchParams`, `Headers`, `FormData`,
   `Set`, `Map` and class instances with fields in `deps` are compared by
   value. `File` is compared by name, size, type and `lastModified`, and
@@ -2338,7 +2353,9 @@ export const theme = createTheme({
   when needed so it has 3:1 contrast on the surface. Fields hide their
   border on focus, so the ring is what shows focus. Set `focusRing.color`
   to choose it yourself.
-- Links (`colors.linkText`) are the primary color. Links are not
+- Links (`colors.linkText`) are the primary color, made darker or
+  lighter when needed so it has 4.5:1 contrast on the surface, like a
+  light orange on white. Links are not
   underlined, so when the primary color looks like the text (as the
   near-black default does), links use the `info` color instead, or a
   blue when `info` looks like the text too. Buttons get darker on hover
@@ -2370,6 +2387,10 @@ export const theme = createTheme({
   `#1e293b`, the defaults follow it: `base` is the surface, and the gray
   scale is flipped, so `gray['05']` is near black and `gray[90]` near
   white, like in dark mode. Grays, `base` and `border` you set win.
+  The default muted text (`gray[50]`) is made darker or lighter to 4.5:1
+  contrast on the surface, also on a tinted one like `#f1f5f9`, and in
+  dark mode. Placeholders (`formsTextPlaceholder`) have 4.5:1 on the
+  field backgrounds. Text on a light tooltip is picked again in dark mode.
 - Colors can be hex (`#7c3aed`), `rgb()`, `hsl()`, `oklch()`, `oklab()`,
   `color(srgb …)` or a CSS color name (`white`). The theme reads these to
   pick readable text, darken colors for dark mode and tell if a theme is

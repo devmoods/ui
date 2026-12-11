@@ -29,6 +29,22 @@ const GlobalMenuContext = createContext<UseBoolean | null>(null);
 const MOBILE: [boolean, boolean, boolean] = [true, false, false];
 const MOBILE_TOGGLE = responsiveToggle('sidebar-mobile', MOBILE);
 
+// Locks the page with an attribute and a rule in the CSS, not with
+// `body.style`. A Modal opened from the menu saves the body style when it
+// opens, and puts it back after it closes. When both close at once, that
+// would bring back a lock the menu had already removed.
+let pageLocks = 0;
+function lockPage() {
+  pageLocks += 1;
+  document.body.setAttribute('data-dmk-scroll-lock', '');
+  return () => {
+    pageLocks -= 1;
+    if (pageLocks === 0) {
+      document.body.removeAttribute('data-dmk-scroll-lock');
+    }
+  };
+}
+
 export function useResponsiveSidebarAppLayoutGlobalSidebar() {
   const context = use(GlobalMenuContext);
   if (context == null) {
@@ -98,8 +114,7 @@ export function ResponsiveSidebarAppLayout({
     }
 
     const previousFocus = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlockPage = lockPage();
     sidebarRef.current?.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -126,7 +141,7 @@ export function ResponsiveSidebarAppLayout({
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockPage();
       window.removeEventListener('keydown', onKeyDown);
       previousFocus?.focus({ preventScroll: true });
     };

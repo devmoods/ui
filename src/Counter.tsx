@@ -77,7 +77,12 @@ export function Counter({
   const t = useText();
   // A number in the field has the decimal mark of the locale, like 2,5 in
   // `nb`, and no groups, as the user edits it.
-  const { decimal } = numberStyleFor(useLocale());
+  const { decimal, groups } = numberStyleFor(useLocale());
+  // The other mark is read as a decimal mark too, unless the locale puts it
+  // between groups, like `.` in German 1.500 or `,` in English 1,500.
+  const typedNumber = partialNumber(
+    ['.', ','].filter((mark) => mark === decimal || !groups.includes(mark)),
+  );
   const toText = (number: CounterValue | readonly string[]) =>
     typeof number === 'number' ? String(number).replace('.', decimal) : number;
   const isControlled = value !== undefined;
@@ -127,6 +132,14 @@ export function Counter({
       typeof nextValue === 'number' &&
       toNumber(newValue) === nextValue;
     setInputValue(isTypedText ? newValue : nextValue);
+    // A button or key at a limit leaves the number as it is.
+    if (
+      clamp &&
+      typeof nextValue === 'number' &&
+      Object.is(nextValue, toNumber(inputValue))
+    ) {
+      return;
+    }
 
     const event = new Event('change');
     const target = {
@@ -166,8 +179,9 @@ export function Counter({
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Ignore anything that cannot become a number, like letters.
-    if (PARTIAL_NUMBER.test(e.target.value)) {
+    // Ignore anything that cannot become a number, like letters, or the
+    // group mark of the locale.
+    if (typedNumber.test(e.target.value)) {
       typed.current = true;
       updateValue(e.target.value, false);
     }
@@ -301,6 +315,11 @@ function isTouchDevice() {
 
 // A number, or the start of one, like "-", "1." or "0,5".
 const PARTIAL_NUMBER = /^-?\d*([.,]\d*)?$/;
+
+// The same, with only the given decimal marks.
+function partialNumber(decimalMarks: string[]) {
+  return new RegExp(`^-?\\d*([${decimalMarks.join('')}]\\d*)?$`);
+}
 
 function toNumber(value: string | number | readonly string[] | undefined) {
   if (typeof value === 'number') {

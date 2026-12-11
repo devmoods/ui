@@ -130,3 +130,19 @@ test('<Alert /> keeps a title with text and elements together, apart from the ic
   expect(screen.getByTestId('own-icon').parentElement).toBe(text);
   expect(text.parentElement!.querySelectorAll(':scope > svg')).toHaveLength(1);
 });
+
+test('<Alert /> without a title puts the text next to the icon', () => {
+  const { container, rerender } = render(
+    <Alert intent="error">Could not save</Alert>,
+  );
+  expect((container.firstChild as HTMLElement).className).toMatch(/noTitle/);
+
+  rerender(
+    <Alert intent="error" title="Error">
+      Could not save
+    </Alert>,
+  );
+  expect((container.firstChild as HTMLElement).className).not.toMatch(
+    /noTitle/,
+  );
+});

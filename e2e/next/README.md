@@ -104,8 +104,9 @@ See how the open bugs fail: `SHOW_KNOWN_BUGS=1 pnpm test:e2e:next`.
 
 ## Adding things
 
-- A new page: add it under `app/` and to the list in `app/page.tsx`, and
-  write a test.
+- A new page: add it under `app/` and to the list in `app/page.tsx`
+  (`hydration.spec.ts` fails when a page is not in the list), and write a
+  test.
 - To use an `llms.txt` example in a page, import it by name:
   `import { LinkButton } from '../../examples/LinkButton'`.
 - A new `llms.txt` example with props: add the props to `docs-props.tsx`.

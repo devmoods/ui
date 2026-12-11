@@ -1,11 +1,17 @@
 import styles from './ThemePicker.module.scss';
 
-import { type ComponentPropsWithRef, type ReactNode, useId } from 'react';
+import {
+  type ComponentPropsWithRef,
+  type ReactNode,
+  useId,
+  useRef,
+} from 'react';
 import { IoIosCheckmarkCircle } from 'react-icons/io';
 
 import { Button } from './Button';
 import { convertToDarkTheme, type Theme, useDarkMode } from './theme';
 import { ThemeScope } from './ThemeScope';
+import { useResetChecked } from './useFormReset';
 import { useText } from './useText';
 import { cx } from './utils';
 
@@ -63,9 +69,7 @@ export function ThemePicker({
             // The text of the label is `option.label`.
             // oxlint-disable-next-line jsx-a11y/label-has-associated-control
             <label key={option.value} className={styles.option}>
-              <input
-                type="radio"
-                className={styles.input}
+              <ThemeRadio
                 name={name ?? generatedName}
                 value={option.value}
                 checked={checked}
@@ -107,5 +111,30 @@ export function ThemePicker({
         })}
       </div>
     </fieldset>
+  );
+}
+
+// A form reset checks the radio the app holds, not the first one.
+function ThemeRadio({
+  checked,
+  onChange,
+  ...props
+}: {
+  name: string;
+  value: string;
+  checked: boolean;
+  onChange: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  useResetChecked(inputRef, checked);
+  return (
+    <input
+      {...props}
+      ref={inputRef}
+      type="radio"
+      className={styles.input}
+      checked={checked}
+      onChange={onChange}
+    />
   );
 }

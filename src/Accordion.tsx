@@ -49,6 +49,12 @@ export interface AccordionRowProps {
    * different value for each row. Rows without a `value` get their own id.
    */
   value?: string;
+  /**
+   * The level of the heading around the title, so screen reader users can
+   * jump between the rows. Pick the level that fits the headings around
+   * the Accordion. Default 3.
+   */
+  headingLevel?: 2 | 3 | 4 | 5 | 6;
   /** Set by Accordion. The place of the row, used by `initialIndex`. */
   index?: number;
 }
@@ -57,6 +63,7 @@ export function AccordionRow({
   title,
   children,
   value,
+  headingLevel = 3,
   index,
 }: AccordionRowProps) {
   const { active, setActive, initialIndex } = useAccordion();
@@ -69,22 +76,26 @@ export function AccordionRow({
   const toggle = () => setActive(isActive ? null : rowValue);
   const buttonId = `${id}button`;
   const panelId = `${id}panel`;
+  const Heading = `h${headingLevel}` as const;
   return (
     <div data-expanded={isActive} className={styles.accordionRow}>
-      <button
-        type="button"
-        id={buttonId}
-        aria-expanded={isActive}
-        aria-controls={panelId}
-        onClick={toggle}
-        className={styles.accordionHeader}
-      >
-        {/* Only phrasing content, like <span>, is allowed in a <button>. */}
-        <span className={styles.accordionTitle}>{title}</span>
-        <span className={styles.accordionRowArrow}>
-          <IoIosArrowDown aria-hidden />
-        </span>
-      </button>
+      {/* The WAI-ARIA accordion pattern: the button is in a heading. */}
+      <Heading className={styles.accordionHeading}>
+        <button
+          type="button"
+          id={buttonId}
+          aria-expanded={isActive}
+          aria-controls={panelId}
+          onClick={toggle}
+          className={styles.accordionHeader}
+        >
+          {/* Only phrasing content, like <span>, is allowed in a <button>. */}
+          <span className={styles.accordionTitle}>{title}</span>
+          <span className={styles.accordionRowArrow}>
+            <IoIosArrowDown aria-hidden />
+          </span>
+        </button>
+      </Heading>
 
       <div
         id={panelId}

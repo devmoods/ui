@@ -102,6 +102,10 @@ export function hashKey(obj: unknown): string {
     if (typeof value === 'number' && !Number.isFinite(value)) {
       return `\0${value}`;
     }
+    // JSON.stringify throws on a BigInt, like an id from a database.
+    if (typeof value === 'bigint') {
+      return `\0BigInt:${value}`;
+    }
     if (typeof value === 'string' && value.startsWith('\0')) {
       return `\0${value}`;
     }

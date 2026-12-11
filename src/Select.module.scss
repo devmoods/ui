@@ -66,6 +66,11 @@
   }
 }
 
+// A tap shows, as global.scss turns off the browser's tap color.
+.select:not(:disabled, [aria-invalid='true']):active {
+  background: var(--colors-forms-background-hover);
+}
+
 // Also a background, like Input: themes with no border width, like
 // retro-os, would not show the border color.
 .select[aria-invalid='true'] {

@@ -27,6 +27,18 @@
   border: var(--borders-width) var(--borders-style) var(--colors-border);
 }
 
+// Browsers without :has(), like Firefox before 121, drop the rule below.
+// There, links and fields in every card sit above a possible overlay link.
+@supports not selector(:has(a)) {
+  .card
+    :is(a, button, input, select, textarea, label, [tabindex]):not(
+      [data-link-overlay]
+    ) {
+    position: relative;
+    z-index: 1;
+  }
+}
+
 // Only the overlay link covers the card. Other links and buttons sit above it.
 .card:has([data-link-overlay]) {
   :is(a, button, input, select, textarea, label, [tabindex]):not(

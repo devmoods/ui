@@ -20,6 +20,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentPropsWithRef,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -43,8 +44,15 @@ import {
 import { useLocaleProp } from './useLocaleProp';
 import { type MonthStep, useSwipeMonth } from './useSwipeMonth';
 import { useText } from './useText';
+import { cx, useForkedRef } from './utils';
 
-export interface CalendarProps {
+/** The HTML props, `className`, `style` and `ref` go on the outer element. */
+type CalendarRootProps = Omit<
+  ComponentPropsWithRef<'div'>,
+  'onChange' | 'defaultValue' | 'children' | 'autoFocus' | 'aria-label'
+>;
+
+export interface CalendarProps extends CalendarRootProps {
   /**
    * Currently selected date. If `null`, no date is selected.
    */
@@ -91,6 +99,9 @@ export interface CalendarProps {
    */
   autoFocus?: boolean;
 }
+
+/** The props of the calendar itself, without the HTML props. */
+type CalendarOwnProps = Omit<CalendarProps, keyof CalendarRootProps>;
 
 interface DayCell {
   date: Date;
@@ -498,7 +509,10 @@ function CalendarPlaceholder({
   caption,
   locale: localeProp,
   weekStartsOn: weekStartsOnProp,
-}: Pick<CalendarProps, 'aria-label' | 'caption' | 'locale' | 'weekStartsOn'>) {
+  rootProps,
+}: Pick<CalendarProps, 'aria-label' | 'caption' | 'locale' | 'weekStartsOn'> & {
+  rootProps: CalendarRootProps;
+}) {
   const locale = useLocaleProp(localeProp);
   const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
   const weekdayLabels = useMemo(
@@ -508,7 +522,8 @@ function CalendarPlaceholder({
 
   return (
     <div
-      className={styles.calendar}
+      {...rootProps}
+      className={cx(styles.calendar, rootProps.className)}
       aria-label={ariaLabel}
       aria-busy="true"
       role="group"
@@ -548,27 +563,49 @@ function CalendarPlaceholder({
   );
 }
 
-export function Calendar(props: CalendarProps) {
+export function Calendar({
+  value,
+  onChange,
+  minDate,
+  maxDate,
+  isDateDisabled,
+  locale,
+  weekStartsOn,
+  'aria-label': ariaLabelProp,
+  caption,
+  autoFocus,
+  ...rootProps
+}: CalendarProps) {
   const t = useText();
-  const ariaLabel = props['aria-label'] ?? t('calendar.label');
+  const ariaLabel = ariaLabelProp ?? t('calendar.label');
   const today = useToday();
-  const initialDate = validDate(props.value) ?? today;
+  const initialDate = validDate(value) ?? today;
   if (!initialDate) {
     return (
       <CalendarPlaceholder
         aria-label={ariaLabel}
-        caption={props.caption}
-        locale={props.locale}
-        weekStartsOn={props.weekStartsOn}
+        caption={caption}
+        locale={locale}
+        weekStartsOn={weekStartsOn}
+        rootProps={rootProps}
       />
     );
   }
   return (
     <SingleCalendar
-      {...props}
+      value={value}
+      onChange={onChange}
+      minDate={minDate}
+      maxDate={maxDate}
+      isDateDisabled={isDateDisabled}
+      locale={locale}
+      weekStartsOn={weekStartsOn}
+      caption={caption}
+      autoFocus={autoFocus}
       aria-label={ariaLabel}
       today={today}
       initialDate={initialDate}
+      rootProps={rootProps}
     />
   );
 }
@@ -586,7 +623,12 @@ function SingleCalendar({
   autoFocus = false,
   today,
   initialDate,
-}: CalendarProps & { today: Date | null; initialDate: Date }) {
+  rootProps,
+}: CalendarOwnProps & {
+  today: Date | null;
+  initialDate: Date;
+  rootProps: CalendarRootProps;
+}) {
   const t = useText();
   const locale = useLocaleProp(localeProp);
   const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
@@ -647,6 +689,7 @@ function SingleCalendar({
   const labelId = useId();
 
   const calendarRef = useRef<HTMLDivElement>(null);
+  const forkedRef = useForkedRef(calendarRef, rootProps.ref);
   const gridRef = useRef<HTMLDivElement>(null);
 
   // Move DOM focus when the logical focused date changes, but only after the
@@ -817,12 +860,19 @@ function SingleCalendar({
 
   return (
     <div
-      className={styles.calendar}
+      {...rootProps}
+      className={cx(styles.calendar, rootProps.className)}
       aria-label={ariaLabel}
       role="group"
-      ref={calendarRef}
-      onKeyDownCapture={markInteracted}
-      onPointerDownCapture={markInteracted}
+      ref={forkedRef}
+      onKeyDownCapture={(event) => {
+        rootProps.onKeyDownCapture?.(event);
+        markInteracted();
+      }}
+      onPointerDownCapture={(event) => {
+        rootProps.onPointerDownCapture?.(event);
+        markInteracted();
+      }}
     >
       <div className={styles.header}>
         <MonthLabel id={labelId} locale={locale}>
@@ -912,28 +962,50 @@ function SingleCalendar({
   );
 }
 
-export function DateRangeCalendar(props: DateRangeCalendarProps) {
+export function DateRangeCalendar({
+  value,
+  onChange,
+  minDate,
+  maxDate,
+  isDateDisabled,
+  locale,
+  weekStartsOn,
+  'aria-label': ariaLabelProp,
+  caption,
+  autoFocus,
+  ...rootProps
+}: DateRangeCalendarProps) {
   const t = useText();
-  const ariaLabel = props['aria-label'] ?? t('calendar.rangeLabel');
+  const ariaLabel = ariaLabelProp ?? t('calendar.rangeLabel');
   const today = useToday();
   const fallbackDate =
-    today ?? validDate(props.value?.start) ?? validDate(props.value?.end);
+    today ?? validDate(value?.start) ?? validDate(value?.end);
   if (!fallbackDate) {
     return (
       <CalendarPlaceholder
         aria-label={ariaLabel}
-        caption={props.caption}
-        locale={props.locale}
-        weekStartsOn={props.weekStartsOn}
+        caption={caption}
+        locale={locale}
+        weekStartsOn={weekStartsOn}
+        rootProps={rootProps}
       />
     );
   }
   return (
     <RangeCalendar
-      {...props}
+      value={value}
+      onChange={onChange}
+      minDate={minDate}
+      maxDate={maxDate}
+      isDateDisabled={isDateDisabled}
+      locale={locale}
+      weekStartsOn={weekStartsOn}
+      caption={caption}
+      autoFocus={autoFocus}
       aria-label={ariaLabel}
       today={today}
       fallbackDate={fallbackDate}
+      rootProps={rootProps}
     />
   );
 }
@@ -984,7 +1056,12 @@ function RangeCalendar({
   autoFocus = false,
   today,
   fallbackDate,
-}: DateRangeCalendarProps & { today: Date | null; fallbackDate: Date }) {
+  rootProps,
+}: Omit<DateRangeCalendarProps, keyof CalendarRootProps> & {
+  today: Date | null;
+  fallbackDate: Date;
+  rootProps: CalendarRootProps;
+}) {
   const t = useText();
   const locale = useLocaleProp(localeProp);
   const weekStartsOn = weekStartsOnProp ?? getWeekStart(localeCode(locale));
@@ -1073,6 +1150,7 @@ function RangeCalendar({
 
   const labelId = useId();
   const calendarRef = useRef<HTMLDivElement>(null);
+  const forkedRef = useForkedRef(calendarRef, rootProps.ref);
   const gridRef = useRef<HTMLDivElement>(null);
 
   // Move DOM focus when the logical focused date changes, but only after the
@@ -1300,12 +1378,19 @@ function RangeCalendar({
 
   return (
     <div
-      className={styles.calendar}
+      {...rootProps}
+      className={cx(styles.calendar, rootProps.className)}
       aria-label={ariaLabel}
       role="group"
-      ref={calendarRef}
-      onKeyDownCapture={markInteracted}
-      onPointerDownCapture={markInteracted}
+      ref={forkedRef}
+      onKeyDownCapture={(event) => {
+        rootProps.onKeyDownCapture?.(event);
+        markInteracted();
+      }}
+      onPointerDownCapture={(event) => {
+        rootProps.onPointerDownCapture?.(event);
+        markInteracted();
+      }}
     >
       <div className={styles.header}>
         <MonthLabel id={labelId} locale={locale}>
@@ -1350,6 +1435,8 @@ function RangeCalendar({
         ref={gridRef}
         role="grid"
         aria-labelledby={labelId}
+        // Every day in the range is selected.
+        aria-multiselectable="true"
         aria-readonly="true"
         onKeyDown={handleKeyDown}
         className={styles.grid}

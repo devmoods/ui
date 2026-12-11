@@ -242,6 +242,27 @@ export function Intents() {
 }
 
 /**
+ * A short message needs no title. The text sits next to the icon, and a
+ * long text wraps under itself, not under the icon.
+ */
+export function WithoutTitle() {
+  const [showError, setShowError] = useState(true);
+  return (
+    <Stack spacing="m">
+      <Alert intent="success">Saved.</Alert>
+      {showError ? (
+        <Alert intent="error" onClose={() => setShowError(false)}>
+          Could not save the order. Check your connection, and try again in a
+          minute.
+        </Alert>
+      ) : (
+        <Button onClick={() => setShowError(true)}>Show the error again</Button>
+      )}
+    </Stack>
+  );
+}
+
+/**
  * An error with the details support asks for. A URL or an id has no
  * spaces, and wraps inside the alert instead of making the page scroll
  * sideways on a phone.

@@ -157,15 +157,37 @@ test('<Combobox /> calls onChange when the user types', async () => {
 });
 
 test('<Combobox /> shows at most 50 suggestions', async () => {
+  const user = userEvent.setup();
   const suggestions = Array.from({ length: 3000 }, (_, i) => `Item ${i}`);
-  render(<Combobox suggestions={suggestions} onChange={() => {}} value="" />);
+  render(
+    <>
+      <Combobox suggestions={suggestions} onChange={() => {}} value="" />
+      <button type="button">Elsewhere</button>
+    </>,
+  );
+  // Nothing next to the field before it has focus.
+  expect(screen.queryByRole('status')).toBeNull();
 
-  await userEvent.click(screen.getByRole('combobox'));
+  // With focus, the status is there, empty, before the list opens. Screen
+  // readers read a live region when its text changes, not when it shows up.
+  await user.tab();
+  expect(screen.getByRole('status')).toHaveTextContent('');
 
+  await user.click(screen.getByRole('combobox'));
   expect(screen.getAllByRole('option')).toHaveLength(50);
+  // Shown in the list, and read by screen readers from the status.
   expect(
-    screen.getByText('2,950 more. Type to narrow the list.'),
-  ).toBeInTheDocument();
+    screen.getAllByText('2,950 more. Type to narrow the list.'),
+  ).toHaveLength(2);
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '2,950 more. Type to narrow the list.',
+  );
+
+  await user.keyboard('{Escape}');
+  expect(screen.getByRole('status')).toHaveTextContent('');
+
+  await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+  expect(screen.queryByRole('status')).toBeNull();
 });
 
 test('<Combobox /> takes a label, hint and error like other fields', async () => {

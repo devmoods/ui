@@ -95,6 +95,18 @@
   overflow-wrap: anywhere;
 }
 
+// Browsers without :has(), like Firefox before 121, drop the rule below.
+// There, links and fields in every row sit above a possible overlay link.
+@supports not selector(:has(a)) {
+  .rich
+    :is(a, button, input, select, textarea, label, [tabindex]):not(
+      [data-link-overlay]
+    ) {
+    position: relative;
+    z-index: 1;
+  }
+}
+
 // Only the overlay link covers the row. Other links and buttons sit above it.
 .rich:has([data-link-overlay]) {
   :is(a, button, input, select, textarea, label, [tabindex]):not(

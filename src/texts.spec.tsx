@@ -223,9 +223,10 @@ describe('the Norwegian texts', () => {
     }
     renderWithTexts(<Example />);
     await userEvent.type(screen.getByLabelText('Vare'), 'a');
+    // In the list, and in the status for screen readers.
     expect(
-      await screen.findByText('10 til. Skriv for å begrense listen.'),
-    ).toBeInTheDocument();
+      await screen.findAllByText('10 til. Skriv for å begrense listen.'),
+    ).toHaveLength(2);
     expect(screen.getByRole('option', { name: 'Bruk a' })).toBeInTheDocument();
   });
 

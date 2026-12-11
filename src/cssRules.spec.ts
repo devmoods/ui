@@ -181,6 +181,20 @@ test('an empty Alert content box is hidden', () => {
   expect(display).toEqual(['none']);
 });
 
+// Without a title, the text sits next to the icon, with no margin above.
+test('an Alert without a title puts the text next to the icon', () => {
+  const decls: Record<string, string> = {};
+  getSheet('Alert.module.scss').root.walkRules(/^\.noTitle/, (rule) => {
+    rule.walkDecls((decl) => {
+      decls[`${rule.selector} ${decl.prop}`] = decl.value;
+    });
+  });
+  expect(decls).toMatchObject({
+    '.noTitle display': 'flex',
+    '.noTitle .content margin-top': '0',
+  });
+});
+
 // In a flex box, each text run and inline element is its own item: it
 // goes on its own line, or loses the spaces at its edges. Boxes that take
 // free text, like `Posted <RelativeTime /> ago`, must not be flex.
@@ -504,6 +518,7 @@ test.each([
   ['SearchInput.module.scss', '.clear:active:not(:disabled)'],
   ['Rating.module.scss', '.rating:not([data-disabled=true]) label:active'],
   ['FileInput.module.scss', '.dropArea:active'],
+  ['Select.module.scss', '.select:not(:disabled, [aria-invalid=true]):active'],
 ])('%s has a tap style', (file, selector) => {
   const selectors: string[] = [];
   getSheet(file).root.walkRules((rule) => {
@@ -511,6 +526,44 @@ test.each([
     selectors.push(...rule.selectors.map((s) => s.replace(/['"]/g, '')));
   });
   expect(selectors).toContain(selector);
+});
+
+// Firefox before 121 drops a rule with :has() in it. Then the controls in a
+// Card or ListGroupItem with a LinkOverlay must still sit above the overlay.
+test.each([
+  ['Card.module.scss', '.card'],
+  ['ListGroup.module.scss', '.rich'],
+])('%s lifts controls above a LinkOverlay without :has()', (file, root) => {
+  const lifted: string[] = [];
+  getSheet(file).root.walkRules((rule) => {
+    const parent = rule.parent as AtRule | undefined;
+    if (
+      parent?.type === 'atrule' &&
+      parent.name === 'supports' &&
+      /not\s+selector\(:has\(/.test(parent.params) &&
+      rule.selector.startsWith(root) &&
+      !rule.selector.includes(':has(') &&
+      rule.some((decl) => decl.type === 'decl' && decl.prop === 'z-index')
+    ) {
+      lifted.push(rule.selector.replace(/\s+/g, ' '));
+    }
+  });
+  expect(lifted).toEqual([
+    `${root} :is(a, button, input, select, textarea, label, [tabindex]):not([data-link-overlay])`,
+  ]);
+});
+
+// With viewport-fit=cover, a toast at the top must not go under the notch.
+test('the toast region keeps clear of the safe area', () => {
+  const found: Record<string, string> = {};
+  getSheet('Toast.module.scss').root.walkRules('.region', (rule) => {
+    rule.walkDecls(/^(margin|left|right)$/, (decl) => {
+      found[decl.prop] = decl.value;
+    });
+  });
+  expect(found.margin).toContain('env(safe-area-inset-top)');
+  expect(found.left).toContain('env(safe-area-inset-left)');
+  expect(found.right).toContain('env(safe-area-inset-right)');
 });
 
 // Dark mode flips --colors-black to white, so a shadow made from it glows.

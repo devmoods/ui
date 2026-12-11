@@ -24,6 +24,13 @@
   font-weight: 600;
 }
 
+// Only for screen readers: it looks like the row.
+.accordionHeading {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
 .accordionHeader {
   display: flex;
   justify-content: space-between;

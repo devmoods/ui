@@ -93,15 +93,17 @@ export function DatePicker({
   // button or the keyboard. When the input is clicked or focused, focus stays
   // in the input so the user can type a date.
   const [focusCalendar, setFocusCalendar] = useState(false);
-  // When a day is picked with the keyboard, focus goes back to the input. A
-  // tap or click leaves focus alone, so a phone does not open its keyboard.
-  const returnFocusRef = useRef(false);
+  // Set when the last press in the calendar was a touch or a pen. Focus in
+  // the input would then open the on-screen keyboard, so it is left alone.
+  // After a key, a mouse click or a screen reader click, focus goes back to
+  // the input, so the user keeps their place in the form.
+  const touchInCalendarRef = useRef(false);
   const locked = !!(inputProps.disabled || inputProps.readOnly);
   const openPicker = (moveFocus: boolean) => {
     if (locked) {
       return;
     }
-    returnFocusRef.current = false;
+    touchInCalendarRef.current = false;
     setFocusCalendar(moveFocus);
     setOpen(true);
   };
@@ -413,13 +415,11 @@ export function DatePicker({
           className={cx(styles.popover, themeScope?.className)}
           style={themeScope?.style}
           // Capture, so the flag is set before the calendar handles the key.
-          onKeyDownCapture={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              returnFocusRef.current = true;
-            }
+          onKeyDownCapture={() => {
+            touchInCalendarRef.current = false;
           }}
-          onPointerDown={() => {
-            returnFocusRef.current = false;
+          onPointerDown={(event) => {
+            touchInCalendarRef.current = event.pointerType !== 'mouse';
             pressInCalendarRef.current = true;
           }}
         >
@@ -432,7 +432,7 @@ export function DatePicker({
                   return;
                 }
                 saveOnCloseRef.current = false;
-                setFocusAfterPick(returnFocusRef.current);
+                setFocusAfterPick(!touchInCalendarRef.current);
                 setOpen(false);
                 setHasUserInput(false);
                 setTextValue(formatter(date));

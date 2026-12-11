@@ -32,6 +32,8 @@ import { SearchInput } from './SearchInput';
 import { Select } from './Select';
 import { Slider } from './Slider';
 import { Switch } from './Switch';
+import { createTheme } from './theme';
+import { ThemePicker } from './ThemePicker';
 import { TimePicker } from './TimePicker';
 
 // The props differ from field to field, and the tests pass them on as they
@@ -107,7 +109,7 @@ const typeText =
 
 // Leaves the field, which fixes typed text in some fields.
 const blur = async (user: UserEvent, field: HTMLElement) => {
-  field.focus();
+  act(() => field.focus());
   await user.tab();
 };
 
@@ -143,6 +145,11 @@ const arrowDownAfterEscape = async (
 const fruits = [
   { value: 'apple', label: 'Apple' },
   { value: 'banana', label: 'Banana' },
+];
+
+const themes = [
+  { value: 'green', label: 'Green', theme: createTheme({}) },
+  { value: 'blue', label: 'Blue', theme: createTheme({}) },
 ];
 
 const controls: FormControl[] = [
@@ -424,6 +431,32 @@ const controls: FormControl[] = [
     },
   },
   {
+    name: 'ThemePicker',
+    render: ({ value, onChange, ...props }) => (
+      <ThemePicker
+        label="Theme"
+        options={themes}
+        value={value}
+        onChange={onChange ?? (() => {})}
+        {...props}
+      />
+    ),
+    shown: checkedRadio,
+    controlled: { value: 'green' },
+    change: (user) => user.click(screen.getByRole('radio', { name: /Blue/ })),
+    tries: async (user) => {
+      await user.click(screen.getByRole('radio', { name: /Blue/ }));
+      await user.click(screen.getByText('Blue'));
+      screen.getByRole('radio', { name: /Green/ }).focus();
+      await user.keyboard('{ArrowDown}');
+    },
+    notApplicable: {
+      readOnly: 'HTML has no read-only radio. Use disabled.',
+      prevented: "The radios are the browser's, with no behavior of their own.",
+      error: 'It has no error state.',
+    },
+  },
+  {
     name: 'Slider',
     render: (props) => <Slider aria-label="Volume" {...props} />,
     shown: inputValue,
@@ -458,7 +491,8 @@ const controls: FormControl[] = [
     },
     notApplicable: {
       readOnly: 'HTML has no read-only radio. Use disabled.',
-      prevented: 'Its onChange gets the number, not an event.',
+      prevented:
+        "The keys and clicks are the browser's radio buttons, with no behavior of its own to prevent.",
       error: 'It has no error state.',
     },
   },
@@ -570,7 +604,7 @@ const controls: FormControl[] = [
       prop: 'onKeyDown',
       action: async (user, field, arm) => {
         arm();
-        field.focus();
+        act(() => field.focus());
         await user.keyboard('{ArrowDown}');
       },
     },
@@ -643,6 +677,7 @@ test('every form field is checked', () => {
     'CheckboxGroup',
     'Switch',
     'RadioGroup',
+    'ThemePicker',
     'Slider',
     'Rating',
     'Select',

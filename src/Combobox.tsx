@@ -21,6 +21,7 @@ import { useQuery } from './useQuery';
 import { RichText, useText } from './useText';
 import { useThrottle } from './useThrottle';
 import { useForkedRef } from './utils';
+import { VisuallyHidden } from './VisuallyHidden';
 
 export interface ComboboxProps extends Omit<
   ComponentPropsWithRef<'input'>,
@@ -113,6 +114,7 @@ export function Combobox({
   children,
   renderCreateOption = defaultRenderCreateOption,
   onBlur,
+  onFocus,
   onKeyDown,
   ref,
   ...props
@@ -138,6 +140,7 @@ export function Combobox({
   const matches = useComboboxSuggestions(value, suggestions);
   const shownMatches = matches.slice(0, maxShownSuggestions);
   const hiddenCount = matches.length - shownMatches.length;
+  const moreText = t('combobox.more', { count: hiddenCount });
 
   const searchValue = value.trim().toLocaleLowerCase();
   // No create option for text that is already a suggestion.
@@ -149,6 +152,10 @@ export function Combobox({
   // show, leave the list out and tell screen readers it is closed, instead
   // of showing an empty listbox. It shows up when suggestions arrive.
   const [open, setOpen] = useState(false);
+  // The status for screen readers is there while the field has focus, and
+  // gets its text when the list opens. A live region that shows up with its
+  // text already in it is often not read.
+  const [focused, setFocused] = useState(false);
   // A <fieldset> around the field can be disabled while the list is open.
   // The list is not a form field, so it is closed then, and a choice made
   // first is ignored.
@@ -183,8 +190,13 @@ export function Combobox({
         showOnChange={() => !escapeRef.current}
         // Without the list, Ariakit does not see focus leave, so close it
         // here. Otherwise suggestions that arrive later open it again.
+        onFocus={(event: FocusEvent<HTMLInputElement>) => {
+          onFocus?.(event);
+          setFocused(true);
+        }}
         onBlur={(event: FocusEvent<HTMLInputElement>) => {
           onBlur?.(event);
+          setFocused(false);
           if (!hasOptions) {
             setOpen(false);
           }
@@ -231,9 +243,11 @@ export function Combobox({
             </Ariakit.ComboboxItem>
           ))}
 
+          {/* Hidden here, as only options belong in a listbox. Screen
+              readers get it from the status below. */}
           {hiddenCount > 0 && (
             <div className={styles.more} aria-hidden="true">
-              {t('combobox.more', { count: hiddenCount })}
+              {moreText}
             </div>
           )}
 
@@ -243,6 +257,14 @@ export function Combobox({
             </Ariakit.ComboboxItem>
           )}
         </Ariakit.ComboboxPopover>
+      )}
+      {/* Only while the field has focus, so a row of fields has no extra
+          element in it. Empty until the list opens, so screen readers read
+          the text when it comes, and when the count changes. */}
+      {focused && !locked && (
+        <VisuallyHidden as="span" role="status">
+          {open && hasOptions && hiddenCount > 0 ? moreText : null}
+        </VisuallyHidden>
       )}
     </Ariakit.ComboboxProvider>
   );

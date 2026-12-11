@@ -4,7 +4,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { addDays, format } from 'date-fns';
 import { enUS, nb } from 'date-fns/locale';
-import { type ReactElement } from 'react';
+import { createRef, type ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { onTestFinished } from 'vitest';
@@ -1311,4 +1311,67 @@ test('the types of the locale props are exported from the package', () => {
     weekStartsOn,
   };
   expect(props).toEqual({ locale: 'nb-NO', weekStartsOn: 1 });
+});
+
+describe.each([
+  ['Calendar', Calendar],
+  ['DateRangeCalendar', DateRangeCalendar],
+] as const)('<%s /> outer element', (_, Component) => {
+  test('takes className, style, ref and HTML props', async () => {
+    const user = userEvent.setup();
+    const ref = createRef<HTMLDivElement>();
+    const onKeyDownCapture = vi.fn();
+    render(
+      <Component
+        ref={ref}
+        className="mine"
+        style={{ marginTop: 7 }}
+        data-testid="calendar"
+        id="the-calendar"
+        onKeyDownCapture={onKeyDownCapture}
+      />,
+    );
+    const calendar = screen.getByTestId('calendar');
+
+    expect(ref.current).toBe(calendar);
+    expect(calendar).toHaveClass('mine');
+    expect(calendar.classList.length).toBeGreaterThan(1);
+    expect(calendar.style.marginTop).toBe('7px');
+    expect(calendar).toHaveAttribute('id', 'the-calendar');
+    expect(calendar).toHaveAttribute('role', 'group');
+    await user.tab();
+    await user.keyboard('{ArrowRight}');
+    expect(onKeyDownCapture).toHaveBeenCalled();
+  });
+
+  test('puts them on the server HTML too', () => {
+    const html = renderToString(
+      <Component className="mine" style={{ marginTop: 7 }} data-x="1" />,
+    );
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    const calendar = container.firstElementChild as HTMLElement;
+
+    expect(calendar).toHaveAttribute('aria-busy', 'true');
+    expect(calendar).toHaveClass('mine');
+    expect(calendar.style.marginTop).toBe('7px');
+    expect(calendar).toHaveAttribute('data-x', '1');
+  });
+});
+
+test('<DateRangeCalendar /> tells screen readers that more days can be selected', () => {
+  const { unmount } = render(
+    <DateRangeCalendar
+      value={{ start: new Date(2026, 9, 5), end: new Date(2026, 9, 8) }}
+    />,
+  );
+  expect(screen.getByRole('grid')).toHaveAttribute(
+    'aria-multiselectable',
+    'true',
+  );
+  expect(screen.getAllByRole('gridcell', { selected: true })).toHaveLength(4);
+  unmount();
+
+  render(<Calendar value={new Date(2026, 9, 5)} />);
+  expect(screen.getByRole('grid')).not.toHaveAttribute('aria-multiselectable');
 });

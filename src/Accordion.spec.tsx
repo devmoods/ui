@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { Accordion, AccordionRow } from './Accordion';
@@ -151,4 +151,23 @@ test('<AccordionRow /> has only phrasing content in its button', () => {
 
   const button = screen.getByRole('button', { name: 'Shipping' });
   expect(button.querySelector('div')).toBeNull();
+});
+
+test('<AccordionRow /> puts its button in a heading', () => {
+  render(
+    <Accordion>
+      <AccordionRow title="Shipping">Ships in 2 days</AccordionRow>
+      <AccordionRow title="Returns" headingLevel={2}>
+        30 days
+      </AccordionRow>
+    </Accordion>,
+  );
+
+  const shipping = screen.getByRole('heading', { level: 3, name: 'Shipping' });
+  expect(
+    within(shipping).getByRole('button', { name: 'Shipping' }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('heading', { level: 2, name: 'Returns' }),
+  ).toContainElement(screen.getByRole('button', { name: 'Returns' }));
 });

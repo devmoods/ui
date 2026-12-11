@@ -42,18 +42,37 @@ test('<Counter /> keeps unfinished numbers when controlled', async () => {
   expect(input()).toHaveValue('.');
 });
 
-test('<Counter /> reads a comma as a decimal point', async () => {
-  const onChange = vi.fn();
-  render(<Counter aria-label="Amount" onChange={onChange} />);
+// A mark is read as a decimal mark, unless the locale puts it between
+// groups. Then it is ignored, like a letter, so 1.500 in German is not 1.5.
+test.each([
+  ['nb-NO', '1,5', '1,5', 1.5],
+  ['nb-NO', '1.5', '1.5', 1.5],
+  ['de-CH', '1,5', '1,5', 1.5],
+  ['de-DE', '1,5', '1,5', 1.5],
+  ['de-DE', '1.500', '1500', 1500],
+  ['en-US', '1,500', '1500', 1500],
+  [undefined, '1,500', '1500', 1500],
+  [undefined, '1.5', '1.5', 1.5],
+])(
+  '<Counter /> in %s reads "%s" as %s',
+  async (locale, typed, shown, number) => {
+    const onChange = vi.fn();
+    render(
+      <LocaleProvider locale={locale}>
+        <Counter aria-label="Amount" onChange={onChange} />
+      </LocaleProvider>,
+    );
 
-  await userEvent.type(input(), '1,5');
-  expect(input()).toHaveValue('1,5');
-  expect(onChange).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      target: expect.objectContaining({ value: 1.5 }),
-    }),
-  );
-});
+    await userEvent.type(input(), typed);
+    expect(input()).toHaveValue(shown);
+    expect(input()).toHaveAttribute('aria-valuenow', String(number));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        target: expect.objectContaining({ value: number }),
+      }),
+    );
+  },
+);
 
 test('<Counter /> ignores letters and clamps to min and max on blur', async () => {
   render(<Controlled min={0} max={10} />);
@@ -348,17 +367,17 @@ test('<Counter /> leaves a value from the app alone on blur', async () => {
 });
 
 test.each([
-  ['nb-NO', '2,5'],
-  [undefined, '2.5'],
+  ['nb-NO', '1,5', '2,5'],
+  [undefined, '1.5', '2.5'],
 ])(
   '<Counter /> shows a number with the decimal mark of %s',
-  async (locale, shown) => {
+  async (locale, typed, shown) => {
     render(
       <LocaleProvider locale={locale}>
         <Counter aria-label="Amount" />
       </LocaleProvider>,
     );
-    await userEvent.type(input(), '1,5');
+    await userEvent.type(input(), typed);
     await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
     expect(input()).toHaveValue(shown);
     expect(input()).toHaveAttribute('aria-valuenow', '2.5');
@@ -487,4 +506,28 @@ describe('<Counter /> in a form', () => {
     await user.type(input(), '50{Enter}');
     expect(input()).toHaveValue('50');
   });
+});
+
+test('<Counter /> does not call onChange when a key at a limit keeps the number', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <Counter
+      aria-label="Amount"
+      max={10}
+      min={0}
+      defaultValue={10}
+      onChange={onChange}
+    />,
+  );
+
+  await user.click(input());
+  await user.keyboard('{ArrowUp}{End}');
+  expect(onChange).not.toHaveBeenCalled();
+
+  await user.keyboard('{Home}');
+  expect(onChange).toHaveBeenCalledTimes(1);
+  await user.keyboard('{ArrowDown}{Home}');
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(input()).toHaveValue('0');
 });
