@@ -4,6 +4,7 @@ import {
   type RefObject,
   useEffect,
   useRef,
+  useState,
 } from 'react';
 
 // How far the finger must move before we decide between swipe and scroll.
@@ -104,19 +105,65 @@ export function useSwipeToClose({
 
   // Stops the browser from scrolling while the panel follows the finger.
   // React adds touch listeners as passive, so they cannot do this. It must be
-  // in place before the touch starts.
-  useEffect(() => {
-    if (!enabled) {
-      return;
+  // in place before the touch starts. A touch move goes to the element the
+  // touch started on, so it is only on the panel and the overlay: a listener
+  // like this makes the browser wait for the page before it scrolls.
+  const [onTouchMove] = useState(() => (e: TouchEvent) => {
+    if (gesture.current?.blocksScroll && e.cancelable) {
+      e.preventDefault();
     }
-    const onTouchMove = (e: TouchEvent) => {
-      if (gesture.current?.blocksScroll && e.cancelable) {
-        e.preventDefault();
+  });
+  const listening = useRef<HTMLElement[]>([]);
+  // After every render, as the elements can change. A panel in a portal can
+  // come later, and first be a hidden placeholder, so until it is shown,
+  // this looks again each frame. That is before the user can touch it.
+  useEffect(() => {
+    let frame = 0;
+    let frames = 0;
+    const sync = () => {
+      const wanted = enabled ? [panelRef.current, overlayRef?.current] : [];
+      const elements = wanted.filter(
+        (element, index): element is HTMLElement =>
+          !!element && wanted.indexOf(element) === index,
+      );
+      const old = listening.current;
+      if (
+        elements.length !== old.length ||
+        elements.some((element, index) => element !== old[index])
+      ) {
+        for (const element of old) {
+          element.removeEventListener('touchmove', onTouchMove);
+        }
+        for (const element of elements) {
+          element.addEventListener('touchmove', onTouchMove, {
+            passive: false,
+          });
+        }
+        listening.current = elements;
+      }
+      const isShown = (element: HTMLElement | null | undefined) =>
+        !!element?.isConnected && !element.hidden;
+      const waiting =
+        enabled &&
+        (!isShown(panelRef.current) ||
+          (overlayRef != null && !isShown(overlayRef.current)));
+      // About a second, for a panel that never shows.
+      if (waiting && frames++ < 60) {
+        frame = requestAnimationFrame(sync);
       }
     };
-    document.addEventListener('touchmove', onTouchMove, { passive: false });
-    return () => document.removeEventListener('touchmove', onTouchMove);
-  }, [enabled]);
+    sync();
+    return () => cancelAnimationFrame(frame);
+  });
+  useEffect(
+    () => () => {
+      for (const element of listening.current) {
+        element.removeEventListener('touchmove', onTouchMove);
+      }
+      listening.current = [];
+    },
+    [onTouchMove],
+  );
 
   // Stops the timer that removes the inline styles after a release.
   const stopRelease = () => {
