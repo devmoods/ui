@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type ComponentProps } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
 import { Avatar } from './Avatar';
 
@@ -9,10 +11,52 @@ test.each([
   ['Kari Anne Nordmann', 'KN'],
   ['kari', 'K'],
   ['Kari ', 'K'],
+  ['😀 Smith', '😀S'],
+  ['👩‍💻 Dev', '👩‍💻D'],
+  ['E\u0301mile', 'E\u0301'],
+  ['👍🏽 Ok', '👍🏽O'],
+  ['🇳🇴 Nord', '🇳🇴N'],
+  ['❤️ Love', '❤️L'],
+  ['क्षितिज शर्मा', 'क्षिश'],
+  ['\u1112\u1161\u11AB \uAE40', '\u1112\u1161\u11AB\uAE40'],
 ])('<Avatar name="%s" /> shows %s', (name, initials) => {
   render(<Avatar name={name} />);
 
   expect(screen.getByText(initials)).toBeInTheDocument();
+});
+
+test('<Avatar name /> keeps emoji whole without Intl.Segmenter', () => {
+  vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined });
+  try {
+    render(<Avatar name="👩‍💻 Dev" />);
+    expect(screen.getByText('👩‍💻D')).toBeInTheDocument();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+// The server and a browser without Intl.Segmenter must show the same
+// letters, or hydration fails.
+test('<Avatar name /> hydrates without Intl.Segmenter', async () => {
+  // The fallback splits this first letter, Intl.Segmenter does not.
+  const name = 'क्षितिज शर्मा';
+  const html = renderToString(<Avatar name={name} />);
+  const container = document.createElement('div');
+  container.innerHTML = html;
+  document.body.append(container);
+  const onRecoverableError = vi.fn();
+  vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined });
+  try {
+    await act(async () => {
+      hydrateRoot(container, <Avatar name={name} />, { onRecoverableError });
+    });
+    // It keeps the letters from the server.
+    expect(container).toHaveTextContent('क्षिश');
+    expect(onRecoverableError).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    container.remove();
+  }
 });
 
 test('<Avatar /> keeps the style prop and sets the size', () => {

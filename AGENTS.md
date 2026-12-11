@@ -272,7 +272,7 @@ Commits:
 - Check for uncommitted work from the user before you start, and never
   revert work you did not make.
 
-CI (`.github/workflows/Main.yml`) runs lint, test, check:docs and build on
+CI (`.github/workflows/main.yml`) runs lint, test, check:docs and build on
 every push, and `pnpm test:e2e:next` in a separate job on pushes to `main`.
 `postbuild.sh` checks the package types with `attw`. Never edit `dist/`.
 

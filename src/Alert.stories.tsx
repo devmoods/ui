@@ -240,3 +240,23 @@ export function Intents() {
     </Stack>
   );
 }
+
+/**
+ * An error with the details support asks for. A URL or an id has no
+ * spaces, and wraps inside the alert instead of making the page scroll
+ * sideways on a phone.
+ */
+export function ErrorWithDetails() {
+  return (
+    <Alert intent="error" title="Could not send the invoice">
+      <p>
+        No answer from
+        https://api.fjellstua.no/v2/invoices/2026-1043/send?channel=ehf&retry=3
+      </p>
+      <p>
+        Request id:
+        7f3c9a1e2b4d4f6a8c0e1d2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b
+      </p>
+    </Alert>
+  );
+}

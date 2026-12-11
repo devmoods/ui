@@ -2,7 +2,8 @@
 
 A small Next.js app that uses `@devmoods/ui` the way an app does, and
 Playwright tests that check server rendering (SSR) and hydration in
-Chromium. The Spreadsheet, toast and top layer tests also run in Firefox and WebKit.
+Chromium. The Spreadsheet, toast, toast overlay and top layer tests also
+run in Firefox and WebKit.
 Background: issue #16.
 
 ```sh
@@ -47,6 +48,13 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/dates.spec.ts`: `Calendar` and `DateRangeCalendar` with the server
   in another time zone, and a prerendered page opened on a later day (#20).
 - `tests/images.spec.ts`: `Image` with a broken `src` (#31).
+- `tests/relative-time.spec.ts`: a prerendered `RelativeTime` is
+  corrected after hydration, also in another time zone than the server.
+- `tests/times.spec.ts`: `TimePicker` in locales that write 12 hours in
+  different ways. The server text is the same as in the browser (#165).
+- `tests/tables.spec.ts`: the `Orders` example in `llms.txt` with data and
+  with an API error, sorted tables hydrate in the server's order, and
+  sort buttons in forced colors and in a plain table.
 - `tests/chips.spec.ts`: the colors of chips with an error and in forced
   colors, and of partly checked chips, which jsdom can not see.
 - `tests/error-styles.spec.ts`: styles that win by the order of their CSS
@@ -54,6 +62,18 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   checked `Switch` and a `Label` (#181).
 - `tests/popup-styles.spec.ts`: a `Tooltip` in a `ThemeScope` keeps its
   own colors and size, whatever the order of the CSS rules.
+- `tests/global-css.spec.ts`: after the Next.js build, app CSS without a
+  layer still wins over the defaults in `global.css`, the page background
+  does not repeat on a long page (also in the phone layout), and `html`,
+  `body` and `body::before` can be styled by the app.
+- `tests/loader.spec.ts`: a `Loader` is a status from the start, and only
+  its content waits for the delay.
+- `tests/lightbox.spec.ts`: touch in `ImageLightbox`: the thumbnail strip
+  scrolls with a swipe, a drag down closes it, and deleting photos while
+  it is open shows the nearest one and gives focus back.
+- `tests/spreadsheet.spec.ts`: `Spreadsheet` with a mouse (editing,
+  formulas, selecting by dragging, copy, cut and paste), a grid taller
+  than the window, and touch. Runs in Chromium, Firefox and WebKit.
 - `tests/toast.spec.ts`: a mouse press on a toast that is let go outside
   it. The toast still closes, and does not follow the mouse after (#202).
   Runs in Chromium, Firefox and WebKit, as pointer events differ.
@@ -61,6 +81,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   or `[popover]` is on top and can be clicked, and Escape closes only the
   `Modal`. jsdom has no top layer and no `inert`. Runs in Chromium,
   Firefox and WebKit.
+- `tests/toast-overlays.spec.ts`: toasts shown while a `Modal`, a native
+  `<dialog>` or `ImageLightbox` is open can be clicked, popups opened from
+  a toast and `useConfirm` show on top, and a toast that fades out lets
+  clicks through. Runs in Chromium, Firefox and WebKit.
 
 The server runs with `TZ=Pacific/Kiritimati` (UTC+14), at build time too.
 The browser uses the same time zone, except in the date tests.

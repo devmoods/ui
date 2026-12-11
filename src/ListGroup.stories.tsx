@@ -206,3 +206,24 @@ export function Checklist() {
     </ListGroup>
   );
 }
+
+/**
+ * Webhook endpoints in a settings page. A secret has no spaces, and wraps
+ * in the row instead of making the page scroll sideways on a phone.
+ */
+export function Webhooks() {
+  return (
+    <ListGroup style={{ maxWidth: 480 }}>
+      <ListGroupItem
+        title="Payments"
+        description="Signing secret whsec_7f3c9a1e2b4d4f6a8c0e1d2f3a4b5c6d7e8f9a0b"
+        end={<Badge intent="success">Active</Badge>}
+      />
+      <ListGroupItem
+        title="Shipping"
+        description="Signing secret whsec_1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b"
+        end={<Badge>Paused</Badge>}
+      />
+    </ListGroup>
+  );
+}

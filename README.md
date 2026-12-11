@@ -12,7 +12,7 @@ The package ships a full usage guide for agents:
 [`llms.txt`](llms.txt). It has the rules for good results, every
 component with a working example, an app shell, data loading, tables,
 and theming. All examples are type-checked against the
-library on every build.
+library in CI (`pnpm check:docs`).
 
 Tell your agent to use it. Add this to the `AGENTS.md` or `CLAUDE.md` of
 your app:

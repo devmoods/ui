@@ -165,3 +165,30 @@ export function KeyNumbers() {
     </Grid>
   );
 }
+
+/**
+ * Counts per webhook event in an admin tool. Event names have no spaces,
+ * and wrap in a small card instead of making the page scroll sideways.
+ */
+export function WebhookEvents() {
+  return (
+    <Grid minItemWidth={150}>
+      <Card>
+        <Stat
+          size="s"
+          label="payment_intent.succeeded"
+          value="1 204"
+          description="To https://hooks.fjellstua.no/payments/v2/stripe"
+        />
+      </Card>
+      <Card>
+        <Stat
+          size="s"
+          label="charge.dispute.funds_withdrawn"
+          value="2"
+          description="To https://hooks.fjellstua.no/payments/v2/stripe"
+        />
+      </Card>
+    </Grid>
+  );
+}

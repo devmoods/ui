@@ -149,3 +149,25 @@ export function Responsive() {
     </Card>
   );
 }
+
+/**
+ * The raw fields of a payment in an admin tool. A long field name wraps in
+ * the label column, so the values keep their room.
+ */
+export function RawFields() {
+  return (
+    <Panel style={{ maxWidth: 480 }}>
+      <DescriptionList>
+        <DescriptionItem label="id">
+          pi_3QzX8f2eZvKYlo2C1a2b3c4d
+        </DescriptionItem>
+        <DescriptionItem label="last_payment_error_decline_code">
+          insufficient_funds
+        </DescriptionItem>
+        <DescriptionItem label="idempotency_key">
+          checkout_7f3c9a1e2b4d4f6a8c0e1d2f3a4b5c6d
+        </DescriptionItem>
+      </DescriptionList>
+    </Panel>
+  );
+}

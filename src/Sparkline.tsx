@@ -39,9 +39,17 @@ export interface SparklineProps extends Omit<
   variant?: 'line' | 'bar';
   /** Height in pixels. The width fills the parent. */
   height?: number;
-  /** The bottom of the scale. Defaults to the lowest value, or 0 for bars. */
+  /**
+   * The bottom of the scale. Defaults to the lowest value, or 0 for bars
+   * when no value is lower, but not above `max`. A lower value is drawn at
+   * the bottom edge.
+   */
   min?: number;
-  /** The top of the scale. Defaults to the highest value. */
+  /**
+   * The top of the scale. Defaults to the highest value, or 0 for bars
+   * when no value is higher, but not below `min`. A higher value is drawn
+   * at the top edge.
+   */
   max?: number;
   /** Says what the chart shows, like "Price the last 30 days". */
   'aria-label': string;
@@ -108,13 +116,29 @@ export function Sparkline({
 
   // One NaN would make the whole scale NaN, so only finite values count.
   const values = data.filter(Number.isFinite);
+  // A scale made from the values does not go past a given `min` or `max`,
+  // or values beyond that bound would be drawn at the other edge.
   const min =
     minProp ??
-    (variant === 'bar' || values.length === 0
-      ? Math.min(0, ...values)
-      : Math.min(...values));
-  const max = maxProp ?? (values.length === 0 ? min : Math.max(...values));
-  const range = max - min || 1;
+    Math.min(
+      variant === 'bar' || values.length === 0
+        ? Math.min(0, ...values)
+        : Math.min(...values),
+      maxProp ?? Infinity,
+    );
+  // Bars grow from zero, so zero is in the scale. Only losses go down from
+  // the top.
+  const max =
+    maxProp ??
+    Math.max(
+      values.length === 0
+        ? min
+        : variant === 'bar'
+          ? Math.max(0, ...values)
+          : Math.max(...values),
+      min,
+    );
+  const range = max - min;
 
   // Positions in percent of the chart, from the left and from the top.
   const x = (index: number) =>
@@ -123,7 +147,28 @@ export function Sparkline({
       : data.length === 1
         ? 50
         : (index / (data.length - 1)) * 100;
-  const y = (value: number) => (1 - (value - min) / range) * 100;
+  // A value outside `min` and `max` is drawn at the edge, inside the
+  // chart. The text keeps the true value.
+  // With no range, like all values the same, a value above it is at the
+  // top and the rest at the bottom.
+  const y = (value: number) =>
+    range === 0
+      ? value > max
+        ? 0
+        : 100
+      : Math.min(100, Math.max(0, (1 - (value - min) / range) * 100));
+  // Bars go up from zero, and down for a negative value. With a scale that
+  // does not hold zero, they start at its edge.
+  const zero = y(0);
+  const barBox = (value: number) => {
+    // At least 2%, so a small value is not mistaken for a missing one.
+    const size = Math.max(2, Math.abs(y(value) - zero));
+    const top = value < 0 ? zero : zero - size;
+    return {
+      top: `${Math.min(100 - size, Math.max(0, top))}%`,
+      height: `${size}%`,
+    };
+  };
 
   const last = data.length - 1;
   // The data can get shorter while a point is active.
@@ -256,11 +301,8 @@ export function Sparkline({
                 key={index}
                 className={styles.bar}
                 data-current={index === shown || undefined}
-                style={{
-                  height: Number.isFinite(value)
-                    ? `${Math.max(2, 100 - y(value))}%`
-                    : 0,
-                }}
+                data-negative={value < 0 || undefined}
+                style={Number.isFinite(value) ? barBox(value) : { height: 0 }}
               />
             ))}
           </div>

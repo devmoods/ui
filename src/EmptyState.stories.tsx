@@ -145,3 +145,17 @@ export function FirstUse() {
     </Panel>
   );
 }
+
+/**
+ * A shared link that no longer works. The file name and the link have no
+ * spaces, and wrap inside the empty state on a phone.
+ */
+export function LinkNotFound() {
+  return (
+    <EmptyState
+      size="s"
+      title="No file called quarterly_report_2026_final_v3_approved.xlsx"
+      description="Nothing at https://files.fjellstua.no/shared/7f3c9a1e2b4d4f6a8c0e1d2f3a4b. Ask the owner for a new link."
+    />
+  );
+}

@@ -59,17 +59,23 @@
 
 .bars {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 2px;
   height: 100%;
 }
 
+// Placed with top and height, from the zero line.
 .bar {
+  position: relative;
   flex: 1;
   min-width: 2px;
   border-radius: 2px 2px 0 0;
   background: color-mix(in srgb, currentColor 40%, var(--colors-surface));
   transition: background 0.1s;
+
+  &[data-negative] {
+    border-radius: 0 0 2px 2px;
+  }
 
   &[data-current] {
     background: currentColor;

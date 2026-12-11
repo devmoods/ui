@@ -7,6 +7,8 @@
   padding: 0;
   overflow: hidden;
   position: absolute;
+  // Else the text wraps to one word per line in the 1px box.
+  white-space: nowrap;
 }
 
 // Only hidden while it has no focus, so a skip link shows up when the user

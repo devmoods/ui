@@ -83,6 +83,14 @@
 
 .content {
   margin-top: var(--spacing-s);
+  // A URL or an id has no spaces. Wrap it, or it sticks out on a phone.
+  overflow-wrap: anywhere;
+}
+
+// Children like {a && <p />}{b && <p />} can render nothing. Then the
+// margin would add space under the title.
+.content:empty {
+  display: none;
 }
 
 /**

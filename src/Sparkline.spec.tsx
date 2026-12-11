@@ -123,6 +123,128 @@ test('<Sparkline variant="bar" /> highlights the current bar', () => {
   expect(bars[1]).toHaveAttribute('data-current');
 });
 
+const barBoxes = (chart: HTMLElement) =>
+  [...chart.querySelectorAll<HTMLElement>('[aria-hidden] > div')].map((bar) => [
+    Number(parseFloat(bar.style.top).toFixed(2)),
+    Number(parseFloat(bar.style.height).toFixed(2)),
+  ]);
+
+test('<Sparkline variant="bar" /> draws bars up and down from zero', () => {
+  const { rerender } = render(
+    <Sparkline variant="bar" data={[-50, -10, 0, 20]} aria-label="Profit" />,
+  );
+  const chart = screen.getByRole('img');
+  // Zero is 20 / 70 from the top. A loss goes down from it, a gain up, and
+  // zero is a thin bar on the line.
+  expect(barBoxes(chart)).toEqual([
+    [28.57, 71.43],
+    [28.57, 14.29],
+    [26.57, 2],
+    [0, 28.57],
+  ]);
+  const bars = chart.querySelectorAll('[aria-hidden] > div');
+  expect(bars[0]).toHaveAttribute('data-negative');
+  expect(bars[2]).not.toHaveAttribute('data-negative');
+
+  // Only losses: zero is the top of the chart.
+  rerender(<Sparkline variant="bar" data={[-3, -1, 0]} aria-label="Profit" />);
+  expect(barBoxes(chart)).toEqual([
+    [0, 100],
+    [0, 33.33],
+    [0, 2],
+  ]);
+});
+
+test('<Sparkline /> keeps values outside min and max inside the chart', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <Sparkline data={[-5, 20]} min={0} max={10} aria-label="Chart" />,
+  );
+  const chart = screen.getByRole('img');
+  expect(chart.querySelector('polyline')).toHaveAttribute(
+    'points',
+    '0,100 100,0',
+  );
+  expect(chart.querySelector('[style*="top"]')).toHaveStyle({ top: '0%' });
+  // The text keeps the true value.
+  expect(chart).toHaveAccessibleDescription('20');
+  await user.tab();
+  await user.keyboard('{Home}');
+  expect(chart).toHaveAccessibleDescription('-5');
+  expect(chart.querySelector('[style*="top"]')).toHaveStyle({ top: '100%' });
+
+  rerender(
+    <Sparkline
+      variant="bar"
+      data={[-5, 20, 5]}
+      min={0}
+      max={10}
+      aria-label="Chart"
+    />,
+  );
+  expect(barBoxes(chart)).toEqual([
+    [98, 2],
+    [0, 100],
+    [50, 50],
+  ]);
+
+  // A scale above zero: bars start at the bottom.
+  rerender(
+    <Sparkline variant="bar" data={[15, 20]} min={10} aria-label="Chart" />,
+  );
+  expect(barBoxes(chart)).toEqual([
+    [50, 50],
+    [0, 100],
+  ]);
+});
+
+test('<Sparkline /> with only min or max keeps all values on the far side at that edge', () => {
+  const { rerender } = render(
+    <Sparkline data={[1, 2]} min={10} aria-label="Chart" />,
+  );
+  const chart = screen.getByRole('img');
+  // Both are below the floor, so both are at the bottom.
+  expect(chart.querySelector('polyline')).toHaveAttribute(
+    'points',
+    '0,100 100,100',
+  );
+  expect(chart).toHaveAccessibleDescription('2');
+
+  rerender(
+    <Sparkline variant="bar" data={[1, 2]} min={10} aria-label="Chart" />,
+  );
+  expect(barBoxes(chart)).toEqual([
+    [98, 2],
+    [98, 2],
+  ]);
+
+  // Both are above the ceiling, so both are at the top.
+  rerender(<Sparkline data={[11, 12]} max={10} aria-label="Chart" />);
+  expect(chart.querySelector('polyline')).toHaveAttribute(
+    'points',
+    '0,0 100,0',
+  );
+  expect(chart).toHaveAccessibleDescription('12');
+
+  // Small steps above the ceiling are no trend: both are at the top.
+  rerender(<Sparkline data={[10.25, 10.75]} max={10} aria-label="Chart" />);
+  expect(chart.querySelector('polyline')).toHaveAttribute(
+    'points',
+    '0,0 100,0',
+  );
+  expect(chart).toHaveAccessibleDescription('10.75');
+
+  // Values and zero above the ceiling: only the thin bars at the top.
+  rerender(
+    <Sparkline variant="bar" data={[-9, -8]} max={-10} aria-label="Chart" />,
+  );
+  expect(barBoxes(chart)).toEqual([
+    [0, 2],
+    [0, 2],
+  ]);
+  expect(chart).toHaveAccessibleDescription('-8');
+});
+
 test('<Sparkline /> takes min and max, and handles one or no values', () => {
   const { rerender } = render(
     <Sparkline data={[5]} min={0} max={10} aria-label="One" />,

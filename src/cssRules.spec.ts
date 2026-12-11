@@ -131,6 +131,74 @@ test('backgrounds do not use --colors-white', () => {
   expect(found).toEqual([]);
 });
 
+// Text hidden in a 1px box wraps to one word per line, and some screen
+// readers then read the words with pauses or run them together.
+test('visually hidden text stays on one line', () => {
+  const found: string[] = [];
+  const missing: string[] = [];
+  for (const { file, root } of sheets) {
+    root.walkRules((rule) => {
+      let hides = false;
+      let nowrap = false;
+      rule.walkDecls((decl) => {
+        hides ||=
+          (decl.prop === 'clip' && /rect\(0/.test(decl.value)) ||
+          (decl.prop === 'clip-path' && decl.value === 'inset(50%)');
+        nowrap ||= decl.prop === 'white-space' && decl.value === 'nowrap';
+      });
+      if (hides) {
+        found.push(where(file, rule));
+        if (!nowrap) {
+          missing.push(where(file, rule));
+        }
+      }
+    });
+  }
+  expect(found).toContain(
+    'VisuallyHidden.module.scss: .visuallyHidden, .focusable:not(:focus):not(:focus-within)',
+  );
+  expect(found).toContain(
+    'global.scss: .dmk-visually-hidden, .dmk-visually-hidden-focusable:not(:focus):not(:focus-within)',
+  );
+  // Not read (aria-hidden). It holds rows for Ctrl+C, and nowrap would
+  // copy its line breaks as spaces.
+  expect(missing).toEqual(['Spreadsheet/Spreadsheet.module.scss: .copyTarget']);
+});
+
+// {a && <p />}{b && <p />} gives Alert children that render nothing.
+test('an empty Alert content box is hidden', () => {
+  const display: string[] = [];
+  getSheet('Alert.module.scss').root.walkRules('.content:empty', (rule) => {
+    rule.walkDecls('display', (decl) => {
+      display.push(decl.value);
+    });
+  });
+  expect(display).toEqual(['none']);
+});
+
+// A URL, a token or an id in the text has no spaces. Without wrapping it
+// sticks out of the component and the page scrolls sideways on a phone.
+test.each([
+  ['Alert.module.scss', '.content'],
+  ['EmptyState.module.scss', '.title'],
+  ['EmptyState.module.scss', '.description'],
+  ['Stat.module.scss', '.label'],
+  ['Stat.module.scss', '.description'],
+  ['ListGroup.module.scss', '.description'],
+  ['Card.module.scss', '.description'],
+  ['DescriptionList.module.scss', '.label'],
+])('%s: %s wraps long words', (file, selector) => {
+  const values: string[] = [];
+  getSheet(file).root.walkRules((rule) => {
+    if (rule.selector === selector) {
+      rule.walkDecls('overflow-wrap', (decl) => {
+        values.push(decl.value);
+      });
+    }
+  });
+  expect(values).toContain('anywhere');
+});
+
 // Fields that sit next to each other must have the same height, so a
 // Counter in a form lines up with an Input. Only `compact` is fixed.
 test('Counter is as tall as Input, from the forms tokens', () => {

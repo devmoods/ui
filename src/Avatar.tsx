@@ -21,17 +21,34 @@ const INTERACTIVE_TAGS = new Set([
   'textarea',
 ]);
 
+let graphemes: Intl.Segmenter | undefined;
+
+// Most of a grapheme, for a browser without Intl.Segmenter: a letter with
+// its accents, or a whole emoji, with its skin tone, flag pair or ZWJ parts.
+const FIRST_LETTER =
+  /^(?:\p{Regional_Indicator}{2}|.(?:[\p{M}\p{Emoji_Modifier}\u{E0020}-\u{E007F}]|\u200d.)*)/su;
+
+// The first letter as the user sees it. `charAt(0)` would split an emoji
+// like 😀 in half, and a syllable in many scripts.
+function firstLetter(name: string) {
+  if (typeof Intl.Segmenter === 'function') {
+    graphemes ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    return graphemes.segment(name)[Symbol.iterator]().next().value!.segment;
+  }
+  return FIRST_LETTER.exec(name)![0];
+}
+
 function getInitials(name: string, locale?: string) {
   // Extra spaces, like in " Kari  Nordmann ", do not count as names.
   const names = name.trim().split(/\s+/);
   const tag = locale ?? 'en';
 
   if (names.length === 1) {
-    return names[0].charAt(0).toLocaleUpperCase(tag);
+    return firstLetter(names[0]).toLocaleUpperCase(tag);
   }
 
   return [names.at(0)!, names.at(-1)!]
-    .map((p) => p.charAt(0))
+    .map(firstLetter)
     .join('')
     .toLocaleUpperCase(tag);
 }
@@ -81,7 +98,9 @@ export const Avatar = withAs<AvatarProps, 'div'>(function Avatar({
       {/* With a photo, CSS shows the initials only while it loads, and in
           its place when it fails. */}
       {trimmedName ? (
-        <span className={styles.fallback}>
+        // A browser without Intl.Segmenter may split a letter that the
+        // server kept whole. It keeps the server's letters then.
+        <span className={styles.fallback} suppressHydrationWarning>
           {getInitials(trimmedName, locale)}
         </span>
       ) : null}

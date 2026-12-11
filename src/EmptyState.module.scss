@@ -57,11 +57,15 @@
   font-size: calc(17px * var(--typography-scale, 1));
   line-height: calc(22px * var(--typography-scale, 1));
   font-weight: 600;
+  // A URL or an id has no spaces. Wrap it, or it sticks out on a phone.
+  overflow-wrap: anywhere;
 }
 
 .description {
   max-width: 40ch;
   color: var(--colors-gray-50);
+  // A URL or an id has no spaces. Wrap it, or it sticks out on a phone.
+  overflow-wrap: anywhere;
 }
 
 .actions {
