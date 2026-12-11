@@ -1,9 +1,10 @@
-import { format, isValid, parseISO } from 'date-fns';
+import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 
 import {
   clockTimeIn,
   dateTimeFormat,
   formatShortDate,
+  isDateOnly,
   isInstant,
   shortDate,
   toTimeZone,
@@ -309,7 +310,18 @@ export function formatRelativeTime(
   if (value == null || Number.isNaN(from)) {
     return '';
   }
-  const diff = value.getTime() - from;
+  // A date without a time, like a due date, counts whole days: the date of
+  // today is `today`, not `15 hours ago`.
+  const days = isDateOnly(date)
+    ? differenceInCalendarDays(value, from)
+    : undefined;
+  if (days != null && Math.abs(days) < 7) {
+    return relativeTimeFormat(locale, { style, numeric: 'auto' }).format(
+      days,
+      'day',
+    );
+  }
+  const diff = days != null ? days * DAY : value.getTime() - from;
   const size = Math.abs(diff);
   const formatter = relativeTimeFormat(locale, { style, numeric: 'always' });
   for (const [index, [unit, unitSize]] of relativeUnits.entries()) {

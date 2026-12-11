@@ -7,7 +7,7 @@ import {
 } from 'react';
 
 import { type DateIsh, formatRelativeTime } from './format/datetime';
-import { isInstant, toTimeZone, zoneSuffix } from './format/intl';
+import { isDateOnly, isInstant, toTimeZone, zoneSuffix } from './format/intl';
 import { intlLocales } from './languageTag';
 import { useLocaleProp } from './useLocaleProp';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -68,7 +68,7 @@ function toHtmlDateTime(date: DateIsh | number, time: number) {
   if (typeof date !== 'string') {
     return new Date(time).toISOString();
   }
-  if (!/[T ]/i.test(date.trim())) {
+  if (isDateOnly(date)) {
     return formatDate(time, 'yyyy-MM-dd');
   }
   if (zoneSuffix.test(date.trim())) {
@@ -87,13 +87,15 @@ function formatFullDate(
   time: number,
   locale: string,
   timeZone: string | undefined,
+  dateOnly: boolean,
 ) {
-  const key = `${locale} ${timeZone ?? ''}`;
+  const key = `${locale} ${timeZone ?? ''} ${dateOnly}`;
   let formatter = fullDateFormats.get(key);
   if (formatter == null) {
+    // A date without a time gets no time, not a made-up midnight.
     formatter = new Intl.DateTimeFormat(intlLocales(locale), {
       dateStyle: 'long',
-      timeStyle: 'short',
+      ...(!dateOnly && { timeStyle: 'short' }),
       ...(timeZone && { timeZone }),
     });
     fullDateFormats.set(key, formatter);
@@ -144,7 +146,10 @@ export function RelativeTime({
   const time = toTime(date);
   const valid = !Number.isNaN(time);
 
-  const getText = () => formatRelativeTime(time, { locale, style: format });
+  const dateOnly = isDateOnly(date);
+  // A date without a time counts whole days, so it is passed as it is.
+  const getText = () =>
+    formatRelativeTime(dateOnly ? date : time, { locale, style: format });
   const text = useSyncExternalStore(subscribeToClock, getText, getText);
 
   // The server and the browser have their own clocks. When the text from
@@ -173,9 +178,9 @@ export function RelativeTime({
   const fullDate = useMemo(
     () =>
       hydrated && valid && title === undefined
-        ? formatFullDate(time, locale ?? 'en', timeZone)
+        ? formatFullDate(time, locale ?? 'en', timeZone, dateOnly)
         : undefined,
-    [hydrated, valid, title, time, locale, timeZone],
+    [hydrated, valid, title, time, locale, timeZone, dateOnly],
   );
 
   const dateTime = valid ? toHtmlDateTime(date, time) : undefined;

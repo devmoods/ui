@@ -1495,7 +1495,9 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   the page is open, so do not render it again on a timer yourself. It is a
   `<time>` with the exact time in `dateTime`, and the date and time as a
   tooltip on hover, in the time zone of the browser or in `timeZone`,
-  like `Europe/Oslo`. Less than a minute is `now`. It is safe with server
+  like `Europe/Oslo`. Less than a minute is `now`. A date without a time,
+  like a due date `2026-12-24`, counts whole days (`today`, `tomorrow`,
+  `in 3 days`), and the tooltip shows only the date. It is safe with server
   rendering: the server writes the text and the browser corrects it after
   hydration. Do not put it in a live region (`role="status"`), or screen
   readers read it each time it changes.

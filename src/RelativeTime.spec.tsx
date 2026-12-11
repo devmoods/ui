@@ -265,3 +265,25 @@ test('the clock starts again after the last one was unmounted', async () => {
   await act(() => vi.advanceTimersByTimeAsync(MINUTE));
   expect(screen.getByText('1 minute ago')).toBeInTheDocument();
 });
+
+test('shows a date without a time as a day, with no time in the tooltip', async () => {
+  // Local time, so the test holds in every time zone.
+  vi.setSystemTime(new Date(2026, 11, 11, 15, 0));
+  render(
+    <>
+      <RelativeTime date="2026-12-11" />
+      <RelativeTime date="2026-12-12" />
+    </>,
+  );
+  const [today, tomorrow] = Array.from(document.querySelectorAll('time'));
+
+  expect(today).toHaveTextContent('today');
+  expect(tomorrow).toHaveTextContent('tomorrow');
+  expect(today).toHaveAttribute('dateTime', '2026-12-11');
+  expect(today).toHaveAttribute(
+    'title',
+    new Intl.DateTimeFormat('en', { dateStyle: 'long' }).format(
+      new Date(2026, 11, 11),
+    ),
+  );
+});

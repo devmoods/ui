@@ -76,6 +76,11 @@ export function isInstant(date: Date | string | number) {
   return /[T ]/i.test(text) && zoneSuffix.test(text);
 }
 
+/** Whether the date is a string with a date and no time, like `2026-10-20`. */
+export function isDateOnly(date: unknown): boolean {
+  return typeof date === 'string' && !/[T ]/i.test(date.trim());
+}
+
 const warnedZones = new Set<string>();
 
 /**

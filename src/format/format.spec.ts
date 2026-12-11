@@ -486,3 +486,26 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(0, { now: new Date(NaN) })).toBe('');
   });
 });
+
+// Local times, so the test holds in every time zone.
+test('formatRelativeTime counts whole days for a date without a time', () => {
+  const afternoon = new Date(2026, 11, 11, 15, 0);
+  const lateNight = new Date(2026, 11, 11, 23, 30);
+  const text = (date: string, now = afternoon) =>
+    formatRelativeTime(date, { now });
+
+  expect(text('2026-12-11')).toBe('today');
+  expect(text('2026-12-10')).toBe('yesterday');
+  expect(text('2026-12-12')).toBe('tomorrow');
+  expect(text('2026-12-12', lateNight)).toBe('tomorrow');
+  expect(text('2026-12-14')).toBe('in 3 days');
+  expect(text('2026-12-05')).toBe('6 days ago');
+  expect(text('2026-11-20')).toBe('3 weeks ago');
+  expect(text('2026-12-25')).toBe('in 2 weeks');
+  expect(text('2025-12-11')).toBe('1 year ago');
+  expect(
+    formatRelativeTime('2026-12-12', { now: afternoon, locale: 'nb' }),
+  ).toBe('i morgen');
+  // With a time, it is still the time until then.
+  expect(text('2026-12-12T00:00', lateNight)).toBe('in 30 minutes');
+});
