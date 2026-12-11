@@ -1828,7 +1828,8 @@ export function Todos({ userId }: { userId: number }) {
 }
 ```
 
-- `useQuery(get, deps)` runs `get` again when `deps` change. Plain
+- `useQuery(get, deps)` runs `get` again when `deps` change. Numbers,
+  `BigInt`, strings, plain
   objects, arrays, `Date`, `URL`, `URLSearchParams`, `Headers`, `FormData`,
   `Set`, `Map` and class instances with fields in `deps` are compared by
   value. `File` is compared by name, size, type and `lastModified`, and

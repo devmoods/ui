@@ -30,6 +30,13 @@ test('hashKey', () => {
   expect(hashKey([NaN])).not.toEqual(hashKey(['\0NaN']));
 });
 
+test('hashKey reads a BigInt', () => {
+  expect(hashKey([1n, { id: 2n }])).toEqual(hashKey([1n, { id: 2n }]));
+  expect(hashKey([1n])).not.toEqual(hashKey([2n]));
+  expect(hashKey([1n])).not.toEqual(hashKey([1]));
+  expect(hashKey([1n])).not.toEqual(hashKey(['1']));
+});
+
 test('hashKey compares search params, headers and form data by value', () => {
   expect(hashKey([new URLSearchParams('q=a')])).toEqual(
     hashKey([new URLSearchParams('q=a')]),
