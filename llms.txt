@@ -450,9 +450,10 @@ export function Features() {
   actions at the bottom. Children are a column with a gap. Text in them,
   with the inline elements in it, flows as one paragraph, like
   `Posted <RelativeTime /> ago`. A component counts as inline when a space
-  joins it to the text, so do not end text before a block with a space, as
-  in `{error && 'Error: '}<Input />`, or put that text in its own element.
-  Else the block is made again when that text comes or goes.
+  joins it to the text, so text before a block must not end with a space,
+  as in `{error && 'Error: '}<Input />`. End it without one, or put it in
+  its own element. Else the block is made again when that text comes or
+  goes.
   The same goes for `EmptyState`.
 - `LinkOverlay`: put it around the title of a `Card` or `ListGroupItem` to
   make the whole box clickable. Use `as` for a router link or a button.
