@@ -5,6 +5,11 @@
 
 $mobile: sidebar-mobile;
 
+// Set while the menu is open on a phone (`lockPage` in the component).
+:global(body[data-dmk-scroll-lock]) {
+  overflow: hidden;
+}
+
 .root {
   --header-height: 120px;
   --header-background: var(--colors-surface);

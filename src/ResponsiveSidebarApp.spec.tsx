@@ -49,7 +49,6 @@ function resizeScreen(width: number) {
 
 afterEach(() => {
   window.matchMedia = originalMatchMedia;
-  document.body.style.overflow = '';
 });
 
 function App({ children }: { children?: ReactNode }) {
@@ -203,7 +202,7 @@ describe('on a phone', () => {
 
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
     expect(getSidebar()).toHaveAttribute('inert');
-    expect(document.body.style.overflow).toBe('');
+    expect(document.body).not.toHaveAttribute('data-dmk-scroll-lock');
   });
 
   test('<ResponsiveSidebarAppLayout /> opens the menu from the header button', async () => {
@@ -217,7 +216,7 @@ describe('on a phone', () => {
     expect(opener).toHaveAttribute('aria-expanded', 'true');
     expect(getSidebar()).toHaveAttribute('data-open', 'true');
     expect(getSidebar()).toHaveFocus();
-    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.body).toHaveAttribute('data-dmk-scroll-lock');
     expect(getMenuButtons()).toHaveLength(2);
     // The page behind the menu is out of reach.
     expect(screen.getByRole('main', { hidden: true })).toHaveAttribute('inert');
@@ -236,7 +235,7 @@ describe('on a phone', () => {
     await user.keyboard('{Escape}');
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
     expect(opener).toHaveFocus();
-    expect(document.body.style.overflow).toBe('');
+    expect(document.body).not.toHaveAttribute('data-dmk-scroll-lock');
     expect(screen.getByRole('main')).not.toHaveAttribute('inert');
     expect(opener.closest('[inert]')).toBeNull();
   });
@@ -353,6 +352,66 @@ describe('on a phone', () => {
     },
   );
 
+  // Like a "Log out" button in the menu that asks first. The modal and the
+  // menu close in the same click. Ariakit puts back the body style it saw
+  // when the modal opened, after the menu has unlocked the page.
+  test('<ResponsiveSidebarAppLayout /> unlocks the page when a modal opened from it closes the menu', async () => {
+    // Overlay scroll bars, as on phones: Ariakit then locks the body.
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(
+      window.innerWidth,
+    );
+    const user = userEvent.setup();
+    function LogOut() {
+      const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Log out
+          </button>
+          {open && (
+            <Modal title="Log out?">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  menu.disable();
+                }}
+              >
+                Yes
+              </button>
+            </Modal>
+          )}
+        </>
+      );
+    }
+    render(
+      <ThemeProvider injectCssCustomProperties={false}>
+        <ResponsiveSidebarAppLayout
+          header={
+            <ResponsiveSidebarAppHeader logo="Logo">
+              {null}
+            </ResponsiveSidebarAppHeader>
+          }
+          sidebar={<LogOut />}
+        >
+          Content
+        </ResponsiveSidebarAppLayout>
+      </ThemeProvider>,
+    );
+    await openMobileMenu(user);
+    expect(document.body).toHaveAttribute('data-dmk-scroll-lock');
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await screen.findByRole('dialog', { name: 'Log out?' });
+
+    await user.click(screen.getByRole('button', { name: 'Yes' }));
+    await act(() => Promise.resolve());
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    expect(document.body.style.overflow).toBe('');
+    expect(document.body).not.toHaveAttribute('data-dmk-scroll-lock');
+  });
+
   test('<ResponsiveSidebarAppLayout /> closes the menu on Escape from the body', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -454,7 +513,7 @@ describe('on a phone', () => {
 
     unmount();
 
-    expect(document.body.style.overflow).toBe('');
+    expect(document.body).not.toHaveAttribute('data-dmk-scroll-lock');
   });
 });
 
@@ -509,7 +568,7 @@ describe('server rendering', () => {
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
     expect(getSidebar()).toHaveAttribute('inert');
-    expect(document.body.style.overflow).toBe('');
+    expect(document.body).not.toHaveAttribute('data-dmk-scroll-lock');
     expect(document.activeElement).toBe(document.body);
   });
 
