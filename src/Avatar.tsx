@@ -21,14 +21,20 @@ const INTERACTIVE_TAGS = new Set([
   'textarea',
 ]);
 
-// The first letter as the user sees it: a letter with its accents, or a
-// whole emoji, with its skin tone, flag pair or ZWJ parts. `charAt(0)`
-// would split an emoji like 😀 in half. Not Intl.Segmenter, which some
-// browsers lack: the server and the browser must show the same letter.
+let graphemes: Intl.Segmenter | undefined;
+
+// Most of a grapheme, for a browser without Intl.Segmenter: a letter with
+// its accents, or a whole emoji, with its skin tone, flag pair or ZWJ parts.
 const FIRST_LETTER =
   /^(?:\p{Regional_Indicator}{2}|.(?:[\p{M}\p{Emoji_Modifier}\u{E0020}-\u{E007F}]|\u200d.)*)/su;
 
+// The first letter as the user sees it. `charAt(0)` would split an emoji
+// like 😀 in half, and a syllable in many scripts.
 function firstLetter(name: string) {
+  if (typeof Intl.Segmenter === 'function') {
+    graphemes ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    return graphemes.segment(name)[Symbol.iterator]().next().value!.segment;
+  }
   return FIRST_LETTER.exec(name)![0];
 }
 
@@ -92,7 +98,9 @@ export const Avatar = withAs<AvatarProps, 'div'>(function Avatar({
       {/* With a photo, CSS shows the initials only while it loads, and in
           its place when it fails. */}
       {trimmedName ? (
-        <span className={styles.fallback}>
+        // A browser without Intl.Segmenter may split a letter that the
+        // server kept whole. It keeps the server's letters then.
+        <span className={styles.fallback} suppressHydrationWarning>
           {getInitials(trimmedName, locale)}
         </span>
       ) : null}
