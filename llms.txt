@@ -1206,8 +1206,8 @@ export function OrderFilters() {
   does ("Delete project", not "OK"). When `onConfirm` returns a promise,
   the confirm button shows as pending until it settles; close the dialog
   and handle errors inside `onConfirm`. Escape and a click outside call
-  `onCancel`, but not while the promise runs: then Cancel is disabled, and
-  the dialog can not be closed. It has no close button in the corner.
+  `onCancel`, but not while the promise runs: then Cancel does nothing (it
+  keeps focus), and the dialog can not be closed. It has no close button in the corner.
   `sheet` works as on `Modal`, and like `Modal` it keeps the colors of a `ThemeScope`.
 - `useConfirm()`: asks in one line, in place of `window.confirm()`.
   `await confirm({ title, description, intent, confirmLabel, cancelLabel })`
@@ -1494,7 +1494,6 @@ import {
   Sparkline,
   Stat,
 } from '@devmoods/ui';
-import { formatNumber } from '@devmoods/ui/format';
 
 export function KeyNumbers({ prices }: { prices: number[] }) {
   return (
@@ -1509,7 +1508,6 @@ export function KeyNumbers({ prices }: { prices: number[] }) {
           chart={
             <Sparkline
               data={prices}
-              formatValue={(value) => formatNumber(value)}
               aria-label="Value, last 12 weeks"
             />
           }
@@ -1793,8 +1791,11 @@ export function Todos({ userId }: { userId: number }) {
 }
 ```
 
-- `useQuery(get, deps)` runs `get` again when `deps` change. Pass `signal`
-  to `fetch`, so old requests are stopped. `data` keeps the last result
+- `useQuery(get, deps)` runs `get` again when `deps` change. Plain
+  objects, arrays, `Date`, `URL`, `URLSearchParams`, `Headers`, `FormData`,
+  `Set` and `Map` in `deps` are compared by value. Other objects with a
+  class are compared by identity, so do not create them while rendering.
+  Pass `signal` to `fetch`, so old requests are stopped. `data` keeps the last result
   while a new request loads. It also gives `loading`, `error` and
   `refetch`. `loading` is true from the first render until the request
   is done, also in the server HTML, so show the loading state on it.
