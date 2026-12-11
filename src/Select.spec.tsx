@@ -110,3 +110,38 @@ test('<Select /> uses the id prop and can be disabled', () => {
   expect(select).toBeDisabled();
   expect(select.closest('.custom')).toHaveAttribute('data-disabled', 'true');
 });
+
+// Each write sets or removes the `selected` attribute, which observers of
+// the page see as a change.
+test('<Select /> only writes the default options when they change', () => {
+  const setDefault = vi.spyOn(
+    HTMLOptionElement.prototype,
+    'defaultSelected',
+    'set',
+  );
+  const select = (value: string, hint: string) => (
+    <Select label="City" hint={hint} value={value} onChange={() => {}}>
+      <option value="oslo">Oslo</option>
+      <option value="bergen">Bergen</option>
+      <option value="tromso">Tromsø</option>
+    </Select>
+  );
+  const { rerender } = render(select('oslo', 'One'));
+  expect(screen.getByRole('option', { name: 'Oslo' })).toHaveAttribute(
+    'selected',
+  );
+  setDefault.mockClear();
+
+  rerender(select('oslo', 'Two'));
+  expect(setDefault).not.toHaveBeenCalled();
+
+  rerender(select('bergen', 'Two'));
+  expect(setDefault).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('option', { name: 'Bergen' })).toHaveAttribute(
+    'selected',
+  );
+  expect(screen.getByRole('option', { name: 'Oslo' })).not.toHaveAttribute(
+    'selected',
+  );
+  setDefault.mockRestore();
+});
