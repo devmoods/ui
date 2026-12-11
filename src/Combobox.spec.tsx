@@ -158,14 +158,25 @@ test('<Combobox /> calls onChange when the user types', async () => {
 
 test('<Combobox /> shows at most 50 suggestions', async () => {
   const suggestions = Array.from({ length: 3000 }, (_, i) => `Item ${i}`);
-  render(<Combobox suggestions={suggestions} onChange={() => {}} value="" />);
+  const { container } = render(
+    <Combobox suggestions={suggestions} onChange={() => {}} value="" />,
+  );
+  // Nothing next to the field while the list is closed.
+  expect(container.children).toHaveLength(1);
 
   await userEvent.click(screen.getByRole('combobox'));
 
   expect(screen.getAllByRole('option')).toHaveLength(50);
+  // Shown in the list, and read by screen readers from a status.
   expect(
-    screen.getByText('2,950 more. Type to narrow the list.'),
-  ).toBeInTheDocument();
+    screen.getAllByText('2,950 more. Type to narrow the list.'),
+  ).toHaveLength(2);
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '2,950 more. Type to narrow the list.',
+  );
+
+  await userEvent.keyboard('{Escape}');
+  expect(screen.queryByRole('status')).toBeNull();
 });
 
 test('<Combobox /> takes a label, hint and error like other fields', async () => {

@@ -21,6 +21,7 @@ import { useQuery } from './useQuery';
 import { RichText, useText } from './useText';
 import { useThrottle } from './useThrottle';
 import { useForkedRef } from './utils';
+import { VisuallyHidden } from './VisuallyHidden';
 
 export interface ComboboxProps extends Omit<
   ComponentPropsWithRef<'input'>,
@@ -138,6 +139,7 @@ export function Combobox({
   const matches = useComboboxSuggestions(value, suggestions);
   const shownMatches = matches.slice(0, maxShownSuggestions);
   const hiddenCount = matches.length - shownMatches.length;
+  const moreText = t('combobox.more', { count: hiddenCount });
 
   const searchValue = value.trim().toLocaleLowerCase();
   // No create option for text that is already a suggestion.
@@ -231,9 +233,11 @@ export function Combobox({
             </Ariakit.ComboboxItem>
           ))}
 
+          {/* Hidden here, as only options belong in a listbox. Screen
+              readers get it from the status below. */}
           {hiddenCount > 0 && (
             <div className={styles.more} aria-hidden="true">
-              {t('combobox.more', { count: hiddenCount })}
+              {moreText}
             </div>
           )}
 
@@ -243,6 +247,14 @@ export function Combobox({
             </Ariakit.ComboboxItem>
           )}
         </Ariakit.ComboboxPopover>
+      )}
+      {/* Only while the list is open, like the list next to the field, so
+          a row of fields has no extra element in it. Screen readers read
+          it when it shows up, and when the count changes. */}
+      {open && hasOptions && hiddenCount > 0 && (
+        <VisuallyHidden as="span" role="status">
+          {moreText}
+        </VisuallyHidden>
       )}
     </Ariakit.ComboboxProvider>
   );

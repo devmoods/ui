@@ -908,7 +908,8 @@ export function PriceRange() {
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an
   async function `(search) => Promise<string[]>`. A list is searched like
   in `Picker`, without case and accents. A function gets the text as
-  typed. It shows at most 50 matches, and the user types to narrow the list. The user can also pick
+  typed. It shows at most 50 matches, and the user types to narrow the list. A
+  note says how many more there are, also to screen readers. The user can also pick
   the text they typed, unless it is already a suggestion. The list stays
   closed while it has nothing to show. Arrow keys mark a suggestion while
   focus stays in the field, so the user can keep typing.
