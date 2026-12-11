@@ -77,6 +77,18 @@ export function useMutation<Input, ReturnValue>(
   };
 }
 
+const objectIds = new WeakMap<object, number>();
+let lastObjectId = 0;
+
+function objectId(value: object) {
+  let id = objectIds.get(value);
+  if (id == null) {
+    id = ++lastObjectId;
+    objectIds.set(value, id);
+  }
+  return id;
+}
+
 export function hashKey(obj: unknown): string {
   return JSON.stringify(obj, function (key, value) {
     // JSON.stringify calls toJSON() before the replacer, turning URL into a string.
@@ -86,6 +98,15 @@ export function hashKey(obj: unknown): string {
         : value;
     if (raw instanceof URL) {
       return `\0URL:${raw.href}`;
+    }
+    if (raw instanceof URLSearchParams) {
+      return `\0URLSearchParams:${raw.toString()}`;
+    }
+    if (raw instanceof Headers) {
+      return `\0Headers:${hashKey([...raw.entries()])}`;
+    }
+    if (raw instanceof FormData) {
+      return `\0FormData:${hashKey([...raw.entries()])}`;
     }
     if (value === undefined) {
       return '\0undefined';
@@ -109,6 +130,13 @@ export function hashKey(obj: unknown): string {
       }
       if (value instanceof RegExp) {
         return `\0RegExp:${value.toString()}`;
+      }
+      // Other objects with a class, like `File` or an `AbortSignal`, have
+      // no own keys to compare, so they are compared by identity, like
+      // React compares dependencies. Plain objects are compared by value.
+      const prototype = Object.getPrototypeOf(value);
+      if (prototype !== Object.prototype && prototype !== null) {
+        return `\0Object:${objectId(value)}`;
       }
       return Object.keys(value)
         .sort()

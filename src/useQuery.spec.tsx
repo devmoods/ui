@@ -30,6 +30,63 @@ test('hashKey', () => {
   expect(hashKey([NaN])).not.toEqual(hashKey(['\0NaN']));
 });
 
+test('hashKey compares search params, headers and form data by value', () => {
+  expect(hashKey([new URLSearchParams('q=a')])).toEqual(
+    hashKey([new URLSearchParams('q=a')]),
+  );
+  expect(hashKey([new URLSearchParams('q=a')])).not.toEqual(
+    hashKey([new URLSearchParams('q=b')]),
+  );
+  expect(hashKey([new URLSearchParams('q=a')])).not.toEqual(hashKey(['q=a']));
+  expect(hashKey([new Headers({ a: '1' })])).toEqual(
+    hashKey([new Headers({ a: '1' })]),
+  );
+  expect(hashKey([new Headers({ a: '1' })])).not.toEqual(
+    hashKey([new Headers({ a: '2' })]),
+  );
+  const form = (value: string) => {
+    const data = new FormData();
+    data.set('name', value);
+    return data;
+  };
+  expect(hashKey([form('a')])).toEqual(hashKey([form('a')]));
+  expect(hashKey([form('a')])).not.toEqual(hashKey([form('b')]));
+});
+
+test('hashKey compares other class instances by identity', () => {
+  class Filter {
+    constructor(private readonly query: string) {}
+    get value() {
+      return this.query;
+    }
+  }
+  const filter = new Filter('a');
+  expect(hashKey([filter])).toEqual(hashKey([filter]));
+  expect(hashKey([filter])).not.toEqual(hashKey([new Filter('a')]));
+  const signal = new AbortController().signal;
+  expect(hashKey([signal])).not.toEqual(
+    hashKey([new AbortController().signal]),
+  );
+  expect(hashKey([signal])).not.toEqual(hashKey([{}]));
+  // Plain objects, also with no prototype, are still compared by value.
+  const bare = Object.assign(Object.create(null), { a: 1 });
+  expect(hashKey([bare])).toEqual(hashKey([{ a: 1 }]));
+});
+
+test('useQuery runs again when the search params change', async () => {
+  const get = vi.fn(async (query: string) => `results for ${query}`);
+  const { rerender } = renderHook(
+    ({ params }) => useQuery(() => get(params.toString()), [params]),
+    { initialProps: { params: new URLSearchParams('q=a') } },
+  );
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+
+  rerender({ params: new URLSearchParams('q=a') });
+  rerender({ params: new URLSearchParams('q=b') });
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  expect(get).toHaveBeenLastCalledWith('q=b');
+});
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((r) => {
