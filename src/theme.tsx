@@ -361,8 +361,15 @@ function contrastOnSurface(
  * Whether a theme is dark, from the lightness of its surface color.
  */
 export function isDarkTheme(theme: Pick<Theme, 'tokens'>) {
-  const surface = parseCssColor(String(theme.tokens.colors.surface));
+  const surface = parseSurfaceColor(String(theme.tokens.colors.surface));
   return surface != null && relativeLuminance(surface) < 0.179;
+}
+
+// A see-through surface, like `transparent`, shows a page color we do not
+// know, so it counts as a color that can not be read, like `var()`.
+function parseSurfaceColor(surface: string) {
+  const rgba = parseCssColor(surface);
+  return rgba == null || rgba[3] === 0 ? null : rgba;
 }
 
 // `data-mode` for a dark theme. `[data-mode='dark']` styles, like the
@@ -445,14 +452,18 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   } = colors;
 
   const restColors = restColorsWithBase;
+  const surfaceRgba = parseSurfaceColor(surface);
+  // The surface to measure other colors on. One that can not be read is
+  // left out, so colors are kept as they are.
+  const measuredSurface =
+    surfaceRgba == null ? 'var(--colors-surface)' : surface;
   const primaryText =
     typeof restColors.primaryText === 'string'
       ? restColors.primaryText
-      : contrastTextColor(surface, '#0f172a', '#f8fafc');
+      : contrastTextColor(measuredSurface, '#0f172a', '#f8fafc');
 
   const white = '#fff';
   const black = '#000';
-  const surfaceRgba = parseCssColor(surface);
   const darkSurface =
     surfaceRgba != null && relativeLuminance(surfaceRgba) < 0.179;
   // A dark surface gets the header color of the page, not white.
@@ -464,7 +475,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   // lighter instead.
   const blackishPrimary =
     primaryRgba != null && relativeLuminance(primaryRgba) < 0.02;
-  const linkText = linkTextColor(primary, info, primaryText, surface);
+  const linkText = linkTextColor(primary, info, primaryText, measuredSurface);
   // Text on the selection is picked for its background, so selected text
   // stays readable on a light primary color.
   const selectionBackground =
@@ -474,7 +485,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     background: selectionBackground,
     text:
       selectionOverrides?.text ??
-      selectionTextColor(selectionBackground, surface, white),
+      selectionTextColor(selectionBackground, measuredSurface, white),
   };
   // A dark surface gets the slate scale flipped, so gray-05 is dark, like
   // dark mode makes it. Hover backgrounds, like gray-10, then stay dark
@@ -576,10 +587,10 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         danger,
         onDanger: contrastTextColor(danger, '#111827', white, white),
         // The status colors as text on the surface and on a tint
-        dangerText: statusTextColor(danger, surface),
-        warningText: statusTextColor(warning, surface),
-        successText: statusTextColor(success, surface),
-        infoText: statusTextColor(info, surface),
+        dangerText: statusTextColor(danger, measuredSurface),
+        warningText: statusTextColor(warning, measuredSurface),
+        successText: statusTextColor(success, measuredSurface),
+        infoText: statusTextColor(info, measuredSurface),
         dangerLight: adjustColor(danger, 20),
         dangerDark: adjustColor(danger, -20),
         warning,
@@ -652,7 +663,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         width: '2px',
         // Fields hide their border on focus, so the ring must be visible on
         // its own: 3:1 on the surface, also for a light primary color.
-        color: readableColor(primary, surface, primaryText, 3),
+        color: readableColor(primary, measuredSurface, primaryText, 3),
         ...withZeroUnitKeys(focusRing, ['width']),
       },
       zIndex: zIndex ?? Array.from({ length: 10 }).map((_, i) => i * 100),

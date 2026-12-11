@@ -1920,6 +1920,22 @@ test('isDarkTheme tells dark themes from light ones by the surface', () => {
   );
 });
 
+test.each(['transparent', '#00000000', 'rgb(0 0 0 / 0)'])(
+  'a see-through surface (%s) counts as unknown, like var()',
+  (surface) => {
+    const theme = createTheme({ colors: { surface } });
+    const unknown = createTheme({ colors: { surface: 'var(--page)' } });
+    expect(isDarkTheme(theme)).toBe(false);
+    expect(isDarkTheme({ tokens: { colors: { surface } } } as Theme)).toBe(
+      false,
+    );
+    const { surface: _, ...colors } = theme.tokens.colors;
+    const { surface: __, ...unknownColors } = unknown.tokens.colors;
+    expect(colors).toEqual(unknownColors);
+    expect(theme.tokens.colors.surface).toBe(surface);
+  },
+);
+
 test('reads CSS color names, like other color formats', () => {
   expect(isDarkTheme(createTheme({ colors: { surface: 'black' } }))).toBe(true);
   expect(
