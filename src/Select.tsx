@@ -8,11 +8,13 @@ import {
   useState,
   type ChangeEvent,
   useId,
+  useRef,
 } from 'react';
 import { HiChevronUpDown } from 'react-icons/hi2';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
-import { cx } from './utils';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { cx, useForkedRef } from './utils';
 
 export interface SelectProps extends Omit<
   HTMLProps<HTMLSelectElement>,
@@ -42,6 +44,22 @@ export function Select({
 }: SelectProps) {
   const reactId = useId();
   const inputId = id || reactId;
+  const selectRef = useRef<HTMLSelectElement>(null);
+  const forkedRef = useForkedRef(ref, selectRef);
+
+  // A form reset selects the options that are selected by default. React
+  // does not set them for `value`, so a reset showed and sent the first
+  // option while the app still had its value. Run after every render, as
+  // the options are children.
+  useSafeLayoutEffect(() => {
+    if (value === undefined) {
+      return;
+    }
+    const current = value ?? '';
+    for (const option of selectRef.current!.options) {
+      option.defaultSelected = option.value === current;
+    }
+  });
 
   return (
     <div
@@ -55,7 +73,7 @@ export function Select({
       <div className={cx(styles.selectContainer)}>
         <select
           id={inputId}
-          ref={ref}
+          ref={forkedRef}
           {...props}
           disabled={disabled}
           value={value === null ? '' : value}

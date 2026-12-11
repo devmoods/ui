@@ -1,5 +1,7 @@
 import { type RefObject, useEffect, useEffectEvent } from 'react';
 
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+
 /**
  * Calls `onReset` after the form of `inputRef` is reset, for fields that
  * keep their own value without `value`. The browser sets the input back to
@@ -42,4 +44,22 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
       root.removeEventListener('reset', listener, true);
     };
   }, [inputRef, enabled]);
+}
+
+/**
+ * Keeps `defaultChecked` of a controlled checkbox or radio equal to
+ * `checked`. React sets it only on mount, and a form reset checks the
+ * input as it was then. So after a change, a reset showed and sent the
+ * first value, while the app still had the new one.
+ */
+export function useResetChecked(
+  inputRef: RefObject<HTMLInputElement | null>,
+  checked: boolean | undefined,
+) {
+  useSafeLayoutEffect(() => {
+    const input = inputRef.current;
+    if (input && checked !== undefined) {
+      input.defaultChecked = checked;
+    }
+  }, [inputRef, checked]);
 }

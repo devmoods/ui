@@ -11,10 +11,12 @@ import {
   type ReactNode,
   use,
   useId,
+  useRef,
 } from 'react';
 
 import { Stack } from './Layout';
-import { createNamedContext, cx, withAs } from './utils';
+import { useResetChecked } from './useFormReset';
+import { createNamedContext, cx, useForkedRef, withAs } from './utils';
 
 type RadioValue = HTMLProps<HTMLInputElement>['value'];
 
@@ -134,12 +136,16 @@ export function Radio({
   className,
   style,
   error,
+  ref: userRef,
   ...props
 }: RadioProps) {
   const { error: groupError, ...inputProps } = useRadioGroupContext({
     ...props,
     error,
   });
+  const inputRef = useRef<HTMLInputElement>(null);
+  const ref = useForkedRef(userRef, inputRef);
+  useResetChecked(inputRef, inputProps.checked);
   const ariaInvalid =
     props['aria-invalid'] === true || props['aria-invalid'] === 'true';
   const isInvalid = ariaInvalid ? true : groupError;
@@ -162,6 +168,7 @@ export function Radio({
         aria-invalid={isInvalid ? 'true' : (props['aria-invalid'] ?? 'false')}
         type="radio"
         {...inputProps}
+        ref={ref}
       />
       {!isChip && <span className={styles.radio} aria-hidden="true" />}
       <span className={isChip ? chipStyles.content : styles.content}>

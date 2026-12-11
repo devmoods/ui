@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { useFormReset } from './useFormReset';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
 import { cx } from './utils';
 
@@ -53,10 +54,19 @@ export function Rating({
   // The checked star: the nearest whole star from 0 to `starCount`, so a
   // value like 3.5 or one over `max` still checks one radio. NaN is no
   // rating.
-  const rawValue = valueProp ?? uncontrolledValue;
-  const value = Number.isNaN(rawValue)
-    ? 0
-    : Math.min(starCount, Math.max(0, Math.round(rawValue)));
+  const toStar = (raw: number) =>
+    Number.isNaN(raw) ? 0 : Math.min(starCount, Math.max(0, Math.round(raw)));
+  const value = toStar(valueProp ?? uncontrolledValue);
+
+  // A form reset checks the radios that are checked by default. Those are
+  // the controlled value, or `defaultValue`. React only sets them on mount.
+  const resetStar = valueProp === undefined ? toStar(defaultValue) : value;
+  const ratingRef = useRef<HTMLDivElement>(null);
+  useSafeLayoutEffect(() => {
+    for (const radio of ratingRef.current!.querySelectorAll('input')) {
+      radio.defaultChecked = radio.value === String(resetStar);
+    }
+  }, [resetStar, starCount]);
 
   // Without `value`, a form reset goes back to `defaultValue`.
   const noneRef = useRef<HTMLInputElement>(null);
@@ -98,7 +108,11 @@ export function Rating({
       {...props}
       className={cx(styles.container, className)}
     >
-      <div className={styles.rating} data-disabled={disabled || undefined}>
+      <div
+        ref={ratingRef}
+        className={styles.rating}
+        data-disabled={disabled || undefined}
+      >
         {Array.from({ length: starCount + 1 }, (_, star) => star).map((i) => (
           <Fragment key={i}>
             <label htmlFor={`${id}-${i}`} data-none={i === 0}>
