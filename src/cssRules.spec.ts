@@ -514,6 +514,19 @@ test.each([
   expect(selectors).toContain(selector);
 });
 
+// With viewport-fit=cover, a toast at the top must not go under the notch.
+test('the toast region keeps clear of the safe area', () => {
+  const found: Record<string, string> = {};
+  getSheet('Toast.module.scss').root.walkRules('.region', (rule) => {
+    rule.walkDecls(/^(margin|left|right)$/, (decl) => {
+      found[decl.prop] = decl.value;
+    });
+  });
+  expect(found.margin).toContain('env(safe-area-inset-top)');
+  expect(found.left).toContain('env(safe-area-inset-left)');
+  expect(found.right).toContain('env(safe-area-inset-right)');
+});
+
 // Dark mode flips --colors-black to white, so a shadow made from it glows.
 // Shadows use the --shadows-* tokens, which stay dark.
 test('shadows do not use --colors-black or --colors-white', () => {

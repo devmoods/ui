@@ -3,14 +3,16 @@
 .region {
   position: fixed;
   top: 0;
-  right: 16px;
+  // Clear of the notch and the rounded corners of a phone, with
+  // viewport-fit=cover.
+  right: max(16px, env(safe-area-inset-right));
   bottom: auto;
-  left: 16px;
+  left: max(16px, env(safe-area-inset-left));
   z-index: var(--z-index-9);
   width: auto;
   height: auto;
   max-width: 500px;
-  margin: 40px auto;
+  margin: max(40px, calc(env(safe-area-inset-top) + 8px)) auto 40px;
   padding: 0;
   border: 0;
   overflow: visible;
