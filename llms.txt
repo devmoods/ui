@@ -1816,9 +1816,11 @@ export function Todos({ userId }: { userId: number }) {
 
 - `useQuery(get, deps)` runs `get` again when `deps` change. Plain
   objects, arrays, `Date`, `URL`, `URLSearchParams`, `Headers`, `FormData`,
-  `Set`, `Map` and class instances with fields in `deps` are compared by
-  value. Objects that hide their state, like `File` or `AbortSignal`, are
-  compared by identity, so do not create them while rendering. Pass
+  `Set`, `Map`, `File`, `Blob` and class instances with fields in `deps`
+  are compared by value, and objects with their own `toString`, like
+  `Intl.Locale`, by that text. Other objects that hide their state, like a
+  class with only `#private` fields, are compared only by their class: put
+  the values they hold in `deps` instead. Pass
   `signal` to `fetch`, so old requests are stopped. `data` keeps the last
   result while a new request loads. It also gives `loading`, `error` and
   `refetch`. `loading` is true from the first render until the request

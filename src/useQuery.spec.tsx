@@ -53,7 +53,7 @@ test('hashKey compares search params, headers and form data by value', () => {
   expect(hashKey([form('a')])).not.toEqual(hashKey([form('b')]));
 });
 
-test('hashKey compares class instances by their fields, or by identity without', () => {
+test('hashKey compares class instances by what can be read of them', () => {
   class Filter {
     constructor(readonly query: string) {}
   }
@@ -61,11 +61,31 @@ test('hashKey compares class instances by their fields, or by identity without',
   // does not run the query again on each render.
   expect(hashKey([new Filter('a')])).toEqual(hashKey([new Filter('a')]));
   expect(hashKey([new Filter('a')])).not.toEqual(hashKey([new Filter('b')]));
-  const signal = new AbortController().signal;
-  expect(hashKey([signal])).not.toEqual(
-    hashKey([new AbortController().signal]),
+  // A File or Blob by what it holds, an object with its own toString by
+  // that text.
+  const file = (name: string) => new File(['a'], name, { lastModified: 1 });
+  expect(hashKey([file('a.txt')])).toEqual(hashKey([file('a.txt')]));
+  expect(hashKey([file('a.txt')])).not.toEqual(hashKey([file('b.txt')]));
+  expect(hashKey([new Blob(['a'])])).not.toEqual(hashKey([new Blob(['ab'])]));
+  expect(hashKey([new Intl.Locale('nb')])).toEqual(
+    hashKey([new Intl.Locale('nb')]),
   );
-  expect(hashKey([signal])).not.toEqual(hashKey([{}]));
+  expect(hashKey([new Intl.Locale('nb')])).not.toEqual(
+    hashKey([new Intl.Locale('en')]),
+  );
+  // Others, like a class with only #private fields, by their class: the
+  // same key on each render, also when made while rendering.
+  class Secret {
+    #value: string;
+    constructor(value: string) {
+      this.#value = value;
+    }
+    get value() {
+      return this.#value;
+    }
+  }
+  expect(hashKey([new Secret('a')])).toEqual(hashKey([new Secret('a')]));
+  expect(hashKey([new Secret('a')])).not.toEqual(hashKey([{}]));
   // Plain objects, also with no prototype, are still compared by value.
   const bare = Object.assign(Object.create(null), { a: 1 });
   expect(hashKey([bare])).toEqual(hashKey([{ a: 1 }]));

@@ -77,18 +77,6 @@ export function useMutation<Input, ReturnValue>(
   };
 }
 
-const objectIds = new WeakMap<object, number>();
-let lastObjectId = 0;
-
-function objectId(value: object) {
-  let id = objectIds.get(value);
-  if (id == null) {
-    id = ++lastObjectId;
-    objectIds.set(value, id);
-  }
-  return id;
-}
-
 export function hashKey(obj: unknown): string {
   return JSON.stringify(obj, function (key, value) {
     // JSON.stringify calls toJSON() before the replacer, turning URL into a string.
@@ -131,17 +119,25 @@ export function hashKey(obj: unknown): string {
       if (value instanceof RegExp) {
         return `\0RegExp:${value.toString()}`;
       }
-      // Objects with a class and no own keys, like `File` or an
-      // `AbortSignal`, keep their state where it can not be read, so they
-      // are compared by identity, like React compares dependencies. Other
-      // objects, also class instances with own fields, by value.
+      if (typeof File !== 'undefined' && value instanceof File) {
+        return `\0File:${hashKey([value.name, value.size, value.type, value.lastModified])}`;
+      }
+      if (typeof Blob !== 'undefined' && value instanceof Blob) {
+        return `\0Blob:${hashKey([value.size, value.type])}`;
+      }
+      // Objects with a class and no own keys keep their state where it can
+      // not be read. One with its own toString, like `Intl.Locale`, is
+      // compared by that text. Others only by their class, like before, as
+      // identity would fetch on every render for one made while rendering.
       const prototype = Object.getPrototypeOf(value);
       if (
         prototype !== Object.prototype &&
         prototype !== null &&
         Object.keys(value).length === 0
       ) {
-        return `\0Object:${objectId(value)}`;
+        const text =
+          value.toString === Object.prototype.toString ? '' : String(value);
+        return `\0Object:${value.constructor?.name ?? ''}:${text}`;
       }
       return Object.keys(value)
         .sort()
