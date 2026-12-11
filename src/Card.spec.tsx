@@ -158,6 +158,27 @@ test('<Card /> keeps the gap between text and a block after it', () => {
   expect(text).toHaveTextContent(/^Billed yearly, from May\.$/);
 });
 
+test('<Card /> keeps the state of a child when text next to it comes and goes', async () => {
+  const user = userEvent.setup();
+  function Form() {
+    return <input aria-label="Name" />;
+  }
+  const card = (error: boolean) => (
+    <Card title="Sign up">
+      {error && 'Failed'}
+      <Form />
+    </Card>
+  );
+  const { rerender } = render(card(false));
+  await user.type(screen.getByRole('textbox'), 'Ada');
+
+  rerender(card(true));
+  expect(screen.getByText('Failed')).toBeInTheDocument();
+  expect(screen.getByRole('textbox')).toHaveValue('Ada');
+  rerender(card(false));
+  expect(screen.getByRole('textbox')).toHaveValue('Ada');
+});
+
 test('<Card /> puts block children straight in the body', () => {
   render(
     <Card title="Order 42">

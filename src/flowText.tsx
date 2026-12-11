@@ -84,16 +84,17 @@ function isInline(items: Item[], index: number) {
  * reaches its edges.
  */
 export function flowText(children: ReactNode, className?: string) {
+  // Always the keyed list, also with no text, so an element keeps its key,
+  // and its state, when text next to it comes or goes.
   const items = flatten(children);
-  if (!items.some(isText)) {
-    return children;
-  }
   const result: ReactNode[] = [];
   let run: Item[] = [];
+  // A text block is keyed by the element before it, not by its place.
+  let before = 'start';
   const endRun = () => {
     if (run.some(isText)) {
       result.push(
-        <div key={`text${result.length}`} className={className}>
+        <div key={`text:${before}`} className={className}>
           {run}
         </div>,
       );
@@ -108,6 +109,7 @@ export function flowText(children: ReactNode, className?: string) {
     } else {
       endRun();
       result.push(item);
+      before = String((item as ReactElement).key);
     }
   });
   endRun();
