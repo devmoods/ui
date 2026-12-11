@@ -1816,3 +1816,47 @@ describe('form reset in a shadow root', () => {
     }
   });
 });
+
+describe('Picker in a fieldset that is disabled while it is open', () => {
+  const renderOpen = async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <fieldset data-testid="fieldset">
+        <Picker
+          label="Fruit"
+          sheet={false}
+          options={fruits}
+          onChange={onChange}
+        />
+      </fieldset>,
+    );
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    await listbox();
+    const fieldset = screen.getByTestId<HTMLFieldSetElement>('fieldset');
+    return { onChange, fieldset };
+  };
+
+  test('closes the list', async () => {
+    const { fieldset } = await renderOpen();
+    act(() => {
+      fieldset.disabled = true;
+    });
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  });
+
+  test('does not change the value', async () => {
+    const { onChange, fieldset } = await renderOpen();
+    const banana = option('Banana');
+    // Before the list sees it and closes.
+    act(() => {
+      fieldset.disabled = true;
+      fireEvent.click(banana);
+    });
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
+      'Choose',
+    );
+  });
+});

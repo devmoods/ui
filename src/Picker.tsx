@@ -25,6 +25,7 @@ import { HelperText, Label, TextErrorMessage } from './Form';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
 import { ThemeScopeContext } from './themeScopeContext';
+import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -281,6 +282,12 @@ export function Picker(props: PickerProps) {
   const value = toStoreValue(isControlled ? props.value : innerValue, multiple);
 
   const setValue = (next: StoreValue) => {
+    // A <fieldset> around the field can be disabled while the list is open.
+    // The list is in a portal, outside the fieldset, so a choice made then
+    // is ignored.
+    if (isDisabledField(fieldRef.current)) {
+      return;
+    }
     changeCount.current += 1;
     if (!isControlled) {
       setInnerValue(next);
@@ -616,6 +623,7 @@ export function Picker(props: PickerProps) {
   const fieldRef = useRef<HTMLButtonElement>(null);
   const forkedFieldRef = useForkedRef(fieldRef, ref);
   const hiddenSelectRef = useRef<HTMLSelectElement>(null);
+  useOnDisabled(fieldRef, open, () => setOpen(false));
 
   // The browser resets the hidden select to the options that are selected
   // by default, at once. So those are the value a reset goes back to: the
