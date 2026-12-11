@@ -1358,3 +1358,20 @@ describe.each([
     expect(calendar).toHaveAttribute('data-x', '1');
   });
 });
+
+test('<DateRangeCalendar /> tells screen readers that more days can be selected', () => {
+  const { unmount } = render(
+    <DateRangeCalendar
+      value={{ start: new Date(2026, 9, 5), end: new Date(2026, 9, 8) }}
+    />,
+  );
+  expect(screen.getByRole('grid')).toHaveAttribute(
+    'aria-multiselectable',
+    'true',
+  );
+  expect(screen.getAllByRole('gridcell', { selected: true })).toHaveLength(4);
+  unmount();
+
+  render(<Calendar value={new Date(2026, 9, 5)} />);
+  expect(screen.getByRole('grid')).not.toHaveAttribute('aria-multiselectable');
+});

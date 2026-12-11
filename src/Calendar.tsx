@@ -1435,6 +1435,8 @@ function RangeCalendar({
         ref={gridRef}
         role="grid"
         aria-labelledby={labelId}
+        // Every day in the range is selected.
+        aria-multiselectable="true"
         aria-readonly="true"
         onKeyDown={handleKeyDown}
         className={styles.grid}
