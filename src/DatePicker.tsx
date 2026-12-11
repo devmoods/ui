@@ -391,6 +391,11 @@ export function DatePicker({
           // on a phone with the keyboard open.
           overlap
           hideOnEscape={(event: globalThis.KeyboardEvent) => {
+            // Ariakit keeps a closed calendar for a moment before it removes
+            // it. An Escape then is for a Modal around the field.
+            if (!open) {
+              return false;
+            }
             // Before focus goes back to the input, which forgets the typed
             // text that is waiting.
             closeCalendar(false);
