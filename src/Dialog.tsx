@@ -16,7 +16,7 @@ export interface DialogProps {
   /**
    * Called when the user confirms. When it returns a promise, the confirm
    * button shows as pending until the promise settles. The dialog can not
-   * be cancelled then: Cancel is disabled, and Escape, a click outside and
+   * be cancelled then: Cancel does nothing, and Escape, a click outside and
    * a swipe do nothing. Handle errors inside it, for example by showing a
    * message.
    */
@@ -92,7 +92,7 @@ export function Dialog({
       sheet={sheet}
       isOpen={isOpen}
       // While onConfirm runs, the dialog can not be cancelled: Escape, a
-      // click outside and a swipe do nothing, and Cancel is disabled.
+      // click outside, a swipe and Cancel do nothing.
       onDismiss={isPending ? undefined : onCancel}
       hideCloseButton
     >
@@ -105,11 +105,14 @@ export function Dialog({
         style={{ flexDirection: isSheet ? 'column-reverse' : 'row-reverse' }}
         justifyContent="flex-end"
       >
+        {/* Not disabled while pending, only aria-disabled. Focus can be on
+            Cancel when Confirm is pressed, as Safari does not move focus to
+            a clicked button, and a disabled button would drop it. */}
         <Button
           ref={cancelRef}
           variant="text"
-          onClick={onCancel}
-          disabled={isPending}
+          onClick={isPending ? undefined : onCancel}
+          aria-disabled={isPending || undefined}
         >
           {cancelLabel === undefined ? t('dialog.cancel') : cancelLabel}
         </Button>
