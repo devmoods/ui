@@ -396,6 +396,12 @@ test('an accounting amount that rounds to zero has no parentheses', () => {
   expect(formatNumber(-0.01, accounting)).toBe('($0.01)');
 });
 
+test('a number with more integer digits that rounds to zero has no minus', () => {
+  const options = { minimumIntegerDigits: 2, minimumFractionDigits: 3 };
+  expect(formatNumber(-0.0001, options)).toBe('00.000');
+  expect(formatNumber(-0.01, options)).toBe('-00.010');
+});
+
 test('formatNumber keeps the minus on -Infinity and in other notations', () => {
   expect(formatNumber(-Infinity)).toBe('-∞');
   expect(formatNumber(-0.0001, { notation: 'scientific' })).toBe('-1E-4');

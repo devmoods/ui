@@ -49,8 +49,9 @@ export function formatNumber(
 }
 
 function roundsToZero(formatter: Intl.NumberFormat, value: number) {
-  // The locale's own zero, like `0`, `٠` or `۰`.
-  const zero = formatter
+  // The locale's own zero, like `0`, `٠` or `۰`. One digit, as options
+  // like `minimumIntegerDigits` give more.
+  const [zero] = formatter
     .formatToParts(0)
     .find((part) => part.type === 'integer')!.value;
   const digits = formatter
