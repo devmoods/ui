@@ -312,6 +312,23 @@ test('shadows do not use --colors-black or --colors-white', () => {
   expect(found).toEqual([]);
 });
 
+// `data-mode='dark'` on body only says dark mode is on. A dark theme can
+// keep light grays, so styles that use the dark grays, like gray-05 as a
+// background, check `data-gray-scale` on body instead.
+test('dark mode styles do not use data-mode on body for the grays', () => {
+  const found: string[] = [];
+  for (const { file, root } of sheets) {
+    root.walkRules((rule) => {
+      for (const selector of rule.selectors) {
+        if (/^(body)?\[data-mode=['"]?dark['"]?\]\s/.test(selector)) {
+          found.push(`${file}: ${selector}`);
+        }
+      }
+    });
+  }
+  expect(found).toEqual([]);
+});
+
 // A click or a tap also gives focus. Rings and backgrounds on plain :focus
 // stay after the tap, until the user taps somewhere else. These show them
 // on :focus-visible, only for the keyboard.

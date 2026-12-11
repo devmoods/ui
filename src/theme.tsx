@@ -372,11 +372,12 @@ function parseSurfaceColor(surface: string) {
   return rgba == null || rgba[3] === 0 ? null : rgba;
 }
 
-// `data-mode` for a dark theme. `[data-mode='dark']` styles, like the
+// `data-gray-scale` for a theme in dark mode. Dark mode styles, like the
 // Modal background, count on a flipped gray scale where gray-05 is dark. A
 // dark theme that keeps light grays is `light`, so Modal does not paint a
-// light background under light text. ThemeScope does the same check.
-function themeMode(theme: Pick<Theme, 'tokens'>): 'dark' | 'light' {
+// light background under light text. ThemeScope does the same check for
+// its `data-mode`.
+function themeGrayScale(theme: Pick<Theme, 'tokens'>): 'dark' | 'light' {
   const gray05 = parseCssColor(String(theme.tokens.colors.gray['05']));
   return isDarkTheme(theme) &&
     gray05 != null &&
@@ -870,8 +871,7 @@ export function ThemeProvider({
   const darkMode = allowDarkMode && darkModePreference;
   const currentTheme = darkMode ? darkThemeDefinition : currentThemeDefinition;
   // A theme that is dark by itself gets dark scroll bars and native inputs
-  // too, also without dark mode. `data-mode` stays with dark mode: CSS for
-  // `[data-mode='dark']` counts on the gray scale that dark mode flips.
+  // too, also without dark mode. `data-mode` stays with dark mode.
   const colorScheme = getColorScheme(currentTheme, darkMode);
   const themeVariables = getThemeVariables(currentTheme);
 
@@ -918,7 +918,8 @@ export function ThemeProvider({
     updateGlobalTheme(providerId.current, {
       injectCssCustomProperties,
       variables: injectCssCustomProperties ? themeVariables : undefined,
-      mode: darkMode ? themeMode(currentTheme) : 'light',
+      mode: darkMode ? 'dark' : 'light',
+      grayScale: darkMode ? themeGrayScale(currentTheme) : 'light',
       colorScheme,
       themeColor,
       metaColor: directMetaColor,
@@ -1063,6 +1064,7 @@ interface GlobalThemeState {
   injectCssCustomProperties?: boolean;
   variables?: Record<string, string | number | boolean>;
   mode?: 'light' | 'dark';
+  grayScale?: 'light' | 'dark';
   colorScheme?: 'light' | 'dark';
   themeColor?: string;
   metaColor?: string;
@@ -1074,7 +1076,9 @@ const originalProperties = new Map<
   string,
   { value: string; priority: string }
 >();
-let originalMode: string | null;
+// `data-mode` and `data-gray-scale` on body before the first provider.
+const bodyAttributes = { mode: 'data-mode', grayScale: 'data-gray-scale' };
+let originalBodyAttributes: Record<string, string | null> = {};
 let originalMeta: { element: Element | null; content: string | null } | null =
   null;
 
@@ -1121,7 +1125,12 @@ function probeGlobalTheme(id: symbol) {
 
 function registerGlobalTheme(id: symbol, depth: number) {
   if (globalThemes.size === 0) {
-    originalMode = document.body.getAttribute('data-mode');
+    originalBodyAttributes = Object.fromEntries(
+      Object.values(bodyAttributes).map((name) => [
+        name,
+        document.body.getAttribute(name),
+      ]),
+    );
     const element = document.querySelector('meta[name="theme-color"]');
     originalMeta = {
       element,
@@ -1190,14 +1199,15 @@ function applyGlobalTheme() {
     }
   }
 
-  if (active?.mode == null) {
-    if (originalMode == null) {
-      document.body.removeAttribute('data-mode');
+  for (const [key, name] of Object.entries(bodyAttributes)) {
+    const value =
+      active?.[key as keyof typeof bodyAttributes] ??
+      originalBodyAttributes[name];
+    if (value == null) {
+      document.body.removeAttribute(name);
     } else {
-      document.body.setAttribute('data-mode', originalMode);
+      document.body.setAttribute(name, value);
     }
-  } else {
-    document.body.setAttribute('data-mode', active.mode);
   }
 
   let meta = document.querySelector('meta[name="theme-color"]');

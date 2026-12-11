@@ -1248,9 +1248,10 @@ describe('<ThemeProvider />', () => {
     expect(document.body).toHaveAttribute('data-mode', 'light');
   });
 
-  test('dark mode is data-mode light when the dark theme keeps light grays', async () => {
+  test('dark mode is data-mode dark, also when the dark theme keeps light grays', async () => {
     onTestFinished(() => window.localStorage.removeItem('dmk-dark-mode'));
-    // `[data-mode='dark']` styles, like the Modal background, use gray-05.
+    // `data-mode` says dark mode is on. `data-gray-scale` says if gray-05
+    // is dark, for styles like the Modal background.
     const lightGrays = createTheme({
       colors: {
         surface: '#06131c',
@@ -1268,8 +1269,10 @@ describe('<ThemeProvider />', () => {
     );
     await userEvent.click(screen.getByRole('button'));
     expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
-    expect(document.body).toHaveAttribute('data-mode', 'light');
+    expect(document.body).toHaveAttribute('data-mode', 'dark');
+    expect(document.body).toHaveAttribute('data-gray-scale', 'light');
     unmount();
+    expect(document.body).not.toHaveAttribute('data-gray-scale');
 
     // Dark mode is still on: the choice is saved.
     render(
@@ -1282,6 +1285,10 @@ describe('<ThemeProvider />', () => {
       </ThemeProvider>,
     );
     expect(document.body).toHaveAttribute('data-mode', 'dark');
+    expect(document.body).toHaveAttribute('data-gray-scale', 'dark');
+    await userEvent.click(screen.getByRole('button'));
+    expect(document.body).toHaveAttribute('data-mode', 'light');
+    expect(document.body).toHaveAttribute('data-gray-scale', 'light');
   });
 
   test('uses an explicitly supplied dark theme', async () => {
@@ -1368,6 +1375,7 @@ describe('<ThemeProvider />', () => {
     root.style.setProperty('--colors-primary', 'hotpink', 'important');
     root.style.setProperty('color-scheme', 'normal', 'important');
     document.body.setAttribute('data-mode', 'system');
+    document.body.setAttribute('data-gray-scale', 'custom');
 
     const meta = document.createElement('meta');
     meta.setAttribute('name', 'theme-color');
@@ -1390,6 +1398,7 @@ describe('<ThemeProvider />', () => {
     expect(root.style.getPropertyValue('color-scheme')).toBe('light');
     expect(root.style.getPropertyPriority('color-scheme')).toBe('');
     expect(document.body).toHaveAttribute('data-mode', 'light');
+    expect(document.body).toHaveAttribute('data-gray-scale', 'light');
     expect(meta).toHaveAttribute('content', '#ffffff');
 
     unmount();
@@ -1402,11 +1411,13 @@ describe('<ThemeProvider />', () => {
     expect(root.style.getPropertyValue('color-scheme')).toBe('normal');
     expect(root.style.getPropertyPriority('color-scheme')).toBe('important');
     expect(document.body).toHaveAttribute('data-mode', 'system');
+    expect(document.body).toHaveAttribute('data-gray-scale', 'custom');
     expect(meta).toHaveAttribute('content', '#123456');
 
     root.style.removeProperty('--colors-primary');
     root.style.removeProperty('color-scheme');
     document.body.removeAttribute('data-mode');
+    document.body.removeAttribute('data-gray-scale');
     meta.remove();
   });
 
