@@ -12,7 +12,7 @@ import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
 import { useLocale } from './LocaleProvider';
 import { numberStyleFor } from './numberStyle';
-import { useFormReset } from './useFormReset';
+import { useFormReset, useResetText } from './useFormReset';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
 
@@ -78,6 +78,8 @@ export function Counter({
   // A number in the field has the decimal mark of the locale, like 2,5 in
   // `nb`, and no groups, as the user edits it.
   const { decimal } = numberStyleFor(useLocale());
+  const toText = (number: CounterValue | readonly string[]) =>
+    typeof number === 'number' ? String(number).replace('.', decimal) : number;
   const isControlled = value !== undefined;
   const inputRef = useRef<HTMLInputElement>(null);
   // Whether the user typed since the field got focus. Only typed text is
@@ -103,6 +105,10 @@ export function Counter({
       setInputValue(defaultValue ?? '');
     },
     !isControlled,
+  );
+  useResetText(
+    inputRef,
+    isControlled ? undefined : String(toText(defaultValue ?? '')),
   );
 
   const max = Number(_max);
@@ -249,11 +255,7 @@ export function Counter({
         // Leave out a limit that is not set, instead of "Infinity".
         min={Number.isFinite(min) ? min : undefined}
         max={Number.isFinite(max) ? max : undefined}
-        value={
-          typeof inputValue === 'number'
-            ? String(inputValue).replace('.', decimal)
-            : inputValue
-        }
+        value={toText(inputValue)}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}

@@ -711,17 +711,26 @@ describe.each(controls)('$name', (control) => {
     test('a form reset goes back to the default value', async () => {
       const user = userEvent.setup();
       render(
-        <form>
-          {control.render({ 'data-testid': 'field', ...control.uncontrolled })}
-          <button type="reset">Reset</button>
+        <form data-testid="form">
+          {control.render({
+            'data-testid': 'field',
+            name: 'it',
+            ...control.uncontrolled,
+          })}
         </form>,
       );
+      const form = screen.getByTestId<HTMLFormElement>('form');
+      const sent = () => [...new FormData(form).entries()];
+      const sentBefore = sent();
       const before = control.shown(field());
       await control.change(user, field());
       await waitFor(() => expect(control.shown(field())).not.toBe(before));
 
-      await user.click(screen.getByRole('button', { name: 'Reset' }));
+      act(() => form.reset());
+      // Code that reads the form right after a reset gets the default too.
+      expect(sent()).toEqual(sentBefore);
       await waitFor(() => expect(control.shown(field())).toBe(before));
+      expect(sent()).toEqual(sentBefore);
     });
   }
 
