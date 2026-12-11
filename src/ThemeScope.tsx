@@ -61,7 +61,8 @@ export const ThemeScope = withAs<ThemeScopeProps, 'div'>(function ThemeScope({
   );
   // `[data-mode='dark']` styles rely on the flipped gray scale where gray-05
   // is dark. A dark theme that keeps light grays stays `light` so Modal does
-  // not paint a light background under light text.
+  // not paint a light background under light text. ThemeProvider does the
+  // same check.
   const mode: 'dark' | 'light' =
     isDarkTheme(theme) &&
     isDarkTheme({

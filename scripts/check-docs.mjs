@@ -31,7 +31,6 @@ const notInGuide = new Set([
   'hexToRGBA',
   'RGBAToHSLA',
   'RGBAToHex',
-  'getThemeMode',
   'assignRef',
   'canUseDOM',
   'createCompare',

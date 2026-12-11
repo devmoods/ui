@@ -365,13 +365,11 @@ export function isDarkTheme(theme: Pick<Theme, 'tokens'>) {
   return surface != null && relativeLuminance(surface) < 0.179;
 }
 
-/**
- * `data-mode` for a dark theme. `[data-mode='dark']` styles, like the
- * Modal background, count on a flipped gray scale where gray-05 is dark. A
- * dark theme that keeps light grays is `light`, so Modal does not paint a
- * light background under light text.
- */
-export function getThemeMode(theme: Pick<Theme, 'tokens'>): 'dark' | 'light' {
+// `data-mode` for a dark theme. `[data-mode='dark']` styles, like the
+// Modal background, count on a flipped gray scale where gray-05 is dark. A
+// dark theme that keeps light grays is `light`, so Modal does not paint a
+// light background under light text. ThemeScope does the same check.
+function themeMode(theme: Pick<Theme, 'tokens'>): 'dark' | 'light' {
   const gray05 = parseCssColor(String(theme.tokens.colors.gray['05']));
   return isDarkTheme(theme) &&
     gray05 != null &&
@@ -908,7 +906,7 @@ export function ThemeProvider({
     updateGlobalTheme(providerId.current, {
       injectCssCustomProperties,
       variables: injectCssCustomProperties ? themeVariables : undefined,
-      mode: darkMode ? getThemeMode(currentTheme) : 'light',
+      mode: darkMode ? themeMode(currentTheme) : 'light',
       colorScheme,
       themeColor,
       metaColor: directMetaColor,
