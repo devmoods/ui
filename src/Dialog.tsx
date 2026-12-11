@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Button } from './Button';
+import { isPromiseLike } from './isPromiseLike';
 import { Stack } from './Layout';
 import { Modal, type ModalProps } from './Modal';
 import { useResponsiveValue } from './useResponsiveValue';
@@ -63,11 +64,7 @@ export function Dialog({
 
   const confirm = () => {
     const result = onConfirm?.();
-    // Not `instanceof Promise`, which is false for a promise from another
-    // window, like an iframe.
-    if (
-      typeof (result as PromiseLike<unknown> | undefined)?.then === 'function'
-    ) {
+    if (isPromiseLike(result)) {
       setPending(true);
       const done = () => setPending(false);
       Promise.resolve(result).then(done, done);
