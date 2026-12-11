@@ -478,7 +478,8 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   };
   // A dark surface gets the slate scale flipped, so gray-05 is dark, like
   // dark mode makes it. Hover backgrounds, like gray-10, then stay dark
-  // under the light text. Grays the theme sets win.
+  // under the light text. Gray-50 is muted text, so it is made light enough
+  // to read on the surface. Grays the theme sets win.
   const gray = {
     ...(darkSurface
       ? {
@@ -487,7 +488,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
           20: '#1e293b',
           30: '#334155',
           40: '#475569',
-          50: '#64748b',
+          50: contrastOnSurface('#64748b', surface, 4.5),
           60: '#94a3b8',
           70: '#cbd5e1',
           80: '#e2e8f0',

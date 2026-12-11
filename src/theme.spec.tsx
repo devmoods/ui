@@ -896,6 +896,20 @@ test('a dark surface without its own grays gets a dark gray scale', () => {
   expect(light.border).toBe('#e2e8f0');
 });
 
+test.each(['#1e293b', '#0f172a', '#000000', '#334155'])(
+  'muted text (gray-50) is readable on the dark surface %s',
+  (surface) => {
+    const colors = createTheme({ colors: { surface } }).tokens.colors;
+    expect(contrast(colors.gray[50], colors.surface)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  },
+);
+
+test('muted text (gray-50) stays the same in a light theme', () => {
+  expect(createTheme({}).tokens.colors.gray[50]).toBe('#64748b');
+});
+
 describe('convertToDarkTheme', () => {
   const lightness = (hex: string) => RGBAToHSLA(...hexToRGBA(hex))[2];
 
