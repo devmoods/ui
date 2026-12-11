@@ -507,3 +507,27 @@ describe('<Counter /> in a form', () => {
     expect(input()).toHaveValue('50');
   });
 });
+
+test('<Counter /> does not call onChange when a key at a limit keeps the number', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <Counter
+      aria-label="Amount"
+      max={10}
+      min={0}
+      defaultValue={10}
+      onChange={onChange}
+    />,
+  );
+
+  await user.click(input());
+  await user.keyboard('{ArrowUp}{End}');
+  expect(onChange).not.toHaveBeenCalled();
+
+  await user.keyboard('{Home}');
+  expect(onChange).toHaveBeenCalledTimes(1);
+  await user.keyboard('{ArrowDown}{Home}');
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(input()).toHaveValue('0');
+});

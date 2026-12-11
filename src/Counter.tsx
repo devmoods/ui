@@ -132,6 +132,14 @@ export function Counter({
       typeof nextValue === 'number' &&
       toNumber(newValue) === nextValue;
     setInputValue(isTypedText ? newValue : nextValue);
+    // A button or key at a limit leaves the number as it is.
+    if (
+      clamp &&
+      typeof nextValue === 'number' &&
+      Object.is(nextValue, toNumber(inputValue))
+    ) {
+      return;
+    }
 
     const event = new Event('change');
     const target = {
