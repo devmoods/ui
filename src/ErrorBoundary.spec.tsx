@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
+import { type MockInstance } from 'vitest';
 
 import { ErrorBoundary, useErrorHandler } from './ErrorBoundary';
 
@@ -11,7 +12,7 @@ function Bomb({ explode = true }: { explode?: boolean }) {
   return <p>All good</p>;
 }
 
-let consoleError: ReturnType<typeof vi.spyOn>;
+let consoleError: MockInstance<typeof console.error>;
 
 beforeEach(() => {
   // React logs caught errors. Keep the test output clean.
@@ -80,17 +81,21 @@ test('a function fallback can reset the boundary', async () => {
   expect(screen.getByText('All good')).toBeInTheDocument();
 });
 
-test('logs the error to the console by default', () => {
+test('the error is logged once, by React, not again by default', () => {
+  const error = new Error('Boom');
+  function Thrower(): never {
+    throw error;
+  }
   render(
     <ErrorBoundary>
-      <Bomb />
+      <Thrower />
     </ErrorBoundary>,
   );
 
-  expect(consoleError).toHaveBeenCalledWith(
-    expect.objectContaining({ message: 'Boom' }),
-    expect.anything(),
+  const callsWithError = consoleError.mock.calls.filter((args) =>
+    args.includes(error),
   );
+  expect(callsWithError).toHaveLength(1);
 });
 
 test('onError can be turned off with null', () => {
