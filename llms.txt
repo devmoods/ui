@@ -1426,7 +1426,10 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   in the Accordion (also inside Fragments). Rows can come from your own
   components too; give such a row a `value` and open it at start with
   `defaultValue` on the Accordion.
-- `Image` with `fallback`, `ErrorBoundary` with `fallback`. `Image` takes
+- `Image` with `fallback`, `ErrorBoundary` with `fallback`. Always give
+  `Image` an `alt` that says what it shows, or `alt=""` when it is only
+  decoration. Without `alt`, screen readers read the file name, and it
+  warns in development. `Image` takes
   the normal `<img>` props too, like `loading="lazy"` for images below the
   fold, `fetchPriority="high"` for the main image at the top, `width`,
   `height`, `srcSet` and `sizes`. `fit` says how the photo fills a box
