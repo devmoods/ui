@@ -447,7 +447,12 @@ export function Features() {
   title), `title` (an `h3`), `description`, `actions`
   (buttons at the bottom), `horizontal` (media on the left, responsive),
   `padding`, `elevation`. Cards in a `Grid` get the same height, with the
-  actions at the bottom.
+  actions at the bottom. Children are a column with a gap. Text in them,
+  with the inline elements in it, flows as one paragraph, like
+  `Posted <RelativeTime /> ago`. A component counts as inline when a space
+  joins it to the text, so put a block on its own line, not after
+  `{error && 'Error: '}`, or it is made again when that text comes or goes.
+  The same goes for `EmptyState`.
 - `LinkOverlay`: put it around the title of a `Card` or `ListGroupItem` to
   make the whole box clickable. Use `as` for a router link or a button.
   For a checklist row, use `as="label"` with `htmlFor` set to the
@@ -1816,12 +1821,14 @@ export function Todos({ userId }: { userId: number }) {
 
 - `useQuery(get, deps)` runs `get` again when `deps` change. Plain
   objects, arrays, `Date`, `URL`, `URLSearchParams`, `Headers`, `FormData`,
-  `Set`, `Map`, `File`, `Blob` and class instances with fields in `deps`
-  are compared by value, and objects with their own `toString`, like
-  `Intl.Locale`, by that text. Other objects that hide their state, like a
-  class with only `#private` fields, are compared only by their class: put
-  the values they hold in `deps` instead. Pass
-  `signal` to `fetch`, so old requests are stopped. `data` keeps the last
+  `Set`, `Map` and class instances with fields in `deps` are compared by
+  value. `File` is compared by name, size, type and `lastModified`, and
+  `Blob` by size and type, not by content: put something from the content,
+  like an id, in `deps` too. Objects with their own `toString`, like
+  `Intl.Locale`, are compared by that text. Other objects that hide their
+  state, like a class with only `#private` fields, are compared only by
+  their class: put the values they hold in `deps` instead. Pass `signal`
+  to `fetch`, so old requests are stopped. `data` keeps the last
   result while a new request loads. It also gives `loading`, `error` and
   `refetch`. `loading` is true from the first render until the request
   is done, also in the server HTML, so show the loading state on it.

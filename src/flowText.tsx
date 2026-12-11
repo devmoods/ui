@@ -59,6 +59,8 @@ const isText = (item: Item | undefined): item is string | number =>
 // Whether an element is part of a line of text. A component, like
 // `<RelativeTime />`, is when a space joins it to the text next to it, as
 // in `Posted <RelativeTime /> ago`. `{description}<Stack />` is not.
+// So in `{error && 'Error: '}<Input />` the Input moves into the text
+// block when the error shows, and is made again. Known, and in llms.txt.
 function isInline(items: Item[], index: number) {
   const item = items[index];
   if (isText(item)) {
