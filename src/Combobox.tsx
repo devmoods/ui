@@ -80,14 +80,20 @@ function useComboboxSuggestions(
 
   // A list is filtered right away, so a new list is shown at once. Accents
   // are ignored. A function gets the text as typed.
+  // Each suggestion once, as two options with the same text would look the
+  // same and share a key.
   if (!isAsync) {
     const search = searchText(searchValue);
-    return searchable
-      .filter(({ text }) => text.includes(search))
-      .map(({ item }) => item);
+    return unique(
+      searchable
+        .filter(({ text }) => text.includes(search))
+        .map(({ item }) => item),
+    );
   }
-  return query.data ?? [];
+  return unique(query.data ?? []);
 }
+
+const unique = (items: string[]) => [...new Set(items)];
 
 const defaultRenderCreateOption = (value: string) => (
   <RichText

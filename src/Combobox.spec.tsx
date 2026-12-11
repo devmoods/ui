@@ -117,6 +117,26 @@ test('<Combobox /> loads suggestions from a function', async () => {
   expect(suggestions).toHaveBeenCalledWith('ki', expect.anything());
 });
 
+test.each([
+  ['a list', ['Oslo', 'Bergen', 'Oslo']],
+  ['a function', async () => ['Oslo', 'Bergen', 'Oslo']],
+])(
+  '<Combobox /> shows a suggestion once when %s has it twice',
+  async (_, suggestions) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => error.mockRestore());
+    render(<Combobox suggestions={suggestions} onChange={() => {}} value="" />);
+    await userEvent.click(screen.getByRole('combobox'));
+
+    await screen.findByRole('option', { name: 'Bergen' });
+    expect(
+      screen.getAllByRole('option').map((option) => option.textContent),
+    ).toEqual(['Oslo', 'Bergen']);
+    // React warns about two children with the same key.
+    expect(error).not.toHaveBeenCalled();
+  },
+);
+
 test('<Combobox /> a function gets the text with its accents', async () => {
   const suggestions = vi.fn(async () => ['Café']);
   render(<Combobox suggestions={suggestions} onChange={() => {}} value="Ca" />);
