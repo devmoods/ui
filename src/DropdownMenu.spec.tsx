@@ -199,6 +199,28 @@ test('<DropdownMenu /> tells screen readers which items are selected', async () 
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 });
 
+test('<DropdownMenu /> reads one choice of many as radio items', async () => {
+  const user = userEvent.setup();
+  render(
+    <DropdownMenu
+      label="Size"
+      items={[
+        { label: 'Small', action: () => {}, selected: false, type: 'radio' },
+        { label: 'Large', action: () => {}, selected: true, type: 'radio' },
+      ]}
+    />,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Size' }));
+  const large = await screen.findByRole('menuitemradio', { name: 'Large' });
+  expect(large).toHaveAttribute('aria-checked', 'true');
+  expect(screen.getByRole('menuitemradio', { name: 'Small' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  expect(screen.queryByRole('menuitemcheckbox')).toBeNull();
+});
+
 test('<DropdownMenu /> puts the open menu outside its parent, so overflow does not cut it off', async () => {
   const user = userEvent.setup();
   const { container } = render(

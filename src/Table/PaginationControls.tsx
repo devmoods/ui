@@ -244,6 +244,7 @@ export function PaginationControls({
             label: t('pagination.perPage', { count: value }),
             action: () => onLimitChange(value),
             selected: value === limit,
+            type: 'radio' as const,
           }))}
           // As tall as the page field next to it, and 44px for a finger.
           buttonProps={{ variant: 'text', size: 'm' }}

@@ -727,13 +727,15 @@ Prefer `Stack` props over margin classes for space between elements.
   `isPending` gets `aria-disabled` and no `href`, so it can not be
   followed.
 - `DropdownMenu`: `label`, and `items` with `{ label, action, separator,
-  selected, icon, intent, disabled }`. `icon` goes in front of the label,
+  selected, type, icon, intent, disabled }`. `icon` goes in front of the label,
   `intent: 'danger'` is for Delete and the like, and an item without
   `action` or with `disabled` can not be chosen. `{ label: null,
-  separator: true }` is a line between groups. For a choice, like a sort
-  order, set `selected` on every option: `true` on the chosen one and
-  `false` on the rest. They get a check mark, and screen readers say
-  "checked" or "not checked". `buttonProps` go to the button, which is a
+  separator: true }` is a line between groups. For a choice, set
+  `selected` on every option: `true` on the chosen ones and `false` on
+  the rest. They get a check mark, and screen readers say "checked" or
+  "not checked". When only one can be chosen, like a sort order, also set
+  `type: 'radio'` on each, so screen readers read them as radio items.
+  `buttonProps` go to the button, which is a
   `Button`: `variant`, `size`, `startIcon`, `isPending` and any button
   prop. A pending button does not open the menu. A button with only an
   icon needs a name:

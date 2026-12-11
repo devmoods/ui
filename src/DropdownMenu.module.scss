@@ -28,6 +28,10 @@
 
 .listItem {
   padding: 12px;
+  // Like the menu items in global.scss, also radio items: no zoom on a
+  // fast tap, and no text selection on a long press.
+  touch-action: manipulation;
+  -webkit-user-select: none;
   user-select: none;
   line-height: 1;
   position: relative;

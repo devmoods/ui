@@ -19,6 +19,12 @@ export interface DropdownMenuItem {
    * checked. Set it on every choice: `true` on the chosen ones, `false` on
    * the rest. Leave it out on plain actions. */
   selected?: boolean;
+  /**
+   * With `selected`: `'radio'` when only one of the choices can be
+   * selected, like a sort order or a page size, and `'checkbox'` (the
+   * default) when each can be turned on and off.
+   */
+  type?: 'checkbox' | 'radio';
   /** An icon in front of the label. It is hidden from screen readers. */
   icon?: ReactNode;
   /** `danger` for actions that delete or can not be undone. */
@@ -99,6 +105,7 @@ export function DropdownMenu({
                 action,
                 label: itemLabel,
                 selected,
+                type = 'checkbox',
                 separator,
                 icon,
                 intent: itemIntent = 'none',
@@ -122,7 +129,8 @@ export function DropdownMenu({
                   data-intent={itemIntent}
                   disabled={disabled || !action}
                   {...(selected !== undefined && {
-                    role: 'menuitemcheckbox',
+                    role:
+                      type === 'radio' ? 'menuitemradio' : 'menuitemcheckbox',
                     'aria-checked': selected,
                   })}
                 >
