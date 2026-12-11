@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -134,6 +136,28 @@ test.each([
     expect(text.tagName).toBe('DIV');
   },
 );
+
+test('<Card /> keeps the gap between text and a block after it', () => {
+  function Stack({ children }: { children: ReactNode }) {
+    return <div>{children}</div>;
+  }
+  render(
+    <Card title="Plan">
+      {'Pro plan for teams.'}
+      <Stack>Price</Stack>
+      Billed <strong>yearly</strong>, from <time>May</time>.
+    </Card>,
+  );
+
+  const body = screen.getByRole('heading').parentElement!;
+  // Text and block are items of the body, which has a gap.
+  expect(screen.getByText('Pro plan for teams.').parentElement).toBe(body);
+  expect(screen.getByText('Price').parentElement).toBe(body);
+  expect(body.children).toHaveLength(4);
+  const text = screen.getByText('yearly').parentElement!;
+  expect(text.parentElement).toBe(body);
+  expect(text).toHaveTextContent(/^Billed yearly, from May\.$/);
+});
 
 test('<Card /> puts block children straight in the body', () => {
   render(
