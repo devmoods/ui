@@ -10,7 +10,16 @@ export type DialogIntent = 'none' | 'danger';
 
 export interface DialogProps {
   intent?: DialogIntent;
+  /**
+   * The heading, and the name screen readers say for the dialog. Without
+   * it, pass `aria-label`, or `aria-labelledby` with the id of a heading in
+   * the content.
+   */
   title?: ReactNode;
+  /** The name for screen readers, for a dialog without `title`. */
+  'aria-label'?: string;
+  /** The id of the element that names the dialog, when it has no `title`. */
+  'aria-labelledby'?: string;
   children: ReactNode;
   onCancel?: () => void;
   /**
@@ -44,6 +53,8 @@ export function Dialog({
   cancelLabel,
   children,
   sheet = false,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
 }: DialogProps) {
   const t = useText();
   const isSheet = useResponsiveValue(sheet);
@@ -88,6 +99,8 @@ export function Dialog({
     <Modal
       initialFocusRef={cancelRef}
       title={title}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
       className={isSheet ? undefined : 'tx-fade-in'}
       sheet={sheet}
       isOpen={isOpen}

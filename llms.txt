@@ -1210,6 +1210,8 @@ export function OrderFilters() {
   `onCancel`, but not while the promise runs: then Cancel does nothing (it
   keeps focus), and the dialog can not be closed. It has no close button in the corner.
   `sheet` works as on `Modal`, and like `Modal` it keeps the colors of a `ThemeScope`.
+  The `title` is its name for screen readers. Without a `title`, give it
+  `aria-label`, or `aria-labelledby` with the id of a heading in it.
 - `useConfirm()`: asks in one line, in place of `window.confirm()`.
   `await confirm({ title, description, intent, confirmLabel, cancelLabel })`
   is `true` when the user confirms, and `false` when they cancel, press

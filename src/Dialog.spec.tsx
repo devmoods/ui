@@ -429,6 +429,26 @@ describe('<Dialog />', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  test('without a title, is named by aria-label or aria-labelledby', async () => {
+    const { rerender } = render(
+      <Dialog isOpen aria-label="Delete the customer">
+        Are you sure?
+      </Dialog>,
+    );
+    expect(
+      await screen.findByRole('dialog', { name: 'Delete the customer' }),
+    ).toBeInTheDocument();
+
+    rerender(
+      <Dialog isOpen aria-labelledby="question">
+        <p id="question">Delete the file?</p>
+      </Dialog>,
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Delete the file?' }),
+    ).toBeInTheDocument();
+  });
+
   test('is hidden when isOpen is false', () => {
     render(<Dialog isOpen={false}>Are you sure?</Dialog>);
 
