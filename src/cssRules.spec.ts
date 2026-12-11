@@ -504,6 +504,7 @@ test.each([
   ['SearchInput.module.scss', '.clear:active:not(:disabled)'],
   ['Rating.module.scss', '.rating:not([data-disabled=true]) label:active'],
   ['FileInput.module.scss', '.dropArea:active'],
+  ['Select.module.scss', '.select:not(:disabled, [aria-invalid=true]):active'],
 ])('%s has a tap style', (file, selector) => {
   const selectors: string[] = [];
   getSheet(file).root.walkRules((rule) => {
