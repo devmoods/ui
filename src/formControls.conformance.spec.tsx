@@ -32,6 +32,8 @@ import { SearchInput } from './SearchInput';
 import { Select } from './Select';
 import { Slider } from './Slider';
 import { Switch } from './Switch';
+import { createTheme } from './theme';
+import { ThemePicker } from './ThemePicker';
 import { TimePicker } from './TimePicker';
 
 // The props differ from field to field, and the tests pass them on as they
@@ -143,6 +145,11 @@ const arrowDownAfterEscape = async (
 const fruits = [
   { value: 'apple', label: 'Apple' },
   { value: 'banana', label: 'Banana' },
+];
+
+const themes = [
+  { value: 'green', label: 'Green', theme: createTheme({}) },
+  { value: 'blue', label: 'Blue', theme: createTheme({}) },
 ];
 
 const controls: FormControl[] = [
@@ -424,6 +431,32 @@ const controls: FormControl[] = [
     },
   },
   {
+    name: 'ThemePicker',
+    render: ({ value, onChange, ...props }) => (
+      <ThemePicker
+        label="Theme"
+        options={themes}
+        value={value}
+        onChange={onChange ?? (() => {})}
+        {...props}
+      />
+    ),
+    shown: checkedRadio,
+    controlled: { value: 'green' },
+    change: (user) => user.click(screen.getByRole('radio', { name: /Blue/ })),
+    tries: async (user) => {
+      await user.click(screen.getByRole('radio', { name: /Blue/ }));
+      await user.click(screen.getByText('Blue'));
+      screen.getByRole('radio', { name: /Green/ }).focus();
+      await user.keyboard('{ArrowDown}');
+    },
+    notApplicable: {
+      readOnly: 'HTML has no read-only radio. Use disabled.',
+      prevented: "The radios are the browser's, with no behavior of their own.",
+      error: 'It has no error state.',
+    },
+  },
+  {
     name: 'Slider',
     render: (props) => <Slider aria-label="Volume" {...props} />,
     shown: inputValue,
@@ -643,6 +676,7 @@ test('every form field is checked', () => {
     'CheckboxGroup',
     'Switch',
     'RadioGroup',
+    'ThemePicker',
     'Slider',
     'Rating',
     'Select',
