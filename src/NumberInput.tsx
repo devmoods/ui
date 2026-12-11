@@ -12,7 +12,7 @@ import { flushSync } from 'react-dom';
 
 import { Input } from './Input';
 import { NUMERIC, numberStyleFor, type NumberStyle } from './numberStyle';
-import { useFormReset, useResetText } from './useFormReset';
+import { useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { useForkedRef, withAs } from './utils';
 
@@ -171,14 +171,12 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     const forkedRef = useForkedRef(ref, inputRef);
 
     // Without `value`, a form reset goes back to `defaultValue`.
+    const defaultText = valueText(defaultValue, style);
     useFormReset(
       inputRef,
-      () => setText(valueText(defaultValue, style)),
+      () => setText(defaultText),
       value == null,
-    );
-    useResetText(
-      inputRef,
-      value == null ? valueText(defaultValue, style) : undefined,
+      defaultText,
     );
 
     // When the locale changes, write the typed number in the new locale.

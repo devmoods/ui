@@ -10,13 +10,30 @@ import { useSafeLayoutEffect } from './useSafeLayoutEffect';
  * The listener is on the document, or the shadow root the input is in, so
  * it follows the input's current form, also one named with `form`. It waits
  * until all reset handlers have run, as one of them may cancel the reset.
+ *
+ * Give `defaultText` for a field that shows a value React controls. React
+ * writes the shown text as the default text of the input, so the browser
+ * reset it to the last text, and code that read the form right after
+ * `form.reset()` got the old text. So the default text is set when the
+ * reset starts, and again after React renders before the reset is done,
+ * like when a reset handler sets state.
  */
 export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
   inputRef: RefObject<T | null | undefined>,
   onReset: (input: T) => void,
   enabled = true,
+  defaultText?: string,
 ) {
   const handleReset = useEffectEvent(onReset);
+  const getDefaultText = useEffectEvent(() => defaultText);
+  const resetting = useRef(false);
+
+  useSafeLayoutEffect(() => {
+    if (resetting.current && defaultText !== undefined) {
+      setDefaultText(inputRef.current!, defaultText);
+    }
+  });
+
   useEffect(() => {
     if (!enabled) {
       return;
@@ -30,20 +47,48 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
       if (event.target !== input.form) {
         return;
       }
+      const text = getDefaultText();
+      if (text !== undefined) {
+        resetting.current = true;
+        setDefaultText(input, text);
+      }
       clearTimeout(timeoutId);
       timeoutId = setTimeout(() => {
-        if (!event.defaultPrevented) {
-          handleReset(input);
+        resetting.current = false;
+        if (event.defaultPrevented) {
+          return;
         }
+        if (text !== undefined) {
+          // The reset changes the text without the value setter, so React
+          // still has the old text. Then typing the old text again would
+          // not call onChange. Write the text again after the reset.
+          const resetText = input.value;
+          input.value = resetText;
+        }
+        handleReset(input);
       });
     };
     const root = input.getRootNode();
     root.addEventListener('reset', listener, true);
     return () => {
       clearTimeout(timeoutId);
+      resetting.current = false;
       root.removeEventListener('reset', listener, true);
     };
   }, [inputRef, enabled]);
+}
+
+function setDefaultText(
+  input: HTMLInputElement | HTMLTextAreaElement,
+  text: string,
+) {
+  // An input the user has not changed shows its default text. Keep what it
+  // shows, in case a later listener stops the reset.
+  const shown = input.value;
+  input.defaultValue = text;
+  if (input.value !== shown) {
+    input.value = shown;
+  }
 }
 
 /**
@@ -62,58 +107,4 @@ export function useResetChecked(
       input.defaultChecked = checked;
     }
   }, [inputRef, checked]);
-}
-
-/**
- * Makes a form reset put `text` in the input at once, for a field that
- * shows a value React controls. React writes the shown text as the default
- * text of the input, so the browser reset it to the last text, and code
- * that read the form right after `form.reset()` got the old text. The
- * default text is set when the reset starts, as React writes it again
- * after each change. Leave `text` out when the field is controlled.
- */
-export function useResetText(
-  inputRef: RefObject<HTMLInputElement | null>,
-  text: string | undefined,
-) {
-  const textRef = useRef(text);
-  useEffect(() => {
-    textRef.current = text;
-  });
-  const enabled = text !== undefined;
-  useEffect(() => {
-    const input = inputRef.current;
-    if (!enabled || !input) {
-      return;
-    }
-    const listener = (event: Event) => {
-      if (event.target !== input.form) {
-        return;
-      }
-      // An input the user has not changed shows its default text. Keep
-      // what it shows, in case a later listener stops the reset.
-      const shown = input.value;
-      input.defaultValue = textRef.current!;
-      if (input.value !== shown) {
-        input.value = shown;
-      }
-      // The reset changes the text without the value setter, so React
-      // still has the old text. Then typing the old text again would not
-      // call onChange. Write the text again after the reset.
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => {
-        if (!event.defaultPrevented) {
-          const resetText = input.value;
-          input.value = resetText;
-        }
-      });
-    };
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
-    const root = input.getRootNode();
-    root.addEventListener('reset', listener, true);
-    return () => {
-      clearTimeout(timeoutId);
-      root.removeEventListener('reset', listener, true);
-    };
-  }, [inputRef, enabled]);
 }

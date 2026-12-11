@@ -14,6 +14,7 @@ import {
 } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { createRef, type ReactElement, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { Checkbox } from './Checkbox';
 import { CheckboxGroup } from './CheckboxGroup';
@@ -728,6 +729,40 @@ describe.each(controls)('$name', (control) => {
 
       act(() => form.reset());
       // Code that reads the form right after a reset gets the default too.
+      expect(sent()).toEqual(sentBefore);
+      await waitFor(() => expect(control.shown(field())).toBe(before));
+      expect(sent()).toEqual(sentBefore);
+    });
+
+    // In a browser, React renders an update from a reset handler before
+    // the reset itself, as the handler of a real reset button runs on its
+    // own. flushSync does the same here.
+    test('a form reset goes back to the default value when the form renders in onReset', async () => {
+      const user = userEvent.setup();
+      function Form() {
+        const [, setResets] = useState(0);
+        return (
+          <form
+            data-testid="form"
+            onReset={() => flushSync(() => setResets((n) => n + 1))}
+          >
+            {control.render({
+              'data-testid': 'field',
+              name: 'it',
+              ...control.uncontrolled,
+            })}
+          </form>
+        );
+      }
+      render(<Form />);
+      const form = screen.getByTestId<HTMLFormElement>('form');
+      const sent = () => [...new FormData(form).entries()];
+      const sentBefore = sent();
+      const before = control.shown(field());
+      await control.change(user, field());
+      await waitFor(() => expect(control.shown(field())).not.toBe(before));
+
+      act(() => form.reset());
       expect(sent()).toEqual(sentBefore);
       await waitFor(() => expect(control.shown(field())).toBe(before));
       expect(sent()).toEqual(sentBefore);

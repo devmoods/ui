@@ -13,7 +13,7 @@ import {
 } from 'react';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
-import { useFormReset, useResetText } from './useFormReset';
+import { useFormReset } from './useFormReset';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { cx, useForkedRef, withAs } from './utils';
 
@@ -156,8 +156,12 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
   // Without `value`, go back to `defaultValue` instead. Also in a shadow
   // root, which the reset event does not leave.
   const defaultCode = `${defaultValue ?? ''}`;
-  useFormReset(inputRef, () => setInnerValue(defaultCode), !controlled);
-  useResetText(inputRef, controlled ? undefined : clean(defaultCode));
+  useFormReset(
+    inputRef,
+    () => setInnerValue(defaultCode),
+    !controlled,
+    clean(defaultCode),
+  );
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;

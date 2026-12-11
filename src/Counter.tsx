@@ -12,7 +12,7 @@ import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
 import { useLocale } from './LocaleProvider';
 import { numberStyleFor } from './numberStyle';
-import { useFormReset, useResetText } from './useFormReset';
+import { useFormReset } from './useFormReset';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
 
@@ -105,10 +105,7 @@ export function Counter({
       setInputValue(defaultValue ?? '');
     },
     !isControlled,
-  );
-  useResetText(
-    inputRef,
-    isControlled ? undefined : String(toText(defaultValue ?? '')),
+    String(toText(defaultValue ?? '')),
   );
 
   const max = Number(_max);
