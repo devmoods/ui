@@ -261,7 +261,7 @@ export function AsButtons() {
   const [picked, setPicked] = useState(SHARED_WITH[0]);
   return (
     <Stack spacing="m">
-      <Stack horizontal spacing="m" alignItems="center">
+      <div className={styles.buttons}>
         {SHARED_WITH.map((name) => (
           <Avatar
             key={name}
@@ -274,7 +274,7 @@ export function AsButtons() {
             onClick={() => setPicked(name)}
           />
         ))}
-      </Stack>
+      </div>
       <p>Tasks for {picked}</p>
     </Stack>
   );
