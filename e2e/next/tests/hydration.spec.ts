@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
 import { expectCleanHydration, waitForHydration, watchErrors } from './helpers';
@@ -14,6 +16,34 @@ test.describe('llms.txt examples hydrate', () => {
 
 test('the index page hydrates', async ({ page }) => {
   await expectCleanHydration(page, '/');
+});
+
+// The index lists every page of the app, so each can be found by hand.
+// `app/docs` holds the pages made from llms.txt, listed from the manifest.
+test('the index page links to every page', async ({ page }) => {
+  const app = new URL('../app/', import.meta.url);
+  const pages = readdirSync(app, { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isDirectory() && entry.name !== 'api' && entry.name !== 'docs',
+    )
+    .map((entry) => `/${entry.name}`)
+    .sort();
+  await page.goto('/');
+  const links = await page
+    .getByRole('link')
+    .evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute('href') ?? ''),
+    );
+  expect(pages.filter((path) => !links.includes(path))).toEqual([]);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the phone layout hydrates', async ({ page }) => {
+    await expectCleanHydration(page, '/mobile-layout');
+  });
 });
 
 test('a Server Component renders library components and format (#17)', async ({

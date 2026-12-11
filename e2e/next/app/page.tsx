@@ -18,6 +18,15 @@ const pages = [
   '/legacy',
   '/links',
   '/toast',
+  '/loader',
+  '/mobile-layout',
+  '/popup-styles',
+  '/relative-time-static',
+  '/spreadsheet',
+  '/tables',
+  '/times',
+  '/toast-overlays',
+  '/top-layer',
 ];
 
 export default function Home() {
