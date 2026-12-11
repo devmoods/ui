@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type ComponentProps } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
 import { Avatar } from './Avatar';
 
@@ -12,19 +14,34 @@ test.each([
   ['😀 Smith', '😀S'],
   ['👩‍💻 Dev', '👩‍💻D'],
   ['E\u0301mile', 'E\u0301'],
+  ['👍🏽 Ok', '👍🏽O'],
+  ['🇳🇴 Nord', '🇳🇴N'],
+  ['❤️ Love', '❤️L'],
 ])('<Avatar name="%s" /> shows %s', (name, initials) => {
   render(<Avatar name={name} />);
 
   expect(screen.getByText(initials)).toBeInTheDocument();
 });
 
-test('<Avatar name /> keeps an emoji whole without Intl.Segmenter', () => {
+// The server and a browser without Intl.Segmenter must show the same
+// letters, or hydration fails.
+test('<Avatar name /> hydrates the same initials without Intl.Segmenter', async () => {
+  const name = '👩‍💻 Dev';
+  const html = renderToString(<Avatar name={name} />);
+  const container = document.createElement('div');
+  container.innerHTML = html;
+  document.body.append(container);
+  const onRecoverableError = vi.fn();
   vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined });
   try {
-    render(<Avatar name="😀 Smith" />);
-    expect(screen.getByText('😀S')).toBeInTheDocument();
+    await act(async () => {
+      hydrateRoot(container, <Avatar name={name} />, { onRecoverableError });
+    });
+    expect(container).toHaveTextContent('👩‍💻D');
+    expect(onRecoverableError).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
+    container.remove();
   }
 });
 
