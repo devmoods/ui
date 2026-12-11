@@ -527,11 +527,18 @@ function canScroll({ target, root }: Gesture, axis: 'x' | 'y', delta: number) {
     if (overflow !== 'auto' && overflow !== 'scroll') {
       continue;
     }
-    const position = axis === 'x' ? element.scrollLeft : element.scrollTop;
     const max =
       axis === 'x'
         ? element.scrollWidth - element.clientWidth
         : element.scrollHeight - element.clientHeight;
+    // Right to left, scrollLeft is 0 at the start, on the right, and goes
+    // down to -max on the left. Read it as 0 on the left, like left to right.
+    const position =
+      axis === 'y'
+        ? element.scrollTop
+        : style.direction === 'rtl'
+          ? max + element.scrollLeft
+          : element.scrollLeft;
     if (delta > 0 ? position > 0 : position < max - 1) {
       return true;
     }

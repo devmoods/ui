@@ -1065,3 +1065,51 @@ test('does not start on a field, an editable area or a slider', () => {
   swipe(screen.getByRole('checkbox'), [{ x: -20 }, { x: -100 }]);
   expect(onClose).toHaveBeenCalledTimes(2);
 });
+
+// In right-to-left text, scrollLeft is 0 at the start, on the right, and
+// goes below 0 towards the end, on the left.
+test('reads a sideways scroll area right to left', () => {
+  function Drawer() {
+    const panelRef = useRef<HTMLDivElement>(null);
+    const handlers = useSwipeToClose({
+      enabled: true,
+      onClose: vi.fn(),
+      panelRef,
+      directions: ['left', 'right'],
+    });
+    return (
+      <div data-testid="panel" ref={panelRef} dir="rtl" {...handlers}>
+        <div data-testid="row" style={{ overflowX: 'auto', direction: 'rtl' }}>
+          <button>Item</button>
+        </div>
+      </div>
+    );
+  }
+  render(<Drawer />);
+  const panel = screen.getByTestId('panel');
+  const row = screen.getByTestId('row');
+  const item = screen.getByRole('button');
+
+  // At the start. The finger to the right shows more, on the left.
+  setScroll(row, { scrollLeft: 0, scrollWidth: 600, clientWidth: 300 });
+  down(item);
+  move(item, 250);
+  expect(panel.style.transform).toBe('');
+  up(item);
+  // The finger to the left can not scroll back past the start.
+  down(item);
+  move(item, 150);
+  expect(panel.style.transform).toBe('translateX(-50px)');
+  up(item);
+  vi.runAllTimers();
+
+  // At the end, on the left. The finger to the left scrolls back.
+  setScroll(row, { scrollLeft: -300 });
+  down(item);
+  move(item, 150);
+  expect(panel.style.transform).toBe('');
+  up(item);
+  down(item);
+  move(item, 250);
+  expect(panel.style.transform).toBe('translateX(50px)');
+});
