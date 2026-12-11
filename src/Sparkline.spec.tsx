@@ -198,6 +198,35 @@ test('<Sparkline /> keeps values outside min and max inside the chart', async ()
   ]);
 });
 
+test('<Sparkline /> with only min or max keeps all values on the far side at that edge', () => {
+  const { rerender } = render(
+    <Sparkline data={[1, 2]} min={10} aria-label="Chart" />,
+  );
+  const chart = screen.getByRole('img');
+  // Both are below the floor, so both are at the bottom.
+  expect(chart.querySelector('polyline')).toHaveAttribute(
+    'points',
+    '0,100 100,100',
+  );
+  expect(chart).toHaveAccessibleDescription('2');
+
+  rerender(
+    <Sparkline variant="bar" data={[1, 2]} min={10} aria-label="Chart" />,
+  );
+  expect(barBoxes(chart)).toEqual([
+    [98, 2],
+    [98, 2],
+  ]);
+
+  // Both are above the ceiling, so both are at the top.
+  rerender(<Sparkline data={[11, 12]} max={10} aria-label="Chart" />);
+  expect(chart.querySelector('polyline')).toHaveAttribute(
+    'points',
+    '0,0 100,0',
+  );
+  expect(chart).toHaveAccessibleDescription('12');
+});
+
 test('<Sparkline /> takes min and max, and handles one or no values', () => {
   const { rerender } = render(
     <Sparkline data={[5]} min={0} max={10} aria-label="One" />,

@@ -114,20 +114,28 @@ export function Sparkline({
 
   // One NaN would make the whole scale NaN, so only finite values count.
   const values = data.filter(Number.isFinite);
+  // A scale made from the values does not go past a given `min` or `max`,
+  // or values beyond that bound would be drawn at the other edge.
   const min =
     minProp ??
-    (variant === 'bar' || values.length === 0
-      ? Math.min(0, ...values)
-      : Math.min(...values));
+    Math.min(
+      variant === 'bar' || values.length === 0
+        ? Math.min(0, ...values)
+        : Math.min(...values),
+      maxProp ?? Infinity,
+    );
   // Bars grow from zero, so zero is in the scale. Only losses go down from
   // the top.
   const max =
     maxProp ??
-    (values.length === 0
-      ? min
-      : variant === 'bar'
-        ? Math.max(0, ...values)
-        : Math.max(...values));
+    Math.max(
+      values.length === 0
+        ? min
+        : variant === 'bar'
+          ? Math.max(0, ...values)
+          : Math.max(...values),
+      min,
+    );
   const range = max - min || 1;
 
   // Positions in percent of the chart, from the left and from the top.
