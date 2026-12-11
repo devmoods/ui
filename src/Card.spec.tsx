@@ -1,7 +1,6 @@
-import type { ReactNode } from 'react';
-
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type ReactNode } from 'react';
 
 import { Card } from './Card';
 import { LinkOverlay } from './LinkOverlay';
@@ -143,7 +142,7 @@ test('<Card /> keeps the gap between text and a block after it', () => {
   }
   render(
     <Card title="Plan">
-      {'Pro plan for teams.'}
+      Pro plan for teams.
       <Stack>Price</Stack>
       Billed <strong>yearly</strong>, from <time>May</time>.
     </Card>,
