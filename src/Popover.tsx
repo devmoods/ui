@@ -131,7 +131,7 @@ export function Popover({
               {title}
             </Ariakit.PopoverHeading>
           )}
-          {content}
+          <div className={styles.content}>{content}</div>
         </Ariakit.Popover>
       </Ariakit.PortalContext>
     </Ariakit.PopoverProvider>

@@ -3,11 +3,13 @@ import styles from './Button.module.scss';
 import {
   type CSSProperties,
   type ComponentProps,
+  type ElementType,
   type MouseEvent,
   type ReactNode,
 } from 'react';
 
 import { CircularProgress } from './CircularProgress';
+import { useClientOnly } from './ClientOnly';
 import { adjustColor } from './color';
 import { responsiveCss } from './responsiveCss';
 import { type ResponsiveValue } from './useResponsiveValue';
@@ -26,6 +28,11 @@ export interface ButtonProps {
   style?: CSSProperties;
   /** Also for a link (`as="a"`), which then gets `aria-disabled`. */
   disabled?: boolean;
+  /**
+   * Shows a spinner, and the button can not be pressed. It keeps focus, so
+   * it has `aria-disabled` and not `disabled`. In the server HTML, before
+   * hydration, it is `disabled`.
+   */
   isPending?: boolean;
   /** An icon in front of the text. */
   startIcon?: ReactNode;
@@ -99,20 +106,36 @@ export const Button = withAs<ButtonProps, 'button'>(
     // aria-disabled, and their clicks do nothing. A link has no href then,
     // so it does not work without JavaScript or from the context menu
     // either. A component gets `disabled` too, as it may render a button.
+    //
+    // A pending button is not disabled, only aria-disabled. A disabled
+    // button loses focus, and focus would fall to the body while the user
+    // waits. Its clicks do nothing, also from Enter and Space, and a submit
+    // button does not submit the form. Before hydration React has not added
+    // that guard, so a pending button in the server HTML is disabled.
+    const isHydrated = useClientOnly();
     const isDisabled = !!(disabled || isPending);
     const isElement = typeof Component === 'string';
     const canBeDisabled = Component === 'button' || Component === 'input';
+    const isLink = (Component as ElementType) === 'a';
+    const isNativeDisabled =
+      !!(disabled || (isPending && !isHydrated)) &&
+      (canBeDisabled || !isElement);
+    // In the capture phase, so the user's onClickCapture does not run.
     const block = (event: MouseEvent) => {
       event.preventDefault();
       event.stopPropagation();
     };
+    // A component may render a link, where `disabled` does nothing, so it
+    // gets the guard too.
     const disabledProps =
-      isDisabled && !canBeDisabled
+      isDisabled && !(isNativeDisabled && canBeDisabled)
         ? {
             'aria-disabled': true,
             onClick: block,
+            onClickCapture: block,
             onAuxClick: block,
-            ...(Component === 'a' && {
+            onAuxClickCapture: block,
+            ...(isLink && {
               href: undefined,
               role: 'link',
               tabIndex: props.tabIndex ?? 0,
@@ -127,7 +150,7 @@ export const Button = withAs<ButtonProps, 'button'>(
         onTouchStart={onTouchStart}
         {...props}
         {...styleProps}
-        disabled={canBeDisabled || !isElement ? isDisabled : undefined}
+        disabled={canBeDisabled || !isElement ? isNativeDisabled : undefined}
         {...disabledProps}
       >
         <span className={styles.content}>

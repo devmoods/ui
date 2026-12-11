@@ -16,7 +16,13 @@
   box-shadow: var(--shadows-elevation1);
   border: var(--borders-width) var(--borders-style) var(--colors-border);
   border-radius: 4px;
-  overflow: hidden;
+  // A long menu, or one on a phone held sideways, scrolls. The page under it
+  // does not. Overflow also keeps the rounded corners.
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  max-height: var(--popover-available-height, 100vh);
   z-index: var(--z-index-8);
 }
 

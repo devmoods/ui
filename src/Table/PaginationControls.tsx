@@ -190,7 +190,6 @@ export function PaginationControls({
   return (
     <Stack horizontal wrap alignItems="center">
       <Counter
-        name="page"
         aria-label={t('pagination.page')}
         value={draft ?? page}
         onChange={(e) => {

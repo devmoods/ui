@@ -1,6 +1,7 @@
 import modalStyles from './Modal.module.scss';
 
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -10,6 +11,7 @@ import {
 import { userEvent } from '@testing-library/user-event';
 
 import { Dialog } from './Dialog';
+import { watchDialogEscape } from './testDialogEscape';
 
 describe('<Dialog />', () => {
   test('default', async () => {
@@ -180,6 +182,114 @@ describe('<Dialog />', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  test('can not be cancelled while onConfirm runs', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    let resolve = () => {};
+    render(
+      <Dialog
+        isOpen
+        onCancel={onCancel}
+        onConfirm={() => new Promise<void>((r) => (resolve = r))}
+        confirmLabel="Delete"
+      >
+        Delete the customer?
+      </Dialog>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    expect(cancel).toBeDisabled();
+    await user.click(cancel);
+    await user.keyboard('{Escape}');
+    await user.click(document.body);
+    expect(onCancel).not.toHaveBeenCalled();
+
+    resolve();
+    await waitFor(() => expect(cancel).toBeEnabled());
+    await user.keyboard('{Escape}');
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  test('inside a native <dialog>, Escape does not close it while onConfirm runs', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    render(
+      <dialog open data-testid="native">
+        <Dialog
+          isOpen
+          onCancel={onCancel}
+          onConfirm={() => new Promise<void>(() => {})}
+        >
+          Are you sure?
+        </Dialog>
+      </dialog>,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await user.keyboard('{Escape}');
+    await user.keyboard('{Escape}');
+    expect(native.closed).toEqual([false, false]);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  // Like a promise from an iframe, which is not `instanceof Promise`.
+  test.each(['resolves', 'rejects'])(
+    'is pending while a promise from another window runs, until it %s',
+    async (outcome) => {
+      const user = userEvent.setup();
+      const onCancel = vi.fn();
+      let settle = () => {};
+      const thenable = {
+        then(onResolve: () => void, onReject: (error: Error) => void) {
+          settle = () =>
+            outcome === 'resolves' ? onResolve() : onReject(new Error('No'));
+        },
+      };
+      render(
+        <Dialog
+          isOpen
+          onCancel={onCancel}
+          onConfirm={() => thenable as unknown as Promise<void>}
+        >
+          Are you sure?
+        </Dialog>,
+      );
+      await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+      const cancel = screen.getByRole('button', { name: 'Cancel' });
+      expect(cancel).toBeDisabled();
+
+      act(() => settle());
+      await waitFor(() => expect(cancel).toBeEnabled());
+      await user.click(cancel);
+      expect(onCancel).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test('as a sheet, can not be swiped away while onConfirm runs', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    render(
+      <Dialog
+        isOpen
+        sheet
+        onCancel={onCancel}
+        onConfirm={() => new Promise<void>(() => {})}
+      >
+        Are you sure?
+      </Dialog>,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+    const header = screen.getByRole('dialog').querySelector('header')!;
+    const touch = { pointerId: 1, isPrimary: true, pointerType: 'touch' };
+    fireEvent.pointerDown(header, { ...touch, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(header, { ...touch, clientX: 100, clientY: 400 });
+    fireEvent.pointerUp(header, { ...touch, clientX: 100, clientY: 400 });
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
   test('has no close button in the corner', async () => {
     render(
       <Dialog isOpen onCancel={() => {}}>
@@ -230,13 +340,17 @@ describe('<Dialog />', () => {
 
     await user.click(confirm);
     expect(confirm).toHaveAttribute('data-state', 'pending');
-    expect(confirm).toBeDisabled();
+    expect(confirm).toHaveAttribute('aria-disabled', 'true');
+    // It keeps focus, and pressing it again does nothing.
+    expect(confirm).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onConfirm).toHaveBeenCalledTimes(1);
 
     resolve();
     await waitFor(() =>
       expect(confirm).toHaveAttribute('data-state', 'initial'),
     );
-    expect(confirm).toBeEnabled();
+    expect(confirm).not.toHaveAttribute('aria-disabled');
 
     await user.click(confirm);
     expect(confirm).toHaveAttribute('data-state', 'pending');

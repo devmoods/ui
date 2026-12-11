@@ -247,3 +247,49 @@ test('Loader keeps its delay under prefers-reduced-motion', () => {
   });
   expect(found).toBe(true);
 });
+
+// A long tooltip wraps. Without a max width, it is as wide as its text and
+// makes the page scroll sideways on a phone.
+test('Tooltip wraps and is never wider than the screen', () => {
+  const declarations: Record<string, string> = {};
+  getSheet('Tooltip.module.scss').root.walkDecls((decl) => {
+    declarations[`${selectorOf(decl.parent)} { ${decl.prop} }`] = decl.value;
+  });
+  expect(declarations['.tooltip { max-width }']).toContain('100vw');
+  expect(declarations['.tooltip { overflow-wrap }']).toBe('anywhere');
+});
+
+// A menu or popover taller than the screen, like on a phone held sideways,
+// must scroll, or the end of it can not be reached.
+test.each([
+  ['DropdownMenu.module.scss', '.list', '.list'],
+  ['Popover.module.scss', '.popover', '.content'],
+])('%s: %s fits the screen and scrolls', (file, popup, scroller) => {
+  const declarations: Record<string, string> = {};
+  getSheet(file).root.walkDecls((decl) => {
+    declarations[`${selectorOf(decl.parent)} { ${decl.prop} }`] = decl.value;
+  });
+  expect(declarations[`${popup} { max-height }`]).toContain(
+    '--popover-available-height',
+  );
+  // The padding and border are inside the max height.
+  expect(declarations[`${popup} { box-sizing }`]).toBe('border-box');
+  expect(declarations[`${scroller} { overflow-y }`]).toBe('auto');
+  expect(declarations[`${scroller} { overscroll-behavior }`]).toBe('contain');
+});
+
+// Overflow cuts off what is outside the scroll area. Buttons draw their
+// focus ring 2px outside, so the room is the ring and the 2px.
+test('Popover leaves room for the focus ring of a button at its edge', () => {
+  const declarations: Record<string, string> = {};
+  getSheet('Popover.module.scss').root.walkDecls((decl) => {
+    declarations[`${selectorOf(decl.parent)} { ${decl.prop} }`] = decl.value;
+  });
+  const room = declarations['.content { --Popover-ring-room }'];
+  expect(room).toContain('var(--focus-ring-width');
+  expect(room).toContain('+ 2px');
+  expect(declarations['.content { padding }']).toBe('var(--Popover-ring-room)');
+  expect(declarations['.content { margin }']).toBe(
+    'calc(-1 * var(--Popover-ring-room))',
+  );
+});

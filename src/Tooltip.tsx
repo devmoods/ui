@@ -19,6 +19,7 @@ import { cx } from './utils';
 
 // Touch screens have no hover. A long press on a button or link shows the
 // tooltip, and a tap does it on anything else.
+const HOVER_DELAY = 400;
 const LONG_PRESS_DELAY = 500;
 const TOUCH_HIDE_DELAY = 2000;
 const MOVE_TOLERANCE = 10;
@@ -39,7 +40,7 @@ export function Tooltip({ title, children }: TooltipProps) {
   const hasTitle = title != null && title !== false && title !== '';
   const escape = usePopupEscape();
   const store = Ariakit.useTooltipStore({
-    timeout: 400,
+    timeout: HOVER_DELAY,
     setOpen: escape.onOpenChange,
   });
   // In a portal, the tooltip is not inside a ThemeScope in the DOM.
@@ -55,6 +56,15 @@ export function Tooltip({ title, children }: TooltipProps) {
   const releaseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const removeOutsideListener = useRef<() => void>(undefined);
   const shownByLongPress = useRef(false);
+  // One hover over a disabled anchor, from the first move until the
+  // pointer leaves. It has the timer while it waits to show.
+  const disabledHover = useRef<{
+    timer?: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  const endDisabledHover = () => {
+    clearTimeout(disabledHover.current?.timer);
+    disabledHover.current = null;
+  };
 
   const hide = () => {
     clearTimeout(hideTimer.current);
@@ -67,6 +77,7 @@ export function Tooltip({ title, children }: TooltipProps) {
       clearTimeout(longPressTimer.current);
       clearTimeout(hideTimer.current);
       clearTimeout(releaseTimer.current);
+      clearTimeout(disabledHover.current?.timer);
       removeOutsideListener.current?.();
     },
     [],
@@ -75,6 +86,7 @@ export function Tooltip({ title, children }: TooltipProps) {
   // An open tooltip closes when its title goes away.
   useEffect(() => {
     if (!hasTitle) {
+      endDisabledHover();
       hide();
     }
   }, [hasTitle]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -139,8 +151,37 @@ export function Tooltip({ title, children }: TooltipProps) {
     }, LONG_PRESS_DELAY);
   };
 
+  // React sends no mouse events to a disabled button, so Ariakit does not
+  // see the hover. Pointer events still come, so the tooltip shows from
+  // them, after the same delay. Once per hover: after Escape it stays
+  // closed until the pointer comes back. Ariakit hides it when the mouse
+  // leaves, and keeps it while the mouse is on the tooltip.
+  const onPointerLeave = (e: PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'mouse') {
+      endDisabledHover();
+    }
+  };
+
   const onPointerMove = (e: PointerEvent<HTMLElement>) => {
     lastPointerType.current = e.pointerType;
+    const anchor = e.currentTarget;
+    if (
+      hasTitle &&
+      e.pointerType === 'mouse' &&
+      anchor.matches(':disabled') &&
+      !disabledHover.current &&
+      !store.getState().open
+    ) {
+      const hover: { timer?: ReturnType<typeof setTimeout> } = {};
+      hover.timer = setTimeout(() => {
+        hover.timer = undefined;
+        // An anchor that is enabled now shows by Ariakit's own hover.
+        if (anchor.isConnected && anchor.matches(':disabled')) {
+          store.show();
+        }
+      }, HOVER_DELAY);
+      disabledHover.current = hover;
+    }
     const start = press.current;
     if (
       start &&
@@ -201,6 +242,7 @@ export function Tooltip({ title, children }: TooltipProps) {
         }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
+        onPointerLeave={onPointerLeave}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onClickCapture={onClickCapture}

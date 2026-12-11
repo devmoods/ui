@@ -317,9 +317,37 @@ export function Toast({
   const closeOnce = () => {
     if (!closedRef.current) {
       closedRef.current = true;
+      returnFocus();
       onClose();
     }
   };
+
+  // Where focus was before it came into the toast. When the toast goes
+  // with focus in it, like after Undo from the keyboard, focus goes back
+  // there and not to the body.
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const returnFocus = () => {
+    const toast = swipeRef.current;
+    const target = returnFocusRef.current;
+    if (
+      toast?.contains(toast.ownerDocument.activeElement) &&
+      target?.isConnected
+    ) {
+      target.focus();
+    }
+  };
+
+  // Also when the provider removes the toast at once, like the oldest when
+  // a sixth comes. A layout cleanup runs while the toast is still in the
+  // page, so it can still tell that focus is in it.
+  useSafeLayoutEffect(
+    () => () => returnFocus(),
+    [], // eslint-disable-line react-hooks/exhaustive-deps -- reads refs
+  );
+
+  // The action runs once. During the fade out the toast takes no clicks,
+  // but keys still reach the button.
+  const actedRef = useRef(false);
   const handleTransitionEnd = () => {
     if (isExiting) {
       closeOnce();
@@ -332,7 +360,7 @@ export function Toast({
   const swipeRef = useRef<HTMLDivElement>(null);
   const swipe = useSwipeToClose({
     enabled: !isExiting,
-    onClose,
+    onClose: closeOnce,
     panelRef: swipeRef,
     overlayRef: swipeRef,
     directions: ['left', 'right', 'up'],
@@ -359,9 +387,25 @@ export function Toast({
           touchAction: 'none',
           transition: 'transform 200ms ease-out, opacity 200ms ease-out',
         }}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        onFocus={() => setHasFocus(true)}
+        // Only a mouse hovers. After a tap the browser also sends
+        // mouseenter, and no mouseleave until the next tap somewhere else.
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') {
+            setIsHovered(true);
+          }
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === 'mouse') {
+            setIsHovered(false);
+          }
+        }}
+        onFocus={(e) => {
+          setHasFocus(true);
+          const from = e.relatedTarget;
+          if (from instanceof HTMLElement && !e.currentTarget.contains(from)) {
+            returnFocusRef.current = from;
+          }
+        }}
         onBlur={() => setHasFocus(false)}
         onPointerDown={(e) => {
           press(e.pointerId);
@@ -390,8 +434,13 @@ export function Toast({
                 variant="outlined"
                 size="s"
                 onClick={() => {
-                  action.onClick();
+                  if (actedRef.current) {
+                    return;
+                  }
+                  actedRef.current = true;
+                  // First, so the toast closes also when the action throws.
                   setIsExiting(true);
+                  action.onClick();
                 }}
               >
                 {action.label}

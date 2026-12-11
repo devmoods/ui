@@ -25,3 +25,26 @@ test('a Tooltip in a ThemeScope keeps the tooltip look', async ({ page }) => {
     await tooltipLook(page, 'Outside'),
   );
 });
+
+// The Popover content scrolls, but the list of a Combobox in it is fixed to
+// the popover's transformed wrapper, outside the scroll box. So the list can
+// hang out below the popover and is not cut off.
+test('the list of a Combobox in a Popover is not cut off', async ({ page }) => {
+  await page.getByRole('button', { name: 'Filter' }).click();
+  const popover = page.getByRole('dialog', { name: 'Filter' });
+  await popover.getByRole('combobox', { name: 'City' }).fill('o');
+  const last = page.getByRole('option', { name: 'Bodø' });
+  await expect(last).toBeVisible();
+
+  const box = (await popover.boundingBox())!;
+  expect((await last.boundingBox())!.y).toBeGreaterThan(box.y + box.height);
+
+  // What is at the option's place on the screen. Not `click()`, which would
+  // first scroll a cut off option into view.
+  const isOnTop = await last.evaluate((option) => {
+    const { x, y, width, height } = option.getBoundingClientRect();
+    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+    return !!hit && option.contains(hit);
+  });
+  expect(isOnTop).toBe(true);
+});

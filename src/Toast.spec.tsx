@@ -6,6 +6,7 @@ import {
   screen,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 
 import { Popover } from './Popover';
 import { Toast, ToastProvider, useToast } from './Toast';
@@ -97,20 +98,41 @@ test('<Toast /> only closes on the end of the fade out', () => {
 });
 
 test.each([
-  ['hovered', 'mouseEnter', 'mouseLeave'],
+  ['hovered', 'pointerEnter', 'pointerLeave'],
   ['pressed', 'pointerDown', 'pointerUp'],
   ['pressed and cancelled', 'pointerDown', 'pointerCancel'],
   ['focused', 'focus', 'blur'],
 ] as const)('<Toast /> stays while %s', (_, start, end) => {
   const { swipeArea, fader } = renderToast();
 
-  fireEvent[start](swipeArea, { pointerId: 1, isPrimary: true });
+  fireEvent[start](swipeArea, {
+    pointerId: 1,
+    isPrimary: true,
+    pointerType: 'mouse',
+  });
   act(() => {
     vi.advanceTimersByTime(5000);
   });
   expect(fader.style.opacity).toBe('1');
 
-  fireEvent[end](swipeArea, { pointerId: 1 });
+  fireEvent[end](swipeArea, { pointerId: 1, pointerType: 'mouse' });
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+  expect(fader.style.opacity).toBe('0');
+});
+
+// After a tap, the browser also sends mouseenter, but no mouseleave until
+// the user taps somewhere else. A tap is not a hover.
+test('<Toast /> closes after the duration when it was tapped', () => {
+  const { swipeArea, fader } = renderToast();
+
+  const touch = { pointerId: 1, isPrimary: true, pointerType: 'touch' };
+  fireEvent.pointerEnter(swipeArea, touch);
+  fireEvent.pointerDown(swipeArea, touch);
+  fireEvent.pointerUp(swipeArea, touch);
+  fireEvent.pointerLeave(swipeArea, touch);
+  fireEvent.mouseEnter(swipeArea);
   act(() => {
     vi.advanceTimersByTime(1000);
   });
@@ -536,6 +558,157 @@ test('<Toast action /> runs the action and closes', async () => {
   expect(fader.style.opacity).toBe('0');
   fireEvent.transitionEnd(fader);
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+function UndoApp() {
+  const toast = useToast();
+  const [undone, setUndone] = useState(0);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          toast({
+            title: 'Item removed',
+            description: 'Milk',
+            action: { label: 'Undo', onClick: () => setUndone((n) => n + 1) },
+          })
+        }
+      >
+        Remove
+      </button>
+      <output>Undone {undone}</output>
+    </>
+  );
+}
+
+async function focusUndo(user: ReturnType<typeof setup>) {
+  const undo = await screen.findByRole('button', { name: 'Undo' });
+  for (let i = 0; i < 5 && document.activeElement !== undo; i++) {
+    await user.tab();
+  }
+  expect(undo).toHaveFocus();
+}
+
+test('<Toast action /> runs once, also when pressed again while it fades out', async () => {
+  const user = setup();
+  render(
+    <ToastProvider>
+      <UndoApp />
+    </ToastProvider>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Remove' }));
+  await focusUndo(user);
+
+  // The toast fades out for 200ms, and does not take clicks then. Keys
+  // still reach the button.
+  await user.keyboard('{Enter}{Enter} ');
+  expect(screen.getByText(/^Undone/)).toHaveTextContent('Undone 1');
+});
+
+test('<Toast action /> gives focus back to where it was when the toast goes', async () => {
+  const user = setup();
+  render(
+    <ToastProvider>
+      <UndoApp />
+    </ToastProvider>,
+  );
+  const remove = screen.getByRole('button', { name: 'Remove' });
+  await user.click(remove);
+  await focusUndo(user);
+
+  await user.keyboard('{Enter}');
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  expect(remove).toHaveFocus();
+});
+
+test('<Toast /> leaves focus alone when it is not in the toast', async () => {
+  const user = setup();
+  render(
+    <ToastProvider>
+      <UndoApp />
+      <input aria-label="Other" />
+    </ToastProvider>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Remove' }));
+  await focusUndo(user);
+  const other = screen.getByRole('textbox', { name: 'Other' });
+  // Away from the toast, and then it closes.
+  await user.click(other);
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  await user.click(other);
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  expect(other).toHaveFocus();
+});
+
+test('<ToastProvider /> gives focus back when a toast with focus is pushed out by a sixth', async () => {
+  const user = setup();
+  let addToast: ReturnType<typeof useToast> = () => {};
+  function Capture() {
+    addToast = useToast();
+    return null;
+  }
+  render(
+    <ToastProvider>
+      <UndoApp />
+      <Capture />
+    </ToastProvider>,
+  );
+  const remove = screen.getByRole('button', { name: 'Remove' });
+  await user.click(remove);
+  await focusUndo(user);
+
+  // Five more, without moving focus. The oldest, with focus, goes.
+  act(() => {
+    for (let i = 0; i < 5; i++) {
+      addToast({ title: `Toast ${i}`, description: 'Text' });
+    }
+  });
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  expect(remove).toHaveFocus();
+});
+
+test('<Toast action /> that throws still closes the toast once', async () => {
+  const user = setup();
+  const onClose = vi.fn();
+  const action = vi.fn(() => {
+    throw new Error('Undo failed');
+  });
+  // React reports an error from an event handler on the window.
+  const onError = (event: ErrorEvent) => event.preventDefault();
+  window.addEventListener('error', onError);
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  render(
+    <>
+      <button type="button">Before</button>
+      <Toast
+        title="Item removed"
+        description="Milk"
+        duration={Infinity}
+        action={{ label: 'Undo', onClick: action }}
+        onClose={onClose}
+      />
+    </>,
+  );
+  const before = screen.getByRole('button', { name: 'Before' });
+  await user.click(before);
+  await focusUndo(user);
+
+  await user.keyboard('{Enter}{Enter}');
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+  window.removeEventListener('error', onError);
+  consoleError.mockRestore();
+  expect(action).toHaveBeenCalledTimes(1);
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(before).toHaveFocus();
 });
 
 test('<ToastProvider /> lets clicks through a toast that fades out', async () => {

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Button } from './Button';
 import { Stack } from './Layout';
@@ -15,8 +15,10 @@ export interface DialogProps {
   onCancel?: () => void;
   /**
    * Called when the user confirms. When it returns a promise, the confirm
-   * button shows as pending until the promise settles. Handle errors inside
-   * it, for example by showing a message.
+   * button shows as pending until the promise settles. The dialog can not
+   * be cancelled then: Cancel is disabled, and Escape, a click outside and
+   * a swipe do nothing. Handle errors inside it, for example by showing a
+   * message.
    */
   onConfirm?: () => void | Promise<unknown>;
   /** Text on the confirm button. Say what happens, like "Delete customer". */
@@ -50,12 +52,37 @@ export function Dialog({
 
   const confirm = () => {
     const result = onConfirm?.();
-    if (result instanceof Promise) {
+    // Not `instanceof Promise`, which is false for a promise from another
+    // window, like an iframe.
+    if (
+      typeof (result as PromiseLike<unknown> | undefined)?.then === 'function'
+    ) {
       setPending(true);
       const done = () => setPending(false);
-      result.then(done, done);
+      Promise.resolve(result).then(done, done);
     }
   };
+
+  // Without onDismiss the Modal leaves Escape alone, and its default closes
+  // a native <dialog> the Dialog is in. A popup in the Dialog that closes on
+  // Escape prevents the default itself, so this listener on the window
+  // comes after it.
+  useEffect(() => {
+    if (!isPending || !isOpen) {
+      return;
+    }
+    // The window of the dialog, which can be an iframe. The fallback is for
+    // a Modal that has not found its place yet.
+    /* c8 ignore next */
+    const win = cancelRef.current?.ownerDocument.defaultView ?? window;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault();
+      }
+    };
+    win.addEventListener('keydown', onKeyDown);
+    return () => win.removeEventListener('keydown', onKeyDown);
+  }, [isPending, isOpen]);
 
   return (
     <Modal
@@ -64,7 +91,9 @@ export function Dialog({
       className={isSheet ? undefined : 'tx-fade-in'}
       sheet={sheet}
       isOpen={isOpen}
-      onDismiss={onCancel}
+      // While onConfirm runs, the dialog can not be cancelled: Escape, a
+      // click outside and a swipe do nothing, and Cancel is disabled.
+      onDismiss={isPending ? undefined : onCancel}
       hideCloseButton
     >
       {children}
@@ -76,7 +105,12 @@ export function Dialog({
         style={{ flexDirection: isSheet ? 'column-reverse' : 'row-reverse' }}
         justifyContent="flex-end"
       >
-        <Button ref={cancelRef} variant="text" onClick={onCancel}>
+        <Button
+          ref={cancelRef}
+          variant="text"
+          onClick={onCancel}
+          disabled={isPending}
+        >
           {cancelLabel === undefined ? t('dialog.cancel') : cancelLabel}
         </Button>
         <Button onClick={confirm} intent={intent} isPending={isPending}>

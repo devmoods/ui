@@ -716,10 +716,12 @@ Prefer `Stack` props over margin classes for space between elements.
 
 - `Button`: `variant` `contained` (default), `outlined` or `text`.
   `intent` `danger` or `none`. `size` `s`, `m`, `l`. `isPending` shows a
-  spinner and disables the button. `startIcon` and `endIcon` put an icon
-  before or after the text. For a button with only an icon, use `icon`
-  and `aria-label`: `<Button icon={<HiOutlineTrash />} aria-label="Delete"
-  variant="text" />`. It is square, and its tap area is at least 44px.
+  spinner, and the button can not be pressed or submit its form. It keeps
+  focus, so it gets `aria-disabled` and not `disabled`. In the server
+  HTML, before hydration, it is `disabled`. `startIcon` and `endIcon` put
+  an icon before or after the text. For a button with only an icon, use
+  `icon` and `aria-label`: `<Button icon={<HiOutlineTrash />}
+  aria-label="Delete" variant="text" />`. It is square, and its tap area is at least 44px.
   `as="a"` with `href` makes it a link. A link with `disabled` or
   `isPending` gets `aria-disabled` and no `href`, so it can not be
   followed.
@@ -730,8 +732,10 @@ Prefer `Stack` props over margin classes for space between elements.
   separator: true }` is a line between groups. For a choice, like a sort
   order, set `selected` on every option: `true` on the chosen one and
   `false` on the rest. They get a check mark, and screen readers say
-  "checked" or "not checked". `buttonProps` go to the button: `variant`,
-  `size` and any button prop. A button with only an icon needs a name:
+  "checked" or "not checked". `buttonProps` go to the button, which is a
+  `Button`: `variant`, `size`, `startIcon`, `isPending` and any button
+  prop. A pending button does not open the menu. A button with only an
+  icon needs a name:
   `label={<Icon aria-hidden />}` with `buttonProps={{ 'aria-label': 'Actions' }}`.
   The menu is in a portal, like `Popover`: it is put at the end of `<body>`,
   or inside the `Modal` or native `<dialog>` it is in.
@@ -1182,8 +1186,9 @@ export function OrderFilters() {
   does ("Delete project", not "OK"). When `onConfirm` returns a promise,
   the confirm button shows as pending until it settles; close the dialog
   and handle errors inside `onConfirm`. Escape and a click outside call
-  `onCancel`. It has no close button in the corner. `sheet` works as on
-  `Modal`, and like `Modal` it keeps the colors of a `ThemeScope`.
+  `onCancel`, but not while the promise runs: then Cancel is disabled, and
+  the dialog can not be closed. It has no close button in the corner.
+  `sheet` works as on `Modal`, and like `Modal` it keeps the colors of a `ThemeScope`.
 - `useConfirm()`: asks in one line, in place of `window.confirm()`.
   `await confirm({ title, description, intent, confirmLabel, cancelLabel })`
   is `true` when the user confirms, and `false` when they cancel, press
@@ -1214,10 +1219,13 @@ export function OrderFilters() {
   pass one only sometimes without changing the markup. On touch
   screens it shows on a long press for buttons and links, and on a tap for
   other content. When the child wraps a button or field, a tap on that
-  control uses it, and a long press shows the tooltip. It is in a portal,
-  like `Popover`: inside a `Modal` or a native `<dialog>` it stays on top,
-  Escape closes only the tooltip, and it keeps the colors of a
-  `ThemeScope` and the language of the section it is in.
+  control uses it, and a long press shows the tooltip. On a `disabled`
+  button it shows on hover and long press, but not from the keyboard, as a
+  disabled button can not get focus. So do not put the only reason why a
+  button is disabled in a tooltip: show it as text next to the form too.
+  It is in a portal, like `Popover`: inside a `Modal` or a native
+  `<dialog>` it stays on top, Escape closes only the tooltip, and it keeps
+  the colors of a `ThemeScope` and the language of the section it is in.
 - `useToast()`: `toast({ title, description, intent, duration, action })`.
   `duration` is in ms (default 10000). `duration: Infinity` keeps the
   toast until the user closes it. Toasts can be swiped away.
