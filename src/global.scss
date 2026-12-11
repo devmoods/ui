@@ -160,7 +160,8 @@
     [role='button'],
     [role='tab'],
     [role='menuitem'],
-    [role='menuitemcheckbox']
+    [role='menuitemcheckbox'],
+    [role='menuitemradio']
   ) {
     touch-action: manipulation;
   }
@@ -174,7 +175,8 @@
     [role='button'],
     [role='tab'],
     [role='menuitem'],
-    [role='menuitemcheckbox']
+    [role='menuitemcheckbox'],
+    [role='menuitemradio']
   ) {
     -webkit-user-select: none;
     user-select: none;

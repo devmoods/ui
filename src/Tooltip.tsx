@@ -27,7 +27,7 @@ const MOVE_TOLERANCE = 10;
 // A long press only swallows a click that comes this soon.
 const CLICK_AFTER_RELEASE = 1000;
 const INTERACTIVE_SELECTOR =
-  'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [data-sortable]';
+  'a[href], button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [data-sortable]';
 
 export interface TooltipProps {
   title?: ReactNode;

@@ -94,9 +94,10 @@ export function Providers({ children }: { children: ReactNode }) {
   defaults, like the link color, win over Tailwind's reset, and Tailwind
   classes win over `dmk`.
 - In `global.css`, the text in buttons can not be selected (`button`,
-  `summary`, and `role` `button`, `tab`, `menuitem` or `menuitemcheckbox`),
-  so a long press on a phone does not select it. To allow it on one
-  element, set `-webkit-user-select: text; user-select: text;` on it.
+  `summary`, and `role` `button`, `tab`, `menuitem`, `menuitemcheckbox` or
+  `menuitemradio`), so a long press on a phone does not select it. To
+  allow it on one element, set
+  `-webkit-user-select: text; user-select: text;` on it.
 - The library needs a browser from 2023 or later: Safari 16.2, Chrome 111,
   Firefox 113. The component styles use `color-mix()`, and a browser
   without CSS layers (before Safari 15.4) skips the reset and the page
