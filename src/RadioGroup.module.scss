@@ -232,3 +232,12 @@
     }
   }
 }
+
+// On touch screens the option is the tap target. With the line height of
+// Input it is 2px lower than 44px, as the group border takes 2px. So the
+// group is 2px taller than an Input there, and each option is 44px tall.
+@media (pointer: coarse) {
+  .radioGroup[data-variant='toggleGroup'] .root {
+    line-height: 1.5;
+  }
+}

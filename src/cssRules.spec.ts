@@ -283,11 +283,16 @@ test('Input keeps the error border and background with focus', () => {
 });
 
 // A toggle group sits next to fields in a form, so it is as tall as Input:
-// the same line height, padding and borders.
+// the same line height, padding and borders. On touch screens each option
+// is a 44px tap target instead: the line height of the page, as the group
+// border takes 2px.
 test('RadioGroup toggleGroup is as tall as Input', () => {
   const declarations: Record<string, string> = {};
   for (const file of ['RadioGroup.module.scss', 'Input.module.scss']) {
     getSheet(file).root.walkDecls((decl) => {
+      if (decl.parent?.parent?.type !== 'root') {
+        return;
+      }
       // Sass leaves out the quotes.
       const selector = selectorOf(decl.parent).replace(/\s+/g, ' ');
       declarations[`${file} ${selector} { ${decl.prop} }`] = decl.value;
@@ -298,6 +303,20 @@ test('RadioGroup toggleGroup is as tall as Input', () => {
       'RadioGroup.module.scss .radioGroup[data-variant=toggleGroup] .root { line-height }'
     ],
   ).toBe(declarations['Input.module.scss .input { line-height }']);
+
+  const touch: string[] = [];
+  getSheet('RadioGroup.module.scss').root.walkAtRules('media', (media) => {
+    if (media.params.includes('pointer: coarse')) {
+      media.walkDecls('line-height', (decl) => {
+        touch.push(
+          `${selectorOf(decl.parent).replace(/\s+/g, ' ')} { ${decl.value} }`,
+        );
+      });
+    }
+  });
+  expect(touch).toContain(
+    '.radioGroup[data-variant=toggleGroup] .root { 1.5 }',
+  );
 });
 
 // A disabled option of a toggle group looks disabled, also when checked,
