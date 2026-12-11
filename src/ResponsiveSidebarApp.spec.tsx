@@ -1,9 +1,12 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+import { onTestFinished } from 'vitest';
 
+import { Dialog } from './Dialog';
+import { Modal } from './Modal';
 import {
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
@@ -269,6 +272,105 @@ describe('on a phone', () => {
     await user.keyboard('{Escape}');
 
     expect(getSidebar()).toHaveAttribute('data-open', 'true');
+  });
+
+  // A Modal without onDismiss, or a Dialog while it saves, leaves Escape
+  // alone on purpose. It must not close the menu behind it, and move focus
+  // out of the modal.
+  test.each([
+    [
+      'a Modal without onDismiss',
+      <Modal key="modal" title="Locked">
+        <button type="button">Inside</button>
+      </Modal>,
+    ],
+    [
+      'a Dialog while onConfirm runs',
+      <Dialog
+        key="dialog"
+        isOpen
+        title="Locked"
+        onCancel={() => {}}
+        onConfirm={() => new Promise<void>(() => {})}
+      >
+        Sure?
+      </Dialog>,
+    ],
+  ])(
+    '<ResponsiveSidebarAppLayout /> stays open on Escape in %s opened from it',
+    async (_, modal) => {
+      // jsdom has no layout. Ariakit only moves focus to elements that take
+      // up room on the screen.
+      const rects = vi
+        .spyOn(HTMLElement.prototype, 'getClientRects')
+        .mockImplementation(
+          () => [new DOMRect(0, 0, 100, 20)] as unknown as DOMRectList,
+        );
+      Element.prototype.scrollIntoView = vi.fn();
+      onTestFinished(() => rects.mockRestore());
+      const user = userEvent.setup();
+      function Opener() {
+        const [open, setOpen] = useState(false);
+        return (
+          <>
+            <button type="button" onClick={() => setOpen(true)}>
+              Open
+            </button>
+            {open && modal}
+          </>
+        );
+      }
+      render(
+        <ThemeProvider injectCssCustomProperties={false}>
+          <ResponsiveSidebarAppLayout
+            header={
+              <ResponsiveSidebarAppHeader logo="Logo">
+                {null}
+              </ResponsiveSidebarAppHeader>
+            }
+            sidebar={<Opener />}
+          >
+            Content
+          </ResponsiveSidebarAppLayout>
+        </ThemeProvider>,
+      );
+      await openMobileMenu(user);
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Locked' });
+      // Focus in the modal, on a button in it.
+      const inside = within(dialog).getAllByRole('button').at(-1)!;
+      await user.click(inside);
+      expect(inside).toHaveFocus();
+
+      await user.keyboard('{Escape}');
+
+      // The modal hides the rest of the page from screen readers.
+      expect(document.querySelector('aside')).toHaveAttribute(
+        'data-open',
+        'true',
+      );
+      expect(inside).toHaveFocus();
+    },
+  );
+
+  test('<ResponsiveSidebarAppLayout /> closes the menu on Escape from the body', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openMobileMenu(user);
+    (document.activeElement as HTMLElement).blur();
+
+    const event = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      document.body.dispatchEvent(event);
+    });
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    // So it does not also close a native <dialog> around the page.
+    expect(event.defaultPrevented).toBe(true);
   });
 
   test('<ResponsiveSidebarAppLayout /> closes the menu from the button in the sidebar', async () => {

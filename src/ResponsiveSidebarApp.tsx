@@ -103,7 +103,22 @@ export function ResponsiveSidebarAppLayout({
     sidebarRef.current?.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) {
+      if (event.key !== 'Escape' || event.defaultPrevented) {
+        return;
+      }
+      // Only Escape in the menu, or with focus nowhere. A modal opened from
+      // the menu is outside it, and may leave Escape alone on purpose, like
+      // a Modal without onDismiss or a Dialog that is saving.
+      const menuElement = sidebarRef.current;
+      const doc = menuElement?.ownerDocument ?? document;
+      const target = event.target;
+      if (
+        target === doc.body ||
+        target === doc.documentElement ||
+        (menuElement && event.composedPath().includes(menuElement))
+      ) {
+        // So it does not also close a native <dialog> around the page.
+        event.preventDefault();
         closeMenu();
       }
     };
