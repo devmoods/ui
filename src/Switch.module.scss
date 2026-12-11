@@ -23,6 +23,12 @@
   cursor: not-allowed;
 }
 
+// The same for a switch in a disabled <fieldset>. Rules of their own, as
+// browsers before Firefox 121 drop a whole rule with :has() in it.
+.root:has(> input:disabled) {
+  cursor: not-allowed;
+}
+
 .input {
   position: relative;
   display: block;
@@ -88,6 +94,12 @@
 .root:not([data-disabled='true']):active > .input {
   border-color: var(--colors-forms-border-hover);
   transform: scale(0.96);
+}
+
+// No press in a disabled <fieldset> either.
+.root:has(> input:disabled):active > .input {
+  border-color: var(--colors-forms-border-disabled);
+  transform: none;
 }
 
 .root > input:disabled ~ .input {

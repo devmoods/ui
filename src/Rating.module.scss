@@ -52,6 +52,19 @@
   cursor: not-allowed;
 }
 
+// The same for a rating in a disabled <fieldset>. The stars take no
+// pointer, so they do not grow on hover or press, and the cursor comes
+// from the row. Rules of their own, as browsers before Firefox 121 drop a
+// whole rule with :has() in it.
+.rating:has(input:disabled) {
+  filter: grayscale(100%);
+  cursor: not-allowed;
+}
+
+.rating:has(input:disabled) label {
+  pointer-events: none;
+}
+
 .rating input:checked ~ label {
   color: var(--colors-gray-50);
 }
@@ -60,6 +73,10 @@
 @media (hover: hover) {
   .rating:not([data-disabled='true']):hover input ~ label {
     color: var(--Rating-color, var(--colors-warning));
+  }
+
+  .rating:has(input:disabled):hover input:checked ~ label {
+    color: var(--colors-gray-50);
   }
 }
 

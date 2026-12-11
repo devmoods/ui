@@ -155,6 +155,12 @@
   &:active svg {
     opacity: 1;
   }
+
+  // Not shown with `disabled`. In a disabled <fieldset> it is there, but
+  // can not be used.
+  &:disabled {
+    visibility: hidden;
+  }
 }
 
 @media (hover: hover) {

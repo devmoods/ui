@@ -67,6 +67,15 @@
   color: var(--colors-forms-text-disabled);
 }
 
+// The same for a field in a disabled <fieldset>, also on hover. A rule of
+// its own, as browsers before Firefox 121 drop a whole rule with :has() in
+// it.
+.slots:has(.input:disabled) .slot {
+  border-color: var(--colors-forms-border-disabled);
+  background: var(--colors-forms-background-disabled);
+  color: var(--colors-forms-text-disabled);
+}
+
 .caret {
   width: 1px;
   height: 1.1em;

@@ -306,6 +306,84 @@ test('RadioGroup error and pressed styles work without :has()', () => {
   );
 });
 
+// A disabled <fieldset> disables the fields in it, but sets no
+// `data-disabled`. So fields also get the disabled look, and lose their
+// hover and press styles, from `:has(... :disabled)`. Each in a rule of its
+// own, as browsers before Firefox 121 drop a whole rule with :has() in it.
+const disabledColors = {
+  'border-color': 'var(--colors-forms-border-disabled)',
+  background: 'var(--colors-forms-background-disabled)',
+};
+test.each([
+  ['Input.module.scss', '.inputContainer:has(.input:disabled)', disabledColors],
+  [
+    'OtpInput.module.scss',
+    '.slots:has(.input:disabled) .slot',
+    { ...disabledColors, color: 'var(--colors-forms-text-disabled)' },
+  ],
+  [
+    'Chip.module.scss',
+    '.group .chip:has(input:disabled)',
+    {
+      ...disabledColors,
+      color: 'var(--colors-forms-text-disabled)',
+      cursor: 'not-allowed',
+    },
+  ],
+  [
+    'Chip.module.scss',
+    '.group .chip:has(input:disabled):active',
+    { transform: 'none' },
+  ],
+  [
+    'Rating.module.scss',
+    '.rating:has(input:disabled)',
+    { filter: 'grayscale(100%)', cursor: 'not-allowed' },
+  ],
+  [
+    'Rating.module.scss',
+    '.rating:has(input:disabled) label',
+    { 'pointer-events': 'none' },
+  ],
+  [
+    'Checkbox.module.scss',
+    '.root:has(> .hiddenCheckbox:disabled)',
+    { cursor: 'not-allowed' },
+  ],
+  [
+    'Checkbox.module.scss',
+    '.root:has(> .hiddenCheckbox:disabled):active > .checkbox',
+    { transform: 'none' },
+  ],
+  [
+    'Switch.module.scss',
+    '.root:has(> input:disabled)',
+    { cursor: 'not-allowed' },
+  ],
+  [
+    'Switch.module.scss',
+    '.root:has(> input:disabled):active > .input',
+    {
+      transform: 'none',
+      'border-color': 'var(--colors-forms-border-disabled)',
+    },
+  ],
+])('%s: %s looks disabled in a disabled fieldset', (file, selector, look) => {
+  const found: Record<string, string> = {};
+  getSheet(file).root.walkRules((rule) => {
+    const selectors = rule.selectors.map((item) => item.replace(/\s+/g, ' '));
+    if (selectors.includes(selector)) {
+      expect(selectors).toEqual([selector]);
+      rule.each((decl) => {
+        if (decl.type === 'decl') {
+          found[decl.prop] = decl.value;
+        }
+      });
+    }
+  });
+  expect(found).toMatchObject(look);
+});
+
 // global.scss turns off the browser's tap color, and hover styles are only
 // for a mouse. So what can be tapped shows the tap with :active.
 test.each([
@@ -462,4 +540,44 @@ test('Popover leaves room for the focus ring of a button at its edge', () => {
   expect(declarations['.content { margin }']).toBe(
     'calc(-1 * var(--Popover-ring-room))',
   );
+});
+
+// Forced colors mode (like Windows high contrast) removes box-shadows, so a
+// focus ring drawn with one is gone there. An outline is kept, and drawn in
+// a color the system picks, also a transparent one. So a focus rule that
+// draws a ring with a box-shadow also sets an outline, like
+// `outline: var(--focus-ring-width) solid transparent`.
+// Not fixed yet, in files of other components:
+const shadowRingsWithoutOutline = new Set<string>([]);
+
+test('focus rings drawn with a box-shadow also show in forced colors', () => {
+  const found: string[] = [];
+  for (const { file, root } of sheets) {
+    root.walkRules((rule) => {
+      const isFocus = rule.selectors.some((part) =>
+        /:focus(?!-within)|\[data-focus-visible\]/.test(part),
+      );
+      if (!isFocus) {
+        return;
+      }
+      let ring = false;
+      let outline = false;
+      rule.walkDecls((decl) => {
+        if (decl.prop === 'box-shadow' && !/^none\b/.test(decl.value)) {
+          ring = true;
+        }
+        if (
+          /^outline(-style)?$/.test(decl.prop) &&
+          !/^(none|0)\b/.test(decl.value)
+        ) {
+          outline = true;
+        }
+      });
+      const name = where(file, rule);
+      if (ring && !outline && !shadowRingsWithoutOutline.has(name)) {
+        found.push(name);
+      }
+    });
+  }
+  expect(found).toEqual([]);
 });
