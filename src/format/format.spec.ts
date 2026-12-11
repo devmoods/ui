@@ -370,6 +370,38 @@ test('a number that rounds to zero has no minus', () => {
   );
 });
 
+test('a number that rounds to zero has no sign in right-to-left locales', () => {
+  // Intl puts a direction mark next to the minus in these locales, and some
+  // use other digits, like `٠` and `۰`.
+  for (const locale of ['ar', 'ar-EG', 'he', 'fa']) {
+    expect(formatNumber(-0.0001, { locale })).toBe(formatNumber(0, { locale }));
+    expect(formatCurrency(-0.001, { locale })).toBe(
+      formatCurrency(0, { locale }),
+    );
+    // Amounts that are not zero keep their sign.
+    expect(formatNumber(-1, { locale })).not.toBe(formatNumber(1, { locale }));
+    expect(formatCurrency(-1, { locale })).not.toBe(
+      formatCurrency(1, { locale }),
+    );
+  }
+});
+
+test('an accounting amount that rounds to zero has no parentheses', () => {
+  const accounting = {
+    style: 'currency',
+    currency: 'USD',
+    currencySign: 'accounting',
+  } as const;
+  expect(formatNumber(-0.001, accounting)).toBe('$0.00');
+  expect(formatNumber(-0.01, accounting)).toBe('($0.01)');
+});
+
+test('formatNumber keeps the minus on -Infinity and in other notations', () => {
+  expect(formatNumber(-Infinity)).toBe('-∞');
+  expect(formatNumber(-0.0001, { notation: 'scientific' })).toBe('-1E-4');
+  expect(formatNumber(-0, { notation: 'compact' })).toBe('0');
+});
+
 test('numberText of a number that rounds to zero has no minus', () => {
   expect(numberText(-1e-30, 'nb')).toBe('0');
   expect(numberText(-0, undefined)).toBe('0');

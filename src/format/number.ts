@@ -35,20 +35,30 @@ export function formatNumber(
   // Intl writes `-0` for a number below zero that rounds to zero.
   // signDisplay `negative` leaves the minus out, but throws before Firefox
   // 116, so do the same here. The signed number is formatted, so a rounding
-  // mode like `floor` still rounds it away from zero.
+  // mode like `floor` still rounds it away from zero. Only the digits are
+  // checked, as the sign can come with a direction mark (`ar`, `he`) or be
+  // parentheses (`currencySign: 'accounting'`).
   if (
     (options.signDisplay == null || options.signDisplay === 'auto') &&
-    (value < 0 || Object.is(value, -0))
+    (value < 0 || Object.is(value, -0)) &&
+    roundsToZero(formatter, value)
   ) {
-    const unsigned = formatter
-      .formatToParts(value)
-      .filter((part) => part.type !== 'minusSign')
-      .map((part) => part.value)
-      .join('');
-    const zero = formatter.format(0);
-    if (unsigned === zero) {
-      return zero;
-    }
+    return formatter.format(0);
   }
   return formatter.format(value);
+}
+
+function roundsToZero(formatter: Intl.NumberFormat, value: number) {
+  // The locale's own zero, like `0`, `٠` or `۰`.
+  const zero = formatter
+    .formatToParts(0)
+    .find((part) => part.type === 'integer')!.value;
+  const digits = formatter
+    .formatToParts(value)
+    .filter((part) => part.type === 'integer' || part.type === 'fraction');
+  // `-Infinity` has no digits, and is not zero.
+  return (
+    digits.length > 0 &&
+    digits.every((part) => part.value.split(zero).join('') === '')
+  );
 }
