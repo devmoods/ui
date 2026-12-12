@@ -2384,8 +2384,8 @@ export const theme = createTheme({
   your own CSS, for example `var(--colors-danger-text)` for error text.
 - `colors.surface` is the page and component background, `colors.base` is
   the header and browser theme color. Safari on iOS 26 does not use the
-  theme color: behind the notch it shows the background of a fixed header
-  at the top of the page, or else the page background. With a dark
+  theme color: behind the notch it shows the background of a fixed or
+  sticky header at the top edge, or else the page background. With a dark
   `surface`, like `#1e293b`, the defaults follow it: `base` is the surface,
   and the gray scale is flipped, so `gray['05']` is near black and
   `gray[90]` near white, like in dark mode. Grays, `base` and `border` you
