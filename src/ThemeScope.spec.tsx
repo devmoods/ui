@@ -61,6 +61,31 @@ test('<ThemeScope /> keeps theme tokens when a style variable is undefined', () 
   });
 });
 
+// A theme object made by an older version of the library has no
+// activeText. Without its own variable, the current sidebar page in the
+// scope would take the color of the theme around it.
+test('<ThemeScope /> gives a theme without activeText its primary color', () => {
+  const outer = createTheme({ colors: { primary: '#111111' } });
+  const older = createTheme({ colors: { primary: '#00d9f5' } });
+  delete (older.tokens.colors as Record<string, unknown>).activeText;
+  render(
+    <ThemeScope theme={outer}>
+      Outer
+      <ThemeScope theme={older}>Older</ThemeScope>
+    </ThemeScope>,
+  );
+
+  expect(
+    screen.getByText('Outer').style.getPropertyValue('--colors-active-text'),
+  ).toBe('#111111');
+  expect(
+    screen.getByText('Older').style.getPropertyValue('--colors-active-text'),
+  ).toBe('var(--colors-primary)');
+  expect(
+    screen.getByText('Older').style.getPropertyValue('--colors-primary'),
+  ).toBe('#00d9f5');
+});
+
 test.each([
   ['light theme', createTheme({}), 'light'],
   ['dark theme with dark grays', convertToDarkTheme(createTheme({})), 'dark'],

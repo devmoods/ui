@@ -4,7 +4,8 @@ import { useMemo, type CSSProperties } from 'react';
 
 import { isDarkTheme, type Theme } from './theme';
 import { ThemeScopeContext } from './themeScopeContext';
-import { cx, flatten, withAs } from './utils';
+import { getThemeVariables } from './themeVariables';
+import { cx, withAs } from './utils';
 
 export interface ThemeScopeProps {
   theme: Theme;
@@ -17,9 +18,10 @@ export interface ThemeScopeProps {
 export function getThemeStyle(theme: Theme): CSSProperties {
   return {
     ...Object.fromEntries(
-      Object.entries(flatten(theme.tokens as any))
-        .filter(([, token]) => token != null)
-        .map(([key, token]) => [`--${key}`, String(token)]),
+      Object.entries(getThemeVariables(theme)).map(([key, token]) => [
+        `--${key}`,
+        String(token),
+      ]),
     ),
     '--theme-color': theme.tokens.colors.base,
   } as CSSProperties;

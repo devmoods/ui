@@ -833,3 +833,18 @@ test('Tabs draws the focus ring inside the tab', () => {
     'calc(-1 * var(--focus-ring-width))',
   );
 });
+
+// The current page shows the theme: its primary color, made readable on the
+// gray background of the item. The link color is a blue in many themes.
+test('the current page in the sidebar has the active text color', () => {
+  const colors: string[] = [];
+  getSheet('ResponsiveSidebarApp.module.scss').root.walkRules(
+    /\.sidebarMenuItem\[aria-current=['"]?page['"]?\]/,
+    (rule) => {
+      rule.walkDecls('color', (decl) => {
+        colors.push(decl.value);
+      });
+    },
+  );
+  expect(colors).toEqual(['var(--colors-active-text, var(--colors-primary))']);
+});

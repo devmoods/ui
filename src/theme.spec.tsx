@@ -61,6 +61,7 @@ test('theme', () => {
           "textTransform": "none",
         },
         "colors": {
+          "activeText": "#0f172a",
           "base": "#ffffff",
           "baseText": "#334155",
           "black": "#000",
@@ -230,6 +231,7 @@ test('classicTheme gives the old default look', () => {
           "textTransform": "none",
         },
         "colors": {
+          "activeText": "#0066bf",
           "base": "#ffffff",
           "baseText": "#374151",
           "black": "#000",
@@ -630,6 +632,141 @@ describe('link text', () => {
     }).tokens;
 
     expect(colors.linkText).toBe('#7c3aed');
+  });
+});
+
+// The current page in the sidebar. It shows the theme, so it is the primary
+// color, not the link color: many themes set a blue link color, and a
+// near-black primary gets a blue link color too.
+describe('active text', () => {
+  test('is the primary color, also when that looks like the text', () => {
+    const { colors } = createTheme({}).tokens;
+
+    expect(colors.linkText).toBe('#0369a1');
+    expect(colors.activeText).toBe('#0f172a');
+  });
+
+  test('is the primary color, not a link color set by the theme', () => {
+    const { colors } = createTheme({
+      colors: { primary: '#9a3412', linkText: '#0000ee' },
+    }).tokens;
+
+    expect(colors.activeText).toBe('#9a3412');
+  });
+
+  test('makes a light primary color readable on the gray background', () => {
+    const { colors } = createTheme({ colors: { primary: '#ff3d97' } }).tokens;
+
+    expect(colors.activeText).toBe('#cc005f');
+    expect(contrast(colors.activeText, colors.gray[20])).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrast(colors.activeText, colors.surface)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  test('measures on the gray background the theme sets', () => {
+    const { colors } = createTheme({
+      colors: { primary: '#0074d9', gray: { 20: '#cccccc' } },
+    }).tokens;
+
+    expect(contrast(colors.activeText, '#cccccc')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('is readable on the item when no color is readable on the surface too', () => {
+    const { colors } = createTheme({
+      colors: { gray: { 20: '#555555' } },
+    }).tokens;
+
+    expect(contrast(colors.activeText, '#555555')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('keeps a primary color that is readable on the item alone', () => {
+    // No color is readable on both black and #dddddd
+    const { colors } = createTheme({
+      colors: {
+        primary: '#ff6600',
+        surface: '#dddddd',
+        gray: { 20: '#000000' },
+      },
+    }).tokens;
+
+    expect(colors.activeText).toBe('#ff6600');
+  });
+
+  test('measures a see-through item background on the sidebar', () => {
+    const { colors } = createTheme({
+      colors: { primary: '#767676', gray: { 20: '#00000080' } },
+    }).tokens;
+    // Half black on the gray-05 sidebar
+    const [r, g, b] = hexToRGBA(colors.gray['05']);
+    const item = RGBAToHex(
+      `rgb(${Math.round(r / 2)}, ${Math.round(g / 2)}, ${Math.round(b / 2)})`,
+    );
+
+    expect(contrast(colors.activeText, item)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('skips a see-through item background on a sidebar it can not measure', () => {
+    const { colors } = createTheme({
+      colors: {
+        primary: '#9a3412',
+        gray: { '05': 'var(--sidebar)', 20: '#00000080' },
+      },
+    }).tokens;
+
+    expect(colors.activeText).toBe('#9a3412');
+  });
+
+  test('keeps a primary color it can not measure', () => {
+    const { colors } = createTheme({
+      colors: { primary: 'var(--brand)' },
+    }).tokens;
+
+    expect(colors.activeText).toBe('var(--brand)');
+  });
+
+  test('keeps an active text color set by the theme', () => {
+    const { colors } = createTheme({
+      colors: { primary: '#ff3d97', activeText: '#7c3aed' },
+    }).tokens;
+
+    expect(colors.activeText).toBe('#7c3aed');
+  });
+
+  test('is picked again from the primary color in dark mode', () => {
+    const light = createTheme({ colors: { primary: '#ff3d97' } });
+    const { colors } = convertToDarkTheme(light).tokens;
+
+    expect(colors.activeText).not.toBe(light.tokens.colors.activeText);
+    expect(contrast(colors.activeText, colors.gray[20])).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrast(colors.activeText, colors.surface)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  test('keeps the hue of a color set by the theme in dark mode', () => {
+    const { colors } = convertToDarkTheme(
+      createTheme({ colors: { activeText: '#7c3aed' } }),
+    ).tokens;
+
+    expect(Math.round(hexToHSLA(colors.activeText)[0])).toBe(
+      Math.round(hexToHSLA('#7c3aed')[0]),
+    );
+    expect(contrast(colors.activeText, colors.gray[20])).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  // A theme object made by hand, or by an older version of the library
+  test('is left out in dark mode when the light theme has none', () => {
+    const light = createTheme({});
+    delete (light.tokens.colors as Record<string, unknown>).activeText;
+
+    expect(convertToDarkTheme(light).tokens.colors.activeText).toBeUndefined();
   });
 });
 

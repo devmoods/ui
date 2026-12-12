@@ -7,7 +7,7 @@ import { ThemeScope } from './ThemeScope';
 import { flatten } from './utils';
 
 const GROUPS: [string, RegExp][] = [
-  ['Page and text', /^(base|surface|border|black|white|link|selection)/],
+  ['Page and text', /^(base|surface|border|black|white|link|active|selection)/],
   ['Brand', /^(primary|secondary|on-primary)/],
   ['Messages', /^(danger|success|warning|info|on-)/],
   ['Form fields', /^forms-/],

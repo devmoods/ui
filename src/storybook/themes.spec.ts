@@ -110,6 +110,35 @@ test.each(Object.keys(themes) as ThemeKey[])(
   },
 );
 
+// The current page in the sidebar: activeText on the gray-20 item, which
+// lies on the gray-05 sidebar. Also in automatic dark mode, which apps get
+// with `allowDarkMode` when they have no dark theme of their own.
+test.each(Object.keys(themes) as ThemeKey[])(
+  'the current sidebar page is readable in %s, light and dark',
+  (key) => {
+    const light: Theme = themes[key];
+    const hex = (rgb: RGB) => RGBAToHex(`rgb(${rgb.join(', ')})`);
+    const failures: string[] = [];
+    for (const [mode, { tokens }] of [
+      ['light', light],
+      ['dark', getDarkTheme(key) ?? convertToDarkTheme(light)],
+      ['automatic dark', convertToDarkTheme(light)],
+    ] as const) {
+      const { activeText, gray, surface } = tokens.colors;
+      // Hex, as some themes use oklch()
+      const sidebar = compositeOver(RGBAToHex(gray['05']), RGBAToHex(surface));
+      const item = compositeOver(RGBAToHex(gray[20]), hex(sidebar));
+      const ratio = compositedContrast(RGBAToHex(activeText), hex(item));
+      if (ratio < 4.5) {
+        failures.push(
+          `${mode}: ${activeText} on ${hex(item)} = ${ratio.toFixed(2)}`,
+        );
+      }
+    }
+    expect(failures).toEqual([]);
+  },
+);
+
 // The themes the Storybook tests check, light and in dark mode.
 const CANARY_THEMES = [
   'default',
@@ -219,7 +248,8 @@ test.each(presetThemeKeys)(
         ['onPrimary on primaryLight', c.onPrimary, c.primaryLight, 4.5],
         ['onPrimary on primaryDark', c.onPrimary, c.primaryDark, 4.5],
         ['primary on surface', c.primary, c.surface, 4.5],
-        ['primary on gray[20] (sidebar active)', c.primary, c.gray[20], 4.5],
+        // The current sidebar page (activeText) is checked above, also in
+        // automatic dark mode.
         ['gray[05] vs surface (subtle tint)', c.gray['05'], c.surface, 1.05],
         ['gray[20] vs surface (badge/active row)', c.gray[20], c.surface, 1.25],
         ['onDanger on danger', c.onDanger, c.danger, 4.5],

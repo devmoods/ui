@@ -231,9 +231,12 @@ $mobile: sidebar-mobile;
     outline-offset: -2px;
   }
 
+  // The primary color of the theme, made readable on the gray background.
+  // Not the link color, which is a blue in many themes. The fallback is for
+  // themes made before `activeText`.
   &[aria-current='page'] {
     background: var(--sidebar-menu-active-background);
-    color: var(--colors-link-text);
+    color: var(--colors-active-text, var(--colors-primary));
     text-decoration: none;
     font-weight: 600;
   }
