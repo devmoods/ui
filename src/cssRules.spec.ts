@@ -732,6 +732,31 @@ test.each(['Checkbox.module.scss', 'RadioGroup.module.scss'])(
   },
 );
 
+// Button makes a Badge in it smaller with --Badge-* variables. Badge reads
+// each of them, and NotificationBadge resets them, so its count keeps its
+// size and place in a button.
+test('Button, Badge and NotificationBadge use the same --Badge-* variables', () => {
+  const set: string[] = [];
+  getSheet('Button.module.scss').root.walkDecls(/^--Badge-/, (decl) => {
+    set.push(decl.prop);
+  });
+  const read = new Set<string>();
+  const reset: string[] = [];
+  getSheet('Badge.module.scss').root.walkDecls((decl) => {
+    for (const [, name] of decl.value.matchAll(/var\((--Badge-[\w-]+)/g)) {
+      read.add(name);
+    }
+    if (decl.prop.startsWith('--Badge-')) {
+      expect(selectorOf(decl.parent)).toBe('.notificationBadge');
+      expect(decl.value).toBe('initial');
+      reset.push(decl.prop);
+    }
+  });
+  expect(set.length).toBeGreaterThan(0);
+  expect(set.sort()).toEqual([...read].sort());
+  expect(reset.sort()).toEqual([...read].sort());
+});
+
 test('Popover leaves room for the focus ring of a button at its edge', () => {
   const declarations: Record<string, string> = {};
   getSheet('Popover.module.scss').root.walkDecls((decl) => {

@@ -1397,8 +1397,11 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   the page and change its text.
 - `Badge`: `intent` `danger`, `warning`, `success`, `none`; `pill` for
   round ends. The text shows in capitals; `uppercase={false}` keeps the
-  case you wrote. `NotificationBadge` puts a `count` on its child, with
-  `max` (shows `99+` above it) and `dot` (a dot with no number). Screen
+  case you wrote. In a `Button` it is smaller, with a bit of room before
+  it, for a count after the text:
+  `<Button startIcon={<HiOutlineAdjustmentsHorizontal />}>Filters<Badge pill>2</Badge></Button>`.
+  `NotificationBadge` puts a `count` on its child, with `max` (shows `99+`
+  above it) and `dot` (a dot with no number). Screen
   readers hear it as "4 new", or "New" with `dot` (the texts
   `notificationBadge.count` and `notificationBadge.new`). Set `label` to
   say more, like `label="3 orders waiting"`. On an icon button, the name

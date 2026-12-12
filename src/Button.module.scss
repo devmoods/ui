@@ -38,6 +38,11 @@
   user-select: none;
   --CircularProgress-color: var(--color);
   --CircularProgress-trackColor: transparent;
+  // A Badge in the button, like a count after the text, is smaller than
+  // the text, and has a bit more room than the gap before it.
+  --Badge-fontSize: calc(12px * var(--typography-scale, 1));
+  --Badge-padding: 2px 6px;
+  --Badge-marginInlineStart: 4px;
 }
 
 a.root:not(.text) {

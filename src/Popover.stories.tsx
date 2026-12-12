@@ -188,11 +188,12 @@ export function FilterToolbar() {
             </Stack>
           }
         >
-          <Button variant="outlined">
-            <span className="dmk-text-with-icon">
-              <HiOutlineAdjustmentsHorizontal aria-hidden /> Filters
-              {count > 0 && <Badge pill>{count}</Badge>}
-            </span>
+          <Button
+            variant="outlined"
+            startIcon={<HiOutlineAdjustmentsHorizontal />}
+          >
+            Filters
+            {count > 0 && <Badge pill>{count}</Badge>}
           </Button>
         </Popover>
       </Stack>
