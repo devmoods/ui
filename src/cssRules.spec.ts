@@ -695,6 +695,43 @@ test.each([
 
 // Overflow cuts off what is outside the scroll area. Buttons draw their
 // focus ring 2px outside, so the room is the ring and the 2px.
+const classCount = (selector: string) =>
+  (selector.match(/\.[\w-]+/g) ?? []).length;
+
+// On touch screens Checkbox and Radio rows get their 44px from padding,
+// and the default group layout drops its gap, so the rows are not spread
+// out more than the rest of a form. The rule must win over the gap of
+// Stack, whatever order the CSS loads in.
+test.each(['Checkbox.module.scss', 'RadioGroup.module.scss'])(
+  '%s: a group has no gap between its rows on touch screens',
+  (file) => {
+    let stackGap = '';
+    getSheet('Layout.module.scss').root.walkRules((rule) => {
+      if (rule.selector.includes('stack--spacing-s')) {
+        stackGap = rule.selector;
+      }
+    });
+    expect(stackGap).not.toBe('');
+
+    const gaps: string[] = [];
+    const padded: string[] = [];
+    getSheet(file).root.walkRules((rule) => {
+      if (!inMedia(rule, /\(pointer:\s*coarse\)/)) {
+        return;
+      }
+      rule.walkDecls('gap', (decl) => {
+        gaps.push(`${rule.selector} { ${decl.value} }`);
+        expect(classCount(rule.selector)).toBeGreaterThan(classCount(stackGap));
+      });
+      rule.walkDecls('padding-block', () => {
+        padded.push(rule.selector);
+      });
+    });
+    expect(gaps).toEqual(['.options.options.options { 0 }']);
+    expect(padded).toEqual(['.root']);
+  },
+);
+
 test('Popover leaves room for the focus ring of a button at its edge', () => {
   const declarations: Record<string, string> = {};
   getSheet('Popover.module.scss').root.walkDecls((decl) => {

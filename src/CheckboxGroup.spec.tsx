@@ -1,3 +1,5 @@
+import checkboxStyles from './Checkbox.module.scss';
+
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { vi } from 'vitest';
@@ -263,4 +265,71 @@ test('a number in the value checks the option with that value', async () => {
 
   await user.click(screen.getByRole('checkbox', { name: 'One' }));
   expect(onChange).toHaveBeenLastCalledWith([]);
+});
+
+// On touch screens each row is 44px tall, and the `options` class drops the
+// gap of the group, so the rows are not spread out more than the rest of the
+// form.
+test('the default layout marks its options for touch screens', () => {
+  render(
+    <CheckboxGroup
+      name="toppings"
+      aria-label="Toppings"
+      value={[]}
+      onChange={() => {}}
+      className="mine"
+    >
+      <Checkbox value="cheese">Cheese</Checkbox>
+    </CheckboxGroup>,
+  );
+
+  expect(screen.getByRole('group', { name: 'Toppings' })).toHaveClass(
+    checkboxStyles.options,
+    'mine',
+  );
+});
+
+test('a layout of its own, a spacing of its own and chips keep their gap', () => {
+  render(
+    <>
+      <CheckboxGroup
+        name="days"
+        aria-label="Days"
+        value={[]}
+        onChange={() => {}}
+        as={InlineCheckboxGroupLayout}
+      >
+        <Checkbox value="mon">Mon</Checkbox>
+      </CheckboxGroup>
+      <CheckboxGroup
+        name="extras"
+        aria-label="Extras"
+        value={[]}
+        onChange={() => {}}
+        as={StandardCheckboxGroupLayout}
+        spacing="l"
+      >
+        <Checkbox value="cheese">Cheese</Checkbox>
+      </CheckboxGroup>
+      <CheckboxGroup
+        name="sizes"
+        aria-label="Sizes"
+        value={[]}
+        onChange={() => {}}
+        variant="chips"
+      >
+        <Checkbox value="s">S</Checkbox>
+      </CheckboxGroup>
+    </>,
+  );
+
+  expect(screen.getByRole('group', { name: 'Days' })).not.toHaveClass(
+    checkboxStyles.options,
+  );
+  expect(screen.getByRole('group', { name: 'Extras' })).not.toHaveClass(
+    checkboxStyles.options,
+  );
+  expect(screen.getByRole('group', { name: 'Sizes' })).not.toHaveClass(
+    checkboxStyles.options,
+  );
 });

@@ -1,3 +1,4 @@
+import styles from './Checkbox.module.scss';
 import chipStyles from './Chip.module.scss';
 
 import {
@@ -111,6 +112,13 @@ export const InlineCheckboxGroupLayout = withAs<Record<string, unknown>, 'div'>(
 export const StandardCheckboxGroupLayout = withAs<
   Record<string, unknown>,
   'div'
->(function StandardCheckboxGroupLayout(props) {
-  return <Stack spacing="s" {...props} />;
+>(function StandardCheckboxGroupLayout({ className, ...props }) {
+  return (
+    <Stack
+      spacing="s"
+      {...props}
+      // A spacing given by the caller is kept on touch screens too.
+      className={cx(props.spacing == null && styles.options, className)}
+    />
+  );
 });

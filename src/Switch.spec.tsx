@@ -1,3 +1,5 @@
+import styles from './Switch.module.scss';
+
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
@@ -111,4 +113,26 @@ test('<Switch /> keeps its own aria-invalid, and error wins over it', () => {
   expect(invalid('Alone, error')).toBe('true');
   expect(invalid('In a group, aria-invalid')).toBe('true');
   expect(invalid('In a group')).toBe('false');
+});
+
+// The default CheckboxGroup layout has no gap between rows on touch
+// screens, so a Switch in a group gets padding of its own there.
+test('<Switch /> in a CheckboxGroup is marked, and a Switch alone is not', () => {
+  render(
+    <>
+      <CheckboxGroup name="alerts" value={[]} onChange={() => {}}>
+        <Switch value="email" description="A summary each day">
+          Email
+        </Switch>
+      </CheckboxGroup>
+      <Switch>Dark mode</Switch>
+    </>,
+  );
+
+  expect(screen.getByText('Email').closest('label')).toHaveClass(
+    styles.inGroup,
+  );
+  expect(screen.getByText('Dark mode').closest('label')).not.toHaveClass(
+    styles.inGroup,
+  );
 });

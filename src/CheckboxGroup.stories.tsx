@@ -5,7 +5,11 @@ import { useId, useState } from 'react';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Checkbox } from './Checkbox';
-import { CheckboxGroup } from './CheckboxGroup';
+import {
+  CheckboxGroup,
+  InlineCheckboxGroupLayout,
+  StandardCheckboxGroupLayout,
+} from './CheckboxGroup';
 import { FieldSet, Legend, TextErrorMessage } from './Form';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
@@ -92,10 +96,10 @@ export function Playground() {
             onChange={setDays}
             disabled={disabled}
             error={error}
-            // The same as the default layout when not on one line.
-            as={Stack}
-            spacing={inline ? undefined : 's'}
-            horizontal={inline}
+            // The same as `as={Stack} horizontal wrap` on one line.
+            as={
+              inline ? InlineCheckboxGroupLayout : StandardCheckboxGroupLayout
+            }
             wrap={inline}
           >
             {DAYS.map((day) => (
