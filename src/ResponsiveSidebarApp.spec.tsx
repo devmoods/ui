@@ -527,16 +527,16 @@ describe('on a phone', () => {
   });
 
   test.each([
-    ['an opaque color', 'rgb(0, 0, 128)', 'rgb(0 0 128)'],
+    ['an opaque color', 'rgb(0, 0, 128)', 'rgb(0, 0, 128)'],
     [
       'a mostly opaque color, made solid',
       'rgba(0, 0, 128, 0.8)',
-      'rgb(0 0 128)',
+      'rgb(0, 0, 128)',
     ],
     [
       'a see-through color, blended with the page',
       'rgba(0, 0, 128, 0.5)',
-      'color-mix(in srgb, rgb(0 0 128) 50%, var(--colors-surface))',
+      'color-mix(in srgb, rgb(0, 0, 128) 50%, var(--colors-surface))',
     ],
     [
       'a see-through color with a slash',
@@ -544,9 +544,18 @@ describe('on a phone', () => {
       'color-mix(in srgb, rgb(0 0 128) 25%, var(--colors-surface))',
     ],
     ['another color function', 'oklch(0.5 0.1 200)', 'oklch(0.5 0.1 200)'],
-    ['another see-through color function', 'oklch(0.5 0.1 200 / 0.5)', ''],
-    ['no color', 'rgba(0, 0, 0, 0)', ''],
-    ['the transparent keyword', 'transparent', ''],
+    [
+      'a mostly opaque color from color-mix(), made solid',
+      'color(srgb 0 0 0.5 / 0.9)',
+      'color(srgb 0 0 0.5)',
+    ],
+    [
+      'another see-through color function',
+      'oklch(0.5 0.1 200 / 0.5)',
+      'color-mix(in srgb, oklch(0.5 0.1 200) 50%, var(--colors-surface))',
+    ],
+    ['no color', 'rgba(0, 0, 0, 0)', 'var(--colors-surface)'],
+    ['the transparent keyword', 'transparent', 'var(--colors-surface)'],
   ])(
     '<ResponsiveSidebarAppLayout /> dims the background of the header behind the notch, with %s',
     async (_, background, expected) => {
@@ -620,20 +629,23 @@ describe('on a phone', () => {
     };
 
     await open();
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe(navy);
+    await user.keyboard('{Escape}');
+
+    // Without a color, Safari shows the page there.
+    document.querySelector('header')!.style.backgroundColor = 'transparent';
+    await open();
     expect(top.style.getPropertyValue('--safari-bar-header')).toBe(
-      'rgb(0 0 128)',
+      'var(--colors-surface)',
     );
     await user.keyboard('{Escape}');
 
-    document.querySelector('header')!.style.backgroundColor = 'transparent';
-    await open();
-    expect(top.style.getPropertyValue('--safari-bar-header')).toBe('');
-    await user.keyboard('{Escape}');
-
-    // A header that is not fixed is not behind the notch.
+    // A header that is not fixed is not behind the notch: the page is.
     rerender(<Page header={<header style={{ backgroundColor: navy }} />} />);
     await open();
-    expect(top.style.getPropertyValue('--safari-bar-header')).toBe('');
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe(
+      'var(--colors-surface)',
+    );
     await user.keyboard('{Escape}');
 
     // A sticky header counts too.
@@ -645,15 +657,15 @@ describe('on a phone', () => {
       />,
     );
     await open();
-    expect(top.style.getPropertyValue('--safari-bar-header')).toBe(
-      'rgb(0 0 128)',
-    );
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe(navy);
     await user.keyboard('{Escape}');
 
-    // No header: the CSS falls back to the token.
+    // No header: the page.
     rerender(<Page header={null} />);
     await open();
-    expect(top.style.getPropertyValue('--safari-bar-header')).toBe('');
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe(
+      'var(--colors-surface)',
+    );
   });
 
   test('<ResponsiveSidebarAppLayout /> opens the menu when the screen gets big', () => {

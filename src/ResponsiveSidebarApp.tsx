@@ -33,34 +33,36 @@ const MOBILE_TOGGLE = responsiveToggle('sidebar-mobile', MOBILE);
 // The color Safari shows behind the notch for the header: the background of
 // the first fixed or sticky element in the header slot. Safari makes a color
 // that is at least 75% opaque solid, and blends a more see-through one with
-// the page background. Null when there is no color to read, so the CSS
-// falls back to `--header-background`.
+// the page background. With no such element, or no color on it, Safari
+// shows the page there, like at the bottom edge.
+const PAGE_COLOR = 'var(--colors-surface)';
 function safariHeaderColor(slot: HTMLElement) {
   const header = Array.from(slot.querySelectorAll('*')).find((element) =>
     ['fixed', 'sticky'].includes(getComputedStyle(element).position),
   );
-  if (!header) {
-    return null;
+  const color = header ? getComputedStyle(header).backgroundColor : '';
+  if (!color || color === 'transparent') {
+    return PAGE_COLOR;
   }
-  const color = getComputedStyle(header).backgroundColor;
-  const rgb =
-    /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)$/.exec(
-      color,
-    );
-  if (!rgb) {
-    // Other color functions keep their own alpha after a slash.
-    return !color || color === 'transparent' || color.includes('/')
-      ? null
-      : color;
+  // The alpha is the 4th value of rgba() and hsla(), and comes after a
+  // slash in other color functions, like `color(srgb 0 0 0.5 / 0.9)`.
+  const legacy = /^(rgb|hsl)a\((.*),\s*([\d.]+)(%?)\s*\)$/.exec(color);
+  const modern = /^(.*?)\s*\/\s*([\d.]+)(%?)\s*\)$/.exec(color);
+  let solid = color;
+  let alpha = 1;
+  if (legacy) {
+    solid = `${legacy[1]}(${legacy[2]})`;
+    alpha = Number(legacy[3]) / (legacy[4] ? 100 : 1);
+  } else if (modern) {
+    solid = `${modern[1]})`;
+    alpha = Number(modern[2]) / (modern[3] ? 100 : 1);
   }
-  const alpha = rgb[4] == null ? 1 : Number(rgb[4]) / (rgb[5] ? 100 : 1);
-  const solid = `rgb(${rgb[1]} ${rgb[2]} ${rgb[3]})`;
   if (alpha === 0) {
-    return null;
+    return PAGE_COLOR;
   }
   return alpha >= 0.75
     ? solid
-    : `color-mix(in srgb, ${solid} ${Math.round(alpha * 100)}%, var(--colors-surface))`;
+    : `color-mix(in srgb, ${solid} ${Math.round(alpha * 100)}%, ${PAGE_COLOR})`;
 }
 
 // Locks the page with an attribute and a rule in the CSS, not with
@@ -153,12 +155,10 @@ export function ResponsiveSidebarAppLayout({
       return;
     }
     // The header slot is always rendered with the bar.
-    const color = safariHeaderColor(headerSlotRef.current!);
-    if (color) {
-      bar.style.setProperty('--safari-bar-header', color);
-    } else {
-      bar.style.removeProperty('--safari-bar-header');
-    }
+    bar.style.setProperty(
+      '--safari-bar-header',
+      safariHeaderColor(headerSlotRef.current!),
+    );
   }, [isMobileMenuOpen]);
 
   // While the mobile menu is open: lock the page behind it, move focus into

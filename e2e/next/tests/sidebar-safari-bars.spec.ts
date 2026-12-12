@@ -134,6 +134,8 @@ test('the top bar for iOS Safari dims the background of the header', async ({
       'rgba(0, 0, 128, 0.5)',
       'color-mix(in srgb, rgb(0 0 128) 50%, var(--colors-surface))',
     ],
+    // Computed as `color(srgb … / 0.9)`, made solid.
+    ['color-mix(in srgb, rgb(0, 0, 128) 90%, transparent)', 'rgb(0, 0, 128)'],
   ]) {
     await bars(page)
       .first()
