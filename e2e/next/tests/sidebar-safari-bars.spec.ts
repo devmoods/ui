@@ -126,32 +126,44 @@ test('the top bar for iOS Safari dims the background of the header', async ({
 }) => {
   await page.goto('/responsive');
   await waitForHydration(page);
-  // A header with its own background, on a white page.
-  await bars(page)
-    .first()
-    .evaluate((bar) => {
-      const header = bar.parentElement!.firstElementChild!.firstElementChild;
-      (header as HTMLElement).style.backgroundColor = 'rgb(0, 0, 128)';
-    });
-  await page.getByRole('button', { name: 'Menu' }).first().click();
-  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+  // A header with its own background, on a white page. Safari blends a
+  // see-through one with the page.
+  for (const [background, base] of [
+    ['rgb(0, 0, 128)', 'rgb(0, 0, 128)'],
+    [
+      'rgba(0, 0, 128, 0.5)',
+      'color-mix(in srgb, rgb(0 0 128) 50%, var(--colors-surface))',
+    ],
+  ]) {
+    await bars(page)
+      .first()
+      .evaluate((bar, color) => {
+        const header = bar.parentElement!.firstElementChild!.firstElementChild;
+        (header as HTMLElement).style.backgroundColor = color;
+      }, background);
+    await page.getByRole('button', { name: 'Menu' }).first().click();
+    await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
 
-  const [colors, expected] = await bars(page).evaluateAll((elements) => {
-    const reference = (color: string) => {
-      const element = document.createElement('div');
-      element.style.backgroundColor = `color-mix(in srgb, ${color}, black 50%)`;
-      document.body.append(element);
-      const value = getComputedStyle(element).backgroundColor;
-      element.remove();
-      return value;
-    };
-    return [
-      elements.map((element) => getComputedStyle(element).backgroundColor),
-      [
-        reference('rgb(0, 0, 128)'),
-        reference(getComputedStyle(document.documentElement).backgroundColor),
-      ],
-    ];
-  });
-  expect(colors).toEqual(expected);
+    const [colors, expected] = await bars(page).evaluateAll(
+      (elements, header) => {
+        const reference = (color: string) => {
+          const element = document.createElement('div');
+          element.style.backgroundColor = `color-mix(in srgb, ${color}, black 50%)`;
+          document.body.append(element);
+          const value = getComputedStyle(element).backgroundColor;
+          element.remove();
+          return value;
+        };
+        return [
+          elements.map((element) => getComputedStyle(element).backgroundColor),
+          [reference(header), reference('var(--colors-surface)')],
+        ];
+      },
+      base,
+    );
+    expect(colors, background).toEqual(expected);
+
+    await page.keyboard.press('Escape');
+    await expect.poll(() => display(page)).toEqual(['none', 'none']);
+  }
 });

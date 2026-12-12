@@ -30,26 +30,43 @@ const GlobalMenuContext = createContext<UseBoolean | null>(null);
 const MOBILE: [boolean, boolean, boolean] = [true, false, false];
 const MOBILE_TOGGLE = responsiveToggle('sidebar-mobile', MOBILE);
 
+// The color Safari shows behind the notch for the header: the background of
+// the first fixed or sticky element in the header slot. Safari makes a color
+// that is at least 75% opaque solid, and blends a more see-through one with
+// the page background. Null when there is no color to read, so the CSS
+// falls back to `--header-background`.
+function safariHeaderColor(slot: HTMLElement) {
+  const header = Array.from(slot.querySelectorAll('*')).find((element) =>
+    ['fixed', 'sticky'].includes(getComputedStyle(element).position),
+  );
+  if (!header) {
+    return null;
+  }
+  const color = getComputedStyle(header).backgroundColor;
+  const rgb =
+    /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)$/.exec(
+      color,
+    );
+  if (!rgb) {
+    // Other color functions keep their own alpha after a slash.
+    return !color || color === 'transparent' || color.includes('/')
+      ? null
+      : color;
+  }
+  const alpha = rgb[4] == null ? 1 : Number(rgb[4]) / (rgb[5] ? 100 : 1);
+  const solid = `rgb(${rgb[1]} ${rgb[2]} ${rgb[3]})`;
+  if (alpha === 0) {
+    return null;
+  }
+  return alpha >= 0.75
+    ? solid
+    : `color-mix(in srgb, ${solid} ${Math.round(alpha * 100)}%, var(--colors-surface))`;
+}
+
 // Locks the page with an attribute and a rule in the CSS, not with
 // `body.style`. A Modal opened from the menu saves the body style when it
 // opens, and puts it back after it closes. When both close at once, that
 // would bring back a lock the menu had already removed.
-// A computed color, like `rgb(0 0 128)`, when it is opaque. Safari blends
-// a see-through header with the page, so the layout token is used then.
-function opaqueColor(color: string) {
-  const alpha =
-    /\/\s*([\d.]+)(%?)\s*\)$/.exec(color) ??
-    /^(?:rgba|hsla)\(.*,\s*([\d.]+)(%?)\s*\)$/.exec(color);
-  if (
-    !color ||
-    color === 'transparent' ||
-    (alpha && Number(alpha[1]) < (alpha[2] ? 100 : 1))
-  ) {
-    return null;
-  }
-  return color;
-}
-
 let pageLocks = 0;
 function lockPage() {
   pageLocks += 1;
@@ -127,15 +144,16 @@ export function ResponsiveSidebarAppLayout({
 
   // The header can have its own background, from `style` or `className`.
   // Safari shows it behind the notch, so the bar there dims that color.
-  // Set before the browser paints: Safari reads the color when the bar is
-  // added, and not when it changes.
+  // Read on each open, as the header can change. Set before the browser
+  // paints: Safari reads the color when the bar is added, and not when it
+  // changes.
   useSafeLayoutEffect(() => {
     const bar = safariBarTopRef.current;
-    const headerElement = headerSlotRef.current?.firstElementChild;
-    if (!isMobileMenuOpen || !bar || !headerElement) {
+    if (!isMobileMenuOpen || !bar) {
       return;
     }
-    const color = opaqueColor(getComputedStyle(headerElement).backgroundColor);
+    // The header slot is always rendered with the bar.
+    const color = safariHeaderColor(headerSlotRef.current!);
     if (color) {
       bar.style.setProperty('--safari-bar-header', color);
     } else {

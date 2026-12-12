@@ -167,8 +167,9 @@ $overlay-dim: 50%;
 // is at least 90% of the screen wide and more than 10px tall. These are
 // 24px tall and cover the first 16px, but paint nothing: the background
 // is clipped to an empty content box. The colors are the overlay over the
-// header, and over the page at the bottom. The component sets
-// `--safari-bar-header` to the background of the header it renders.
+// header, and over the page at the bottom. When the menu opens, the
+// component sets `--safari-bar-header` to the color Safari shows for the
+// header (`safariHeaderColor`).
 //
 // Safari looks again only when a fixed element is added or removed, so
 // they use `display`, not `visibility`. They are removed when the menu has

@@ -527,15 +527,26 @@ describe('on a phone', () => {
   });
 
   test.each([
-    ['an opaque color', 'rgb(0, 0, 128)', 'rgb(0, 0, 128)'],
-    ['a see-through color', 'rgba(0, 0, 128, 0.5)', ''],
-    ['a see-through color with a slash', 'rgb(0 0 128 / 50%)', ''],
+    ['an opaque color', 'rgb(0, 0, 128)', 'rgb(0 0 128)'],
     [
-      'an opaque color with a slash',
-      'rgb(0 0 128 / 100%)',
-      'rgb(0 0 128 / 100%)',
+      'a mostly opaque color, made solid',
+      'rgba(0, 0, 128, 0.8)',
+      'rgb(0 0 128)',
     ],
-    ['no color', 'transparent', ''],
+    [
+      'a see-through color, blended with the page',
+      'rgba(0, 0, 128, 0.5)',
+      'color-mix(in srgb, rgb(0 0 128) 50%, var(--colors-surface))',
+    ],
+    [
+      'a see-through color with a slash',
+      'rgb(0 0 128 / 25%)',
+      'color-mix(in srgb, rgb(0 0 128) 25%, var(--colors-surface))',
+    ],
+    ['another color function', 'oklch(0.5 0.1 200)', 'oklch(0.5 0.1 200)'],
+    ['another see-through color function', 'oklch(0.5 0.1 200 / 0.5)', ''],
+    ['no color', 'rgba(0, 0, 0, 0)', ''],
+    ['the transparent keyword', 'transparent', ''],
   ])(
     '<ResponsiveSidebarAppLayout /> dims the background of the header behind the notch, with %s',
     async (_, background, expected) => {
@@ -558,7 +569,7 @@ describe('on a phone', () => {
       onTestFinished(() => spy.mockRestore());
       render(
         <ResponsiveSidebarAppLayout
-          header={<header>Logo</header>}
+          header={<header style={{ position: 'fixed' }}>Logo</header>}
           sidebar="Sidebar"
         >
           Content
@@ -574,27 +585,74 @@ describe('on a phone', () => {
 
   test('<ResponsiveSidebarAppLayout /> reads the header color again each time the menu opens', async () => {
     const user = userEvent.setup();
-    function Header() {
+    const navy = 'rgb(0, 0, 128)';
+    function OpenButton() {
+      const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
       return (
-        <header style={{ backgroundColor: 'rgb(0, 0, 128)' }}>Logo</header>
+        <button type="button" onClick={menu.enable}>
+          Open
+        </button>
       );
     }
-    render(
-      <ResponsiveSidebarAppLayout header={<Header />} sidebar="Sidebar">
-        Content
-      </ResponsiveSidebarAppLayout>,
+    function Page({ header }: { header: ReactNode }) {
+      return (
+        <ResponsiveSidebarAppLayout header={header} sidebar="Sidebar">
+          <OpenButton />
+        </ResponsiveSidebarAppLayout>
+      );
+    }
+    const { rerender } = render(
+      <Page
+        header={
+          // A wrapper around the fixed header is looked through.
+          <div>
+            <header style={{ position: 'fixed', backgroundColor: navy }}>
+              Logo
+            </header>
+          </div>
+        }
+      />,
     );
     const top = getSidebar().nextElementSibling as HTMLElement;
-    const header = document.querySelector('header')!;
+    const open = async () => {
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      expect(getSidebar()).toHaveAttribute('data-open', 'true');
+    };
 
-    await openMobileMenu(user);
+    await open();
     expect(top.style.getPropertyValue('--safari-bar-header')).toBe(
-      'rgb(0, 0, 128)',
+      'rgb(0 0 128)',
     );
     await user.keyboard('{Escape}');
 
-    header.style.backgroundColor = 'rgba(0, 0, 0, 0)';
-    await openMobileMenu(user);
+    document.querySelector('header')!.style.backgroundColor = 'transparent';
+    await open();
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe('');
+    await user.keyboard('{Escape}');
+
+    // A header that is not fixed is not behind the notch.
+    rerender(<Page header={<header style={{ backgroundColor: navy }} />} />);
+    await open();
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe('');
+    await user.keyboard('{Escape}');
+
+    // A sticky header counts too.
+    rerender(
+      <Page
+        header={
+          <header style={{ position: 'sticky', backgroundColor: navy }} />
+        }
+      />,
+    );
+    await open();
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe(
+      'rgb(0 0 128)',
+    );
+    await user.keyboard('{Escape}');
+
+    // No header: the CSS falls back to the token.
+    rerender(<Page header={null} />);
+    await open();
     expect(top.style.getPropertyValue('--safari-bar-header')).toBe('');
   });
 
