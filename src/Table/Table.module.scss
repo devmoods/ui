@@ -121,8 +121,7 @@
   color: var(--colors-gray-50);
 }
 
-// More room than the default popover, as it holds form fields.
+// Wide enough for form fields.
 .filterPanel {
   min-width: 240px;
-  padding: var(--spacing-m);
 }

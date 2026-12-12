@@ -1,7 +1,9 @@
 .popover {
   z-index: var(--z-index-8);
   max-width: min(360px, calc(100vw - 16px));
-  padding: var(--spacing-s);
+  // The same room as in a Card, so form fields and buttons do not sit
+  // tight against the edge.
+  padding: var(--spacing-m);
   background: var(--colors-surface);
   color: var(--colors-primary-text);
   border: var(--borders-width) var(--borders-style) var(--colors-border);
