@@ -162,8 +162,8 @@ test('theme', () => {
         },
         "shadows": {
           "elevation0": "none",
-          "elevation1": "0 0 1px color-mix(in srgb, var(--colors-primary-text) 20%, transparent), 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.06), 0 8px 20px -8px rgba(15, 23, 42, 0.12)",
-          "elevation2": "0 0 0 1px color-mix(in srgb, var(--colors-primary-text) 7%, transparent), 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 12px -4px rgba(15, 23, 42, 0.08), 0 20px 40px -12px rgba(15, 23, 42, 0.16)",
+          "elevation1": "0 0 1px color-mix(in srgb, var(--colors-primary-text, currentColor) 20%, transparent), 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.06), 0 8px 20px -8px rgba(15, 23, 42, 0.12)",
+          "elevation2": "0 0 0 1px color-mix(in srgb, var(--colors-primary-text, currentColor) 7%, transparent), 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 12px -4px rgba(15, 23, 42, 0.08), 0 20px 40px -12px rgba(15, 23, 42, 0.16)",
         },
         "spacing": {
           "auto": "auto",
@@ -1173,7 +1173,7 @@ describe('convertToDarkTheme', () => {
     const light = createTheme({});
     const dark = convertToDarkTheme(light);
     const edge =
-      /^0 0 (1px|0 1px) color-mix\(in srgb, var\(--colors-primary-text\) \d+%, transparent\), /;
+      /^0 0 (1px|0 1px) color-mix\(in srgb, var\(--colors-primary-text, currentColor\) \d+%, transparent\), /;
 
     for (const theme of [light, dark]) {
       expect(theme.tokens.shadows.elevation1).toMatch(edge);
@@ -1182,6 +1182,26 @@ describe('convertToDarkTheme', () => {
     expect(dark.tokens.shadows).toEqual(light.tokens.shadows);
     expect(light.tokens.colors.primaryText).toBe('#0f172a');
     expect(dark.tokens.colors.primaryText).toBe('#d6deef');
+  });
+
+  // A var() without a fallback makes the whole box-shadow invalid when the
+  // variable is missing, so every layer would be gone.
+  test('keeps the default shadows when the theme has no text color', () => {
+    const theme = createTheme({ colors: { primaryText: undefined } });
+    expect(
+      (theme.tokens.colors as Record<string, unknown>).primaryText,
+    ).toBeUndefined();
+
+    for (const shadow of [
+      theme.tokens.shadows.elevation1,
+      theme.tokens.shadows.elevation2,
+    ]) {
+      const vars = shadow.match(/var\([^)]*\)/g) ?? [];
+      expect(vars.length).toBeGreaterThan(0);
+      for (const variable of vars) {
+        expect(variable).toMatch(/^var\(--[\w-]+, .+\)$/);
+      }
+    }
   });
 
   test('converts the colors inside color-mix()', () => {

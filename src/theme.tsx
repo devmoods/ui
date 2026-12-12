@@ -538,9 +538,11 @@ function withZeroUnitKeys<T extends object | undefined>(
 
 // The color of the edge of a raised box. Dark text gives a dark edge, light
 // text in dark mode a light one, where a shadow can not be seen. A CSS
-// variable, so `convertToDarkTheme` keeps it.
+// variable, so `convertToDarkTheme` keeps it. Without the variable, as in a
+// theme with `primaryText: undefined`, the shadow would be dropped, so it
+// falls back to the text color of the box.
 const shadowEdge = (percent: number) =>
-  `color-mix(in srgb, var(--colors-primary-text) ${percent}%, transparent)`;
+  `color-mix(in srgb, var(--colors-primary-text, currentColor) ${percent}%, transparent)`;
 
 export function createTheme<Definition extends ThemeDefinition>(
   theme: Definition,
