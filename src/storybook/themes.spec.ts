@@ -248,7 +248,7 @@ test.each(presetThemeKeys)(
         ['onPrimary on primaryLight', c.onPrimary, c.primaryLight, 4.5],
         ['onPrimary on primaryDark', c.onPrimary, c.primaryDark, 4.5],
         ['primary on surface', c.primary, c.surface, 4.5],
-        // The current sidebar page (activeText) is checked below, also in
+        // The current sidebar page (activeText) is checked above, also in
         // automatic dark mode.
         ['gray[05] vs surface (subtle tint)', c.gray['05'], c.surface, 1.05],
         ['gray[20] vs surface (badge/active row)', c.gray[20], c.surface, 1.25],
