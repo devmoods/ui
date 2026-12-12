@@ -536,6 +536,12 @@ function withZeroUnitKeys<T extends object | undefined>(
   return result as T;
 }
 
+// The color of the edge of a raised box. Dark text gives a dark edge, light
+// text in dark mode a light one, where a shadow can not be seen. A CSS
+// variable, so `convertToDarkTheme` keeps it.
+const shadowEdge = (percent: number) =>
+  `color-mix(in srgb, var(--colors-primary-text) ${percent}%, transparent)`;
+
 export function createTheme<Definition extends ThemeDefinition>(
   theme: Definition,
 ): FullThemeDefinition<Definition> {
@@ -754,12 +760,16 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
           'formsPadding',
         ]),
       },
+      // Layers of light shadow instead of one heavy one: a sharp one where
+      // the box meets the page, and softer, wider ones under it. The first
+      // layer is the edge, so a white box shows on a white page. On level 1
+      // it is soft, as menus and popovers also have a border, and a sharp
+      // line next to it would make the border look thick. Level 2 is for
+      // boxes without a border, like the date picker, and has a sharp edge.
       shadows: {
         elevation0: 'none',
-        elevation1:
-          '0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(15, 23, 42, 0.18)',
-        elevation2:
-          '0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(2, 6, 23, 0.35)',
+        elevation1: `0 0 1px ${shadowEdge(20)}, 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.06), 0 8px 20px -8px rgba(15, 23, 42, 0.12)`,
+        elevation2: `0 0 0 1px ${shadowEdge(7)}, 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 12px -4px rgba(15, 23, 42, 0.08), 0 20px 40px -12px rgba(15, 23, 42, 0.16)`,
         ...shadows,
       },
       borderRadius: {

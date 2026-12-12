@@ -162,8 +162,8 @@ test('theme', () => {
         },
         "shadows": {
           "elevation0": "none",
-          "elevation1": "0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(15, 23, 42, 0.18)",
-          "elevation2": "0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(2, 6, 23, 0.35)",
+          "elevation1": "0 0 1px color-mix(in srgb, var(--colors-primary-text) 20%, transparent), 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.06), 0 8px 20px -8px rgba(15, 23, 42, 0.12)",
+          "elevation2": "0 0 0 1px color-mix(in srgb, var(--colors-primary-text) 7%, transparent), 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 12px -4px rgba(15, 23, 42, 0.08), 0 20px 40px -12px rgba(15, 23, 42, 0.16)",
         },
         "spacing": {
           "auto": "auto",
@@ -1165,6 +1165,23 @@ describe('convertToDarkTheme', () => {
       '0 1px 2px rgba(0, 0, 0, 0.1), 0 0 4px #000000',
     );
     expect(dark.tokens.shadows.elevation2).toBe('0 0 1px #12345');
+  });
+
+  // A dark shadow can not be seen on a dark page. The edge of a raised box
+  // is made from the text color, so it turns light with the text.
+  test('gives the default shadows an edge in the text color, also in dark mode', () => {
+    const light = createTheme({});
+    const dark = convertToDarkTheme(light);
+    const edge =
+      /^0 0 (1px|0 1px) color-mix\(in srgb, var\(--colors-primary-text\) \d+%, transparent\), /;
+
+    for (const theme of [light, dark]) {
+      expect(theme.tokens.shadows.elevation1).toMatch(edge);
+      expect(theme.tokens.shadows.elevation2).toMatch(edge);
+    }
+    expect(dark.tokens.shadows).toEqual(light.tokens.shadows);
+    expect(light.tokens.colors.primaryText).toBe('#0f172a');
+    expect(dark.tokens.colors.primaryText).toBe('#d6deef');
   });
 
   test('converts the colors inside color-mix()', () => {
