@@ -1255,7 +1255,8 @@ export function OrderFilters() {
   `<form>` it stays in place, so its fields and buttons belong to the form,
   in their order and in their `<fieldset>`. Elsewhere, CSS that reaches the
   popover through a parent, like `.toolbar [role=dialog]`, does not match
-  it. Style it with `className`.
+  it. Style it with `className`. It has 16px padding (`--spacing-m`), like
+  a Card, so form fields and buttons fit without padding of your own.
 - `Tooltip`: `title`; the child is the element it describes. With an
   empty `title` (`''`, `null` or `undefined`) nothing shows, so you can
   pass one only sometimes without changing the markup. On touch
