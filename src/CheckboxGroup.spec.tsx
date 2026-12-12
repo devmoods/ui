@@ -333,3 +333,45 @@ test('a layout of its own, a spacing of its own and chips keep their gap', () =>
     checkboxStyles.options,
   );
 });
+
+// A group inside the default layout must not pass on the padding the
+// default layout gives its switches on touch screens, so every group resets
+// it.
+test('every group, also with a layout of its own or chips, resets the row padding', () => {
+  render(
+    <>
+      <CheckboxGroup
+        name="toppings"
+        aria-label="Toppings"
+        value={[]}
+        onChange={() => {}}
+      >
+        <Checkbox value="cheese">Cheese</Checkbox>
+      </CheckboxGroup>
+      <CheckboxGroup
+        name="days"
+        aria-label="Days"
+        value={[]}
+        onChange={() => {}}
+        as={InlineCheckboxGroupLayout}
+      >
+        <Checkbox value="mon">Mon</Checkbox>
+      </CheckboxGroup>
+      <CheckboxGroup
+        name="sizes"
+        aria-label="Sizes"
+        value={[]}
+        onChange={() => {}}
+        variant="chips"
+      >
+        <Checkbox value="s">S</Checkbox>
+      </CheckboxGroup>
+    </>,
+  );
+
+  for (const name of ['Toppings', 'Days', 'Sizes']) {
+    expect(screen.getByRole('group', { name })).toHaveClass(
+      checkboxStyles.group,
+    );
+  }
+});

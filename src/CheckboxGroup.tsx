@@ -84,6 +84,7 @@ export const CheckboxGroup = withAs<CheckboxGroupProps, 'div'>(
           aria-disabled={!!disabled}
           {...props}
           className={cx(
+            styles.group,
             variant === 'chips' && chipStyles.group,
             props.className,
           )}

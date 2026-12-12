@@ -19,7 +19,7 @@ interface CanaryTheme {
 }
 
 // The Storybook keeps the theme in localStorage.
-const storybookTheme =
+export const storybookTheme =
   (theme: string, colorScheme: 'light' | 'dark') => async (page: Page) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.addInitScript((key) => {

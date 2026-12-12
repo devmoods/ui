@@ -13,13 +13,20 @@
 
 // The whole row is the tap area. On touch screens it is at least 44px tall.
 // The padding makes it so, also for a label over several lines, and is the
-// space between the rows of a group (see .options).
+// space between the rows of a group (see .options). At least 4px, so boxes
+// made bigger with --Checkbox-size do not touch.
 @media (pointer: coarse) {
   .root {
     box-sizing: border-box;
     min-height: 44px;
-    padding-block: max(0px, calc((44px - var(--Checkbox-size)) / 2));
+    padding-block: max(4px, calc((44px - var(--Checkbox-size)) / 2));
   }
+}
+
+// Every CheckboxGroup. A group inside the default layout below keeps no
+// padding for its switches from it.
+.group {
+  --CheckboxGroup-rowPadding: initial;
 }
 
 // The options of a CheckboxGroup, in the default layout. On touch screens

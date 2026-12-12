@@ -752,6 +752,35 @@ test('a Switch gets row padding only from the default CheckboxGroup layout', () 
   expect(touchDecls('Switch.module.scss', 'padding-block')).toEqual([
     '.inGroup { padding-block: var(--CheckboxGroup-rowPadding, 0) }',
   ]);
+
+  // Every group resets it, so a group inside the default layout does not
+  // pass the padding on to its own switches.
+  const resets: string[] = [];
+  getSheet('Checkbox.module.scss').root.walkDecls(
+    /^--CheckboxGroup-/,
+    (decl) => {
+      if (decl.parent?.parent?.type === 'root') {
+        resets.push(`${selectorOf(decl.parent)} { ${decl.value} }`);
+      }
+    },
+  );
+  expect(resets).toEqual(['.group { initial }']);
+});
+
+// The padding is the space between the rows of a group on touch screens.
+// Boxes made bigger with --Checkbox-size still get some, so they do not
+// touch.
+test('Checkbox rows keep some padding on touch screens, also with big boxes', () => {
+  const padding: string[] = [];
+  getSheet('Checkbox.module.scss').root.walkRules('.root', (rule) => {
+    if (inMedia(rule, /\(pointer:\s*coarse\)/)) {
+      rule.walkDecls('padding-block', (decl) => {
+        padding.push(decl.value);
+      });
+    }
+  });
+  // Sass drops the calc() inside max().
+  expect(padding).toEqual(['max(4px, (44px - var(--Checkbox-size)) / 2)']);
 });
 
 // Button makes a Badge in it smaller with --Badge-* variables. Badge reads
