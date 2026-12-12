@@ -25,7 +25,7 @@ and how to ship the work safely.
 | Storybook build        | `pnpm build:storybook`    |
 | Check guide examples   | `pnpm check:docs`         |
 
-In an agentctl worktree, `agentctl dev` starts the dev server on the
+In a Hagos worktree, `hagos dev` starts the dev server on the
 worktree's own port. Components are at `/components/<Name>`, for example
 `/components/Layout`.
 
