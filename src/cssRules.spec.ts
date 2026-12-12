@@ -848,3 +848,56 @@ test('the current page in the sidebar has the active text color', () => {
   );
   expect(colors).toEqual(['var(--colors-active-text, var(--colors-primary))']);
 });
+
+// iOS Safari 26 colors its bars at the top and bottom of the screen from a
+// fixed element at that edge. It hit-tests the middle of the edge 4px in,
+// ignoring pointer-events, and takes a box at least 90% wide and more than
+// 10px tall. It looks again only when a fixed element is added or removed.
+test('the bars for iOS Safari under the open sidebar menu are found, and paint nothing', () => {
+  const decls: Record<string, Record<string, string>> = {};
+  getSheet('ResponsiveSidebarApp.module.scss').root.walkRules((rule) => {
+    rule.walkDecls((decl) => {
+      (decls[rule.selector.replace(/['"]/g, '')] ??= {})[decl.prop] =
+        decl.value;
+    });
+  });
+  const bar = decls['.safariBar'];
+  const px = (value: string) => Number(/^(-?\d+)(px)?$/.exec(value)?.[1]);
+
+  // Full width, and over the point Safari checks, also if it were 8px in.
+  expect(bar).toMatchObject({ position: 'fixed', left: '0', right: '0' });
+  const height = px(bar.height) + 2 * px(bar.padding.split(' ')[0]);
+  for (const [side, edge] of [
+    ['top', decls['.safariBarTop'].top],
+    ['bottom', decls['.safariBarBottom'].bottom],
+  ]) {
+    expect(height, side).toBeGreaterThan(10);
+    expect(px(edge), side).toBeLessThan(4);
+    expect(px(edge) + height, side).toBeGreaterThan(8);
+  }
+
+  // Nothing painted, and no taps taken.
+  expect(bar.height).toBe('0');
+  expect(bar['background-clip']).toBe('content-box');
+  expect(bar['pointer-events']).toBe('none');
+
+  // Added and removed, so Safari looks again. Removed after the menu has
+  // slid out, when Safari finds the header again.
+  expect(bar).toMatchObject({
+    display: 'none',
+    'transition-property': 'display',
+    'transition-duration': 'var(--sidebar-duration)',
+    'transition-behavior': 'allow-discrete',
+  });
+  expect(bar.visibility).toBeUndefined();
+  expect(decls['.safariBar[data-open=true]'].display).toBe('block');
+
+  // The overlay over the header, and over the page.
+  expect(decls['.overlay'].background).toBe('rgba(0, 0, 0, 0.5)');
+  expect(decls['.safariBarTop']['background-color']).toBe(
+    'color-mix(in srgb, var(--safari-bar-header, var(--header-background)), black 50%)',
+  );
+  expect(decls['.safariBarBottom']['background-color']).toBe(
+    'color-mix(in srgb, var(--colors-surface), black 50%)',
+  );
+});

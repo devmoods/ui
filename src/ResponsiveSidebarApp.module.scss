@@ -135,8 +135,11 @@ $mobile: sidebar-mobile;
   }
 }
 
+// How much the overlay darkens the page behind the open menu.
+$overlay-dim: 50%;
+
 .overlay {
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, $overlay-dim);
   position: fixed;
   inset: 0;
   z-index: var(--z-index-7);
@@ -151,6 +154,62 @@ $mobile: sidebar-mobile;
     opacity: 1;
     visibility: visible;
   }
+}
+
+// Safari on iOS 26 and later fills its bars at the top and bottom of the
+// screen with the background color of a fixed bar at that edge. It does
+// not take it from a side panel or a see-through overlay. So with the
+// menu open, the bar at the top kept the color of the header, over the
+// menu and the dimmed page.
+//
+// These bars give Safari the dimmed colors while the menu is open. Safari
+// looks at the middle of each edge, 4px in, and takes a fixed element that
+// is at least 90% of the screen wide and more than 10px tall. These are
+// 24px tall and cover the first 16px, but paint nothing: the background
+// is clipped to an empty content box. The colors are the overlay over the
+// header, and over the page at the bottom. When the menu opens, the
+// component sets `--safari-bar-header` to the color Safari shows for the
+// header (`safariHeaderColor`).
+//
+// Safari looks again only when a fixed element is added or removed, so
+// they use `display`, not `visibility`. They are removed when the menu has
+// slid out. Before that, the menu is still at the middle of the top edge,
+// and Safari keeps the color it has for a side panel.
+.safariBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 0;
+  padding: 12px 0;
+  background-clip: content-box;
+  pointer-events: none;
+  z-index: var(--z-index-7);
+  display: none;
+  transition-property: display;
+  transition-duration: var(--sidebar-duration);
+  transition-behavior: allow-discrete;
+
+  &[data-open='true'] {
+    display: block;
+  }
+}
+
+.safariBarTop {
+  top: -8px;
+  background-color: color-mix(
+    in srgb,
+    var(--safari-bar-header, var(--header-background)),
+    black $overlay-dim
+  );
+}
+
+.safariBarBottom {
+  bottom: -8px;
+  background-color: color-mix(
+    in srgb,
+    var(--colors-surface),
+    black $overlay-dim
+  );
 }
 
 .headerSlot {

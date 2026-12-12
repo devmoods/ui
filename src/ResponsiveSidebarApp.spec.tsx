@@ -497,6 +497,177 @@ describe('on a phone', () => {
     expect(getSidebar()).toHaveAttribute('data-open', 'true');
   });
 
+  test('<ResponsiveSidebarAppLayout /> shows bars for iOS Safari only while the menu is open', async () => {
+    // iOS Safari colors its bars at the screen edges from a fixed element
+    // there. These give it the dimmed colors (see the CSS).
+    const user = userEvent.setup();
+    render(<App />);
+    const top = getSidebar().nextElementSibling as HTMLElement;
+    const bottom = top.nextElementSibling as HTMLElement;
+    for (const bar of [top, bottom]) {
+      expect(bar.tagName).toBe('DIV');
+      expect(bar).toHaveAttribute('aria-hidden', 'true');
+      expect(bar).toBeEmptyDOMElement();
+      expect(bar).toHaveAttribute('data-open', 'false');
+    }
+
+    await openMobileMenu(user);
+    expect(top).toHaveAttribute('data-open', 'true');
+    expect(bottom).toHaveAttribute('data-open', 'true');
+
+    await user.click(getMenuButtons()[1]);
+    expect(top).toHaveAttribute('data-open', 'false');
+    expect(bottom).toHaveAttribute('data-open', 'false');
+
+    // Larger screens have no menu, and no bars.
+    resizeScreen(1300);
+    expect(getSidebar().nextElementSibling).toBe(
+      screen.getByRole('main', { hidden: true }),
+    );
+  });
+
+  test.each([
+    ['an opaque color', 'rgb(0, 0, 128)', 'rgb(0, 0, 128)'],
+    [
+      'a mostly opaque color, made solid',
+      'rgba(0, 0, 128, 0.8)',
+      'rgb(0, 0, 128)',
+    ],
+    [
+      'a see-through color, blended with the page',
+      'rgba(0, 0, 128, 0.5)',
+      'color-mix(in srgb, rgb(0, 0, 128) 50%, var(--colors-surface))',
+    ],
+    [
+      'a see-through color with a slash',
+      'rgb(0 0 128 / 25%)',
+      'color-mix(in srgb, rgb(0 0 128) 25%, var(--colors-surface))',
+    ],
+    ['another color function', 'oklch(0.5 0.1 200)', 'oklch(0.5 0.1 200)'],
+    [
+      'a mostly opaque color from color-mix(), made solid',
+      'color(srgb 0 0 0.5 / 0.9)',
+      'color(srgb 0 0 0.5)',
+    ],
+    [
+      'another see-through color function',
+      'oklch(0.5 0.1 200 / 0.5)',
+      'color-mix(in srgb, oklch(0.5 0.1 200) 50%, var(--colors-surface))',
+    ],
+    ['no color', 'rgba(0, 0, 0, 0)', 'var(--colors-surface)'],
+    ['the transparent keyword', 'transparent', 'var(--colors-surface)'],
+  ])(
+    '<ResponsiveSidebarAppLayout /> dims the background of the header behind the notch, with %s',
+    async (_, background, expected) => {
+      const user = userEvent.setup();
+      const getComputedStyle = window.getComputedStyle.bind(window);
+      const spy = vi
+        .spyOn(window, 'getComputedStyle')
+        .mockImplementation((element) => {
+          const style = getComputedStyle(element);
+          if (element.tagName !== 'HEADER') {
+            return style;
+          }
+          return new Proxy(style, {
+            get: (target, key) =>
+              key === 'backgroundColor'
+                ? background
+                : Reflect.get(target, key, target),
+          });
+        });
+      onTestFinished(() => spy.mockRestore());
+      render(
+        <ResponsiveSidebarAppLayout
+          header={<header style={{ position: 'fixed' }}>Logo</header>}
+          sidebar="Sidebar"
+        >
+          Content
+        </ResponsiveSidebarAppLayout>,
+      );
+      const top = getSidebar().nextElementSibling as HTMLElement;
+
+      await user.click(screen.getByRole('button', { name: 'Menu' }));
+
+      expect(top.style.getPropertyValue('--safari-bar-header')).toBe(expected);
+    },
+  );
+
+  test('<ResponsiveSidebarAppLayout /> reads the header color again each time the menu opens', async () => {
+    const user = userEvent.setup();
+    const navy = 'rgb(0, 0, 128)';
+    function OpenButton() {
+      const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
+      return (
+        <button type="button" onClick={menu.enable}>
+          Open
+        </button>
+      );
+    }
+    function Page({ header }: { header: ReactNode }) {
+      return (
+        <ResponsiveSidebarAppLayout header={header} sidebar="Sidebar">
+          <OpenButton />
+        </ResponsiveSidebarAppLayout>
+      );
+    }
+    const { rerender } = render(
+      <Page
+        header={
+          // A wrapper around the fixed header is looked through.
+          <div>
+            <header style={{ position: 'fixed', backgroundColor: navy }}>
+              Logo
+            </header>
+          </div>
+        }
+      />,
+    );
+    const top = getSidebar().nextElementSibling as HTMLElement;
+    const open = async () => {
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      expect(getSidebar()).toHaveAttribute('data-open', 'true');
+    };
+
+    await open();
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe(navy);
+    await user.keyboard('{Escape}');
+
+    // Without a color, Safari shows the page there.
+    document.querySelector('header')!.style.backgroundColor = 'transparent';
+    await open();
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe(
+      'var(--colors-surface)',
+    );
+    await user.keyboard('{Escape}');
+
+    // A header that is not fixed is not behind the notch: the page is.
+    rerender(<Page header={<header style={{ backgroundColor: navy }} />} />);
+    await open();
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe(
+      'var(--colors-surface)',
+    );
+    await user.keyboard('{Escape}');
+
+    // A sticky header counts too.
+    rerender(
+      <Page
+        header={
+          <header style={{ position: 'sticky', backgroundColor: navy }} />
+        }
+      />,
+    );
+    await open();
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe(navy);
+    await user.keyboard('{Escape}');
+
+    // No header: the page.
+    rerender(<Page header={null} />);
+    await open();
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe(
+      'var(--colors-surface)',
+    );
+  });
+
   test('<ResponsiveSidebarAppLayout /> opens the menu when the screen gets big', () => {
     render(<App />);
 

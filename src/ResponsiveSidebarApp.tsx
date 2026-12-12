@@ -18,6 +18,7 @@ import { Stack } from './Layout';
 import { responsiveCss, responsiveToggle } from './responsiveCss';
 import { type UseBoolean, useBoolean } from './useBoolean';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
 import { cx, toCssLength, withAs } from './utils';
@@ -28,6 +29,41 @@ const GlobalMenuContext = createContext<UseBoolean | null>(null);
 // `sidebar-mobile` toggle, so the server HTML is right on every screen.
 const MOBILE: [boolean, boolean, boolean] = [true, false, false];
 const MOBILE_TOGGLE = responsiveToggle('sidebar-mobile', MOBILE);
+
+// The color Safari shows behind the notch for the header: the background of
+// the first fixed or sticky element in the header slot. Safari makes a color
+// that is at least 75% opaque solid, and blends a more see-through one with
+// the page background. With no such element, or no color on it, Safari
+// shows the page there, like at the bottom edge.
+const PAGE_COLOR = 'var(--colors-surface)';
+function safariHeaderColor(slot: HTMLElement) {
+  const header = Array.from(slot.querySelectorAll('*')).find((element) =>
+    ['fixed', 'sticky'].includes(getComputedStyle(element).position),
+  );
+  const color = header ? getComputedStyle(header).backgroundColor : '';
+  if (!color || color === 'transparent') {
+    return PAGE_COLOR;
+  }
+  // The alpha is the 4th value of rgba() and hsla(), and comes after a
+  // slash in other color functions, like `color(srgb 0 0 0.5 / 0.9)`.
+  const legacy = /^(rgb|hsl)a\((.*),\s*([\d.]+)(%?)\s*\)$/.exec(color);
+  const modern = /^(.*?)\s*\/\s*([\d.]+)(%?)\s*\)$/.exec(color);
+  let solid = color;
+  let alpha = 1;
+  if (legacy) {
+    solid = `${legacy[1]}(${legacy[2]})`;
+    alpha = Number(legacy[3]) / (legacy[4] ? 100 : 1);
+  } else if (modern) {
+    solid = `${modern[1]})`;
+    alpha = Number(modern[2]) / (modern[3] ? 100 : 1);
+  }
+  if (alpha === 0) {
+    return PAGE_COLOR;
+  }
+  return alpha >= 0.75
+    ? solid
+    : `color-mix(in srgb, ${solid} ${Math.round(alpha * 100)}%, ${PAGE_COLOR})`;
+}
 
 // Locks the page with an attribute and a rule in the CSS, not with
 // `body.style`. A Modal opened from the menu saves the body style when it
@@ -97,6 +133,8 @@ export function ResponsiveSidebarAppLayout({
 
   const sidebarRef = useRef<HTMLElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const headerSlotRef = useRef<HTMLDivElement>(null);
+  const safariBarTopRef = useRef<HTMLDivElement>(null);
   const isMobileMenuOpen = isMobile && menu.value;
   const closeMenu = menu.disable;
   const swipeHandlers = useSwipeToClose({
@@ -105,6 +143,23 @@ export function ResponsiveSidebarAppLayout({
     panelRef: sidebarRef,
     overlayRef,
   });
+
+  // The header can have its own background, from `style` or `className`.
+  // Safari shows it behind the notch, so the bar there dims that color.
+  // Read on each open, as the header can change. Set before the browser
+  // paints: Safari reads the color when the bar is added, and not when it
+  // changes.
+  useSafeLayoutEffect(() => {
+    const bar = safariBarTopRef.current;
+    if (!isMobileMenuOpen || !bar) {
+      return;
+    }
+    // The header slot is always rendered with the bar.
+    bar.style.setProperty(
+      '--safari-bar-header',
+      safariHeaderColor(headerSlotRef.current!),
+    );
+  }, [isMobileMenuOpen]);
 
   // While the mobile menu is open: lock the page behind it, move focus into
   // the menu and close it on Escape. Focus goes back where it was on close.
@@ -163,7 +218,11 @@ export function ResponsiveSidebarAppLayout({
       >
         {/* The open mobile menu covers the header and the page. Keep them
             out of reach of the keyboard and screen readers. */}
-        <div className={styles.headerSlot} inert={isMobileMenuOpen}>
+        <div
+          ref={headerSlotRef}
+          className={styles.headerSlot}
+          inert={isMobileMenuOpen}
+        >
           {header}
         </div>
         {isMobile && (
@@ -202,6 +261,24 @@ export function ResponsiveSidebarAppLayout({
 
           {sidebar}
         </aside>
+        {isMobile && (
+          // Tell iOS Safari to dim its bars at the top and bottom of the
+          // screen with the page while the menu is open. They paint
+          // nothing. See the CSS.
+          <>
+            <div
+              ref={safariBarTopRef}
+              className={cx(styles.safariBar, styles.safariBarTop)}
+              data-open={menu.value}
+              aria-hidden="true"
+            />
+            <div
+              className={cx(styles.safariBar, styles.safariBarBottom)}
+              data-open={menu.value}
+              aria-hidden="true"
+            />
+          </>
+        )}
 
         <main className={styles.contentContainer} inert={isMobileMenuOpen}>
           <div className={styles.content}>{children}</div>
