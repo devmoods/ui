@@ -14,13 +14,13 @@ import {
 import { useClientOnly } from './ClientOnly';
 import { adjustColor, parseHexColor } from './color';
 import { breakpointsCss } from './responsiveCss';
+import { getThemeVariables } from './themeVariables';
 import { useMedia } from './useMedia';
 import { useStorageState } from './useStorageState';
 import {
   type CSSPropertyAccessorProxy,
   createNamedContext,
   cssProxy,
-  flatten,
 } from './utils';
 
 const createMediaQuery = (n: string) => `screen and (min-width: ${n})`;
@@ -1077,14 +1077,6 @@ export function ThemeProvider({
   );
 }
 
-function getThemeVariables(theme: Theme) {
-  return Object.fromEntries(
-    Object.entries(flatten(theme.tokens as any)).filter(
-      ([, token]) => token != null,
-    ),
-  );
-}
-
 function getColorScheme(theme: Theme, darkMode: boolean) {
   return darkMode || isDarkTheme(theme) ? 'dark' : 'light';
 }
@@ -1390,7 +1382,14 @@ function activeTextColor(
   const seen = seenColor([gray?.[20], gray?.['05'], surface]);
   const item = seen == null ? [] : [RGBAArrayToHex(seen)];
   const onBoth = readableOn(color, [...item, surface]);
-  return readableOn(onBoth, item) === onBoth ? onBoth : readableOn(color, item);
+  // When no color is readable on both, `readableOn` gives black or white,
+  // which can fail on either. Then the item wins, and the color only
+  // changes if it must. On one background some color is always readable,
+  // so there `readableOn` gives back the color only when it is readable.
+  const readableOnEach = [item, [surface]].every(
+    (background) => readableOn(onBoth, background) === onBoth,
+  );
+  return readableOnEach ? onBoth : readableOn(color, item);
 }
 
 /**

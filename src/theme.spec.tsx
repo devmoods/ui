@@ -682,6 +682,19 @@ describe('active text', () => {
     expect(contrast(colors.activeText, '#555555')).toBeGreaterThanOrEqual(4.5);
   });
 
+  test('keeps a primary color that is readable on the item alone', () => {
+    // No color is readable on both black and #dddddd
+    const { colors } = createTheme({
+      colors: {
+        primary: '#ff6600',
+        surface: '#dddddd',
+        gray: { 20: '#000000' },
+      },
+    }).tokens;
+
+    expect(colors.activeText).toBe('#ff6600');
+  });
+
   test('measures a see-through item background on the sidebar', () => {
     const { colors } = createTheme({
       colors: { primary: '#767676', gray: { 20: '#00000080' } },
