@@ -21,6 +21,14 @@
   pointer-events: none;
 }
 
+// The region is always open, so it always has a backdrop over the whole
+// page. It is see-through, but iOS Safari takes it for a dimmed page and
+// keeps the old color behind the notch and in its bars. Then a theme
+// change did not show there until the page was loaded again.
+.region::backdrop {
+  display: none;
+}
+
 // Popups opened from a toast go into the region, next to the live region,
 // and take clicks. The live region does not, so the page under it does.
 // The toasts in it take clicks (set on each).

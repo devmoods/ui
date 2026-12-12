@@ -16,6 +16,16 @@ function toast(page: Page, title: string) {
     .filter({ hasText: title });
 }
 
+test('the toast region is open without a backdrop', async ({ page }) => {
+  // iOS Safari takes a backdrop over the page for a dimmed page, and then
+  // keeps the old color behind the notch when the theme changes.
+  const region = page.locator('[data-dmk-toasts]');
+  expect(await region.evaluate((el) => el.matches(':popover-open'))).toBe(true);
+  expect(
+    await region.evaluate((el) => getComputedStyle(el, '::backdrop').display),
+  ).toBe('none');
+});
+
 test('a toast shown while a Modal is open can be clicked', async ({ page }) => {
   await page.getByRole('button', { name: 'Open modal' }).click();
   const modal = page.getByRole('dialog', { name: 'Edit' });

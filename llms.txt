@@ -2383,10 +2383,13 @@ export const theme = createTheme({
   surface and on a light tint of the color. Use them for colored text in
   your own CSS, for example `var(--colors-danger-text)` for error text.
 - `colors.surface` is the page and component background, `colors.base` is
-  the header and browser theme color. With a dark `surface`, like
-  `#1e293b`, the defaults follow it: `base` is the surface, and the gray
-  scale is flipped, so `gray['05']` is near black and `gray[90]` near
-  white, like in dark mode. Grays, `base` and `border` you set win.
+  the header and browser theme color. Safari on iOS 26 does not use the
+  theme color: behind the notch it shows the background of a fixed or
+  sticky header at the top edge, or else the page background. With a dark
+  `surface`, like `#1e293b`, the defaults follow it: `base` is the surface,
+  and the gray scale is flipped, so `gray['05']` is near black and
+  `gray[90]` near white, like in dark mode. Grays, `base` and `border` you
+  set win.
   The default muted text (`gray[50]`) is made darker or lighter to 4.5:1
   contrast on the surface, also on a tinted one like `#f1f5f9`, and in
   dark mode. Placeholders (`formsTextPlaceholder`) have 4.5:1 on the
