@@ -141,6 +141,50 @@ test('pulling down a list loads new items', async ({ page }) => {
   await expect(items).toHaveCount(before + 1);
 });
 
+// The FilterToolbar story: room inside the popover, options as far apart as
+// the rest of the form, and a count in the button that is smaller than the
+// text, with room before it.
+test('the filter panel is spaced like the rest of a form', async ({ page }) => {
+  const finger = await fingers(page);
+  await page.goto('/components/Popover');
+  const button = page.getByRole('button', { name: /^Filters/ });
+  await finger.tap(await centerOf(button));
+  const panel = page.getByRole('dialog', { name: 'Filters' });
+  await expect(panel).toBeVisible();
+
+  expect(await panel.evaluate((el) => getComputedStyle(el).padding)).toBe(
+    '16px',
+  );
+
+  // Rows of 44px with no gap between them, so the boxes are 18px apart.
+  const rows = panel.locator('label:has(input[type="checkbox"])');
+  const first = (await rows.nth(0).boundingBox())!;
+  const second = (await rows.nth(1).boundingBox())!;
+  expect(first.height).toBe(44);
+  expect(second.y - (first.y + first.height)).toBe(0);
+  const boxes = panel.locator('[class*="_checkbox_"]');
+  const firstBox = (await boxes.nth(0).boundingBox())!;
+  const secondBox = (await boxes.nth(1).boundingBox())!;
+  expect(secondBox.y - (firstBox.y + firstBox.height)).toBe(18);
+
+  const count = await button.evaluate((el) => {
+    const badge = el.querySelector('[class*="_badge_"]')!;
+    const text = [...el.querySelectorAll('span')]
+      .flatMap((span) => [...span.childNodes])
+      .find((node) => node.textContent === 'Filters')!;
+    const range = document.createRange();
+    range.selectNode(text);
+    const box = badge.getBoundingClientRect();
+    return {
+      height: box.height,
+      buttonHeight: el.getBoundingClientRect().height,
+      room: box.left - range.getBoundingClientRect().right,
+    };
+  });
+  expect(count.height).toBeLessThan(count.buttonHeight / 2);
+  expect(count.room).toBeGreaterThanOrEqual(7.5);
+});
+
 // Everything that can be tapped in a story is at least 44px tall and
 // wide, also when the box is smaller and a larger area around it takes the
 // tap. Links in running text are left out, as WCAG allows. Stacked menu
