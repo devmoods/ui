@@ -196,7 +196,7 @@ component backgrounds use `colors.surface`, which defaults to white; set it
 explicitly when creating a dark surface theme.
 
 The default look is bold: a near-black primary color, slate grays, round
-corners, deep shadows, Plus Jakarta Sans headings and 44px buttons. To keep the
+corners, soft shadows, Plus Jakarta Sans headings and 44px buttons. To keep the
 deep teal primary color of the previous versions, use
 `createTheme({ colors: { primary: '#0f766e' } })`. `classicTheme` is the older
 look with a bright blue and gray fields: use `createTheme(classicTheme)`, or

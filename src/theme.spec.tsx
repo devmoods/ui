@@ -27,6 +27,7 @@ import {
   useTokens,
   useTheme,
 } from './theme';
+import { getThemeVariables } from './themeVariables';
 
 test('theme', () => {
   const theme = createTheme({
@@ -162,8 +163,8 @@ test('theme', () => {
         },
         "shadows": {
           "elevation0": "none",
-          "elevation1": "0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px -6px rgba(15, 23, 42, 0.18)",
-          "elevation2": "0 0 0 1px rgba(15, 23, 42, 0.04), 0 28px 56px -16px rgba(2, 6, 23, 0.35)",
+          "elevation1": "0 0 1px color-mix(in srgb, var(--colors-primary-text, currentColor) 20%, transparent), 0 1px 2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.06), 0 8px 20px -8px rgba(15, 23, 42, 0.12)",
+          "elevation2": "0 0 0 1px color-mix(in srgb, var(--colors-primary-text, currentColor) 7%, transparent), 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 12px -4px rgba(15, 23, 42, 0.08), 0 20px 40px -12px rgba(15, 23, 42, 0.16)",
         },
         "spacing": {
           "auto": "auto",
@@ -1165,6 +1166,50 @@ describe('convertToDarkTheme', () => {
       '0 1px 2px rgba(0, 0, 0, 0.1), 0 0 4px #000000',
     );
     expect(dark.tokens.shadows.elevation2).toBe('0 0 1px #12345');
+  });
+
+  // A dark shadow can not be seen on a dark page. The edge of a raised box
+  // is made from the text color, so it turns light with the text.
+  test('gives the default shadows an edge in the text color, also in dark mode', () => {
+    const light = createTheme({});
+    const dark = convertToDarkTheme(light);
+    const edge =
+      /^0 0 (1px|0 1px) color-mix\(in srgb, var\(--colors-primary-text, currentColor\) \d+%, transparent\), /;
+
+    expect(light.tokens.shadows.elevation1).toMatch(edge);
+    expect(light.tokens.shadows.elevation2).toMatch(edge);
+    expect(dark.tokens.shadows).toEqual(light.tokens.shadows);
+    expect(light.tokens.colors.primaryText).toBe('#0f172a');
+    expect(dark.tokens.colors.primaryText).toBe('#d6deef');
+  });
+
+  // A var() without a fallback makes the whole box-shadow invalid when the
+  // variable is missing, so every layer would be gone.
+  test('keeps the default shadows when the theme has no text color', () => {
+    const theme = createTheme({ colors: { primaryText: undefined } });
+    expect(
+      (theme.tokens.colors as Record<string, unknown>).primaryText,
+    ).toBeUndefined();
+
+    // The variables as the page gets them, so a variable written with a
+    // bad value, like `undefined`, also drops the shadow here.
+    const variables = getThemeVariables(theme);
+    expect(variables).not.toHaveProperty('colors-primary-text');
+    const scope = document.createElement('div');
+    for (const [key, value] of Object.entries(variables)) {
+      scope.style.setProperty(`--${key}`, String(value));
+    }
+    const box = document.createElement('div');
+    scope.append(box);
+    document.body.append(scope);
+    onTestFinished(() => scope.remove());
+
+    for (const level of ['1', '2']) {
+      box.style.boxShadow = `var(--shadows-elevation${level})`;
+      const shadow = getComputedStyle(box).boxShadow;
+      expect(shadow).toMatch(/^color-mix\(in srgb, currentcolor /i);
+      expect(shadow.match(/rgba\(15, 23, 42, [\d.]+\)/g)).toHaveLength(3);
+    }
   });
 
   test('converts the colors inside color-mix()', () => {
