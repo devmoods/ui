@@ -947,9 +947,9 @@ export function PriceRange() {
   compared as text: an option with `value={1}` is checked when the group's
   value is `'1'` or `1`. The value from `onChange` is always text, like
   `'1'`. On touch screens each option is at least 44px tall, and the
-  default layout (a column) drops its gap there, so the rows are not
-  spread out. Keep it for a list of options. Set `as={Stack} horizontal`
-  only for options on one line.
+  default layout (a column) drops the gap between its rows there, so the
+  rows are not spread out. Keep it for a list of options. Set
+  `as={Stack} horizontal` only for options on one line.
 - Filter chips: `variant="chips"` on `RadioGroup` (pick one) or
   `CheckboxGroup` (pick many). Separate pills that wrap over several lines,
   so do not set `as`. Use it instead of a row of `Button`s with

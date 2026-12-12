@@ -22,13 +22,18 @@
   }
 }
 
-// The options of a CheckboxGroup. On touch screens the rows have room
-// enough in their padding, so a gap on top of it spreads them out more
-// than the rest of the form. Three classes, to win over the gap of Stack
-// (two classes), whatever order the CSS loads in.
+// The options of a CheckboxGroup, in the default layout. On touch screens
+// the rows have room enough in their padding, so a gap between them on top
+// of it spreads them out more than the rest of the form. Only the gap
+// between rows goes: options side by side keep theirs. Three classes, to
+// win over the gap of Stack (two classes), whatever order the CSS loads in.
 @media (pointer: coarse) {
   .options.options.options {
-    gap: 0;
+    row-gap: 0;
+    // A Switch has no padding of its own, so it gets this in the group (see
+    // .inGroup in Switch.module.scss), to keep rows with a description
+    // apart.
+    --CheckboxGroup-rowPadding: 10px;
   }
 }
 
