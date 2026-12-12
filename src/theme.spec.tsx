@@ -27,6 +27,7 @@ import {
   useTokens,
   useTheme,
 } from './theme';
+import { getThemeVariables } from './themeVariables';
 
 test('theme', () => {
   const theme = createTheme({
@@ -1192,16 +1193,25 @@ describe('convertToDarkTheme', () => {
       (theme.tokens.colors as Record<string, unknown>).primaryText,
     ).toBeUndefined();
 
-    for (const shadow of [
-      theme.tokens.shadows.elevation1,
-      theme.tokens.shadows.elevation2,
-    ]) {
-      const vars = shadow.match(/var\([^)]*\)/g) ?? [];
-      expect(vars.length).toBeGreaterThan(0);
-      for (const variable of vars) {
-        expect(variable).toMatch(/^var\(--[\w-]+, .+\)$/);
-      }
+    // The variables as the page gets them, so a variable written with a
+    // bad value, like `undefined`, also drops the shadow here.
+    const variables = getThemeVariables(theme);
+    expect(variables).not.toHaveProperty('colors-primary-text');
+    const scope = document.createElement('div');
+    for (const [key, value] of Object.entries(variables)) {
+      scope.style.setProperty(`--${key}`, String(value));
     }
+    const box = document.createElement('div');
+    scope.append(box);
+    document.body.append(scope);
+
+    for (const level of ['1', '2']) {
+      box.style.boxShadow = `var(--shadows-elevation${level})`;
+      const shadow = getComputedStyle(box).boxShadow;
+      expect(shadow).toMatch(/^color-mix\(in srgb, currentcolor /i);
+      expect(shadow.match(/rgba\(15, 23, 42, [\d.]+\)/g)).toHaveLength(3);
+    }
+    scope.remove();
   });
 
   test('converts the colors inside color-mix()', () => {
