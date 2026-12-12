@@ -327,6 +327,22 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
   if (typeof colors.linkText === 'string') {
     colors.linkText = contrastOnSurface(colors.linkText, surface, 4.5);
   }
+  // Picked again from the dark primary color. A color set by the theme is
+  // only made readable.
+  if (typeof colors.activeText === 'string') {
+    const isDerived =
+      lightColors.activeText ===
+      activeTextColor(
+        lightColors.primary,
+        lightColors.gray?.[20],
+        lightSurface,
+      );
+    colors.activeText = activeTextColor(
+      isDerived ? colors.primary : colors.activeText,
+      colors.gray?.[20],
+      surface,
+    );
+  }
   // Muted text, like on a cream surface that turns dark brown.
   if (colors.gray != null && typeof colors.gray === 'object') {
     keepReadable(colors.gray, surface);
@@ -603,6 +619,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     ...(darkSurface ? darkGrayScale(surface) : lightGrayScale(measuredSurface)),
     ...grayOverrides,
   };
+  const activeText = activeTextColor(primary, gray[20], measuredSurface);
   // Light text on a dark field: the theme's own gray-40, or a light slate.
   const darkFieldMutedText = grayOverrides?.[40] ?? '#94a3b8';
   const formsBackground = darkSurface ? adjustColor(surface, 8) : white;
@@ -669,6 +686,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         gray,
         red,
         linkText,
+        activeText,
         primaryText,
         baseText: base === '#ffffff' ? gray[70] : contrastTextColor(base),
         primary,
@@ -1356,6 +1374,22 @@ function contrastTextColor(
     return relativeLuminance(rgba) > 0.179 ? '#000' : '#fff';
   }
   return darkContrast >= lightContrast ? dark : light;
+}
+
+/**
+ * The text of the current item in a menu, like the current page in the
+ * sidebar: `color` (the primary color), made darker or lighter until it is
+ * readable (4.5:1) on the gray-20 background of the item and on the
+ * surface. Unlike links, it stays the primary color when that looks like
+ * the text, as the bold text on the gray background shows the item.
+ */
+function activeTextColor(color: string, gray20: unknown, surface: string) {
+  return readableOn(
+    color,
+    [gray20, surface].filter(
+      (background): background is string => typeof background === 'string',
+    ),
+  );
 }
 
 /**
