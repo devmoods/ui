@@ -1176,10 +1176,8 @@ describe('convertToDarkTheme', () => {
     const edge =
       /^0 0 (1px|0 1px) color-mix\(in srgb, var\(--colors-primary-text, currentColor\) \d+%, transparent\), /;
 
-    for (const theme of [light, dark]) {
-      expect(theme.tokens.shadows.elevation1).toMatch(edge);
-      expect(theme.tokens.shadows.elevation2).toMatch(edge);
-    }
+    expect(light.tokens.shadows.elevation1).toMatch(edge);
+    expect(light.tokens.shadows.elevation2).toMatch(edge);
     expect(dark.tokens.shadows).toEqual(light.tokens.shadows);
     expect(light.tokens.colors.primaryText).toBe('#0f172a');
     expect(dark.tokens.colors.primaryText).toBe('#d6deef');
@@ -1204,6 +1202,7 @@ describe('convertToDarkTheme', () => {
     const box = document.createElement('div');
     scope.append(box);
     document.body.append(scope);
+    onTestFinished(() => scope.remove());
 
     for (const level of ['1', '2']) {
       box.style.boxShadow = `var(--shadows-elevation${level})`;
@@ -1211,7 +1210,6 @@ describe('convertToDarkTheme', () => {
       expect(shadow).toMatch(/^color-mix\(in srgb, currentcolor /i);
       expect(shadow.match(/rgba\(15, 23, 42, [\d.]+\)/g)).toHaveLength(3);
     }
-    scope.remove();
   });
 
   test('converts the colors inside color-mix()', () => {
