@@ -895,7 +895,7 @@ test('the bars for iOS Safari under the open sidebar menu are found, and paint n
   // The overlay over the header, and over the page.
   expect(decls['.overlay'].background).toBe('rgba(0, 0, 0, 0.5)');
   expect(decls['.safariBarTop']['background-color']).toBe(
-    'color-mix(in srgb, var(--header-background), black 50%)',
+    'color-mix(in srgb, var(--safari-bar-header, var(--header-background)), black 50%)',
   );
   expect(decls['.safariBarBottom']['background-color']).toBe(
     'color-mix(in srgb, var(--colors-surface), black 50%)',

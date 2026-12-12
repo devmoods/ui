@@ -1,30 +1,38 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 import { waitForHydration } from './helpers';
 
 // iOS Safari 26 colors its bars at the top and bottom of the screen from a
-// fixed element at that edge, 4px in. While the phone menu is open, two
-// bars that paint nothing give it the dimmed colors. Safari looks again
-// only when a fixed element is added or removed, so the bars use display,
-// and are removed when the menu has slid out.
+// fixed element at that edge: it hit-tests the middle of the edge 4px in,
+// ignoring pointer-events. While the phone menu is open, two bars that
+// paint nothing give it the dimmed colors. Safari looks again only when a
+// fixed element is added or removed, so the bars use display, and are
+// removed when the menu has slid out.
 test.use({ viewport: { width: 390, height: 844 } });
+
+const bars = (page: Page) => page.locator('div[aria-hidden="true"][data-open]');
+
+const display = (page: Page) =>
+  bars(page).evaluateAll((elements) =>
+    elements.map((element) => getComputedStyle(element).display),
+  );
+
+async function openMenu(page: Page) {
+  await page.goto('/responsive');
+  await waitForHydration(page);
+  await expect(bars(page)).toHaveCount(2);
+  expect(await display(page)).toEqual(['none', 'none']);
+  await page.getByRole('button', { name: 'Menu' }).first().click();
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+}
 
 test('the open phone menu has bars for iOS Safari at the screen edges', async ({
   page,
 }) => {
-  await page.goto('/responsive');
-  await waitForHydration(page);
-  const bars = page.locator('div[aria-hidden="true"][data-open]');
-  await expect(bars).toHaveCount(2);
-  const display = () =>
-    bars.evaluateAll((elements) =>
-      elements.map((element) => getComputedStyle(element).display),
-    );
-  expect(await display()).toEqual(['none', 'none']);
+  await openMenu(page);
+  expect(await display(page)).toEqual(['block', 'block']);
 
-  await page.getByRole('button', { name: 'Menu' }).first().click();
-  expect(await display()).toEqual(['block', 'block']);
-  const [top, bottom] = await bars.evaluateAll((elements) =>
+  const [top, bottom] = await bars(page).evaluateAll((elements) =>
     elements.map((element) => {
       const rect = element.getBoundingClientRect();
       const style = getComputedStyle(element);
@@ -58,9 +66,92 @@ test('the open phone menu has bars for iOS Safari at the screen edges', async ({
     contentHeight: 0,
   });
 
-  // Kept while the menu slides out, then removed.
+  // Safari takes the element on top at those points, so the bars must be
+  // over the menu and the overlay there. Safari ignores pointer-events,
+  // elementFromPoint does not.
+  const onTop = await bars(page).evaluateAll((elements) => {
+    for (const element of elements as HTMLElement[]) {
+      element.style.pointerEvents = 'auto';
+    }
+    const x = innerWidth / 2;
+    const found = [
+      document.elementFromPoint(x, 4),
+      document.elementFromPoint(x, 8),
+      document.elementFromPoint(x, innerHeight - 4),
+      document.elementFromPoint(x, innerHeight - 8),
+    ].map((element) => (elements as Element[]).indexOf(element!));
+    for (const element of elements as HTMLElement[]) {
+      element.style.pointerEvents = '';
+    }
+    return found;
+  });
+  expect(onTop).toEqual([0, 0, 1, 1]);
+});
+
+test('the bars for iOS Safari stay while the menu slides out, then go', async ({
+  page,
+}) => {
+  await openMenu(page);
+  // Read in the page as the menu closes, not after another round trip.
+  await bars(page)
+    .first()
+    .evaluate((bar) => {
+      const all = [
+        ...document.querySelectorAll('div[aria-hidden="true"][data-open]'),
+      ];
+      new MutationObserver((_, observer) => {
+        if (bar.getAttribute('data-open') === 'false') {
+          observer.disconnect();
+          (window as unknown as { closing: string[] }).closing = all.map(
+            (element) => getComputedStyle(element).display,
+          );
+        }
+      }).observe(bar, { attributeFilter: ['data-open'] });
+    });
+
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
-  expect(await display()).toEqual(['block', 'block']);
-  await expect.poll(display).toEqual(['none', 'none']);
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { closing?: string[] }).closing,
+      ),
+    )
+    .toEqual(['block', 'block']);
+  await expect.poll(() => display(page)).toEqual(['none', 'none']);
+});
+
+test('the top bar for iOS Safari dims the background of the header', async ({
+  page,
+}) => {
+  await page.goto('/responsive');
+  await waitForHydration(page);
+  // A header with its own background, on a white page.
+  await bars(page)
+    .first()
+    .evaluate((bar) => {
+      const header = bar.parentElement!.firstElementChild!.firstElementChild;
+      (header as HTMLElement).style.backgroundColor = 'rgb(0, 0, 128)';
+    });
+  await page.getByRole('button', { name: 'Menu' }).first().click();
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+
+  const [colors, expected] = await bars(page).evaluateAll((elements) => {
+    const reference = (color: string) => {
+      const element = document.createElement('div');
+      element.style.backgroundColor = `color-mix(in srgb, ${color}, black 50%)`;
+      document.body.append(element);
+      const value = getComputedStyle(element).backgroundColor;
+      element.remove();
+      return value;
+    };
+    return [
+      elements.map((element) => getComputedStyle(element).backgroundColor),
+      [
+        reference('rgb(0, 0, 128)'),
+        reference(getComputedStyle(document.documentElement).backgroundColor),
+      ],
+    ];
+  });
+  expect(colors).toEqual(expected);
 });

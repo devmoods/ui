@@ -18,6 +18,7 @@ import { Stack } from './Layout';
 import { responsiveCss, responsiveToggle } from './responsiveCss';
 import { type UseBoolean, useBoolean } from './useBoolean';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
 import { cx, toCssLength, withAs } from './utils';
@@ -33,6 +34,22 @@ const MOBILE_TOGGLE = responsiveToggle('sidebar-mobile', MOBILE);
 // `body.style`. A Modal opened from the menu saves the body style when it
 // opens, and puts it back after it closes. When both close at once, that
 // would bring back a lock the menu had already removed.
+// A computed color, like `rgb(0 0 128)`, when it is opaque. Safari blends
+// a see-through header with the page, so the layout token is used then.
+function opaqueColor(color: string) {
+  const alpha =
+    /\/\s*([\d.]+)(%?)\s*\)$/.exec(color) ??
+    /^(?:rgba|hsla)\(.*,\s*([\d.]+)(%?)\s*\)$/.exec(color);
+  if (
+    !color ||
+    color === 'transparent' ||
+    (alpha && Number(alpha[1]) < (alpha[2] ? 100 : 1))
+  ) {
+    return null;
+  }
+  return color;
+}
+
 let pageLocks = 0;
 function lockPage() {
   pageLocks += 1;
@@ -97,6 +114,8 @@ export function ResponsiveSidebarAppLayout({
 
   const sidebarRef = useRef<HTMLElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const headerSlotRef = useRef<HTMLDivElement>(null);
+  const safariBarTopRef = useRef<HTMLDivElement>(null);
   const isMobileMenuOpen = isMobile && menu.value;
   const closeMenu = menu.disable;
   const swipeHandlers = useSwipeToClose({
@@ -105,6 +124,24 @@ export function ResponsiveSidebarAppLayout({
     panelRef: sidebarRef,
     overlayRef,
   });
+
+  // The header can have its own background, from `style` or `className`.
+  // Safari shows it behind the notch, so the bar there dims that color.
+  // Set before the browser paints: Safari reads the color when the bar is
+  // added, and not when it changes.
+  useSafeLayoutEffect(() => {
+    const bar = safariBarTopRef.current;
+    const headerElement = headerSlotRef.current?.firstElementChild;
+    if (!isMobileMenuOpen || !bar || !headerElement) {
+      return;
+    }
+    const color = opaqueColor(getComputedStyle(headerElement).backgroundColor);
+    if (color) {
+      bar.style.setProperty('--safari-bar-header', color);
+    } else {
+      bar.style.removeProperty('--safari-bar-header');
+    }
+  }, [isMobileMenuOpen]);
 
   // While the mobile menu is open: lock the page behind it, move focus into
   // the menu and close it on Escape. Focus goes back where it was on close.
@@ -163,7 +200,11 @@ export function ResponsiveSidebarAppLayout({
       >
         {/* The open mobile menu covers the header and the page. Keep them
             out of reach of the keyboard and screen readers. */}
-        <div className={styles.headerSlot} inert={isMobileMenuOpen}>
+        <div
+          ref={headerSlotRef}
+          className={styles.headerSlot}
+          inert={isMobileMenuOpen}
+        >
           {header}
         </div>
         {isMobile && (
@@ -208,6 +249,7 @@ export function ResponsiveSidebarAppLayout({
           // nothing. See the CSS.
           <>
             <div
+              ref={safariBarTopRef}
               className={cx(styles.safariBar, styles.safariBarTop)}
               data-open={menu.value}
               aria-hidden="true"

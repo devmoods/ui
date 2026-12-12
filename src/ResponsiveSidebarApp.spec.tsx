@@ -526,6 +526,78 @@ describe('on a phone', () => {
     );
   });
 
+  test.each([
+    ['an opaque color', 'rgb(0, 0, 128)', 'rgb(0, 0, 128)'],
+    ['a see-through color', 'rgba(0, 0, 128, 0.5)', ''],
+    ['a see-through color with a slash', 'rgb(0 0 128 / 50%)', ''],
+    [
+      'an opaque color with a slash',
+      'rgb(0 0 128 / 100%)',
+      'rgb(0 0 128 / 100%)',
+    ],
+    ['no color', 'transparent', ''],
+  ])(
+    '<ResponsiveSidebarAppLayout /> dims the background of the header behind the notch, with %s',
+    async (_, background, expected) => {
+      const user = userEvent.setup();
+      const getComputedStyle = window.getComputedStyle.bind(window);
+      const spy = vi
+        .spyOn(window, 'getComputedStyle')
+        .mockImplementation((element) => {
+          const style = getComputedStyle(element);
+          if (element.tagName !== 'HEADER') {
+            return style;
+          }
+          return new Proxy(style, {
+            get: (target, key) =>
+              key === 'backgroundColor'
+                ? background
+                : Reflect.get(target, key, target),
+          });
+        });
+      onTestFinished(() => spy.mockRestore());
+      render(
+        <ResponsiveSidebarAppLayout
+          header={<header>Logo</header>}
+          sidebar="Sidebar"
+        >
+          Content
+        </ResponsiveSidebarAppLayout>,
+      );
+      const top = getSidebar().nextElementSibling as HTMLElement;
+
+      await user.click(screen.getByRole('button', { name: 'Menu' }));
+
+      expect(top.style.getPropertyValue('--safari-bar-header')).toBe(expected);
+    },
+  );
+
+  test('<ResponsiveSidebarAppLayout /> reads the header color again each time the menu opens', async () => {
+    const user = userEvent.setup();
+    function Header() {
+      return (
+        <header style={{ backgroundColor: 'rgb(0, 0, 128)' }}>Logo</header>
+      );
+    }
+    render(
+      <ResponsiveSidebarAppLayout header={<Header />} sidebar="Sidebar">
+        Content
+      </ResponsiveSidebarAppLayout>,
+    );
+    const top = getSidebar().nextElementSibling as HTMLElement;
+    const header = document.querySelector('header')!;
+
+    await openMobileMenu(user);
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe(
+      'rgb(0, 0, 128)',
+    );
+    await user.keyboard('{Escape}');
+
+    header.style.backgroundColor = 'rgba(0, 0, 0, 0)';
+    await openMobileMenu(user);
+    expect(top.style.getPropertyValue('--safari-bar-header')).toBe('');
+  });
+
   test('<ResponsiveSidebarAppLayout /> opens the menu when the screen gets big', () => {
     render(<App />);
 

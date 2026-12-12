@@ -27,7 +27,9 @@ export default defineConfig({
     // The Spreadsheet uses focus, pointer events and the clipboard, the
     // toast uses pointer events, and the top layer test uses a modal
     // <dialog>, [popover] and inert. These differ between browsers. The
-    // other tests run in Chromium only.
+    // bars for iOS Safari under the sidebar menu are checked in WebKit,
+    // which picks them by hit-testing. The other tests run in Chromium
+    // only.
     {
       name: 'firefox',
       testMatch: [
@@ -45,6 +47,7 @@ export default defineConfig({
         'toast.spec.ts',
         'toast-overlays.spec.ts',
         'top-layer.spec.ts',
+        'sidebar-safari-bars.spec.ts',
       ],
       use: { ...devices['Desktop Safari'] },
     },
