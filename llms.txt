@@ -2363,8 +2363,10 @@ export const theme = createTheme({
   `linkText` or `primaryDark` to choose them yourself.
 - The current page in the sidebar (`colors.activeText`) is the primary
   color, also when it looks like the text, made darker or lighter when
-  needed so it has 4.5:1 contrast on `gray[20]` (the background of the
-  item) and on the surface. Set `activeText` to choose it yourself.
+  needed so it has 4.5:1 contrast on `gray[20]`, the background of the
+  item (a see-through `gray[20]` is measured on `gray['05']`, the
+  sidebar). It is readable on the surface too, when one color can be
+  readable on both. Set `activeText` to choose it yourself.
 - The deep teal primary color of the previous versions is `#0f766e`.
   Set `colors: { primary: '#0f766e' }` to keep it.
 - `classicTheme` is the look of earlier versions: a bright blue, gray

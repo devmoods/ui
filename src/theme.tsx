@@ -332,14 +332,10 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
   if (typeof colors.activeText === 'string') {
     const isDerived =
       lightColors.activeText ===
-      activeTextColor(
-        lightColors.primary,
-        lightColors.gray?.[20],
-        lightSurface,
-      );
+      activeTextColor(lightColors.primary, lightColors.gray, lightSurface);
     colors.activeText = activeTextColor(
       isDerived ? colors.primary : colors.activeText,
-      colors.gray?.[20],
+      colors.gray,
       surface,
     );
   }
@@ -619,7 +615,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     ...(darkSurface ? darkGrayScale(surface) : lightGrayScale(measuredSurface)),
     ...grayOverrides,
   };
-  const activeText = activeTextColor(primary, gray[20], measuredSurface);
+  const activeText = activeTextColor(primary, gray, measuredSurface);
   // Light text on a dark field: the theme's own gray-40, or a light slate.
   const darkFieldMutedText = grayOverrides?.[40] ?? '#94a3b8';
   const formsBackground = darkSurface ? adjustColor(surface, 8) : white;
@@ -1379,17 +1375,47 @@ function contrastTextColor(
 /**
  * The text of the current item in a menu, like the current page in the
  * sidebar: `color` (the primary color), made darker or lighter until it is
- * readable (4.5:1) on the gray-20 background of the item and on the
- * surface. Unlike links, it stays the primary color when that looks like
- * the text, as the bold text on the gray background shows the item.
+ * readable (4.5:1) on the gray-20 background of the item, and on the
+ * surface too when one color can be readable on both. The item wins, as
+ * the text is on it. A see-through gray-20 is measured on the sidebar
+ * (gray-05) on the surface. Unlike links, it stays the primary color when
+ * that looks like the text, as the bold text on the gray background shows
+ * the item.
  */
-function activeTextColor(color: string, gray20: unknown, surface: string) {
-  return readableOn(
-    color,
-    [gray20, surface].filter(
-      (background): background is string => typeof background === 'string',
-    ),
+function activeTextColor(
+  color: string,
+  gray: Record<string, unknown> | undefined,
+  surface: string,
+) {
+  const seen = seenColor([gray?.[20], gray?.['05'], surface]);
+  const item = seen == null ? [] : [RGBAArrayToHex(seen)];
+  const onBoth = readableOn(color, [...item, surface]);
+  return readableOn(onBoth, item) === onBoth ? onBoth : readableOn(color, item);
+}
+
+/**
+ * The color seen where `layers` (top first) lie on each other: a
+ * see-through layer is mixed with the ones under it. The last layer is
+ * taken as opaque, like the surface in the other helpers. Null when a
+ * layer that shows can not be measured, like `var()`.
+ */
+function seenColor([top, ...under]: readonly unknown[]): RGBA | null {
+  const rgba = parseCssColor(String(top));
+  if (rgba == null) {
+    return null;
+  }
+  const alpha = rgba[3];
+  if (alpha === 1 || under.length === 0) {
+    return [rgba[0], rgba[1], rgba[2], 1];
+  }
+  const below = seenColor(under);
+  if (below == null) {
+    return null;
+  }
+  const [r, g, b] = [0, 1, 2].map(
+    (i) => rgba[i] * alpha + below[i] * (1 - alpha),
   );
+  return [r, g, b, 1];
 }
 
 /**

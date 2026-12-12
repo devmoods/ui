@@ -674,6 +674,38 @@ describe('active text', () => {
     expect(contrast(colors.activeText, '#cccccc')).toBeGreaterThanOrEqual(4.5);
   });
 
+  test('is readable on the item when no color is readable on the surface too', () => {
+    const { colors } = createTheme({
+      colors: { gray: { 20: '#555555' } },
+    }).tokens;
+
+    expect(contrast(colors.activeText, '#555555')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('measures a see-through item background on the sidebar', () => {
+    const { colors } = createTheme({
+      colors: { primary: '#767676', gray: { 20: '#00000080' } },
+    }).tokens;
+    // Half black on the gray-05 sidebar
+    const [r, g, b] = hexToRGBA(colors.gray['05']);
+    const item = RGBAToHex(
+      `rgb(${Math.round(r / 2)}, ${Math.round(g / 2)}, ${Math.round(b / 2)})`,
+    );
+
+    expect(contrast(colors.activeText, item)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('skips a see-through item background on a sidebar it can not measure', () => {
+    const { colors } = createTheme({
+      colors: {
+        primary: '#9a3412',
+        gray: { '05': 'var(--sidebar)', 20: '#00000080' },
+      },
+    }).tokens;
+
+    expect(colors.activeText).toBe('#9a3412');
+  });
+
   test('keeps a primary color it can not measure', () => {
     const { colors } = createTheme({
       colors: { primary: 'var(--brand)' },
@@ -714,6 +746,14 @@ describe('active text', () => {
     expect(contrast(colors.activeText, colors.gray[20])).toBeGreaterThanOrEqual(
       4.5,
     );
+  });
+
+  // A theme object made by hand, or by an older version of the library
+  test('is left out in dark mode when the light theme has none', () => {
+    const light = createTheme({});
+    delete (light.tokens.colors as Record<string, unknown>).activeText;
+
+    expect(convertToDarkTheme(light).tokens.colors.activeText).toBeUndefined();
   });
 });
 
