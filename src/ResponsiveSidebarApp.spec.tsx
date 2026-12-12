@@ -497,6 +497,35 @@ describe('on a phone', () => {
     expect(getSidebar()).toHaveAttribute('data-open', 'true');
   });
 
+  test('<ResponsiveSidebarAppLayout /> shows bars for iOS Safari only while the menu is open', async () => {
+    // iOS Safari colors its bars at the screen edges from a fixed element
+    // there. These give it the dimmed colors (see the CSS).
+    const user = userEvent.setup();
+    render(<App />);
+    const top = getSidebar().nextElementSibling as HTMLElement;
+    const bottom = top.nextElementSibling as HTMLElement;
+    for (const bar of [top, bottom]) {
+      expect(bar.tagName).toBe('DIV');
+      expect(bar).toHaveAttribute('aria-hidden', 'true');
+      expect(bar).toBeEmptyDOMElement();
+      expect(bar).toHaveAttribute('data-open', 'false');
+    }
+
+    await openMobileMenu(user);
+    expect(top).toHaveAttribute('data-open', 'true');
+    expect(bottom).toHaveAttribute('data-open', 'true');
+
+    await user.click(getMenuButtons()[1]);
+    expect(top).toHaveAttribute('data-open', 'false');
+    expect(bottom).toHaveAttribute('data-open', 'false');
+
+    // Larger screens have no menu, and no bars.
+    resizeScreen(1300);
+    expect(getSidebar().nextElementSibling).toBe(
+      screen.getByRole('main', { hidden: true }),
+    );
+  });
+
   test('<ResponsiveSidebarAppLayout /> opens the menu when the screen gets big', () => {
     render(<App />);
 

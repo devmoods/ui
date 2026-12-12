@@ -202,6 +202,23 @@ export function ResponsiveSidebarAppLayout({
 
           {sidebar}
         </aside>
+        {isMobile && (
+          // Tell iOS Safari to dim its bars at the top and bottom of the
+          // screen with the page while the menu is open. They paint
+          // nothing. See the CSS.
+          <>
+            <div
+              className={cx(styles.safariBar, styles.safariBarTop)}
+              data-open={menu.value}
+              aria-hidden="true"
+            />
+            <div
+              className={cx(styles.safariBar, styles.safariBarBottom)}
+              data-open={menu.value}
+              aria-hidden="true"
+            />
+          </>
+        )}
 
         <main className={styles.contentContainer} inert={isMobileMenuOpen}>
           <div className={styles.content}>{children}</div>
