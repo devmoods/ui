@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import {
   act,
   cleanup,
@@ -7,6 +9,7 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
+import { compile } from 'sass';
 
 import { Popover } from './Popover';
 import { Toast, ToastProvider, useToast } from './Toast';
@@ -739,6 +742,16 @@ test('<ToastProvider /> puts toasts in a live region', async () => {
   const alert = screen.getByRole('alert');
   expect(alert).toHaveTextContent('Oops');
   expect(alert.closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
+});
+
+test('Toast region has no backdrop, so iOS Safari shows a new theme behind the notch', () => {
+  // The region is always open in the top layer. iOS Safari takes its
+  // backdrop for a dimmed page and keeps the old color behind the notch.
+  // jsdom does not draw, so check the compiled CSS.
+  const { css } = compile(path.join(__dirname, 'Toast.module.scss'));
+  const rules = css.split('}').map((rule) => rule.replace(/\s+/g, ' ').trim());
+
+  expect(rules).toContain('.region::backdrop { display: none;');
 });
 
 test('useToast() says what is missing without a ToastProvider', () => {
