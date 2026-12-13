@@ -3,13 +3,16 @@
   --notification-badge-gap: 2px;
 }
 
+// The --Badge-* variables are set by a parent, like Button, that needs a
+// smaller badge.
 .badge {
   display: inline-block;
   background: var(--colors-gray-20);
   color: var(--colors-primary-text);
-  padding: 4px 8px;
+  padding: var(--Badge-padding, 4px 8px);
+  margin-inline-start: var(--Badge-marginInlineStart, 0);
   border-radius: 4px;
-  font-size: calc(14px * var(--typography-scale, 1));
+  font-size: var(--Badge-fontSize, calc(14px * var(--typography-scale, 1)));
   line-height: 1.25;
   flex-shrink: 0;
   flex-grow: 0;
@@ -42,7 +45,7 @@
 
 .badge-pill {
   border-radius: 99em;
-  padding: 4px 12px;
+  padding: var(--Badge-padding, 4px 12px);
 }
 
 .notificationBadge {
@@ -50,6 +53,10 @@
   display: inline-flex;
   flex-shrink: 0;
   width: auto;
+  // Keeps its own size and place, also in a Button.
+  --Badge-padding: initial;
+  --Badge-marginInlineStart: initial;
+  --Badge-fontSize: initial;
 }
 
 .notificationBadge > .badge {

@@ -53,7 +53,7 @@ export function Switch({
 
   return (
     <label
-      className={cx(styles.root, className)}
+      className={cx(styles.root, group && styles.inGroup, className)}
       style={style}
       data-disabled={inputProps.disabled}
       data-checked={inputProps.checked}

@@ -225,7 +225,14 @@ export const InlineRadioGroupLayout = withAs<Record<string, unknown>, 'div'>(
 );
 
 export const StandardRadioGroupLayout = withAs<Record<string, unknown>, 'div'>(
-  function StandardRadioGroupLayout(props) {
-    return <Stack spacing="s" {...props} />;
+  function StandardRadioGroupLayout({ className, ...props }) {
+    return (
+      <Stack
+        spacing="s"
+        {...props}
+        // A spacing given by the caller is kept on touch screens too.
+        className={cx(props.spacing == null && styles.options, className)}
+      />
+    );
   },
 );

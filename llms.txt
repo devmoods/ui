@@ -946,7 +946,10 @@ export function PriceRange() {
   a form under a generated key. Pass `name` to choose the key. Values are
   compared as text: an option with `value={1}` is checked when the group's
   value is `'1'` or `1`. The value from `onChange` is always text, like
-  `'1'`.
+  `'1'`. On touch screens each option is at least 44px tall, and the
+  default layout (a column) drops the gap between its rows there, so the
+  rows are not spread out. Keep it for a list of options. Set
+  `as={Stack} horizontal` only for options on one line.
 - Filter chips: `variant="chips"` on `RadioGroup` (pick one) or
   `CheckboxGroup` (pick many). Separate pills that wrap over several lines,
   so do not set `as`. Use it instead of a row of `Button`s with
@@ -1252,7 +1255,9 @@ export function OrderFilters() {
   `<form>` it stays in place, so its fields and buttons belong to the form,
   in their order and in their `<fieldset>`. Elsewhere, CSS that reaches the
   popover through a parent, like `.toolbar [role=dialog]`, does not match
-  it. Style it with `className`.
+  it. Style it with `className`. Its padding is the theme's `--spacing-m`
+  (16px in the default theme), like a Card, so form fields and buttons fit
+  without padding of your own.
 - `Tooltip`: `title`; the child is the element it describes. With an
   empty `title` (`''`, `null` or `undefined`) nothing shows, so you can
   pass one only sometimes without changing the markup. On touch
@@ -1394,8 +1399,11 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   the page and change its text.
 - `Badge`: `intent` `danger`, `warning`, `success`, `none`; `pill` for
   round ends. The text shows in capitals; `uppercase={false}` keeps the
-  case you wrote. `NotificationBadge` puts a `count` on its child, with
-  `max` (shows `99+` above it) and `dot` (a dot with no number). Screen
+  case you wrote. In a `Button` it is smaller, with a bit of room before
+  it, for a count after the text:
+  `<Button startIcon={<HiOutlineAdjustmentsHorizontal />}>Filters<Badge pill>2</Badge></Button>`.
+  `NotificationBadge` puts a `count` on its child, with `max` (shows `99+`
+  above it) and `dot` (a dot with no number). Screen
   readers hear it as "4 new", or "New" with `dot` (the texts
   `notificationBadge.count` and `notificationBadge.new`). Set `label` to
   say more, like `label="3 orders waiting"`. On an icon button, the name

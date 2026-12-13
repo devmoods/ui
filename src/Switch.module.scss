@@ -17,6 +17,14 @@
   .root {
     min-height: 44px;
   }
+
+  // The default CheckboxGroup layout has no gap between its rows on touch
+  // screens, so it gives a Switch in it padding to keep rows with a
+  // description apart. Other layouts keep their gap, and give none.
+  .inGroup {
+    box-sizing: border-box;
+    padding-block: var(--CheckboxGroup-rowPadding, 0);
+  }
 }
 
 .root[data-disabled='true'] {

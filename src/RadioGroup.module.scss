@@ -8,9 +8,24 @@
 }
 
 // The whole row is the tap area. On touch screens it is at least 44px tall.
+// The padding makes it so, also for a label over several lines, and is the
+// space between the rows of a group (see .options).
 @media (pointer: coarse) {
   .root {
+    box-sizing: border-box;
     min-height: 44px;
+    padding-block: 10px;
+  }
+}
+
+// The options of a RadioGroup, in the default layout. On touch screens the
+// rows have room enough in their padding, so a gap between them on top of
+// it spreads them out more than the rest of the form. Only the gap between
+// rows goes: options side by side keep theirs. Three classes, to win over
+// the gap of Stack (two classes), whatever order the CSS loads in.
+@media (pointer: coarse) {
+  .options.options.options {
+    row-gap: 0;
   }
 }
 

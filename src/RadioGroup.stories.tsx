@@ -8,7 +8,12 @@ import { FieldSet, Legend } from './Form';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { Money } from './Money';
-import { Radio, RadioGroup } from './RadioGroup';
+import {
+  InlineRadioGroupLayout,
+  Radio,
+  RadioGroup,
+  StandardRadioGroupLayout,
+} from './RadioGroup';
 import {
   Intro,
   Playground as PlaygroundLayout,
@@ -91,10 +96,8 @@ export function Playground() {
             onChange={(e) => setDelivery(e.target.value)}
             disabled={disabled}
             error={error}
-            // The same as the default layout when not on one line.
-            as={Stack}
-            spacing={inline ? undefined : 's'}
-            horizontal={inline}
+            // The same as `as={Stack} horizontal wrap` on one line.
+            as={inline ? InlineRadioGroupLayout : StandardRadioGroupLayout}
             wrap={inline}
           >
             {DELIVERY.map((option) => (

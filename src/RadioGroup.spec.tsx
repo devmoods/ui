@@ -1,3 +1,5 @@
+import styles from './RadioGroup.module.scss';
+
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { vi } from 'vitest';
@@ -6,6 +8,7 @@ import {
   InlineRadioGroupLayout,
   Radio,
   RadioGroup,
+  StandardRadioGroupLayout,
   useRadioGroupState,
 } from './RadioGroup';
 
@@ -20,7 +23,7 @@ test('<RadioGroup />', () => {
   expect(container.firstChild).toMatchInlineSnapshot(`
     <div
       aria-disabled="false"
-      class="_vstack_8d39cb _radioGroup_2db942 _stack--spacing-s_8d39cb"
+      class="_vstack_8d39cb _options_2db942 _radioGroup_2db942 _stack--spacing-s_8d39cb"
       data-error="false"
       data-radio-group="best-food"
       data-variant="normal"
@@ -323,4 +326,68 @@ test('an option without a value is not checked when the group has none', () => {
     </RadioGroup>,
   );
   expect(screen.getByRole('radio', { name: 'Any' })).not.toBeChecked();
+});
+
+// On touch screens each row is 44px tall, and the `options` class drops the
+// gap of the group, so the rows are not spread out more than the rest of the
+// form.
+test('the default layout marks its options for touch screens', () => {
+  render(
+    <RadioGroup
+      name="delivery"
+      aria-label="Delivery"
+      onChange={() => {}}
+      className="mine"
+    >
+      <Radio value="pickup">Pick up</Radio>
+    </RadioGroup>,
+  );
+
+  expect(screen.getByRole('radiogroup', { name: 'Delivery' })).toHaveClass(
+    styles.radioGroup,
+    styles.options,
+    'mine',
+  );
+});
+
+test('a layout of its own, a spacing of its own and chips keep their gap', () => {
+  render(
+    <>
+      <RadioGroup
+        name="unit"
+        aria-label="Unit"
+        onChange={() => {}}
+        as={InlineRadioGroupLayout}
+      >
+        <Radio value="km">km</Radio>
+      </RadioGroup>
+      <RadioGroup
+        name="delivery"
+        aria-label="Delivery"
+        onChange={() => {}}
+        as={StandardRadioGroupLayout}
+        spacing="l"
+      >
+        <Radio value="pickup">Pick up</Radio>
+      </RadioGroup>
+      <RadioGroup
+        name="size"
+        aria-label="Size"
+        onChange={() => {}}
+        variant="chips"
+      >
+        <Radio value="s">S</Radio>
+      </RadioGroup>
+    </>,
+  );
+
+  expect(screen.getByRole('radiogroup', { name: 'Unit' })).not.toHaveClass(
+    styles.options,
+  );
+  expect(screen.getByRole('radiogroup', { name: 'Delivery' })).not.toHaveClass(
+    styles.options,
+  );
+  expect(screen.getByRole('radiogroup', { name: 'Size' })).not.toHaveClass(
+    styles.options,
+  );
 });

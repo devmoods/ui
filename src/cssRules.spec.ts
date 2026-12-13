@@ -693,6 +693,121 @@ test.each([
   expect(declarations[`${scroller} { overscroll-behavior }`]).toBe('contain');
 });
 
+const classCount = (selector: string) =>
+  (selector.match(/\.[\w-]+/g) ?? []).length;
+
+// On touch screens Checkbox and Radio rows get their 44px from padding,
+// and the default group layout drops its gap, so the rows are not spread
+// out more than the rest of a form. The rule must win over the gap of
+// Stack, whatever order the CSS loads in.
+test.each(['Checkbox.module.scss', 'RadioGroup.module.scss'])(
+  '%s: a group has no gap between its rows on touch screens',
+  (file) => {
+    let stackGap = '';
+    getSheet('Layout.module.scss').root.walkRules((rule) => {
+      if (rule.selector.includes('stack--spacing-s')) {
+        stackGap = rule.selector;
+      }
+    });
+    expect(stackGap).not.toBe('');
+
+    const gaps: string[] = [];
+    const padded: string[] = [];
+    getSheet(file).root.walkRules((rule) => {
+      if (!inMedia(rule, /\(pointer:\s*coarse\)/)) {
+        return;
+      }
+      // Only the gap between rows: options side by side keep theirs.
+      rule.walkDecls(/^(gap|row-gap|column-gap)$/, (decl) => {
+        gaps.push(`${rule.selector} { ${decl.prop}: ${decl.value} }`);
+        expect(classCount(rule.selector)).toBeGreaterThan(classCount(stackGap));
+      });
+      rule.walkDecls('padding-block', () => {
+        padded.push(rule.selector);
+      });
+    });
+    expect(gaps).toEqual(['.options.options.options { row-gap: 0 }']);
+    expect(padded).toEqual(['.root']);
+  },
+);
+
+// A Switch has no padding of its own on touch screens. In a CheckboxGroup
+// it gets padding only from the default layout, which drops the gap
+// between rows. Groups that keep their gap give it none.
+test('a Switch gets row padding only from the default CheckboxGroup layout', () => {
+  const touchDecls = (file: string, prop: string | RegExp) => {
+    const found: string[] = [];
+    getSheet(file).root.walkRules((rule) => {
+      if (inMedia(rule, /\(pointer:\s*coarse\)/)) {
+        rule.walkDecls(prop, (decl) => {
+          found.push(`${rule.selector} { ${decl.prop}: ${decl.value} }`);
+        });
+      }
+    });
+    return found;
+  };
+  expect(touchDecls('Checkbox.module.scss', /^--CheckboxGroup-/)).toEqual([
+    '.options.options.options { --CheckboxGroup-rowPadding: 10px }',
+  ]);
+  expect(touchDecls('Switch.module.scss', 'padding-block')).toEqual([
+    '.inGroup { padding-block: var(--CheckboxGroup-rowPadding, 0) }',
+  ]);
+
+  // Every group resets it, so a group inside the default layout does not
+  // pass the padding on to its own switches.
+  const resets: string[] = [];
+  getSheet('Checkbox.module.scss').root.walkDecls(
+    /^--CheckboxGroup-/,
+    (decl) => {
+      if (decl.parent?.parent?.type === 'root') {
+        resets.push(`${selectorOf(decl.parent)} { ${decl.value} }`);
+      }
+    },
+  );
+  expect(resets).toEqual(['.group { initial }']);
+});
+
+// The padding is the space between the rows of a group on touch screens.
+// Boxes made bigger with --Checkbox-size still get some, so they do not
+// touch.
+test('Checkbox rows keep some padding on touch screens, also with big boxes', () => {
+  const padding: string[] = [];
+  getSheet('Checkbox.module.scss').root.walkRules('.root', (rule) => {
+    if (inMedia(rule, /\(pointer:\s*coarse\)/)) {
+      rule.walkDecls('padding-block', (decl) => {
+        padding.push(decl.value);
+      });
+    }
+  });
+  // Sass drops the calc() inside max().
+  expect(padding).toEqual(['max(4px, (44px - var(--Checkbox-size)) / 2)']);
+});
+
+// Button makes a Badge in it smaller with --Badge-* variables. Badge reads
+// each of them, and NotificationBadge resets them, so its count keeps its
+// size and place in a button.
+test('Button, Badge and NotificationBadge use the same --Badge-* variables', () => {
+  const set: string[] = [];
+  getSheet('Button.module.scss').root.walkDecls(/^--Badge-/, (decl) => {
+    set.push(decl.prop);
+  });
+  const read = new Set<string>();
+  const reset: string[] = [];
+  getSheet('Badge.module.scss').root.walkDecls((decl) => {
+    for (const [, name] of decl.value.matchAll(/var\((--Badge-[\w-]+)/g)) {
+      read.add(name);
+    }
+    if (decl.prop.startsWith('--Badge-')) {
+      expect(selectorOf(decl.parent)).toBe('.notificationBadge');
+      expect(decl.value).toBe('initial');
+      reset.push(decl.prop);
+    }
+  });
+  expect(set.length).toBeGreaterThan(0);
+  expect(set.sort()).toEqual([...read].sort());
+  expect(reset.sort()).toEqual([...read].sort());
+});
+
 // Overflow cuts off what is outside the scroll area. Buttons draw their
 // focus ring 2px outside, so the room is the ring and the 2px.
 test('Popover leaves room for the focus ring of a button at its edge', () => {
