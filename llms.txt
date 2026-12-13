@@ -1271,6 +1271,7 @@ export function OrderFilters() {
   `<dialog>` it stays on top, Escape closes only the tooltip, and it keeps
   the colors of a `ThemeScope` and the language of the section it is in.
 - `useToast()`: `toast({ title, description, intent, duration, action })`.
+  Only `title` is needed: `toast({ title: 'Saved' })` is a short toast.
   `duration` is in ms (default 10000). `duration: Infinity` keeps the
   toast until the user closes it. Toasts can be swiped away.
   `action: { label: 'Undo', onClick }` adds a button, and the toast closes

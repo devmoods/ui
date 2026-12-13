@@ -280,6 +280,26 @@ test('<ToastProvider /> shows toasts from useToast', async () => {
   expect(screen.getByText('Hello')).toBeInTheDocument();
 });
 
+test('a toast can have only a title', async () => {
+  const user = setup();
+  function App() {
+    const toast = useToast();
+    return (
+      <button type="button" onClick={() => toast({ title: 'Saved' })}>
+        Show
+      </button>
+    );
+  }
+  render(
+    <ToastProvider>
+      <App />
+    </ToastProvider>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Show' }));
+  expect(screen.getByText('Saved')).toBeInTheDocument();
+});
+
 function ToastApp() {
   const toast = useToast();
   return (
