@@ -2,6 +2,7 @@ import {
   Component,
   type ComponentType,
   createElement,
+  isValidElement,
   type ReactNode,
   useState,
 } from 'react';
@@ -13,7 +14,8 @@ export interface ErrorBoundaryProps {
   /**
    * Shown instead of the children after an error. A function gets the
    * error and `resetErrorBoundary`, which shows the children again. What it
-   * returns keeps its state when the page renders again.
+   * returns keeps its state when the page renders again. A component made
+   * with `memo`, `forwardRef` or `lazy` is rendered like `FallbackComponent`.
    */
   fallback?: ReactNode | ((props: ErrorBoundaryFallbackProps) => ReactNode);
   /**
@@ -53,6 +55,25 @@ function DefaultFallback() {
         <p>{t('errorBoundary.message')}</p>
       </Alert>
     </div>
+  );
+}
+
+const exoticTypes = new Set([
+  Symbol.for('react.memo'),
+  Symbol.for('react.forward_ref'),
+  Symbol.for('react.lazy'),
+]);
+
+// A component made with `memo`, `forwardRef` or `lazy`. These are objects,
+// not nodes React can show, but the type of a render function lets them in.
+function isExoticComponent(
+  fallback: unknown,
+): fallback is ComponentType<ErrorBoundaryFallbackProps> {
+  return (
+    typeof fallback === 'object' &&
+    fallback !== null &&
+    !isValidElement(fallback) &&
+    exoticTypes.has((fallback as { $$typeof?: symbol }).$$typeof!)
   );
 }
 
@@ -107,6 +128,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
       // its own state.
       if (FallbackComponent != null) {
         return createElement(FallbackComponent, props);
+      }
+      if (isExoticComponent(fallback)) {
+        return createElement(fallback, props);
       }
       // Called, not a component of its own: a new inline function on each
       // render keeps the state of what it returns.

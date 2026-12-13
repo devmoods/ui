@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { lazy, memo, Suspense, useState } from 'react';
+import { forwardRef, lazy, memo, Suspense, useState } from 'react';
 import { type MockInstance } from 'vitest';
 
 import {
@@ -276,6 +276,37 @@ test('FallbackComponent can be made with lazy', async () => {
   await user.click(await screen.findByRole('button', { name: 'Try again' }));
 
   expect(screen.getByText('All good')).toBeInTheDocument();
+});
+
+test.each([
+  [
+    'memo',
+    memo(({ error }: ErrorBoundaryFallbackProps) => <p>{error.message}</p>),
+  ],
+  [
+    'forwardRef',
+    forwardRef<HTMLParagraphElement, ErrorBoundaryFallbackProps>(
+      ({ error }, ref) => <p ref={ref}>{error.message}</p>,
+    ),
+  ],
+  [
+    'lazy',
+    lazy(async () => ({
+      default: ({ error }: ErrorBoundaryFallbackProps) => (
+        <p>{error.message}</p>
+      ),
+    })),
+  ],
+])('fallback can be a component made with %s', async (_, Fallback) => {
+  render(
+    <Suspense fallback="Loading">
+      <ErrorBoundary onError={() => {}} fallback={Fallback}>
+        <Bomb />
+      </ErrorBoundary>
+    </Suspense>,
+  );
+
+  expect(await screen.findByText('Boom')).toBeInTheDocument();
 });
 
 test('FallbackComponent wins over fallback', () => {

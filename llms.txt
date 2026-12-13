@@ -1492,7 +1492,8 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   React logs it to the console already. Define the component outside your
   component, like below. It can use hooks, and can be made with `memo` or
   `lazy`. `fallback` takes an element, or a function that gets the same
-  props and is called on each render. Lint rules like
+  props and is called on each render (a `memo`, `forwardRef` or `lazy`
+  component there works like `FallbackComponent`). Lint rules like
   `react/no-unstable-nested-components` flag an inline function there, so
   prefer `FallbackComponent`.
 
