@@ -6,8 +6,11 @@ import {
   type ChangeEventHandler,
   type FocusEventHandler,
   type KeyboardEventHandler,
+  type InputHTMLAttributes,
   type ReactElement,
   type ReactNode,
+  type Ref,
+  type TextareaHTMLAttributes,
 } from 'react';
 import { flushSync } from 'react-dom';
 
@@ -35,6 +38,10 @@ export interface NumberInputProps<
    * decimal marks.
    */
   locale?: string;
+  /** The smallest number. Leaving the field clamps to it. */
+  min?: number | string;
+  /** The largest number. Leaving the field clamps to it. */
+  max?: number | string;
   /**
    * Called with the number when it changes: when the user types, and when
    * leaving the field clamps it to `min` or `max`.
@@ -343,6 +350,28 @@ type MultilineNumberInput = (
   >,
 ) => ReactElement;
 
+/**
+ * With a `multiline` that is only known when the app runs, like
+ * `multiline={fromSettings}`, the field can be either, so the ref, the
+ * events and `field` are for both.
+ */
+type EitherNumberInput = <Multiline extends boolean>(
+  props: { multiline: Multiline } & (boolean extends Multiline
+    ? NumberInputProps<NumberInputField> &
+        Omit<EitherFieldProps, keyof NumberInputProps | 'as'> & {
+          as?: 'input';
+          ref?: Ref<NumberInputField>;
+        }
+    : never),
+) => ReactElement;
+
+// The attributes an input and a textarea both have.
+type EitherFieldProps = Pick<
+  TextareaHTMLAttributes<NumberInputField>,
+  keyof TextareaHTMLAttributes<NumberInputField> &
+    keyof InputHTMLAttributes<NumberInputField>
+>;
+
 /** Without `multiline`, an input. */
 type SingleLineNumberInput = (
   props: PropsWithAs<
@@ -352,6 +381,9 @@ type SingleLineNumberInput = (
 ) => ReactElement;
 
 // The textarea signature is first. `ComponentProps<typeof NumberInput>`
-// reads the last one, so it stays the props of a single line field.
+// reads the last one, so it stays the props of a single line field. The
+// one for a `multiline` boolean takes only a boolean, not `true`, `false`
+// or no `multiline`, so it never picks the types for the other two.
 export const NumberInput = NumberInputBase as unknown as MultilineNumberInput &
+  EitherNumberInput &
   SingleLineNumberInput;

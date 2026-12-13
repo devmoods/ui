@@ -85,13 +85,7 @@ describe('<NumberInput />', () => {
   });
 
   test.each([true, false])('multiline=%s', async (multiline) => {
-    render(
-      multiline ? (
-        <NumberInput multiline />
-      ) : (
-        <NumberInput {...defaultProps} multiline={false} />
-      ),
-    );
+    render(<NumberInput multiline={multiline} />);
 
     const element = await screen.findByRole('textbox');
     expect(element.tagName).toEqual(multiline ? 'TEXTAREA' : 'INPUT');
@@ -355,6 +349,59 @@ test('NumberInput types the ref, events and field after what it renders', () => 
     <NumberInput key="select" as="select" />,
   ];
   expect(elements).toHaveLength(6);
+});
+
+test('NumberInput with a multiline known when the app runs takes what both fields take', () => {
+  const fieldRef = createRef<HTMLInputElement | HTMLTextAreaElement>();
+  const settings: { multiline: boolean; min: number } = {
+    multiline: true,
+    min: 0,
+  };
+  const elements = [
+    <NumberInput
+      key="either"
+      multiline={settings.multiline}
+      ref={fieldRef}
+      max={9}
+      onBlur={(event) => event.currentTarget.checkValidity()}
+      onChange={(event) => event.field.setSelectionRange(0, 1)}
+    />,
+    <NumberInput key="settings" {...settings} />,
+    <NumberInput
+      key="either-blur"
+      multiline={settings.multiline}
+      // @ts-expect-error -- the field may be a textarea, without stepUp
+      onBlur={(event) => event.currentTarget.stepUp()}
+    />,
+    <NumberInput
+      key="either-change"
+      multiline={settings.multiline}
+      // @ts-expect-error -- the field may be an input, without rows
+      onChange={(event) => event.field.rows}
+    />,
+  ];
+  expect(elements).toHaveLength(4);
+});
+
+test('NumberInput with multiline clamps to min and max', async () => {
+  const onChange = vi.fn<(event: NumberInputChangeEvent) => void>();
+  render(
+    <NumberInput
+      aria-label="Amount"
+      multiline
+      min={1}
+      max={9}
+      onChange={onChange}
+    />,
+  );
+  const user = userEvent.setup();
+  const textarea = screen.getByRole('textbox');
+
+  await user.type(textarea, '12');
+  await user.tab();
+  expect(lastValue(onChange)).toBe('9');
+  expect(onChange.mock.lastCall?.[0].field).toBe(textarea);
+  expect(textarea).toHaveValue('9');
 });
 
 // Validation in onChange sees the clamped text, on blur and on Enter
