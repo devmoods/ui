@@ -89,9 +89,11 @@ for (const theme of canaryThemes) {
   for (const story of storyPages) {
     test(`${story} in ${theme.name}`, async ({ page }, testInfo) => {
       const phone = testInfo.project.name === 'phone';
-      await theme.use(page);
+      const mode = await theme.use(page);
       await page.goto(`/components/${story}`);
       await expect(page.locator('main h1').first()).toHaveText(story);
+      // A fresh visit should follow the system without touching the switch.
+      await expect(page.locator('body')).toHaveAttribute('data-mode', mode);
       await page.waitForLoadState('networkidle');
 
       const key = `${testInfo.project.name} ${theme.name} ${story}`;

@@ -14,8 +14,8 @@ export const storyPages = fs
 
 interface CanaryTheme {
   name: string;
-  /** Sets the theme before the page loads. */
-  use: (page: Page) => Promise<void>;
+  /** Sets the theme before navigation and returns the expected system mode. */
+  use: (page: Page) => Promise<'light' | 'dark'>;
 }
 
 // The Storybook keeps the theme in localStorage.
@@ -25,6 +25,7 @@ export const storybookTheme =
     await page.addInitScript((key) => {
       localStorage.setItem('theme', JSON.stringify(key));
     }, theme);
+    return colorScheme;
   };
 
 /** The themes to check in, from "Styling and theming" in AGENTS.md. */
