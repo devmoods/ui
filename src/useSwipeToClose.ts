@@ -310,8 +310,12 @@ export function useSwipeToClose({
     const y1 = Math.min(1, slope * x1);
     const easing = `${duration}ms cubic-bezier(${round(x1)}, ${round(y1)}, 0, 1)`;
 
+    // These replace the transitions in the CSS. A panel or overlay that the
+    // CSS hides with `visibility` when closed would then go at once, so
+    // they stay visible until the slide ends.
+    const keepVisible = closing ? `, visibility ${duration}ms` : '';
     markStyled(panel, overlay);
-    panel?.style.setProperty('transition', `transform ${easing}`);
+    panel?.style.setProperty('transition', `transform ${easing}${keepVisible}`);
     panel?.style.setProperty(
       'transform',
       translate(axis, closing ? `${direction * 100}%` : '0px'),
@@ -319,8 +323,8 @@ export function useSwipeToClose({
     if (overlay) {
       overlay.style.transition =
         overlay === panel
-          ? `transform ${easing}, opacity ${easing}`
-          : `opacity ${easing}`;
+          ? `transform ${easing}, opacity ${easing}${keepVisible}`
+          : `opacity ${easing}${keepVisible}`;
       overlay.style.opacity = closing ? '0' : '1';
     }
 

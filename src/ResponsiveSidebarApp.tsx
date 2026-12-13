@@ -149,22 +149,6 @@ export function ResponsiveSidebarAppLayout({
     overlayRef,
   });
 
-  // The header can have its own background, from `style` or `className`.
-  // Safari shows it behind the notch, so the bar there starts with that
-  // color, and turns into the menu color as the menu slides in. Read on
-  // each open, as the header can change. Set before the browser paints.
-  useSafeLayoutEffect(() => {
-    const bar = safariBarTopRef.current;
-    if (!isMobileMenuOpen || !bar || !isWebKit()) {
-      return;
-    }
-    // The header slot is always rendered with the bar.
-    bar.style.setProperty(
-      '--safari-bar-header',
-      safariHeaderColor(headerSlotRef.current!),
-    );
-  }, [isMobileMenuOpen]);
-
   // The bars for iOS Safari follow the overlay as it fades in and out, and
   // while the menu is swiped. Safari reads their color only when a fixed
   // element is added or removed, so the top bar is put back in its place
@@ -210,13 +194,33 @@ export function ResponsiveSidebarAppLayout({
       const running = overlay.getAnimations?.().length > 0;
       frame = running || still < 10 ? requestAnimationFrame(tick) : 0;
     };
-    const start = () => {
+    const start = (records: MutationRecord[] = []) => {
+      // The header can have its own background, from `style` or
+      // `className`, and can change while the menu is open. Safari shows
+      // it behind the notch when the bars go, so the top bar fades from
+      // and to that color. Read when the menu opens or closes, and when a
+      // swipe starts, not on each step.
+      if (
+        !frame ||
+        records.some((record) => record.attributeName === 'data-open')
+      ) {
+        // The header slot is always rendered with the bars.
+        top.style.setProperty(
+          '--safari-bar-header',
+          safariHeaderColor(headerSlotRef.current!),
+        );
+      }
       cancelAnimationFrame(frame);
       still = 0;
       tick();
     };
     const observer = new MutationObserver(start);
     observer.observe(overlay, { attributeFilter: ['data-open', 'style'] });
+    // Bars that were kept, like in an <Activity> that was hidden while
+    // they showed, are put right again. A new layout has none to show.
+    if (top.hasAttribute('data-visible')) {
+      start();
+    }
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);

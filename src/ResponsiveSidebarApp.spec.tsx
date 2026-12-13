@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ReactNode, useState } from 'react';
+import { Activity, type ReactNode, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { compile } from 'sass';
@@ -122,6 +122,37 @@ function mockOverlayStyle(
       });
     });
   onTestFinished(() => spy.mockRestore());
+}
+
+// Frames run when the test says so. `run` runs the next one.
+function mockFrames() {
+  const waiting = new Map<number, FrameRequestCallback>();
+  let lastFrame = 0;
+  const frameSpy = vi
+    .spyOn(window, 'requestAnimationFrame')
+    .mockImplementation((callback) => {
+      waiting.set(++lastFrame, callback);
+      return lastFrame;
+    });
+  const cancelSpy = vi
+    .spyOn(window, 'cancelAnimationFrame')
+    .mockImplementation((id) => waiting.delete(id));
+  onTestFinished(() => {
+    frameSpy.mockRestore();
+    cancelSpy.mockRestore();
+  });
+  return {
+    get length() {
+      return waiting.size;
+    },
+    run() {
+      const [entry] = waiting;
+      if (entry) {
+        waiting.delete(entry[0]);
+        act(() => entry[1](performance.now()));
+      }
+    },
+  };
 }
 
 async function openMobileMenu(user: ReturnType<typeof userEvent.setup>) {
@@ -575,32 +606,7 @@ describe('on a phone', () => {
     let opacity = '0';
     let visibility = 'hidden';
     mockOverlayStyle(() => ({ opacity, visibility }));
-    // The frames that are waiting, by id.
-    const waiting = new Map<number, FrameRequestCallback>();
-    let lastFrame = 0;
-    const frameSpy = vi
-      .spyOn(window, 'requestAnimationFrame')
-      .mockImplementation((callback) => {
-        waiting.set(++lastFrame, callback);
-        return lastFrame;
-      });
-    const cancelSpy = vi
-      .spyOn(window, 'cancelAnimationFrame')
-      .mockImplementation((id) => waiting.delete(id));
-    onTestFinished(() => {
-      frameSpy.mockRestore();
-      cancelSpy.mockRestore();
-    });
-    const frames = {
-      get length() {
-        return waiting.size;
-      },
-      shift() {
-        const [entry] = waiting;
-        waiting.delete(entry?.[0]);
-        return entry?.[1];
-      },
-    };
+    const frames = mockFrames();
     const { unmount } = render(<App />);
     const overlay = getSidebar().previousElementSibling as HTMLElement;
     // A running transition. jsdom has none.
@@ -609,7 +615,7 @@ describe('on a phone', () => {
     const top = getSidebar().nextElementSibling as HTMLElement;
     const bottom = top.nextElementSibling as HTMLElement;
     const insertBefore = vi.spyOn(top.parentNode!, 'insertBefore');
-    const runFrame = () => act(() => frames.shift()?.(performance.now()));
+    const runFrame = frames.run;
     const progress = () =>
       [top, bottom].map((bar) =>
         bar.hasAttribute('data-visible')
@@ -728,6 +734,108 @@ describe('on a phone', () => {
     }
     expect(insertBefore).not.toHaveBeenCalled();
     expect(styleSpy).not.toHaveBeenCalledWith(overlay);
+  });
+
+  test('<ResponsiveSidebarAppLayout /> fades the top bar for iOS Safari to the header color it has when the menu closes', async () => {
+    // The header can change while the menu is open, like with a theme
+    // switch in the menu. Safari shows the new color when the bars go.
+    const user = userEvent.setup();
+    let opacity = '0';
+    mockOverlayStyle(() => ({ opacity, visibility: 'visible' }));
+    const frames = mockFrames();
+    const settle = () => {
+      for (let i = 0; i < 10; i++) {
+        frames.run();
+      }
+      expect(frames).toHaveLength(0);
+    };
+    render(
+      <ResponsiveSidebarAppLayout
+        header={
+          <header
+            style={{ position: 'fixed', backgroundColor: 'rgb(255, 255, 255)' }}
+          >
+            Logo
+          </header>
+        }
+        sidebar="Sidebar"
+      >
+        Content
+      </ResponsiveSidebarAppLayout>,
+    );
+    const overlay = getSidebar().previousElementSibling as HTMLElement;
+    const top = getSidebar().nextElementSibling as HTMLElement;
+    const header = document.querySelector('header')!;
+    const headerColor = () => top.style.getPropertyValue('--safari-bar-header');
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    expect(headerColor()).toBe('rgb(255, 255, 255)');
+    opacity = '1';
+    frames.run();
+    settle();
+
+    // Read again when a swipe starts, but not on each step of it.
+    header.style.backgroundColor = 'rgb(0, 0, 128)';
+    opacity = '0.8';
+    await act(async () => overlay.style.setProperty('opacity', opacity));
+    expect(headerColor()).toBe('rgb(0, 0, 128)');
+    header.style.backgroundColor = 'rgb(0, 128, 128)';
+    opacity = '0.7';
+    await act(async () => overlay.style.setProperty('opacity', opacity));
+    expect(headerColor()).toBe('rgb(0, 0, 128)');
+    opacity = '1';
+    await act(async () => overlay.style.setProperty('opacity', opacity));
+    settle();
+
+    // And when the menu closes, also while the bars still change.
+    header.style.backgroundColor = 'rgb(128, 0, 0)';
+    opacity = '0.9';
+    await act(async () => overlay.style.setProperty('opacity', opacity));
+    await user.keyboard('{Escape}');
+    expect(frames).toHaveLength(1);
+    expect(headerColor()).toBe('rgb(128, 0, 0)');
+  });
+
+  test('<ResponsiveSidebarAppLayout /> hides the bars for iOS Safari that an <Activity> kept while the menu closed', async () => {
+    const user = userEvent.setup();
+    let opacity = '0';
+    let visibility = 'visible';
+    mockOverlayStyle(() => ({ opacity, visibility }));
+    const frames = mockFrames();
+    function Page({ mode }: { mode: 'visible' | 'hidden' }) {
+      return (
+        <Activity mode={mode}>
+          <App />
+        </Activity>
+      );
+    }
+    const { rerender } = render(<Page mode="visible" />);
+    const top = getSidebar().nextElementSibling as HTMLElement;
+    const bottom = top.nextElementSibling as HTMLElement;
+    const shown = () =>
+      [top, bottom].map((bar) => bar.hasAttribute('data-visible'));
+
+    // Hidden while the menu fades out.
+    await openMobileMenu(user);
+    await user.keyboard('{Escape}');
+    opacity = '0.27';
+    frames.run();
+    expect(shown()).toEqual([true, true]);
+    rerender(<Page mode="hidden" />);
+    expect(frames).toHaveLength(0);
+
+    // The fade ended while it was hidden.
+    opacity = '0';
+    visibility = 'hidden';
+    rerender(<Page mode="visible" />);
+    expect(shown()).toEqual([false, false]);
+  });
+
+  test('<ResponsiveSidebarAppLayout /> does nothing for the bars for iOS Safari when it shows up closed', () => {
+    mockOverlayStyle(() => ({ opacity: '0', visibility: 'hidden' }));
+    const frames = mockFrames();
+    render(<App />);
+    expect(frames).toHaveLength(0);
   });
 
   test.each([

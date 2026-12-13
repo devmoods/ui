@@ -282,6 +282,100 @@ test.describe('in WebKit', () => {
     expect(end).toEqual({ progress: '0%', atTop: true });
   });
 
+  test('the bars for iOS Safari stay while a swiped menu slides out', async ({
+    page,
+  }) => {
+    await load(page);
+    await bars(page)
+      .first()
+      .evaluate((bar) => {
+        const header = bar.parentElement!.firstElementChild!.firstElementChild;
+        (header as HTMLElement).style.backgroundColor = 'rgb(0, 0, 128)';
+      });
+    await openMenu(page);
+    await expect
+      .poll(() =>
+        bars(page)
+          .first()
+          .evaluate((bar) =>
+            bar.style.getPropertyValue('--safari-bar-progress'),
+          ),
+      )
+      .toBe('100%');
+
+    // Dragged 110px to the left, past the point where it closes.
+    await page.mouse.move(200, 400);
+    await page.mouse.down();
+    for (const x of [180, 150, 120, 90]) {
+      await page.mouse.move(x, 400);
+    }
+    await page.mouse.up();
+
+    const { held, end } = await page.evaluate(async () => {
+      const [top, bottom] =
+        document.querySelectorAll<HTMLElement>('[data-safari-bar]');
+      const sidebar = document.querySelector('aside')!;
+      const overlay = sidebar.previousElementSibling as HTMLElement;
+      const headerSlot = top.parentElement!.firstElementChild!;
+      const frames = (count: number) =>
+        new Promise<void>((resolve) => {
+          const frame = () =>
+            --count ? requestAnimationFrame(frame) : resolve();
+          requestAnimationFrame(frame);
+        });
+
+      // The release is held part of the way, so a slow machine sees the
+      // same.
+      const animations = [overlay, sidebar].flatMap((element) =>
+        element.getAnimations(),
+      );
+      for (const animation of animations) {
+        animation.pause();
+        const duration = Number(animation.effect!.getTiming().duration);
+        animation.currentTime = duration * 0.1;
+      }
+      await frames(2);
+      const middle = {
+        animations: animations.length,
+        progress: parseFloat(
+          top.style.getPropertyValue('--safari-bar-progress'),
+        ),
+        display: [top, bottom].map((bar) => getComputedStyle(bar).display),
+        overlay: getComputedStyle(overlay).visibility,
+        menu: getComputedStyle(sidebar).visibility,
+      };
+
+      for (const animation of animations) {
+        animation.play();
+      }
+      const gone = await new Promise<boolean>((resolve) => {
+        const frame = () => {
+          if (getComputedStyle(top).display !== 'none') {
+            requestAnimationFrame(frame);
+            return;
+          }
+          const hit = document.elementFromPoint(innerWidth / 2, 4);
+          resolve(!!hit && headerSlot.contains(hit));
+        };
+        frame();
+      });
+      return { held: middle, end: gone };
+    });
+
+    // The menu and the overlay are still seen as they slide and fade out,
+    // and the bars change with them.
+    expect(held.animations).toBeGreaterThan(0);
+    expect(held).toMatchObject({
+      display: ['block', 'block'],
+      overlay: 'visible',
+      menu: 'visible',
+    });
+    expect(held.progress).toBeGreaterThan(0);
+    expect(held.progress).toBeLessThan(100);
+    // Gone when the header is at the top edge again.
+    expect(end).toBe(true);
+  });
+
   test('the top bar for iOS Safari starts with the background of the header', async ({
     page,
   }) => {

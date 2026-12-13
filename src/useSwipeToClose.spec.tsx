@@ -111,6 +111,15 @@ test('closes when swiped far enough to the left', () => {
   expect(panel.style.transition).toMatch(/^transform \d+ms cubic-bezier/);
   expect(overlay.style.opacity).toBe('0');
   expect(overlay.style.transition).toMatch(/^opacity \d+ms cubic-bezier/);
+  // Both stay visible while they slide and fade, also when the CSS hides
+  // them with `visibility` when closed.
+  const duration = /^transform (\d+ms)/.exec(panel.style.transition)![1];
+  expect(panel.style.transition).toMatch(
+    new RegExp(`, visibility ${duration}$`),
+  );
+  expect(overlay.style.transition).toMatch(
+    new RegExp(`, visibility ${duration}$`),
+  );
 
   // Then the CSS for the closed panel takes over.
   vi.runAllTimers();
@@ -134,7 +143,7 @@ test('the release starts at the speed of the finger', () => {
   // 1px per ms, with 200px to go. The curve starts with a slope of 2.25,
   // so 450ms starts at the same speed.
   expect(panel.style.transition).toBe(
-    'transform 450ms cubic-bezier(0.32, 0.72, 0, 1)',
+    'transform 450ms cubic-bezier(0.32, 0.72, 0, 1), visibility 450ms',
   );
 });
 
@@ -145,13 +154,13 @@ test('a slow release starts from rest, and a fast one is not too fast', () => {
 
   swipe(panel, [{ x: -100 }]);
   expect(panel.style.transition).toBe(
-    'transform 500ms cubic-bezier(0.32, 0, 0, 1)',
+    'transform 500ms cubic-bezier(0.32, 0, 0, 1), visibility 500ms',
   );
   vi.runAllTimers();
 
   swipe(panel, [{ x: -100 }], { duration: 10 });
   expect(panel.style.transition).toBe(
-    'transform 200ms cubic-bezier(0.1, 1, 0, 1)',
+    'transform 200ms cubic-bezier(0.1, 1, 0, 1), visibility 200ms',
   );
 });
 
