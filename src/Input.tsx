@@ -6,7 +6,6 @@ import {
   type ReactNode,
   useState,
   useCallback,
-  type ChangeEvent,
 } from 'react';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
@@ -122,7 +121,9 @@ export const Input = InputBase as InputWithMultiline;
 export function useInputState(initialValue: string) {
   const [value, setValue] = useState(initialValue);
   const onChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => setValue(e.currentTarget.value),
+    // Not only DOM events, so it works on NumberInput too.
+    (e: { currentTarget: { value: string } }) =>
+      setValue(e.currentTarget.value),
     [],
   );
   return {

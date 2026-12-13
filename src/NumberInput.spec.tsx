@@ -6,11 +6,20 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ComponentProps, createRef, useState } from 'react';
+import {
+  type ChangeEventHandler,
+  type ComponentProps,
+  createRef,
+  useState,
+} from 'react';
 
-import { useInputState } from './Input';
+import { Input, useInputState } from './Input';
 import { LocaleProvider } from './LocaleProvider';
-import { NumberInput, type NumberInputProps } from './NumberInput';
+import {
+  NumberInput,
+  type NumberInputChangeEvent,
+  type NumberInputProps,
+} from './NumberInput';
 
 const defaultProps: NumberInputProps = {};
 
@@ -217,6 +226,91 @@ test('NumberInput clamps to min and max when leaving the field', async () => {
   await user.type(input, '-3');
   await user.tab();
   expect(input).toHaveValue('1');
+});
+
+// onChange gets what its type says: the number, and the field itself for
+// validation (#309).
+test('NumberInput gives onChange the number and the field', async () => {
+  const ref = createRef<HTMLInputElement>();
+  const seen: Array<{
+    value: string;
+    name: string;
+    sameField: boolean;
+    valid: boolean;
+  }> = [];
+  const onChange = (event: NumberInputChangeEvent) => {
+    seen.push({
+      value: event.currentTarget.value,
+      name: event.target.name,
+      sameField: event.field === ref.current,
+      valid: event.field.checkValidity(),
+    });
+  };
+  render(
+    <form aria-label="Invoice">
+      <NumberInput
+        ref={ref}
+        label="Amount"
+        name="amount"
+        locale="nb-NO"
+        max={10}
+        onChange={onChange}
+      />
+    </form>,
+  );
+  const user = userEvent.setup();
+  const input = screen.getByLabelText('Amount');
+
+  await user.type(input, '1,5');
+  expect(seen).toEqual([
+    { value: '1', name: 'amount', sameField: true, valid: true },
+    // `1,` is still being typed, so it is 1.
+    { value: '1', name: 'amount', sameField: true, valid: true },
+    { value: '1.5', name: 'amount', sameField: true, valid: true },
+  ]);
+  const form = screen.getByRole('form', { name: 'Invoice' });
+  expect(new FormData(form as HTMLFormElement).get('amount')).toBe('1,5');
+
+  // Clamping when leaving the field gives the same kind of event.
+  await user.clear(input);
+  await user.type(input, '50');
+  await user.tab();
+  expect(seen.at(-1)).toEqual({
+    value: '10',
+    name: 'amount',
+    sameField: true,
+    valid: true,
+  });
+  expect(input).toHaveValue('10');
+});
+
+test('NumberInput takes no handler typed for DOM events', () => {
+  const validate: ChangeEventHandler<HTMLInputElement> = (event) => {
+    event.currentTarget.checkValidity();
+  };
+  // A DOM event handler can call methods that onChange does not give.
+  // @ts-expect-error -- the event is a NumberInputChangeEvent
+  const element = <NumberInput onChange={validate} />;
+  expect(element).toBeTruthy();
+  // One handler for Input and NumberInput takes what both give.
+  const shared = (event: { currentTarget: { value: string } }) =>
+    event.currentTarget.value;
+  render(
+    <>
+      <Input aria-label="Customer" onChange={shared} />
+      <NumberInput aria-label="Amount" onChange={shared} />
+    </>,
+  );
+});
+
+test('NumberInput with multiline gives onChange the textarea', async () => {
+  const onChange = vi.fn<(event: NumberInputChangeEvent) => void>();
+  render(<NumberInput aria-label="Amount" multiline onChange={onChange} />);
+  const user = userEvent.setup();
+
+  await user.type(screen.getByRole('textbox'), '7');
+  expect(onChange.mock.lastCall?.[0].field).toBeInstanceOf(HTMLTextAreaElement);
+  expect(lastValue(onChange)).toBe('7');
 });
 
 test('NumberInput leaves a read-only field as it is when leaving it', async () => {

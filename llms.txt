@@ -874,7 +874,14 @@ export function PriceRange() {
   change or reject what was typed. `onChange` gives the number as
   JavaScript text, like `1234.5`, in every locale, and `''` for an empty
   field or partial input such as "-"; store `''` as it is (not as 0), or
-  the user can not clear the field.
+  the user can not clear the field. The event is a
+  `NumberInputChangeEvent`, not a DOM event: `target` and `currentTarget`
+  have only `name` and `value`. Use `event.field` for the field itself,
+  like `event.field.checkValidity()`. So a handler typed
+  `ChangeEventHandler<HTMLInputElement>` does not fit. Type it
+  `(event: NumberInputChangeEvent) => void`, or, to share it with `Input`,
+  `(event: { currentTarget: { value: string } }) => void`. `useInputState`
+  works on both.
   With `name`, a form gets the text in the field, like `1,5` in `nb`, not
   the number. Use the value from `onChange` for the number.
   Text that is not a number in the locale, like `1,2,3`, or `1,234.5` and

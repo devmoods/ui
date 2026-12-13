@@ -2,7 +2,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type ChangeEvent,
   type ChangeEventHandler,
   type FocusEventHandler,
   type KeyboardEventHandler,
@@ -30,6 +29,29 @@ export interface NumberInputProps {
    * decimal marks.
    */
   locale?: string;
+  /**
+   * Called with the number when it changes: when the user types, and when
+   * leaving the field clamps it to `min` or `max`.
+   */
+  onChange?: (event: NumberInputChangeEvent) => void;
+}
+
+/**
+ * What `onChange` gets. Not a DOM event: `value` is the number as
+ * JavaScript text, like `1.5` for `1,5` in `nb`, or `''` for an empty field
+ * or partial input such as "-". The text in the field is `field.value`.
+ * When leaving the field clamps the number, the field shows the new text
+ * after `onChange`.
+ */
+export interface NumberInputChangeEvent {
+  target: { name: string; value: string };
+  /** The same as `target`, like on a React event. */
+  currentTarget: { name: string; value: string };
+  /**
+   * The field itself, for `checkValidity()`, `form` and the like. A
+   * textarea with `multiline`.
+   */
+  field: HTMLInputElement | HTMLTextAreaElement;
 }
 
 // Without a locale, `,` and `.` are both decimal marks, so `1,5` and `1.5`
@@ -212,29 +234,22 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         ? valueText(value, style)
         : text;
 
-    const emitChange = (name: string, parsedValue: number | '') => {
-      const event = new Event('change');
-      const target = {
-        writable: false,
-        value: { name, value: `${parsedValue}` },
-      };
-      // Handlers often read e.currentTarget.value, like useInputState.
-      Object.defineProperty(event, 'target', target);
-      Object.defineProperty(event, 'currentTarget', target);
-      onChange?.(event as unknown as ChangeEvent<HTMLInputElement>);
+    const emitChange = (field: HTMLInputElement, parsedValue: number | '') => {
+      const target = { name: field.name, value: `${parsedValue}` };
+      onChange?.({ target, currentTarget: target, field });
     };
 
     const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
       const eventValue = e.currentTarget.value;
       setText(eventValue);
-      emitChange(e.target.name, readNumber(eventValue, style));
+      emitChange(e.currentTarget, readNumber(eventValue, style));
     };
 
     const handleBlur: FocusEventHandler<HTMLInputElement> = (e) => {
       // The user can not change a read-only or disabled field, so leaving
       // it must not change it either.
       if (!props.readOnly && !props.disabled) {
-        fixText(e.target.name);
+        fixText(e.currentTarget);
       }
       onBlur?.(e);
     };
@@ -250,13 +265,13 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         !props.readOnly &&
         !props.disabled
       ) {
-        const { name } = e.currentTarget;
-        flushSync(() => fixText(name));
+        const field = e.currentTarget;
+        flushSync(() => fixText(field));
       }
     };
 
     // Clamps the typed number to min and max, and writes it in the locale.
-    const fixText = (name: string) => {
+    const fixText = (field: HTMLInputElement) => {
       const parsedValue = readNumber(shownText, style);
       if (typeof parsedValue === 'number') {
         // Only limits passed in by the user are enforced. The default
@@ -266,7 +281,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
           Math.max(initialMinimum != null ? minimum : -Infinity, parsedValue),
         );
         if (clampedValue !== parsedValue) {
-          emitChange(name, clampedValue);
+          emitChange(field, clampedValue);
         }
         setText(formatNumber(clampedValue, style));
       } else if (!/\d/.test(shownText)) {
