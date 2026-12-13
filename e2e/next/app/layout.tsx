@@ -2,6 +2,7 @@ import '@devmoods/ui/global.css';
 import '@devmoods/ui/styles.css';
 import {
   ConfirmProvider,
+  enTexts,
   LocaleProvider,
   ThemeProvider,
   ToastProvider,
@@ -17,7 +18,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <LocaleProvider locale="nb-NO">
+        {/* An English page with Norwegian dates. Server Components can pass
+            the texts, as they are plain objects. */}
+        <LocaleProvider locale="nb-NO" texts={enTexts}>
           <ThemeProvider allowDarkMode respectDefaultDarkMode>
             <ToastProvider>
               <ConfirmProvider>{children}</ConfirmProvider>

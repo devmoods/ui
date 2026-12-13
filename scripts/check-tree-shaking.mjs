@@ -47,6 +47,8 @@ const cases = [
     uses: 'dist/Button.js',
     // Creates the default theme and React contexts when it loads.
     without: ['dist/theme.js'],
+    // The Norwegian texts are in LocaleProvider, not here.
+    notIn: ['Lukk'],
     maxGzip: 5,
   },
   {

@@ -1,8 +1,11 @@
+import path from 'node:path';
+
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+import { compile } from 'sass';
 import { onTestFinished } from 'vitest';
 
 import { Dialog } from './Dialog';
@@ -699,6 +702,195 @@ test('<ResponsiveSidebarAppLayout /> works on a phone without a ThemeProvider', 
   await openMobileMenu(user);
   expect(getSidebar()).toHaveAttribute('data-open', 'true');
 });
+
+describe('<ResponsiveSidebarAppHeader actions />', () => {
+  function renderHeader(header: ReactNode, width = 400) {
+    mockScreenWidth(width);
+    render(
+      <ResponsiveSidebarAppLayout header={header} sidebar={null}>
+        Content
+      </ResponsiveSidebarAppLayout>,
+    );
+    return screen.getByText('Logo').closest<HTMLElement>('.header-test')!;
+  }
+
+  const account = <button type="button">Account</button>;
+  const search = <input aria-label="Search" />;
+
+  test('puts the actions on the row with the logo on a phone', () => {
+    const header = renderHeader(
+      <ResponsiveSidebarAppHeader
+        className="header-test"
+        logo="Logo"
+        actions={account}
+      />,
+    );
+
+    const [logoRow, actions, children] = header.children;
+    expect(within(logoRow as HTMLElement).getByText('Logo')).toBeVisible();
+    expect(
+      within(logoRow as HTMLElement).getByRole('button', { name: 'Menu' }),
+    ).toBeInTheDocument();
+    expect(actions).toContainElement(
+      screen.getByRole('button', { name: 'Account' }),
+    );
+    // No children: an empty box, that the CSS hides.
+    expect(children).toBeEmptyDOMElement();
+    expect((children as HTMLElement).matches(':empty')).toBe(true);
+    expect(header.className).toMatch(/withActions/);
+  });
+
+  test('has the order of the rows on a phone: logo, actions, children', () => {
+    const header = renderHeader(
+      <ResponsiveSidebarAppHeader
+        className="header-test"
+        logo="Logo"
+        actions={account}
+      >
+        {search}
+      </ResponsiveSidebarAppHeader>,
+    );
+
+    const [, actions, children] = header.children;
+    expect(actions).toContainElement(
+      screen.getByRole('button', { name: 'Account' }),
+    );
+    expect(children).toContainElement(screen.getByLabelText('Search'));
+  });
+
+  test('puts the children between the logo and the actions on desktop', () => {
+    const header = renderHeader(
+      <ResponsiveSidebarAppHeader
+        className="header-test"
+        logo="Logo"
+        actions={account}
+      >
+        {search}
+      </ResponsiveSidebarAppHeader>,
+      1000,
+    );
+
+    const [, children, actions] = header.children;
+    expect(children).toContainElement(screen.getByLabelText('Search'));
+    expect(actions).toContainElement(
+      screen.getByRole('button', { name: 'Account' }),
+    );
+  });
+
+  test('keeps the state of the children when the screen size changes', async () => {
+    const user = userEvent.setup();
+    renderHeader(
+      <ResponsiveSidebarAppHeader
+        className="header-test"
+        logo="Logo"
+        actions={account}
+      >
+        {search}
+      </ResponsiveSidebarAppHeader>,
+      1000,
+    );
+    await user.type(screen.getByLabelText('Search'), 'hello');
+
+    resizeScreen(400);
+
+    expect(screen.getByLabelText('Search')).toHaveValue('hello');
+  });
+
+  test.each([
+    ['an empty list', []],
+    ['false', false],
+    ['a component that renders nothing', <Nothing key="nothing" />],
+  ])('gives children that are %s no row', (_, empty) => {
+    const header = renderHeader(
+      <ResponsiveSidebarAppHeader
+        className="header-test"
+        logo="Logo"
+        actions={account}
+      >
+        {empty}
+      </ResponsiveSidebarAppHeader>,
+    );
+
+    expect(header.children[2].matches(':empty')).toBe(true);
+  });
+
+  test.each([
+    ['false', false],
+    ['null', null],
+    ['an empty string', ''],
+  ])('takes %s as no actions', (_, empty) => {
+    const header = renderHeader(
+      <ResponsiveSidebarAppHeader
+        className="header-test"
+        logo="Logo"
+        actions={empty}
+      >
+        {search}
+      </ResponsiveSidebarAppHeader>,
+    );
+
+    // The search is in a box the CSS leaves out (`display: contents`).
+    expect(header.children[2]).toContainElement(
+      screen.getByLabelText('Search'),
+    );
+    expect(header.className).not.toMatch(/withActions/);
+  });
+
+  test('keeps what the user typed when the actions show up and go', async () => {
+    const user = userEvent.setup();
+    const header = (signedIn: boolean) => (
+      <ResponsiveSidebarAppHeader
+        className="header-test"
+        logo="Logo"
+        actions={signedIn && account}
+      >
+        {search}
+      </ResponsiveSidebarAppHeader>
+    );
+    mockScreenWidth(400);
+    const { rerender } = render(
+      <ResponsiveSidebarAppLayout header={header(false)} sidebar={null}>
+        Content
+      </ResponsiveSidebarAppLayout>,
+    );
+    const input = screen.getByLabelText('Search');
+    await user.type(input, 'draft');
+
+    for (const signedIn of [true, false]) {
+      rerender(
+        <ResponsiveSidebarAppLayout header={header(signedIn)} sidebar={null}>
+          Content
+        </ResponsiveSidebarAppLayout>,
+      );
+      expect(screen.getByLabelText('Search')).toBe(input);
+      expect(input).toHaveValue('draft');
+      expect(input).toHaveFocus();
+    }
+  });
+
+  test('makes a one-row header lower on phones, unless headerHeight is set', () => {
+    // jsdom does not run CSS, so check the compiled CSS.
+    const { css } = compile(
+      path.join(__dirname, 'ResponsiveSidebarApp.module.scss'),
+      { loadPaths: [__dirname] },
+    );
+    const rules = css
+      .split('}')
+      .map((rule) => rule.replace(/\s+/g, ' ').trim());
+
+    // The style attribute from `headerHeight` wins over this rule.
+    expect(rules).toContain(
+      '.root:has(.withActions):not(:has(.withActions > .headerChildren:not(:empty))) { --header-height: var(--dmk-sidebar-mobile-if-true, calc(44px + 2 * var(--spacing-m))) var(--dmk-sidebar-mobile-if-false, 120px);',
+    );
+    expect(rules).toContain(
+      '.withActions > .headerChildren:empty { display: none;',
+    );
+  });
+});
+
+function Nothing() {
+  return null;
+}
 
 describe('server rendering', () => {
   test('leaves the layout to CSS, so it is right on every screen', () => {

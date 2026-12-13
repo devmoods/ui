@@ -12,6 +12,7 @@ import { Profiler, useState } from 'react';
 import { onTestFinished } from 'vitest';
 
 import { DatePicker } from './DatePicker';
+import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
 import { Panel } from './Panel';
 import { Popover } from './Popover';
@@ -40,6 +41,40 @@ test('<DatePicker /> keeps focus in the input when clicked, so you can type', as
 
   await userEvent.type(input, 'x');
   expect((input as HTMLInputElement).value.endsWith('x')).toBe(true);
+});
+
+test('<DatePicker locale /> names its button and days in the language of the locale', async () => {
+  render(
+    <DatePicker
+      label="Dato"
+      value={new Date(2026, 9, 17)}
+      onChange={() => {}}
+      locale="nb-NO"
+    />,
+  );
+
+  await userEvent.click(screen.getByRole('button', { name: 'Velg dato' }));
+
+  const names = (await screen.findAllByRole('gridcell')).map((cell) =>
+    cell.getAttribute('aria-label'),
+  );
+  expect(names).toContain('lørdag 17. oktober 2026, valgt');
+  expect(names).toContain('mandag 28. september 2026, utenfor denne måneden');
+});
+
+test('<DatePicker locale /> keeps the texts set on a LocaleProvider', () => {
+  render(
+    <LocaleProvider locale="en-GB" texts={{ 'datePicker.choose': 'Pick' }}>
+      <DatePicker
+        label="Dato"
+        value={null}
+        onChange={() => {}}
+        locale="nb-NO"
+      />
+    </LocaleProvider>,
+  );
+
+  expect(screen.getByRole('button', { name: 'Pick' })).toBeInTheDocument();
 });
 
 test('<DatePicker /> moves focus into the calendar on ArrowDown', async () => {

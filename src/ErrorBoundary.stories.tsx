@@ -1,6 +1,15 @@
 import { useState } from 'react';
 
-import { Alert, Button, ErrorBoundary, Grid, Panel, Stack, Stat } from '.';
+import {
+  Alert,
+  Button,
+  ErrorBoundary,
+  type ErrorBoundaryFallbackProps,
+  Grid,
+  Panel,
+  Stack,
+  Stat,
+} from '.';
 
 function SalesChart(): never {
   throw new Error('Could not read the sales data');
@@ -37,10 +46,28 @@ function Weather({ fail }: { fail: boolean }) {
   return <Stat label="Tromsø now" value="−4 °C" description="Light snow" />;
 }
 
+// Defined outside the story, so it is the same component on every render.
+function WeatherFallback({
+  error,
+  resetErrorBoundary,
+}: ErrorBoundaryFallbackProps) {
+  return (
+    <Alert intent="warning" title="No weather right now">
+      <Stack spacing="s" alignItems="flex-start">
+        <span>{error.message}</span>
+        <Button variant="outlined" onClick={resetErrorBoundary}>
+          Try again
+        </Button>
+      </Stack>
+    </Alert>
+  );
+}
+
 /**
- * Your own `fallback` gets the `error` and a `resetErrorBoundary` function.
- * Here the weather fails at first, and "Try again" renders it again. Use
- * `onReset` to clear what made it fail, like a cached request.
+ * Your own `FallbackComponent` gets the `error` and a
+ * `resetErrorBoundary` function. Here the weather fails at first, and
+ * "Try again" renders it again. Use `onReset` to clear what made it fail,
+ * like a cached request.
  */
 export function TryAgain() {
   const [fail, setFail] = useState(true);
@@ -48,21 +75,7 @@ export function TryAgain() {
   return (
     <Panel style={{ maxWidth: 400 }}>
       <h2 className="dmk-text-headline dmk-margin-bottom-s">Weather</h2>
-      <ErrorBoundary
-        onReset={() => setFail(false)}
-        // A render function that ErrorBoundary calls, not a component.
-        // oxlint-disable-next-line react/no-unstable-nested-components
-        fallback={({ error, resetErrorBoundary }) => (
-          <Alert intent="warning" title="No weather right now">
-            <Stack spacing="s" alignItems="flex-start">
-              <span>{error.message}</span>
-              <Button variant="outlined" onClick={resetErrorBoundary}>
-                Try again
-              </Button>
-            </Stack>
-          </Alert>
-        )}
-      >
+      <ErrorBoundary onReset={() => setFail(false)} fallback={WeatherFallback}>
         <Stack spacing="s" alignItems="flex-start">
           <Weather fail={fail} />
           <Button variant="outlined" onClick={() => setFail(true)}>

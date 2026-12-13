@@ -11,30 +11,34 @@ type RichTextKey = {
   [Key in TextKey]: PluralText extends ComponentTexts[Key] ? never : Key;
 }[TextKey];
 
-interface FoundText {
+export interface FoundText {
   text: string | PluralText;
-  /** The locale of the provider the text is from, for the plural rules. */
+  /** The language of the text, for the plural rules. */
   locale: string;
 }
 
-export type FindText = (key: TextKey) => FoundText;
-
-/** Finds the text in `texts`, or else in the provider around it. */
-export function createFindText(
-  texts: Partial<ComponentTexts>,
-  locale: string,
-  parent: FindText,
-): FindText {
-  return (key) => {
-    const text = texts[key];
-    return text == null ? parent(key) : { text, locale };
-  };
+export interface TextsContextValue {
+  /** The texts set on a `LocaleProvider`. `undefined` when none has it. */
+  find: (key: TextKey) => FoundText | undefined;
+  /** The texts of the library in the language of the nearest locale. */
+  builtIn: (key: TextKey) => FoundText;
 }
 
-export const TextsContext = createContext<FindText>((key) => ({
-  text: enTexts[key],
-  locale: 'en',
-}));
+// English without a `LocaleProvider`. The other languages are in
+// `LocaleProvider`, so an app that does not use it does not get them.
+export const TextsContext = createContext<TextsContextValue>({
+  find: () => undefined,
+  builtIn: (key) => ({ text: enTexts[key], locale: 'en' }),
+});
+
+/**
+ * Finds a text: from the nearest `LocaleProvider` that sets it, or else
+ * from the texts of the library in the language of the nearest locale.
+ */
+function useFindText(): (key: TextKey) => FoundText {
+  const { find, builtIn } = use(TextsContext);
+  return (key) => find(key) ?? builtIn(key);
+}
 
 const pluralRulesCache = new Map<string, Intl.PluralRules>();
 
@@ -54,11 +58,13 @@ const splitText = (text: string) => text.split(/\{(\w+)\}/);
 
 /**
  * Returns a function that gives the text from the nearest `LocaleProvider`
- * that has it. A `count` in the values picks the plural form. A number in
- * `count` is shown as the locale writes it, like `1 234` in `nb`.
+ * that has it, or else in the language of the locale (English when the
+ * library has no texts for it). A `count` in the values picks the plural
+ * form. A number in `count` is shown as the locale writes it, like `1 234`
+ * in `nb`.
  */
 export function useText() {
-  const findText = use(TextsContext);
+  const findText = useFindText();
   const numberLocale = use(LocaleContext);
 
   return (key: TextKey, values: Record<string, string | number> = {}) => {
@@ -86,7 +92,7 @@ interface RichTextProps {
 
 /** A text where the values are elements. */
 export function RichText({ id, values }: RichTextProps) {
-  const text = use(TextsContext)(id).text as string;
+  const text = useFindText()(id).text as string;
   return splitText(text).map((part, index) =>
     index % 2 === 0 ? (
       part

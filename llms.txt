@@ -53,7 +53,10 @@ export function Providers({ children }: { children: ReactNode }) {
   `14:30`), and number format. In an app with many languages, pass the
   user's current language, and the components update when it changes.
   `en_US` works too. A `locale` prop on any of these
-  components wins (`TimePicker` also takes `use12Hour`). Without a valid
+  components wins (`TimePicker` also takes `use12Hour`). On `DatePicker`,
+  `Calendar`, `DateRangeCalendar`, `TimePicker` and `Spreadsheet` it sets
+  the language of their words too, unless `texts` on a `LocaleProvider`
+  sets them. Without a valid
   locale (`undefined`, or a tag that is not valid), dates are `2026-10-20`,
   names are English, weeks start on Monday, times use 24 hours, and
   numbers are English (`1,234.5`). `Money` and `formatCurrency` use `NOK`
@@ -68,11 +71,13 @@ export function Providers({ children }: { children: ReactNode }) {
   decimal mark of the locale, like `2,5` in `nb-NO`, and no groups, as
   the user edits the number. It ignores a typed group mark of the locale,
   like `,` in `en-US` or `.` in `de-DE`, so `1,500` is never read as 1.5.
-  `useLocale()` reads the locale.
-- The words in the components are English until you set `texts` on
-  `LocaleProvider` (see "Language of the components").
+  `useLocale()` reads the locale, and `useFormat()` gives the format
+  functions with it.
+- The words in the components follow the language of the locale:
+  Norwegian with `nb-NO`, English with `en-US` and with languages the
+  library has no texts for (see "Language of the components").
 - Set `lang` on `<html>` to the language of the words on the page, like
-  `<html lang="nb">` with `nbTexts`. `LocaleProvider` does not set it.
+  `<html lang="nb">` with `nb-NO`. `LocaleProvider` does not set it.
   Screen readers pick their voice from `lang`, so with `lang="en"` the
   Norwegian "Lukk" is read with an English voice.
 - Right-to-left languages, like Arabic and Hebrew, are not supported. Their
@@ -107,8 +112,12 @@ export function Providers({ children }: { children: ReactNode }) {
 ### Language of the components
 
 Some components have words of their own, like "Close", "1 to 10 of 50" and
-"Choose date". Many are only for screen readers. Set them once for the whole
-app with `texts`. `locale` does not change them.
+"Choose date". Many are only for screen readers. They follow the language
+of `locale`: `nb-NO` (or `no`) gives `nbTexts`, `nn-NO` gives `nnTexts`, and
+every other locale, or none, gives `enTexts`. So
+`<LocaleProvider locale="nb-NO">` is enough for a Norwegian app. Use
+`texts` to change some words, or for a language the library has no texts
+for:
 
 ```tsx
 'use client';
@@ -149,32 +158,36 @@ export function Language({
 }
 ```
 
-- The library has `enTexts` (the default), `nbTexts` (Norwegian bokmål)
-  and `nnTexts` (Norwegian nynorsk, use it with `locale="nn-NO"`).
-  For another language, make an object of the type `ComponentTexts`. Its keys
-  are named after the component, like `'dialog.confirm'`, and its type lists
-  them all.
+- The library has `enTexts`, `nbTexts` (Norwegian bokmål) and `nnTexts`
+  (Norwegian nynorsk). For another language, make an object of the type
+  `ComponentTexts`. Its keys are named after the component, like
+  `'dialog.confirm'`, and its type lists them all.
+- For English words with the dates and numbers of another locale, pass
+  `texts={enTexts}`, like `<LocaleProvider locale="nb-NO" texts={enTexts}>`.
 - A prop on a component wins, like `confirmLabel` on `Dialog` or `aria-label`
   on `Loader`.
 - Give only some texts to change only those. The rest come from the
-  `LocaleProvider` around it, or are English. So a part of the app can have
-  its own words.
+  `LocaleProvider` around it, or else from the texts of the library in the
+  language of the nearest `locale`. So a part of the app can have its own
+  words.
 - Names in braces, like `{count}`, are replaced with values. A text with a
   `{count}` can have one form per plural category of the language: `zero`,
-  `one`, `two`, `few`, `many` and `other`. Only `other` must be there. The
-  form follows the `locale` next to the `texts`. A number in `{count}` is
+  `one`, `two`, `few`, `many` and `other`. Only `other` must be there. Your
+  own texts take the plural rules of the `locale` next to the `texts`.
+  The texts of the library keep the rules of their own language, so
+  `texts={enTexts}` with `locale="ja"` still says "1 star". A number in `{count}` is
   written as the `LocaleProvider` locale does, like `1 234 rader`.
 - Texts are strings and plain objects, so they can come from a JSON file. A
   Server Component can give `nbTexts` or its own object to `LocaleProvider`,
   and can read and spread `nbTexts`.
 
-Set `lang` on `<html>` to the language of the texts, not of `locale`. An
-English page with Norwegian dates (`locale="nb-NO"`, no `texts`) is still
+Set `lang` on `<html>` to the language of the texts. An English page with
+Norwegian dates (`locale="nb-NO"`, `texts={enTexts}`) is still
 `lang="en"`. In the Next.js App Router, `app/layout.tsx` is a Server
 Component that can do both:
 
 ```tsx
-import { LocaleProvider, enTexts, nbTexts } from '@devmoods/ui';
+import { LocaleProvider } from '@devmoods/ui';
 import { type ReactNode } from 'react';
 
 // Read it from your own settings, like a cookie or the URL.
@@ -184,10 +197,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang={language}>
       <body>
-        <LocaleProvider
-          locale={language === 'nb' ? 'nb-NO' : 'en-GB'}
-          texts={language === 'nb' ? nbTexts : enTexts}
-        >
+        <LocaleProvider locale={language === 'nb' ? 'nb-NO' : 'en-GB'}>
           {children}
         </LocaleProvider>
       </body>
@@ -564,9 +574,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ResponsiveSidebarAppLayout
       header={
-        <ResponsiveSidebarAppHeader logo={<strong>Acme</strong>}>
-          <DarkModeSwitch />
-        </ResponsiveSidebarAppHeader>
+        <ResponsiveSidebarAppHeader
+          logo={<strong>Acme</strong>}
+          actions={<DarkModeSwitch />}
+        />
       }
       sidebar={
         <ResponsiveSidebarAppSidebarSection title="Workspace">
@@ -590,9 +601,18 @@ With a router, pass its link component:
 Server Component, put it in a `'use client'` file first (see "Next.js and
 Server Components").
 
-`headerHeight` sets the header height (default `120px`), and `maxWidth` the
-width of the content. A header that wraps on phones can be taller there:
-`headerHeight={['200px', '120px', '120px']}`.
+Put buttons like a dark mode switch or a user menu in `actions`. They sit
+at the right end of the header, and on phones they stay on one row with the
+menu button and the logo. Keep them few and small on phones, like icon
+buttons. A logo that is too long for the row is cut with "…". `children` go between the logo and the actions on larger screens,
+and on a row of their own under the logo on phones. Use them for wide
+content, like a search field.
+
+`headerHeight` sets the header height, and `maxWidth` the width of the
+content. The header is `120px` high, and on phones a header with only
+`actions` is one row, `76px` high in the default theme. With `children`,
+the header needs room for two rows on phones:
+`headerHeight={['136px', '120px', '120px']}`.
 
 `ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
 layout with only a header, made for phone-style apps.
@@ -1271,6 +1291,7 @@ export function OrderFilters() {
   `<dialog>` it stays on top, Escape closes only the tooltip, and it keeps
   the colors of a `ThemeScope` and the language of the section it is in.
 - `useToast()`: `toast({ title, description, intent, duration, action })`.
+  Only `title` is needed: `toast({ title: 'Saved' })` is a short toast.
   `duration` is in ms (default 10000). `duration: Infinity` keeps the
   toast until the user closes it. Toasts can be swiped away.
   `action: { label: 'Undo', onClick }` adds a button, and the toast closes
@@ -1463,12 +1484,48 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   `AccordionRow` to fit the headings around it, like `2` under an `h1`.
 - `ErrorBoundary` shows `fallback` instead of its children when one of
   them throws while rendering. The default fallback is an error `Alert`.
-  `fallback` can be a function that gets `{ error, resetErrorBoundary }`;
-  call `resetErrorBoundary` from a "Try again" button to show the
-  children again. `onReset` is called first, so fix the cause there, like
-  clearing bad state. `onError(error, info)` is called with each error,
-  for example to send it to an error service. React logs it to the
-  console already.
+  For your own fallback, give `FallbackComponent` a component that gets
+  `{ error, resetErrorBoundary }`; call `resetErrorBoundary` from a "Try
+  again" button to show the children again. `onReset` is called first, so
+  fix the cause there, like clearing bad state. `onError(error, info)` is
+  called with each error, for example to send it to an error service.
+  React logs it to the console already. Define the component outside your
+  component, like below. It can use hooks, and can be made with `memo` or
+  `lazy`. `fallback` takes an element, or a function that gets the same
+  props and is called on each render (a `memo`, `forwardRef` or `lazy`
+  component there works like `FallbackComponent`). Lint rules like
+  `react/no-unstable-nested-components` flag an inline function there, so
+  prefer `FallbackComponent`.
+
+```tsx
+'use client';
+
+import {
+  Alert,
+  Button,
+  ErrorBoundary,
+  type ErrorBoundaryFallbackProps,
+} from '@devmoods/ui';
+import { type ReactNode } from 'react';
+
+function Fallback({ error, resetErrorBoundary }: ErrorBoundaryFallbackProps) {
+  return (
+    <Alert intent="error" title="This part did not load">
+      <p>{error.message}</p>
+      <Button variant="outlined" onClick={resetErrorBoundary}>
+        Try again
+      </Button>
+    </Alert>
+  );
+}
+
+export function Widget({ children }: { children: ReactNode }) {
+  return (
+    <ErrorBoundary FallbackComponent={Fallback}>{children}</ErrorBoundary>
+  );
+}
+```
+
 - `Image` with `fallback`. Always give
   `Image` an `alt` that says what it shows, or `alt=""` when it is only
   decoration. Without `alt`, screen readers read the file name, and it
@@ -2130,9 +2187,25 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   `-0.0001`, has no minus. With `signDisplay: 'always'` it keeps it. The locale defaults to `en` (`1,234.5`), and
   the currency to `NOK` (`NOK 1,234.50`). Like the components, they
   take `en_US` too, and a tag that is not valid counts as none. These are
-  plain functions, so they do not read `LocaleProvider`. Pass
-  `{ locale: useLocale() }` to them yourself. Do not write your own number
-  or date formatting.
+  plain functions, so they do not read `LocaleProvider`. In a component,
+  get them from `useFormat()` instead: it gives the same functions with
+  the locale from `LocaleProvider`, so a date in a card looks like the
+  date in `DatePicker`. A `locale` in the options still wins. Use the
+  plain functions on the server and outside components. Do not write your
+  own number or date formatting.
+
+```tsx
+'use client';
+
+import { useFormat } from '@devmoods/ui';
+
+export function DueDate({ date }: { date: string }) {
+  const { formatDate } = useFormat();
+  // `20. oktober 2026` under `<LocaleProvider locale="nb-NO">`.
+  return <time dateTime={date}>{formatDate(date, { dateStyle: 'long' })}</time>;
+}
+```
+
 - `formatDate`, `formatDateTime` and `formatTime` use `yyyy-MM-dd`,
   `yyyy-MM-dd HH:mm` and `HH:mm` without a `locale`. With one they use
   `Intl`: `formatDate(date, { locale: 'nb-NO' })` gives `20.10.2026`, the

@@ -446,20 +446,84 @@ describe('the Norwegian texts', () => {
 });
 
 describe('where a text comes from', () => {
-  test('a locale without texts keeps the English texts', () => {
+  test.each([
+    ['nb-NO', '1 til 10 av 50'],
+    ['no', '1 til 10 av 50'],
+    ['nn-NO', '1 til 10 av 50'],
+    ['en-GB', '1 to 10 of 50'],
+    ['de-DE', '1 to 10 of 50'],
+    [undefined, '1 to 10 of 50'],
+  ])(
+    'a locale %s without texts gives the texts of its language',
+    (locale, text) => {
+      const { container } = render(
+        <LocaleProvider locale={locale}>{pagination()}</LocaleProvider>,
+      );
+      expect(container).toHaveTextContent(text);
+    },
+  );
+
+  test('a locale without texts gives the plural rules of its language', () => {
+    render(
+      <LocaleProvider locale="nb-NO">
+        <Rating value={1} max={1} onChange={noop} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByLabelText('1 stjerne')).toBeInTheDocument();
+  });
+
+  test.each([
+    ['enTexts', enTexts],
+    ['a spread of enTexts', { ...enTexts }],
+    // Like texts sent from a Server Component.
+    ['a copy of enTexts', JSON.parse(JSON.stringify(enTexts))],
+  ])('%s keeps the English plural rules with another locale', (_, texts) => {
+    // Japanese has one plural form, so its rules would say "1 stars".
+    render(
+      <LocaleProvider locale="ja" texts={texts}>
+        <Rating value={1} max={1} onChange={noop} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByLabelText('1 star')).toBeInTheDocument();
+  });
+
+  test('texts={enTexts} keeps English with the dates of another locale', () => {
     const { container } = render(
-      <LocaleProvider locale="nb-NO">{pagination()}</LocaleProvider>,
+      <LocaleProvider locale="nb-NO" texts={enTexts}>
+        {pagination()}
+      </LocaleProvider>,
     );
     expect(container).toHaveTextContent('1 to 10 of 50');
   });
 
-  test('a text that is left out or undefined is English', () => {
+  test('a text that is left out or undefined is in the language of the locale', () => {
     renderWithTexts(<Counter aria-label="Antall" />, {
       'counter.increase': 'Mer',
       'counter.decrease': undefined,
     });
     expect(button('Mer')).toBeVisible();
+    expect(button('Reduser')).toBeVisible();
+  });
+
+  test('a text that is left out is English with an English locale', () => {
+    renderWithTexts(
+      <Counter aria-label="Count" />,
+      { 'counter.increase': 'More' },
+      'en-GB',
+    );
+    expect(button('More')).toBeVisible();
     expect(button('Decrease')).toBeVisible();
+  });
+
+  test('an inner provider with only a locale changes the words that are not set', () => {
+    render(
+      <LocaleProvider locale="nb-NO">
+        <LocaleProvider locale="en-GB">
+          <Counter aria-label="Count" />
+        </LocaleProvider>
+      </LocaleProvider>,
+    );
+    expect(button('Increase')).toBeVisible();
   });
 
   test('an inner provider changes some texts and keeps the rest', () => {

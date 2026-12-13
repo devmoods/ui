@@ -34,4 +34,6 @@ export const props = {
   LinkButton: { href: '/server', children: 'Link button' },
   WidthBox: {},
   CodeForm: { email: 'kari@example.com', logIn: async () => {} },
+  Widget: { children: <p>Inside Widget</p> },
+  DueDate: { date: '2026-10-20' },
 };

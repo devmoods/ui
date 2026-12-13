@@ -290,10 +290,23 @@ export function ResponsiveSidebarAppLayout({
 
 export interface ResponsiveSidebarAppHeaderProps {
   logo: ReactNode;
-  children: ReactNode;
+  /**
+   * At the right end of the header, like a user menu or a dark mode switch.
+   * On phones they stay on the row with the menu button and the logo.
+   */
+  actions?: ReactNode;
+  /**
+   * Next to the logo on larger screens. On phones they go on a row under
+   * the logo, so a taller `headerHeight` is needed there.
+   */
+  children?: ReactNode;
   className?: string;
   style?: CSSProperties;
 }
+
+// `actions={show && <Account />}` gives `false`. Like no actions.
+const hasContent = (node: ReactNode) =>
+  node != null && node !== false && node !== '';
 
 function MenuButton({ className }: { className?: string }) {
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
@@ -307,27 +320,59 @@ function MenuButton({ className }: { className?: string }) {
 
 export function ResponsiveSidebarAppHeader({
   logo,
+  actions,
   children,
   className,
   style,
 }: ResponsiveSidebarAppHeaderProps) {
   const isMobile = useResponsiveValue(MOBILE);
   const isClient = useClientOnly();
+  const hasActions = hasContent(actions);
+
+  // The logo, children and actions have the same parents with and without
+  // actions, so a search field keeps what the user typed when actions show
+  // up, like after sign in. Without actions, the CSS leaves the boxes out
+  // (`display: contents`). The children box is there even when they render
+  // nothing, like an empty list. The CSS hides it then, and keeps the
+  // header one row.
+  const headerChildren = (
+    <div key="children" className={styles.headerChildren}>
+      {children}
+    </div>
+  );
+  const headerActions = (
+    <div key="actions" className={styles.headerActions}>
+      {actions}
+    </div>
+  );
+
   return (
     <Stack
-      horizontal={[false, true, true]}
+      // With actions, one row that wraps the children on phones (see the
+      // CSS). Without, the children are stacked under the logo on phones.
+      horizontal={hasActions ? true : [false, true, true]}
       justifyContent="space-between"
       alignItems="center"
-      className={cx(styles.header, className)}
+      className={cx(styles.header, hasActions && styles.withActions, className)}
       style={style}
     >
-      <Stack horizontal alignItems="center" justifyContent="space-between">
+      <Stack
+        horizontal
+        alignItems="center"
+        justifyContent={hasActions ? 'flex-start' : 'space-between'}
+        className={styles.headerLogo}
+      >
         {(isMobile || !isClient) && (
           <MenuButton className={styles.mobileOnly} />
         )}
-        {logo}
+        <span className={styles.logo}>{logo}</span>
       </Stack>
-      {children}
+      {/* The CSS shows the actions on the row with the logo on phones, and
+          the children under it. The tab order follows: on phones the
+          actions come first. Keys keep their state when they move. */}
+      {isMobile
+        ? [headerActions, headerChildren]
+        : [headerChildren, headerActions]}
     </Stack>
   );
 }

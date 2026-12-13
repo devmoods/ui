@@ -1,4 +1,11 @@
-import { Component, useState, type ReactNode } from 'react';
+import {
+  Component,
+  type ComponentType,
+  createElement,
+  isValidElement,
+  type ReactNode,
+  useState,
+} from 'react';
 
 import { Alert } from './Alert';
 import { useText } from './useText';
@@ -6,9 +13,18 @@ import { useText } from './useText';
 export interface ErrorBoundaryProps {
   /**
    * Shown instead of the children after an error. A function gets the
-   * error and `resetErrorBoundary`, which shows the children again.
+   * error and `resetErrorBoundary`, which shows the children again. What it
+   * returns keeps its state when the page renders again. A component made
+   * with `memo`, `forwardRef` or `lazy` is rendered like `FallbackComponent`.
    */
   fallback?: ReactNode | ((props: ErrorBoundaryFallbackProps) => ReactNode);
+  /**
+   * A component to show instead of the children after an error. It gets
+   * the error and `resetErrorBoundary`. Wins over `fallback`. Define it
+   * outside your own component. It can use hooks, and can be made with
+   * `memo` or `lazy`.
+   */
+  FallbackComponent?: ComponentType<ErrorBoundaryFallbackProps>;
   /**
    * Called with each caught error, for example to send it to an error
    * service. React logs it to the console already.
@@ -42,6 +58,36 @@ function DefaultFallback() {
   );
 }
 
+const exoticTypes = new Set([
+  Symbol.for('react.memo'),
+  Symbol.for('react.forward_ref'),
+  Symbol.for('react.lazy'),
+]);
+
+// A component made with `memo`, `forwardRef` or `lazy`. These are objects,
+// not nodes React can show, but the type of a render function lets them in.
+function isExoticComponent(
+  fallback: unknown,
+): fallback is ComponentType<ErrorBoundaryFallbackProps> {
+  return (
+    typeof fallback === 'object' &&
+    fallback !== null &&
+    !isValidElement(fallback) &&
+    exoticTypes.has((fallback as { $$typeof?: symbol }).$$typeof!)
+  );
+}
+
+// Hooks can not run in the render of a class. A function fallback is
+// called here, so a hook in it does not throw.
+function RenderFallback({
+  render,
+  ...props
+}: ErrorBoundaryFallbackProps & {
+  render: (props: ErrorBoundaryFallbackProps) => ReactNode;
+}) {
+  return render(props);
+}
+
 export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
   state: State = {
     hasError: false,
@@ -73,15 +119,27 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
 
   render() {
     if (this.state.hasError) {
-      if (typeof this.props.fallback === 'function') {
-        return this.props.fallback({
-          error: this.state.error as Error,
-          resetErrorBoundary: this.resetErrorBoundary,
-        });
+      const { fallback, FallbackComponent } = this.props;
+      const props = {
+        error: this.state.error as Error,
+        resetErrorBoundary: this.resetErrorBoundary,
+      };
+      // Rendered by React, so hooks work, and another component starts with
+      // its own state.
+      if (FallbackComponent != null) {
+        return createElement(FallbackComponent, props);
+      }
+      if (isExoticComponent(fallback)) {
+        return createElement(fallback, props);
+      }
+      // Called, not a component of its own: a new inline function on each
+      // render keeps the state of what it returns.
+      if (typeof fallback === 'function') {
+        return <RenderFallback render={fallback} {...props} />;
       }
 
       // Any other node, also text and numbers.
-      return this.props.fallback;
+      return fallback;
     }
 
     return this.props.children;

@@ -27,7 +27,8 @@ export interface ToastAction {
 
 interface ToastOptions {
   title: ReactNode;
-  description: ReactNode;
+  /** Text under the title. Leave it out for a short toast, like "Saved". */
+  description?: ReactNode;
   /**
    * How long the toast shows, in ms. Default 10000. `Infinity` keeps it
    * until the user closes it.
