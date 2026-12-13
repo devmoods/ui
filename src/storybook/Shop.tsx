@@ -45,9 +45,9 @@ export function Shop() {
           placeholder="Search products"
         />
       </Stack>
-      {matches.length === 0 && (
-        <Text role="status">No products match your search.</Text>
-      )}
+      <Text role="status">
+        {matches.length === 0 && 'No products match your search.'}
+      </Text>
       <ListGroup flush aria-label="Products">
         {matches.map((product) => (
           <ListGroupItem

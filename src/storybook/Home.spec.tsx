@@ -35,12 +35,16 @@ afterEach(() => {
 test('the shop filters by name, handles no matches and clears with Escape', async () => {
   const user = renderHome();
   const search = screen.getByLabelText('Search products');
+  const status = screen.getByRole('status');
+  expect(status).toBeEmptyDOMElement();
   await user.type(search, '  CAMERA ');
   expect(screen.getAllByRole('listitem')).toHaveLength(1);
   expect(screen.getByText('Film camera')).toBeVisible();
   await user.type(search, 'case');
-  expect(screen.getByText('No products match your search.')).toBeVisible();
+  expect(screen.getByText('No products match your search.')).toBe(status);
+  expect(status).toBeVisible();
   await user.keyboard('{Escape}');
+  expect(status).toBeEmptyDOMElement();
   expect(screen.getAllByRole('listitem')).toHaveLength(3);
   expect(search).toHaveFocus();
 });
