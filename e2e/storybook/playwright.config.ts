@@ -27,7 +27,7 @@ export default defineConfig({
     // A phone with touch, 390px wide.
     {
       name: 'phone',
-      testIgnore: 'shop.spec.ts',
+      testIgnore: ['dev.spec.ts', 'shop.spec.ts'],
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 390, height: 844 },

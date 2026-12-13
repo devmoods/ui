@@ -7,6 +7,8 @@ runs the tests. Arguments go to `playwright test`, like
 
 - `tests/home.spec.ts` blocks a story download and checks that the demo
   and other components still work and the failed page can be reloaded.
+- `tests/dev.spec.ts` checks Home, the grouped sidebar and Forms with
+  the same story blocked on the Vite development server.
 - `tests/shop.spec.ts` captures the shop's Copy code action and compiles
   it with the suggested `styles.d.ts` against the freshly packed library.
 - `tests/themes.spec.ts` opens Home and every story in the canary themes from

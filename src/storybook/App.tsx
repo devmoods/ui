@@ -41,6 +41,7 @@ import {
   useNavigate,
   useParams,
 } from 'react-router';
+import categories from 'virtual:story-categories';
 
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
 import { Home } from './Home';
@@ -109,12 +110,7 @@ export interface StoryProps {
 export type Story = ComponentType<StoryProps>;
 
 // Keep navigation available even if an individual story fails to download.
-const modules = import.meta.glob<Record<string, any>>('../**/*.stories.tsx');
-const categories = import.meta.glob<string | null>('../**/*.stories.tsx', {
-  query: '?story-category',
-  import: 'default',
-  eager: true,
-});
+const modules = import.meta.glob<Record<string, any>>('/src/**/*.stories.tsx');
 const storyPages = new Map(
   Object.keys(modules)
     .sort()

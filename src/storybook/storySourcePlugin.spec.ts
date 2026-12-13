@@ -35,6 +35,14 @@ export function Basic() {
   });
 });
 
+test('uses only the exported category for the sidebar', () => {
+  expect(getStoryInfo(code).category).toBe('forms');
+  expect(
+    getStoryInfo("// export const category = 'forms';").category,
+  ).toBeNull();
+  expect(getStoryInfo("const category = 'forms';").category).toBeNull();
+});
+
 test('adds the sources to stories files only', () => {
   const plugin = storySourcePlugin();
   const transform = plugin.transform as (
@@ -43,12 +51,6 @@ test('adds the sources to stories files only', () => {
   ) => { code: string } | null;
 
   expect(transform(code, '/src/Button.tsx')).toBeNull();
-  const sidebar = '/src/Button.stories.tsx?story-category';
-  expect(transform(code, sidebar)?.code).toBe('export default "forms";');
-  expect(transform("// export const category = 'forms';", sidebar)?.code).toBe(
-    'export default null;',
-  );
-
   const result = transform(code, '/src/Button.stories.tsx');
   expect(result?.code.startsWith(code)).toBe(true);
   expect(result?.code).toContain(

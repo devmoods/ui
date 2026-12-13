@@ -1,6 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 // TypeScript 7 has no compiler API yet. This package has the one from 6.
 import ts from '@typescript/typescript6';
-import { type Plugin } from 'vite';
+import { normalizePath, type Plugin } from 'vite';
+
+const categoriesId = 'virtual:story-categories';
+const resolvedCategoriesId = `\0${categoriesId}`;
 
 /**
  * Finds the sidebar category and the source of each exported story function.
@@ -69,19 +75,57 @@ function isExported(statement: ts.Statement) {
  * other plugins, so it sees the code as it is written.
  */
 export function storySourcePlugin(): Plugin {
+  let root: string;
+  const categories: Record<string, string | null> = {};
+
   return {
     name: 'devmoods:story-source',
     enforce: 'pre',
-    transform(code, id) {
-      // The sidebar needs the categories without importing the actual stories.
-      if (id.endsWith('.stories.tsx?story-category')) {
-        const { category } = getStoryInfo(code, id);
-        return {
-          code: `export default ${JSON.stringify(category)};`,
-          map: null,
-        };
+    configResolved(config) {
+      root = config.root;
+    },
+    resolveId(id) {
+      if (id === categoriesId) {
+        return resolvedCategoriesId;
       }
-
+    },
+    // Even in development the sidebar only needs one request. Use the
+    // same root-relative paths as the lazy import.meta.glob in App.tsx.
+    load(id) {
+      if (id !== resolvedCategoriesId) {
+        return;
+      }
+      for (const file of fs.globSync('src/**/*.stories.tsx', { cwd: root })) {
+        const key = `/${normalizePath(file)}`;
+        if (!(key in categories)) {
+          const code = fs.readFileSync(path.join(root, file), 'utf8');
+          categories[key] = getStoryInfo(code, file).category;
+        }
+      }
+      return `export default ${JSON.stringify(categories)};`;
+    },
+    async hotUpdate({ file, modules, type, read }) {
+      const sidebar =
+        this.environment.moduleGraph.getModuleById(resolvedCategoriesId);
+      if (!sidebar || !file.endsWith('.stories.tsx')) {
+        return;
+      }
+      const key = `/${normalizePath(path.relative(root, file))}`;
+      const category =
+        type === 'delete'
+          ? undefined
+          : getStoryInfo(await read(), file).category;
+      if (categories[key] === category) {
+        return;
+      }
+      if (category === undefined) {
+        delete categories[key];
+      } else {
+        categories[key] = category;
+      }
+      return [...modules, sidebar];
+    },
+    transform(code, id) {
       if (!id.endsWith('.stories.tsx')) {
         return null;
       }
