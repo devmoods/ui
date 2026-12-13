@@ -916,11 +916,8 @@ export function WithLayout({
   if (layout === 'ResponsiveSidebarAppLayout') {
     return (
       <ResponsiveSidebarAppLayout
-        headerHeight={['72px', '120px', '120px']}
         header={
           <ResponsiveSidebarAppHeader
-            // The header stacks on phones. Here it fits on one row.
-            style={{ flexDirection: 'row' }}
             logo={
               <Link to="/" draggable={false}>
                 {/* The size is set in CSS, so it is right before hydration. */}
@@ -929,10 +926,14 @@ export function WithLayout({
                 </span>
               </Link>
             }
-          >
-            {phoneButtons}
-            {buttons}
-          </ResponsiveSidebarAppHeader>
+            // On the row with the logo, also on phones.
+            actions={
+              <>
+                {phoneButtons}
+                {buttons}
+              </>
+            }
+          />
         }
         sidebar={<Sidebar />}
         maxWidth="1200px"

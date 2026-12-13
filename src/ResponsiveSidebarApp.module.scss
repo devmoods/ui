@@ -230,6 +230,64 @@ $overlay-dim: 50%;
   z-index: var(--z-index-6);
 }
 
+// With `actions`: the menu button, the logo and the actions on one row,
+// also on phones. The children go between the logo and the actions on
+// larger screens, and on a row of their own under them on phones.
+.withActions {
+  flex-wrap: pick($mobile, wrap, nowrap);
+  align-content: center;
+  row-gap: var(--spacing-s);
+}
+
+// A row Stack is full width. Here it leaves room for the actions. On
+// phones it takes the room the actions leave, and a long logo is cut, so
+// the logo and the actions never wrap to two rows.
+.withActions > .headerLogo {
+  width: auto;
+  min-width: 0;
+  flex: pick($mobile, 1 1 0, 0 1 auto);
+}
+
+.logo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  // Room for the focus ring of a link in the logo, which overflow would cut.
+  padding: 4px;
+  margin: -4px;
+}
+
+.headerChildren {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-m);
+  min-width: 0;
+  margin-left: auto;
+  order: pick($mobile, 1, 0);
+  flex-basis: pick($mobile, 100%, auto);
+
+  // Children that render nothing get no row.
+  &:empty {
+    display: none;
+  }
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+  flex-shrink: 0;
+  margin-left: pick($mobile, auto, 0);
+}
+
+// Only one row on phones, so a lower header there by default: room for the
+// menu button and the padding. `headerHeight` on the layout wins, as it is
+// set in the style attribute.
+.root:has(.withActions):not(:has(.headerChildren:not(:empty))) {
+  --header-height: #{pick($mobile, calc(44px + 2 * var(--spacing-m)), 120px)};
+}
+
 .contentContainer {
   position: relative;
   left: pick($mobile, 0, var(--sidebar-width));

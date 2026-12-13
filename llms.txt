@@ -571,9 +571,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ResponsiveSidebarAppLayout
       header={
-        <ResponsiveSidebarAppHeader logo={<strong>Acme</strong>}>
-          <DarkModeSwitch />
-        </ResponsiveSidebarAppHeader>
+        <ResponsiveSidebarAppHeader
+          logo={<strong>Acme</strong>}
+          actions={<DarkModeSwitch />}
+        />
       }
       sidebar={
         <ResponsiveSidebarAppSidebarSection title="Workspace">
@@ -597,9 +598,18 @@ With a router, pass its link component:
 Server Component, put it in a `'use client'` file first (see "Next.js and
 Server Components").
 
-`headerHeight` sets the header height (default `120px`), and `maxWidth` the
-width of the content. A header that wraps on phones can be taller there:
-`headerHeight={['200px', '120px', '120px']}`.
+Put buttons like a dark mode switch or a user menu in `actions`. They sit
+at the right end of the header, and on phones they stay on one row with the
+menu button and the logo. Keep them few and small on phones, like icon
+buttons. A logo that is too long for the row is cut with "…". `children` go between the logo and the actions on larger screens,
+and on a row of their own under the logo on phones. Use them for wide
+content, like a search field.
+
+`headerHeight` sets the header height, and `maxWidth` the width of the
+content. The header is `120px` high, and on phones a header with only
+`actions` is one row, `76px` high in the default theme. With `children`,
+the header needs room for two rows on phones:
+`headerHeight={['136px', '120px', '120px']}`.
 
 `ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
 layout with only a header, made for phone-style apps.
