@@ -53,7 +53,10 @@ export function Providers({ children }: { children: ReactNode }) {
   `14:30`), and number format. In an app with many languages, pass the
   user's current language, and the components update when it changes.
   `en_US` works too. A `locale` prop on any of these
-  components wins (`TimePicker` also takes `use12Hour`). Without a valid
+  components wins (`TimePicker` also takes `use12Hour`). On `DatePicker`,
+  `Calendar`, `DateRangeCalendar`, `TimePicker` and `Spreadsheet` it sets
+  the language of their words too, unless `texts` on a `LocaleProvider`
+  sets them. Without a valid
   locale (`undefined`, or a tag that is not valid), dates are `2026-10-20`,
   names are English, weeks start on Monday, times use 24 hours, and
   numbers are English (`1,234.5`). `Money` and `formatCurrency` use `NOK`

@@ -28,9 +28,9 @@ const value = new Date(2026, 9, 17);
 test.each([
   [undefined, 'Saturday, October 17, 2026, selected'],
   ['en-US', 'Saturday, October 17, 2026, selected'],
-  ['nb-NO', 'lørdag 17. oktober 2026, selected'],
+  ['nb-NO', 'lørdag 17. oktober 2026, valgt'],
   [enUS, 'Saturday, October 17, 2026, selected'],
-  [nb, 'lørdag 17. oktober 2026, selected'],
+  [nb, 'lørdag 17. oktober 2026, valgt'],
 ])(
   '<Calendar locale={%s} /> names each day with the number it shows',
   (locale, name) => {

@@ -25,6 +25,7 @@ import {
   validDate,
 } from './dateLocale';
 import { Input } from './Input';
+import { LocaleTexts } from './LocaleTexts';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useLocaleProp } from './useLocaleProp';
@@ -58,7 +59,7 @@ export interface DatePickerProps
   parseInput?: (value: string) => Date | null;
 }
 
-export function DatePicker({
+function DatePickerContent({
   value: valueProp,
   onChange,
   minDate,
@@ -450,5 +451,14 @@ export function DatePicker({
         </Ariakit.Popover>
       </Ariakit.PortalContext>
     </div>
+  );
+}
+
+// The words in it follow its own `locale` too, like the dates.
+export function DatePicker(props: DatePickerProps) {
+  return (
+    <LocaleTexts locale={props.locale}>
+      <DatePickerContent {...props} />
+    </LocaleTexts>
   );
 }

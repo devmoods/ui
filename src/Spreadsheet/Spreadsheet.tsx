@@ -52,6 +52,7 @@ import {
 } from './formula';
 
 import { intlLocales } from '../languageTag';
+import { LocaleTexts } from '../LocaleTexts';
 import { type NumberStyle, numberStyleFor } from '../numberStyle';
 import { useLocaleProp } from '../useLocaleProp';
 import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
@@ -372,13 +373,7 @@ const SpreadsheetRow = memo(function SpreadsheetRow({
   );
 });
 
-/**
- * A spreadsheet like Excel: formulas, selection with mouse, touch and
- * keyboard, copy and paste with other spreadsheet apps, undo, fill and
- * resizable columns. Only the cells on screen are rendered, so a sheet with
- * 100 000 rows scrolls as fast as one with 10.
- */
-export function Spreadsheet({
+function SpreadsheetContent({
   ref,
   value,
   defaultValue,
@@ -1994,5 +1989,21 @@ export function Spreadsheet({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * A spreadsheet like Excel: formulas, selection with mouse, touch and
+ * keyboard, copy and paste with other spreadsheet apps, undo, fill and
+ * resizable columns. Only the cells on screen are rendered, so a sheet with
+ * 100 000 rows scrolls as fast as one with 10.
+ *
+ * The words in it follow its own `locale` too, like the dates.
+ */
+export function Spreadsheet(props: SpreadsheetProps) {
+  return (
+    <LocaleTexts locale={props.locale}>
+      <SpreadsheetContent {...props} />
+    </LocaleTexts>
   );
 }

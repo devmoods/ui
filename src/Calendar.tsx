@@ -41,6 +41,7 @@ import {
   validDate,
   type WeekDay,
 } from './dateLocale';
+import { LocaleTexts } from './LocaleTexts';
 import { useLocaleProp } from './useLocaleProp';
 import { type MonthStep, useSwipeMonth } from './useSwipeMonth';
 import { useText } from './useText';
@@ -563,7 +564,7 @@ function CalendarPlaceholder({
   );
 }
 
-export function Calendar({
+function CalendarContent({
   value,
   onChange,
   minDate,
@@ -607,6 +608,15 @@ export function Calendar({
       initialDate={initialDate}
       rootProps={rootProps}
     />
+  );
+}
+
+// The words in it follow its own `locale` too, like the dates.
+export function Calendar(props: CalendarProps) {
+  return (
+    <LocaleTexts locale={props.locale}>
+      <CalendarContent {...props} />
+    </LocaleTexts>
   );
 }
 
@@ -962,7 +972,7 @@ function SingleCalendar({
   );
 }
 
-export function DateRangeCalendar({
+function DateRangeCalendarContent({
   value,
   onChange,
   minDate,
@@ -1007,6 +1017,15 @@ export function DateRangeCalendar({
       fallbackDate={fallbackDate}
       rootProps={rootProps}
     />
+  );
+}
+
+// The words in it follow its own `locale` too, like the dates.
+export function DateRangeCalendar(props: DateRangeCalendarProps) {
+  return (
+    <LocaleTexts locale={props.locale}>
+      <DateRangeCalendarContent {...props} />
+    </LocaleTexts>
   );
 }
 

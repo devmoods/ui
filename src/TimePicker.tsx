@@ -24,6 +24,7 @@ import {
 } from './dateLocale';
 import { canUseDOM } from './dom';
 import { Input } from './Input';
+import { LocaleTexts } from './LocaleTexts';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useLocaleProp } from './useLocaleProp';
@@ -215,14 +216,7 @@ function to24Hour(hour: number, period: DayPeriod): number {
   return (hour % 12) + (period === 'PM' ? 12 : 0);
 }
 
-/**
- * Custom time picker with a dropdown for selecting hours and minutes.
- *
- * The picker displays scrollable columns for hours and minutes (and optionally
- * seconds). It supports min/max constraints, step intervals, and both 12-hour
- * and 24-hour formats.
- */
-export function TimePicker({
+function TimePickerContent({
   value,
   onChange,
   step = 60,
@@ -1438,5 +1432,22 @@ export function TimePicker({
 
       {renderPopover()}
     </div>
+  );
+}
+
+/**
+ * Custom time picker with a dropdown for selecting hours and minutes.
+ *
+ * The picker displays scrollable columns for hours and minutes (and optionally
+ * seconds). It supports min/max constraints, step intervals, and both 12-hour
+ * and 24-hour formats.
+ *
+ * The words in it follow its own `locale` too, like the dates.
+ */
+export function TimePicker(props: TimePickerProps) {
+  return (
+    <LocaleTexts locale={props.locale}>
+      <TimePickerContent {...props} />
+    </LocaleTexts>
   );
 }

@@ -475,6 +475,8 @@ describe('where a text comes from', () => {
   test.each([
     ['enTexts', enTexts],
     ['a spread of enTexts', { ...enTexts }],
+    // Like texts sent from a Server Component.
+    ['a copy of enTexts', JSON.parse(JSON.stringify(enTexts))],
   ])('%s keeps the English plural rules with another locale', (_, texts) => {
     // Japanese has one plural form, so its rules would say "1 stars".
     render(
