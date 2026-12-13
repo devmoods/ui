@@ -65,6 +65,10 @@ function safariHeaderColor(slot: HTMLElement) {
     : `color-mix(in srgb, ${solid} ${Math.round(alpha * 100)}%, ${PAGE_COLOR})`;
 }
 
+// Only WebKit, the engine of Safari and of every browser on iOS, colors its
+// bars from fixed elements. Other browsers skip the work for the bars.
+const isWebKit = () => navigator.vendor.startsWith('Apple');
+
 // Locks the page with an attribute and a rule in the CSS, not with
 // `body.style`. A Modal opened from the menu saves the body style when it
 // opens, and puts it back after it closes. When both close at once, that
@@ -151,7 +155,7 @@ export function ResponsiveSidebarAppLayout({
   // each open, as the header can change. Set before the browser paints.
   useSafeLayoutEffect(() => {
     const bar = safariBarTopRef.current;
-    if (!isMobileMenuOpen || !bar) {
+    if (!isMobileMenuOpen || !bar || !isWebKit()) {
       return;
     }
     // The header slot is always rendered with the bar.
@@ -165,38 +169,46 @@ export function ResponsiveSidebarAppLayout({
   // while the menu is swiped. Safari reads their color only when a fixed
   // element is added or removed, so the top bar is put back in its place
   // after each change. Safari fades to each new color in 0.1s, so the steps
-  // do not show. Runs only while the overlay changes.
+  // do not show. Starts when the overlay changes, and runs only while it
+  // does.
   useSafeLayoutEffect(() => {
     const overlay = overlayRef.current;
     const top = safariBarTopRef.current;
     const bottom = safariBarBottomRef.current;
-    if (!overlay || !top || !bottom) {
+    if (!overlay || !top || !bottom || !isWebKit()) {
       return;
     }
     let frame = 0;
     let still = 0;
-    let shown: number | null = null;
+    let shown = '';
     const tick = () => {
-      const progress = Math.round(
-        100 * (parseFloat(getComputedStyle(overlay).opacity) || 0),
-      );
-      if (progress === shown) {
+      const computed = getComputedStyle(overlay);
+      const progress = Math.round(100 * (parseFloat(computed.opacity) || 0));
+      // Shown until the overlay is hidden at the end of the fade. Until
+      // then the overlay covers the header where Safari looks, so Safari
+      // would not find the header if the bars went earlier.
+      const visible = computed.visibility !== 'hidden';
+      const state = `${progress} ${visible}`;
+      if (state === shown) {
         still += 1;
       } else {
+        const wasVisible = top.hasAttribute('data-visible');
         for (const bar of [top, bottom]) {
           bar.style.setProperty('--safari-bar-progress', `${progress}%`);
-          bar.toggleAttribute('data-visible', progress > 0);
+          bar.toggleAttribute('data-visible', visible);
         }
         // Shown or hidden is an add or a remove already.
-        if (shown && progress) {
+        if (wasVisible && visible) {
           top.parentNode!.insertBefore(top, top.nextSibling);
         }
-        shown = progress;
+        shown = state;
         still = 0;
       }
-      // Stops when the overlay has not changed for a few frames, like
-      // while a finger rests on the menu. A new move starts it again.
-      frame = still < 10 ? requestAnimationFrame(tick) : 0;
+      // Goes on while a transition runs, also a slow one. Else it stops
+      // after a few frames without change, like while a finger rests on
+      // the menu. A new move starts it again. jsdom has no animations.
+      const running = overlay.getAnimations?.().length > 0;
+      frame = running || still < 10 ? requestAnimationFrame(tick) : 0;
     };
     const start = () => {
       cancelAnimationFrame(frame);
@@ -205,7 +217,6 @@ export function ResponsiveSidebarAppLayout({
     };
     const observer = new MutationObserver(start);
     observer.observe(overlay, { attributeFilter: ['data-open', 'style'] });
-    start();
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);

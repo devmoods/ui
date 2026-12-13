@@ -997,7 +997,7 @@ test('the bars for iOS Safari under the open sidebar menu are found, and paint n
   expect(bar['pointer-events']).toBe('none');
 
   // Added and removed, so Safari looks again. The component shows them
-  // while the overlay shows.
+  // until the overlay is hidden.
   expect(bar.display).toBe('none');
   expect(bar.visibility).toBeUndefined();
   expect(decls['.safariBar[data-visible]'].display).toBe('block');

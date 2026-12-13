@@ -98,22 +98,27 @@ function getMenuButtons() {
   return screen.queryAllByRole('button', { name: 'Menu', hidden: true });
 }
 
-// jsdom has no CSS. The overlay is see-through when closed, and fades in
-// when opened. `opacity` gives its opacity, from whether it is open.
-function mockOverlayOpacity(opacity: (open: boolean) => string) {
+// jsdom has no CSS. The overlay is see-through and hidden when closed,
+// and fades in when opened. `style` gives its opacity and visibility, from
+// whether it is open.
+function mockOverlayStyle(
+  style: (open: boolean) => { opacity: string; visibility: string },
+) {
   const getComputedStyle = window.getComputedStyle.bind(window);
   const spy = vi
     .spyOn(window, 'getComputedStyle')
     .mockImplementation((element) => {
-      const style = getComputedStyle(element);
+      const computed = getComputedStyle(element);
       // The sidebar has data-open too, but is an <aside>.
       if (element.tagName !== 'DIV' || !element.hasAttribute('data-open')) {
-        return style;
+        return computed;
       }
-      const open = element.getAttribute('data-open') === 'true';
-      return new Proxy(style, {
+      const values = style(element.getAttribute('data-open') === 'true');
+      return new Proxy(computed, {
         get: (target, key) =>
-          key === 'opacity' ? opacity(open) : Reflect.get(target, key, target),
+          key === 'opacity' || key === 'visibility'
+            ? values[key]
+            : Reflect.get(target, key, target),
       });
     });
   onTestFinished(() => spy.mockRestore());
@@ -526,7 +531,11 @@ describe('on a phone', () => {
     // there. These give it the menu and dimmed colors (see the CSS).
     const user = userEvent.setup();
     // No fade: the end state at once.
-    mockOverlayOpacity((open) => (open ? '1' : '0'));
+    mockOverlayStyle((open) =>
+      open
+        ? { opacity: '1', visibility: 'visible' }
+        : { opacity: '0', visibility: 'hidden' },
+    );
     render(<App />);
     const top = getSidebar().nextElementSibling as HTMLElement;
     const bottom = top.nextElementSibling as HTMLElement;
@@ -564,18 +573,39 @@ describe('on a phone', () => {
     // is put back in its place after each step.
     const user = userEvent.setup();
     let opacity = '0';
-    mockOverlayOpacity(() => opacity);
-    const frames: FrameRequestCallback[] = [];
+    let visibility = 'hidden';
+    mockOverlayStyle(() => ({ opacity, visibility }));
+    // The frames that are waiting, by id.
+    const waiting = new Map<number, FrameRequestCallback>();
+    let lastFrame = 0;
     const frameSpy = vi
       .spyOn(window, 'requestAnimationFrame')
-      .mockImplementation((callback) => frames.push(callback));
-    const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame');
+      .mockImplementation((callback) => {
+        waiting.set(++lastFrame, callback);
+        return lastFrame;
+      });
+    const cancelSpy = vi
+      .spyOn(window, 'cancelAnimationFrame')
+      .mockImplementation((id) => waiting.delete(id));
     onTestFinished(() => {
       frameSpy.mockRestore();
       cancelSpy.mockRestore();
     });
+    const frames = {
+      get length() {
+        return waiting.size;
+      },
+      shift() {
+        const [entry] = waiting;
+        waiting.delete(entry?.[0]);
+        return entry?.[1];
+      },
+    };
     const { unmount } = render(<App />);
     const overlay = getSidebar().previousElementSibling as HTMLElement;
+    // A running transition. jsdom has none.
+    let running = false;
+    overlay.getAnimations = () => (running ? [{} as Animation] : []);
     const top = getSidebar().nextElementSibling as HTMLElement;
     const bottom = top.nextElementSibling as HTMLElement;
     const insertBefore = vi.spyOn(top.parentNode!, 'insertBefore');
@@ -593,22 +623,20 @@ describe('on a phone', () => {
       }
       expect(frames).toHaveLength(0);
     };
-    settle();
+    // Nothing runs until the overlay changes.
+    expect(frames).toHaveLength(0);
 
+    // The overlay shows, but has not started to fade in yet. Shown is an
+    // add, so Safari looks at the bars.
+    visibility = 'visible';
     await openMobileMenu(user);
-    // The overlay has not started to fade in yet.
-    expect(progress()).toEqual(['hidden', 'hidden']);
-
-    // Shown: an add, so Safari looks at it.
-    opacity = '0.304';
-    runFrame();
-    expect(progress()).toEqual(['30%', '30%']);
+    expect(progress()).toEqual(['0%', '0%']);
     expect(insertBefore).not.toHaveBeenCalled();
 
     // A new color: the top bar is put back, so Safari looks again.
-    opacity = '0.7';
+    opacity = '0.304';
     runFrame();
-    expect(progress()).toEqual(['70%', '70%']);
+    expect(progress()).toEqual(['30%', '30%']);
     expect(insertBefore).toHaveBeenCalledTimes(1);
     expect(insertBefore).toHaveBeenCalledWith(top, bottom);
 
@@ -631,28 +659,75 @@ describe('on a phone', () => {
     await act(async () => overlay.style.setProperty('opacity', opacity));
     expect(progress()).toEqual(['50%', '50%']);
     expect(insertBefore).toHaveBeenCalledTimes(3);
+    // Swiped all the way, and held there: the overlay still covers the
+    // header, so the bars stay.
+    opacity = '0';
+    await act(async () => overlay.style.setProperty('opacity', opacity));
+    expect(progress()).toEqual(['0%', '0%']);
+    expect(insertBefore).toHaveBeenCalledTimes(4);
+    settle();
     opacity = '1';
-    runFrame();
+    await act(async () => overlay.style.setProperty('opacity', opacity));
     expect(progress()).toEqual(['100%', '100%']);
     settle();
 
-    // Closed: the bars stay while the overlay fades out, then go.
+    // Closed with a slow fade: it goes on while the transition runs, also
+    // when the value does not change for a while.
+    running = true;
     await user.keyboard('{Escape}');
-    opacity = '0.2';
+    opacity = '0.01';
     runFrame();
-    expect(progress()).toEqual(['20%', '20%']);
+    expect(progress()).toEqual(['1%', '1%']);
+    for (let i = 0; i < 20; i++) {
+      runFrame();
+    }
+    expect(frames).toHaveLength(1);
+    // Faded out, but the overlay is not hidden yet: the bars stay.
     opacity = '0';
     runFrame();
+    expect(progress()).toEqual(['0%', '0%']);
+    expect(insertBefore).toHaveBeenCalledTimes(7);
+    // The transition ends with no change to an attribute. The bars go when
+    // the overlay is hidden, and Safari finds the header again.
+    running = false;
+    visibility = 'hidden';
+    runFrame();
     expect(progress()).toEqual(['hidden', 'hidden']);
-    expect(insertBefore).toHaveBeenCalledTimes(5);
+    expect(insertBefore).toHaveBeenCalledTimes(7);
     settle();
 
     // Unmounted while the overlay changes: the frame is canceled.
     await openMobileMenu(user);
     expect(frames).toHaveLength(1);
-    const pending = frameSpy.mock.results.at(-1)!.value;
     unmount();
-    expect(cancelSpy).toHaveBeenCalledWith(pending);
+    expect(frames).toHaveLength(0);
+  });
+
+  test('<ResponsiveSidebarAppLayout /> leaves the bars for iOS Safari alone in other browsers', async () => {
+    // Only WebKit colors its bars from fixed elements.
+    const vendor = vi
+      .spyOn(navigator, 'vendor', 'get')
+      .mockReturnValue('Google Inc.');
+    onTestFinished(() => vendor.mockRestore());
+    const user = userEvent.setup();
+    const styleSpy = vi.spyOn(window, 'getComputedStyle');
+    onTestFinished(() => styleSpy.mockRestore());
+    render(<App />);
+    const overlay = getSidebar().previousElementSibling as HTMLElement;
+    const top = getSidebar().nextElementSibling as HTMLElement;
+    const bottom = top.nextElementSibling as HTMLElement;
+    const insertBefore = vi.spyOn(top.parentNode!, 'insertBefore');
+
+    await openMobileMenu(user);
+    await user.keyboard('{Escape}');
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+
+    for (const bar of [top, bottom]) {
+      expect(bar).not.toHaveAttribute('data-visible');
+      expect(bar).not.toHaveAttribute('style');
+    }
+    expect(insertBefore).not.toHaveBeenCalled();
+    expect(styleSpy).not.toHaveBeenCalledWith(overlay);
   });
 
   test.each([

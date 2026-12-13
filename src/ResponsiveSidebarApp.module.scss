@@ -175,9 +175,9 @@ $overlay-dim: 50%;
 // overlay, so the colors change with the menu as it slides, from what
 // Safari shows when the menu is closed: the header behind the notch
 // (`--safari-bar-header`, from `safariHeaderColor`), and the page behind
-// the toolbar. It sets `data-visible` while the overlay shows. Safari
-// looks again only when a fixed element is added or removed, so they use
-// `display`, not `visibility`.
+// the toolbar. It sets `data-visible` until the overlay is hidden, in
+// WebKit only. Safari looks again only when a fixed element is added or
+// removed, so they use `display`, not `visibility`.
 .safariBar {
   position: fixed;
   left: 0;
