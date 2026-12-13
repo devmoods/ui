@@ -40,8 +40,14 @@
       "default": "./dist/index.js"
     },
     "./package.json": "./package.json",
-    "./styles.css": "./dist/styles.css",
-    "./global.css": "./dist/global.css",
+    "./styles.css": {
+      "types": "./dist/styles.css.d.ts",
+      "default": "./dist/styles.css"
+    },
+    "./global.css": {
+      "types": "./dist/global.css.d.ts",
+      "default": "./dist/global.css"
+    },
     "./format": {
       "types": "./dist/format.d.ts",
       "default": "./dist/format.js"

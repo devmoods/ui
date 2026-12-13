@@ -10,7 +10,8 @@ runs the tests. Arguments go to `playwright test`, like
 - `tests/dev.spec.ts` checks Home, the grouped sidebar and Forms with
   the same story blocked on the Vite development server.
 - `tests/shop.spec.ts` captures the shop's Copy code action and compiles
-  it with the suggested `styles.d.ts` against the freshly packed library.
+  it against the freshly packed library, with no CSS declarations of its
+  own. The package has the types for its CSS.
 - `tests/themes.spec.ts` opens Home and every story in the canary themes from
   AGENTS.md (`default`, `retro-os`, `tron-legacy`, `wall-street`, and
   `default` in dark mode). It checks the system color scheme takes effect

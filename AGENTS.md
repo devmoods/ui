@@ -55,6 +55,9 @@ worktree's own port. Components are at `/components/<Name>`, for example
   ones, and that they run in the browser. Check only
   `process.env.NODE_ENV !== 'production'`, like React. Bundlers like Vite
   replace that, but not `typeof process`, so that guard hides the warnings.
+  `scripts/check-package-types.mjs` type-checks every entry point and the
+  README examples, CSS imports too, in an app with the packed package.
+  The CSS entry points get their types (`dist/*.css.d.ts`) from the build.
 - `e2e/`: apps that use the built library, with Playwright tests. One folder
   per framework, each its own pnpm project. `e2e/next/` tests server
   rendering in Next.js. Not published. See `e2e/README.md`.

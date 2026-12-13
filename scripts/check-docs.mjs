@@ -144,6 +144,8 @@ for (const file of files) {
     .matchAll(/```tsx\n([\s\S]*?)```/g);
 
   for (const [, code] of blocks) {
+    // The CSS is not built here. scripts/check-package-types.mjs checks
+    // the README with its CSS imports, against the packed package.
     const source = code
       .replace(/^import '@devmoods\/ui\/[^']*\.css';.*\n/gm, '')
       .replaceAll("'@devmoods/ui/format'", "'../format'")

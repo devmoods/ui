@@ -47,6 +47,8 @@ jobs:
         dist/helmet.js
         dist/helmet.d.ts
         dist/styles.css
+        dist/styles.css.d.ts
         dist/global.css
+        dist/global.css.d.ts
         dist/**/*.js
         dist/**/*.d.ts

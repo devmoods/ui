@@ -21,13 +21,10 @@ test('the copied shop type-checks against the packed library without framework t
   await dialog.getByRole('button', { name: 'Copy code' }).click();
   const app = await page.evaluate(() => sessionStorage.getItem('copy'));
   expect(app).toContain("import '@devmoods/ui/styles.css'");
-  await dialog.getByRole('button', { name: /TS2882/ }).click();
-  const help = dialog.getByRole('region', { name: /TS2882/ });
-  await expect(help.getByText('styles.d.ts')).toBeVisible();
-  const declarations = await help.locator('pre').innerText();
 
   // Use a clean project so neither Vite's CSS types nor src/global.d.ts
-  // can make a missing stylesheet declaration pass.
+  // can make a missing stylesheet declaration pass. The package has the
+  // types for its CSS (#309).
   const root = path.resolve(import.meta.dirname, '../../..');
   const dir = testInfo.outputPath('shop');
   const library = path.join(dir, 'node_modules/@devmoods/ui');
@@ -36,7 +33,6 @@ test('the copied shop type-checks against the packed library without framework t
   execFileSync('pnpm', ['pack', '--out', archive], { cwd: root });
   execFileSync('tar', ['-xzf', archive, '--strip-components=1', '-C', library]);
   fs.writeFileSync(path.join(dir, 'App.tsx'), app!);
-  fs.writeFileSync(path.join(dir, 'styles.d.ts'), declarations);
   fs.writeFileSync(
     path.join(dir, 'tsconfig.json'),
     JSON.stringify({
