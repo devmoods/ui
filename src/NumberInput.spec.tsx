@@ -78,14 +78,20 @@ describe('<NumberInput />', () => {
   });
 
   test('as={}', async () => {
-    render(<NumberInput {...defaultProps} as="textarea" />);
+    render(<NumberInput as="textarea" />);
 
     const element = screen.getByRole('textbox');
     expect(element.tagName).toEqual('TEXTAREA');
   });
 
   test.each([true, false])('multiline=%s', async (multiline) => {
-    render(<NumberInput {...defaultProps} multiline={multiline} />);
+    render(
+      multiline ? (
+        <NumberInput multiline />
+      ) : (
+        <NumberInput {...defaultProps} multiline={false} />
+      ),
+    );
 
     const element = await screen.findByRole('textbox');
     expect(element.tagName).toEqual(multiline ? 'TEXTAREA' : 'INPUT');
@@ -311,6 +317,101 @@ test('NumberInput with multiline gives onChange the textarea', async () => {
   await user.type(screen.getByRole('textbox'), '7');
   expect(onChange.mock.lastCall?.[0].field).toBeInstanceOf(HTMLTextAreaElement);
   expect(lastValue(onChange)).toBe('7');
+});
+
+test('NumberInput types the ref, events and field after what it renders', () => {
+  const inputRef = createRef<HTMLInputElement>();
+  const textareaRef = createRef<HTMLTextAreaElement>();
+  const elements = [
+    <NumberInput
+      key="input"
+      ref={inputRef}
+      onBlur={(event) => event.currentTarget.stepUp()}
+      onChange={(event) => event.field.setSelectionRange(0, 1)}
+    />,
+    <NumberInput
+      key="multiline"
+      multiline
+      ref={textareaRef}
+      onChange={(event) => event.field.rows}
+    />,
+    <NumberInput
+      key="textarea"
+      as="textarea"
+      ref={textareaRef}
+      onChange={(event) => event.field.rows}
+    />,
+    // A textarea has no input methods.
+    // @ts-expect-error -- the ref is for a textarea
+    <NumberInput key="multiline-ref" multiline ref={inputRef} />,
+    <NumberInput
+      key="multiline-blur"
+      multiline
+      // @ts-expect-error -- a textarea has no stepUp
+      onBlur={(event) => event.currentTarget.stepUp()}
+    />,
+    // Only text fields.
+    // @ts-expect-error -- not a select
+    <NumberInput key="select" as="select" />,
+  ];
+  expect(elements).toHaveLength(6);
+});
+
+// Validation in onChange sees the clamped text, on blur and on Enter
+// (#309).
+test.each(['{Tab}', '{Enter}'])(
+  'NumberInput shows the clamped text before onChange (%s)',
+  async (key) => {
+    const seen: Array<{ value: string; valid: boolean; data: unknown }> = [];
+    const submitted: unknown[] = [];
+    render(
+      <form
+        aria-label="Order"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitted.push(new FormData(event.currentTarget).get('amount'));
+        }}
+      >
+        <NumberInput
+          aria-label="Amount"
+          name="amount"
+          max={9}
+          pattern="[0-9]"
+          onChange={(event) =>
+            seen.push({
+              value: event.target.value,
+              valid: event.field.checkValidity(),
+              data: new FormData(event.field.form!).get('amount'),
+            })
+          }
+        />
+      </form>,
+    );
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, `12${key}`);
+    expect(seen.at(-1)).toEqual({ value: '9', valid: true, data: '9' });
+    expect(input).toHaveValue('9');
+    expect(input).toBeValid();
+    expect(submitted).toEqual(key === '{Enter}' ? ['9'] : []);
+  },
+);
+
+test('controlled NumberInput shows the parent value when the parent does not take the clamped number', async () => {
+  const onChange = vi.fn();
+  render(<NumberInput value="12" max={9} onChange={onChange} />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  // The second time, the typed text is already the clamped text.
+  for (const time of [1, 2]) {
+    await user.click(input);
+    await user.tab();
+    expect(onChange).toHaveBeenCalledTimes(time);
+    expect(lastValue(onChange)).toBe('9');
+    expect(input).toHaveValue('12');
+  }
 });
 
 test('NumberInput leaves a read-only field as it is when leaving it', async () => {
