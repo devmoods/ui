@@ -367,18 +367,18 @@ test('<Counter /> leaves a value from the app alone on blur', async () => {
 });
 
 test.each([
-  ['nb-NO', '1,5', '2,5'],
-  [undefined, '1.5', '2.5'],
+  ['nb-NO', '1,5', '2,5', 'Øk'],
+  [undefined, '1.5', '2.5', 'Increase'],
 ])(
   '<Counter /> shows a number with the decimal mark of %s',
-  async (locale, typed, shown) => {
+  async (locale, typed, shown, increase) => {
     render(
       <LocaleProvider locale={locale}>
         <Counter aria-label="Amount" />
       </LocaleProvider>,
     );
     await userEvent.type(input(), typed);
-    await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
+    await userEvent.click(screen.getByRole('button', { name: increase }));
     expect(input()).toHaveValue(shown);
     expect(input()).toHaveAttribute('aria-valuenow', '2.5');
   },

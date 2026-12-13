@@ -70,10 +70,11 @@ export function Providers({ children }: { children: ReactNode }) {
   like `,` in `en-US` or `.` in `de-DE`, so `1,500` is never read as 1.5.
   `useLocale()` reads the locale, and `useFormat()` gives the format
   functions with it.
-- The words in the components are English until you set `texts` on
-  `LocaleProvider` (see "Language of the components").
+- The words in the components follow the language of the locale:
+  Norwegian with `nb-NO`, English with `en-US` and with languages the
+  library has no texts for (see "Language of the components").
 - Set `lang` on `<html>` to the language of the words on the page, like
-  `<html lang="nb">` with `nbTexts`. `LocaleProvider` does not set it.
+  `<html lang="nb">` with `nb-NO`. `LocaleProvider` does not set it.
   Screen readers pick their voice from `lang`, so with `lang="en"` the
   Norwegian "Lukk" is read with an English voice.
 - Right-to-left languages, like Arabic and Hebrew, are not supported. Their
@@ -108,8 +109,12 @@ export function Providers({ children }: { children: ReactNode }) {
 ### Language of the components
 
 Some components have words of their own, like "Close", "1 to 10 of 50" and
-"Choose date". Many are only for screen readers. Set them once for the whole
-app with `texts`. `locale` does not change them.
+"Choose date". Many are only for screen readers. They follow the language
+of `locale`: `nb-NO` (or `no`) gives `nbTexts`, `nn-NO` gives `nnTexts`, and
+every other locale, or none, gives `enTexts`. So
+`<LocaleProvider locale="nb-NO">` is enough for a Norwegian app. Use
+`texts` to change some words, or for a language the library has no texts
+for:
 
 ```tsx
 'use client';
@@ -150,32 +155,36 @@ export function Language({
 }
 ```
 
-- The library has `enTexts` (the default), `nbTexts` (Norwegian bokmål)
-  and `nnTexts` (Norwegian nynorsk, use it with `locale="nn-NO"`).
-  For another language, make an object of the type `ComponentTexts`. Its keys
-  are named after the component, like `'dialog.confirm'`, and its type lists
-  them all.
+- The library has `enTexts`, `nbTexts` (Norwegian bokmål) and `nnTexts`
+  (Norwegian nynorsk). For another language, make an object of the type
+  `ComponentTexts`. Its keys are named after the component, like
+  `'dialog.confirm'`, and its type lists them all.
+- For English words with the dates and numbers of another locale, pass
+  `texts={enTexts}`, like `<LocaleProvider locale="nb-NO" texts={enTexts}>`.
 - A prop on a component wins, like `confirmLabel` on `Dialog` or `aria-label`
   on `Loader`.
 - Give only some texts to change only those. The rest come from the
-  `LocaleProvider` around it, or are English. So a part of the app can have
-  its own words.
+  `LocaleProvider` around it, or else from the texts of the library in the
+  language of the nearest `locale`. So a part of the app can have its own
+  words.
 - Names in braces, like `{count}`, are replaced with values. A text with a
   `{count}` can have one form per plural category of the language: `zero`,
-  `one`, `two`, `few`, `many` and `other`. Only `other` must be there. The
-  form follows the `locale` next to the `texts`. A number in `{count}` is
+  `one`, `two`, `few`, `many` and `other`. Only `other` must be there. Your
+  own texts take the plural rules of the `locale` next to the `texts`.
+  The texts of the library keep the rules of their own language, so
+  `texts={enTexts}` with `locale="ja"` still says "1 star". A number in `{count}` is
   written as the `LocaleProvider` locale does, like `1 234 rader`.
 - Texts are strings and plain objects, so they can come from a JSON file. A
   Server Component can give `nbTexts` or its own object to `LocaleProvider`,
   and can read and spread `nbTexts`.
 
-Set `lang` on `<html>` to the language of the texts, not of `locale`. An
-English page with Norwegian dates (`locale="nb-NO"`, no `texts`) is still
+Set `lang` on `<html>` to the language of the texts. An English page with
+Norwegian dates (`locale="nb-NO"`, `texts={enTexts}`) is still
 `lang="en"`. In the Next.js App Router, `app/layout.tsx` is a Server
 Component that can do both:
 
 ```tsx
-import { LocaleProvider, enTexts, nbTexts } from '@devmoods/ui';
+import { LocaleProvider } from '@devmoods/ui';
 import { type ReactNode } from 'react';
 
 // Read it from your own settings, like a cookie or the URL.
@@ -185,10 +194,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang={language}>
       <body>
-        <LocaleProvider
-          locale={language === 'nb' ? 'nb-NO' : 'en-GB'}
-          texts={language === 'nb' ? nbTexts : enTexts}
-        >
+        <LocaleProvider locale={language === 'nb' ? 'nb-NO' : 'en-GB'}>
           {children}
         </LocaleProvider>
       </body>

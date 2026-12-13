@@ -13,7 +13,6 @@ import { getDarkTheme, themes, toThemeKey } from './themes';
 
 import { ErrorBoundary } from '../ErrorBoundary';
 import { LocaleProvider } from '../LocaleProvider';
-import { nbTexts, nnTexts } from '../texts';
 import { ThemeProvider } from '../theme';
 import { ToastProvider } from '../Toast';
 
@@ -25,12 +24,8 @@ function Inner() {
   useThemeFonts(themeKey);
 
   return (
-    <LocaleProvider
-      locale={locale || undefined}
-      texts={
-        locale === 'nb-NO' ? nbTexts : locale === 'nn-NO' ? nnTexts : undefined
-      }
-    >
+    // The texts follow the locale, like `nbTexts` for `nb-NO`.
+    <LocaleProvider locale={locale || undefined}>
       <ThemeProvider
         theme={theme}
         darkTheme={getDarkTheme(themeKey)}

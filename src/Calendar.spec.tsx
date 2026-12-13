@@ -12,6 +12,7 @@ import { onTestFinished } from 'vitest';
 import { type CalendarProps, type DateLocale, type WeekDay } from '.';
 
 import { Calendar, DateRangeCalendar } from './Calendar';
+import { LocaleProvider } from './LocaleProvider';
 import { dayName } from './testDayName';
 
 // Spy on format, to see how much work a render does.
@@ -210,6 +211,21 @@ function navButtons() {
 }
 
 describe('<Calendar />', () => {
+  test('names the days in the language of the locale, also for screen readers', () => {
+    render(
+      <LocaleProvider locale="nb-NO">
+        <Calendar value={value} />
+      </LocaleProvider>,
+    );
+
+    const names = screen
+      .getAllByRole('gridcell')
+      .map((cell) => cell.getAttribute('aria-label') ?? cell.textContent);
+    expect(names).toContain('lørdag 17. oktober 2026, valgt');
+    expect(names).toContain('mandag 28. september 2026, utenfor denne måneden');
+    expect(screen.getByRole('group', { name: 'Kalender' })).toBeVisible();
+  });
+
   test('shows the month of the value and weekday names', () => {
     render(<Calendar value={value} />);
 
