@@ -76,6 +76,65 @@ test.beforeEach(async ({ page }, testInfo) => {
   await defaultTheme.use(page);
 });
 
+test('shop sheets keep their height while closing and reopen with the saved price', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const finger = await fingers(page);
+  await page.goto('/');
+  const sheet = page.locator('[role="dialog"]:visible');
+
+  async function open(name: string) {
+    await finger.tap(
+      await centerOf(page.getByRole('button', { name, exact: true })),
+    );
+    await expect(sheet).toHaveAttribute('data-enter');
+    await sheet.evaluate(async (el) => {
+      await Promise.all(
+        el.getAnimations().map((animation) => animation.finished),
+      );
+    });
+  }
+
+  async function close(name: string) {
+    // Sample in the browser, so even a slow test runner sees the exit frames.
+    const sample = await sheet.evaluateHandle((el) => {
+      const heights = { initial: el.clientHeight, closing: [] as number[] };
+      function measure() {
+        if (!el.clientHeight) {
+          return;
+        }
+        if (!el.hasAttribute('data-enter')) {
+          heights.closing.push(el.clientHeight);
+        }
+        requestAnimationFrame(measure);
+      }
+      requestAnimationFrame(measure);
+      return heights;
+    });
+    await finger.tap(
+      await centerOf(sheet.getByRole('button', { name, exact: true })),
+    );
+    await expect(sheet).toBeHidden();
+    const { initial, closing } = await sample.jsonValue();
+    expect.soft([...new Set(closing)], name).toEqual([initial]);
+  }
+
+  await open('Get the code');
+  await close('Close');
+
+  const price = page.getByLabel('Price (USD)');
+  await open('Edit Film camera');
+  await price.fill('35');
+  await close('Cancel');
+  await open('Edit Film camera');
+  await expect(price).toHaveValue('149');
+  await price.fill('0');
+  await close('Save price');
+  await open('Edit Film camera');
+  await expect(price).toHaveValue('0');
+});
+
 test('a sheet closes when swiped down, and opens again at once', async ({
   page,
 }) => {

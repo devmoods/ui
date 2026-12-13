@@ -30,6 +30,7 @@ function Inner() {
         theme={theme}
         darkTheme={getDarkTheme(themeKey)}
         allowDarkMode
+        respectDefaultDarkMode
       >
         <ToastProvider>
           <AuthProvider>

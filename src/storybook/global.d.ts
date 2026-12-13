@@ -1,5 +1,11 @@
-// Set by `define` in vite.config.ts.
-declare const __STORYBOOK_STATS__: {
-  components: number;
-  linesOfCode: number;
-};
+/// <reference types="vite/types/importMeta.d.ts" />
+
+declare module 'virtual:story-categories' {
+  const categories: Record<string, string | null>;
+  export default categories;
+}
+
+declare module '*.tsx?raw' {
+  const source: string;
+  export default source;
+}

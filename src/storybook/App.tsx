@@ -5,14 +5,12 @@ import styles from './storybook.module.scss';
 import {
   useRef,
   type ComponentType,
-  createContext,
   type SubmitEventHandler,
   type ChangeEventHandler,
   type HTMLProps,
   type ReactNode,
   useReducer,
   useDeferredValue,
-  use,
   startTransition,
   useId,
   useSyncExternalStore,
@@ -24,7 +22,6 @@ import {
   HiOutlineUserCircle,
 } from 'react-icons/hi2';
 import {
-  IoIosArrowBack,
   IoIosDesktop,
   IoIosEye,
   IoIosEyeOff,
@@ -44,8 +41,10 @@ import {
   useNavigate,
   useParams,
 } from 'react-router';
+import categories from 'virtual:story-categories';
 
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
+import { Home } from './Home';
 import {
   DefaultThemeStore,
   GroupByCategoryStore,
@@ -59,7 +58,6 @@ import {
   StoryDescription,
   StorySource,
 } from './StorySource';
-import { ThemeGallery } from './ThemeGallery';
 import {
   getDarkTheme,
   themeLabel,
@@ -78,7 +76,6 @@ import { Input, useInputState } from '../Input';
 import { Spacer, Stack } from '../Layout';
 import { Loader } from '../Loader';
 import { Logo } from '../Logo';
-import { Panel as Paper } from '../Panel';
 import { Picker, type PickerOption } from '../Picker';
 import { Popover } from '../Popover';
 import { Radio, RadioGroup } from '../RadioGroup';
@@ -112,55 +109,22 @@ export interface StoryProps {
 
 export type Story = ComponentType<StoryProps>;
 
-async function getStories() {
-  // @ts-expect-error: vite glob import
-  const modules = import.meta.glob('../**/*.stories.tsx');
-
-  const getModule = async (
-    fn: () => Promise<Record<string, any>>,
-    key: string,
-  ) => {
-    const mod = await fn();
-
-    const normalize = (value: string) => {
-      const segments = value
-        .replace('.stories.tsx', '')
-        .replace(/[.]/g, '')
-        .slice(1)
-        .split('/');
-
-      return segments[segments.length - 1];
-    };
-
-    const {
-      default: _default,
-      category,
-      controls: _controls,
-      // Added by `storySourcePlugin` in vite.config.ts.
-      storySources = {},
-      ...storyExports
-    } = mod;
-
-    const sources: Record<string, string> = storySources;
-    const stories: Record<string, ComponentType<StoryProps>> = orderStories(
-      storyExports,
-      sources,
-    );
-
-    return [
-      `${normalize(key)}Stories`,
-      { category, stories, sources },
-    ] as const;
-  };
-
-  return Object.fromEntries(
-    await Promise.all(
-      Object.keys(modules)
-        .sort()
-        .map((moduleKey) => getModule(modules[moduleKey], moduleKey)),
-    ),
-  );
-}
+// Keep navigation available even if an individual story fails to download.
+const modules = import.meta.glob<Record<string, any>>('/src/**/*.stories.tsx');
+const storyPages = new Map(
+  Object.keys(modules)
+    .sort()
+    .map((file) => {
+      const name = file
+        .split('/')
+        .pop()!
+        .replace(/\.stories\.tsx$/, '');
+      return [
+        name,
+        { category: categories[file], load: modules[file] },
+      ] as const;
+    }),
+);
 
 export function LoginForm() {
   const showPassword = useBoolean();
@@ -370,19 +334,18 @@ function SettingsPage() {
 }
 
 function Sidebar() {
-  const stories = useStories();
   const search = useInputState('');
   const searchValue = useDeferredValue(search.value);
 
   const groupByCategory = GroupByCategoryStore.useValue();
 
-  const storyKeys = Object.keys(stories).filter((story) =>
+  const storyKeys = [...storyPages.keys()].filter((story) =>
     story.toLocaleLowerCase().includes(search.value.toLocaleLowerCase()),
   );
 
   const storiesByCategory = groupByCategory
     ? groupBy(storyKeys, (storyKey) => {
-        return stories[storyKey].category ?? 'uncategorized';
+        return storyPages.get(storyKey)?.category ?? 'uncategorized';
       })
     : { default: storyKeys };
 
@@ -418,19 +381,16 @@ function Sidebar() {
                 </span>
               </li>
             )}
-            {components.map((component) => {
-              const name = component.replace('Stories', '');
-              return (
-                <li key={component}>
-                  <ResponsiveSidebarAppSidebarMenuItem
-                    as={NavLink}
-                    to={`/components/${name}`}
-                  >
-                    {name}
-                  </ResponsiveSidebarAppSidebarMenuItem>
-                </li>
-              );
-            })}
+            {components.map((name) => (
+              <li key={name}>
+                <ResponsiveSidebarAppSidebarMenuItem
+                  as={NavLink}
+                  to={`/components/${name}`}
+                >
+                  {name}
+                </ResponsiveSidebarAppSidebarMenuItem>
+              </li>
+            ))}
           </ul>
         ))}
       </ResponsiveSidebarAppSidebarSection>
@@ -662,20 +622,52 @@ function useActions() {
 
 function ComponentStories() {
   const { component } = useParams();
-  const storyName = `${component}Stories`;
-  const storiesByFile = useStories();
-  const { action } = useActions();
+  const page = component && storyPages.get(component);
+  if (!page) {
+    return (
+      <Alert intent="error" title="Unknown component">
+        <Link to="/">Back to Home</Link>
+      </Alert>
+    );
+  }
+  // Start with a fresh query on navigation, so the previous page is never
+  // shown under another component's name.
+  return <StoryPage key={component} component={component} load={page.load} />;
+}
 
-  if (!(storyName in storiesByFile)) {
-    throw new Error(`Unknown story ${storyName}`);
+function StoryPage({
+  component,
+  load,
+}: {
+  component: string;
+  load: () => Promise<Record<string, any>>;
+}) {
+  const { action } = useActions();
+  const { data, error } = useQuery(load, [component]);
+  if (error) {
+    return (
+      <Alert intent="error" title={`Could not load ${component}`}>
+        <Button onClick={() => window.location.reload()}>Reload page</Button>
+      </Alert>
+    );
+  }
+  if (!data) {
+    return <Loader delay={300} />;
   }
 
-  const { stories, sources } = storiesByFile[storyName];
+  const {
+    default: _default,
+    category: _category,
+    controls: _controls,
+    storySources: sources = {},
+    ...storyExports
+  } = data;
+  const stories = orderStories<Story>(storyExports, sources);
 
   return (
     <div className="dmk-padding-top-xl">
       <title>{`${component} · @devmoods/ui`}</title>
-      <ScrollToTop key={storyName} />
+      <ScrollToTop />
       <h1 className="dmk-text-large-title">{component}</h1>
       <Stack className="dmk-margin-top-xxl" spacing="xxl">
         {Object.entries(stories).map(([name, Story]) => {
@@ -735,67 +727,6 @@ function StoryComponent({
   );
 }
 
-function InitialContent() {
-  return (
-    <div>
-      <h2 className="dmk-text-title2 dmk-text-semibold">
-        Welcome to <Logo size={20} />
-      </h2>
-      <p className="dmk-margin-top-m">
-        <span className="dmk-text-with-icon">
-          <IoIosArrowBack className="dmk-animate-bounce-x" />
-          Start browsing the component library
-        </span>
-      </p>
-
-      <Stack horizontal className="dmk-margin-top-xl">
-        <Paper>
-          <span className="dmk-text-title2 dmk-text-600">
-            {__STORYBOOK_STATS__.components}
-          </span>
-          <p className="dmk-text-caption1 dmk-text-muted">components</p>
-        </Paper>
-        <Paper>
-          <span className="dmk-text-title2 dmk-text-600">
-            {__STORYBOOK_STATS__.linesOfCode.toLocaleString('en')}
-          </span>
-          <p className="dmk-text-caption1 dmk-text-muted">lines of code</p>
-        </Paper>
-      </Stack>
-
-      <Alert
-        title={
-          <>
-            <code>@devmoods/ui</code>{' '}
-            <span className="dmk-margin-left-xs">demo website</span>
-          </>
-        }
-        intent="info"
-        className="dmk-margin-top-l"
-      >
-        This website <strong>solely</strong> uses components available in the
-        component library. It serves as a full display of its capabilities.
-        Everything you see here is available in the npm package.
-        <br />
-        <br /> Sign in with <strong>any</strong> email and password to see the
-        pages for signed in users.
-      </Alert>
-
-      <div className="dmk-margin-top-xxl">
-        <ThemeGallery />
-      </div>
-    </div>
-  );
-}
-
-const StoriesContext = createContext<Awaited<ReturnType<typeof getStories>>>(
-  {},
-);
-
-function useStories() {
-  return use(StoriesContext);
-}
-
 export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   const auth = useAuth();
 
@@ -812,34 +743,27 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
 };
 
 export function App() {
-  const { data: stories } = useQuery(getStories, []);
   const layout = LayoutStore.useValue();
 
-  if (stories == null) {
-    return null;
-  }
-
   return (
-    <StoriesContext value={stories}>
-      <WithLayout layout={layout}>
-        <Routes>
-          <Route path="/components/:component" element={<ComponentStories />} />
-          <Route
-            path="/settings"
-            element={
-              <ProtectedRoute>
-                <SettingsPage />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="profile" element={<AccountSettings />} />
-            <Route path="appearance" element={<AppearanceSettings />} />
-          </Route>
-          <Route path="/login" element={<LoginForm />} />
-          <Route path="/" element={<InitialContent />} />
-        </Routes>
-      </WithLayout>
-    </StoriesContext>
+    <WithLayout layout={layout}>
+      <Routes>
+        <Route path="/components/:component" element={<ComponentStories />} />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute>
+              <SettingsPage />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="profile" element={<AccountSettings />} />
+          <Route path="appearance" element={<AppearanceSettings />} />
+        </Route>
+        <Route path="/login" element={<LoginForm />} />
+        <Route path="/" element={<Home />} />
+      </Routes>
+    </WithLayout>
   );
 }
 

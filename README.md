@@ -1,32 +1,21 @@
 # @devmoods/ui
 
-> All of the lights. React components, hooks and other utils for building great web applications.
+React components, hooks and themes for building forms, tables and responsive
+layouts. Try the sample shop to search for a product and edit its price.
+The editor opens as a dialog on desktop and a swipeable sheet on phones.
 
-```
-npm install @devmoods/ui
-```
-
-## Building with an AI agent
-
-The package ships a full usage guide for agents:
-[`llms.txt`](llms.txt). It has the rules for good results, every
-component with a working example, an app shell, data loading, tables,
-and theming. All examples are type-checked against the
-library in CI (`pnpm check:docs`).
-
-Tell your agent to use it. Add this to the `AGENTS.md` or `CLAUDE.md` of
-your app:
-
-```md
-## UI
-
-Build the UI with `@devmoods/ui`. Before writing UI code, read
-`node_modules/@devmoods/ui/llms.txt` and follow its rules and examples.
-```
+**[Try the shop and copy the code](https://devmoods.com/)** · [Forms](https://devmoods.com/components/Forms) · [Tables](https://devmoods.com/components/Table) · [Layouts](https://devmoods.com/components/Layout) · [App guide](llms.txt)
 
 ## Quick start
 
-Import the styles once, and wrap the app in `ThemeProvider`:
+Use React and React DOM 19.2 or newer with an ESM bundler.
+
+```sh
+npm install @devmoods/ui react-icons
+```
+
+Import both stylesheets once at the root of your app. This signup form
+uses `ThemeProvider` for styling and `ToastProvider` for confirmation.
 
 ```tsx
 import '@devmoods/ui/global.css'; // reset, page background, text and spacing classes
@@ -81,6 +70,17 @@ export function App() {
 }
 ```
 
+The demo loads Inter for body text and Plus Jakarta Sans for headings.
+Load those fonts yourself to match it, or use your own fonts in the theme.
+
+If TypeScript reports TS2882 on the CSS imports, add these declarations
+to a `styles.d.ts` file included by your TypeScript project.
+
+```ts
+declare module '@devmoods/ui/global.css' {}
+declare module '@devmoods/ui/styles.css' {}
+```
+
 ## What is in the box
 
 | Area     | Components and hooks                                                                                                                                                                                                                        |
@@ -106,8 +106,26 @@ The components can be rendered from React Server Components (Next.js App
 Router). See "Next.js and Server Components" in the [guide](llms.txt) for
 what works where, links with `as={Link}`, and page titles.
 
-The Storybook in this repo (`pnpm start`) shows every component in about 30
-themes, with the source code of each example and interactive playgrounds.
+Run the demo locally with `pnpm install` and `pnpm start` in this repo.
+The gallery themes are examples of what you can build with `createTheme`.
+
+## Building with an AI agent
+
+The package ships a full usage guide for agents:
+[`llms.txt`](llms.txt). It has the rules for good results, every
+component with a working example, an app shell, data loading, tables,
+and theming. All examples are type-checked against the
+library in CI (`pnpm check:docs`).
+
+Tell your agent to use it. Add this to the `AGENTS.md` or `CLAUDE.md` of
+your app:
+
+```md
+## UI
+
+Build the UI with `@devmoods/ui`. Before writing UI code, read
+`node_modules/@devmoods/ui/llms.txt` and follow its rules and examples.
+```
 
 ## Layout
 

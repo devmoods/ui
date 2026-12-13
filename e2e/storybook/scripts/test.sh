@@ -4,6 +4,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../../.."
+# The copied shop is type-checked against a pack of the current build.
+pnpm build
 pnpm build:storybook
 
 cd e2e/storybook

@@ -5,12 +5,20 @@ and on a phone (390px, with touch). `pnpm test:e2e:storybook` builds it and
 runs the tests. Arguments go to `playwright test`, like
 `pnpm test:e2e:storybook -g Button`. A full run takes about 8 minutes.
 
-- `tests/themes.spec.ts`: every story page in the canary themes from
+- `tests/home.spec.ts` blocks a story download and checks that the demo
+  and other components still work and the failed page can be reloaded.
+- `tests/dev.spec.ts` checks Home, the grouped sidebar and Forms with
+  the same story blocked on the Vite development server.
+- `tests/shop.spec.ts` captures the shop's Copy code action and compiles
+  it with the suggested `styles.d.ts` against the freshly packed library.
+- `tests/themes.spec.ts` opens Home and every story in the canary themes from
   AGENTS.md (`default`, `retro-os`, `tron-legacy`, `wall-street`, and
-  `default` in dark mode). axe-core checks accessibility and color
+  `default` in dark mode). It checks the system color scheme takes effect
+  on a first visit before axe-core checks accessibility and color
   contrast (WCAG 2.1 A and AA), and on a phone the page must not scroll
   sideways. On the Forms page, the fields in a row have the same height.
-- `tests/touch.spec.ts`, on the phone: a sheet closes when swiped down and
+- `tests/touch.spec.ts` checks that the shop sheets keep their height while
+  closing on a phone. A sheet closes when swiped down and
   opens again at once, a long press on a link shows its tooltip without
   following the link, pull to refresh loads new items, and everything that
   can be tapped in a story is at least 44px.

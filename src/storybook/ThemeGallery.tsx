@@ -109,8 +109,9 @@ export function ThemeGallery() {
         Pick a theme
       </h2>
       <p className="dmk-margin-top-xs dmk-text-muted">
-        Every theme below is made with <code>createTheme</code>. Click one to
-        try it on the whole site.
+        Choose a look for the whole demo. These are examples built with{' '}
+        <code>createTheme</code>. The package includes the default and classic
+        themes.
       </p>
       <ul className={styles.grid}>
         {themeKeys.map((key) => {
