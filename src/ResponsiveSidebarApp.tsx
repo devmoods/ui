@@ -329,8 +329,12 @@ export function ResponsiveSidebarAppHeader({
   const isClient = useClientOnly();
   const hasActions = hasContent(actions);
 
-  // The children are in the DOM even when they render nothing, like an
-  // empty list. The CSS hides them then, and keeps the header one row.
+  // The logo, children and actions have the same parents with and without
+  // actions, so a search field keeps what the user typed when actions show
+  // up, like after sign in. Without actions, the CSS leaves the boxes out
+  // (`display: contents`). The children box is there even when they render
+  // nothing, like an empty list. The CSS hides it then, and keeps the
+  // header one row.
   const headerChildren = (
     <div key="children" className={styles.headerChildren}>
       {children}
@@ -361,16 +365,14 @@ export function ResponsiveSidebarAppHeader({
         {(isMobile || !isClient) && (
           <MenuButton className={styles.mobileOnly} />
         )}
-        {hasActions ? <span className={styles.logo}>{logo}</span> : logo}
+        <span className={styles.logo}>{logo}</span>
       </Stack>
-      {hasActions
-        ? // The CSS shows the actions on the row with the logo on phones,
-          // and the children under it. The tab order follows: on phones
-          // the actions come first. Keys keep their state when they move.
-          isMobile
-          ? [headerActions, headerChildren]
-          : [headerChildren, headerActions]
-        : children}
+      {/* The CSS shows the actions on the row with the logo on phones, and
+          the children under it. The tab order follows: on phones the
+          actions come first. Keys keep their state when they move. */}
+      {isMobile
+        ? [headerActions, headerChildren]
+        : [headerChildren, headerActions]}
     </Stack>
   );
 }

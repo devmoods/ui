@@ -239,6 +239,14 @@ $overlay-dim: 50%;
   row-gap: var(--spacing-s);
 }
 
+// Without actions, these boxes are left out, and the logo and children
+// are laid out as if they were not there.
+.logo,
+.headerChildren,
+.headerActions {
+  display: contents;
+}
+
 // A row Stack is full width. Here it leaves room for the actions. On
 // phones it takes the room the actions leave, and a long logo is cut, so
 // the logo and the actions never wrap to two rows.
@@ -248,7 +256,8 @@ $overlay-dim: 50%;
   flex: pick($mobile, 1 1 0, 0 1 auto);
 }
 
-.logo {
+.withActions .logo {
+  display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -258,7 +267,7 @@ $overlay-dim: 50%;
   margin: -4px;
 }
 
-.headerChildren {
+.withActions > .headerChildren {
   display: flex;
   align-items: center;
   gap: var(--spacing-m);
@@ -273,7 +282,7 @@ $overlay-dim: 50%;
   }
 }
 
-.headerActions {
+.withActions > .headerActions {
   display: flex;
   align-items: center;
   gap: var(--spacing-s);
@@ -284,7 +293,7 @@ $overlay-dim: 50%;
 // Only one row on phones, so a lower header there by default: room for the
 // menu button and the padding. `headerHeight` on the layout wins, as it is
 // set in the style attribute.
-.root:has(.withActions):not(:has(.headerChildren:not(:empty))) {
+.root:has(.withActions):not(:has(.withActions > .headerChildren:not(:empty))) {
   --header-height: #{pick($mobile, calc(44px + 2 * var(--spacing-m)), 120px)};
 }
 

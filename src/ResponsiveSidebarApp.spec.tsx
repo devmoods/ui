@@ -829,8 +829,43 @@ describe('<ResponsiveSidebarAppHeader actions />', () => {
       </ResponsiveSidebarAppHeader>,
     );
 
-    expect(header.children[1]).toBe(screen.getByLabelText('Search'));
+    // The search is in a box the CSS leaves out (`display: contents`).
+    expect(header.children[2]).toContainElement(
+      screen.getByLabelText('Search'),
+    );
     expect(header.className).not.toMatch(/withActions/);
+  });
+
+  test('keeps what the user typed when the actions show up and go', async () => {
+    const user = userEvent.setup();
+    const header = (signedIn: boolean) => (
+      <ResponsiveSidebarAppHeader
+        className="header-test"
+        logo="Logo"
+        actions={signedIn && account}
+      >
+        {search}
+      </ResponsiveSidebarAppHeader>
+    );
+    mockScreenWidth(400);
+    const { rerender } = render(
+      <ResponsiveSidebarAppLayout header={header(false)} sidebar={null}>
+        Content
+      </ResponsiveSidebarAppLayout>,
+    );
+    const input = screen.getByLabelText('Search');
+    await user.type(input, 'draft');
+
+    for (const signedIn of [true, false]) {
+      rerender(
+        <ResponsiveSidebarAppLayout header={header(signedIn)} sidebar={null}>
+          Content
+        </ResponsiveSidebarAppLayout>,
+      );
+      expect(screen.getByLabelText('Search')).toBe(input);
+      expect(input).toHaveValue('draft');
+      expect(input).toHaveFocus();
+    }
   });
 
   test('makes a one-row header lower on phones, unless headerHeight is set', () => {
@@ -845,9 +880,11 @@ describe('<ResponsiveSidebarAppHeader actions />', () => {
 
     // The style attribute from `headerHeight` wins over this rule.
     expect(rules).toContain(
-      '.root:has(.withActions):not(:has(.headerChildren:not(:empty))) { --header-height: var(--dmk-sidebar-mobile-if-true, calc(44px + 2 * var(--spacing-m))) var(--dmk-sidebar-mobile-if-false, 120px);',
+      '.root:has(.withActions):not(:has(.withActions > .headerChildren:not(:empty))) { --header-height: var(--dmk-sidebar-mobile-if-true, calc(44px + 2 * var(--spacing-m))) var(--dmk-sidebar-mobile-if-false, 120px);',
     );
-    expect(rules).toContain('.headerChildren:empty { display: none;');
+    expect(rules).toContain(
+      '.withActions > .headerChildren:empty { display: none;',
+    );
   });
 });
 
