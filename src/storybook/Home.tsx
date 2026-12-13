@@ -63,6 +63,9 @@ function ShopCode() {
 
 export function Home() {
   const code = useModal();
+  // Render the highlighted code on first use and reset copy feedback on
+  // each new visit. Keep it in the sheet until it has slid out of view.
+  const [codeVisit, setCodeVisit] = useState(0);
   return (
     <Stack spacing="xl">
       <Hero
@@ -78,7 +81,13 @@ export function Home() {
           </p>
         }
         actions={
-          <Button onClick={code.open} startIcon={<LuCodeXml />}>
+          <Button
+            onClick={() => {
+              setCodeVisit((visit) => visit + 1);
+              code.open();
+            }}
+            startIcon={<LuCodeXml />}
+          >
             Get the code
           </Button>
         }
@@ -90,7 +99,7 @@ export function Home() {
         onDismiss={code.dismiss}
         sheet={[true, false, false]}
       >
-        {code.isOpen && <ShopCode />}
+        {codeVisit > 0 && <ShopCode key={codeVisit} />}
       </Modal>
       <ThemeGallery />
     </Stack>

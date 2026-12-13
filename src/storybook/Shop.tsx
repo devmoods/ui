@@ -14,6 +14,7 @@ import {
   Stack,
   Text,
   useInputState,
+  useModal,
   useToast,
 } from '../index';
 
@@ -25,7 +26,9 @@ const catalog = [
 
 export function Shop() {
   const [products, setProducts] = useState(catalog);
+  const editor = useModal();
   const [editing, setEditing] = useState<(typeof catalog)[number] | null>(null);
+  const [draft, setDraft] = useState('');
   const search = useInputState('');
   const toast = useToast();
   const query = search.value.trim().toLowerCase();
@@ -68,7 +71,11 @@ export function Shop() {
               <LinkOverlay
                 as="button"
                 aria-label={`Edit ${product.name}`}
-                onClick={() => setEditing(product)}
+                onClick={() => {
+                  setEditing(product);
+                  setDraft(String(product.price));
+                  editor.open();
+                }}
               >
                 {product.name}
               </LinkOverlay>
@@ -88,8 +95,8 @@ export function Shop() {
       </ListGroup>
       <Modal
         title={editing && `Edit ${editing.name}`}
-        isOpen={editing !== null}
-        onDismiss={() => setEditing(null)}
+        isOpen={editor.isOpen}
+        onDismiss={editor.dismiss}
         sheet={[true, false, false]}
       >
         {editing && (
@@ -98,13 +105,11 @@ export function Shop() {
             spacing="l"
             onSubmit={(event) => {
               event.preventDefault();
-              const price = Number(
-                new FormData(event.currentTarget).get('price'),
-              );
+              const price = Number(draft);
               setProducts(
                 products.map((p) => (p === editing ? { ...p, price } : p)),
               );
-              setEditing(null);
+              editor.dismiss();
               toast({
                 title: `${editing.name} price updated`,
                 intent: 'success',
@@ -120,11 +125,12 @@ export function Shop() {
               min={0}
               max={99999}
               step={1}
-              defaultValue={editing.price}
+              value={draft}
+              onChange={(event) => setDraft(event.currentTarget.value)}
               hint="Enter a whole amount from $0 to $99,999."
             />
             <Stack horizontal justifyContent="flex-end" spacing="s">
-              <Button variant="text" onClick={() => setEditing(null)}>
+              <Button variant="text" onClick={editor.dismiss}>
                 Cancel
               </Button>
               <Button type="submit">Save price</Button>
