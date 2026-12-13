@@ -881,7 +881,12 @@ export function PriceRange() {
   `ChangeEventHandler<HTMLInputElement>` does not fit. Type it
   `(event: NumberInputChangeEvent) => void`, or, to share it with `Input`,
   `(event: { currentTarget: { value: string } }) => void`. `useInputState`
-  works on both.
+  works on both. When leaving the field or Enter clamps the number, the
+  field already shows the clamped text when `onChange` runs, so
+  `checkValidity()` and `FormData` see it. With `multiline` or
+  `as="textarea"`, the ref, the events and `event.field` are for a
+  textarea; with `multiline={someBoolean}`, for either. `as` takes only
+  `input` or `textarea`.
   With `name`, a form gets the text in the field, like `1,5` in `nb`, not
   the number. Use the value from `onChange` for the number.
   Text that is not a number in the locale, like `1,2,3`, or `1,234.5` and
