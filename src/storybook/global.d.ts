@@ -1,5 +1,6 @@
-// Set by `define` in vite.config.ts.
-declare const __STORYBOOK_STATS__: {
-  components: number;
-  linesOfCode: number;
-};
+/// <reference types="vite/types/importMeta.d.ts" />
+
+declare module '*.tsx?raw' {
+  const source: string;
+  export default source;
+}

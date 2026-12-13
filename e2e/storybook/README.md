@@ -5,9 +5,12 @@ and on a phone (390px, with touch). `pnpm test:e2e:storybook` builds it and
 runs the tests. Arguments go to `playwright test`, like
 `pnpm test:e2e:storybook -g Button`. A full run takes about 8 minutes.
 
-- `tests/themes.spec.ts`: every story page in the canary themes from
+- `tests/home.spec.ts` blocks a story download and checks that the demo
+  and other components still work and the failed page can be reloaded.
+- `tests/themes.spec.ts` opens Home and every story in the canary themes from
   AGENTS.md (`default`, `retro-os`, `tron-legacy`, `wall-street`, and
-  `default` in dark mode). axe-core checks accessibility and color
+  `default` in dark mode). It checks the system color scheme takes effect
+  on a first visit before axe-core checks accessibility and color
   contrast (WCAG 2.1 A and AA), and on a phone the page must not scroll
   sideways. On the Forms page, the fields in a row have the same height.
 - `tests/touch.spec.ts`, on the phone: a sheet closes when swiped down and

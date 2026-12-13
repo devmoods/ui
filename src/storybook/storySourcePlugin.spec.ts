@@ -1,4 +1,4 @@
-import { getStorySources, storySourcePlugin } from './storySourcePlugin';
+import { getStoryInfo, storySourcePlugin } from './storySourcePlugin';
 
 const code = `import { useState } from 'react';
 
@@ -22,7 +22,7 @@ export const Expression = function () {
 `;
 
 test('finds the source of each exported story', () => {
-  expect(getStorySources(code)).toEqual({
+  expect(getStoryInfo(code).sources).toEqual({
     Basic: `/** Shows a counter. */
 export function Basic() {
   const [count, setCount] = useState<number>(0);
@@ -43,6 +43,11 @@ test('adds the sources to stories files only', () => {
   ) => { code: string } | null;
 
   expect(transform(code, '/src/Button.tsx')).toBeNull();
+  const sidebar = '/src/Button.stories.tsx?story-category';
+  expect(transform(code, sidebar)?.code).toBe('export default "forms";');
+  expect(transform("// export const category = 'forms';", sidebar)?.code).toBe(
+    'export default null;',
+  );
 
   const result = transform(code, '/src/Button.stories.tsx');
   expect(result?.code.startsWith(code)).toBe(true);

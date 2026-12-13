@@ -85,13 +85,22 @@ async function findProblems(page: Page, phone: boolean) {
   return { problems, details };
 }
 
+const pages = [
+  { story: 'Home', path: '/', heading: 'A UI kit for React' },
+  ...storyPages.map((story) => ({
+    story,
+    path: `/components/${story}`,
+    heading: story,
+  })),
+];
+
 for (const theme of canaryThemes) {
-  for (const story of storyPages) {
+  for (const { story, path, heading } of pages) {
     test(`${story} in ${theme.name}`, async ({ page }, testInfo) => {
       const phone = testInfo.project.name === 'phone';
       const mode = await theme.use(page);
-      await page.goto(`/components/${story}`);
-      await expect(page.locator('main h1').first()).toHaveText(story);
+      await page.goto(path);
+      await expect(page.locator('main h1').first()).toHaveText(heading);
       // A fresh visit should follow the system without touching the switch.
       await expect(page.locator('body')).toHaveAttribute('data-mode', mode);
       await page.waitForLoadState('networkidle');

@@ -1,0 +1,137 @@
+import { useState } from 'react';
+import { LuCamera, LuHeadphones, LuPencil, LuWatch } from 'react-icons/lu';
+
+import {
+  Button,
+  Input,
+  LinkOverlay,
+  ListGroup,
+  ListGroupItem,
+  Modal,
+  Money,
+  Panel,
+  SearchInput,
+  Stack,
+  Text,
+  useInputState,
+  useToast,
+} from '../index';
+
+const catalog = [
+  { name: 'Film camera', price: 149, icon: LuCamera, color: 'info' },
+  { name: 'Headphones', price: 89, icon: LuHeadphones, color: 'success' },
+  { name: 'Field watch', price: 120, icon: LuWatch, color: 'warning' },
+];
+
+export function Shop() {
+  const [products, setProducts] = useState(catalog);
+  const [editing, setEditing] = useState<(typeof catalog)[number] | null>(null);
+  const search = useInputState('');
+  const toast = useToast();
+  const query = search.value.trim().toLowerCase();
+  const matches = products.filter((product) =>
+    product.name.toLowerCase().includes(query),
+  );
+
+  return (
+    <Panel elevation="1" padding={['m', 'l', 'l']}>
+      <Stack spacing="m" marginBottom="s">
+        <Text as="h2" variant="title2" weight="bold">
+          Products
+        </Text>
+        <SearchInput
+          {...search}
+          aria-label="Search products"
+          placeholder="Search products"
+        />
+      </Stack>
+      {matches.length === 0 && (
+        <Text role="status">No products match your search.</Text>
+      )}
+      <ListGroup flush aria-label="Products">
+        {matches.map((product) => (
+          <ListGroupItem
+            key={product.name}
+            start={
+              <product.icon
+                aria-hidden
+                size={40}
+                style={{
+                  padding: 'var(--spacing-s)',
+                  borderRadius: 'var(--border-radius-s)',
+                  color: `var(--colors-${product.color}-text)`,
+                  background: `color-mix(in srgb, var(--colors-${product.color}) 14%, var(--colors-surface))`,
+                }}
+              />
+            }
+            title={
+              <LinkOverlay
+                as="button"
+                aria-label={`Edit ${product.name}`}
+                onClick={() => setEditing(product)}
+              >
+                {product.name}
+              </LinkOverlay>
+            }
+            end={
+              <>
+                <Money
+                  value={product.price}
+                  currency="USD"
+                  fractionDigits={0}
+                />
+                <LuPencil aria-hidden className="dmk-text-muted" />
+              </>
+            }
+          />
+        ))}
+      </ListGroup>
+      <Modal
+        title={editing && `Edit ${editing.name}`}
+        isOpen={editing !== null}
+        onDismiss={() => setEditing(null)}
+        sheet={[true, false, false]}
+      >
+        {editing && (
+          <Stack
+            as="form"
+            spacing="l"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const price = Number(
+                new FormData(event.currentTarget).get('price'),
+              );
+              setProducts(
+                products.map((p) => (p === editing ? { ...p, price } : p)),
+              );
+              setEditing(null);
+              toast({
+                title: `${editing.name} price updated`,
+                intent: 'success',
+              });
+            }}
+          >
+            <Input
+              label="Price (USD)"
+              name="price"
+              type="number"
+              inputMode="numeric"
+              required
+              min={0}
+              max={99999}
+              step={1}
+              defaultValue={editing.price}
+              hint="Enter a whole amount from $0 to $99,999."
+            />
+            <Stack horizontal justifyContent="flex-end" spacing="s">
+              <Button variant="text" onClick={() => setEditing(null)}>
+                Cancel
+              </Button>
+              <Button type="submit">Save price</Button>
+            </Stack>
+          </Stack>
+        )}
+      </Modal>
+    </Panel>
+  );
+}

@@ -3,10 +3,10 @@ import ts from '@typescript/typescript6';
 import { type Plugin } from 'vite';
 
 /**
- * Finds the source code of each exported story function in a stories file.
+ * Finds the sidebar category and the source of each exported story function.
  * The source starts at the JSDoc comment, if the story has one.
  */
-export function getStorySources(code: string, fileName = 'file.tsx') {
+export function getStoryInfo(code: string, fileName = 'file.tsx') {
   const sourceFile = ts.createSourceFile(
     fileName,
     code,
@@ -16,6 +16,7 @@ export function getStorySources(code: string, fileName = 'file.tsx') {
   );
 
   const sources: Record<string, string> = {};
+  let category: string | null = null;
 
   for (const statement of sourceFile.statements) {
     if (!isExported(statement)) {
@@ -34,19 +35,23 @@ export function getStorySources(code: string, fileName = 'file.tsx') {
     // export const Basic = () => {}
     if (ts.isVariableStatement(statement)) {
       for (const declaration of statement.declarationList.declarations) {
-        if (
-          ts.isIdentifier(declaration.name) &&
-          declaration.initializer &&
-          (ts.isArrowFunction(declaration.initializer) ||
-            ts.isFunctionExpression(declaration.initializer))
+        const { name, initializer } = declaration;
+        if (!ts.isIdentifier(name) || !initializer) {
+          continue;
+        }
+        if (name.text === 'category' && ts.isStringLiteral(initializer)) {
+          category = initializer.text;
+        } else if (
+          ts.isArrowFunction(initializer) ||
+          ts.isFunctionExpression(initializer)
         ) {
-          sources[declaration.name.text] = source;
+          sources[name.text] = source;
         }
       }
     }
   }
 
-  return sources;
+  return { sources, category };
 }
 
 function isExported(statement: ts.Statement) {
@@ -68,11 +73,20 @@ export function storySourcePlugin(): Plugin {
     name: 'devmoods:story-source',
     enforce: 'pre',
     transform(code, id) {
+      // The sidebar needs the categories without importing the actual stories.
+      if (id.endsWith('.stories.tsx?story-category')) {
+        const { category } = getStoryInfo(code, id);
+        return {
+          code: `export default ${JSON.stringify(category)};`,
+          map: null,
+        };
+      }
+
       if (!id.endsWith('.stories.tsx')) {
         return null;
       }
 
-      const sources = getStorySources(code, id);
+      const { sources } = getStoryInfo(code, id);
 
       // Added at the end, so line numbers in the file stay the same.
       return {

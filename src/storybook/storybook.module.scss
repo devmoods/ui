@@ -1,3 +1,19 @@
+.intro a {
+  color: var(--colors-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  &:active {
+    text-decoration-thickness: 2px;
+  }
+}
+
 .viewport {
   // No background: stories sit on the page, like the rest of it. A surface
   // color here only shows in themes with their own page background (such
