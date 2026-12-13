@@ -1,9 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { type MockInstance } from 'vitest';
 
-import { ErrorBoundary, useErrorHandler } from './ErrorBoundary';
+import {
+  ErrorBoundary,
+  type ErrorBoundaryFallbackProps,
+  useErrorHandler,
+} from './ErrorBoundary';
+import { useText } from './useText';
 
 function Bomb({ explode = true }: { explode?: boolean }) {
   if (explode) {
@@ -79,6 +84,115 @@ test('a function fallback can reset the boundary', async () => {
 
   expect(onReset).toHaveBeenCalled();
   expect(screen.getByText('All good')).toBeInTheDocument();
+});
+
+test('a component fallback can use hooks', async () => {
+  function Fallback({ error, resetErrorBoundary }: ErrorBoundaryFallbackProps) {
+    const [count, setCount] = useState(0);
+    const t = useText();
+    return (
+      <>
+        <p>
+          {error.message} {count}
+        </p>
+        <button type="button" onClick={() => setCount(count + 1)}>
+          More
+        </button>
+        <button type="button" onClick={resetErrorBoundary}>
+          {t('close')}
+        </button>
+      </>
+    );
+  }
+  render(
+    <ErrorBoundary onError={() => {}} fallback={Fallback}>
+      <Bomb />
+    </ErrorBoundary>,
+  );
+
+  await userEvent.click(screen.getByRole('button', { name: 'More' }));
+
+  expect(screen.getByText('Boom 1')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+});
+
+test('a fallback made with memo works', () => {
+  const Fallback = memo(function Fallback({
+    error,
+  }: ErrorBoundaryFallbackProps) {
+    return <p>Memo {error.message}</p>;
+  });
+  render(
+    <ErrorBoundary onError={() => {}} fallback={Fallback}>
+      <Bomb />
+    </ErrorBoundary>,
+  );
+
+  expect(screen.getByText('Memo Boom')).toBeInTheDocument();
+});
+
+test('another fallback starts with its own state', async () => {
+  function First() {
+    const [count, setCount] = useState(0);
+    return (
+      <button type="button" onClick={() => setCount(count + 1)}>
+        First {count}
+      </button>
+    );
+  }
+  function Second() {
+    const [text] = useState('fresh');
+    return <p>Second {text}</p>;
+  }
+  function App() {
+    const [second, setSecond] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setSecond(true)}>
+          Switch
+        </button>
+        <ErrorBoundary onError={() => {}} fallback={second ? Second : First}>
+          <Bomb />
+        </ErrorBoundary>
+      </>
+    );
+  }
+  render(<App />);
+
+  await userEvent.click(screen.getByRole('button', { name: 'First 0' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Switch' }));
+
+  expect(screen.getByText('Second fresh')).toBeInTheDocument();
+});
+
+test('a fallback component keeps its state when the page renders again', async () => {
+  function Counter() {
+    const [count, setCount] = useState(0);
+    return (
+      <button type="button" onClick={() => setCount(count + 1)}>
+        Count {count}
+      </button>
+    );
+  }
+  function App() {
+    const [renders, setRenders] = useState(0);
+    return (
+      <>
+        <button type="button" onClick={() => setRenders(renders + 1)}>
+          Render again
+        </button>
+        <ErrorBoundary onError={() => {}} fallback={Counter}>
+          <Bomb />
+        </ErrorBoundary>
+      </>
+    );
+  }
+  render(<App />);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Count 0' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Render again' }));
+
+  expect(screen.getByRole('button', { name: 'Count 1' })).toBeInTheDocument();
 });
 
 test('the error is logged once, by React, not again by default', () => {

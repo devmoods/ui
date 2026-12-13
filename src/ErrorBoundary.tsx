@@ -1,14 +1,24 @@
-import { Component, useState, type ReactNode } from 'react';
+import {
+  Component,
+  type ComponentType,
+  createElement,
+  isValidElement,
+  type ReactNode,
+  useState,
+} from 'react';
 
 import { Alert } from './Alert';
 import { useText } from './useText';
 
 export interface ErrorBoundaryProps {
   /**
-   * Shown instead of the children after an error. A function gets the
-   * error and `resetErrorBoundary`, which shows the children again.
+   * Shown instead of the children after an error. An element, or a
+   * component that gets the error and `resetErrorBoundary`, which shows the
+   * children again. Define the component outside your own, like
+   * `fallback={Fallback}`, so it keeps its state when the page renders
+   * again. It can use hooks, and can be wrapped in `memo`.
    */
-  fallback?: ReactNode | ((props: ErrorBoundaryFallbackProps) => ReactNode);
+  fallback?: ReactNode | ComponentType<ErrorBoundaryFallbackProps>;
   /**
    * Called with each caught error, for example to send it to an error
    * service. React logs it to the console already.
@@ -42,6 +52,28 @@ function DefaultFallback() {
   );
 }
 
+const memoType = Symbol.for('react.memo');
+const forwardRefType = Symbol.for('react.forward_ref');
+
+// A function, or a component made with `memo` or `forwardRef`. These are
+// objects, but not nodes React can show.
+function isComponent(
+  fallback: ErrorBoundaryProps['fallback'],
+): fallback is ComponentType<ErrorBoundaryFallbackProps> {
+  if (typeof fallback === 'function') {
+    return true;
+  }
+  if (
+    fallback == null ||
+    typeof fallback !== 'object' ||
+    isValidElement(fallback)
+  ) {
+    return false;
+  }
+  const type = (fallback as { $$typeof?: symbol }).$$typeof;
+  return type === memoType || type === forwardRefType;
+}
+
 export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
   state: State = {
     hasError: false,
@@ -73,15 +105,18 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
 
   render() {
     if (this.state.hasError) {
-      if (typeof this.props.fallback === 'function') {
-        return this.props.fallback({
+      const { fallback } = this.props;
+      // Rendered as a component, so hooks in it work, and another fallback
+      // starts with its own state.
+      if (isComponent(fallback)) {
+        return createElement(fallback, {
           error: this.state.error as Error,
           resetErrorBoundary: this.resetErrorBoundary,
         });
       }
 
       // Any other node, also text and numbers.
-      return this.props.fallback;
+      return fallback;
     }
 
     return this.props.children;

@@ -1464,12 +1464,44 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   `AccordionRow` to fit the headings around it, like `2` under an `h1`.
 - `ErrorBoundary` shows `fallback` instead of its children when one of
   them throws while rendering. The default fallback is an error `Alert`.
-  `fallback` can be a function that gets `{ error, resetErrorBoundary }`;
+  `fallback` can be a component that gets `{ error, resetErrorBoundary }`;
   call `resetErrorBoundary` from a "Try again" button to show the
   children again. `onReset` is called first, so fix the cause there, like
   clearing bad state. `onError(error, info)` is called with each error,
   for example to send it to an error service. React logs it to the
-  console already.
+  console already. Define the fallback component outside your component,
+  like below. It can use hooks, and can be wrapped in `memo`. Do not
+  write it as an inline arrow: that is a new component on each render, so
+  its state is lost, and lint rules like
+  `react/no-unstable-nested-components` flag it.
+
+```tsx
+'use client';
+
+import {
+  Alert,
+  Button,
+  ErrorBoundary,
+  type ErrorBoundaryFallbackProps,
+} from '@devmoods/ui';
+import { type ReactNode } from 'react';
+
+function Fallback({ error, resetErrorBoundary }: ErrorBoundaryFallbackProps) {
+  return (
+    <Alert intent="error" title="This part did not load">
+      <p>{error.message}</p>
+      <Button variant="outlined" onClick={resetErrorBoundary}>
+        Try again
+      </Button>
+    </Alert>
+  );
+}
+
+export function Widget({ children }: { children: ReactNode }) {
+  return <ErrorBoundary fallback={Fallback}>{children}</ErrorBoundary>;
+}
+```
+
 - `Image` with `fallback`. Always give
   `Image` an `alt` that says what it shows, or `alt=""` when it is only
   decoration. Without `alt`, screen readers read the file name, and it
