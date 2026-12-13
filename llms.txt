@@ -68,7 +68,8 @@ export function Providers({ children }: { children: ReactNode }) {
   decimal mark of the locale, like `2,5` in `nb-NO`, and no groups, as
   the user edits the number. It ignores a typed group mark of the locale,
   like `,` in `en-US` or `.` in `de-DE`, so `1,500` is never read as 1.5.
-  `useLocale()` reads the locale.
+  `useLocale()` reads the locale, and `useFormat()` gives the format
+  functions with it.
 - The words in the components are English until you set `texts` on
   `LocaleProvider` (see "Language of the components").
 - Set `lang` on `<html>` to the language of the words on the page, like
@@ -2163,9 +2164,25 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   `-0.0001`, has no minus. With `signDisplay: 'always'` it keeps it. The locale defaults to `en` (`1,234.5`), and
   the currency to `NOK` (`NOK 1,234.50`). Like the components, they
   take `en_US` too, and a tag that is not valid counts as none. These are
-  plain functions, so they do not read `LocaleProvider`. Pass
-  `{ locale: useLocale() }` to them yourself. Do not write your own number
-  or date formatting.
+  plain functions, so they do not read `LocaleProvider`. In a component,
+  get them from `useFormat()` instead: it gives the same functions with
+  the locale from `LocaleProvider`, so a date in a card looks like the
+  date in `DatePicker`. A `locale` in the options still wins. Use the
+  plain functions on the server and outside components. Do not write your
+  own number or date formatting.
+
+```tsx
+'use client';
+
+import { useFormat } from '@devmoods/ui';
+
+export function DueDate({ date }: { date: string }) {
+  const { formatDate } = useFormat();
+  // `20. oktober 2026` under `<LocaleProvider locale="nb-NO">`.
+  return <time dateTime={date}>{formatDate(date, { dateStyle: 'long' })}</time>;
+}
+```
+
 - `formatDate`, `formatDateTime` and `formatTime` use `yyyy-MM-dd`,
   `yyyy-MM-dd HH:mm` and `HH:mm` without a `locale`. With one they use
   `Intl`: `formatDate(date, { locale: 'nb-NO' })` gives `20.10.2026`, the

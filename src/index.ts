@@ -76,6 +76,7 @@ export * from './useBoolean';
 export * from './useCopyableText';
 export * from './useCounter';
 export * from './useCycle';
+export * from './useFormat';
 export * from './useInterval';
 export * from './useMedia';
 export * from './useMounted';

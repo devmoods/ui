@@ -35,4 +35,5 @@ export const props = {
   WidthBox: {},
   CodeForm: { email: 'kari@example.com', logIn: async () => {} },
   Widget: { children: <p>Inside Widget</p> },
+  DueDate: { date: '2026-10-20' },
 };

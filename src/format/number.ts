@@ -4,7 +4,7 @@ const formatterCache = new Map<string, Intl.NumberFormat>();
 
 export interface FormatNumberOptions extends Intl.NumberFormatOptions {
   /**
-   * Defaults to `en`, which gives `1,234.5`. Pass `useLocale()` to follow
+   * Defaults to `en`, which gives `1,234.5`. Use `useFormat()` to follow
    * `LocaleProvider`, for example `nb` gives `1 234,5`. `en_US` works too.
    * A tag that is not valid counts as none.
    */
