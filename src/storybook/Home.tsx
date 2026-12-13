@@ -9,11 +9,15 @@ import shopSource from './Shop.tsx?raw';
 import { CodeBlock } from './StorySource';
 import { ThemeGallery } from './ThemeGallery';
 
+import { Accordion, AccordionRow } from '../Accordion';
 import { Button } from '../Button';
 import { Hero } from '../Hero';
 import { Stack } from '../Layout';
 import { Modal, useModal } from '../Modal';
 import { useCopyableText } from '../useCopyableText';
+
+const cssTypes = `declare module '@devmoods/ui/global.css' {}
+declare module '@devmoods/ui/styles.css' {}`;
 
 // Show the same shop that runs here, with the imports and providers an app needs.
 const example = `'use client';
@@ -39,6 +43,15 @@ function ShopCode() {
     <Stack spacing="m">
       <p>Install the package in a React 19.2 or newer app.</p>
       <code>npm install @devmoods/ui react-icons</code>
+      <Accordion>
+        <AccordionRow title="TypeScript error TS2882 on the CSS imports?">
+          <p>
+            Add these declarations to a <code>styles.d.ts</code> file next to{' '}
+            <code>App.tsx</code> and include it in your TypeScript project.
+          </p>
+          <CodeBlock code={cssTypes} />
+        </AccordionRow>
+      </Accordion>
       <Stack
         horizontal
         alignItems="center"
