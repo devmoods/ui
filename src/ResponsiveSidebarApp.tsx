@@ -135,6 +135,7 @@ export function ResponsiveSidebarAppLayout({
   const overlayRef = useRef<HTMLDivElement>(null);
   const headerSlotRef = useRef<HTMLDivElement>(null);
   const safariBarTopRef = useRef<HTMLDivElement>(null);
+  const safariBarBottomRef = useRef<HTMLDivElement>(null);
   const isMobileMenuOpen = isMobile && menu.value;
   const closeMenu = menu.disable;
   const swipeHandlers = useSwipeToClose({
@@ -145,10 +146,9 @@ export function ResponsiveSidebarAppLayout({
   });
 
   // The header can have its own background, from `style` or `className`.
-  // Safari shows it behind the notch, so the bar there dims that color.
-  // Read on each open, as the header can change. Set before the browser
-  // paints: Safari reads the color when the bar is added, and not when it
-  // changes.
+  // Safari shows it behind the notch, so the bar there starts with that
+  // color, and turns into the menu color as the menu slides in. Read on
+  // each open, as the header can change. Set before the browser paints.
   useSafeLayoutEffect(() => {
     const bar = safariBarTopRef.current;
     if (!isMobileMenuOpen || !bar) {
@@ -160,6 +160,57 @@ export function ResponsiveSidebarAppLayout({
       safariHeaderColor(headerSlotRef.current!),
     );
   }, [isMobileMenuOpen]);
+
+  // The bars for iOS Safari follow the overlay as it fades in and out, and
+  // while the menu is swiped. Safari reads their color only when a fixed
+  // element is added or removed, so the top bar is put back in its place
+  // after each change. Safari fades to each new color in 0.1s, so the steps
+  // do not show. Runs only while the overlay changes.
+  useSafeLayoutEffect(() => {
+    const overlay = overlayRef.current;
+    const top = safariBarTopRef.current;
+    const bottom = safariBarBottomRef.current;
+    if (!overlay || !top || !bottom) {
+      return;
+    }
+    let frame = 0;
+    let still = 0;
+    let shown: number | null = null;
+    const tick = () => {
+      const progress = Math.round(
+        100 * (parseFloat(getComputedStyle(overlay).opacity) || 0),
+      );
+      if (progress === shown) {
+        still += 1;
+      } else {
+        for (const bar of [top, bottom]) {
+          bar.style.setProperty('--safari-bar-progress', `${progress}%`);
+          bar.toggleAttribute('data-visible', progress > 0);
+        }
+        // Shown or hidden is an add or a remove already.
+        if (shown && progress) {
+          top.parentNode!.insertBefore(top, top.nextSibling);
+        }
+        shown = progress;
+        still = 0;
+      }
+      // Stops when the overlay has not changed for a few frames, like
+      // while a finger rests on the menu. A new move starts it again.
+      frame = still < 10 ? requestAnimationFrame(tick) : 0;
+    };
+    const start = () => {
+      cancelAnimationFrame(frame);
+      still = 0;
+      tick();
+    };
+    const observer = new MutationObserver(start);
+    observer.observe(overlay, { attributeFilter: ['data-open', 'style'] });
+    start();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [isMobile]);
 
   // While the mobile menu is open: lock the page behind it, move focus into
   // the menu and close it on Escape. Focus goes back where it was on close.
@@ -262,19 +313,21 @@ export function ResponsiveSidebarAppLayout({
           {sidebar}
         </aside>
         {isMobile && (
-          // Tell iOS Safari to dim its bars at the top and bottom of the
-          // screen with the page while the menu is open. They paint
+          // Give iOS Safari the colors for its bars at the top and bottom
+          // of the screen while the menu is open: the menu behind the
+          // notch, and the dimmed page behind the toolbar. They paint
           // nothing. See the CSS.
           <>
             <div
               ref={safariBarTopRef}
               className={cx(styles.safariBar, styles.safariBarTop)}
-              data-open={menu.value}
+              data-safari-bar="top"
               aria-hidden="true"
             />
             <div
+              ref={safariBarBottomRef}
               className={cx(styles.safariBar, styles.safariBarBottom)}
-              data-open={menu.value}
+              data-safari-bar="bottom"
               aria-hidden="true"
             />
           </>

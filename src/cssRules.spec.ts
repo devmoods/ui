@@ -996,23 +996,19 @@ test('the bars for iOS Safari under the open sidebar menu are found, and paint n
   expect(bar['background-clip']).toBe('content-box');
   expect(bar['pointer-events']).toBe('none');
 
-  // Added and removed, so Safari looks again. Removed after the menu has
-  // slid out, when Safari finds the header again.
-  expect(bar).toMatchObject({
-    display: 'none',
-    'transition-property': 'display',
-    'transition-duration': 'var(--sidebar-duration)',
-    'transition-behavior': 'allow-discrete',
-  });
+  // Added and removed, so Safari looks again. The component shows them
+  // while the overlay shows.
+  expect(bar.display).toBe('none');
   expect(bar.visibility).toBeUndefined();
-  expect(decls['.safariBar[data-open=true]'].display).toBe('block');
+  expect(decls['.safariBar[data-visible]'].display).toBe('block');
 
-  // The overlay over the header, and over the page.
+  // From what Safari shows with the menu closed, to the menu behind the
+  // notch, and the overlay over the page behind the toolbar.
   expect(decls['.overlay'].background).toBe('rgba(0, 0, 0, 0.5)');
   expect(decls['.safariBarTop']['background-color']).toBe(
-    'color-mix(in srgb, var(--safari-bar-header, var(--header-background)), black 50%)',
+    'color-mix(in srgb, var(--sidebar-background) var(--safari-bar-progress, 100%), var(--safari-bar-header, var(--header-background)))',
   );
   expect(decls['.safariBarBottom']['background-color']).toBe(
-    'color-mix(in srgb, var(--colors-surface), black 50%)',
+    'color-mix(in srgb, color-mix(in srgb, var(--colors-surface), black 50%) var(--safari-bar-progress, 100%), var(--colors-surface))',
   );
 });

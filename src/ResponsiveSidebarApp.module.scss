@@ -159,22 +159,25 @@ $overlay-dim: 50%;
 // Safari on iOS 26 and later fills its bars at the top and bottom of the
 // screen with the background color of a fixed bar at that edge. It does
 // not take it from a side panel or a see-through overlay. So with the
-// menu open, the bar at the top kept the color of the header, over the
-// menu and the dimmed page.
+// menu open, the bar at the top kept the color of the header.
 //
-// These bars give Safari the dimmed colors while the menu is open. Safari
-// looks at the middle of each edge, 4px in, and takes a fixed element that
-// is at least 90% of the screen wide and more than 10px tall. These are
-// 24px tall and cover the first 16px, but paint nothing: the background
-// is clipped to an empty content box. The colors are the overlay over the
-// header, and over the page at the bottom. When the menu opens, the
-// component sets `--safari-bar-header` to the color Safari shows for the
-// header (`safariHeaderColor`).
+// These bars give Safari other colors while the menu is open: the menu
+// behind the notch, so the menu looks like it goes all the way up, and the
+// dimmed page behind the toolbar. Safari uses one color for the whole
+// width, so the notch is in the menu color also above the dimmed page.
 //
-// Safari looks again only when a fixed element is added or removed, so
-// they use `display`, not `visibility`. They are removed when the menu has
-// slid out. Before that, the menu is still at the middle of the top edge,
-// and Safari keeps the color it has for a side panel.
+// Safari looks at the middle of each edge, 4px in, and takes a fixed
+// element that is at least 90% of the screen wide and more than 10px tall.
+// These are 24px tall and cover the first 16px, but paint nothing: the
+// background is clipped to an empty content box.
+//
+// The component sets `--safari-bar-progress` from the opacity of the
+// overlay, so the colors change with the menu as it slides, from what
+// Safari shows when the menu is closed: the header behind the notch
+// (`--safari-bar-header`, from `safariHeaderColor`), and the page behind
+// the toolbar. It sets `data-visible` while the overlay shows. Safari
+// looks again only when a fixed element is added or removed, so they use
+// `display`, not `visibility`.
 .safariBar {
   position: fixed;
   left: 0;
@@ -185,11 +188,8 @@ $overlay-dim: 50%;
   pointer-events: none;
   z-index: var(--z-index-7);
   display: none;
-  transition-property: display;
-  transition-duration: var(--sidebar-duration);
-  transition-behavior: allow-discrete;
 
-  &[data-open='true'] {
+  &[data-visible] {
     display: block;
   }
 }
@@ -198,8 +198,8 @@ $overlay-dim: 50%;
   top: -8px;
   background-color: color-mix(
     in srgb,
-    var(--safari-bar-header, var(--header-background)),
-    black $overlay-dim
+    var(--sidebar-background) var(--safari-bar-progress, 100%),
+    var(--safari-bar-header, var(--header-background))
   );
 }
 
@@ -207,8 +207,9 @@ $overlay-dim: 50%;
   bottom: -8px;
   background-color: color-mix(
     in srgb,
-    var(--colors-surface),
-    black $overlay-dim
+    color-mix(in srgb, var(--colors-surface), black $overlay-dim)
+      var(--safari-bar-progress, 100%),
+    var(--colors-surface)
   );
 }
 

@@ -98,6 +98,27 @@ function getMenuButtons() {
   return screen.queryAllByRole('button', { name: 'Menu', hidden: true });
 }
 
+// jsdom has no CSS. The overlay is see-through when closed, and fades in
+// when opened. `opacity` gives its opacity, from whether it is open.
+function mockOverlayOpacity(opacity: (open: boolean) => string) {
+  const getComputedStyle = window.getComputedStyle.bind(window);
+  const spy = vi
+    .spyOn(window, 'getComputedStyle')
+    .mockImplementation((element) => {
+      const style = getComputedStyle(element);
+      // The sidebar has data-open too, but is an <aside>.
+      if (element.tagName !== 'DIV' || !element.hasAttribute('data-open')) {
+        return style;
+      }
+      const open = element.getAttribute('data-open') === 'true';
+      return new Proxy(style, {
+        get: (target, key) =>
+          key === 'opacity' ? opacity(open) : Reflect.get(target, key, target),
+      });
+    });
+  onTestFinished(() => spy.mockRestore());
+}
+
 async function openMobileMenu(user: ReturnType<typeof userEvent.setup>) {
   await user.click(getMenuButtons()[0]);
 }
@@ -502,31 +523,136 @@ describe('on a phone', () => {
 
   test('<ResponsiveSidebarAppLayout /> shows bars for iOS Safari only while the menu is open', async () => {
     // iOS Safari colors its bars at the screen edges from a fixed element
-    // there. These give it the dimmed colors (see the CSS).
+    // there. These give it the menu and dimmed colors (see the CSS).
     const user = userEvent.setup();
+    // No fade: the end state at once.
+    mockOverlayOpacity((open) => (open ? '1' : '0'));
     render(<App />);
     const top = getSidebar().nextElementSibling as HTMLElement;
     const bottom = top.nextElementSibling as HTMLElement;
+    expect(top).toHaveAttribute('data-safari-bar', 'top');
+    expect(bottom).toHaveAttribute('data-safari-bar', 'bottom');
     for (const bar of [top, bottom]) {
       expect(bar.tagName).toBe('DIV');
       expect(bar).toHaveAttribute('aria-hidden', 'true');
       expect(bar).toBeEmptyDOMElement();
-      expect(bar).toHaveAttribute('data-open', 'false');
+      expect(bar).not.toHaveAttribute('data-visible');
     }
 
     await openMobileMenu(user);
-    expect(top).toHaveAttribute('data-open', 'true');
-    expect(bottom).toHaveAttribute('data-open', 'true');
+    for (const bar of [top, bottom]) {
+      expect(bar).toHaveAttribute('data-visible');
+      expect(bar.style.getPropertyValue('--safari-bar-progress')).toBe('100%');
+    }
 
     await user.click(getMenuButtons()[1]);
-    expect(top).toHaveAttribute('data-open', 'false');
-    expect(bottom).toHaveAttribute('data-open', 'false');
+    for (const bar of [top, bottom]) {
+      expect(bar).not.toHaveAttribute('data-visible');
+      expect(bar.style.getPropertyValue('--safari-bar-progress')).toBe('0%');
+    }
 
     // Larger screens have no menu, and no bars.
     resizeScreen(1300);
     expect(getSidebar().nextElementSibling).toBe(
       screen.getByRole('main', { hidden: true }),
     );
+  });
+
+  test('<ResponsiveSidebarAppLayout /> changes the bars for iOS Safari with the overlay, as the menu slides and is swiped', async () => {
+    // Safari reads the color of a bar only when a fixed element is added or
+    // removed. So the colors follow the overlay in steps, and the top bar
+    // is put back in its place after each step.
+    const user = userEvent.setup();
+    let opacity = '0';
+    mockOverlayOpacity(() => opacity);
+    const frames: FrameRequestCallback[] = [];
+    const frameSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((callback) => frames.push(callback));
+    const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame');
+    onTestFinished(() => {
+      frameSpy.mockRestore();
+      cancelSpy.mockRestore();
+    });
+    const { unmount } = render(<App />);
+    const overlay = getSidebar().previousElementSibling as HTMLElement;
+    const top = getSidebar().nextElementSibling as HTMLElement;
+    const bottom = top.nextElementSibling as HTMLElement;
+    const insertBefore = vi.spyOn(top.parentNode!, 'insertBefore');
+    const runFrame = () => act(() => frames.shift()?.(performance.now()));
+    const progress = () =>
+      [top, bottom].map((bar) =>
+        bar.hasAttribute('data-visible')
+          ? bar.style.getPropertyValue('--safari-bar-progress')
+          : 'hidden',
+      );
+    // Stops after a few frames without change.
+    const settle = () => {
+      for (let i = 0; i < 10; i++) {
+        runFrame();
+      }
+      expect(frames).toHaveLength(0);
+    };
+    settle();
+
+    await openMobileMenu(user);
+    // The overlay has not started to fade in yet.
+    expect(progress()).toEqual(['hidden', 'hidden']);
+
+    // Shown: an add, so Safari looks at it.
+    opacity = '0.304';
+    runFrame();
+    expect(progress()).toEqual(['30%', '30%']);
+    expect(insertBefore).not.toHaveBeenCalled();
+
+    // A new color: the top bar is put back, so Safari looks again.
+    opacity = '0.7';
+    runFrame();
+    expect(progress()).toEqual(['70%', '70%']);
+    expect(insertBefore).toHaveBeenCalledTimes(1);
+    expect(insertBefore).toHaveBeenCalledWith(top, bottom);
+
+    // No change, nothing put back.
+    runFrame();
+    expect(insertBefore).toHaveBeenCalledTimes(1);
+
+    opacity = '1';
+    runFrame();
+    expect(progress()).toEqual(['100%', '100%']);
+    expect(insertBefore).toHaveBeenCalledTimes(2);
+    settle();
+    // The bars are still in their place, before <main>.
+    expect(bottom.nextElementSibling).toBe(
+      screen.getByRole('main', { hidden: true }),
+    );
+
+    // A swipe fades the overlay with an inline style.
+    opacity = '0.5';
+    await act(async () => overlay.style.setProperty('opacity', opacity));
+    expect(progress()).toEqual(['50%', '50%']);
+    expect(insertBefore).toHaveBeenCalledTimes(3);
+    opacity = '1';
+    runFrame();
+    expect(progress()).toEqual(['100%', '100%']);
+    settle();
+
+    // Closed: the bars stay while the overlay fades out, then go.
+    await user.keyboard('{Escape}');
+    opacity = '0.2';
+    runFrame();
+    expect(progress()).toEqual(['20%', '20%']);
+    opacity = '0';
+    runFrame();
+    expect(progress()).toEqual(['hidden', 'hidden']);
+    expect(insertBefore).toHaveBeenCalledTimes(5);
+    settle();
+
+    // Unmounted while the overlay changes: the frame is canceled.
+    await openMobileMenu(user);
+    expect(frames).toHaveLength(1);
+    const pending = frameSpy.mock.results.at(-1)!.value;
+    unmount();
+    expect(cancelSpy).toHaveBeenCalledWith(pending);
   });
 
   test.each([
