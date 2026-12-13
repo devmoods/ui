@@ -64,7 +64,7 @@ function WeatherFallback({
 }
 
 /**
- * Your own `fallback` component gets the `error` and a
+ * Your own `FallbackComponent` gets the `error` and a
  * `resetErrorBoundary` function. Here the weather fails at first, and
  * "Try again" renders it again. Use `onReset` to clear what made it fail,
  * like a cached request.

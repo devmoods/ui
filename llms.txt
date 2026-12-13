@@ -1481,16 +1481,17 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
   `AccordionRow` to fit the headings around it, like `2` under an `h1`.
 - `ErrorBoundary` shows `fallback` instead of its children when one of
   them throws while rendering. The default fallback is an error `Alert`.
-  `fallback` can be a component that gets `{ error, resetErrorBoundary }`;
-  call `resetErrorBoundary` from a "Try again" button to show the
-  children again. `onReset` is called first, so fix the cause there, like
-  clearing bad state. `onError(error, info)` is called with each error,
-  for example to send it to an error service. React logs it to the
-  console already. Define the fallback component outside your component,
-  like below. It can use hooks, and can be wrapped in `memo`. Do not
-  write it as an inline arrow: that is a new component on each render, so
-  its state is lost, and lint rules like
-  `react/no-unstable-nested-components` flag it.
+  For your own fallback, give `FallbackComponent` a component that gets
+  `{ error, resetErrorBoundary }`; call `resetErrorBoundary` from a "Try
+  again" button to show the children again. `onReset` is called first, so
+  fix the cause there, like clearing bad state. `onError(error, info)` is
+  called with each error, for example to send it to an error service.
+  React logs it to the console already. Define the component outside your
+  component, like below. It can use hooks, and can be made with `memo` or
+  `lazy`. `fallback` takes an element, or a function that gets the same
+  props and is called on each render. Lint rules like
+  `react/no-unstable-nested-components` flag an inline function there, so
+  prefer `FallbackComponent`.
 
 ```tsx
 'use client';
@@ -1515,7 +1516,9 @@ function Fallback({ error, resetErrorBoundary }: ErrorBoundaryFallbackProps) {
 }
 
 export function Widget({ children }: { children: ReactNode }) {
-  return <ErrorBoundary fallback={Fallback}>{children}</ErrorBoundary>;
+  return (
+    <ErrorBoundary FallbackComponent={Fallback}>{children}</ErrorBoundary>
+  );
 }
 ```
 

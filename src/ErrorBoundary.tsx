@@ -2,7 +2,6 @@ import {
   Component,
   type ComponentType,
   createElement,
-  isValidElement,
   type ReactNode,
   useState,
 } from 'react';
@@ -12,13 +11,18 @@ import { useText } from './useText';
 
 export interface ErrorBoundaryProps {
   /**
-   * Shown instead of the children after an error. An element, or a
-   * component that gets the error and `resetErrorBoundary`, which shows the
-   * children again. Define the component outside your own, like
-   * `fallback={Fallback}`, so it keeps its state when the page renders
-   * again. It can use hooks, and can be wrapped in `memo`.
+   * Shown instead of the children after an error. A function gets the
+   * error and `resetErrorBoundary`, which shows the children again. What it
+   * returns keeps its state when the page renders again.
    */
-  fallback?: ReactNode | ComponentType<ErrorBoundaryFallbackProps>;
+  fallback?: ReactNode | ((props: ErrorBoundaryFallbackProps) => ReactNode);
+  /**
+   * A component to show instead of the children after an error. It gets
+   * the error and `resetErrorBoundary`. Wins over `fallback`. Define it
+   * outside your own component. It can use hooks, and can be made with
+   * `memo` or `lazy`.
+   */
+  FallbackComponent?: ComponentType<ErrorBoundaryFallbackProps>;
   /**
    * Called with each caught error, for example to send it to an error
    * service. React logs it to the console already.
@@ -52,26 +56,15 @@ function DefaultFallback() {
   );
 }
 
-const memoType = Symbol.for('react.memo');
-const forwardRefType = Symbol.for('react.forward_ref');
-
-// A function, or a component made with `memo` or `forwardRef`. These are
-// objects, but not nodes React can show.
-function isComponent(
-  fallback: ErrorBoundaryProps['fallback'],
-): fallback is ComponentType<ErrorBoundaryFallbackProps> {
-  if (typeof fallback === 'function') {
-    return true;
-  }
-  if (
-    fallback == null ||
-    typeof fallback !== 'object' ||
-    isValidElement(fallback)
-  ) {
-    return false;
-  }
-  const type = (fallback as { $$typeof?: symbol }).$$typeof;
-  return type === memoType || type === forwardRefType;
+// Hooks can not run in the render of a class. A function fallback is
+// called here, so a hook in it does not throw.
+function RenderFallback({
+  render,
+  ...props
+}: ErrorBoundaryFallbackProps & {
+  render: (props: ErrorBoundaryFallbackProps) => ReactNode;
+}) {
+  return render(props);
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
@@ -105,14 +98,20 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
 
   render() {
     if (this.state.hasError) {
-      const { fallback } = this.props;
-      // Rendered as a component, so hooks in it work, and another fallback
-      // starts with its own state.
-      if (isComponent(fallback)) {
-        return createElement(fallback, {
-          error: this.state.error as Error,
-          resetErrorBoundary: this.resetErrorBoundary,
-        });
+      const { fallback, FallbackComponent } = this.props;
+      const props = {
+        error: this.state.error as Error,
+        resetErrorBoundary: this.resetErrorBoundary,
+      };
+      // Rendered by React, so hooks work, and another component starts with
+      // its own state.
+      if (FallbackComponent != null) {
+        return createElement(FallbackComponent, props);
+      }
+      // Called, not a component of its own: a new inline function on each
+      // render keeps the state of what it returns.
+      if (typeof fallback === 'function') {
+        return <RenderFallback render={fallback} {...props} />;
       }
 
       // Any other node, also text and numbers.
