@@ -557,8 +557,9 @@ export function Members({ onRemove }: { onRemove: (id: string) => void }) {
 
 `ResponsiveSidebarAppLayout` gives a header and a sidebar. On phones the
 sidebar becomes a menu that opens from the header, and can be closed by
-swiping or with Escape. While it is open, the page behind it is dimmed,
-also behind the notch and the toolbar in Safari on iOS 26.
+swiping or with Escape. While it is open, the page behind it is dimmed.
+In Safari on iOS 26, the menu color fills the notch area, and the toolbar
+is dimmed with the page.
 
 ```tsx
 import {

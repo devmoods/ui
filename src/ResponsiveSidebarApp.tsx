@@ -65,6 +65,10 @@ function safariHeaderColor(slot: HTMLElement) {
     : `color-mix(in srgb, ${solid} ${Math.round(alpha * 100)}%, ${PAGE_COLOR})`;
 }
 
+// Only WebKit, the engine of Safari and of every browser on iOS, colors its
+// bars from fixed elements. Other browsers skip the work for the bars.
+const isWebKit = () => navigator.vendor.startsWith('Apple');
+
 // Locks the page with an attribute and a rule in the CSS, not with
 // `body.style`. A Modal opened from the menu saves the body style when it
 // opens, and puts it back after it closes. When both close at once, that
@@ -135,6 +139,7 @@ export function ResponsiveSidebarAppLayout({
   const overlayRef = useRef<HTMLDivElement>(null);
   const headerSlotRef = useRef<HTMLDivElement>(null);
   const safariBarTopRef = useRef<HTMLDivElement>(null);
+  const safariBarBottomRef = useRef<HTMLDivElement>(null);
   const isMobileMenuOpen = isMobile && menu.value;
   const closeMenu = menu.disable;
   const swipeHandlers = useSwipeToClose({
@@ -144,22 +149,83 @@ export function ResponsiveSidebarAppLayout({
     overlayRef,
   });
 
-  // The header can have its own background, from `style` or `className`.
-  // Safari shows it behind the notch, so the bar there dims that color.
-  // Read on each open, as the header can change. Set before the browser
-  // paints: Safari reads the color when the bar is added, and not when it
-  // changes.
+  // The bars for iOS Safari follow the overlay as it fades in and out, and
+  // while the menu is swiped. Safari reads their color only when a fixed
+  // element is added or removed, so the top bar is put back in its place
+  // after each change. Safari fades to each new color in 0.1s, so the steps
+  // do not show. Starts when the overlay changes, and runs only while it
+  // does.
   useSafeLayoutEffect(() => {
-    const bar = safariBarTopRef.current;
-    if (!isMobileMenuOpen || !bar) {
+    const overlay = overlayRef.current;
+    const top = safariBarTopRef.current;
+    const bottom = safariBarBottomRef.current;
+    if (!overlay || !top || !bottom || !isWebKit()) {
       return;
     }
-    // The header slot is always rendered with the bar.
-    bar.style.setProperty(
-      '--safari-bar-header',
-      safariHeaderColor(headerSlotRef.current!),
-    );
-  }, [isMobileMenuOpen]);
+    let frame = 0;
+    let still = 0;
+    let shown = '';
+    const tick = () => {
+      const computed = getComputedStyle(overlay);
+      const progress = Math.round(100 * (parseFloat(computed.opacity) || 0));
+      // Shown until the overlay is hidden at the end of the fade. Until
+      // then the overlay covers the header where Safari looks, so Safari
+      // would not find the header if the bars went earlier.
+      const visible = computed.visibility !== 'hidden';
+      const state = `${progress} ${visible}`;
+      if (state === shown) {
+        still += 1;
+      } else {
+        const wasVisible = top.hasAttribute('data-visible');
+        for (const bar of [top, bottom]) {
+          bar.style.setProperty('--safari-bar-progress', `${progress}%`);
+          bar.toggleAttribute('data-visible', visible);
+        }
+        // Shown or hidden is an add or a remove already.
+        if (wasVisible && visible) {
+          top.parentNode!.insertBefore(top, top.nextSibling);
+        }
+        shown = state;
+        still = 0;
+      }
+      // Goes on while a transition runs, also a slow one. Else it stops
+      // after a few frames without change, like while a finger rests on
+      // the menu. A new move starts it again. jsdom has no animations.
+      const running = overlay.getAnimations?.().length > 0;
+      frame = running || still < 10 ? requestAnimationFrame(tick) : 0;
+    };
+    const start = (records: MutationRecord[] = []) => {
+      // The header can have its own background, from `style` or
+      // `className`, and can change while the menu is open. Safari shows
+      // it behind the notch when the bars go, so the top bar fades from
+      // and to that color. Read when the menu opens or closes, and when a
+      // swipe starts, not on each step.
+      if (
+        !frame ||
+        records.some((record) => record.attributeName === 'data-open')
+      ) {
+        // The header slot is always rendered with the bars.
+        top.style.setProperty(
+          '--safari-bar-header',
+          safariHeaderColor(headerSlotRef.current!),
+        );
+      }
+      cancelAnimationFrame(frame);
+      still = 0;
+      tick();
+    };
+    const observer = new MutationObserver(start);
+    observer.observe(overlay, { attributeFilter: ['data-open', 'style'] });
+    // Bars that were kept, like in an <Activity> that was hidden while
+    // they showed, are put right again. A new layout has none to show.
+    if (top.hasAttribute('data-visible')) {
+      start();
+    }
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [isMobile]);
 
   // While the mobile menu is open: lock the page behind it, move focus into
   // the menu and close it on Escape. Focus goes back where it was on close.
@@ -262,19 +328,21 @@ export function ResponsiveSidebarAppLayout({
           {sidebar}
         </aside>
         {isMobile && (
-          // Tell iOS Safari to dim its bars at the top and bottom of the
-          // screen with the page while the menu is open. They paint
+          // Give iOS Safari the colors for its bars at the top and bottom
+          // of the screen while the menu is open: the menu behind the
+          // notch, and the dimmed page behind the toolbar. They paint
           // nothing. See the CSS.
           <>
             <div
               ref={safariBarTopRef}
               className={cx(styles.safariBar, styles.safariBarTop)}
-              data-open={menu.value}
+              data-safari-bar="top"
               aria-hidden="true"
             />
             <div
+              ref={safariBarBottomRef}
               className={cx(styles.safariBar, styles.safariBarBottom)}
-              data-open={menu.value}
+              data-safari-bar="bottom"
               aria-hidden="true"
             />
           </>
