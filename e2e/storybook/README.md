@@ -27,7 +27,8 @@ runs the tests. Arguments go to `playwright test`, like
   contrast (WCAG 2.1 A and AA), and on a phone the page must not scroll
   sideways. On the Forms page, the fields in a row have the same height.
 - `tests/touch.spec.ts` checks that the shop sheets keep their height while
-  closing on a phone. A sheet closes when swiped down and
+  closing on a phone. The price sheet focuses the field on each open and
+  shows USD to the right of the amount. A sheet closes when swiped down and
   opens again at once, a long press on a link shows its tooltip without
   following the link, pull to refresh loads new items, and everything that
   can be tapped in a story is at least 44px.

@@ -125,9 +125,22 @@ test('shop sheets keep their height while closing and reopen with the saved pric
 
   const price = page.getByLabel('Price (USD)');
   await open('Edit Film camera');
+  await expect(price).toBeFocused();
+  const currency = sheet.getByText('USD', { exact: true });
+  await expect(currency).toBeVisible();
+  const amountBox = await price.boundingBox();
+  const currencyBox = await currency.boundingBox();
+  expect(currencyBox!.x).toBeGreaterThanOrEqual(
+    amountBox!.x + amountBox!.width,
+  );
+  expect(currencyBox!.y).toBeGreaterThanOrEqual(amountBox!.y);
+  expect(currencyBox!.y + currencyBox!.height).toBeLessThanOrEqual(
+    amountBox!.y + amountBox!.height,
+  );
   await price.fill('35');
   await close('Cancel');
   await open('Edit Film camera');
+  await expect(price).toBeFocused();
   await expect(price).toHaveValue('149');
   await price.fill('0');
   await close('Save price');

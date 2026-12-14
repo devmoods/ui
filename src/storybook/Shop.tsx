@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { LuCamera, LuHeadphones, LuPencil, LuWatch } from 'react-icons/lu';
 
 import { formatCurrency } from '../format';
@@ -31,6 +31,7 @@ const catalog = [
 export function Shop() {
   const [products, setProducts] = useState(catalog);
   const editor = useModal();
+  const priceRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<(typeof catalog)[number] | null>(null);
   const [draft, setDraft] = useState('');
   const locale = useLocale() ?? 'en-US';
@@ -103,6 +104,7 @@ export function Shop() {
         title={editing && `Edit ${editing.name}`}
         isOpen={editor.isOpen}
         onDismiss={editor.dismiss}
+        initialFocusRef={priceRef}
         sheet={[true, false, false]}
       >
         {editing && (
@@ -123,7 +125,9 @@ export function Shop() {
             }}
           >
             <NumberInput
-              label="Price (USD)"
+              label="Price"
+              aria-label={`Price (${dollars.currency})`}
+              endAdornment={<span aria-hidden>{dollars.currency}</span>}
               name="price"
               locale={locale}
               inputMode="numeric"
@@ -131,9 +135,10 @@ export function Shop() {
               hint={priceHint}
               value={draft}
               onChange={(event) => setDraft(event.currentTarget.value)}
-              ref={(field) =>
-                field?.setCustomValidity(validPrice ? '' : priceHint)
-              }
+              ref={(field) => {
+                priceRef.current = field;
+                field?.setCustomValidity(validPrice ? '' : priceHint);
+              }}
             />
             <Stack horizontal justifyContent="flex-end" spacing="s">
               <Button variant="text" onClick={editor.dismiss}>

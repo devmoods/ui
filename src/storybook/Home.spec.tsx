@@ -61,17 +61,19 @@ test('a price edit can be dismissed, corrected and saved, including zero', async
   const camera = screen.getByRole('button', { name: 'Edit Film camera' });
   await user.click(camera);
   const price = await screen.findByLabelText('Price (USD)');
+  await waitFor(() => expect(price).toHaveFocus());
   await user.clear(price);
   await user.type(price, '23');
   await user.keyboard('{Escape}');
   await waitFor(() => expect(camera).toHaveFocus());
   expect(screen.getByText('$149')).toBeVisible();
 
-  await user.click(camera);
+  await user.keyboard('{Enter}');
   const dialog = await screen.findByRole('dialog', {
     name: 'Edit Film camera',
   });
   const field = within(dialog).getByLabelText('Price (USD)');
+  await waitFor(() => expect(field).toHaveFocus());
   expect(field).toHaveDisplayValue('149');
   const save = within(dialog).getByRole('button', { name: 'Save price' });
   for (const invalid of ['', '-1', '0.5', '100000', '1,2,3', '1e999']) {

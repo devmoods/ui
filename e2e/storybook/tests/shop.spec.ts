@@ -102,6 +102,8 @@ test('the copied shop saves a grouped price with the published library', async (
     await page.goto(server.resolvedUrls!.local[0]);
     await page.getByRole('button', { name: 'Edit Film camera' }).click();
     const price = page.getByLabel('Price (USD)');
+    await expect(price).toBeFocused();
+    await expect(page.getByText('USD', { exact: true })).toBeVisible();
     await price.fill('100000');
     await price.press('Enter');
     await expect(price).toBeVisible();
