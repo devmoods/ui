@@ -94,6 +94,14 @@ Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
   Norwegian) and read it with `useText`, or `RichText` when a value is an
   element. Texts are strings and plain objects, never functions, so a Server
   Component can pass them. A prop on the component wins.
+- Old code must still compile when you change an exported type. Keep
+  working: a boolean from a variable for a mode prop (`multiline={flag}`),
+  props the component still reads (`min`, `max`), and theme objects from
+  an older version that lack a new token. Add a test that compiles the
+  old call without a cast.
+- Do not recognize a value by identity or `instanceof`. Props from a
+  Server Component are copies, and a promise can come from another
+  window. Compare by value, and use `isPromiseLike` (`src/isPromiseLike.ts`).
 
 ### Styling and theming
 
@@ -114,6 +122,15 @@ Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
     `--borders-width`, `--borders-style`.
 - Some themes draw borders with an inset `box-shadow` and use a border
   width of 0 (retro-os). Do not cover the edges of a field with overlays.
+- CSS variables are inherited by nested components. Reset a component's
+  own `--Component-*` variables on its root, so a nested group does not
+  get the outer value. A `ThemeScope` with an older theme must set every
+  token it lacks, or the outer theme's value shows through. Select only the
+  children you mean (`> :not(:first-child)`), not every Badge in a Button.
+- Before you compute with a color in JavaScript (contrast, `activeText`,
+  the notch tint), blend a see-through color over the color behind it.
+  Handle every computed form, not only `rgb()`: also `color(srgb … / a)`
+  and `oklch(… / a)`.
 - Fields that sit next to each other must have the same height. Compute
   heights from the forms padding and border tokens, like Select and Input.
 - Reduced motion is handled globally in `global.scss`. Animations in CSS
@@ -134,6 +151,11 @@ Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
     press for buttons and links, and on tap for other content.
   - Tap targets should be at least 44px, except stacked navigation links like
     sidebar menu items, where 44px makes long lists too tall.
+  - Tap targets must not overlap. When a target is bigger than what it
+    shows (44px around a 32px avatar), the gap must be at least the
+    overflow of both, also in dense themes. Checkboxes, radios and switches
+    in a list keep a visible gap. To remove a gap on touch, change
+    `row-gap` only, so horizontal options keep theirs.
   - Put hover styles in `@media (hover: hover)`, or they stay after a tap.
     Give what can be tapped an `:active` style, as `global.scss` turns off
     the browser's own tap color.
@@ -146,6 +168,15 @@ Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
     or its button.
   - When a popup or menu closes, give focus back to where it was.
   - Content that is off screen must not be in the tab order (`inert`).
+- Closing:
+  - Keep a popup's or sheet's content until its leave animation ends. Use
+    a separate `open` boolean and keep the last data until the next open.
+    Not `setEditing(null)` on close, and not `{isOpen && <Content />}`.
+  - Remove helper elements on `transitionend` or `transitioncancel`, not
+    when the state changes or the opacity rounds to 0.
+- Cleanup (give focus back, clear timers, reset CSS variables) must run on
+  every way out: a handler that throws (`finally`), a toast removed by the
+  limit, mouse leave, unmount, an early `return`. Test these paths too.
 - Prefer Ariakit (already a dependency) for popovers, menus, dialogs, tabs
   and tooltips. It handles focus, Escape and ARIA for you.
 
@@ -196,6 +227,13 @@ Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
   `ThemeScope` and `lang` of that place. Add a new popup there.
 - For a bug fix, write a test that fails before the fix. Check it by
   running the test against the old code.
+- Test what the user sees. A test that checks a class name, a token string
+  or the text of a `.scss` file still passes when the screen is wrong. For
+  sizes, gaps, computed styles, the top layer and what is on top, write a
+  browser test in `e2e/next` or `e2e/storybook`. jsdom has no layout.
+- Browser tests must not depend on speed. Do not count animation frames,
+  and do not read a state after a transition may have ended. Set the
+  animation time yourself, or record the state in the page when it changes.
 - Use `userEvent` for clicks, typing and keys, like a user would
   (`const user = userEvent.setup()`, then `await user.click(...)`). With
   fake timers, use `vi.useFakeTimers({ shouldAdvanceTime: true })` and
@@ -216,13 +254,18 @@ Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
   - It reports itself as a touch device.
   - Use `fireEvent.pointerDown/Move/Up` with `pointerId` and `isPrimary`
     for gestures, and mock `performance.now` for speed.
+  - No `checkVisibility`, so Ariakit finds nothing focusable. Stub it on
+    the one element. A global stub in `setupTests.ts` breaks about 50 tests.
+  - `getComputedStyle` resolves `var()` and `color-mix()` in values like
+    `box-shadow`, so you can check theme variables on a child element.
 - Coverage: thresholds are set to 100% in `vite.config.ts`, but they are
   not run in CI, and the whole repo is at about 80%. New and changed files
   should be fully covered. Check a file with:
   `pnpm vitest run <spec> --coverage --coverage.include=<file>`
 - When the machine is busy, tests can time out (often
   `ThemeGallery.spec.tsx`). Run them again before you assume a real
-  failure.
+  failure. `pnpm test --run --maxWorkers=4 --testTimeout=60000` helps.
+  Do not run `pnpm test` or a build while `pnpm test:e2e:storybook` runs.
 - Server rendering: run `pnpm test:e2e:next` when a change can behave
   differently on the server or during hydration (first render, effects,
   `useMedia`, storage, dates, images, the theme `<style>`, exports or the
@@ -239,8 +282,13 @@ Tests do not show how things look or feel. Before you call UI work done:
   DevTools protocol and take screenshots.
 - Check the themes listed above, light and dark, and phone width with touch
   emulation (`Emulation.setTouchEmulationEnabled`).
-- For taps and long presses use `Input.synthesizeTapGesture`. Plain touch
-  events do not create clicks.
+- For taps use `Input.synthesizeTapGesture`. Plain touch events do not
+  create clicks. For a long press send `Input.dispatchTouchEvent` start,
+  wait 1 second, then end (`e2e/storybook/tests/touch.spec.ts`). A long tap
+  gesture gives no click. For touch media queries, set `pointer: coarse` and
+  `hover: none` with `Emulation.setEmulatedMedia`.
+- Never use the iOS simulator. It is too heavy for this machine, and the
+  user has to reboot it.
 - Check what is visible, not only what is in the DOM. Ariakit keeps closed
   popups in the DOM with `hidden`.
 - `pnpm test:e2e:storybook` checks every story in the canary themes with
@@ -274,6 +322,15 @@ Commits:
   wrong for the user and what changed.
 - Check for uncommitted work from the user before you start, and never
   revert work you did not make.
+- For visual changes, attach screenshots to the PR.
+
+In a Hagos worktree:
+
+- Do not post on GitHub yourself. `hagos ship` pushes, posts your replies
+  and updates the PR text from `.hagos/pr.md`. `.hagos/` is ignored by git;
+  do not force-add it.
+- When a PR comment is handled, resolve it inline. When a comment is wrong
+  or needs the user to decide, say so instead of changing code.
 
 CI (`.github/workflows/main.yml`) runs lint, test, check:docs and build on
 every push, and `pnpm test:e2e:next` in a separate job on pushes to `main`.
@@ -365,7 +422,38 @@ so they are part of the product:
   the test. CI runs it only on `main`, so run it yourself.
 - Write the guide for a reader who has never seen the library: what to
   use, when, and the one way to do it. Keep the language plain.
+- A value from a theme token is not fixed. Write "the theme's medium
+  spacing (16px in the default theme)", not "16px".
+- When you change behavior or a test, search the READMEs in `e2e/` and the
+  comments near the change for the old claim. In comments, name the test or
+  function; do not write "below" or "above".
 - Keep the README short. It points to the guide.
+
+## Notes on this repo
+
+- Run one browser test: `pnpm test:e2e:next tests/<file>.spec.ts
+  --project=chromium` or `pnpm test:e2e:storybook -g "<test name>"`.
+  Arguments go to Playwright, and both still build first. To rerun only the
+  failed ones without a build: `cd e2e/storybook && pnpm exec playwright
+  test --last-failed`.
+- `pnpm build` (and so `pnpm test:e2e:next`) deletes `dist-storybook/`.
+  Run `pnpm build:storybook` again before you run Playwright in
+  `e2e/storybook` by hand.
+- `src/index.ts` does `export *` from most files, `utils.ts` and
+  `theme.tsx` too. Every `export` there is public, and `pnpm check:docs`
+  fails on a new one. Put internal helpers in their own file, like
+  `src/isPromiseLike.ts`.
+- To see a token in every Storybook theme, write a throwaway
+  `src/__probe.spec.ts` that imports `themes` from `src/storybook/themes`
+  and logs it. Run it with `--reporter=default --silent=false`, then delete
+  it. There is no `tsx` runner in the repo.
+- To see what an app sees, `scripts/check-package-types.mjs` packs the
+  library into a temp app (it runs in `pnpm build`). `pnpm check:docs`
+  removes CSS imports before it type-checks.
+- Safari on iOS 26 ignores `theme-color`. The notch color comes from a
+  fixed or sticky element at the top, or else the page background.
+  Anything left open in the top layer (its `::backdrop`) keeps the old
+  color.
 
 ## Known open work
 
