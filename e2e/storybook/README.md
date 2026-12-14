@@ -15,8 +15,11 @@ runs the tests. Arguments go to `playwright test`, like
   which share a background color, for the Steps progress ring in Brutalist,
   and for category labels in Enterprise and Solarized.
 - `tests/shop.spec.ts` captures the shop's Copy code action and compiles
-  it against the freshly packed library, with no CSS declarations of its
-  own. The package has the types for its CSS.
+  the app against the freshly packed library, which has its own CSS types.
+  It also compiles and runs the app with the npm release pinned in this
+  project. Version 2.26.0 needs the CSS declarations shown in the dialog.
+  The test checks that the app rejects an out-of-range price and saves a
+  grouped one.
 - `tests/themes.spec.ts` opens Home and every story in the canary themes from
   AGENTS.md (`default`, `retro-os`, `tron-legacy`, `wall-street`, and
   `default` in dark mode). It checks the system color scheme takes effect

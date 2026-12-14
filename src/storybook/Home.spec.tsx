@@ -9,17 +9,21 @@ import { ToastProvider } from '../Toast';
 
 vi.mock('./ThemeGallery', () => ({ ThemeGallery: () => null }));
 
-function renderHome(locale?: string) {
-  const user = userEvent.setup();
-  render(
+function home(locale?: string) {
+  return (
     <MemoryRouter>
       <LocaleProvider locale={locale}>
         <ToastProvider>
           <Home />
         </ToastProvider>
       </LocaleProvider>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+
+function renderHome(locale?: string) {
+  const user = userEvent.setup();
+  render(home(locale));
   return user;
 }
 
@@ -142,6 +146,22 @@ test('a range error explains the limit and clears when the editor reopens', asyn
   const reopened = await screen.findByLabelText('Price (USD)');
   expect(reopened).toHaveDisplayValue('149');
   expect(reopened).toBeValid();
+});
+
+test('changing locale updates the range error without losing the draft', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(home('en-US'));
+  await user.click(screen.getByRole('button', { name: 'Edit Film camera' }));
+  const price = await screen.findByLabelText<HTMLInputElement>('Price (USD)');
+  await user.clear(price);
+  await user.type(price, '100000');
+  expect(price.validationMessage).toContain('$99,999');
+
+  rerender(home('de-DE'));
+  expect(price).toHaveFocus();
+  expect(price).toHaveValue('100000');
+  expect(price.validationMessage).toContain('99.999');
+  expect(price).toHaveAccessibleDescription(price.validationMessage);
 });
 
 test('the shop code is a complete app and can still be selected if copying fails', async () => {
