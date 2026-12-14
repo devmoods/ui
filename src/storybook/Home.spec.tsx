@@ -9,17 +9,21 @@ import { ToastProvider } from '../Toast';
 
 vi.mock('./ThemeGallery', () => ({ ThemeGallery: () => null }));
 
-function renderHome(locale?: string) {
-  const user = userEvent.setup();
-  render(
+function home(locale?: string) {
+  return (
     <MemoryRouter>
       <LocaleProvider locale={locale}>
         <ToastProvider>
           <Home />
         </ToastProvider>
       </LocaleProvider>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+
+function renderHome(locale?: string) {
+  const user = userEvent.setup();
+  render(home(locale));
   return user;
 }
 
@@ -57,17 +61,19 @@ test('a price edit can be dismissed, corrected and saved, including zero', async
   const camera = screen.getByRole('button', { name: 'Edit Film camera' });
   await user.click(camera);
   const price = await screen.findByLabelText('Price (USD)');
+  await waitFor(() => expect(price).toHaveFocus());
   await user.clear(price);
   await user.type(price, '23');
   await user.keyboard('{Escape}');
   await waitFor(() => expect(camera).toHaveFocus());
   expect(screen.getByText('$149')).toBeVisible();
 
-  await user.click(camera);
+  await user.keyboard('{Enter}');
   const dialog = await screen.findByRole('dialog', {
     name: 'Edit Film camera',
   });
   const field = within(dialog).getByLabelText('Price (USD)');
+  await waitFor(() => expect(field).toHaveFocus());
   expect(field).toHaveDisplayValue('149');
   const save = within(dialog).getByRole('button', { name: 'Save price' });
   for (const invalid of ['', '-1', '0.5', '100000', '1,2,3', '1e999']) {
@@ -144,6 +150,22 @@ test('a range error explains the limit and clears when the editor reopens', asyn
   expect(reopened).toBeValid();
 });
 
+test('changing locale updates the range error without losing the draft', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(home('en-US'));
+  await user.click(screen.getByRole('button', { name: 'Edit Film camera' }));
+  const price = await screen.findByLabelText<HTMLInputElement>('Price (USD)');
+  await user.clear(price);
+  await user.type(price, '100000');
+  expect(price.validationMessage).toContain('$99,999');
+
+  rerender(home('de-DE'));
+  expect(price).toHaveFocus();
+  expect(price).toHaveValue('100000');
+  expect(price.validationMessage).toContain('99.999');
+  expect(price).toHaveAccessibleDescription(price.validationMessage);
+});
+
 test('the shop code is a complete app and can still be selected if copying fails', async () => {
   const user = renderHome();
   const write = vi
@@ -151,6 +173,9 @@ test('the shop code is a complete app and can still be selected if copying fails
     .mockRejectedValueOnce(new Error('Blocked'));
   await user.click(screen.getByRole('button', { name: 'Get the code' }));
   const dialog = await screen.findByRole('dialog', { name: 'Build this shop' });
+  expect(
+    within(dialog).getByText('pnpm add @devmoods/ui react-icons'),
+  ).toBeVisible();
   const copy = within(dialog).getByRole('button', { name: 'Copy code' });
   await user.click(copy);
   expect(await within(dialog).findByRole('alert')).toHaveTextContent(

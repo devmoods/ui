@@ -21,7 +21,9 @@ const example = `'use client';
 import '@devmoods/ui/global.css';
 import '@devmoods/ui/styles.css';
 import { ThemeProvider, ToastProvider } from '@devmoods/ui';
-${shopSource.replace("'../index'", "'@devmoods/ui'")}
+${shopSource
+  .replace("'../index'", "'@devmoods/ui'")
+  .replace("'../format'", "'@devmoods/ui/format'")}
 export default function App() {
   return (
     <ThemeProvider allowDarkMode respectDefaultDarkMode>
@@ -38,7 +40,7 @@ function ShopCode() {
   return (
     <Stack spacing="m">
       <p>Install the package in a React 19.2 or newer app.</p>
-      <code>npm install @devmoods/ui react-icons</code>
+      <code>pnpm add @devmoods/ui react-icons</code>
       <Stack
         horizontal
         alignItems="center"

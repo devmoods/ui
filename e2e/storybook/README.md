@@ -15,8 +15,10 @@ runs the tests. Arguments go to `playwright test`, like
   which share a background color, for the Steps progress ring in Brutalist,
   and for category labels in Enterprise and Solarized.
 - `tests/shop.spec.ts` captures the shop's Copy code action and compiles
-  it against the freshly packed library, with no CSS declarations of its
-  own. The package has the types for its CSS.
+  the app against the freshly packed library, which has its own CSS types.
+  It also compiles and runs the app with the published release pinned in
+  this project and Vite's CSS types. The test checks that the app rejects
+  an out-of-range price and saves a grouped one.
 - `tests/themes.spec.ts` opens Home and every story in the canary themes from
   AGENTS.md (`default`, `retro-os`, `tron-legacy`, `wall-street`, and
   `default` in dark mode). It checks the system color scheme takes effect
@@ -24,7 +26,8 @@ runs the tests. Arguments go to `playwright test`, like
   contrast (WCAG 2.1 A and AA), and on a phone the page must not scroll
   sideways. On the Forms page, the fields in a row have the same height.
 - `tests/touch.spec.ts` checks that the shop sheets keep their height while
-  closing on a phone. A sheet closes when swiped down and
+  closing on a phone. The price sheet focuses the field on each open and
+  shows USD to the right of the amount. A sheet closes when swiped down and
   opens again at once, a long press on a link shows its tooltip without
   following the link, pull to refresh loads new items, and everything that
   can be tapped in a story is at least 44px.

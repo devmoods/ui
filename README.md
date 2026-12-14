@@ -11,7 +11,7 @@ The editor opens as a dialog on desktop and a swipeable sheet on phones.
 Use React and React DOM 19.2 or newer with an ESM bundler.
 
 ```sh
-npm install @devmoods/ui react-icons
+pnpm add @devmoods/ui react-icons
 ```
 
 Import both stylesheets once at the root of your app. This signup form
