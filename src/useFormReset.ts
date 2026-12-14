@@ -42,19 +42,25 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
     if (!input) {
       return;
     }
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const root = input.getRootNode();
+    // One timer per reset, so a stopped reset does not drop the work of an
+    // earlier one that went through.
+    const timeouts = new Set<ReturnType<typeof setTimeout>>();
     const listener = (event: Event) => {
-      if (event.target !== input.form) {
+      // The current field: React puts a new element in the ref when the
+      // component switches to another one, like an input to a textarea.
+      const field = inputRef.current;
+      if (!field || event.target !== field.form) {
         return;
       }
       const text = getDefaultText();
       if (text !== undefined) {
         resetting.current = true;
-        setDefaultText(input, text);
+        setDefaultText(field, text);
       }
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => {
-        resetting.current = false;
+      const timeoutId = setTimeout(() => {
+        timeouts.delete(timeoutId);
+        resetting.current = timeouts.size > 0;
         if (event.defaultPrevented) {
           return;
         }
@@ -62,16 +68,16 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
           // The reset changes the text without the value setter, so React
           // still has the old text. Then typing the old text again would
           // not call onChange. Write the text again after the reset.
-          const resetText = input.value;
-          input.value = resetText;
+          const resetText = field.value;
+          field.value = resetText;
         }
-        handleReset(input);
+        handleReset(field);
       });
+      timeouts.add(timeoutId);
     };
-    const root = input.getRootNode();
     root.addEventListener('reset', listener, true);
     return () => {
-      clearTimeout(timeoutId);
+      timeouts.forEach(clearTimeout);
       resetting.current = false;
       root.removeEventListener('reset', listener, true);
     };

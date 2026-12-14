@@ -20,6 +20,7 @@ import {
   type NumberInputChangeEvent,
   type NumberInputProps,
 } from './NumberInput';
+import { numberStyleFor } from './numberStyle';
 
 const defaultProps: NumberInputProps = {};
 
@@ -717,9 +718,22 @@ describe('NumberInput with a locale', () => {
     expect(input).toHaveValue(typed);
     expect(lastValue(onChange)).toBe('');
 
-    // The text is kept on blur, so the user can fix it.
+    // The text is kept on blur, so the user can fix it, and is marked.
     await user.tab();
     expect(input).toHaveValue(typed);
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('marks 1e999 in nb, which matches the pattern', async () => {
+    render(<NumberInput locale="nb" />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '1e999');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    // So `pattern` alone does not catch it.
+    expect((input as HTMLInputElement).checkValidity()).toBe(true);
   });
 
   test.each([
@@ -1122,5 +1136,485 @@ describe('<NumberInput /> in a form', () => {
     await user.click(screen.getByRole('textbox'));
     await user.keyboard('{Enter}');
     expect(sent).toHaveBeenLastCalledWith({ amount: '50' });
+  });
+});
+
+describe('NumberInput with text that is not a number', () => {
+  // The wrapper Input draws the error style on.
+  const wrapperOf = (input: HTMLElement) => input.closest('[data-error]');
+
+  function Controlled(props: Partial<NumberInputProps>) {
+    const [value, setValue] = useState('');
+    return (
+      <form noValidate>
+        <NumberInput
+          label="Amount"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          {...props}
+        />
+        <output data-testid="value">{value}</output>
+      </form>
+    );
+  }
+
+  test.each([
+    [undefined, '5x', '{Tab}'],
+    [undefined, '1,234.5', '{Enter}'],
+    ['en-US', '1,5', '{Tab}'],
+  ])(
+    'in %s, %s is marked invalid after %s and kept',
+    async (locale, typed, key) => {
+      render(<Controlled locale={locale} />);
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, typed);
+      // Not while the user is still typing.
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+
+      await user.keyboard(key);
+      expect(input).toHaveValue(typed);
+      expect(screen.getByTestId('value')).toHaveTextContent('');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(wrapperOf(input)).toHaveAttribute('data-error', 'true');
+
+      // Fixing the text removes the mark at once.
+      await user.clear(input);
+      await user.type(input, '5');
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+      expect(wrapperOf(input)).toHaveAttribute('data-error', 'false');
+      expect(screen.getByTestId('value')).toHaveTextContent('5');
+    },
+  );
+
+  test.each([
+    ['en-US', ['1', ',', '2', '3', '4']],
+    ['nb', ['1', '2', ' ', '3', '4', '5']],
+    [undefined, ['1', 'x']],
+  ])(
+    'in %s, half-typed text is not marked after a blur with a number',
+    async (locale, keys) => {
+      render(<Controlled locale={locale} />);
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, '5');
+      await user.tab();
+      await user.clear(input);
+      for (const key of keys) {
+        await user.keyboard(key);
+        expect(input).toHaveAttribute('aria-invalid', 'false');
+      }
+    },
+  );
+
+  test('fixed text is not marked again before the next blur', async () => {
+    render(<Controlled />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '5x');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    await user.type(input, '{Backspace}');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+    await user.type(input, 'x');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+    await user.keyboard('{Enter}');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('a number or partial input is not marked invalid', async () => {
+    render(<Controlled />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '5');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+
+    await user.clear(input);
+    await user.type(input, '-');
+    await user.tab();
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test('an aria-invalid from the app does not hide it, and error wins', async () => {
+    const { rerender } = render(<Controlled aria-invalid={false} />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '5x');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    rerender(<Controlled error="Write a number" />);
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('alert')).toHaveTextContent('Write a number');
+    expect(input).toHaveAccessibleDescription('Write a number');
+  });
+
+  test('a textarea, which has no pattern, is marked invalid too', async () => {
+    render(<NumberInput label="Amount" multiline />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '5x');
+    await user.tab();
+    expect(input).toHaveValue('5x');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('a form reset removes the mark', async () => {
+    render(
+      <form noValidate>
+        <NumberInput label="Amount" defaultValue="5" />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.clear(input);
+    await user.type(input, '5x');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(input).toHaveValue('5');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+
+    // Typing it again is not marked before the user leaves the field.
+    await user.clear(input);
+    await user.type(input, '5x');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test('a read-only field is not marked', async () => {
+    render(<NumberInput label="Amount" defaultValue="5x" readOnly />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.click(input);
+    await user.tab();
+    expect(input).toHaveValue('5x');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test.each(['disabled', 'readOnly'] as const)(
+    'a marked field made %s is not marked while it is',
+    async (mode) => {
+      const { rerender } = render(<NumberInput label="Amount" />);
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, '5x');
+      await user.tab();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+
+      rerender(<NumberInput label="Amount" {...{ [mode]: true }} />);
+      expect(input).toHaveValue('5x');
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+      expect(wrapperOf(input)).toHaveAttribute('data-error', 'false');
+
+      // An error from the app is still shown.
+      rerender(
+        <NumberInput
+          label="Amount"
+          error="Write a number"
+          {...{ [mode]: true }}
+        />,
+      );
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+
+      rerender(<NumberInput label="Amount" />);
+      expect(input).toHaveValue('5x');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+    },
+  );
+
+  test('a form reset of a controlled field removes the mark', async () => {
+    function ControlledReset() {
+      const [value, setValue] = useState('7');
+      return (
+        <form noValidate onReset={() => setValue('7')}>
+          <NumberInput
+            label="Amount"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <button type="reset">Reset</button>
+        </form>
+      );
+    }
+    render(<ControlledReset />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.clear(input);
+    await user.type(input, '5x');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    await waitFor(() => expect(input).toHaveValue('7'));
+    await waitFor(() => expect(input).toHaveAttribute('aria-invalid', 'false'));
+
+    // Not marked again before the user leaves the field.
+    await user.type(input, 'x');
+    expect(input).toHaveValue('7x');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test.each([
+    ['sets the value again', true],
+    ['ignores the reset', false],
+  ])(
+    'a form reset shows the value of a controlled field when the parent %s',
+    async (_, handlesReset) => {
+      function ControlledReset() {
+        const [value, setValue] = useState('');
+        return (
+          <form
+            noValidate
+            onReset={handlesReset ? () => setValue('') : undefined}
+          >
+            <NumberInput
+              label="Amount"
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+            />
+            <button type="reset">Reset</button>
+          </form>
+        );
+      }
+      render(<ControlledReset />);
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, '5x');
+      await user.tab();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+
+      // The value stays `''`, so only the reset can remove the kept text.
+      await user.click(screen.getByRole('button', { name: 'Reset' }));
+      await waitFor(() => expect(input).toHaveValue(''));
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+
+      // The field still takes new text.
+      await user.type(input, '5');
+      expect(input).toHaveValue('5');
+    },
+  );
+
+  test('a form read right after a reset of a controlled field gets its value', async () => {
+    function ControlledForm() {
+      const [value, setValue] = useState('');
+      return (
+        <form noValidate aria-label="Form">
+          <NumberInput
+            label="Amount"
+            name="amount"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+        </form>
+      );
+    }
+    render(<ControlledForm />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+    const form = screen.getByRole('form') as HTMLFormElement;
+
+    await user.type(input, '5x');
+    await user.tab();
+
+    act(() => form.reset());
+    expect(new FormData(form).get('amount')).toBe('');
+    await waitFor(() => expect(input).toHaveAttribute('aria-invalid', 'false'));
+    expect(input).toHaveValue('');
+  });
+
+  test('a form reset writes a small number from onChange in plain digits', async () => {
+    function ControlledForm() {
+      const [value, setValue] = useState('');
+      return (
+        <form noValidate aria-label="Form">
+          <NumberInput
+            label="Amount"
+            name="amount"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <output data-testid="value">{value}</output>
+        </form>
+      );
+    }
+    render(<ControlledForm />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox') as HTMLInputElement;
+    const form = screen.getByRole('form') as HTMLFormElement;
+
+    await user.type(input, '0.0000001');
+    await user.tab();
+    expect(screen.getByTestId('value')).toHaveTextContent('1e-7');
+
+    act(() => form.reset());
+    expect(new FormData(form).get('amount')).toBe('0.0000001');
+    await waitFor(() => expect(input).toHaveValue('0.0000001'));
+
+    await user.click(input);
+    await user.tab();
+    expect(input).toHaveValue('0.0000001');
+    expect(input.checkValidity()).toBe(true);
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test.each([
+    [undefined, '1e-7', '0.0000001'],
+    ['nb', '1.5e-7', '0,00000015'],
+    [undefined, '2E3', '2000'],
+    [undefined, '1e999', '1e999'],
+  ])('in %s, shows a value of %j as %j', (locale, value, shown) => {
+    render(<NumberInput locale={locale} value={value} onChange={() => {}} />);
+    expect(screen.getByRole('textbox')).toHaveValue(shown);
+  });
+
+  test('a stopped second reset keeps the first one', async () => {
+    function ControlledForm({ label }: { label: string }) {
+      const [value, setValue] = useState('');
+      return (
+        <form
+          noValidate
+          aria-label="Form"
+          onReset={(event) => {
+            resets += 1;
+            if (resets === 2) {
+              event.preventDefault();
+            }
+          }}
+        >
+          <NumberInput
+            label={label}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+        </form>
+      );
+    }
+    let resets = 0;
+    const { rerender } = render(<ControlledForm label="Amount" />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+    const form = screen.getByRole('form') as HTMLFormElement;
+
+    await user.type(input, '5x');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    act(() => {
+      form.reset();
+      form.reset();
+    });
+    expect(resets).toBe(2);
+    await waitFor(() => expect(input).toHaveAttribute('aria-invalid', 'false'));
+    expect(input).toHaveValue('');
+
+    rerender(<ControlledForm label="Price" />);
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test('a stopped form reset keeps the text and the mark', async () => {
+    function ControlledForm() {
+      const [value, setValue] = useState('');
+      return (
+        <form noValidate onReset={(event) => event.preventDefault()}>
+          <NumberInput
+            label="Amount"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <button type="reset">Reset</button>
+        </form>
+      );
+    }
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<ControlledForm />);
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, '5x');
+      await user.tab();
+      await user.click(screen.getByRole('button', { name: 'Reset' }));
+      await act(() => vi.runAllTimersAsync());
+      expect(input).toHaveValue('5x');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('a field switched to multiline still follows form resets', async () => {
+    function Switching() {
+      const [value, setValue] = useState('');
+      const [multiline, setMultiline] = useState(false);
+      return (
+        <form noValidate>
+          <NumberInput
+            label="Amount"
+            multiline={multiline}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <button type="button" onClick={() => setMultiline(true)}>
+            Multiline
+          </button>
+          <button type="reset">Reset</button>
+        </form>
+      );
+    }
+    render(<Switching />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'Multiline' }));
+    const textarea = screen.getByRole('textbox');
+    expect(textarea.tagName).toBe('TEXTAREA');
+
+    await user.type(textarea, '5x');
+    await user.tab();
+    expect(textarea).toHaveAttribute('aria-invalid', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    await waitFor(() => expect(textarea).toHaveValue(''));
+    expect(textarea).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test('does not read kept text again when only other props change', async () => {
+    const read = vi.spyOn(numberStyleFor('en-US'), 'read');
+    try {
+      const { rerender } = render(
+        <NumberInput label="Amount" locale="en-US" />,
+      );
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, '1,5');
+      await user.tab();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+
+      read.mockClear();
+      rerender(<NumberInput label="Price" locale="en-US" />);
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      read.mockRestore();
+    }
   });
 });
