@@ -606,10 +606,11 @@ Put buttons like a dark mode switch or a user menu in `actions`. They sit
 at the right end of the header, and on phones they stay on one row with the
 menu button and the logo. Keep them few and small on phones, like icon
 buttons. A logo that is too long for the row is cut with "…". When the
-actions are too wide too, the widest action, like a user menu with a long
-name, shrinks and the end of its label is cut. A plain link, like an
-account link with the name, is cut with "…". Small actions keep their
-size. `children` go between the logo and the actions on larger screens,
+actions are too wide too, they share the room equally, and each action
+wider than its share, like a user menu with a long name, shrinks and the
+end of its label is cut. A plain link, like an account link with the
+name, is cut with "…". Small actions keep their size. `children` go
+between the logo and the actions on larger screens,
 and on a row of their own under the logo on phones. Use them for wide
 content, like a search field.
 
