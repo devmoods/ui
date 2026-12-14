@@ -51,6 +51,8 @@ test('theme', () => {
           "width": "1px",
         },
         "button": {
+          "containedActiveShadow": "none",
+          "containedShadow": "none",
           "fontSize": "16px",
           "fontWeight": 600,
           "height": {
@@ -221,6 +223,8 @@ test('classicTheme gives the old default look', () => {
           "width": "1px",
         },
         "button": {
+          "containedActiveShadow": "none",
+          "containedShadow": "none",
           "fontSize": "18px",
           "fontWeight": 600,
           "height": {
@@ -398,6 +402,8 @@ test('customizes border, typography and button tokens', () => {
   expect(theme.tokens.borders).toEqual({ width: '1px', style: 'dashed' });
   expect(theme.tokens.typography).toEqual({ scale: 0.875 });
   expect(theme.tokens.button).toEqual({
+    containedShadow: 'none',
+    containedActiveShadow: 'none',
     fontSize: '16px',
     fontWeight: 600,
     textTransform: 'uppercase',
@@ -1528,7 +1534,10 @@ describe('<ThemeProvider />', () => {
 
   test('uses an explicitly supplied dark theme', async () => {
     const lightTheme = createTheme({ colors: { primary: '#111111' } });
-    const darkTheme = createTheme({ colors: { primary: '#eeeeee' } });
+    const darkTheme = createTheme({
+      colors: { primary: '#eeeeee' },
+      theme: { heroBackground: 'midnightblue' },
+    });
 
     function Mode() {
       const { darkMode, setDarkMode, theme } = useTheme();
@@ -1549,6 +1558,11 @@ describe('<ThemeProvider />', () => {
     expect(
       document.documentElement.style.getPropertyValue('--colors-primary'),
     ).toBe('#eeeeee');
+    expect(
+      document.documentElement.style.getPropertyValue(
+        '--theme-hero-background',
+      ),
+    ).toBe('midnightblue');
   });
 
   test('updates breakpoints after setTheme', async () => {
@@ -2226,6 +2240,71 @@ test('reads CSS color names, like other color formats', () => {
   expect(
     contrast(dark.tokens.colors.primaryText, dark.tokens.colors.surface),
   ).toBeGreaterThanOrEqual(7);
+});
+
+describe('Hero backgrounds in automatic dark mode', () => {
+  function dark(heroBackground: string) {
+    const definition = {
+      theme: { heroBackground },
+      custom: { heroBackground },
+    };
+    return convertToDarkTheme<typeof definition>(createTheme(definition))
+      .tokens;
+  }
+
+  test.each([
+    ['white', '#fff'],
+    ['gold', '#ffd700'],
+  ])('keeps the heading and description readable on %s and %s', (name, hex) => {
+    const { colors, theme, custom } = dark(name);
+    expect(theme.heroBackground).toBe(dark(hex).theme.heroBackground);
+    for (const text of [colors.primaryText, colors.gray[60]]) {
+      expect(contrast(text, theme.heroBackground)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(custom.heroBackground).toBe(name);
+  });
+
+  test('converts named gradient stops like their hex equivalents', () => {
+    const named = dark('linear-gradient(white, whitesmoke)');
+    const hex = dark('linear-gradient(#fff, #f5f5f5)');
+    expect(named.theme.heroBackground).toBe(hex.theme.heroBackground);
+    expect(named.theme.heroBackground).toBe(
+      'linear-gradient(#000000, #0a0a0a)',
+    );
+  });
+
+  test.each([
+    'url("/art.svg#face")',
+    "url('/art(white).svg#face')",
+    'url(/art.svg#face)',
+    'url("data:image/svg+xml,%3Csvg%20fill=%27white%27%3E%3C/svg%3E#face")',
+  ])('preserves %s while darkening the next layer', (url) => {
+    const { theme } = dark(`${url}, linear-gradient(#fff, #eee)`);
+    expect(theme.heroBackground).toBe(
+      `${url}, linear-gradient(#000000, #111111)`,
+    );
+  });
+
+  test('keeps custom property names and transparent gradient stops', () => {
+    const { theme } = dark('radial-gradient(var(--white, white), transparent)');
+    expect(theme.heroBackground).toBe(
+      'radial-gradient(var(--white, #000000), transparent)',
+    );
+  });
+
+  test('uses the same readable gold in a gradient and preserves the overlay opacity', () => {
+    const { theme } = dark('linear-gradient(gold 25%, rgb(255 255 255 / 50%))');
+    expect(theme.heroBackground).toBe(
+      `linear-gradient(${dark('gold').theme.heroBackground} 25%, #00000080)`,
+    );
+  });
+
+  test('keeps a dark background and leaves unresolved CSS variables alone', () => {
+    const { theme } = dark('linear-gradient(#101010, var(--brand-white))');
+    expect(theme.heroBackground).toBe(
+      'linear-gradient(#101010, var(--brand-white))',
+    );
+  });
 });
 
 describe('server rendering with dark mode', () => {

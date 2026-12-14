@@ -103,6 +103,9 @@ export interface ThemeDefinition {
     fontWeight?: string | number;
     textTransform?: string;
     letterSpacing?: string;
+    /** CSS box shadows for filled buttons at rest and while pressed. */
+    containedShadow?: string;
+    containedActiveShadow?: string;
     height?: {
       s?: string;
       m?: string;
@@ -168,8 +171,17 @@ const defaultBreakpoints = [
 
 type RGBA = readonly [number, number, number, number];
 
-const cssColorPattern =
-  /#[\da-f]{3,8}\b|(?:rgba?|hsla?|oklch|oklab|color)\([^()]*\)/gi;
+// Match quoted strings and unquoted URLs in one piece. Neither is a color,
+// even when a filename or an SVG fragment looks like one.
+const cssLiteral =
+  /"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|url\((?:[^()"'\\]|\\[\s\S])*\)/;
+const cssColor = /#[\da-f]{3,8}\b|(?:rgba?|hsla?|oklch|oklab|color)\([^()]*\)/;
+const cssColorPattern = new RegExp(
+  `${cssLiteral.source}|${cssColor.source}`,
+  'gi',
+);
+// Read whole identifiers so a name like --white never matches white.
+const heroColorPattern = new RegExp(`${cssColorPattern.source}|[\\w-]+`, 'gi');
 
 /**
  * Flips the lightness of a color. With `keepLightAccents`, saturated colors
@@ -191,9 +203,21 @@ function invertColor(rgba: RGBA, keepLightAccents = true) {
   return RGBAArrayToHex([...rgb, a]);
 }
 
-// A plain word, like `white`, is a color only in `tokens.colors`.
-// Elsewhere it can be a font, an id or a custom token, like `olive`.
+// Shadows and backgrounds keep dark colors and turn light ones dark.
+// Saturated colors like gold can still be too bright behind Hero text.
+function darkenLayerColor(token: string, textColors?: readonly string[]) {
+  const rgba = parseCssColor(token);
+  if (rgba == null) {
+    return token;
+  }
+  const dark = RGBAToHSLA(...rgba)[2] > 50 ? invertColor(rgba, false) : token;
+  // Contrast is symmetric for opaque colors. A translucent layer can
+  // show an image underneath, so its final color is unknown.
+  return textColors && rgba[3] === 1 ? readableOn(dark, textColors) : dark;
+}
+
 function convertDarkModeValue(value: string, colorNames: boolean) {
+  // A plain word outside the palette can be a font, id or custom token.
   if (!colorNames && /^\s*[a-z]+\s*$/i.test(value)) {
     return value;
   }
@@ -209,14 +233,7 @@ function convertDarkModeValue(value: string, colorNames: boolean) {
     });
   }
 
-  // Shadows and gradients: dark colors stay dark, light colors (such as a
-  // white highlight) become dark, so nothing glows on a dark surface.
-  return value.replace(cssColorPattern, (color) => {
-    const inner = parseCssColor(color);
-    return inner == null || RGBAToHSLA(...inner)[2] <= 50
-      ? color
-      : invertColor(inner, false);
-  });
+  return value.replace(cssColorPattern, (color) => darkenLayerColor(color));
 }
 
 /**
@@ -342,6 +359,19 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
   // Muted text, like on a cream surface that turns dark brown.
   if (colors.gray != null && typeof colors.gray === 'object') {
     keepReadable(colors.gray, surface);
+  }
+  // Convert the original Hero background as a surface, including solid
+  // colors that the first pass treated as accents. Use the final grays.
+  const original = theme.tokens.theme as ThemeTokenGroup | undefined;
+  const decorations = darkTheme.tokens.theme as ThemeTokenGroup | undefined;
+  if (decorations && typeof original?.heroBackground === 'string') {
+    const textColors = [colors.primaryText, colors.gray?.[60]].filter(
+      (color) => typeof color === 'string',
+    );
+    decorations.heroBackground = original.heroBackground.replace(
+      heroColorPattern,
+      (color) => darkenLayerColor(color, textColors),
+    );
   }
   const focusRing = darkTheme.tokens.focusRing;
   if (focusRing != null && typeof focusRing.color === 'string') {
@@ -549,6 +579,16 @@ export function createTheme<Definition extends ThemeDefinition>(
 ): FullThemeDefinition<Definition> {
   return _createTheme(theme);
 }
+
+// Keep these optional in the inferred Theme type for prebuilt themes that
+// predate button shadows. New themes always get both defaults.
+const defaultButtonShadows: Pick<
+  NonNullable<ThemeDefinition['button']>,
+  'containedShadow' | 'containedActiveShadow'
+> = {
+  containedShadow: 'none',
+  containedActiveShadow: 'none',
+};
 
 function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   const {
@@ -805,6 +845,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         fontWeight: 600,
         textTransform: 'none',
         letterSpacing: 'normal',
+        ...defaultButtonShadows,
         ...button,
         height: {
           s: '32px',

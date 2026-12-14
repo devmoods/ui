@@ -38,8 +38,11 @@
   // Most themes have no body background of their own. Reset it so the card
   // does not inherit the one from the page theme.
   --theme-body-background: initial;
+  --theme-hero-title-weight: initial;
 
   flex: 1;
+  display: flex;
+  flex-direction: column;
   background: var(--theme-body-background, var(--colors-surface));
   color: var(--colors-primary-text);
   font-family: var(--fonts-base), sans-serif;
@@ -73,13 +76,20 @@
 }
 
 .previewBody {
+  flex: 1;
   padding: 14px;
+
+  // Leave the same room for the artwork as a narrow tinted Hero.
+  &[data-illustrated] {
+    padding-block: var(--spacing-xl);
+    background: var(--theme-hero-background);
+  }
 }
 
 .previewTitle {
   font-family: var(--fonts-heading, inherit);
   font-size: calc(22px * var(--typography-scale, 1));
-  font-weight: 700;
+  font-weight: var(--theme-hero-title-weight, 700);
   line-height: 1.2;
 }
 

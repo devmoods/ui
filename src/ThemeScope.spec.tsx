@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { type CSSProperties, use } from 'react';
 
 import { Modal } from './Modal';
-import { convertToDarkTheme, createTheme } from './theme';
+import { convertToDarkTheme, createTheme, ThemeProvider } from './theme';
 import { ThemeScope } from './ThemeScope';
 import { ThemeScopeContext } from './themeScopeContext';
 
@@ -59,6 +59,50 @@ test('<ThemeScope /> keeps theme tokens when a style variable is undefined', () 
     '--colors-surface': '#00ff00',
     colorScheme: 'light',
   });
+});
+
+test('a nested theme without decorations resets the outer hero and button styles', () => {
+  const outer = createTheme({
+    theme: {
+      heroBackground: 'linear-gradient(red, blue)',
+      heroTitleWeight: 400,
+    },
+    button: {
+      containedShadow: '0 3px black',
+      containedActiveShadow: 'inset 0 2px black',
+    },
+  });
+  // Both providers must accept themes built before the button shadow tokens.
+  const base = createTheme({});
+  const { fontSize, fontWeight, textTransform, letterSpacing, height } =
+    base.tokens.button;
+  const plain = {
+    ...base,
+    tokens: {
+      ...base.tokens,
+      button: { fontSize, fontWeight, textTransform, letterSpacing, height },
+    },
+  };
+  render(
+    <ThemeProvider theme={plain}>
+      <ThemeScope theme={outer}>
+        Outer
+        <ThemeScope theme={plain}>Plain</ThemeScope>
+      </ThemeScope>
+    </ThemeProvider>,
+  );
+
+  const decorated = screen.getByText('Outer').style;
+  const nested = screen.getByText('Plain').style;
+  for (const [name, value, fallback] of [
+    ['--theme-hero-background', 'linear-gradient(red, blue)', 'initial'],
+    ['--theme-hero-title-weight', '400', 'initial'],
+    ['--button-contained-shadow', '0 3px black', 'none'],
+    ['--button-contained-active-shadow', 'inset 0 2px black', 'none'],
+  ]) {
+    expect(decorated.getPropertyValue(name)).toBe(value);
+    expect(nested.getPropertyValue(name)).toBe(fallback);
+  }
 });
 
 // A theme object made by an older version of the library has no

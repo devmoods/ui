@@ -205,6 +205,11 @@ groups are supported and retained in the type returned by `createTheme`.
 component backgrounds use `colors.surface`, which defaults to white; set it
 explicitly when creating a dark surface theme.
 
+Use `theme.heroBackground` for the CSS background of a tinted `Hero`.
+Adjust `theme.heroTitleWeight` for a heading font with a single weight.
+Set `button.containedShadow` and `button.containedActiveShadow` to give
+filled buttons a shadow at rest and while pressed.
+
 The default look is bold: a near-black primary color, slate grays, round
 corners, soft shadows, Plus Jakarta Sans headings and 44px buttons. To keep the
 deep teal primary color of the previous versions, use

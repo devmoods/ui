@@ -7,6 +7,9 @@ import { type ThemeKey } from './themes';
  * instead of blocking first paint in `index.html`.
  */
 export const themeFontSpecs: Partial<Record<ThemeKey, readonly string[]>> = {
+  'pit-lane': ['Racing+Sans+One'],
+  'melon-soda': ['DynaPuff:wght@700'],
+  'star-chart': ['Cinzel:wght@500;700'],
   lcars: ['Antonio:wght@400;600;700'],
   gameboy: ['Silkscreen:wght@400;700'],
   arcade: ['Press+Start+2P'],
