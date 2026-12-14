@@ -61,6 +61,42 @@ test('<ThemeScope /> keeps theme tokens when a style variable is undefined', () 
   });
 });
 
+test('a nested theme without decorations resets the outer hero and button styles', () => {
+  const outer = createTheme({
+    theme: {
+      heroBackground: 'linear-gradient(red, blue)',
+      heroTitleWeight: 400,
+    },
+    button: {
+      containedShadow: '0 3px black',
+      containedActiveShadow: 'inset 0 2px black',
+    },
+  });
+  const plain = createTheme({});
+  // A saved theme can predate the button shadow tokens.
+  const button = plain.tokens.button as Record<string, unknown>;
+  delete button.containedShadow;
+  delete button.containedActiveShadow;
+  render(
+    <ThemeScope theme={outer}>
+      Outer
+      <ThemeScope theme={plain}>Plain</ThemeScope>
+    </ThemeScope>,
+  );
+
+  const decorated = screen.getByText('Outer').style;
+  const nested = screen.getByText('Plain').style;
+  for (const [name, value, fallback] of [
+    ['--theme-hero-background', 'linear-gradient(red, blue)', 'initial'],
+    ['--theme-hero-title-weight', '400', 'initial'],
+    ['--button-contained-shadow', '0 3px black', 'none'],
+    ['--button-contained-active-shadow', 'inset 0 2px black', 'none'],
+  ]) {
+    expect(decorated.getPropertyValue(name)).toBe(value);
+    expect(nested.getPropertyValue(name)).toBe(fallback);
+  }
+});
+
 // A theme object made by an older version of the library has no
 // activeText. Without its own variable, the current sidebar page in the
 // scope would take the color of the theme around it.

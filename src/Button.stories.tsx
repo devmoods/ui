@@ -68,7 +68,9 @@ export function Playground() {
         <code>text</code> for small actions like Cancel. <code>isPending</code>{' '}
         shows a spinner and keeps the width, so the layout does not jump. A
         button with only an icon needs an <code>aria-label</code>. Its tap area
-        is at least 44px, also at size <code>s</code>.
+        is at least 44px, also at size <code>s</code>. To give filled buttons
+        depth, set <code>button.containedShadow</code> and{' '}
+        <code>button.containedActiveShadow</code> in <code>createTheme</code>.
       </Intro>
       <PlaygroundLayout
         code={code}

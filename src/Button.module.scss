@@ -116,6 +116,15 @@ a.root:not(.text) {
   --CircularProgress-color: var(--Button-textColor, var(--on-color));
 }
 
+// A class on the button can still supply its own shadow.
+:where(.contained) {
+  box-shadow: var(--button-contained-shadow, none);
+}
+
+:where(.contained:not(:disabled, [aria-disabled='true']):active) {
+  box-shadow: var(--button-contained-active-shadow, none);
+}
+
 .text {
   background: transparent;
   text-decoration: underline;

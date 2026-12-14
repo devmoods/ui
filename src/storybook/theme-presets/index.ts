@@ -14,6 +14,16 @@ import {
   ukiyoEDark,
 } from './craft';
 import {
+  melonSoda,
+  melonSodaDark,
+  pitLane,
+  pitLaneDark,
+  porcelain,
+  porcelainDark,
+  starChart,
+  starChartDark,
+} from './illustrated';
+import {
   arcade,
   frutigerAero,
   frutigerAeroDark,
@@ -43,6 +53,10 @@ import {
 import { type Theme } from '../../theme';
 
 export const presetThemes = {
+  'pit-lane': pitLane,
+  porcelain,
+  'melon-soda': melonSoda,
+  'star-chart': starChart,
   lcars,
   gameboy,
   arcade,
@@ -71,6 +85,10 @@ export type PresetThemeKey = keyof typeof presetThemes;
 export const presetThemeKeys = Object.keys(presetThemes) as PresetThemeKey[];
 
 export const presetDarkThemes: Partial<Record<PresetThemeKey, Theme>> = {
+  'pit-lane': pitLaneDark,
+  porcelain: porcelainDark,
+  'melon-soda': melonSodaDark,
+  'star-chart': starChartDark,
   gameboy: gameboyDark,
   vaporwave: vaporwaveDark,
   'frutiger-aero': frutigerAeroDark,

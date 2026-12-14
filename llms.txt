@@ -630,7 +630,8 @@ and `onClick` to open and close it. It takes the normal button props.
 - `Hero`: the top of a front page. `title` (an `h1`),
   `eyebrow`, `description`, `actions` (the main buttons), `media` (an
   image beside the text on wide screens, below it on phones), `centered`
-  (only without media), `tinted` (a background in a light primary color).
+  (only without media), `tinted` (a background tinted with the primary
+  color by default).
   The layout follows the width of the hero, not the window, so it is right
   in a server render before the page is hydrated.
 - `Footer` with `FooterColumn`: the footer of a site. `brand`,
@@ -2428,7 +2429,14 @@ export const theme = createTheme({
   },
   borderRadius: { s: '6px', m: '10px' },
   spacing: { page: '2rem' },
-  button: { fontWeight: 600 },
+  button: {
+    fontWeight: 600,
+    containedShadow: '0 3px var(--colors-primary-dark)',
+    containedActiveShadow: 'inset 0 2px var(--colors-primary-dark)',
+  },
+  theme: {
+    heroBackground: 'linear-gradient(120deg, var(--colors-surface), var(--colors-gray-10))',
+  },
 });
 ```
 
@@ -2438,6 +2446,15 @@ export const theme = createTheme({
   `spacing.page` become `--spacing-page`.
 - In components, `useTokens()` gives typed references to the variables, for
   example `tokens.colors.primary`.
+- `button.containedShadow` and `button.containedActiveShadow` take CSS
+  `box-shadow` values for filled buttons at rest and while pressed.
+  Each defaults to `none`. Text and outlined buttons stay flat.
+- `theme.heroBackground` sets the CSS `background` of a `tinted` Hero.
+  Without it the hero mixes 8% primary color into the surface. Use
+  `theme.bodyBackground` for the page background with `global.css`.
+  Check that text stays readable across the whole pattern in both modes.
+  `theme.heroTitleWeight` sets the title weight on every Hero. It defaults
+  to 700. Set it to 400 for a display font with only a regular weight.
 - The default look is bold: a near-black primary color (`#0f172a`, or a
   light slate `#e2e8f0` when `surface` is dark), an
   orange secondary color (`#ea580c`, used by `CircularProgress`), slate grays

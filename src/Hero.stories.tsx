@@ -42,8 +42,10 @@ export function Playground() {
       <Intro>
         The Hero is the top of a front page. Keep the title short and the text
         to one or two sentences, and give one main action. The layout follows
-        the width of the hero, not the window, so it is right in a server render
-        too.
+        the width of the hero, including during server rendering. Try changing
+        themes with the tinted background on. In <code>createTheme</code>, set{' '}
+        <code>theme.heroBackground</code> for a pattern or gradient and{' '}
+        <code>theme.heroTitleWeight</code> for the title weight.
       </Intro>
       <PlaygroundLayout
         code={code}

@@ -103,6 +103,9 @@ export interface ThemeDefinition {
     fontWeight?: string | number;
     textTransform?: string;
     letterSpacing?: string;
+    /** CSS box shadows for filled buttons at rest and while pressed. */
+    containedShadow?: string;
+    containedActiveShadow?: string;
     height?: {
       s?: string;
       m?: string;
@@ -805,6 +808,8 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         fontWeight: 600,
         textTransform: 'none',
         letterSpacing: 'normal',
+        containedShadow: 'none',
+        containedActiveShadow: 'none',
         ...button,
         height: {
           s: '32px',

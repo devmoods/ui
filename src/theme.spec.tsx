@@ -51,6 +51,8 @@ test('theme', () => {
           "width": "1px",
         },
         "button": {
+          "containedActiveShadow": "none",
+          "containedShadow": "none",
           "fontSize": "16px",
           "fontWeight": 600,
           "height": {
@@ -221,6 +223,8 @@ test('classicTheme gives the old default look', () => {
           "width": "1px",
         },
         "button": {
+          "containedActiveShadow": "none",
+          "containedShadow": "none",
           "fontSize": "18px",
           "fontWeight": 600,
           "height": {
@@ -398,6 +402,8 @@ test('customizes border, typography and button tokens', () => {
   expect(theme.tokens.borders).toEqual({ width: '1px', style: 'dashed' });
   expect(theme.tokens.typography).toEqual({ scale: 0.875 });
   expect(theme.tokens.button).toEqual({
+    containedShadow: 'none',
+    containedActiveShadow: 'none',
     fontSize: '16px',
     fontWeight: 600,
     textTransform: 'uppercase',

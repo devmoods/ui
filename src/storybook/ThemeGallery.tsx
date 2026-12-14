@@ -1,6 +1,6 @@
 import styles from './ThemeGallery.module.scss';
 
-import { startTransition, type CSSProperties } from 'react';
+import { startTransition } from 'react';
 import { IoIosCheckmarkCircle } from 'react-icons/io';
 
 import { DefaultThemeStore } from './store';
@@ -39,7 +39,7 @@ function themeStyle(theme: Theme) {
     Object.entries(flatten(theme.tokens as any))
       .filter(([, token]) => token != null)
       .map(([key, token]) => [`--${key}`, String(token)]),
-  ) as CSSProperties;
+  );
 }
 
 function ThemePreview({ themeKey }: { themeKey: ThemeKey }) {
@@ -47,9 +47,10 @@ function ThemePreview({ themeKey }: { themeKey: ThemeKey }) {
   const theme = darkMode
     ? (getDarkTheme(themeKey) ?? convertToDarkTheme(themes[themeKey]))
     : themes[themeKey];
+  const style = themeStyle(theme);
 
   return (
-    <div className={styles.preview} style={themeStyle(theme)} inert>
+    <div className={styles.preview} style={style} inert>
       <div className={styles.previewHeader}>
         <span className={styles.dots}>
           <span />
@@ -58,7 +59,11 @@ function ThemePreview({ themeKey }: { themeKey: ThemeKey }) {
         </span>
         <span className="dmk-text-caption1">{themeLabel(themeKey)}</span>
       </div>
-      <Stack spacing="s" className={styles.previewBody}>
+      <Stack
+        spacing="s"
+        className={styles.previewBody}
+        data-illustrated={style['--theme-hero-background'] ? '' : undefined}
+      >
         <h3 className={styles.previewTitle}>Aa Bb Cc</h3>
         <Input placeholder="you@example.com" aria-label="Email" />
         <Stack horizontal spacing="s" alignItems="center" wrap={false}>

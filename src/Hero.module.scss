@@ -6,10 +6,9 @@
 
 .hero[data-tinted] {
   border-radius: var(--border-radius-m);
-  background: color-mix(
-    in srgb,
-    var(--colors-primary) 8%,
-    var(--colors-surface)
+  background: var(
+    --theme-hero-background,
+    color-mix(in srgb, var(--colors-primary) 8%, var(--colors-surface))
   );
 }
 
@@ -61,7 +60,7 @@
   font-family: var(--fonts-heading, inherit);
   font-size: calc(clamp(34px, 7cqi, 60px) * var(--typography-scale, 1));
   line-height: 1.08;
-  font-weight: 700;
+  font-weight: var(--theme-hero-title-weight, 700);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
