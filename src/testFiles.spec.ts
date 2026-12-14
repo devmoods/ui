@@ -6,8 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-// Dependencies, builds and other checkouts (dot folders like .worktrees).
-const skip = /(^|\/)(\.[^/]+|node_modules|dist[^/]*|coverage|test-results)$/;
+// Dependencies, builds (also the old `lib/`) and other checkouts (dot
+// folders like .worktrees).
+const skip =
+  /^lib$|(^|\/)(\.[^/]+|node_modules|dist[^/]*|coverage|test-results)$/;
 
 function listFiles(dir: string, prefix = ''): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
