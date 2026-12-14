@@ -22,7 +22,8 @@
   display: inline-flex;
   gap: 4px;
   flex-shrink: 0;
-  justify-content: center;
+  // A label too long for the button is cut at the end, not at both ends.
+  justify-content: safe center;
   align-items: center;
   white-space: nowrap;
   max-width: 100%;

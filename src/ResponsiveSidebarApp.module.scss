@@ -249,8 +249,8 @@ $overlay-dim: 50%;
 }
 
 // A row Stack is full width. Here it leaves room for the actions. On
-// phones it takes the room the actions leave, and a long logo is cut, so
-// the logo and the actions never wrap to two rows.
+// phones it takes the room the actions leave, and a long logo is cut
+// before the actions shrink (see `.headerActions`).
 .withActions > .headerLogo {
   width: auto;
   min-width: 0;
@@ -283,12 +283,37 @@ $overlay-dim: 50%;
   }
 }
 
+// On phones the row wraps, for the children. The actions are never wider
+// than the room next to the menu button, so they never wrap: a flex line
+// breaks on the width an item has before it shrinks. The menu button is
+// `--hamburger-width` wide, with the gap in the logo box and the gap of the
+// header after it.
 .withActions > .headerActions {
   display: flex;
   align-items: center;
   gap: var(--spacing-s);
   flex-shrink: 0;
   margin-left: pick($mobile, auto, 0);
+  min-width: 0;
+  max-width: pick(
+    $mobile,
+    calc(100% - var(--hamburger-width, 36px) - 2 * var(--spacing-m)),
+    none
+  );
+  // What does not fit is cut, also from actions that can not shrink. The
+  // padding is room for focus rings at the ends. Cut only sideways, so the
+  // 44px tap area of a small button is kept.
+  overflow-x: pick($mobile, clip, visible);
+  padding-inline: pick($mobile, 4px, 0);
+  margin-inline-end: pick($mobile, -4px, 0);
+}
+
+// The last action, often a user menu with the name of the user, shrinks
+// when the actions do not fit. A Button does not shrink, so buttons before
+// it keep their size.
+.withActions > .headerActions > :last-child {
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 // Only one row on phones, so a lower header there by default: room for the

@@ -360,7 +360,8 @@ export interface ResponsiveSidebarAppHeaderProps {
   logo: ReactNode;
   /**
    * At the right end of the header, like a user menu or a dark mode switch.
-   * On phones they stay on the row with the menu button and the logo.
+   * On phones they stay on the row with the menu button and the logo. When
+   * they do not fit, the logo is cut first, then the last action shrinks.
    */
   actions?: ReactNode;
   /**
