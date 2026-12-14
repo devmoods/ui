@@ -92,7 +92,7 @@ const brutalist = createTheme({
     border: '#111111',
     gray: {
       '05': '#fff6cc',
-      10: '#fff1bf',
+      10: '#fff4c2',
       20: '#f7deae',
       30: '#beb497',
       40: '#978f77',

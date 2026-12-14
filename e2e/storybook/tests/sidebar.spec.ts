@@ -24,7 +24,10 @@ async function openSidebar(page: Page, theme: string, mode: 'light' | 'dark') {
 
 // Convert oklch() and other CSS colors to sRGB. Paint the foreground
 // over the background so a translucent outline is measured as it appears.
-function colors(element: Locator, foreground: 'color' | 'outlineColor') {
+function colors(
+  element: Locator,
+  foreground: 'color' | 'outlineColor' | 'ring',
+) {
   return element.evaluate(async (node, property) => {
     // Reduced motion still gives color transitions a short duration.
     await Promise.allSettled(
@@ -38,6 +41,11 @@ function colors(element: Locator, foreground: 'color' | 'outlineColor') {
       context.fillStyle = color;
       context.fillRect(0, 0, 1, 1);
       return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    }
+    if (property === 'ring') {
+      const [track, arc] = node.querySelectorAll('circle');
+      const background = paint(getComputedStyle(track).stroke);
+      return { background, foreground: paint(getComputedStyle(arc).stroke) };
     }
     const style = getComputedStyle(node);
     const background = paint(style.backgroundColor);
@@ -105,6 +113,18 @@ for (const theme of themes) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`Brutalist Steps ring stands out against its track in ${mode} mode`, async ({
+    page,
+  }) => {
+    await storybookTheme('brutalist', mode)(page);
+    await page.goto('/components/CircularProgress');
+    await expect(page.locator('body')).toHaveAttribute('data-mode', mode);
+    const steps = page.getByRole('progressbar', { name: 'Steps' });
+    await expect(steps).toBeVisible();
+    const { background, foreground } = await colors(steps, 'ring');
+    expect(contrast(background, foreground)).toBeGreaterThanOrEqual(3);
+  });
+
   for (const theme of themes) {
     test(`${theme} TimePicker Clear stays readable while pressed in ${mode} mode`, async ({
       page,

@@ -12,8 +12,8 @@ runs the tests. Arguments go to `playwright test`, like
 - `tests/sidebar.spec.ts` checks that the sidebar and current page darken
   with the system in Brutalist, Comic and Aurora. It checks contrast for
   the current page's focus outline and the pressed TimePicker Clear button,
-  which share a background color, and for category labels in Enterprise
-  and Solarized.
+  which share a background color, for the Steps progress ring in Brutalist,
+  and for category labels in Enterprise and Solarized.
 - `tests/shop.spec.ts` captures the shop's Copy code action and compiles
   it against the freshly packed library, with no CSS declarations of its
   own. The package has the types for its CSS.
