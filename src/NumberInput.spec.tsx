@@ -1471,6 +1471,41 @@ describe('NumberInput with text that is not a number', () => {
     }
   });
 
+  test('a field switched to multiline still follows form resets', async () => {
+    function Switching() {
+      const [value, setValue] = useState('');
+      const [multiline, setMultiline] = useState(false);
+      return (
+        <form noValidate>
+          <NumberInput
+            label="Amount"
+            multiline={multiline}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <button type="button" onClick={() => setMultiline(true)}>
+            Multiline
+          </button>
+          <button type="reset">Reset</button>
+        </form>
+      );
+    }
+    render(<Switching />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'Multiline' }));
+    const textarea = screen.getByRole('textbox');
+    expect(textarea.tagName).toBe('TEXTAREA');
+
+    await user.type(textarea, '5x');
+    await user.tab();
+    expect(textarea).toHaveAttribute('aria-invalid', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    await waitFor(() => expect(textarea).toHaveValue(''));
+    expect(textarea).toHaveAttribute('aria-invalid', 'false');
+  });
+
   test('does not read kept text again when only other props change', async () => {
     const read = vi.spyOn(numberStyleFor('en-US'), 'read');
     try {
