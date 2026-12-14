@@ -3,20 +3,24 @@ import { LuCamera, LuHeadphones, LuPencil, LuWatch } from 'react-icons/lu';
 
 import {
   Button,
-  Input,
   LinkOverlay,
   ListGroup,
   ListGroupItem,
   Modal,
   Money,
+  NumberInput,
   Panel,
   SearchInput,
   Stack,
   Text,
+  useFormat,
   useInputState,
+  useLocale,
   useModal,
   useToast,
 } from '../index';
+
+const dollars = { currency: 'USD', fractionDigits: 0 };
 
 const catalog = [
   { name: 'Film camera', price: 149, icon: LuCamera, color: 'info' },
@@ -29,6 +33,8 @@ export function Shop() {
   const editor = useModal();
   const [editing, setEditing] = useState<(typeof catalog)[number] | null>(null);
   const [draft, setDraft] = useState('');
+  const locale = useLocale() ?? 'en-US';
+  const { formatCurrency } = useFormat();
   const search = useInputState('');
   const toast = useToast();
   const query = search.value.trim().toLowerCase();
@@ -82,11 +88,7 @@ export function Shop() {
             }
             end={
               <>
-                <Money
-                  value={product.price}
-                  currency="USD"
-                  fractionDigits={0}
-                />
+                <Money value={product.price} {...dollars} />
                 <LuPencil aria-hidden className="dmk-text-muted" />
               </>
             }
@@ -116,18 +118,18 @@ export function Shop() {
               });
             }}
           >
-            <Input
+            {/* NumberInput removes grouping on blur and Enter. A pattern
+                rejects out-of-range prices instead of clamping them. */}
+            <NumberInput
               label="Price (USD)"
               name="price"
-              type="number"
+              locale={locale}
               inputMode="numeric"
               required
-              min={0}
-              max={99999}
-              step={1}
+              pattern="[0-9]{1,5}"
               value={draft}
               onChange={(event) => setDraft(event.currentTarget.value)}
-              hint="Enter a whole amount from $0 to $99,999."
+              hint={`Enter a whole amount from ${formatCurrency(0, dollars)} to ${formatCurrency(99_999, dollars)}.`}
             />
             <Stack horizontal justifyContent="flex-end" spacing="s">
               <Button variant="text" onClick={editor.dismiss}>
