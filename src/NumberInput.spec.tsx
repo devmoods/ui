@@ -1371,6 +1371,106 @@ describe('NumberInput with text that is not a number', () => {
     expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 
+  test.each([
+    ['sets the value again', true],
+    ['ignores the reset', false],
+  ])(
+    'a form reset shows the value of a controlled field when the parent %s',
+    async (_, handlesReset) => {
+      function ControlledReset() {
+        const [value, setValue] = useState('');
+        return (
+          <form
+            noValidate
+            onReset={handlesReset ? () => setValue('') : undefined}
+          >
+            <NumberInput
+              label="Amount"
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+            />
+            <button type="reset">Reset</button>
+          </form>
+        );
+      }
+      render(<ControlledReset />);
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, '5x');
+      await user.tab();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+
+      // The value stays `''`, so only the reset can remove the kept text.
+      await user.click(screen.getByRole('button', { name: 'Reset' }));
+      await waitFor(() => expect(input).toHaveValue(''));
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+
+      // The field still takes new text.
+      await user.type(input, '5');
+      expect(input).toHaveValue('5');
+    },
+  );
+
+  test('a form read right after a reset of a controlled field gets its value', async () => {
+    function ControlledForm() {
+      const [value, setValue] = useState('');
+      return (
+        <form noValidate aria-label="Form">
+          <NumberInput
+            label="Amount"
+            name="amount"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+        </form>
+      );
+    }
+    render(<ControlledForm />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+    const form = screen.getByRole('form') as HTMLFormElement;
+
+    await user.type(input, '5x');
+    await user.tab();
+
+    act(() => form.reset());
+    expect(new FormData(form).get('amount')).toBe('');
+    await waitFor(() => expect(input).toHaveAttribute('aria-invalid', 'false'));
+    expect(input).toHaveValue('');
+  });
+
+  test('a stopped form reset keeps the text and the mark', async () => {
+    function ControlledForm() {
+      const [value, setValue] = useState('');
+      return (
+        <form noValidate onReset={(event) => event.preventDefault()}>
+          <NumberInput
+            label="Amount"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <button type="reset">Reset</button>
+        </form>
+      );
+    }
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<ControlledForm />);
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, '5x');
+      await user.tab();
+      await user.click(screen.getByRole('button', { name: 'Reset' }));
+      await act(() => vi.runAllTimersAsync());
+      expect(input).toHaveValue('5x');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('does not read kept text again when only other props change', async () => {
     const read = vi.spyOn(numberStyleFor('en-US'), 'read');
     try {
