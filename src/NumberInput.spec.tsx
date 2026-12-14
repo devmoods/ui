@@ -1440,6 +1440,51 @@ describe('NumberInput with text that is not a number', () => {
     expect(input).toHaveValue('');
   });
 
+  test('a form reset writes a small number from onChange in plain digits', async () => {
+    function ControlledForm() {
+      const [value, setValue] = useState('');
+      return (
+        <form noValidate aria-label="Form">
+          <NumberInput
+            label="Amount"
+            name="amount"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <output data-testid="value">{value}</output>
+        </form>
+      );
+    }
+    render(<ControlledForm />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox') as HTMLInputElement;
+    const form = screen.getByRole('form') as HTMLFormElement;
+
+    await user.type(input, '0.0000001');
+    await user.tab();
+    expect(screen.getByTestId('value')).toHaveTextContent('1e-7');
+
+    act(() => form.reset());
+    expect(new FormData(form).get('amount')).toBe('0.0000001');
+    await waitFor(() => expect(input).toHaveValue('0.0000001'));
+
+    await user.click(input);
+    await user.tab();
+    expect(input).toHaveValue('0.0000001');
+    expect(input.checkValidity()).toBe(true);
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test.each([
+    [undefined, '1e-7', '0.0000001'],
+    ['nb', '1.5e-7', '0,00000015'],
+    [undefined, '2E3', '2000'],
+    [undefined, '1e999', '1e999'],
+  ])('in %s, shows a value of %j as %j', (locale, value, shown) => {
+    render(<NumberInput locale={locale} value={value} onChange={() => {}} />);
+    expect(screen.getByRole('textbox')).toHaveValue(shown);
+  });
+
   test('a stopped form reset keeps the text and the mark', async () => {
     function ControlledForm() {
       const [value, setValue] = useState('');

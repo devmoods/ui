@@ -150,17 +150,24 @@ const formatNumber = (value: number, style: NumberStyle | undefined) =>
 
 /**
  * The text to show for `value` or `defaultValue`. A JavaScript number gets
- * the locale's decimal mark, and `NaN` an empty field. Other text is shown
- * as it is.
+ * the locale's decimal mark, and `NaN` an empty field. Number text with an
+ * exponent is written in plain digits. Other text is shown as it is.
  */
 const valueText = (value: unknown, style: NumberStyle | undefined) => {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? formatNumber(value, style) : '';
   }
   const text = `${value ?? ''}`;
-  return style && NUMERIC.test(text.trim())
-    ? text.replace('.', style.decimal)
-    : text;
+  if (!NUMERIC.test(text.trim())) {
+    return text;
+  }
+  // A number with an exponent, like the `1e-7` that `onChange` gives for
+  // `0.0000001`, is written in plain digits, as the field does not take it.
+  const numberValue = Number(text);
+  if (/e/i.test(text) && Number.isFinite(numberValue)) {
+    return formatNumber(numberValue, style);
+  }
+  return style ? text.replace('.', style.decimal) : text;
 };
 
 /**
