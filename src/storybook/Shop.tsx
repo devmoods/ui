@@ -135,6 +135,7 @@ export function Shop() {
               hint={priceHint}
               value={draft}
               onChange={(event) => setDraft(event.currentTarget.value)}
+              // Keep the ref inline so edits and locale changes refresh validity.
               ref={(field) => {
                 priceRef.current = field;
                 field?.setCustomValidity(validPrice ? '' : priceHint);

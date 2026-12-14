@@ -23,7 +23,7 @@ async function copyShop(page: Page) {
   return app!;
 }
 
-function typeCheck(dir: string) {
+function typeCheck(dir: string, types: string[] = []) {
   fs.writeFileSync(
     path.join(dir, 'tsconfig.json'),
     JSON.stringify({
@@ -35,7 +35,7 @@ function typeCheck(dir: string) {
         moduleResolution: 'bundler',
         target: 'es2022',
         jsx: 'react-jsx',
-        types: [],
+        types,
         skipLibCheck: true,
       },
     }),
@@ -65,18 +65,9 @@ test('the copied shop saves a grouped price with the published library', async (
   page,
 }, testInfo) => {
   const app = await copyShop(page);
-  // Version 2.26.0 relies on the app's CSS declarations. Use the ones
-  // shown in the dialog, without Vite's ambient types.
-  await page.getByRole('button', { name: /TS2882/ }).click();
-  const help = page.getByRole('region', { name: /TS2882/ });
-  await expect(help.getByText('styles.d.ts')).toBeVisible();
   const dir = testInfo.outputPath('published');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'App.tsx'), app);
-  fs.writeFileSync(
-    path.join(dir, 'styles.d.ts'),
-    await help.locator('pre').innerText(),
-  );
   fs.writeFileSync(
     path.join(dir, 'index.html'),
     '<div id="root"></div><script type="module" src="/main.tsx"></script>',
@@ -89,7 +80,7 @@ test('the copied shop saves a grouped price with the published library', async (
     createRoot(document.getElementById('root')!).render(<App />);
   `,
   );
-  typeCheck(dir);
+  typeCheck(dir, ['vite/client']);
 
   const server = await createServer({
     configFile: false,

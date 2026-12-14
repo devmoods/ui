@@ -173,6 +173,9 @@ test('the shop code is a complete app and can still be selected if copying fails
     .mockRejectedValueOnce(new Error('Blocked'));
   await user.click(screen.getByRole('button', { name: 'Get the code' }));
   const dialog = await screen.findByRole('dialog', { name: 'Build this shop' });
+  expect(
+    within(dialog).getByText('pnpm add @devmoods/ui react-icons'),
+  ).toBeVisible();
   const copy = within(dialog).getByRole('button', { name: 'Copy code' });
   await user.click(copy);
   expect(await within(dialog).findByRole('alert')).toHaveTextContent(
