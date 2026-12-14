@@ -1,5 +1,36 @@
 import { expect, test } from '@playwright/test';
 
+import { storybookTheme } from './helpers';
+
+for (const theme of ['porcelain', 'melon-soda', 'star-chart']) {
+  for (const mode of ['light', 'dark'] as const) {
+    test(`${theme} Hero SVG tiles decode in ${mode} mode`, async ({ page }) => {
+      await storybookTheme(theme, mode)(page);
+      await page.goto('/');
+      await expect(page.locator('body')).toHaveAttribute('data-mode', mode);
+      const hero = page.locator('main [data-tinted]').first();
+      await expect(hero).toHaveCSS('background-image', /data:image\/svg\+xml/);
+      const tileCount = await hero.evaluate(async (element) => {
+        const background = getComputedStyle(element).backgroundImage;
+        const urls = new Set(
+          Array.from(
+            background.matchAll(/url\("(data:image\/svg\+xml[^"]+)"\)/g),
+            ([, url]) => url,
+          ),
+        );
+        for (const url of urls) {
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+        }
+        return urls.size;
+      });
+      // Each design has two distinct tiles. Porcelain repeats its rim.
+      expect(tileCount).toBe(2);
+    });
+  }
+}
+
 test('the gallery previews and applies illustrated themes without changing other cards', async ({
   page,
 }) => {

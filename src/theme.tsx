@@ -194,10 +194,12 @@ function invertColor(rgba: RGBA, keepLightAccents = true) {
   return RGBAArrayToHex([...rgb, a]);
 }
 
-// A plain word, like `white`, is a color only in `tokens.colors`.
-// Elsewhere it can be a font, an id or a custom token, like `olive`.
+// Outside known color and background tokens a word like `olive` can be a
+// font, an id or a custom token.
+const plainWord = /^\s*[a-z]+\s*$/i;
+
 function convertDarkModeValue(value: string, colorNames: boolean) {
-  if (!colorNames && /^\s*[a-z]+\s*$/i.test(value)) {
+  if (!colorNames && plainWord.test(value)) {
     return value;
   }
   const rgba = parseCssColor(value);
@@ -242,6 +244,22 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
     JSON.stringify(theme.tokens.colors),
     convert(true),
   );
+  // The first pass already handled hex colors, gradients and other CSS.
+  // A tinted Hero can also have a single named background color.
+  const decorations = darkTheme.tokens.theme;
+  if (
+    decorations != null &&
+    typeof decorations === 'object' &&
+    'heroBackground' in decorations &&
+    typeof decorations.heroBackground === 'string' &&
+    plainWord.test(decorations.heroBackground)
+  ) {
+    decorations.heroBackground = convertDarkModeValue(
+      decorations.heroBackground,
+      true,
+    );
+  }
+
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
 
@@ -553,6 +571,16 @@ export function createTheme<Definition extends ThemeDefinition>(
   return _createTheme(theme);
 }
 
+// Keep these optional in the inferred Theme type for prebuilt themes that
+// predate button shadows. New themes always get both defaults.
+const defaultButtonShadows: Pick<
+  NonNullable<ThemeDefinition['button']>,
+  'containedShadow' | 'containedActiveShadow'
+> = {
+  containedShadow: 'none',
+  containedActiveShadow: 'none',
+};
+
 function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   const {
     id = `theme-${new Date().getTime() * Math.random()}`,
@@ -808,8 +836,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         fontWeight: 600,
         textTransform: 'none',
         letterSpacing: 'normal',
-        containedShadow: 'none',
-        containedActiveShadow: 'none',
+        ...defaultButtonShadows,
         ...button,
         height: {
           s: '32px',

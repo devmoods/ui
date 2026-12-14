@@ -1534,7 +1534,10 @@ describe('<ThemeProvider />', () => {
 
   test('uses an explicitly supplied dark theme', async () => {
     const lightTheme = createTheme({ colors: { primary: '#111111' } });
-    const darkTheme = createTheme({ colors: { primary: '#eeeeee' } });
+    const darkTheme = createTheme({
+      colors: { primary: '#eeeeee' },
+      theme: { heroBackground: 'midnightblue' },
+    });
 
     function Mode() {
       const { darkMode, setDarkMode, theme } = useTheme();
@@ -1555,6 +1558,11 @@ describe('<ThemeProvider />', () => {
     expect(
       document.documentElement.style.getPropertyValue('--colors-primary'),
     ).toBe('#eeeeee');
+    expect(
+      document.documentElement.style.getPropertyValue(
+        '--theme-hero-background',
+      ),
+    ).toBe('midnightblue');
   });
 
   test('updates breakpoints after setTheme', async () => {
@@ -2232,6 +2240,23 @@ test('reads CSS color names, like other color formats', () => {
   expect(
     contrast(dark.tokens.colors.primaryText, dark.tokens.colors.surface),
   ).toBeGreaterThanOrEqual(7);
+});
+
+test('automatic dark mode converts a named Hero background like its hex color', () => {
+  const dark = (heroBackground: string) => {
+    const definition = {
+      theme: { heroBackground },
+      custom: { heroBackground },
+    };
+    return convertToDarkTheme<typeof definition>(createTheme(definition))
+      .tokens;
+  };
+  const { colors, theme, custom } = dark('white');
+  expect(theme.heroBackground).toBe(dark('#fff').theme.heroBackground);
+  expect(
+    contrast(colors.primaryText, theme.heroBackground),
+  ).toBeGreaterThanOrEqual(4.5);
+  expect(custom.heroBackground).toBe('white');
 });
 
 describe('server rendering with dark mode', () => {

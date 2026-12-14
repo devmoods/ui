@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { type CSSProperties, use } from 'react';
 
 import { Modal } from './Modal';
-import { convertToDarkTheme, createTheme } from './theme';
+import { convertToDarkTheme, createTheme, ThemeProvider } from './theme';
 import { ThemeScope } from './ThemeScope';
 import { ThemeScopeContext } from './themeScopeContext';
 
@@ -72,16 +72,24 @@ test('a nested theme without decorations resets the outer hero and button styles
       containedActiveShadow: 'inset 0 2px black',
     },
   });
-  const plain = createTheme({});
-  // A saved theme can predate the button shadow tokens.
-  const button = plain.tokens.button as Record<string, unknown>;
-  delete button.containedShadow;
-  delete button.containedActiveShadow;
+  // Both providers must accept themes built before the button shadow tokens.
+  const base = createTheme({});
+  const { fontSize, fontWeight, textTransform, letterSpacing, height } =
+    base.tokens.button;
+  const plain = {
+    ...base,
+    tokens: {
+      ...base.tokens,
+      button: { fontSize, fontWeight, textTransform, letterSpacing, height },
+    },
+  };
   render(
-    <ThemeScope theme={outer}>
-      Outer
-      <ThemeScope theme={plain}>Plain</ThemeScope>
-    </ThemeScope>,
+    <ThemeProvider theme={plain}>
+      <ThemeScope theme={outer}>
+        Outer
+        <ThemeScope theme={plain}>Plain</ThemeScope>
+      </ThemeScope>
+    </ThemeProvider>,
   );
 
   const decorated = screen.getByText('Outer').style;
