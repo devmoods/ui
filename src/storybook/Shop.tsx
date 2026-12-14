@@ -3,20 +3,25 @@ import { LuCamera, LuHeadphones, LuPencil, LuWatch } from 'react-icons/lu';
 
 import {
   Button,
-  Input,
   LinkOverlay,
   ListGroup,
   ListGroupItem,
   Modal,
   Money,
+  NumberInput,
   Panel,
   SearchInput,
   Stack,
   Text,
+  useFormat,
   useInputState,
+  useLocale,
   useModal,
   useToast,
 } from '../index';
+
+const dollars = { currency: 'USD', fractionDigits: 0 };
+const maxPrice = 99_999;
 
 const catalog = [
   { name: 'Film camera', price: 149, icon: LuCamera, color: 'info' },
@@ -28,7 +33,12 @@ export function Shop() {
   const [products, setProducts] = useState(catalog);
   const editor = useModal();
   const [editing, setEditing] = useState<(typeof catalog)[number] | null>(null);
+  // Start each edit with a fresh field, free of the last draft's validation error.
+  const [editVisit, setEditVisit] = useState(0);
   const [draft, setDraft] = useState('');
+  const locale = useLocale() ?? 'en-US';
+  const { formatCurrency } = useFormat();
+  const priceHint = `Enter a whole amount from ${formatCurrency(0, dollars)} to ${formatCurrency(maxPrice, dollars)}.`;
   const search = useInputState('');
   const toast = useToast();
   const query = search.value.trim().toLowerCase();
@@ -73,6 +83,7 @@ export function Shop() {
                 aria-label={`Edit ${product.name}`}
                 onClick={() => {
                   setEditing(product);
+                  setEditVisit((visit) => visit + 1);
                   setDraft(String(product.price));
                   editor.open();
                 }}
@@ -82,11 +93,7 @@ export function Shop() {
             }
             end={
               <>
-                <Money
-                  value={product.price}
-                  currency="USD"
-                  fractionDigits={0}
-                />
+                <Money value={product.price} {...dollars} />
                 <LuPencil aria-hidden className="dmk-text-muted" />
               </>
             }
@@ -116,18 +123,26 @@ export function Shop() {
               });
             }}
           >
-            <Input
+            <NumberInput
+              key={editVisit}
               label="Price (USD)"
               name="price"
-              type="number"
+              locale={locale}
               inputMode="numeric"
               required
-              min={0}
-              max={99999}
-              step={1}
+              hint={priceHint}
               value={draft}
-              onChange={(event) => setDraft(event.currentTarget.value)}
-              hint="Enter a whole amount from $0 to $99,999."
+              onChange={({ currentTarget, field }) => {
+                const { value } = currentTarget;
+                const price = Number(value);
+                const valid =
+                  value !== '' &&
+                  Number.isInteger(price) &&
+                  price >= 0 &&
+                  price <= maxPrice;
+                field.setCustomValidity(field.value && !valid ? priceHint : '');
+                setDraft(value);
+              }}
             />
             <Stack horizontal justifyContent="flex-end" spacing="s">
               <Button variant="text" onClick={editor.dismiss}>

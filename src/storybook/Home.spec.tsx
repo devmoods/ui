@@ -1,20 +1,23 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 
 import { Home } from './Home';
 
+import { LocaleProvider } from '../LocaleProvider';
 import { ToastProvider } from '../Toast';
 
 vi.mock('./ThemeGallery', () => ({ ThemeGallery: () => null }));
 
-function renderHome() {
+function renderHome(locale?: string) {
   const user = userEvent.setup();
   render(
     <MemoryRouter>
-      <ToastProvider>
-        <Home />
-      </ToastProvider>
+      <LocaleProvider locale={locale}>
+        <ToastProvider>
+          <Home />
+        </ToastProvider>
+      </LocaleProvider>
     </MemoryRouter>,
   );
   return user;
@@ -65,9 +68,9 @@ test('a price edit can be dismissed, corrected and saved, including zero', async
     name: 'Edit Film camera',
   });
   const field = within(dialog).getByLabelText('Price (USD)');
-  expect(field).toHaveValue(149);
+  expect(field).toHaveDisplayValue('149');
   const save = within(dialog).getByRole('button', { name: 'Save price' });
-  for (const invalid of ['', '-1', '0.5', '100000']) {
+  for (const invalid of ['', '-1', '0.5', '100000', '1,2,3', '1e999']) {
     await user.clear(field);
     if (invalid) {
       await user.type(field, invalid);
@@ -85,9 +88,60 @@ test('a price edit can be dismissed, corrected and saved, including zero', async
   expect(screen.getByText('$89')).toBeVisible();
 
   await user.click(camera);
-  expect(await screen.findByLabelText('Price (USD)')).toHaveValue(0);
+  expect(await screen.findByLabelText('Price (USD)')).toHaveDisplayValue('0');
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
   await waitFor(() => expect(camera).toHaveFocus());
+});
+
+test.each([
+  ['99,999', undefined, '$99,999'],
+  ['99.999', 'de-DE', '99.999 $'],
+] as const)(
+  'the shop accepts the maximum price written as %s',
+  async (amount, locale, display) => {
+    const user = renderHome(locale);
+    await user.click(screen.getByRole('button', { name: 'Edit Film camera' }));
+    const price = await screen.findByLabelText('Price (USD)');
+    expect(price).toHaveAccessibleDescription(expect.stringContaining(amount));
+    await user.clear(price);
+    await user.paste(amount);
+    expect(price).toBeValid();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText(display)).toBeVisible();
+  },
+);
+
+test('Save accepts a grouped price while the field still has focus', async () => {
+  const user = renderHome();
+  await user.click(screen.getByRole('button', { name: 'Edit Film camera' }));
+  const price = await screen.findByLabelText('Price (USD)');
+  const save = screen.getByRole('button', { name: 'Save price' });
+  await user.clear(price);
+  await user.paste('99,999');
+  expect(price).toHaveFocus();
+  expect(price).toBeValid();
+  // Activate Save without the blur that a pointer click would cause.
+  await act(async () => save.click());
+  expect(await screen.findByText('$99,999')).toBeVisible();
+});
+
+test('a range error explains the limit and clears when the editor reopens', async () => {
+  const user = renderHome();
+  const camera = screen.getByRole('button', { name: 'Edit Film camera' });
+  await user.click(camera);
+  const price = await screen.findByLabelText('Price (USD)');
+  await user.clear(price);
+  await user.type(price, '100000{Enter}');
+  expect(price).toHaveProperty(
+    'validationMessage',
+    'Enter a whole amount from $0 to $99,999.',
+  );
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(camera).toHaveFocus());
+  await user.click(camera);
+  const reopened = await screen.findByLabelText('Price (USD)');
+  expect(reopened).toHaveDisplayValue('149');
+  expect(reopened).toBeValid();
 });
 
 test('the shop code is a complete app and can still be selected if copying fails', async () => {
@@ -106,6 +160,7 @@ test('the shop code is a complete app and can still be selected if copying fails
   expect(source).toContain("from '@devmoods/ui'");
   expect(source).not.toContain('../');
   expect(source).toContain('function Shop()');
+  expect(source).toContain('<NumberInput');
   expect(source).toContain('export default function App()');
   await user.click(copy);
   expect(write).toHaveBeenLastCalledWith(source);
