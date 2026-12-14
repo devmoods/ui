@@ -893,9 +893,11 @@ export function PriceRange() {
   the number. Use the value from `onChange` for the number.
   Text that is not a number in the locale, like `1,2,3`, or `1,234.5` and
   `12:30` without a locale, gives `''`, never another number. The text stays
-  after blur so the user can fix it, and with a locale the field is
-  `:invalid` (`pattern`). Text with no digits, like "-", is cleared on
-  blur and on Enter. Setting `value` to `''` does not remove such text when `value` is
+  after blur so the user can fix it. From blur or Enter on, while the text
+  is not a number, the field is marked invalid: `aria-invalid="true"` and
+  the error style, also in a `noValidate` form. Pass `error` to say why.
+  A single line field is also `:invalid` (`pattern`). Text with no digits,
+  like "-", is cleared on blur and on Enter. Setting `value` to `''` does not remove such text when `value` is
   already `''`. To clear the field, for example after a submit, also give
   it a new `key`. Set `min={0}` when the number can not be negative, so
   phones show a number keypad. Without `min`, or with a `min` below 0, the

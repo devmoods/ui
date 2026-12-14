@@ -55,8 +55,9 @@ export function Playground() {
         number as a plain JavaScript number in a string, the same in every
         locale, or <code>''</code> when the text is not a number. When the user
         leaves the field, the number is written back without groups, and{' '}
-        <code>min</code> and <code>max</code> are applied. Phones show a number
-        keyboard.
+        <code>min</code> and <code>max</code> are applied. Text that is not a
+        number, like <code>5x</code>, stays so the user can fix it, and the
+        field is marked invalid. Phones show a number keyboard.
       </Intro>
       <PlaygroundLayout
         code={code}

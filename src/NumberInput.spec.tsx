@@ -1124,3 +1124,131 @@ describe('<NumberInput /> in a form', () => {
     expect(sent).toHaveBeenLastCalledWith({ amount: '50' });
   });
 });
+
+describe('NumberInput with text that is not a number', () => {
+  // The wrapper Input draws the error style on.
+  const wrapperOf = (input: HTMLElement) => input.closest('[data-error]');
+
+  function Controlled(props: Partial<NumberInputProps>) {
+    const [value, setValue] = useState('');
+    return (
+      <form noValidate>
+        <NumberInput
+          label="Amount"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          {...props}
+        />
+        <output data-testid="value">{value}</output>
+      </form>
+    );
+  }
+
+  test.each([
+    [undefined, '5x', '{Tab}'],
+    [undefined, '1,234.5', '{Enter}'],
+    ['en-US', '1,5', '{Tab}'],
+  ])(
+    'in %s, %s is marked invalid after %s and kept',
+    async (locale, typed, key) => {
+      render(<Controlled locale={locale} />);
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, typed);
+      // Not while the user is still typing.
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+
+      await user.keyboard(key);
+      expect(input).toHaveValue(typed);
+      expect(screen.getByTestId('value')).toHaveTextContent('');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(wrapperOf(input)).toHaveAttribute('data-error', 'true');
+
+      // Fixing the text removes the mark at once.
+      await user.clear(input);
+      await user.type(input, '5');
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+      expect(wrapperOf(input)).toHaveAttribute('data-error', 'false');
+      expect(screen.getByTestId('value')).toHaveTextContent('5');
+    },
+  );
+
+  test('a number or partial input is not marked invalid', async () => {
+    render(<Controlled />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '5');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+
+    await user.clear(input);
+    await user.type(input, '-');
+    await user.tab();
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test('an aria-invalid from the app does not hide it, and error wins', async () => {
+    const { rerender } = render(<Controlled aria-invalid={false} />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '5x');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    rerender(<Controlled error="Write a number" />);
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('alert')).toHaveTextContent('Write a number');
+    expect(input).toHaveAccessibleDescription('Write a number');
+  });
+
+  test('a textarea, which has no pattern, is marked invalid too', async () => {
+    render(<NumberInput label="Amount" multiline />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '5x');
+    await user.tab();
+    expect(input).toHaveValue('5x');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('a form reset removes the mark', async () => {
+    render(
+      <form noValidate>
+        <NumberInput label="Amount" defaultValue="5" />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.clear(input);
+    await user.type(input, '5x');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(input).toHaveValue('5');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+
+    // Typing it again is not marked before the user leaves the field.
+    await user.clear(input);
+    await user.type(input, '5x');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test('a read-only field is not marked', async () => {
+    render(<NumberInput label="Amount" defaultValue="5x" readOnly />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.click(input);
+    await user.tab();
+    expect(input).toHaveValue('5x');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+});

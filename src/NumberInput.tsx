@@ -208,6 +208,9 @@ const NumberInputBase = withAs<
     );
     const previousValueRef = useRef(value);
     const [, rerender] = useReducer((count: number) => count + 1, 0);
+    // Set when the user leaves the field or presses Enter. From then on,
+    // text with digits that is not a number marks the field invalid.
+    const [checked, setChecked] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const forkedRef = useForkedRef(ref, inputRef);
 
@@ -215,7 +218,10 @@ const NumberInputBase = withAs<
     const defaultText = valueText(defaultValue, style);
     useFormReset(
       inputRef,
-      () => setText(defaultText),
+      () => {
+        setText(defaultText);
+        setChecked(false);
+      },
       value == null,
       defaultText,
     );
@@ -252,6 +258,13 @@ const NumberInputBase = withAs<
       value != null && readNumber(text, style) !== readValue(value, style)
         ? valueText(value, style)
         : text;
+
+    // Text the user typed that is not a number, like `5x`, or `1,5` in
+    // `en-US`. It is kept so the user can fix it, so the field must show
+    // that the app gets no number. This does not rely on `pattern`, so it
+    // also works in a `noValidate` form and in a textarea.
+    const unreadable =
+      checked && /\d/.test(shownText) && readNumber(shownText, style) === '';
 
     const emitChange = (field: HTMLInputElement, parsedValue: number | '') => {
       const target = { name: field.name, value: `${parsedValue}` };
@@ -291,6 +304,7 @@ const NumberInputBase = withAs<
 
     // Clamps the typed number to min and max, and writes it in the locale.
     const fixText = (field: HTMLInputElement) => {
+      setChecked(true);
       const parsedValue = readNumber(shownText, style);
       if (typeof parsedValue === 'number') {
         // Only limits passed in by the user are enforced. The default
@@ -311,8 +325,8 @@ const NumberInputBase = withAs<
         setText(fixedText);
       } else if (!/\d/.test(shownText)) {
         // Partial input like "-" is cleared. Text with digits is kept, like
-        // `1,5` in `en-US`, so the user can fix it. `pattern` marks it
-        // invalid.
+        // `1,5` in `en-US`, so the user can fix it. `unreadable` marks it
+        // invalid, with `aria-invalid` and the error style.
         setText('');
       }
     };
@@ -331,6 +345,9 @@ const NumberInputBase = withAs<
         min={minimum}
         max={maximum}
         {...props}
+        // The app's own `aria-invalid` can not hide that the text is not a
+        // number. An `error` prop wins in Input.
+        aria-invalid={unreadable || props['aria-invalid']}
         onKeyDown={handleKeyDown}
         ref={forkedRef}
       />
