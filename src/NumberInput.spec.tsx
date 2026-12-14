@@ -1485,6 +1485,51 @@ describe('NumberInput with text that is not a number', () => {
     expect(screen.getByRole('textbox')).toHaveValue(shown);
   });
 
+  test('a stopped second reset keeps the first one', async () => {
+    function ControlledForm({ label }: { label: string }) {
+      const [value, setValue] = useState('');
+      return (
+        <form
+          noValidate
+          aria-label="Form"
+          onReset={(event) => {
+            resets += 1;
+            if (resets === 2) {
+              event.preventDefault();
+            }
+          }}
+        >
+          <NumberInput
+            label={label}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+        </form>
+      );
+    }
+    let resets = 0;
+    const { rerender } = render(<ControlledForm label="Amount" />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+    const form = screen.getByRole('form') as HTMLFormElement;
+
+    await user.type(input, '5x');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    act(() => {
+      form.reset();
+      form.reset();
+    });
+    expect(resets).toBe(2);
+    await waitFor(() => expect(input).toHaveAttribute('aria-invalid', 'false'));
+    expect(input).toHaveValue('');
+
+    rerender(<ControlledForm label="Price" />);
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+
   test('a stopped form reset keeps the text and the mark', async () => {
     function ControlledForm() {
       const [value, setValue] = useState('');

@@ -43,7 +43,9 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
       return;
     }
     const root = input.getRootNode();
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    // One timer per reset, so a stopped reset does not drop the work of an
+    // earlier one that went through.
+    const timeouts = new Set<ReturnType<typeof setTimeout>>();
     const listener = (event: Event) => {
       // The current field: React puts a new element in the ref when the
       // component switches to another one, like an input to a textarea.
@@ -56,9 +58,9 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
         resetting.current = true;
         setDefaultText(field, text);
       }
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => {
-        resetting.current = false;
+      const timeoutId = setTimeout(() => {
+        timeouts.delete(timeoutId);
+        resetting.current = timeouts.size > 0;
         if (event.defaultPrevented) {
           return;
         }
@@ -71,10 +73,11 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
         }
         handleReset(field);
       });
+      timeouts.add(timeoutId);
     };
     root.addEventListener('reset', listener, true);
     return () => {
-      clearTimeout(timeoutId);
+      timeouts.forEach(clearTimeout);
       resetting.current = false;
       root.removeEventListener('reset', listener, true);
     };
