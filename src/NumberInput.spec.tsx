@@ -20,6 +20,7 @@ import {
   type NumberInputChangeEvent,
   type NumberInputProps,
 } from './NumberInput';
+import { numberStyleFor } from './numberStyle';
 
 const defaultProps: NumberInputProps = {};
 
@@ -717,9 +718,22 @@ describe('NumberInput with a locale', () => {
     expect(input).toHaveValue(typed);
     expect(lastValue(onChange)).toBe('');
 
-    // The text is kept on blur, so the user can fix it.
+    // The text is kept on blur, so the user can fix it, and is marked.
     await user.tab();
     expect(input).toHaveValue(typed);
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('marks 1e999 in nb, which matches the pattern', async () => {
+    render(<NumberInput locale="nb" />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '1e999');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    // So `pattern` alone does not catch it.
+    expect((input as HTMLInputElement).checkValidity()).toBe(true);
   });
 
   test.each([
@@ -1250,5 +1264,94 @@ describe('NumberInput with text that is not a number', () => {
     await user.tab();
     expect(input).toHaveValue('5x');
     expect(input).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test.each(['disabled', 'readOnly'] as const)(
+    'a marked field made %s is not marked while it is',
+    async (mode) => {
+      const { rerender } = render(<NumberInput label="Amount" />);
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, '5x');
+      await user.tab();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+
+      rerender(<NumberInput label="Amount" {...{ [mode]: true }} />);
+      expect(input).toHaveValue('5x');
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+      expect(wrapperOf(input)).toHaveAttribute('data-error', 'false');
+
+      // An error from the app is still shown.
+      rerender(
+        <NumberInput
+          label="Amount"
+          error="Write a number"
+          {...{ [mode]: true }}
+        />,
+      );
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+
+      rerender(<NumberInput label="Amount" />);
+      expect(input).toHaveValue('5x');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+    },
+  );
+
+  test('a form reset of a controlled field removes the mark', async () => {
+    function ControlledReset() {
+      const [value, setValue] = useState('7');
+      return (
+        <form noValidate onReset={() => setValue('7')}>
+          <NumberInput
+            label="Amount"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <button type="reset">Reset</button>
+        </form>
+      );
+    }
+    render(<ControlledReset />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.clear(input);
+    await user.type(input, '5x');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    await waitFor(() => expect(input).toHaveValue('7'));
+    await waitFor(() => expect(input).toHaveAttribute('aria-invalid', 'false'));
+
+    // Not marked again before the user leaves the field.
+    await user.type(input, 'x');
+    expect(input).toHaveValue('7x');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('does not read kept text again when only other props change', async () => {
+    const read = vi.spyOn(numberStyleFor('en-US'), 'read');
+    try {
+      const { rerender } = render(
+        <NumberInput label="Amount" locale="en-US" />,
+      );
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, '1,5');
+      await user.tab();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+
+      read.mockClear();
+      rerender(<NumberInput label="Price" locale="en-US" />);
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      read.mockRestore();
+    }
   });
 });

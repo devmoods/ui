@@ -896,7 +896,8 @@ export function PriceRange() {
   after blur so the user can fix it. From blur or Enter on, while the text
   is not a number, the field is marked invalid: `aria-invalid="true"` and
   the error style, also in a `noValidate` form. Pass `error` to say why.
-  A single line field is also `:invalid` (`pattern`). Text with no digits,
+  A single line field is also `:invalid` when the text does not match its
+  `pattern`, but not always: `1e999` matches it. Text with no digits,
   like "-", is cleared on blur and on Enter. Setting `value` to `''` does not remove such text when `value` is
   already `''`. To clear the field, for example after a submit, also give
   it a new `key`. Set `min={0}` when the number can not be negative, so

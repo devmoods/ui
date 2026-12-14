@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -214,16 +215,21 @@ const NumberInputBase = withAs<
     const inputRef = useRef<HTMLInputElement>(null);
     const forkedRef = useForkedRef(ref, inputRef);
 
-    // Without `value`, a form reset goes back to `defaultValue`.
+    // Without `value`, a form reset goes back to `defaultValue`. With
+    // `value`, the parent sets the value. In both, the field is not marked
+    // invalid again until the user leaves it.
+    const controlled = value != null;
     const defaultText = valueText(defaultValue, style);
     useFormReset(
       inputRef,
       () => {
-        setText(defaultText);
+        if (!controlled) {
+          setText(defaultText);
+        }
         setChecked(false);
       },
-      value == null,
-      defaultText,
+      true,
+      controlled ? undefined : defaultText,
     );
 
     // When the locale changes, write the typed number in the new locale.
@@ -255,16 +261,22 @@ const NumberInputBase = withAs<
     // number as `value`. When the parent changes or rejects the number, show
     // the parent's value.
     const shownText =
-      value != null && readNumber(text, style) !== readValue(value, style)
+      controlled && readNumber(text, style) !== readValue(value, style)
         ? valueText(value, style)
         : text;
 
     // Text the user typed that is not a number, like `5x`, or `1,5` in
     // `en-US`. It is kept so the user can fix it, so the field must show
     // that the app gets no number. This does not rely on `pattern`, so it
-    // also works in a `noValidate` form and in a textarea.
-    const unreadable =
-      checked && /\d/.test(shownText) && readNumber(shownText, style) === '';
+    // also works in a `noValidate` form and in a textarea. Not when the
+    // user can not change the text. Kept between renders, as reading long
+    // text that is not a number can be slow.
+    const notANumber = useMemo(
+      () =>
+        checked && /\d/.test(shownText) && readNumber(shownText, style) === '',
+      [checked, shownText, style],
+    );
+    const unreadable = notANumber && !props.readOnly && !props.disabled;
 
     const emitChange = (field: HTMLInputElement, parsedValue: number | '') => {
       const target = { name: field.name, value: `${parsedValue}` };
