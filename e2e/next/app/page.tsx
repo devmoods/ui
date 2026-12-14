@@ -10,6 +10,7 @@ const pages = [
   '/error-styles',
   '/header-actions',
   '/header-actions/reversed',
+  '/header-actions/link',
   '/header-actions/icon',
   '/lightbox',
   '/lightbox-delete',

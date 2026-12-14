@@ -174,3 +174,45 @@ test.describe('on a phone, actions that fit', () => {
     }
   });
 });
+
+test.describe('an account link with a long name, 320px wide', () => {
+  test.use({ viewport: { width: 320, height: 700 } });
+
+  test('the name is cut in its column, and the switch can be tapped', async ({
+    page,
+  }) => {
+    await load(page, '/header-actions/link');
+    const link = await box(page, '#account');
+    const darkMode = page.locator(darkModeSwitch);
+    const switchBox = (await darkMode.boundingBox())!;
+    expect(right(link)).toBeLessThanOrEqual(switchBox.x);
+    // The text does not paint past the link: in the gap after it, and on
+    // the switch, the link is not hit.
+    const y = middle(link);
+    for (const x of [
+      right(link) + 1,
+      (right(link) + switchBox.x) / 2,
+      switchBox.x + switchBox.width / 2,
+    ]) {
+      expect(
+        await page.evaluate(
+          ([px, py]) => document.elementFromPoint(px, py)?.closest('a')?.id,
+          [x, y],
+        ),
+      ).toBeUndefined();
+    }
+    const pressed = await darkMode.getAttribute('aria-pressed');
+    await darkMode.click();
+    await expect(darkMode).not.toHaveAttribute('aria-pressed', pressed ?? '');
+  });
+});
+
+test('a short label is centered in a wide button', async ({ page }) => {
+  await load(page, '/header-actions');
+  const button = await box(page, '#wide');
+  const content = await box(page, '#wide > span');
+  expect(content.width).toBeLessThan(button.width / 2);
+  expect(
+    Math.abs(content.x - button.x - (right(button) - right(content))),
+  ).toBeLessThan(1);
+});

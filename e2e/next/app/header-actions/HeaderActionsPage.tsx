@@ -13,11 +13,12 @@ import { IoIosSettings } from 'react-icons/io';
 // A header with a user menu with a long name in `actions`, like the dugnad
 // example in devmoods/express-extras. On a phone the menu button, the logo
 // and the actions must stay on one row. `reversed` puts the user menu
-// first, and `icon` has only a small icon button.
+// first, `link` has an account link with a long unbroken user name before
+// the switch, and `icon` has only a small icon button.
 export function HeaderActionsPage({
   variant = 'default',
 }: {
-  variant?: 'default' | 'reversed' | 'icon';
+  variant?: 'default' | 'reversed' | 'link' | 'icon';
 }) {
   const darkMode = <DarkModeSwitch key="dark-mode" />;
   const user = (
@@ -37,6 +38,13 @@ export function HeaderActionsPage({
         icon={<IoIosSettings />}
         aria-label="Settings"
       />
+    ) : variant === 'link' ? (
+      [
+        <a key="account" id="account" href="/header-actions/link">
+          olanordmannbjornstjernesenhaugland
+        </a>,
+        darkMode,
+      ]
     ) : variant === 'reversed' ? (
       [user, darkMode]
     ) : (
@@ -62,6 +70,10 @@ export function HeaderActionsPage({
       }
     >
       <p>Content</p>
+      {/* A short label is centered in a wide button. */}
+      <Button id="wide" style={{ width: 240 }}>
+        OK
+      </Button>
     </ResponsiveSidebarAppLayout>
   );
 }
