@@ -216,3 +216,15 @@ test('a short label is centered in a wide button', async ({ page }) => {
     Math.abs(content.x - button.x - (right(button) - right(content))),
   ).toBeLessThan(1);
 });
+
+test('a label put at the start of a wide button stays there', async ({
+  page,
+}) => {
+  await load(page, '/header-actions');
+  const button = await box(page, '#start');
+  const content = await box(page, '#start > span');
+  const padding = await page
+    .locator('#start')
+    .evaluate((element) => parseFloat(getComputedStyle(element).paddingLeft));
+  expect(Math.abs(content.x - button.x - padding)).toBeLessThan(2);
+});

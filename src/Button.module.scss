@@ -246,22 +246,20 @@ a.root:not(.text) {
   );
 }
 
-// The content of a Button is centered with auto margins, so a label too
-// long for the button is cut at the end, not at both ends: the margins are
-// 0 when there is no room, and the content starts at the start. Not
-// `justify-content: safe center`, which Chrome before 115 and Safari
-// before 17.6 treat as `center`. Other elements with these styles
-// (`useButtonStyles`) keep `center`.
-.root:has(> .content) {
-  justify-content: flex-start;
-}
-
 .content {
-  margin-inline: auto;
   display: inline-flex;
   align-items: center;
   gap: inherit;
   transition: opacity 0.2s;
+}
+
+// A label too long for the button is cut at the end, not at both ends:
+// the content shrinks to the button, and the label starts at its start.
+// The button cuts what runs past it. Not `justify-content: safe center`,
+// which Chrome before 115 and Safari before 17.6 treat as `center`. Not
+// with an icon only, which stays in the middle of its square.
+.root:not(.iconOnly) > .content {
+  min-width: 0;
 }
 
 .root[data-state='pending'] {

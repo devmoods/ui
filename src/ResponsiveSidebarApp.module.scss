@@ -313,10 +313,10 @@ $overlay-dim: 50%;
 }
 
 // On phones a link in the actions, like an account link with the name of
-// the user, is cut with "…" when its column is narrower than its text. Without it,
-// the text would run over the next action. Only links: a cut on a box with
-// buttons inside would take their tap areas and focus rings. No
-// specificity, so a Button used as a link keeps its own overflow.
+// the user, is cut with "…" when its column is narrower than its text.
+// Without it, the text would run over the next action. Only links: a cut
+// on a box with buttons inside would take their tap areas and focus rings.
+// No specificity, so a Button used as a link keeps its own overflow.
 :where(.withActions > .headerActions) > :where(a) {
   min-width: 0;
   overflow: pick($mobile, hidden, visible);

@@ -74,6 +74,10 @@ export function HeaderActionsPage({
       <Button id="wide" style={{ width: 240 }}>
         OK
       </Button>
+      {/* An app can still put the label at the start. */}
+      <Button id="start" style={{ width: 240, justifyContent: 'flex-start' }}>
+        OK
+      </Button>
     </ResponsiveSidebarAppLayout>
   );
 }
