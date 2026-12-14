@@ -9,6 +9,8 @@ const pages = [
   '/chips',
   '/error-styles',
   '/header-actions',
+  '/header-actions/reversed',
+  '/header-actions/icon',
   '/lightbox',
   '/lightbox-delete',
   '/responsive',

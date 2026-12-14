@@ -288,8 +288,18 @@ $overlay-dim: 50%;
 // breaks on the width an item has before it shrinks. The menu button is
 // `--hamburger-width` wide, with the gap in the logo box and the gap of the
 // header after it.
+//
+// On phones the actions are a grid with a column for each. When they do
+// not fit, a grid shares the room equally and stops each column at the
+// width of its action. So small actions, like icon buttons, keep their
+// size, and a long one, like a user menu with a name, shrinks, in any
+// order. A Button cuts its label then. Nothing is cut here, so the tap
+// area and focus ring around a small button are kept. Elements that are
+// not in the flow, like the helpers of a popup, get no column.
 .withActions > .headerActions {
-  display: flex;
+  display: pick($mobile, grid, flex);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, max-content);
   align-items: center;
   gap: var(--spacing-s);
   flex-shrink: 0;
@@ -300,20 +310,6 @@ $overlay-dim: 50%;
     calc(100% - var(--hamburger-width, 36px) - 2 * var(--spacing-m)),
     none
   );
-  // What does not fit is cut, also from actions that can not shrink. The
-  // padding is room for focus rings at the ends. Cut only sideways, so the
-  // 44px tap area of a small button is kept.
-  overflow-x: pick($mobile, clip, visible);
-  padding-inline: pick($mobile, 4px, 0);
-  margin-inline-end: pick($mobile, -4px, 0);
-}
-
-// The last action, often a user menu with the name of the user, shrinks
-// when the actions do not fit. A Button does not shrink, so buttons before
-// it keep their size.
-.withActions > .headerActions > :last-child {
-  min-width: 0;
-  flex-shrink: 1;
 }
 
 // Only one row on phones, so a lower header there by default: room for the
