@@ -253,6 +253,15 @@ a.root:not(.text) {
   transition: opacity 0.2s;
 }
 
+// A label too long for the button is cut at the end, not at both ends:
+// the content shrinks to the button, and the label starts at its start.
+// The button cuts what runs past it. Not `justify-content: safe center`,
+// which Chrome before 115 and Safari before 17.6 treat as `center`. Not
+// with an icon only, which stays in the middle of its square.
+.root:not(.iconOnly) > .content {
+  min-width: 0;
+}
+
 .root[data-state='pending'] {
   overflow: hidden;
 }
