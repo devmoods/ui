@@ -172,8 +172,11 @@ Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
   - Keep a popup's or sheet's content until its leave animation ends. Use
     a separate `open` boolean and keep the last data until the next open.
     Not `setEditing(null)` on close, and not `{isOpen && <Content />}`.
-  - Remove helper elements on `transitionend` or `transitioncancel`, not
-    when the state changes or the opacity rounds to 0.
+  - Remove helper elements when the closing animation has really ended,
+    not when the state changes or the opacity rounds to 0. A cancelled
+    transition can mean it opened again, so check that it is still closed.
+    With no transition (`transition: none`) no end event comes, so clean up
+    at once. Test a quick close and reopen, and a close with no animation.
 - Cleanup (give focus back, clear timers, reset CSS variables) must run on
   every way out: a handler that throws (`finally`), a toast removed by the
   limit, mouse leave, unmount, an early `return`. Test these paths too.
@@ -452,8 +455,9 @@ so they are part of the product:
   removes CSS imports before it type-checks.
 - Safari on iOS 26 ignores `theme-color`. The notch color comes from a
   fixed or sticky element at the top, or else the page background.
-  Anything left open in the top layer (its `::backdrop`) keeps the old
-  color.
+  A visible `::backdrop` over the page (from an element left open in the
+  top layer) keeps the old color. A region that is always open must hide
+  its backdrop, like `.region::backdrop` in `src/Toast.module.scss`.
 
 ## Known open work
 
