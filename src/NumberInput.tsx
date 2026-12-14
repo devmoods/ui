@@ -209,8 +209,9 @@ const NumberInputBase = withAs<
     );
     const previousValueRef = useRef(value);
     const [, rerender] = useReducer((count: number) => count + 1, 0);
-    // Set when the user leaves the field or presses Enter. From then on,
-    // text with digits that is not a number marks the field invalid.
+    // Set when the user leaves the field or presses Enter with text that is
+    // not a number. Cleared when the text is a number again, so half-typed
+    // numbers like `1,2` on the way to `1,234` are not marked.
     const [checked, setChecked] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const forkedRef = useForkedRef(ref, inputRef);
@@ -276,6 +277,9 @@ const NumberInputBase = withAs<
         checked && /\d/.test(shownText) && readNumber(shownText, style) === '',
       [checked, shownText, style],
     );
+    if (checked && !notANumber) {
+      setChecked(false);
+    }
     const unreadable = notANumber && !props.readOnly && !props.disabled;
 
     const emitChange = (field: HTMLInputElement, parsedValue: number | '') => {
@@ -316,7 +320,6 @@ const NumberInputBase = withAs<
 
     // Clamps the typed number to min and max, and writes it in the locale.
     const fixText = (field: HTMLInputElement) => {
-      setChecked(true);
       const parsedValue = readNumber(shownText, style);
       if (typeof parsedValue === 'number') {
         // Only limits passed in by the user are enforced. The default
@@ -336,10 +339,13 @@ const NumberInputBase = withAs<
         }
         setText(fixedText);
       } else if (!/\d/.test(shownText)) {
-        // Partial input like "-" is cleared. Text with digits is kept, like
-        // `1,5` in `en-US`, so the user can fix it. `unreadable` marks it
-        // invalid, with `aria-invalid` and the error style.
+        // Partial input like "-" is cleared.
         setText('');
+      } else {
+        // Text with digits is kept, like `1,5` in `en-US`, so the user can
+        // fix it. `unreadable` marks it invalid, with `aria-invalid` and the
+        // error style.
+        setChecked(true);
       }
     };
 

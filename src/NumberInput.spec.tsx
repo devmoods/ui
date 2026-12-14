@@ -1188,6 +1188,44 @@ describe('NumberInput with text that is not a number', () => {
     },
   );
 
+  test.each([
+    ['en-US', ['1', ',', '2', '3', '4']],
+    ['nb', ['1', '2', ' ', '3', '4', '5']],
+    [undefined, ['1', 'x']],
+  ])(
+    'in %s, half-typed text is not marked after a blur with a number',
+    async (locale, keys) => {
+      render(<Controlled locale={locale} />);
+      const user = userEvent.setup();
+      const input = screen.getByRole('textbox');
+
+      await user.type(input, '5');
+      await user.tab();
+      await user.clear(input);
+      for (const key of keys) {
+        await user.keyboard(key);
+        expect(input).toHaveAttribute('aria-invalid', 'false');
+      }
+    },
+  );
+
+  test('fixed text is not marked again before the next blur', async () => {
+    render(<Controlled />);
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '5x');
+    await user.tab();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    await user.type(input, '{Backspace}');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+    await user.type(input, 'x');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+    await user.keyboard('{Enter}');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
   test('a number or partial input is not marked invalid', async () => {
     render(<Controlled />);
     const user = userEvent.setup();
