@@ -73,14 +73,6 @@ export function App() {
 The demo loads Inter for body text and Plus Jakarta Sans for headings.
 Load those fonts yourself to match it, or use your own fonts in the theme.
 
-If TypeScript reports TS2882 on the CSS imports, add these declarations
-to a `styles.d.ts` file included by your TypeScript project.
-
-```ts
-declare module '@devmoods/ui/global.css' {}
-declare module '@devmoods/ui/styles.css' {}
-```
-
 ## What is in the box
 
 | Area     | Components and hooks                                                                                                                                                                                                                        |

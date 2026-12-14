@@ -1,12 +1,16 @@
 import {
   useEffect,
+  useReducer,
   useRef,
   useState,
-  type ChangeEvent,
   type ChangeEventHandler,
   type FocusEventHandler,
   type KeyboardEventHandler,
+  type InputHTMLAttributes,
+  type ReactElement,
   type ReactNode,
+  type Ref,
+  type TextareaHTMLAttributes,
 } from 'react';
 import { flushSync } from 'react-dom';
 
@@ -14,14 +18,18 @@ import { Input } from './Input';
 import { NUMERIC, numberStyleFor, type NumberStyle } from './numberStyle';
 import { useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
-import { useForkedRef, withAs } from './utils';
+import { type PropsWithAs, useForkedRef, withAs } from './utils';
 
-export interface NumberInputProps {
+/** The element NumberInput renders: a textarea with `multiline`. */
+export type NumberInputField = HTMLInputElement | HTMLTextAreaElement;
+
+export interface NumberInputProps<
+  Field extends NumberInputField = HTMLInputElement,
+> {
   error?: ReactNode;
   hint?: ReactNode;
   label?: ReactNode;
   size?: string | number;
-  multiline?: boolean;
   startAdornment?: ReactNode;
   endAdornment?: ReactNode;
   /**
@@ -30,6 +38,35 @@ export interface NumberInputProps {
    * decimal marks.
    */
   locale?: string;
+  /** The smallest number. Leaving the field clamps to it. */
+  min?: number | string;
+  /** The largest number. Leaving the field clamps to it. */
+  max?: number | string;
+  /**
+   * Called with the number when it changes: when the user types, and when
+   * leaving the field clamps it to `min` or `max`.
+   */
+  onChange?: (event: NumberInputChangeEvent<Field>) => void;
+}
+
+/**
+ * What `onChange` gets. Not a DOM event: `value` is the number as
+ * JavaScript text, like `1.5` for `1,5` in `nb`, or `''` for an empty field
+ * or partial input such as "-". The text in the field is `field.value`.
+ * When leaving the field clamps the number, the field already shows the
+ * clamped text.
+ */
+export interface NumberInputChangeEvent<
+  Field extends NumberInputField = NumberInputField,
+> {
+  target: { name: string; value: string };
+  /** The same as `target`, like on a React event. */
+  currentTarget: { name: string; value: string };
+  /**
+   * The field itself, for `checkValidity()`, `form` and the like. A
+   * textarea with `multiline`.
+   */
+  field: Field;
 }
 
 // Without a locale, `,` and `.` are both decimal marks, so `1,5` and `1.5`
@@ -141,7 +178,10 @@ const patternFor = (style: NumberStyle | undefined) => {
   return `\\s*[+\\-\\u2212]?${number}\\s*`;
 };
 
-export const NumberInput = withAs<NumberInputProps, 'input'>(
+const NumberInputBase = withAs<
+  NumberInputProps<NumberInputField> & { multiline?: boolean },
+  'input'
+>(
   ({
     value,
     defaultValue,
@@ -167,6 +207,7 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
       valueText(value ?? defaultValue, style),
     );
     const previousValueRef = useRef(value);
+    const [, rerender] = useReducer((count: number) => count + 1, 0);
     const inputRef = useRef<HTMLInputElement>(null);
     const forkedRef = useForkedRef(ref, inputRef);
 
@@ -212,29 +253,22 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         ? valueText(value, style)
         : text;
 
-    const emitChange = (name: string, parsedValue: number | '') => {
-      const event = new Event('change');
-      const target = {
-        writable: false,
-        value: { name, value: `${parsedValue}` },
-      };
-      // Handlers often read e.currentTarget.value, like useInputState.
-      Object.defineProperty(event, 'target', target);
-      Object.defineProperty(event, 'currentTarget', target);
-      onChange?.(event as unknown as ChangeEvent<HTMLInputElement>);
+    const emitChange = (field: HTMLInputElement, parsedValue: number | '') => {
+      const target = { name: field.name, value: `${parsedValue}` };
+      onChange?.({ target, currentTarget: target, field });
     };
 
     const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
       const eventValue = e.currentTarget.value;
       setText(eventValue);
-      emitChange(e.target.name, readNumber(eventValue, style));
+      emitChange(e.currentTarget, readNumber(eventValue, style));
     };
 
     const handleBlur: FocusEventHandler<HTMLInputElement> = (e) => {
       // The user can not change a read-only or disabled field, so leaving
       // it must not change it either.
       if (!props.readOnly && !props.disabled) {
-        fixText(e.target.name);
+        fixText(e.currentTarget);
       }
       onBlur?.(e);
     };
@@ -250,13 +284,13 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
         !props.readOnly &&
         !props.disabled
       ) {
-        const { name } = e.currentTarget;
-        flushSync(() => fixText(name));
+        const field = e.currentTarget;
+        flushSync(() => fixText(field));
       }
     };
 
     // Clamps the typed number to min and max, and writes it in the locale.
-    const fixText = (name: string) => {
+    const fixText = (field: HTMLInputElement) => {
       const parsedValue = readNumber(shownText, style);
       if (typeof parsedValue === 'number') {
         // Only limits passed in by the user are enforced. The default
@@ -265,10 +299,16 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
           initialMaximum != null ? maximum : Infinity,
           Math.max(initialMinimum != null ? minimum : -Infinity, parsedValue),
         );
+        const fixedText = formatNumber(clampedValue, style);
         if (clampedValue !== parsedValue) {
-          emitChange(name, clampedValue);
+          // The field shows the clamped text before onChange, so
+          // validation there sees it. The next render keeps it, or puts
+          // back the parent's value when the parent did not take it.
+          field.value = fixedText;
+          emitChange(field, clampedValue);
+          rerender();
         }
-        setText(formatNumber(clampedValue, style));
+        setText(fixedText);
       } else if (!/\d/.test(shownText)) {
         // Partial input like "-" is cleared. Text with digits is kept, like
         // `1,5` in `en-US`, so the user can fix it. `pattern` marks it
@@ -297,3 +337,53 @@ export const NumberInput = withAs<NumberInputProps, 'input'>(
     );
   },
 );
+
+/**
+ * With `multiline` or `as="textarea"`, NumberInput renders a textarea, so
+ * the ref, the events and `field` are for a textarea.
+ */
+type MultilineNumberInput = (
+  props: PropsWithAs<
+    NumberInputProps<HTMLTextAreaElement> &
+      ({ multiline: true } | { as: 'textarea'; multiline?: boolean }),
+    'textarea'
+  >,
+) => ReactElement;
+
+/**
+ * With a `multiline` that is only known when the app runs, like
+ * `multiline={fromSettings}`, the field can be either, so the ref, the
+ * events and `field` are for both.
+ */
+type EitherNumberInput = <Multiline extends boolean>(
+  props: { multiline: Multiline } & (boolean extends Multiline
+    ? NumberInputProps<NumberInputField> &
+        Omit<EitherFieldProps, keyof NumberInputProps | 'as'> & {
+          as?: 'input';
+          ref?: Ref<NumberInputField>;
+        }
+    : never),
+) => ReactElement;
+
+// The attributes an input and a textarea both have.
+type EitherFieldProps = Pick<
+  TextareaHTMLAttributes<NumberInputField>,
+  keyof TextareaHTMLAttributes<NumberInputField> &
+    keyof InputHTMLAttributes<NumberInputField>
+>;
+
+/** Without `multiline`, an input. */
+type SingleLineNumberInput = (
+  props: PropsWithAs<
+    NumberInputProps<HTMLInputElement> & { multiline?: false },
+    'input'
+  >,
+) => ReactElement;
+
+// The textarea signature is first. `ComponentProps<typeof NumberInput>`
+// reads the last one, so it stays the props of a single line field. The
+// one for a `multiline` boolean takes only a boolean, not `true`, `false`
+// or no `multiline`, so it never picks the types for the other two.
+export const NumberInput = NumberInputBase as unknown as MultilineNumberInput &
+  EitherNumberInput &
+  SingleLineNumberInput;

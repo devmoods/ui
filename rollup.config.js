@@ -84,6 +84,21 @@ export const globalCssPlugins = () => [
   }),
 ];
 
+// Types for a CSS entry point, like dist/styles.css.d.ts, so TypeScript
+// finds `import '@devmoods/ui/styles.css'` in apps without CSS
+// declarations of their own. The `types` in the exports of package.json
+// point to it. scripts/check-package-types.mjs checks it.
+const cssTypes = (cssFile) => ({
+  name: 'css-types',
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: `${cssFile}.d.ts`,
+      source: `// \`import '@devmoods/ui/${cssFile}'\` adds the styles. It exports nothing.\nexport {};\n`,
+    });
+  },
+});
+
 const externalPackages = [
   ...Object.keys(pkg.dependencies),
   ...Object.keys(pkg.peerDependencies || {}),
@@ -170,7 +185,12 @@ export default [
   {
     input: './src/index.ts',
     external,
-    plugins: [esbuild({ target: 'es2020' }), cssModules(), emitOnly('asset')],
+    plugins: [
+      esbuild({ target: 'es2020' }),
+      cssModules(),
+      emitOnly('asset'),
+      cssTypes('styles.css'),
+    ],
     output: [
       {
         dir: 'dist',
@@ -198,6 +218,7 @@ export default [
         loaders: [modernSassLoader],
       }),
       emitOnly('asset'),
+      cssTypes('global.css'),
     ],
     output: [
       {

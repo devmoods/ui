@@ -6,11 +6,20 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ComponentProps, createRef, useState } from 'react';
+import {
+  type ChangeEventHandler,
+  type ComponentProps,
+  createRef,
+  useState,
+} from 'react';
 
-import { useInputState } from './Input';
+import { Input, useInputState } from './Input';
 import { LocaleProvider } from './LocaleProvider';
-import { NumberInput, type NumberInputProps } from './NumberInput';
+import {
+  NumberInput,
+  type NumberInputChangeEvent,
+  type NumberInputProps,
+} from './NumberInput';
 
 const defaultProps: NumberInputProps = {};
 
@@ -69,14 +78,14 @@ describe('<NumberInput />', () => {
   });
 
   test('as={}', async () => {
-    render(<NumberInput {...defaultProps} as="textarea" />);
+    render(<NumberInput as="textarea" />);
 
     const element = screen.getByRole('textbox');
     expect(element.tagName).toEqual('TEXTAREA');
   });
 
   test.each([true, false])('multiline=%s', async (multiline) => {
-    render(<NumberInput {...defaultProps} multiline={multiline} />);
+    render(<NumberInput multiline={multiline} />);
 
     const element = await screen.findByRole('textbox');
     expect(element.tagName).toEqual(multiline ? 'TEXTAREA' : 'INPUT');
@@ -217,6 +226,239 @@ test('NumberInput clamps to min and max when leaving the field', async () => {
   await user.type(input, '-3');
   await user.tab();
   expect(input).toHaveValue('1');
+});
+
+// onChange gets what its type says: the number, and the field itself for
+// validation (#309).
+test('NumberInput gives onChange the number and the field', async () => {
+  const ref = createRef<HTMLInputElement>();
+  const seen: Array<{
+    value: string;
+    name: string;
+    sameField: boolean;
+    valid: boolean;
+  }> = [];
+  const onChange = (event: NumberInputChangeEvent) => {
+    seen.push({
+      value: event.currentTarget.value,
+      name: event.target.name,
+      sameField: event.field === ref.current,
+      valid: event.field.checkValidity(),
+    });
+  };
+  render(
+    <form aria-label="Invoice">
+      <NumberInput
+        ref={ref}
+        label="Amount"
+        name="amount"
+        locale="nb-NO"
+        max={10}
+        onChange={onChange}
+      />
+    </form>,
+  );
+  const user = userEvent.setup();
+  const input = screen.getByLabelText('Amount');
+
+  await user.type(input, '1,5');
+  expect(seen).toEqual([
+    { value: '1', name: 'amount', sameField: true, valid: true },
+    // `1,` is still being typed, so it is 1.
+    { value: '1', name: 'amount', sameField: true, valid: true },
+    { value: '1.5', name: 'amount', sameField: true, valid: true },
+  ]);
+  const form = screen.getByRole('form', { name: 'Invoice' });
+  expect(new FormData(form as HTMLFormElement).get('amount')).toBe('1,5');
+
+  // Clamping when leaving the field gives the same kind of event.
+  await user.clear(input);
+  await user.type(input, '50');
+  await user.tab();
+  expect(seen.at(-1)).toEqual({
+    value: '10',
+    name: 'amount',
+    sameField: true,
+    valid: true,
+  });
+  expect(input).toHaveValue('10');
+});
+
+test('NumberInput takes no handler typed for DOM events', () => {
+  const validate: ChangeEventHandler<HTMLInputElement> = (event) => {
+    event.currentTarget.checkValidity();
+  };
+  // A DOM event handler can call methods that onChange does not give.
+  // @ts-expect-error -- the event is a NumberInputChangeEvent
+  const element = <NumberInput onChange={validate} />;
+  expect(element).toBeTruthy();
+  // One handler for Input and NumberInput takes what both give.
+  const shared = (event: { currentTarget: { value: string } }) =>
+    event.currentTarget.value;
+  render(
+    <>
+      <Input aria-label="Customer" onChange={shared} />
+      <NumberInput aria-label="Amount" onChange={shared} />
+    </>,
+  );
+});
+
+test('NumberInput with multiline gives onChange the textarea', async () => {
+  const onChange = vi.fn<(event: NumberInputChangeEvent) => void>();
+  render(<NumberInput aria-label="Amount" multiline onChange={onChange} />);
+  const user = userEvent.setup();
+
+  await user.type(screen.getByRole('textbox'), '7');
+  expect(onChange.mock.lastCall?.[0].field).toBeInstanceOf(HTMLTextAreaElement);
+  expect(lastValue(onChange)).toBe('7');
+});
+
+test('NumberInput types the ref, events and field after what it renders', () => {
+  const inputRef = createRef<HTMLInputElement>();
+  const textareaRef = createRef<HTMLTextAreaElement>();
+  const elements = [
+    <NumberInput
+      key="input"
+      ref={inputRef}
+      onBlur={(event) => event.currentTarget.stepUp()}
+      onChange={(event) => event.field.setSelectionRange(0, 1)}
+    />,
+    <NumberInput
+      key="multiline"
+      multiline
+      ref={textareaRef}
+      onChange={(event) => event.field.rows}
+    />,
+    <NumberInput
+      key="textarea"
+      as="textarea"
+      ref={textareaRef}
+      onChange={(event) => event.field.rows}
+    />,
+    // A textarea has no input methods.
+    // @ts-expect-error -- the ref is for a textarea
+    <NumberInput key="multiline-ref" multiline ref={inputRef} />,
+    <NumberInput
+      key="multiline-blur"
+      multiline
+      // @ts-expect-error -- a textarea has no stepUp
+      onBlur={(event) => event.currentTarget.stepUp()}
+    />,
+    // Only text fields.
+    // @ts-expect-error -- not a select
+    <NumberInput key="select" as="select" />,
+  ];
+  expect(elements).toHaveLength(6);
+});
+
+test('NumberInput with a multiline known when the app runs takes what both fields take', () => {
+  const fieldRef = createRef<HTMLInputElement | HTMLTextAreaElement>();
+  const settings: { multiline: boolean; min: number } = {
+    multiline: true,
+    min: 0,
+  };
+  const elements = [
+    <NumberInput
+      key="either"
+      multiline={settings.multiline}
+      ref={fieldRef}
+      max={9}
+      onBlur={(event) => event.currentTarget.checkValidity()}
+      onChange={(event) => event.field.setSelectionRange(0, 1)}
+    />,
+    <NumberInput key="settings" {...settings} />,
+    <NumberInput
+      key="either-blur"
+      multiline={settings.multiline}
+      // @ts-expect-error -- the field may be a textarea, without stepUp
+      onBlur={(event) => event.currentTarget.stepUp()}
+    />,
+    <NumberInput
+      key="either-change"
+      multiline={settings.multiline}
+      // @ts-expect-error -- the field may be an input, without rows
+      onChange={(event) => event.field.rows}
+    />,
+  ];
+  expect(elements).toHaveLength(4);
+});
+
+test('NumberInput with multiline clamps to min and max', async () => {
+  const onChange = vi.fn<(event: NumberInputChangeEvent) => void>();
+  render(
+    <NumberInput
+      aria-label="Amount"
+      multiline
+      min={1}
+      max={9}
+      onChange={onChange}
+    />,
+  );
+  const user = userEvent.setup();
+  const textarea = screen.getByRole('textbox');
+
+  await user.type(textarea, '12');
+  await user.tab();
+  expect(lastValue(onChange)).toBe('9');
+  expect(onChange.mock.lastCall?.[0].field).toBe(textarea);
+  expect(textarea).toHaveValue('9');
+});
+
+// Validation in onChange sees the clamped text, on blur and on Enter
+// (#309).
+test.each(['{Tab}', '{Enter}'])(
+  'NumberInput shows the clamped text before onChange (%s)',
+  async (key) => {
+    const seen: Array<{ value: string; valid: boolean; data: unknown }> = [];
+    const submitted: unknown[] = [];
+    render(
+      <form
+        aria-label="Order"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitted.push(new FormData(event.currentTarget).get('amount'));
+        }}
+      >
+        <NumberInput
+          aria-label="Amount"
+          name="amount"
+          max={9}
+          pattern="[0-9]"
+          onChange={(event) =>
+            seen.push({
+              value: event.target.value,
+              valid: event.field.checkValidity(),
+              data: new FormData(event.field.form!).get('amount'),
+            })
+          }
+        />
+      </form>,
+    );
+    const user = userEvent.setup();
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, `12${key}`);
+    expect(seen.at(-1)).toEqual({ value: '9', valid: true, data: '9' });
+    expect(input).toHaveValue('9');
+    expect(input).toBeValid();
+    expect(submitted).toEqual(key === '{Enter}' ? ['9'] : []);
+  },
+);
+
+test('controlled NumberInput shows the parent value when the parent does not take the clamped number', async () => {
+  const onChange = vi.fn();
+  render(<NumberInput value="12" max={9} onChange={onChange} />);
+  const user = userEvent.setup();
+  const input = screen.getByRole('textbox');
+
+  // The second time, the typed text is already the clamped text.
+  for (const time of [1, 2]) {
+    await user.click(input);
+    await user.tab();
+    expect(onChange).toHaveBeenCalledTimes(time);
+    expect(lastValue(onChange)).toBe('9');
+    expect(input).toHaveValue('12');
+  }
 });
 
 test('NumberInput leaves a read-only field as it is when leaving it', async () => {
