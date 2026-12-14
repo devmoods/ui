@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 
@@ -70,7 +70,7 @@ test('a price edit can be dismissed, corrected and saved, including zero', async
   const field = within(dialog).getByLabelText('Price (USD)');
   expect(field).toHaveDisplayValue('149');
   const save = within(dialog).getByRole('button', { name: 'Save price' });
-  for (const invalid of ['', '-1', '0.5', '100000', '1,2,3']) {
+  for (const invalid of ['', '-1', '0.5', '100000', '1,2,3', '1e999']) {
     await user.clear(field);
     if (invalid) {
       await user.type(field, invalid);
@@ -105,10 +105,44 @@ test.each([
     expect(price).toHaveAccessibleDescription(expect.stringContaining(amount));
     await user.clear(price);
     await user.paste(amount);
+    expect(price).toBeValid();
     await user.keyboard('{Enter}');
     expect(await screen.findByText(display)).toBeVisible();
   },
 );
+
+test('Save accepts a grouped price while the field still has focus', async () => {
+  const user = renderHome();
+  await user.click(screen.getByRole('button', { name: 'Edit Film camera' }));
+  const price = await screen.findByLabelText('Price (USD)');
+  const save = screen.getByRole('button', { name: 'Save price' });
+  await user.clear(price);
+  await user.paste('99,999');
+  expect(price).toHaveFocus();
+  expect(price).toBeValid();
+  // Activate Save without the blur that a pointer click would cause.
+  await act(async () => save.click());
+  expect(await screen.findByText('$99,999')).toBeVisible();
+});
+
+test('a range error explains the limit and clears when the editor reopens', async () => {
+  const user = renderHome();
+  const camera = screen.getByRole('button', { name: 'Edit Film camera' });
+  await user.click(camera);
+  const price = await screen.findByLabelText('Price (USD)');
+  await user.clear(price);
+  await user.type(price, '100000{Enter}');
+  expect(price).toHaveProperty(
+    'validationMessage',
+    'Enter a whole amount from $0 to $99,999.',
+  );
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(camera).toHaveFocus());
+  await user.click(camera);
+  const reopened = await screen.findByLabelText('Price (USD)');
+  expect(reopened).toHaveDisplayValue('149');
+  expect(reopened).toBeValid();
+});
 
 test('the shop code is a complete app and can still be selected if copying fails', async () => {
   const user = renderHome();
