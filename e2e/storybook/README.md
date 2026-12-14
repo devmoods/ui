@@ -9,6 +9,9 @@ runs the tests. Arguments go to `playwright test`, like
   and other components still work and the failed page can be reloaded.
 - `tests/dev.spec.ts` checks Home, the grouped sidebar and Forms with
   the same story blocked on the Vite development server.
+- `tests/sidebar.spec.ts` checks the sidebar and current page colors in
+  Brutalist, Comic and Aurora, and category label contrast in Enterprise
+  and Solarized.
 - `tests/shop.spec.ts` captures the shop's Copy code action and compiles
   it against the freshly packed library, with no CSS declarations of its
   own. The package has the types for its CSS.

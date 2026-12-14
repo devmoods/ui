@@ -376,7 +376,7 @@ function Sidebar() {
           <ul key={category} className="dmk-margin-top-s">
             {groupByCategory && (
               <li className="dmk-padding-left-m dmk-margin-bottom-xs">
-                <span className="dmk-text-caption1 dmk-text-muted dmk-text-uppercase dmk-text-500">
+                <span className="dmk-text-caption1 dmk-text-uppercase dmk-text-500">
                   {category}
                 </span>
               </li>
