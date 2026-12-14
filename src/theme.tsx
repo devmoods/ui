@@ -171,8 +171,17 @@ const defaultBreakpoints = [
 
 type RGBA = readonly [number, number, number, number];
 
-const cssColorPattern =
-  /#[\da-f]{3,8}\b|(?:rgba?|hsla?|oklch|oklab|color)\([^()]*\)/gi;
+// Match quoted strings and unquoted URLs in one piece. Neither is a color,
+// even when a filename or an SVG fragment looks like one.
+const cssLiteral =
+  /"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*'|url\((?:[^()"'\\]|\\[\s\S])*\)/;
+const cssColor = /#[\da-f]{3,8}\b|(?:rgba?|hsla?|oklch|oklab|color)\([^()]*\)/;
+const cssColorPattern = new RegExp(
+  `${cssLiteral.source}|${cssColor.source}`,
+  'gi',
+);
+// Read whole identifiers so a name like --white never matches white.
+const heroColorPattern = new RegExp(`${cssColorPattern.source}|[\\w-]+`, 'gi');
 
 /**
  * Flips the lightness of a color. With `keepLightAccents`, saturated colors
@@ -194,12 +203,22 @@ function invertColor(rgba: RGBA, keepLightAccents = true) {
   return RGBAArrayToHex([...rgb, a]);
 }
 
-// Outside known color and background tokens a word like `olive` can be a
-// font, an id or a custom token.
-const plainWord = /^\s*[a-z]+\s*$/i;
+// Shadows and backgrounds keep dark colors and turn light ones dark.
+// Saturated colors like gold can still be too bright behind Hero text.
+function darkenLayerColor(token: string, textColors?: readonly string[]) {
+  const rgba = parseCssColor(token);
+  if (rgba == null) {
+    return token;
+  }
+  const dark = RGBAToHSLA(...rgba)[2] > 50 ? invertColor(rgba, false) : token;
+  // Contrast is symmetric for opaque colors. A translucent layer can
+  // show an image underneath, so its final color is unknown.
+  return textColors && rgba[3] === 1 ? readableOn(dark, textColors) : dark;
+}
 
 function convertDarkModeValue(value: string, colorNames: boolean) {
-  if (!colorNames && plainWord.test(value)) {
+  // A plain word outside the palette can be a font, id or custom token.
+  if (!colorNames && /^\s*[a-z]+\s*$/i.test(value)) {
     return value;
   }
   const rgba = parseCssColor(value);
@@ -214,14 +233,7 @@ function convertDarkModeValue(value: string, colorNames: boolean) {
     });
   }
 
-  // Shadows and gradients: dark colors stay dark, light colors (such as a
-  // white highlight) become dark, so nothing glows on a dark surface.
-  return value.replace(cssColorPattern, (color) => {
-    const inner = parseCssColor(color);
-    return inner == null || RGBAToHSLA(...inner)[2] <= 50
-      ? color
-      : invertColor(inner, false);
-  });
+  return value.replace(cssColorPattern, (color) => darkenLayerColor(color));
 }
 
 /**
@@ -244,22 +256,6 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
     JSON.stringify(theme.tokens.colors),
     convert(true),
   );
-  // The first pass already handled hex colors, gradients and other CSS.
-  // A tinted Hero can also have a single named background color.
-  const decorations = darkTheme.tokens.theme;
-  if (
-    decorations != null &&
-    typeof decorations === 'object' &&
-    'heroBackground' in decorations &&
-    typeof decorations.heroBackground === 'string' &&
-    plainWord.test(decorations.heroBackground)
-  ) {
-    decorations.heroBackground = convertDarkModeValue(
-      decorations.heroBackground,
-      true,
-    );
-  }
-
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
 
@@ -363,6 +359,19 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
   // Muted text, like on a cream surface that turns dark brown.
   if (colors.gray != null && typeof colors.gray === 'object') {
     keepReadable(colors.gray, surface);
+  }
+  // Convert the original Hero background as a surface, including solid
+  // colors that the first pass treated as accents. Use the final grays.
+  const original = theme.tokens.theme as ThemeTokenGroup | undefined;
+  const decorations = darkTheme.tokens.theme as ThemeTokenGroup | undefined;
+  if (decorations && typeof original?.heroBackground === 'string') {
+    const textColors = [colors.primaryText, colors.gray?.[60]].filter(
+      (color) => typeof color === 'string',
+    );
+    decorations.heroBackground = original.heroBackground.replace(
+      heroColorPattern,
+      (color) => darkenLayerColor(color, textColors),
+    );
   }
   const focusRing = darkTheme.tokens.focusRing;
   if (focusRing != null && typeof focusRing.color === 'string') {

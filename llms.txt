@@ -2450,11 +2450,12 @@ export const theme = createTheme({
   `box-shadow` values for filled buttons at rest and while pressed.
   Each defaults to `none`. Text and outlined buttons stay flat.
 - `theme.heroBackground` sets the CSS `background` of a `tinted` Hero.
-  Automatic dark mode converts a single color name like `white` the same
-  way as its hex value. An explicit `darkTheme` keeps its own background.
-  Without `heroBackground` the hero mixes 8% primary color into the surface. Use
-  `theme.bodyBackground` for the page background with `global.css`.
-  Check that text stays readable across the whole pattern in both modes.
+  The default tint mixes 8% primary color into the surface. Automatic dark
+  mode adjusts solid colors and opaque gradient stops for contrast with
+  the heading and description. It reads color names and keeps image URLs
+  intact. Check the whole pattern in both modes, especially images and
+  translucent layers. An explicit `darkTheme` keeps its own background.
+  Use `theme.bodyBackground` for the page background with `global.css`.
   `theme.heroTitleWeight` sets the title weight on every Hero. It defaults
   to 700. Set it to 400 for a display font with only a regular weight.
 - The default look is bold: a near-black primary color (`#0f172a`, or a
