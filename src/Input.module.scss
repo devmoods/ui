@@ -62,10 +62,12 @@
   color: var(--colors-forms-text-error);
 }
 
+$line-height: calc(22px * var(--typography-scale, 1));
+
 .input {
   display: block;
   resize: vertical;
-  line-height: calc(22px * var(--typography-scale, 1));
+  line-height: $line-height;
   padding: var(--input-padding, var(--colors-forms-padding, 12px));
   border: 0;
   background: transparent;
@@ -90,21 +92,30 @@ textarea.input {
 
 // The browser does not use `rows` when the size follows the content.
 textarea.autoGrow {
+  --Input-row-height: #{$line-height};
+  --Input-max-height: 50vh;
+  @supports (height: 1dvh) {
+    --Input-max-height: 50dvh;
+  }
+  @supports (height: 1lh) {
+    --Input-row-height: 1lh;
+  }
+
   box-sizing: border-box;
   field-sizing: content;
-  min-height: calc(
-    var(--Input-rows, 2) * 1lh + 2 *
+  min-height: min(
+    var(--Input-max-height),
+    var(--Input-rows, 2) * var(--Input-row-height) + 2 *
       var(--input-padding, var(--colors-forms-padding, 12px))
   );
-  max-height: 50vh;
-  max-height: 50dvh;
+  max-height: var(--Input-max-height);
 
   // A single row can be shorter than a finger in a dense theme.
   @media (pointer: coarse) {
     &[rows='1'] {
       padding-block: max(
         var(--input-padding, var(--colors-forms-padding, 12px)),
-        (44px - 1lh) / 2
+        (44px - var(--Input-row-height)) / 2
       );
     }
   }

@@ -90,6 +90,44 @@ for (const sizing of ['native', 'fallback']) {
       expect(await height(brief)).toBe(initial);
     });
 
+    test('a 64px limit takes precedence over four rows', async ({ page }) => {
+      const brief = page.getByRole('textbox', { name: 'Project brief' });
+      const viewport = page.viewportSize()!;
+      await brief.fill('Line\n'.repeat(12));
+      // The default cap follows the viewport, even when it becomes
+      // shorter than the field's starting rows.
+      await page.setViewportSize({ ...viewport, height: 128 });
+      await expect.poll(() => height(brief)).toBe(64);
+      expect(await brief.evaluate((el) => el.scrollHeight)).toBeGreaterThan(64);
+      await page.setViewportSize(viewport);
+      await expect.poll(() => height(brief)).toBeGreaterThan(64);
+    });
+
+    test('three lines still fit when the typography scale changes at a fixed width', async ({
+      page,
+    }) => {
+      const reply = page.getByRole('textbox', { name: 'Reply' });
+      await reply.fill('One\nTwo\nThree');
+      const initial = await height(reply);
+      const width = await reply.evaluate((el) => el.clientWidth);
+      await reply.evaluate((el) =>
+        el.style.setProperty('--typography-scale', String(32 / 22)),
+      );
+      await expect
+        .poll(() =>
+          reply.evaluate((el) => ({
+            height: el.clientHeight,
+            content: el.scrollHeight,
+          })),
+        )
+        .toEqual({ height: 116, content: 116 });
+      expect(await reply.evaluate((el) => el.clientWidth)).toBe(width);
+      await reply.evaluate((el) =>
+        el.style.removeProperty('--typography-scale'),
+      );
+      await expect.poll(() => height(reply)).toBe(initial);
+    });
+
     test('the same text reflows when only the available width changes', async ({
       page,
     }) => {

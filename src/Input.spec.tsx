@@ -132,7 +132,7 @@ describe('<Input />', () => {
     const field = screen.getByRole('textbox');
     expect(ref.current).toBe(field);
     expect(field).not.toHaveAttribute('autoGrowMaxHeight');
-    expect(field.style.maxHeight).toBe('120px');
+    expect(field.style.getPropertyValue('--Input-max-height')).toBe('120px');
     await user.click(field);
     await user.paste('One\nTwo');
     expect(field).toHaveValue('One\nTwo');

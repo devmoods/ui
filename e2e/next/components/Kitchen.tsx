@@ -137,14 +137,6 @@ export function Kitchen() {
             onChange={(e) => setSearch(e.target.value)}
           />
           <Counter label="Count" defaultValue={2} />
-          <Input
-            label="Reply"
-            multiline
-            rows={1}
-            autoGrow
-            autoGrowMaxHeight="8rem"
-            defaultValue={'Hello\nthere'}
-          />
           <NumberInput label="Number" defaultValue="1,5" />
           <Rating {...rating} />
           <Slider label="Volume" {...slider} />
@@ -191,6 +183,17 @@ export function Kitchen() {
             />
           </TableContainer>
           <PaginationControls {...pagination.props} />
+          {/* Exercise the measured fallback at the bottom of a long page. */}
+          <style>{'#reply { field-sizing: fixed }'}</style>
+          <Input
+            id="reply"
+            label="Reply"
+            multiline
+            rows={1}
+            autoGrow
+            autoGrowMaxHeight="8rem"
+            defaultValue={'Hello\nthere'}
+          />
         </Stack>
       </ResponsiveMobileAppContentView>
     </ResponsiveMobileAppLayout>

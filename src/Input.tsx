@@ -17,6 +17,7 @@ import {
   cx,
   type ComponentWithAs,
   type PropsWithAs,
+  toCssLength,
   useForkedRef,
   withAs,
 } from './utils';
@@ -50,15 +51,30 @@ type MultilineInput = (
 type InputWithMultiline = MultilineInput & ComponentWithAs<InputProps, 'input'>;
 
 function fitText(field: HTMLTextAreaElement) {
-  // Start at rows so the field can shrink. A temporary scrollbar would
-  // make the text wrap sooner than it will in the expanded field.
+  // Reserve the field's space during measurement. Otherwise WebKit and
+  // Firefox can scroll a page or a panel up when it briefly gets shorter.
+  const container = field.parentElement!;
+  const { minHeight } = container.style;
   const { overflowY } = field.style;
-  field.style.height = 'auto';
-  field.style.overflowY = 'hidden';
-  // scrollHeight includes padding, but not the border of a border-box.
-  const border = field.offsetHeight - field.clientHeight;
-  field.style.height = `${field.scrollHeight + border}px`;
-  field.style.overflowY = overflowY;
+  container.style.minHeight = `${container.offsetHeight}px`;
+  try {
+    // Start at rows so the field can shrink. A temporary scrollbar would
+    // make the text wrap sooner than it will in the expanded field.
+    field.style.height = 'auto';
+    field.style.overflowY = 'hidden';
+    const css = getComputedStyle(field);
+    const padding = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+    const border = field.offsetHeight - field.clientHeight;
+    // Keep the height in lines so a typography change resizes the field
+    // and the observer can check its wrapping again, even at a fixed width.
+    const lines = Math.round(
+      (field.scrollHeight - padding) / parseFloat(css.lineHeight),
+    );
+    field.style.height = `calc(${lines} * var(--Input-row-height) + ${padding + border}px)`;
+  } finally {
+    field.style.overflowY = overflowY;
+    container.style.minHeight = minHeight;
+  }
 }
 
 function watchSize(field: HTMLTextAreaElement, controlled: boolean) {
@@ -68,16 +84,11 @@ function watchSize(field: HTMLTextAreaElement, controlled: boolean) {
   if (!controlled) {
     field.addEventListener('input', resize);
   }
-  let width = 0;
   let frame: number;
-  const observer = new ResizeObserver(([entry]) => {
-    // Ignore height changes from fitText itself and write the new height
-    // outside the observer so it cannot cause a resize loop.
-    if (entry.contentRect.width !== width) {
-      width = entry.contentRect.width;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(resize);
-    }
+  const observer = new ResizeObserver(() => {
+    // Write outside the observer to avoid a resize loop.
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(resize);
   });
   observer.observe(field);
   return () => {
@@ -181,7 +192,8 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
             grow
               ? {
                   ['--Input-rows' as string]: rows,
-                  maxHeight: autoGrowMaxHeight,
+                  ['--Input-max-height' as string]:
+                    toCssLength(autoGrowMaxHeight),
                 }
               : undefined
           }
