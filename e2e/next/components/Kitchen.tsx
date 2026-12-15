@@ -20,6 +20,7 @@ import {
   FileInput,
   HamburgerButton,
   ImageLightbox,
+  Input,
   Logo,
   Money,
   NotificationBadge,
@@ -182,6 +183,24 @@ export function Kitchen() {
             />
           </TableContainer>
           <PaginationControls {...pagination.props} />
+          <Input
+            label="Full notes"
+            multiline
+            rows={4}
+            autoGrow
+            autoGrowMaxHeight="none"
+          />
+          {/* Exercise the sizing fallback at the bottom of a long page. */}
+          <style>{'#reply { field-sizing: fixed }'}</style>
+          <Input
+            id="reply"
+            label="Reply"
+            multiline
+            rows={1}
+            autoGrow
+            autoGrowMaxHeight="8rem"
+            defaultValue={'Hello\nthere'}
+          />
         </Stack>
       </ResponsiveMobileAppContentView>
     </ResponsiveMobileAppLayout>

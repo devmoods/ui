@@ -871,9 +871,14 @@ export function PriceRange() {
 
 - `Input`: text fields. `multiline` for a textarea (then it takes textarea
   props, like `rows={5}` for the height), `startAdornment` and
-  `endAdornment` for icons or units. `multiline autoGrow` grows with the
-  text, from `rows` to half the screen. Good on phones, where a textarea
-  can not be dragged larger.
+  `endAdornment` for icons or units. With `multiline autoGrow`, the field
+  grows and shrinks with the text. It starts at `rows` (two by default)
+  and scrolls inside the field once it reaches half the screen. Set
+  `autoGrowMaxHeight` to a CSS length or a number of pixels to change the
+  limit. If the limit is shorter than `rows`, the limit wins. Use
+  `autoGrowMaxHeight="none"` to keep the starting rows and grow without
+  a limit. For a compact reply box, use
+  `<Input label="Reply" multiline autoGrow rows={1} autoGrowMaxHeight="8rem" />`.
 - `NumberInput`: numbers as text, clamps to `min`/`max` when leaving the
   field, and on Enter before a form is sent. It reads numbers the way the locale writes them (`locale` prop or
   `LocaleProvider`): `1 234,5` in `nb`, `1.234,5` in `de`, `1,234.5` in

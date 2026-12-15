@@ -2,7 +2,7 @@
 
 A small Next.js app that uses `@devmoods/ui` the way an app does, and
 Playwright tests that check server rendering (SSR) and hydration in
-Chromium. The Spreadsheet, toast, toast overlay and top layer tests also
+Chromium. The Input, Spreadsheet, toast, toast overlay and top layer tests also
 run in Firefox and WebKit.
 Background: issue #16.
 
@@ -48,6 +48,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/dates.spec.ts`: `Calendar` and `DateRangeCalendar` with the server
   in another time zone, and a prerendered page opened on a later day (#20).
 - `tests/images.spec.ts`: `Image` with a broken `src` (#31).
+- `tests/input.spec.ts` checks that a growing reply keeps the caret visible
+  and the page or panel in place in all three browsers. It also checks that
+  an unlimited field starts at the requested number of rows.
 - `tests/relative-time.spec.ts`: a prerendered `RelativeTime` is
   corrected after hydration, also in another time zone than the server.
 - `tests/times.spec.ts`: `TimePicker` in locales that write 12 hours in
