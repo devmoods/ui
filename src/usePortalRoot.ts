@@ -1,6 +1,8 @@
 // eslint-disable-next-line no-restricted-imports
 import * as Ariakit from '@ariakit/react';
 import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
   createContext,
   use,
   useCallback,
@@ -116,6 +118,7 @@ export function usePortalPlace() {
   }, []);
   return {
     ...place,
+    finalFocus: given?.finalFocus,
     found: given != null || parent != null,
     needsMarker: isClient && given == null && parent == null,
     marker,
@@ -132,6 +135,7 @@ export function usePortalPlace() {
 export const PortalPlaceContext = createContext<{
   field: Element;
   place: PortalRoot;
+  finalFocus: RefObject<HTMLElement | null> | null;
 } | null>(null);
 
 export type PortalRoot = ReturnType<typeof portalRootOf>;
@@ -230,7 +234,7 @@ function composedContains(ancestor: Element, element: Element) {
  */
 export function usePopupEscape() {
   // The native event, or React's, which Ariakit can also give.
-  type Escape = Pick<KeyboardEvent, 'defaultPrevented' | 'preventDefault'>;
+  type Escape = KeyboardEvent | ReactKeyboardEvent;
   const escape = useRef<Escape | null>(null);
   return {
     onOpenChange: (open: boolean) => {
@@ -243,6 +247,11 @@ export function usePopupEscape() {
     // handles the key press. Kept only for this key press.
     // Each key press is its own task, so the next one finds it cleared.
     hideOnEscape: (event: Escape) => {
+      // Let the input method cancel a candidate without closing the popup.
+      const nativeEvent = 'nativeEvent' in event ? event.nativeEvent : event;
+      if (nativeEvent.isComposing) {
+        return false;
+      }
       escape.current = event;
       setTimeout(() => {
         escape.current = null;

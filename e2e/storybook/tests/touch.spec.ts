@@ -208,6 +208,25 @@ test('swiping from an action cancels the sheet without choosing it', async ({
   await expect(page.getByText('Selected “duplicate”')).toBeVisible();
 });
 
+test('a confirmation after an action returns focus to the original trigger', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.goto('/components/ActionSheet');
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  await finger.tap(await centerOf(more));
+  const sheet = page.getByRole('dialog', { name: 'Summer trip', exact: true });
+  await finger.tap(
+    await centerOf(sheet.getByRole('button', { name: 'Delete' })),
+  );
+  const confirm = page.getByRole('dialog', { name: 'Delete Summer trip?' });
+  await expect(sheet).toBeHidden();
+  await finger.tap(
+    await centerOf(confirm.getByRole('button', { name: 'Cancel' })),
+  );
+  await expect(more).toBeFocused();
+});
+
 test('a long list keeps search and Cancel in view over a modal', async ({
   page,
 }) => {

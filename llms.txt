@@ -935,7 +935,7 @@ export function PriceRange() {
   (`"digits"` or `"alphanumeric"`), `value` and `onChange` like `Input`.
   `onComplete(code)` runs when the last character is in. See the example
   below.
-- `SearchInput`: an input with a search icon and a clear button ("Clear search"). The clear button shows when there is text, with `value` or `defaultValue`. Your own `endAdornment`, like a shortcut hint, goes after the clear button. Escape also clears it, unless your `onKeyDown` calls `e.preventDefault()`. An Escape that clears text is prevented, so a `Modal` around the field stays open. With no text, Escape closes the `Modal`.
+- `SearchInput`: an input with a search icon and a clear button ("Clear search"). The clear button shows when there is text, with `value` or `defaultValue`. Your own `endAdornment`, like a shortcut hint, goes after the clear button. Escape also clears it, unless your `onKeyDown` calls `e.preventDefault()`. An Escape that clears text is prevented, so a `Modal` around the field stays open. With no text, Escape closes the `Modal`. During text composition, Escape belongs to the input method and leaves both the field and the popup alone.
 - `Select`: a native select. Children are `<option>` elements.
   `placeholder` adds an empty first option.
 - `Picker`: a select for when the native one is not enough: search, long
@@ -1306,8 +1306,10 @@ export function OrderFilters() {
   than ten actions unless you set `searchable`. Enter in Search leaves
   the surrounding form alone. Use the up and down arrows to move between
   enabled actions and Enter or Space to choose. Like `useConfirm`, it
-  uses the caller's theme and translations, works inside a `Modal` and
-  returns focus on close.
+  uses the caller's theme and translations and returns focus to the
+  trigger on close, including inside a shadow root. It works inside a
+  `Modal` or native `<dialog>`. If a new request comes from another
+  native dialog, the new actions open there.
 - `Popover`: `content`, optional `title`; the child is the button that
   opens it. Opened with a keyboard or a mouse, focus goes to the first
   field, or to a field with `autoFocus`. Opened by touch, focus goes to the

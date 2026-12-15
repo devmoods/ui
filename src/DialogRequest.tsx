@@ -68,11 +68,14 @@ function onKeyDown() {
   lastPress = null;
 }
 
-// Whether every native <dialog> and [popover] around the element is open.
+// Whether every panel around the element is still open.
 // A button can close its dialog and then ask, and a question in the closed
 // dialog would not show.
 function isShown(element: Element) {
   for (const node of composedAncestors(element)) {
+    if (node.hasAttribute('hidden') || node.hasAttribute('inert')) {
+      return false;
+    }
     if (node instanceof HTMLDialogElement && !node.open) {
       return false;
     }
@@ -106,6 +109,28 @@ function askedFrom() {
   }
   const focused = focusedElement();
   return focused && isShown(focused) ? focused : null;
+}
+
+// A pointer can land on an icon inside a button. Keep the button itself,
+// even when Safari leaves focus elsewhere or the button is in a shadow root.
+function returnFocusRef(field: Element) {
+  for (const node of composedAncestors(field)) {
+    if (
+      node instanceof HTMLElement &&
+      (node.tabIndex >= 0 ||
+        node.hasAttribute('tabindex') ||
+        node.isContentEditable)
+    ) {
+      return {
+        // A sheet action can open a confirmation, then disappear. Fall
+        // back to Ariakit's disclosure when the trigger is gone or hidden.
+        get current() {
+          return node.isConnected && isShown(node) ? node : null;
+        },
+      };
+    }
+  }
+  return null;
 }
 
 // The providers share one set of listeners.
@@ -181,23 +206,24 @@ export function DialogRequestProvider<Options, Result>({
   const ask = useCallback<Ask<Options, Result>>(
     (options, nextPlace) =>
       new Promise((resolve) => {
-        // A Modal that opened after the last question made the closed dialog
-        // inert, and can be above it. A new dialog is always on top. A
-        // question that is still open already is, so there the new question
-        // takes its place in the same dialog, and in the same place.
+        // Keep the original trigger when replacing content in the same
+        // dialog. A different native dialog or popover needs a fresh portal.
+        // askedFrom excludes closed roots from the new request.
         const previous = openQuestionRef.current;
-        if (previous) {
-          previous.resolve(cancelled);
-        } else {
+        previous?.resolve(cancelled);
+        const reuse =
+          previous &&
+          previous.portalPlace?.place.root ===
+            nextPlace.portalPlace?.place.root;
+        if (!reuse) {
           setDialogId((id) => id + 1);
         }
         const nextQuestion = {
           ...nextPlace,
-          // Reuse the open portal, but take the new caller's contexts.
-          portalPlace: previous ? previous.portalPlace : nextPlace.portalPlace,
+          portalPlace: reuse ? previous.portalPlace : nextPlace.portalPlace,
           options,
           resolve,
-          revision: previous ? previous.revision + 1 : 0,
+          revision: reuse ? previous.revision + 1 : 0,
         };
         openQuestionRef.current = nextQuestion;
         setQuestion(nextQuestion);
@@ -262,6 +288,7 @@ export function useDialogRequest<Options, Result>(
         portalPlace: field && {
           field,
           place: portalRootOf(field, null),
+          finalFocus: returnFocusRef(field),
         },
         themeScope,
         locale,

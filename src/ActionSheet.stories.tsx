@@ -147,7 +147,7 @@ function MoveProject() {
 
 /**
  * More than ten actions turn on search. Try resizing the window while
- * typing a workspace name. Escape returns to the editor.
+ * typing a workspace name. Escape returns focus to Move project in the editor.
  */
 export function OverModal() {
   return (

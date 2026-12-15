@@ -81,6 +81,29 @@ test('filtering keeps the original ID, including with repeated labels', async ()
   await waitFor(() => expect(trigger).toHaveFocus());
 });
 
+test('Escape during composition leaves the filter and the sheet alone', async () => {
+  const user = userEvent.setup();
+  render(
+    <ActionSheetProvider>
+      <More title="Project" actions={actions} searchable />
+    </ActionSheetProvider>,
+  );
+  await user.click(button('More'));
+  const search = await screen.findByRole('searchbox');
+  await user.type(search, 'mov');
+  const handledByBrowser = fireEvent.keyDown(search, {
+    key: 'Escape',
+    isComposing: true,
+  });
+  expect(search).toHaveValue('mov');
+  expect(handledByBrowser).toBe(true);
+  expect(button('Move')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+  expect(answers).not.toHaveBeenCalled();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
+});
+
 test('names actions by their labels and skips disabled actions with the keyboard', async () => {
   const user = userEvent.setup();
   render(
@@ -265,31 +288,42 @@ test('a swipe cancels on phones without opening the on-screen keyboard', async (
   }
 });
 
-test('a press without a target element clears the previous pointer location', async () => {
-  const { result } = renderHook(useActionSheet, {
-    wrapper: ActionSheetProvider,
-  });
-  render(
-    <>
-      <button type="button">Outside</button>
-      <dialog open aria-label="Editor">
-        <input aria-label="Name" />
-      </dialog>
-    </>,
-  );
-  fireEvent.pointerDown(button('Outside'));
-  screen.getByRole('textbox').focus();
-  fireEvent.pointerDown(document);
-  await act(async () => {
-    void result.current({ title: 'Project', actions });
-  });
-  const editor = screen.getByRole('dialog', { name: 'Editor' });
-  expect(editor).toContainElement(
-    await screen.findByRole('dialog', { name: 'Project' }),
-  );
-});
+test.each(['document', 'heading'])(
+  'a press on the %s replaces a stale pointer location and keeps the focused field as fallback',
+  async (target) => {
+    const user = userEvent.setup();
+    const { result } = renderHook(useActionSheet, {
+      wrapper: ActionSheetProvider,
+    });
+    render(
+      <>
+        <button type="button">Outside</button>
+        <dialog open aria-label="Editor">
+          <h2>Project details</h2>
+          <input aria-label="Name" />
+        </dialog>
+      </>,
+    );
+    fireEvent.pointerDown(button('Outside'));
+    const input = screen.getByRole('textbox');
+    input.focus();
+    fireEvent.pointerDown(
+      target === 'document' ? document : screen.getByRole('heading'),
+    );
+    await act(async () => {
+      void result.current({ title: 'Project', actions });
+    });
+    const editor = screen.getByRole('dialog', { name: 'Editor' });
+    expect(editor).toContainElement(
+      await screen.findByRole('dialog', { name: 'Project' }),
+    );
+    await waitFor(() => expect(button('Share')).toHaveFocus());
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(input).toHaveFocus());
+  },
+);
 
-test('a keyboard request follows focus inside a shadow root', async () => {
+test('a keyboard request follows and restores focus inside a shadow root', async () => {
   const user = userEvent.setup();
   const host = document.createElement('div');
   document.body.append(host);
@@ -304,14 +338,51 @@ test('a keyboard request follows focus inside a shadow root', async () => {
       </ActionSheetProvider>,
       { container: section },
     );
-    section.querySelector('button')!.focus();
+    const trigger = section.querySelector('button')!;
+    trigger.focus();
     await user.keyboard('{Enter}');
     const dialog = await screen.findByRole('dialog', { name: 'Project' });
     expect(dialog).toHaveAttribute('lang', 'nb');
+    await waitFor(() => expect(button('Share')).toHaveFocus());
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(root.activeElement).toBe(trigger));
   } finally {
     host.remove();
   }
 });
+
+test.each(['removed', 'hidden', 'inert'])(
+  'focus returns to the previous field when the clicked trigger is %s',
+  async (state) => {
+    const user = userEvent.setup();
+    const app = (showTrigger: boolean) => (
+      <ActionSheetProvider>
+        <input aria-label="Name" />
+        <div
+          hidden={!showTrigger && state === 'hidden'}
+          inert={!showTrigger && state === 'inert'}
+        >
+          {(showTrigger || state !== 'removed') && (
+            <More title="Project" actions={actions} />
+          )}
+        </div>
+      </ActionSheetProvider>
+    );
+    const { rerender } = render(app(true));
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    await user.click(name);
+    // Like a Safari click that leaves focus in the input.
+    const trigger = button('More');
+    trigger.addEventListener('mousedown', (event) => event.preventDefault(), {
+      once: true,
+    });
+    await user.click(trigger);
+    await waitFor(() => expect(button('Share')).toHaveFocus());
+    rerender(app(false));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(name).toHaveFocus());
+  },
+);
 
 test('useActionSheet needs its provider', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});

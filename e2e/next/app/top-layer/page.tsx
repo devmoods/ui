@@ -2,6 +2,7 @@
 
 import { Button, Modal, Stack, useActionSheet } from '@devmoods/ui';
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 // A Modal opened from a native <dialog> or [popover]. Both are in the top
 // layer, and a modal <dialog> makes the rest of the page inert.
@@ -33,7 +34,10 @@ function Inner({ name }: { name: string }) {
 export default function TopLayerPage() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const choose = useActionSheet();
-  const [action, setAction] = useState<string | null>(null);
+  const [action, setAction] = useState<string | null>();
+  const [nextDialog, setNextDialog] = useState(false);
+  const [nextAction, setNextAction] = useState<string | null>();
+  const [shadow, setShadow] = useState<ShadowRoot>();
   const [submitted, setSubmitted] = useState(false);
 
   async function more() {
@@ -60,16 +64,57 @@ export default function TopLayerPage() {
           setSubmitted(true);
         }}
       >
-        <dialog ref={dialogRef} aria-label="Native dialog">
+        <dialog
+          ref={dialogRef}
+          aria-label="Native dialog"
+          onClose={() => setNextDialog(true)}
+        >
           <Button onClick={more}>More</Button>
-          <output aria-label="Chosen action">{action}</output>
+          <output aria-label="Chosen action">
+            {action === null ? 'cancelled' : action}
+          </output>
           <Inner name="dialog" />
           <Button type="submit">Save</Button>
           <output aria-label="Form status">
             {submitted ? 'Saved' : 'Editing'}
           </output>
         </dialog>
+        {nextDialog && (
+          <dialog aria-label="Next dialog" ref={(node) => node?.showModal()}>
+            <Button
+              onClick={async () => {
+                setNextAction(
+                  await choose({
+                    title: 'File actions',
+                    actions: [{ id: 'export', label: 'Download' }],
+                  }),
+                );
+              }}
+            >
+              File menu
+            </Button>
+            <output aria-label="File action">{nextAction}</output>
+          </dialog>
+        )}
       </form>
+
+      <button type="button" onClick={more}>
+        <span>Page actions</span>
+      </button>
+      <div
+        ref={(host) => {
+          if (host && !host.shadowRoot) {
+            setShadow(host.attachShadow({ mode: 'open' }));
+          }
+        }}
+      />
+      {shadow &&
+        createPortal(
+          <button type="button" onClick={more}>
+            Shadow actions
+          </button>,
+          shadow,
+        )}
 
       <button type="button" popoverTarget="native-popover">
         Open popover

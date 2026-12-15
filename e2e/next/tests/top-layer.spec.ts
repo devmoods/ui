@@ -32,6 +32,50 @@ for (const name of ['dialog', 'popover']) {
   });
 }
 
+test('a replacement follows the caller into a new native dialog', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Open dialog' }).click();
+  await page.getByRole('button', { name: 'More' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Project actions' }),
+  ).toBeVisible();
+  // The host app closes the first editor while its request is pending.
+  await page
+    .getByLabel('Native dialog')
+    .evaluate((dialog: HTMLDialogElement) => dialog.close());
+  const next = page.getByLabel('Next dialog');
+  const menu = next.getByRole('button', { name: 'File menu' });
+  await menu.click();
+  await expect(page.getByLabel('Chosen action')).toHaveText('cancelled');
+  const sheet = next.getByRole('dialog', { name: 'File actions' });
+  await sheet.getByRole('button', { name: 'Download' }).click();
+  await expect(next.getByRole('status', { name: 'File action' })).toHaveText(
+    'export',
+  );
+  await expect(menu).toBeFocused();
+});
+
+test('Escape returns focus to the button inside a shadow root', async ({
+  page,
+}) => {
+  const trigger = page.getByRole('button', { name: 'Shadow actions' });
+  await trigger.press('Enter');
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+});
+
+test('Escape returns focus to a clicked button even when the browser leaves it unfocused', async ({
+  page,
+}) => {
+  const trigger = page.getByRole('button', { name: 'Page actions' });
+  await trigger.locator('span').click();
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+});
+
 test('Enter in action search leaves the form around the native dialog alone', async ({
   page,
 }) => {

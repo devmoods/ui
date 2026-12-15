@@ -38,8 +38,9 @@ export function Playground() {
     <>
       <Intro>
         SearchInput is an Input with a search icon and a button that clears the
-        text. Escape clears it too. Keep it controlled with <code>value</code>,
-        so the clear button knows when to show.
+        text. Escape clears it too, except while an input method is composing
+        text. Keep it controlled with <code>value</code>, so the clear button
+        knows when to show.
       </Intro>
       <PlaygroundLayout
         code={code}
