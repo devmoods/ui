@@ -26,6 +26,7 @@ import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
+import { useKeyboardInset } from './useKeyboardInset';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -193,35 +194,6 @@ function clampStart(start: number, total: number) {
   return Math.max(0, Math.min(start, total - WINDOW_SIZE));
 }
 
-// How much of the bottom of the screen the on-screen keyboard covers. The
-// sheet sits above it, so the options can be seen while the user types.
-function useKeyboardInset(enabled: boolean) {
-  const [inset, setInset] = useState(0);
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!enabled || !viewport) {
-      return;
-    }
-    const update = () => {
-      setInset(
-        Math.max(
-          0,
-          Math.round(window.innerHeight - viewport.height - viewport.offsetTop),
-        ),
-      );
-    };
-    update();
-    viewport.addEventListener('resize', update);
-    viewport.addEventListener('scroll', update);
-    return () => {
-      viewport.removeEventListener('resize', update);
-      viewport.removeEventListener('scroll', update);
-      setInset(0);
-    };
-  }, [enabled]);
-  return inset;
-}
-
 /**
  * A select with search, many options, groups, icons and descriptions, and
  * more than one choice. It can replace a native `<select>`: it has the same
@@ -336,7 +308,7 @@ export function Picker(props: PickerProps) {
     directions: ['down'],
     rubberBand: true,
   });
-  const keyboardInset = useKeyboardInset(isSheet && open);
+  const keyboardInset = useKeyboardInset(isSheet && open, popoverRef);
   // A tap opens the sheet without the keyboard. The keyboard would cover
   // most of the options. The user taps the search field to type.
   const openedByTouch = useRef(false);
@@ -936,10 +908,7 @@ export function Picker(props: PickerProps) {
           )}
           style={{
             ...themeScope?.style,
-            ...(isSheet && {
-              marginBottom: keyboardInset,
-              ['--Picker-keyboard-inset' as string]: `${keyboardInset}px`,
-            }),
+            ...keyboardInset?.style,
           }}
           onKeyDownCapture={onListKeyDown}
         >

@@ -363,14 +363,13 @@
 }
 
 .popover.sheet {
+  --sheet-height: 100dvh;
+  --sheet-inset: 0px;
   width: 100%;
   max-width: 640px;
   min-width: 0;
-  max-height: min(
-    85dvh,
-    calc(100dvh - 32px - var(--Picker-keyboard-inset, 0px))
-  );
-  margin: 0 auto;
+  max-height: min(85dvh, calc(var(--sheet-height) - 32px));
+  margin: 0 auto var(--sheet-inset);
   padding-bottom: env(safe-area-inset-bottom);
   border-bottom-width: 0;
   border-radius: var(--border-radius-m) var(--border-radius-m) 0 0;

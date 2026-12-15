@@ -222,13 +222,15 @@
 }
 
 .dialog.sheet {
+  --sheet-height: 100dvh;
+  --sheet-inset: 0px;
   top: auto;
-  bottom: 0;
+  bottom: var(--sheet-inset);
   left: 0;
   right: 0;
   width: 100%;
   max-width: 640px;
-  max-height: calc(100dvh - 32px);
+  max-height: calc(var(--sheet-height) - 32px);
   height: auto;
   margin: 0 auto;
   padding-bottom: env(safe-area-inset-bottom);
@@ -267,6 +269,27 @@
     min-height: 0;
     max-height: none;
     overscroll-behavior: contain;
+  }
+
+  // Keep the last field's focus ring clear of the sticky background.
+  .footer {
+    margin-top: var(--spacing-xs);
+    padding-top: calc(var(--modal-padding) - var(--spacing-xs));
+  }
+}
+
+// With the keyboard open in landscape, the usual header, footer and
+// space above the sheet can leave no room at all for the field.
+.dialog.sheet.compact {
+  --modal-header-height: 52px;
+  max-height: calc(var(--sheet-height) - var(--spacing-s));
+
+  .header {
+    padding-block: var(--spacing-m) var(--spacing-xs);
+  }
+
+  .footer {
+    padding-block: var(--spacing-xs) var(--spacing-s);
   }
 }
 

@@ -946,6 +946,7 @@ export function PriceRange() {
   work. A value that is not in `options` is shown as it is, and sent too.
   Lists of 10 000 options are fine. On
   phones the options open in a sheet from the bottom (`sheet` changes it).
+  The sheet fits above the on-screen keyboard while you search.
   Other props, like `title` or `onKeyDown`, go to the field, so a
   `Tooltip` around a `Picker` sits on the field. `className` and `style`
   go on the outer element. The list and the sheet are in a portal, like
@@ -1261,7 +1262,10 @@ export function OrderFilters() {
   the top or from the content when that is scrolled to the top.
   `sheet={[true, false, false]}` is a sheet on phones and a normal modal
   from tablets up. Good for filters, sorting and short forms on phones.
-  `Modal.Footer` keeps buttons at the bottom. It is in a portal and keeps
+  Put `Modal.Footer` last to keep buttons at the bottom while the form
+  scrolls. In browsers with `visualViewport`, an open sheet follows the
+  on-screen keyboard and scrolls the focused field into view. Pinch zoom
+  leaves the sheet in place. The modal is in a portal and keeps
   the colors of a `ThemeScope` and the language of the section around it.
   Opened inside a native `<dialog>` or `[popover]`, it goes into it, so it
   stays on top, and Escape closes only the modal. The `title` is also its name
