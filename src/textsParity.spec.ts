@@ -8,7 +8,7 @@ import {
   type PluralText,
 } from './texts';
 
-type Text = ComponentTexts[keyof ComponentTexts];
+type Text = Required<ComponentTexts>[keyof ComponentTexts];
 
 const names = (text: string) =>
   [...text.matchAll(/\{(\w+)\}/g)].map(([, name]) => name).sort();

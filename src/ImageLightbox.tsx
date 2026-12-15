@@ -77,6 +77,8 @@ const ZOOM_STEP = 2;
 const PAN_STEP = 0.25;
 // How long the wheel must stop before the zoom buttons show the new zoom.
 const WHEEL_COMMIT_DELAY = 150;
+// Clicks this soon after a pinch come from its fingers, and are ignored.
+const PINCH_CLICK_TIME = 400;
 
 export interface ImageLightboxImage {
   src: string;
@@ -242,6 +244,8 @@ export function ImageLightbox({
   // stays in the middle until it is wider than the view, and this keeps
   // the spot that was between the fingers there after that.
   const pinchZoom = useRef<Zoom>(FIT);
+  // When the last finger of a pinch was lifted.
+  const pinchEndTime = useRef(-Infinity);
   const lastTap = useRef<{ x: number; y: number; time: number } | null>(null);
 
   const measure = (): ViewBox => {
@@ -298,13 +302,18 @@ export function ImageLightbox({
 
   // A new image, or a lightbox that opens again, starts at fit size. Not
   // when it closes, so the image does not jump while it fades out.
+  // Turning `zoom` off also goes back to fit, so swipes work again.
   useSafeLayoutEffect(() => {
+    if (!canZoom) {
+      pointers.current.clear();
+      pinched.current = false;
+    }
     if (open) {
       // A pinch that goes on starts again from fit size.
       pinchZoom.current = FIT;
       setZoom(FIT);
     }
-  }, [open, shownIndex, image?.src]);
+  }, [open, shownIndex, image?.src, canZoom]);
 
   const handleWheel = (event: WheelEvent) => {
     if (!canZoom || isDismissing()) {
@@ -342,9 +351,16 @@ export function ImageLightbox({
   };
 
   // Keeps a zoomed image inside the view when the screen turns.
+  // Fingers that are still down go on with the new sizes.
   const handleResize = () => {
+    const box = measure();
+    if (pointers.current.size > 0) {
+      gestureBox.current = box;
+    }
     if (isZoomed(zoomRef.current)) {
-      setZoom(clampZoom(zoomRef.current, measure()));
+      const next = clampZoom(zoomRef.current, box);
+      pinchZoom.current = next;
+      setZoom(next);
     }
   };
 
@@ -463,8 +479,14 @@ export function ImageLightbox({
   // nothing may ask to close a second time.
   const isDismissing = () =>
     !!containerRef.current?.hasAttribute('data-dismissing');
-  const blockWhileDismissing: MouseEventHandler<HTMLDivElement> = (event) => {
-    if (isDismissing()) {
+  // Also the click a browser can make from a finger of a pinch, on a
+  // button under it. Not a click from the keyboard, which has no detail.
+  const blockClicks: MouseEventHandler<HTMLDivElement> = (event) => {
+    const isFromPinch =
+      event.detail > 0 &&
+      (pinched.current ||
+        performance.now() - pinchEndTime.current < PINCH_CLICK_TIME);
+    if (isDismissing() || isFromPinch) {
       event.preventDefault();
       event.stopPropagation();
     }
@@ -708,10 +730,13 @@ export function ImageLightbox({
     if (pointer == null || box == null) {
       return false;
     }
-    if (pointers.current.size > 1) {
-      const before = pinchPoint(box);
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
+    // Every move is recorded, also during a swipe, so a pinch that starts
+    // later begins from where the fingers really are.
+    const before = pointers.current.size > 1 ? pinchPoint(box) : null;
+    const last = { x: pointer.x, y: pointer.y };
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    if (before != null) {
       const after = pinchPoint(box);
       const factor = before.distance > 0 ? after.distance / before.distance : 1;
       pinchZoom.current = scaleAround(
@@ -729,9 +754,7 @@ export function ImageLightbox({
     }
     // A zoomed image follows the finger once it has moved a little, so a
     // tap does not move it.
-    let from = { x: pointer.x, y: pointer.y };
-    pointer.x = e.clientX;
-    pointer.y = e.clientY;
+    let from = last;
     if (!wasDragged.current) {
       if (
         Math.hypot(e.clientX - pointer.startX, e.clientY - pointer.startY) <
@@ -758,6 +781,9 @@ export function ImageLightbox({
     }
     const wasPinched = pinched.current;
     pinched.current = false;
+    if (wasPinched) {
+      pinchEndTime.current = performance.now();
+    }
     commitZoom();
     if (
       e.type !== 'pointerup' ||
@@ -792,12 +818,12 @@ export function ImageLightbox({
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
     // Leave the buttons alone, so taps on them work as normal. The
-    // thumbnail strip scrolls by itself.
-    if (
-      target.closest('button') ||
-      stripRef.current?.contains(target) ||
-      isDismissing()
-    ) {
+    // thumbnail strip scrolls by itself. But a second finger that lands on
+    // one while the first is on the image is part of a pinch.
+    const isOnControl =
+      !!target.closest('button') || !!stripRef.current?.contains(target);
+    const joinsPinch = canZoom && !e.isPrimary && pointers.current.size > 0;
+    if ((isOnControl && !joinsPinch) || isDismissing()) {
       return;
     }
     if (canZoom) {
@@ -879,6 +905,8 @@ export function ImageLightbox({
       // With one image there is nothing to swipe to.
       if (current.axis === 'x' && !hasMany) {
         gesture.current = null;
+        // Still a drag, so it is not a tap of a double-tap.
+        wasDragged.current = true;
         return;
       }
       wasDragged.current = true;
@@ -957,7 +985,7 @@ export function ImageLightbox({
               !isDismissing() && escape.hideOnEscape(event)
             }
             hideOnInteractOutside={() => !isDismissing()}
-            onClickCapture={blockWhileDismissing}
+            onClickCapture={blockClicks}
             className={cx(
               styles.container,
               canZoom && styles.zoomable,

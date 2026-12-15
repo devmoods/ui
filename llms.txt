@@ -161,7 +161,11 @@ export function Language({
 - The library has `enTexts`, `nbTexts` (Norwegian bokmål) and `nnTexts`
   (Norwegian nynorsk). For another language, make an object of the type
   `ComponentTexts`. Its keys are named after the component, like
-  `'dialog.confirm'`, and its type lists them all.
+  `'dialog.confirm'`, and its type lists them all. Texts added after
+  version 2.27 are optional in the type, so a dictionary made for an older
+  version still compiles. Until you add them, the texts of the library in
+  the language of the locale are used (English for a language it does not
+  have).
 - For English words with the dates and numbers of another locale, pass
   `texts={enTexts}`, like `<LocaleProvider locale="nb-NO" texts={enTexts}>`.
 - A prop on a component wins, like `confirmLabel` on `Dialog` or `aria-label`

@@ -1094,6 +1094,22 @@ describe('<ImageLightbox zoom />', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  test('a sideways drag on a single image is not the first tap of a double-tap', async () => {
+    const { image } = await renderZoom({ images: ['a.jpg'], currentImage: 0 });
+    mockLayout();
+
+    down(image, 1, 100, 300);
+    move(image, 1, 200, 300);
+    up(image, 1, 200, 300);
+    now += 100;
+    tap(image, 200, 300);
+    expect(image.style.transform).toBe('');
+
+    now += 100;
+    tap(image, 200, 300);
+    expect(zoomOf(image).scale).toBe(2);
+  });
+
   test('slow taps, taps far apart and taps next to the image do not zoom', async () => {
     const { image, dialog } = await renderZoom();
 
@@ -1245,6 +1261,50 @@ describe('<ImageLightbox zoom />', () => {
     expect(image.style.transform).toBe('');
   });
 
+  test('a second finger on a button is part of the pinch, in both orders', async () => {
+    const user = userEvent.setup();
+    const { image, dialog, onImageChange, onClose } = await renderZoom();
+    const next = screen.getByRole('button', { name: 'Next image' });
+    const track = image.parentElement!.parentElement!;
+
+    for (const lastUp of [next, image]) {
+      down(image, 1, 200, 300);
+      fireEvent.pointerDown(next, {
+        pointerId: 2,
+        isPrimary: false,
+        clientX: 380,
+        clientY: 300,
+      });
+      move(image, 1, 120, 300);
+      move(image, 1, 120, 450);
+      expect(track.style.transform).toBe('');
+      expect(dialog).not.toHaveAttribute('data-pulling');
+      if (lastUp === next) {
+        up(image, 1, 120, 450);
+        up(next, 2, 380, 300);
+      } else {
+        up(next, 2, 380, 300);
+        up(image, 1, 120, 450);
+      }
+      // The click the browser may make on the button is ignored.
+      fireEvent.click(next, { detail: 1 });
+      now += 1000;
+    }
+    expect(onImageChange).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+
+    // A tap on the button, and Enter on it, still work.
+    await user.click(next);
+    expect(onImageChange).toHaveBeenCalledTimes(1);
+    down(image, 1, 200, 300);
+    down(image, 2, 300, 300);
+    up(image, 1);
+    up(image, 2);
+    next.focus();
+    await user.keyboard('{Enter}');
+    expect(onImageChange).toHaveBeenCalledTimes(2);
+  });
+
   test('a second finger stops a swipe or a pull', async () => {
     const { image, dialog, onImageChange, onClose } = await renderZoom();
     const stage = image.parentElement!;
@@ -1253,11 +1313,24 @@ describe('<ImageLightbox zoom />', () => {
     down(image, 1, 200, 300);
     move(image, 1, 100, 300);
     expect(track.style.transform).toBe('translateX(-100px)');
-    down(image, 2, 300, 300);
+    down(image, 2, 240, 300);
     expect(track.style.transform).toBe('');
-    up(image, 1, 100, 300);
-    up(image, 2, 300, 300);
+    // The pinch starts from where the first finger is now, 140px from the
+    // second, and not from where it touched down.
+    move(image, 1, 99, 300);
+    expect(zoomOf(image).scale).toBeCloseTo(141 / 140);
+    // 210px apart: 1.5 times as far as when the pinch started. The spot
+    // between the fingers follows their middle, which moved left.
+    move(image, 1, 30, 300);
+    expect(zoomOf(image)).toEqual({
+      x: expect.closeTo(-20, 0),
+      y: 0,
+      scale: expect.closeTo(1.5),
+    });
+    up(image, 1, 30, 300);
+    up(image, 2, 240, 300);
     expect(onImageChange).not.toHaveBeenCalled();
+    await userEvent.keyboard('0');
 
     down(image, 1, 200, 300);
     move(image, 1, 200, 500);
@@ -1329,6 +1402,27 @@ describe('<ImageLightbox zoom />', () => {
     up(image, 5, 50, 300);
     expect(image.style.transform).toBe('');
     expect(onImageChange).toHaveBeenLastCalledWith(2);
+  });
+
+  test('turning zoom off goes back to fit, and swipes work again', async () => {
+    const user = userEvent.setup();
+    const { image, dialog, rerender, onImageChange, onClose } =
+      await renderZoom();
+    await user.keyboard('+');
+    // A finger is still down.
+    down(image, 1, 200, 300);
+
+    rerender({ zoom: false });
+    expect(image.style.transform).toBe('');
+    expect(dialog).not.toHaveAttribute('data-zoomed');
+    expect(screen.queryByRole('group', { name: 'Zoom' })).toBeNull();
+    up(image, 1, 200, 300);
+
+    swipe(dialog, { x: -100 });
+    expect(onImageChange).toHaveBeenLastCalledWith(2);
+    mockReducedMotion();
+    swipe(dialog, { y: 150 });
+    expect(onClose).toHaveBeenCalled();
   });
 
   test('starts at fit size for a new image, and when it opens again', async () => {
@@ -1460,6 +1554,29 @@ describe('<ImageLightbox zoom />', () => {
       mockLayout(520, 600);
       act(() => callbacks.forEach((callback) => callback()));
       expect(zoomOf(image)).toEqual({ x: 40, y: 0, scale: 2 });
+
+      // A finger that is down when the size changes goes on with the new
+      // edges.
+      mockLayout(400, 600);
+      down(image, 1, 200, 300);
+      move(image, 1, 260, 300);
+      expect(zoomOf(image)).toEqual({ x: 100, y: 0, scale: 2 });
+      mockLayout(580, 600);
+      act(() => callbacks.forEach((callback) => callback()));
+      expect(zoomOf(image)).toEqual({ x: 10, y: 0, scale: 2 });
+      move(image, 1, 300, 300);
+      up(image, 1, 300, 300);
+      expect(zoomOf(image)).toEqual({ x: 10, y: 0, scale: 2 });
+
+      // A pinch too.
+      down(image, 1, 150, 300);
+      down(image, 2, 250, 300);
+      mockLayout(400, 600);
+      act(() => callbacks.forEach((callback) => callback()));
+      move(image, 2, 252, 300);
+      expect(zoomOf(image).x).toBeLessThanOrEqual(100);
+      up(image, 1);
+      up(image, 2);
     } finally {
       vi.stubGlobal('ResizeObserver', original);
     }
