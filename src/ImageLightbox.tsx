@@ -75,6 +75,8 @@ const DOUBLE_TAP_DISTANCE = 30;
 const ZOOM_STEP = 2;
 // How far an arrow key moves the zoomed image, as a part of the view.
 const PAN_STEP = 0.25;
+// How long the wheel must stop before the zoom buttons show the new zoom.
+const WHEEL_COMMIT_DELAY = 150;
 
 export interface ImageLightboxImage {
   src: string;
@@ -213,6 +215,8 @@ export function ImageLightbox({
   const gesture = useRef<Gesture | null>(null);
   const wasDragged = useRef(false);
   const dismissTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Updates the zoom buttons when the wheel stops, not on every step.
+  const wheelTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Where the new image was on screen when a swipe changed to it.
   const slideFrom = useRef<{
     index: number;
@@ -296,6 +300,8 @@ export function ImageLightbox({
   // when it closes, so the image does not jump while it fades out.
   useSafeLayoutEffect(() => {
     if (open) {
+      // A pinch that goes on starts again from fit size.
+      pinchZoom.current = FIT;
       setZoom(FIT);
     }
   }, [open, shownIndex, image?.src]);
@@ -304,9 +310,13 @@ export function ImageLightbox({
     if (!canZoom || isDismissing()) {
       return;
     }
-    // Lines or pages instead of px, as some mice scroll.
-    const unit = event.deltaMode === 0 ? 1 : 16;
     const box = measure();
+    // Some mice scroll by lines or pages instead of px.
+    const unit = [1, 16, box.viewHeight][event.deltaMode] ?? 1;
+    const commitLater = () => {
+      clearTimeout(wheelTimeout.current);
+      wheelTimeout.current = setTimeout(commitZoom, WHEEL_COMMIT_DELAY);
+    };
     // A pinch on a trackpad is a wheel with Ctrl.
     if (event.ctrlKey) {
       event.preventDefault();
@@ -318,11 +328,15 @@ export function ImageLightbox({
           toView(event, box),
           box,
         ),
+        { commit: false },
       );
+      commitLater();
     } else if (isZoomed(zoomRef.current)) {
       event.preventDefault();
       setZoom(
         panBy(zoomRef.current, -event.deltaX * unit, -event.deltaY * unit, box),
+        // The zoom stays the same.
+        { commit: false },
       );
     }
   };
@@ -553,7 +567,13 @@ export function ImageLightbox({
     };
   }, []);
 
-  useEffect(() => () => clearTimeout(dismissTimeout.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(dismissTimeout.current);
+      clearTimeout(wheelTimeout.current);
+    },
+    [],
+  );
 
   // When the last image is removed from an open lightbox, it closes. Tell
   // the parent, or it opens again by itself when an image is added. Not

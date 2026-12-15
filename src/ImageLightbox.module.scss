@@ -18,8 +18,8 @@
   z-index: var(--z-index-8);
   display: flex;
   flex-direction: column;
-  // Single-finger moves are swipes, handled in ImageLightbox.tsx. Pinch zoom
-  // is still left to the browser.
+  // Single-finger moves are swipes, handled in ImageLightbox.tsx. Without
+  // `zoom`, pinch zoom is left to the browser, see .zoomable.
   touch-action: pinch-zoom;
   // Fast taps on the arrows must not select text. Safari only reads the
   // -webkit- names, and the dev server does not add them.

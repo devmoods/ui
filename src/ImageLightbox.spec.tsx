@@ -1192,6 +1192,32 @@ describe('<ImageLightbox zoom />', () => {
     expect(zoomOf(image)).toEqual({ x: 60, y: 0, scale: 2 });
   });
 
+  test('a pinch that goes on after the image changed starts at fit size', async () => {
+    const { image, rerender } = await renderZoom();
+
+    down(image, 1, 150, 300);
+    down(image, 2, 250, 300);
+    move(image, 2, 350, 300);
+    expect(zoomOf(image).scale).toBe(2);
+    rerender({ currentImage: 2 });
+    expect(image.style.transform).toBe('');
+    move(image, 2, 370, 300);
+    expect(zoomOf(image).scale).toBeCloseTo(1.1);
+  });
+
+  test('zoom keys and the wheel do nothing while the image flies out', async () => {
+    const user = userEvent.setup();
+    const { image, dialog, viewport } = await renderZoom();
+    swipe(dialog, { y: 150 });
+    expect(dialog).toHaveAttribute('data-dismissing');
+
+    await user.keyboard('+');
+    expect(fireEvent.wheel(viewport, { ctrlKey: true, deltaY: -50 })).toBe(
+      true,
+    );
+    expect(image.style.transform).toBe('');
+  });
+
   test('the finger left after a pinch at fit size does not swipe or close', async () => {
     const { image, onImageChange, onClose } = await renderZoom();
     const stage = image.parentElement!;
@@ -1357,7 +1383,9 @@ describe('<ImageLightbox zoom />', () => {
       y: 0,
       scale: expect.closeTo(Math.exp(0.5)),
     });
-    expect(zoomLevel()).toBe('165%');
+    // The buttons show it when the wheel stops.
+    expect(zoomLevel()).toBe('100%');
+    await waitFor(() => expect(zoomLevel()).toBe('165%'));
 
     expect(
       fireEvent.wheel(viewport, { deltaX: 10, deltaY: 20, ctrlKey: false }),
@@ -1371,6 +1399,20 @@ describe('<ImageLightbox zoom />', () => {
     fireEvent.wheel(viewport, { deltaX: 1, deltaMode: 1 });
     expect(zoomOf(image)).toEqual({
       x: -26,
+      y: -20,
+      scale: expect.closeTo(Math.exp(0.5)),
+    });
+    // Pages are the height of the view.
+    fireEvent.wheel(viewport, { deltaX: 0.01, deltaMode: 2 });
+    expect(zoomOf(image)).toEqual({
+      x: -32,
+      y: -20,
+      scale: expect.closeTo(Math.exp(0.5)),
+    });
+    // An unknown unit counts as px.
+    fireEvent.wheel(viewport, { deltaX: 2, deltaMode: 7 });
+    expect(zoomOf(image)).toEqual({
+      x: -34,
       y: -20,
       scale: expect.closeTo(Math.exp(0.5)),
     });
