@@ -176,7 +176,12 @@ async function setVisualViewport(
 
 // Read all the edges together. During rotation, the viewport, the form
 // layout and the scroll position can change in separate updates.
-async function checkSheet(sheet: Locator, top: number, bottom: number) {
+async function checkSheet(
+  sheet: Locator,
+  top: number,
+  bottom: number,
+  safeArea = 0,
+) {
   await expect
     .poll(() =>
       sheet.evaluate((el) => {
@@ -192,7 +197,12 @@ async function checkSheet(sheet: Locator, top: number, bottom: number) {
         };
       }),
     )
-    .toEqual({ top, bottom, footerBottom: bottom, fieldVisible: true });
+    .toEqual({
+      top,
+      bottom,
+      footerBottom: bottom - safeArea,
+      fieldVisible: true,
+    });
   await expect(sheet.getByRole('textbox', { name: 'Notes' })).toBeFocused();
 }
 
@@ -244,23 +254,34 @@ async function checkKeyboardExit(
   expect(endTop).toBeGreaterThanOrEqual(844);
 }
 
-test('the keyboard leaves the last field and sticky footer in view as the sheet moves', async ({
-  page,
-}) => {
+async function openModalSheet(page: Page, name: string) {
   const finger = await fingers(page, 34);
   await page.goto('/components/Modal');
-  await finger.tap(
-    await centerOf(page.getByRole('button', { name: 'Edit event' })),
-  );
-  const sheet = page.getByRole('dialog', { name: 'Edit event' });
+  const trigger = page.getByRole('button', { name, exact: true });
+  // Text above the story can move the button as its font loads.
+  await trigger.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await finger.tap(await centerOf(trigger));
+  const sheet = page.getByRole('dialog', { name, exact: true });
+  await expect(sheet).toHaveCSS('padding-bottom', '34px');
+  return { finger, sheet };
+}
+
+async function focusNotes(page: Page) {
+  const { finger, sheet } = await openModalSheet(page, 'Edit event');
   const body = sheet.locator('section').first();
   const notes = sheet.getByRole('textbox', { name: 'Notes' });
-  const save = sheet.getByRole('button', { name: 'Save', exact: true });
-  await expect(sheet).toHaveCSS('padding-bottom', '34px');
   await body.evaluate((el) => (el.scrollTop = el.scrollHeight));
   await finger.tap(await centerOf(notes));
   await expect(notes).toBeFocused();
+  return { finger, sheet, notes };
+}
 
+test('the keyboard leaves the last field and sticky footer in view as the sheet moves', async ({
+  page,
+}) => {
+  const { finger, sheet, notes } = await focusNotes(page);
+  const save = sheet.getByRole('button', { name: 'Save', exact: true });
   await setVisualViewport(page, 500);
   await checkSheet(sheet, 32, 500);
   await setVisualViewport(page, 500, 90, 1, 'scroll');
@@ -305,24 +326,27 @@ test('the keyboard leaves the last field and sticky footer in view as the sheet 
   await expect(sheet).toHaveCSS('bottom', '0px');
 });
 
+test('a short sheet without a keyboard keeps its buttons above the home indicator', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 568, height: 280 });
+  const { finger, sheet } = await openModalSheet(page, 'Sort and filter');
+  const results = sheet.getByRole('button', { name: 'Show 24 results' });
+  await expect
+    .poll(() =>
+      results.evaluate((button) => button.getBoundingClientRect().bottom),
+    )
+    .toBeLessThanOrEqual(280 - 34);
+  await finger.tap(await centerOf(results));
+  await expect(sheet).toBeHidden();
+});
+
 test('a sheet keeps the focused field clear of the footer when the keyboard resizes both viewports', async ({
   page,
 }) => {
-  const finger = await fingers(page, 34);
-  await page.goto('/components/Modal');
-  await finger.tap(
-    await centerOf(page.getByRole('button', { name: 'Edit event' })),
-  );
-  const sheet = page.getByRole('dialog', { name: 'Edit event' });
-  const notes = sheet.getByRole('textbox', { name: 'Notes' });
-  await sheet
-    .locator('section')
-    .first()
-    .evaluate((el) => (el.scrollTop = el.scrollHeight));
-  await finger.tap(await centerOf(notes));
-  await expect(notes).toBeFocused();
+  const { sheet } = await focusNotes(page);
   await page.setViewportSize({ width: 844, height: 240 });
-  await checkSheet(sheet, 8, 240);
+  await checkSheet(sheet, 0, 240, 34);
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(sheet).toHaveCSS('padding-bottom', '34px');
 });
@@ -354,7 +378,7 @@ for (const [component, role, name] of [
   test(`${component} sheets fit the visible area even when the keyboard is already open`, async ({
     page,
   }) => {
-    const finger = await fingers(page);
+    const finger = await fingers(page, 34);
     await page.goto(`/components/${component}`);
     const trigger = page.getByRole(role, { name, exact: true });
     await trigger.scrollIntoViewIfNeeded();
@@ -365,7 +389,9 @@ for (const [component, role, name] of [
       .poll(() => sheet.evaluate((el) => el.getBoundingClientRect().bottom))
       .toBe(530);
     expect((await sheet.boundingBox())!.y).toBeGreaterThanOrEqual(142);
+    await expect(sheet).toHaveCSS('padding-bottom', '0px');
     await setVisualViewport(page, 420, 110, 2);
+    await expect(sheet).toHaveCSS('padding-bottom', '34px');
     await expect
       .poll(() => sheet.evaluate((el) => el.getBoundingClientRect().bottom))
       .toBe(844);

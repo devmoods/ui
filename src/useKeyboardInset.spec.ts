@@ -37,7 +37,7 @@ test('keeps the compact layout on close, then remeasures before reopening', () =
   expect(result.current.style).toEqual(style);
   expect(result.current.compact).toBe(true);
   rerender({ sheet: true, open: true });
-  expect(result.current.style?.paddingBottom).toBeUndefined();
+  expect(result.current.bottom).toBeUndefined();
   expect(result.current.compact).toBe(false);
   viewport.height = 240;
   act(() => {
@@ -66,7 +66,7 @@ test('measures only while open and removes every listener on close and unmount',
   act(() => result.current.ref!(panel));
   expect(listen).not.toHaveBeenCalled();
   rerender(true);
-  expect(result.current.style?.paddingBottom).toBe(0);
+  expect(result.current.bottom).toBe(window.innerHeight - 500);
   act(() => {
     viewport.dispatchEvent(new Event('scroll'));
   });
@@ -74,7 +74,7 @@ test('measures only while open and removes every listener on close and unmount',
   act(() => {
     window.dispatchEvent(new Event('resize'));
   });
-  expect(result.current.style?.paddingBottom).toBeUndefined();
+  expect(result.current.bottom).toBeUndefined();
 
   rerender(false);
   const update = listen.mock.calls[0][1];

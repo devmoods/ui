@@ -64,7 +64,7 @@ export function useKeyboardInset(isSheet: boolean, open: boolean) {
             ...(area.bottom != null && {
               '--sheet-inset': `${area.bottom}px`,
               // The home indicator is below the keyboard.
-              paddingBottom: 0,
+              '--sheet-safe-area': '0px',
             }),
           }
         : undefined,
