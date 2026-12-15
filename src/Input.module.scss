@@ -91,7 +91,8 @@ textarea.input {
 }
 
 // The browser does not use `rows` when the size follows the content.
-textarea.autoGrow {
+textarea.autoGrow,
+.measuring > div.autoGrow {
   --Input-row-height: #{$line-height};
   --Input-max-height: 50vh;
   @supports (height: 1dvh) {
@@ -103,11 +104,11 @@ textarea.autoGrow {
 
   box-sizing: border-box;
   field-sizing: content;
-  min-height: min(
-    var(--Input-max-height),
+  --Input-min-height: calc(
     var(--Input-rows, 2) * var(--Input-row-height) + 2 *
       var(--input-padding, var(--colors-forms-padding, 12px))
   );
+  min-height: min(var(--Input-max-height), var(--Input-min-height));
   max-height: var(--Input-max-height);
 
   // A single row can be shorter than a finger in a dense theme.
@@ -117,6 +118,38 @@ textarea.autoGrow {
         var(--input-padding, var(--colors-forms-padding, 12px)),
         (44px - var(--Input-row-height)) / 2
       );
+    }
+  }
+}
+
+// The invisible copy wraps at the same width, even when an adornment
+// takes up part of the row. Both items respect the same height limit.
+.measuring {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+
+  > .startAdornment {
+    grid-area: 1 / 1;
+  }
+
+  > .endAdornment {
+    grid-area: 1 / 3;
+  }
+
+  > .autoGrow {
+    grid-area: 1 / 2;
+    align-self: stretch;
+  }
+
+  > div.autoGrow {
+    visibility: hidden;
+    overflow: hidden;
+    resize: none;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+
+    &[wrap='off'] {
+      white-space: pre;
     }
   }
 }

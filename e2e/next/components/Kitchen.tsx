@@ -183,7 +183,14 @@ export function Kitchen() {
             />
           </TableContainer>
           <PaginationControls {...pagination.props} />
-          {/* Exercise the measured fallback at the bottom of a long page. */}
+          <Input
+            label="Full notes"
+            multiline
+            rows={4}
+            autoGrow
+            autoGrowMaxHeight="none"
+          />
+          {/* Exercise the sizing fallback at the bottom of a long page. */}
           <style>{'#reply { field-sizing: fixed }'}</style>
           <Input
             id="reply"

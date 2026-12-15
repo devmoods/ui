@@ -27,7 +27,7 @@ export default defineConfig({
     // The Spreadsheet uses focus, pointer events and the clipboard, the
     // toast uses pointer events, and the top layer test uses a modal
     // <dialog>, [popover] and inert. These differ between browsers.
-    // Input checks scroll clamping during measurement. The
+    // Input checks caret visibility and page and panel scrolling. The
     // bars for iOS Safari under the sidebar menu are checked in WebKit,
     // which picks them by hit-testing. The other tests run in Chromium
     // only.

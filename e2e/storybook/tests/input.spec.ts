@@ -143,5 +143,84 @@ for (const sizing of ['native', 'fallback']) {
       });
       await expect.poll(() => height(reply)).toBe(wide);
     });
+
+    test('a capped reply shrinks when smaller type wraps onto fewer lines', async ({
+      page,
+    }) => {
+      const reply = page.getByRole('textbox', { name: 'Reply' });
+      await reply.evaluate((el) => {
+        el.style.width = '200px';
+        el.style.setProperty('--typography-scale', '1.5');
+      });
+      await reply.fill('hello '.repeat(16));
+      await expect.poll(() => height(reply)).toBe(128);
+      // Let the field settle at its cap before changing typography.
+      await reply.click();
+      expect(await reply.evaluate((el) => el.scrollHeight)).toBeGreaterThan(
+        128,
+      );
+      await reply.evaluate((el) =>
+        el.style.setProperty('--typography-scale', '0.9'),
+      );
+      await expect.poll(() => height(reply)).toBeLessThan(128);
+      expect(
+        await reply.evaluate((el) => el.scrollHeight - el.clientHeight),
+      ).toBe(0);
+    });
+
+    test('normal line height fits four lines without scrolling', async ({
+      page,
+    }) => {
+      const reply = page.getByRole('textbox', { name: 'Reply' });
+      await page.addStyleTag({
+        content: '.customReply { line-height: normal }',
+      });
+      await reply.evaluate((el) => el.classList.add('customReply'));
+      await expect(reply).toHaveCSS('line-height', 'normal');
+      await reply.fill('One\nTwo\nThree\nFour');
+      await expect
+        .poll(() => reply.evaluate((el) => el.scrollHeight - el.clientHeight))
+        .toBe(0);
+      expect(await height(reply)).toBeLessThan(128);
+    });
+
+    test('an empty reply follows changes to the placeholder', async ({
+      page,
+    }) => {
+      const reply = page.getByRole('textbox', { name: 'Reply' });
+      await reply.evaluate((el) => {
+        el.style.width = '150px';
+      });
+      await reply.scrollIntoViewIfNeeded();
+      const initial = await height(reply);
+      await reply.evaluate((el) =>
+        el.setAttribute(
+          'placeholder',
+          'Write a reply to the customer with details of the order and when it will be delivered.',
+        ),
+      );
+      await expect.poll(() => height(reply)).toBe(128);
+      await reply.evaluate((el) => el.setAttribute('placeholder', 'Reply'));
+      await expect.poll(() => height(reply)).toBe(initial);
+    });
+
+    test('dragging the resize handle keeps the chosen height', async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, 'Desktop resize handle');
+      const reply = page.getByRole('textbox', { name: 'Reply' });
+      await reply.scrollIntoViewIfNeeded();
+      const box = (await reply.boundingBox())!;
+      const x = box.x + box.width - 5;
+      const y = box.y + box.height - 5;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + 58, { steps: 6 });
+      await page.mouse.up();
+      // Wait for the element to settle after the drag.
+      await reply.scrollIntoViewIfNeeded();
+      expect(await height(reply)).toBeCloseTo(box.height + 58, 0);
+    });
   });
 }

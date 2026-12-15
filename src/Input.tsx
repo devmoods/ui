@@ -50,52 +50,50 @@ type MultilineInput = (
 // last one, so it stays the props of a single line input.
 type InputWithMultiline = MultilineInput & ComponentWithAs<InputProps, 'input'>;
 
-function fitText(field: HTMLTextAreaElement) {
-  // Reserve the field's space during measurement. Otherwise WebKit and
-  // Firefox can scroll a page or a panel up when it briefly gets shorter.
+// In browsers without field-sizing, let the text size a grid row shared
+// with the textarea. Shrinking the live field to read scrollHeight can
+// scroll the page and hide the caret, especially in Firefox.
+function mirrorText(field: HTMLTextAreaElement, controlled: boolean) {
   const container = field.parentElement!;
-  const { minHeight } = container.style;
-  const { overflowY } = field.style;
-  container.style.minHeight = `${container.offsetHeight}px`;
-  try {
-    // Start at rows so the field can shrink. A temporary scrollbar would
-    // make the text wrap sooner than it will in the expanded field.
-    field.style.height = 'auto';
-    field.style.overflowY = 'hidden';
-    const css = getComputedStyle(field);
-    const padding = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
-    const border = field.offsetHeight - field.clientHeight;
-    // Keep the height in lines so a typography change resizes the field
-    // and the observer can check its wrapping again, even at a fixed width.
-    const lines = Math.round(
-      (field.scrollHeight - padding) / parseFloat(css.lineHeight),
-    );
-    field.style.height = `calc(${lines} * var(--Input-row-height) + ${padding + border}px)`;
-  } finally {
-    field.style.overflowY = overflowY;
-    container.style.minHeight = minHeight;
-  }
-}
+  const mirror = field.ownerDocument.createElement('div');
+  mirror.inert = true;
+  mirror.setAttribute('aria-hidden', 'true');
 
-function watchSize(field: HTMLTextAreaElement, controlled: boolean) {
-  const resize = () => fitText(field);
-  // For controlled fields measure the value React commits, since the
-  // caller can change or reject the edit.
-  if (!controlled) {
-    field.addEventListener('input', resize);
-  }
-  let frame: number;
-  const observer = new ResizeObserver(() => {
-    // Write outside the observer to avoid a resize loop.
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(resize);
+  const syncText = () => {
+    const text = field.value || field.placeholder;
+    // A final newline needs content on the empty last line.
+    mirror.textContent = text.endsWith('\n') ? `${text}\u200b` : text;
+  };
+  const syncStyle = () => {
+    mirror.className = field.className;
+    mirror.style.cssText = field.style.cssText;
+    mirror.setAttribute('rows', String(field.rows));
+    mirror.dir = field.dir;
+    mirror.setAttribute('wrap', field.wrap);
+    syncText();
+  };
+  syncStyle();
+  container.classList.add(styles.measuring);
+  field.after(mirror);
+
+  // A manual resize sets an inline height. Keep it on both grid items.
+  const observer = new MutationObserver(syncStyle);
+  observer.observe(field, {
+    attributeFilter: ['class', 'style', 'rows', 'dir', 'wrap', 'placeholder'],
   });
-  observer.observe(field);
-  return () => {
-    observer.disconnect();
-    cancelAnimationFrame(frame);
-    field.removeEventListener('input', resize);
-    field.style.height = '';
+  // Controlled fields follow the value React commits, since the caller
+  // can change or reject the edit.
+  if (!controlled) {
+    field.addEventListener('input', syncText);
+  }
+  return {
+    syncText,
+    remove() {
+      observer.disconnect();
+      field.removeEventListener('input', syncText);
+      mirror.remove();
+      container.classList.remove(styles.measuring);
+    },
   };
 }
 
@@ -126,6 +124,7 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
 
   const grow = !!autoGrow && InputComponent !== 'input';
   const measured = useRef<HTMLTextAreaElement>(null);
+  const mirror = useRef<ReturnType<typeof mirrorText>>(null);
   const controlled = props.value != null;
   const watch = useCallback(
     (field: HTMLTextAreaElement | null) => {
@@ -136,10 +135,12 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
         return;
       }
 
-      const stop = watchSize(field, controlled);
+      const copy = mirrorText(field, controlled);
+      mirror.current = copy;
       measured.current = field;
       return () => {
-        stop();
+        copy.remove();
+        mirror.current = null;
         measured.current = null;
       };
     },
@@ -150,11 +151,9 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
     watch,
   );
   useSafeLayoutEffect(() => {
-    if (measured.current) {
-      fitText(measured.current);
-    }
-  }, [grow, fieldRef, rows, props.value, props.defaultValue]);
-  useFormReset(measured, fitText, grow && !controlled);
+    mirror.current?.syncText();
+  }, [props.value, props.defaultValue]);
+  useFormReset(measured, () => mirror.current?.syncText(), grow && !controlled);
 
   const reactId = useId();
   const inputId = id || reactId;
@@ -192,6 +191,12 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
             grow
               ? {
                   ['--Input-rows' as string]: rows,
+                  // CSS keywords such as none cannot be arguments to min().
+                  minHeight:
+                    typeof autoGrowMaxHeight === 'string' &&
+                    /^[a-z-]+$/i.test(autoGrowMaxHeight.trim())
+                      ? 'var(--Input-min-height)'
+                      : undefined,
                   ['--Input-max-height' as string]:
                     toCssLength(autoGrowMaxHeight),
                 }

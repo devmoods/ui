@@ -7,8 +7,8 @@ runs the tests. Arguments go to `playwright test`, like
 
 - `tests/home.spec.ts` blocks a story download and checks that the demo
   and other components still work and the failed page can be reloaded.
-- `tests/input.spec.ts` checks how multiline fields grow, scroll and
-  shrink with native `field-sizing` and with the measured fallback.
+- `tests/input.spec.ts` checks how multiline fields grow, scroll, shrink and
+  respond to manual resizing with native `field-sizing` and the fallback.
 - `tests/dev.spec.ts` checks Home, the grouped sidebar and Forms with
   the same story blocked on the Vite development server.
 - `tests/sidebar.spec.ts` checks that the sidebar and current page darken

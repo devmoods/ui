@@ -1,6 +1,6 @@
 import styles from './Input.module.scss';
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 
@@ -114,6 +114,17 @@ describe('<Input />', () => {
     expect(element).not.toHaveAttribute('autoGrowMaxHeight');
   });
 
+  test('switching from unlimited to a length lets the cap override rows again', () => {
+    const { rerender } = render(
+      <Input multiline autoGrow rows={4} autoGrowMaxHeight="none" />,
+    );
+    const field = screen.getByRole('textbox');
+    expect(field.style.minHeight).toBe('var(--Input-min-height)');
+    rerender(<Input multiline autoGrow rows={4} autoGrowMaxHeight="4rem" />);
+    expect(field.style.minHeight).toBe('');
+    expect(field.style.getPropertyValue('--Input-max-height')).toBe('4rem');
+  });
+
   test('autoGrow keeps the textarea ref and input handlers when pasting', async () => {
     const user = userEvent.setup();
     const ref = createRef<HTMLTextAreaElement>();
@@ -144,7 +155,6 @@ describe('<Input />', () => {
 
   test('native field sizing leaves the height to the browser', async () => {
     const user = userEvent.setup();
-    const measure = vi.fn();
     const detach = vi.fn();
     const { unmount } = render(
       <Input
@@ -153,14 +163,13 @@ describe('<Input />', () => {
         ref={(field) => {
           if (field) {
             field.style.setProperty('field-sizing', 'content');
-            Object.defineProperty(field, 'scrollHeight', { get: measure });
             return detach;
           }
         }}
       />,
     );
     await user.type(screen.getByRole('textbox'), 'Hi{Enter}there');
-    expect(measure).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox').nextElementSibling).toBeNull();
     unmount();
     expect(detach).toHaveBeenCalledOnce();
   });
@@ -172,45 +181,46 @@ describe('<Input />', () => {
     );
     const { rerender } = render(input('One'));
     const field = screen.getByRole('textbox');
-    const measure = vi.fn(() => 100);
-    Object.defineProperty(field, 'scrollHeight', { get: measure });
+    const mirror = field.nextElementSibling!;
     await user.type(field, '{Enter}');
     expect(field).toHaveValue('One');
-    expect(measure).not.toHaveBeenCalled();
+    expect(mirror.textContent).toBe('One');
     rerender(input('One\nTwo'));
-    expect(measure).toHaveBeenCalledOnce();
+    expect(mirror.textContent).toBe('One\nTwo');
   });
 
-  test('turning off autoGrow stops measuring and cancels pending resizes', async () => {
+  test('turning off autoGrow removes the copy and stops updating it', async () => {
     const user = userEvent.setup();
-    const original = globalThis.ResizeObserver;
-    const disconnect = vi.fn();
-    let resize: (width: number) => void;
-    globalThis.ResizeObserver = class {
-      constructor(callback: ResizeObserverCallback) {
-        resize = (width) =>
-          callback([{ contentRect: { width } } as ResizeObserverEntry], this);
-      }
-      observe() {}
-      unobserve() {}
-      disconnect = disconnect;
-    };
-    try {
-      const { rerender } = render(<Input multiline autoGrow />);
-      const field = screen.getByRole('textbox');
-      const measure = vi.fn(() => 100);
-      Object.defineProperty(field, 'scrollHeight', { get: measure });
-      resize!(120);
-      resize!(120);
-      rerender(<Input multiline />);
-      expect(disconnect).toHaveBeenCalledOnce();
-      await new Promise(requestAnimationFrame);
-      await user.type(field, 'Hi');
-      expect(measure).not.toHaveBeenCalled();
-      expect(field.style.height).toBe('');
-    } finally {
-      globalThis.ResizeObserver = original;
-    }
+    const { rerender } = render(
+      <Input multiline autoGrow placeholder="Message" />,
+    );
+    const field = screen.getByRole('textbox');
+    const mirror = field.nextElementSibling!;
+    expect(mirror).toHaveAttribute('aria-hidden', 'true');
+    expect(mirror.textContent).toBe('Message');
+    await user.type(field, 'Hi');
+    expect(mirror.textContent).toBe('Hi');
+
+    rerender(<Input multiline />);
+    expect(mirror).not.toBeInTheDocument();
+    await user.type(field, ' again');
+    expect(mirror.textContent).toBe('Hi');
+  });
+
+  test('reset restores the initial text in the autoGrow copy', async () => {
+    const user = userEvent.setup();
+    render(
+      <form>
+        <Input multiline autoGrow defaultValue="Hi" />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const field = screen.getByRole('textbox');
+    const mirror = field.nextElementSibling!;
+    await user.type(field, '{Enter}there');
+    expect(mirror.textContent).toBe('Hi\nthere');
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    await waitFor(() => expect(mirror.textContent).toBe('Hi'));
   });
 
   test('id={} names the field and its container', () => {

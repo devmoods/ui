@@ -138,6 +138,7 @@ export function Playground() {
  * Keep the conversation visible with a one-line reply that grows up to
  * `8rem`. The project brief starts at four lines and can use half the
  * screen. Paste a few paragraphs into either field to try scrolling.
+ * Use `autoGrowMaxHeight="none"` when the full text should stay visible.
  */
 export function AutoGrow() {
   const [brief, setBrief] = useState('');
