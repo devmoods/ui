@@ -58,6 +58,8 @@ export interface UseSwipeToCloseOptions {
   overlayRef?: RefObject<HTMLElement | null>;
   /** The directions the panel can be swiped away in. Defaults to left. */
   directions?: SwipeDirection[];
+  /** Gap in pixels from the panel to the screen edge, e.g. a keyboard. */
+  closeInset?: number;
   /**
    * Let the panel move a little the other way too, with more resistance the
    * further it goes, like in iOS. The panel needs room for it, like a bottom
@@ -106,6 +108,7 @@ export function useSwipeToClose({
   panelRef,
   overlayRef,
   directions = ['left'],
+  closeInset = 0,
   rubberBand = false,
 }: UseSwipeToCloseOptions) {
   const gesture = useRef<Gesture | null>(null);
@@ -249,7 +252,7 @@ export function useSwipeToClose({
       // Pulling the wrong way does not fade it.
       const distance = isAllowed(axis, offset) ? Math.abs(offset) : 0;
       overlay.style.transition = 'none';
-      overlay.style.opacity = `${1 - Math.min(1, distance / getSize(axis))}`;
+      overlay.style.opacity = `${1 - Math.min(1, distance / getCloseDistance(axis))}`;
     }
   };
 
@@ -261,14 +264,15 @@ export function useSwipeToClose({
     }
   };
 
-  const getSize = (axis: 'x' | 'y') => {
+  const getCloseDistance = (axis: 'x' | 'y') => {
     const panel = panelRef.current;
-    return (axis === 'x' ? panel?.offsetWidth : panel?.offsetHeight) || 1;
+    const size = axis === 'x' ? panel?.offsetWidth : panel?.offsetHeight;
+    return (size || 1) + closeInset;
   };
 
   // Ends the drag with an animation that starts at the speed of the finger,
   // so the panel does not jump or stop when it is let go. When closing, the
-  // panel ends where its closed CSS puts it (`translate(±100%)`), so the
+  // panel ends where its closed CSS puts it (its size plus any gap), so the
   // inline styles can be removed after without a jump.
   const release = (
     axis: 'x' | 'y',
@@ -278,7 +282,6 @@ export function useSwipeToClose({
   ) => {
     const panel = panelRef.current;
     const overlay = overlayRef?.current;
-    const size = getSize(axis);
     const direction = Math.sign(offset);
 
     const reducedMotion =
@@ -291,7 +294,7 @@ export function useSwipeToClose({
     }
 
     const distance = closing
-      ? Math.max(1, size - Math.abs(offset))
+      ? Math.max(1, getCloseDistance(axis) - Math.abs(offset))
       : Math.max(1, Math.abs(offset));
     // The speed towards the end position, in px per ms.
     const speed = Math.max(
@@ -314,11 +317,14 @@ export function useSwipeToClose({
     // CSS hides with `visibility` when closed would then go at once, so
     // they stay visible until the slide ends.
     const keepVisible = closing ? `, visibility ${duration}ms` : '';
+    const target = closeInset
+      ? `calc(${direction * 100}% + ${direction * closeInset}px)`
+      : `${direction * 100}%`;
     markStyled(panel, overlay);
     panel?.style.setProperty('transition', `transform ${easing}${keepVisible}`);
     panel?.style.setProperty(
       'transform',
-      translate(axis, closing ? `${direction * 100}%` : '0px'),
+      translate(axis, closing ? target : '0px'),
     );
     if (overlay) {
       overlay.style.transition =

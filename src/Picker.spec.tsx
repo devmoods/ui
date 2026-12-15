@@ -1398,24 +1398,28 @@ describe('as a sheet', () => {
 
     await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog.style.paddingBottom).toBe('0px');
+    expect(dialog.style.getPropertyValue('--sheet-safe-area')).toBe('0px');
 
     viewport.scale = 2;
     act(() => {
       viewport.dispatchEvent(new Event('resize'));
     });
-    expect(dialog.style.paddingBottom).toBe('');
+    expect(dialog.style.getPropertyValue('--sheet-safe-area')).toBe('');
     viewport.scale = 1;
     act(() => {
       viewport.dispatchEvent(new Event('resize'));
     });
-    expect(dialog.style.paddingBottom).toBe('0px');
+    expect(dialog.style.getPropertyValue('--sheet-safe-area')).toBe('0px');
 
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     viewport.height = window.innerHeight;
     await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
-    expect((await screen.findByRole('dialog')).style.paddingBottom).toBe('');
+    expect(
+      (await screen.findByRole('dialog')).style.getPropertyValue(
+        '--sheet-safe-area',
+      ),
+    ).toBe('');
   });
 });
 

@@ -1273,9 +1273,14 @@ export function OrderFilters() {
   from tablets up. Good for filters, sorting and short forms on phones.
   Put `Modal.Footer` last to keep buttons at the bottom while the form
   scrolls. In browsers with `visualViewport`, an open sheet follows the
-  on-screen keyboard and scrolls the focused field into view. Pinch zoom
-  leaves the sheet in place. The modal is in a portal and keeps
-  the colors of a `ThemeScope` and the language of the section around it.
+  on-screen keyboard and scrolls the focused field into view. Below 320px
+  of visible height it uses compact spacing. A short window still leaves
+  room for the home indicator. The sheet drops that padding only when the
+  keyboard shrinks the visual viewport relative to the layout viewport.
+  Pinch zoom leaves the sheet in place. When dismissed, it keeps its height
+  and slides off screen even if the keyboard closes at the same time. The
+  modal is in a portal and keeps the colors of a `ThemeScope` and the
+  language of the section around it.
   Opened inside a native `<dialog>` or `[popover]`, it goes into it, so it
   stays on top, and Escape closes only the modal. The `title` is also its name
   for screen readers. Without a `title`, give it `aria-label`. Other

@@ -224,6 +224,7 @@
 .dialog.sheet {
   --sheet-height: 100dvh;
   --sheet-inset: 0px;
+  --sheet-safe-area: env(safe-area-inset-bottom, 0px);
   top: auto;
   bottom: var(--sheet-inset);
   left: 0;
@@ -233,12 +234,12 @@
   max-height: calc(var(--sheet-height) - 32px);
   height: auto;
   margin: 0 auto;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--sheet-safe-area);
   border-radius: var(--border-radius-m) var(--border-radius-m) 0 0;
   // Ariakit sets data-enter while open, and waits for the transition before
-  // it hides the sheet. A swipe ends with its own transition in
-  // useSwipeToClose, which ends at the same closed position.
-  transform: translateY(100%);
+  // it hides the sheet. Travel past the keyboard too, in case it
+  // retracts during the slide. useSwipeToClose uses the same endpoint.
+  transform: translateY(calc(100% + var(--sheet-inset)));
   transition: transform var(--sheet-transition);
 
   &[data-enter] {
@@ -278,18 +279,24 @@
   }
 }
 
-// With the keyboard open in landscape, the usual header, footer and
-// space above the sheet can leave no room at all for the field.
+// A short window alone does not tell us whether a keyboard covers the
+// home indicator. Make room for the safe area by trimming the gaps.
 .dialog.sheet.compact {
-  --modal-header-height: 52px;
-  max-height: calc(var(--sheet-height) - var(--spacing-s));
+  --modal-header-height: 44px;
+  --sheet-gap: max(0px, var(--spacing-s) - var(--sheet-safe-area));
+  max-height: calc(var(--sheet-height) - var(--sheet-gap));
 
   .header {
     padding-block: var(--spacing-m) var(--spacing-xs);
   }
 
+  .title {
+    font-size: calc(20px * var(--typography-scale, 1));
+    line-height: 1.2;
+  }
+
   .footer {
-    padding-block: var(--spacing-xs) var(--spacing-s);
+    padding-block: min(var(--spacing-xs), var(--sheet-gap)) var(--sheet-gap);
   }
 }
 

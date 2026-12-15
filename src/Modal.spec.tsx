@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type CSSProperties, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { onTestFinished } from 'vitest';
 
 import { Dialog } from './Dialog';
@@ -258,7 +259,124 @@ describe('<Modal />', () => {
     expect(onBlur).not.toHaveBeenCalled();
   });
 
-  test('as a sheet, closes when the header is swiped down', async () => {
+  test('a compact sheet scrolls the focused field clear of the header and footer', async () => {
+    const viewport = Object.assign(new EventTarget(), {
+      height: 240,
+      offsetTop: 60,
+      scale: 1,
+    });
+    const original = globalThis.ResizeObserver;
+    vi.stubGlobal('visualViewport', viewport);
+    const observers = new Map<Element, () => void>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private callback: () => void) {}
+        observe(el: Element) {
+          observers.set(el, this.callback);
+        }
+        disconnect() {
+          for (const [el, callback] of observers) {
+            if (callback === this.callback) {
+              observers.delete(el);
+            }
+          }
+        }
+      },
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+      vi.stubGlobal('ResizeObserver', original);
+    });
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <Modal title="Edit" sheet>
+        <input aria-label="Notes" />
+        <Modal.Footer>
+          <button>Save</button>
+        </Modal.Footer>
+      </Modal>,
+    );
+    const sheet = await screen.findByRole('dialog');
+    expect(sheet).toHaveClass(styles.compact);
+    const field = screen.getByRole('textbox');
+    const body = field.closest('section')!;
+    const save = screen.getByRole('button', { name: 'Save' });
+    const footer = save.closest('footer')!;
+    body.getBoundingClientRect = () => new DOMRect(0, 100, 390, 200);
+    footer.getBoundingClientRect = () => new DOMRect(0, 240, 390, 60);
+    field.getBoundingClientRect = () => new DOMRect(0, 210, 390, 44);
+    const resize = observers.get(body)!;
+    resize();
+    await user.click(field);
+    // 14px under the footer, plus room for the focus ring.
+    expect(body.scrollTop).toBe(18);
+    field.getBoundingClientRect = () => new DOMRect(0, 90, 390, 44);
+    resize();
+    expect(body.scrollTop).toBe(8);
+    field.getBoundingClientRect = () => new DOMRect(0, 120, 390, 44);
+    resize();
+    await user.click(save);
+    resize();
+    expect(body.scrollTop).toBe(8);
+    viewport.height = 320;
+    act(() => {
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    expect(sheet).not.toHaveClass(styles.compact);
+    unmount();
+    expect(observers.has(body)).toBe(false);
+  });
+
+  test('an initially open sheet follows the window its portal mounts in', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    onTestFinished(() => frame.remove());
+    const win = frame.contentWindow!;
+    const viewport = Object.assign(new EventTarget(), {
+      height: win.innerHeight,
+      offsetTop: 0,
+      scale: 1,
+    });
+    Object.defineProperty(win, 'visualViewport', { value: viewport });
+    render(
+      createPortal(
+        <dialog open>
+          <Modal title="Edit" sheet>
+            <input aria-label="Notes" />
+          </Modal>
+        </dialog>,
+        win.document.body,
+      ),
+    );
+    const sheet = win.document.querySelector('[role="dialog"]')!;
+    expect(sheet).not.toHaveClass(styles.compact);
+    viewport.height = 240;
+    act(() => {
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    expect(sheet).toHaveClass(styles.compact);
+    // Without a footer the whole body is available to the field.
+    const field = sheet.querySelector('input')!;
+    const body = field.closest('section')!;
+    body.getBoundingClientRect = () => new DOMRect(0, 60, 390, 180);
+    field.getBoundingClientRect = () => new DOMRect(0, 210, 390, 44);
+    act(() => field.focus());
+    expect(body.scrollTop).toBe(18);
+  });
+
+  test('swiping down on the header slides the sheet past the keyboard', async () => {
+    vi.stubGlobal(
+      'visualViewport',
+      Object.assign(new EventTarget(), {
+        height: window.innerHeight - 360,
+        offsetTop: 60,
+        scale: 1,
+      }),
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
     const onDismiss = vi.fn();
     render(
       <Modal title="Filters" sheet onDismiss={onDismiss}>
@@ -288,7 +406,7 @@ describe('<Modal />', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
     // It slides on out from where it was let go, to where the closed sheet
     // is, so the CSS can take over without a jump.
-    expect(dialog.style.transform).toBe('translateY(100%)');
+    expect(dialog.style.transform).toBe('translateY(calc(100% + 300px))');
     expect(document.querySelector('[data-backdrop]')).toHaveClass(styles.sheet);
   });
 

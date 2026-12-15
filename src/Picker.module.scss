@@ -365,18 +365,20 @@
 .popover.sheet {
   --sheet-height: 100dvh;
   --sheet-inset: 0px;
+  --sheet-safe-area: env(safe-area-inset-bottom, 0px);
   width: 100%;
   max-width: 640px;
   min-width: 0;
   max-height: min(85dvh, calc(var(--sheet-height) - 32px));
   margin: 0 auto var(--sheet-inset);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--sheet-safe-area);
   border-bottom-width: 0;
   border-radius: var(--border-radius-m) var(--border-radius-m) 0 0;
   overflow: visible;
   // Ariakit sets data-enter while open, and waits for the transition before
-  // it hides the sheet.
-  transform: translateY(100%);
+  // it hides the sheet. Travel past the keyboard too, in case it
+  // retracts during the slide. useSwipeToClose uses the same endpoint.
+  transform: translateY(calc(100% + var(--sheet-inset)));
   transition: transform var(--sheet-transition);
 
   &[data-enter] {

@@ -32,11 +32,16 @@ runs the tests. Arguments go to `playwright test`, like
   shows USD to the right of the amount. The tests resize and pan the visual
   viewport to check the focused field and sticky footer in Modal, the
   placement of Dialog and Picker sheets, and the return to normal padding
-  after the keyboard closes. Search and Cancel stay visible in an action
-  sheet over a modal. Swiping an action cancels the sheet, which can open
-  again at once. A long press on a link shows its tooltip without following
-  the link. Pull to refresh loads new items, and everything that can be
-  tapped in a story is at least 44px.
+  after the keyboard closes. They check a 34px bottom safe area in a short
+  window without a keyboard and when both viewports shrink together.
+  Saving in Modal and swiping down in Picker keep the sheet's
+  layout and slide it off screen even if the keyboard closes mid-slide.
+  A sheet closes when swiped down and
+  opens again at once, a long press on a link shows its tooltip without
+  following the link, pull to refresh loads new items, and everything that
+  can be tapped in a story is at least 44px.
+  Search and Cancel stay visible in an action sheet over a modal. Swiping
+  an action cancels the sheet, which can open again at once.
 
 ## Known problems
 
