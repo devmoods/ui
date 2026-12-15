@@ -196,6 +196,54 @@ async function checkSheet(sheet: Locator, top: number, bottom: number) {
   await expect(sheet.getByRole('textbox', { name: 'Notes' })).toBeFocused();
 }
 
+// Dismiss the keyboard halfway through the slide. Seek the transition
+// in the page so we can measure its end before Ariakit hides the panel.
+async function checkKeyboardExit(
+  sheet: Locator,
+  close: () => Promise<unknown>,
+) {
+  const layout = await sheet.evaluateHandle((el) => {
+    function read() {
+      const { bottom, paddingBottom } = getComputedStyle(el);
+      return {
+        bottom,
+        paddingBottom,
+        height: el.clientHeight,
+        header: el.querySelector('header')?.clientHeight,
+      };
+    }
+    const sample = { layouts: [read()], endTop: -1 };
+    const observer = new MutationObserver(() => {
+      observer.disconnect();
+      sample.layouts.push(read());
+      const slide = el
+        .getAnimations()
+        .find(
+          (a) =>
+            a instanceof CSSTransition && a.transitionProperty === 'transform',
+        )!;
+      slide.currentTime = Number(slide.effect!.getComputedTiming().endTime) / 2;
+      const viewport = window.visualViewport!;
+      for (const key of ['height', 'offsetTop', 'scale']) {
+        Reflect.deleteProperty(viewport, key);
+      }
+      viewport.dispatchEvent(new Event('resize'));
+      slide.finish();
+      sample.endTop = el.getBoundingClientRect().top;
+    });
+    observer.observe(el, { attributeFilter: ['data-enter'] });
+    return sample;
+  });
+  await close();
+  await expect(sheet).toBeHidden();
+  const {
+    layouts: [open, closing],
+    endTop,
+  } = await layout.jsonValue();
+  expect(closing).toEqual(open);
+  expect(endTop).toBeGreaterThanOrEqual(844);
+}
+
 test('the keyboard leaves the last field and sticky footer in view as the sheet moves', async ({
   page,
 }) => {
@@ -245,34 +293,11 @@ test('the keyboard leaves the last field and sticky footer in view as the sheet 
   expect((await sheet.boundingBox())!.height).toBe(812);
 
   // On iOS, tapping Save can leave the keyboard up until the field is gone.
-  // Record the layout when Ariakit starts the exit, before it hides the sheet.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await setVisualViewport(page, 240, 90);
   await checkSheet(sheet, 98, 330);
-  const layouts = await sheet.evaluateHandle((el) => {
-    function read() {
-      const { bottom, paddingBottom } = getComputedStyle(el);
-      return {
-        bottom,
-        paddingBottom,
-        height: el.clientHeight,
-        header: el.querySelector('header')!.clientHeight,
-      };
-    }
-    const samples = [read()];
-    const observer = new MutationObserver(() => {
-      samples.push(read());
-      observer.disconnect();
-    });
-    observer.observe(el, { attributeFilter: ['data-enter'] });
-    return samples;
-  });
-  await finger.tap(await centerOf(save));
-  await expect(sheet).toBeHidden();
-  const [open, closing] = await layouts.jsonValue();
-  expect(closing).toEqual(open);
+  await checkKeyboardExit(sheet, async () => finger.tap(await centerOf(save)));
 
-  await setVisualViewport(page, 844);
   await finger.tap(
     await centerOf(page.getByRole('button', { name: 'Edit event' })),
   );
@@ -300,6 +325,26 @@ test('a sheet keeps the focused field clear of the footer when the keyboard resi
   await checkSheet(sheet, 8, 240);
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(sheet).toHaveCSS('padding-bottom', '34px');
+});
+
+test('swiping a Picker sheet clears the screen as the keyboard closes', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.goto('/components/Picker');
+  await finger.tap(
+    await centerOf(page.getByRole('combobox', { name: 'Fruit', exact: true })),
+  );
+  const sheet = page.getByRole('dialog', { name: 'Fruit', exact: true });
+  await setVisualViewport(page, 420, 110);
+  await expect
+    .poll(() => sheet.evaluate((el) => el.getBoundingClientRect().bottom))
+    .toBe(530);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const header = await centerOf(sheet.getByText('Fruit', { exact: true }));
+  await checkKeyboardExit(sheet, () =>
+    finger.drag(header, { x: header.x, y: header.y + 120 }),
+  );
 });
 
 for (const [component, role, name] of [

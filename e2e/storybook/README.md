@@ -33,8 +33,9 @@ runs the tests. Arguments go to `playwright test`, like
   viewport to check the focused field and sticky footer in Modal, the
   placement of Dialog and Picker sheets, and the return to normal padding
   after the keyboard closes. They also shrink both viewports with a 34px
-  safe area and check that saving with the keyboard open keeps the sheet's
-  layout as it slides out. A sheet closes when swiped down and
+  safe area. Saving in Modal and swiping down in Picker keep the sheet's
+  layout and slide it off screen even if the keyboard closes mid-slide.
+  A sheet closes when swiped down and
   opens again at once, a long press on a link shows its tooltip without
   following the link, pull to refresh loads new items, and everything that
   can be tapped in a story is at least 44px.

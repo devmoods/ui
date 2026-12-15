@@ -365,7 +365,18 @@ describe('<Modal />', () => {
     expect(body.scrollTop).toBe(18);
   });
 
-  test('as a sheet, closes when the header is swiped down', async () => {
+  test('swiping down on the header slides the sheet past the keyboard', async () => {
+    vi.stubGlobal(
+      'visualViewport',
+      Object.assign(new EventTarget(), {
+        height: window.innerHeight - 360,
+        offsetTop: 60,
+        scale: 1,
+      }),
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
     const onDismiss = vi.fn();
     render(
       <Modal title="Filters" sheet onDismiss={onDismiss}>
@@ -395,7 +406,7 @@ describe('<Modal />', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
     // It slides on out from where it was let go, to where the closed sheet
     // is, so the CSS can take over without a jump.
-    expect(dialog.style.transform).toBe('translateY(100%)');
+    expect(dialog.style.transform).toBe('translateY(calc(100% + 300px))');
     expect(document.querySelector('[data-backdrop]')).toHaveClass(styles.sheet);
   });
 

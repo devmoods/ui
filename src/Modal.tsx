@@ -97,6 +97,7 @@ export function Modal({
     panelRef: dialogRef,
     overlayRef: backdropRef,
     directions: ['down'],
+    closeInset: keyboardInset.bottom,
     rubberBand: true,
   });
   const contentSwipe = {

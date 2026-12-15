@@ -55,6 +55,7 @@ export function useKeyboardInset(isSheet: boolean, open: boolean) {
 
   return {
     ref: isSheet ? setPanel : undefined,
+    bottom: isSheet ? area?.bottom : undefined,
     compact: isSheet && area != null && area.height < 320,
     style:
       isSheet && area

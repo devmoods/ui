@@ -1275,8 +1275,9 @@ export function OrderFilters() {
   scrolls. In browsers with `visualViewport`, an open sheet follows the
   on-screen keyboard and scrolls the focused field into view. Below 320px
   of visible height it uses compact spacing and drops the bottom safe-area
-  padding to leave room for the field and footer. Pinch zoom
-  leaves the sheet in place. The modal is in a portal and keeps
+  padding to leave room for the field and footer. Pinch zoom leaves the
+  sheet in place. When dismissed, it keeps its height and slides off screen
+  even if the keyboard closes at the same time. The modal is in a portal and keeps
   the colors of a `ThemeScope` and the language of the section around it.
   Opened inside a native `<dialog>` or `[popover]`, it goes into it, so it
   stays on top, and Escape closes only the modal. The `title` is also its name
