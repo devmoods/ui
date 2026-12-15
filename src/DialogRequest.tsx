@@ -5,6 +5,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useInsertionEffect,
   useRef,
   useState,
 } from 'react';
@@ -280,6 +281,13 @@ export function useDialogRequest<Options, Result>(
   const themeScope = use(ThemeScopeContext);
   const locale = use(LocaleContext);
   const texts = use(TextsContext);
+  // Inline texts can change identity on every render. Keep the request
+  // callback stable and update its translations before callers' layout effects.
+  const language = useRef({ locale, texts });
+  useInsertionEffect(() => {
+    language.current = { locale, texts };
+  }, [locale, texts]);
+
   const request = useCallback(
     (options: Options) => {
       const field = askedFrom();
@@ -291,11 +299,10 @@ export function useDialogRequest<Options, Result>(
           finalFocus: returnFocusRef(field),
         },
         themeScope,
-        locale,
-        texts,
+        ...language.current,
       });
     },
-    [ask, themeScope, locale, texts],
+    [ask, themeScope],
   );
   if (ask == null) {
     throw new Error(`use${name} must be used inside <${name}Provider>`);

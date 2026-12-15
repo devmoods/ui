@@ -252,6 +252,32 @@ test('replacement starts a new search, unmount and late calls cancel', async () 
   expect(await choose({ title: 'Late', actions })).toBeNull();
 });
 
+test('replacement moves focus when it adds or removes Search', async () => {
+  const user = userEvent.setup();
+  const { result } = renderHook(useActionSheet, {
+    wrapper: ActionSheetProvider,
+  });
+  async function ask(searchable: boolean) {
+    await act(async () => {
+      void result
+        .current({ title: 'Project', actions, searchable })
+        .then(answers);
+    });
+  }
+
+  await ask(false);
+  await waitFor(() => expect(button('Share')).toHaveFocus());
+  await ask(true);
+  await waitFor(() => expect(screen.getByRole('searchbox')).toHaveFocus());
+  await ask(false);
+  expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+  await waitFor(() => expect(button('Share')).toHaveFocus());
+  await user.keyboard('{Enter}');
+  await waitFor(() =>
+    expect(answers.mock.calls).toEqual([[null], [null], ['share']]),
+  );
+});
+
 test('a swipe cancels on phones without opening the on-screen keyboard', async () => {
   const original = window.matchMedia;
   window.matchMedia = (query) => {

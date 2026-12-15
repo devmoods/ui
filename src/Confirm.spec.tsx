@@ -21,6 +21,7 @@ import {
 
 import { type ConfirmOptions, ConfirmProvider, useConfirm } from './Confirm';
 import { DropdownMenu } from './DropdownMenu';
+import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
 
 const answers: boolean[] = [];
@@ -89,6 +90,43 @@ test('resolves to true when the user confirms', async () => {
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Ask' })).toHaveFocus(),
   );
+});
+
+test('inline translations do not restart an effect that asks for confirmation', async () => {
+  const user = userEvent.setup();
+  function AskOnMount() {
+    const confirm = useConfirm();
+    useEffect(() => {
+      void confirm({ title: 'Continue?' }).then((answer) =>
+        answers.push(answer),
+      );
+    }, [confirm]);
+    return (
+      <button onClick={() => confirm({ title: 'Fortsette?' })}>Ask</button>
+    );
+  }
+  function App({ norwegian = false }) {
+    return (
+      <ConfirmProvider>
+        <LocaleProvider
+          locale={norwegian ? 'nb' : 'en'}
+          texts={{ 'dialog.confirm': norwegian ? 'Ja' : 'Yes' }}
+        >
+          <AskOnMount />
+        </LocaleProvider>
+      </ConfirmProvider>
+    );
+  }
+  const { rerender } = render(<App />);
+  await screen.findByRole('button', { name: 'Yes' });
+  rerender(<App />);
+  await user.click(screen.getByRole('button', { name: 'Yes' }));
+  await waitFor(() => expect(answers).toEqual([true]));
+
+  rerender(<App norwegian />);
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await screen.findByRole('button', { name: 'Ja' });
+  await user.click(screen.getByRole('button', { name: 'Avbryt' }));
 });
 
 test('resolves to false on Cancel and Escape', async () => {
