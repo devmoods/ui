@@ -70,7 +70,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   its content waits for the delay.
 - `tests/lightbox.spec.ts`: touch in `ImageLightbox`: the thumbnail strip
   scrolls with a swipe, a drag down closes it, and deleting photos while
-  it is open shows the nearest one and gives focus back.
+  it is open shows the nearest one and gives focus back. With `zoom`, a
+  pinch zooms the image and not the page, the finger left after a pinch
+  does not swipe, and a double-tap goes back to fit size.
 - `tests/spreadsheet.spec.ts`: `Spreadsheet` with a mouse (editing,
   formulas, selecting by dragging, copy, cut and paste), a grid taller
   than the window, and touch. Runs in Chromium, Firefox and WebKit.

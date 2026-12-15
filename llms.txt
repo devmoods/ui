@@ -161,7 +161,11 @@ export function Language({
 - The library has `enTexts`, `nbTexts` (Norwegian bokmål) and `nnTexts`
   (Norwegian nynorsk). For another language, make an object of the type
   `ComponentTexts`. Its keys are named after the component, like
-  `'dialog.confirm'`, and its type lists them all.
+  `'dialog.confirm'`, and its type lists them all. Texts added after
+  version 2.27 are optional in the type, so a dictionary made for an older
+  version still compiles. Until you add them, the texts of the library in
+  the language of the locale are used (English for a language it does not
+  have).
 - For English words with the dates and numbers of another locale, pass
   `texts={enTexts}`, like `<LocaleProvider locale="nb-NO" texts={enTexts}>`.
 - A prop on a component wins, like `confirmLabel` on `Dialog` or `aria-label`
@@ -1331,7 +1335,13 @@ export function OrderFilters() {
   image, a strip of thumbnails at the bottom scrolls sideways and keeps the
   current one in the middle. Set `thumbnail` to a small URL so the strip
   does not load the big images, or `thumbnails={false}` to hide it. Drag
-  the image down (or up) to close. `onClose` should set `open` to false
+  the image down (or up) to close. Set `zoom` for screenshots and photos
+  with small details: then a pinch or a double-tap zooms in on that spot,
+  and there are zoom buttons at the top. Ctrl with the mouse wheel and the
+  + - and 0 keys zoom too. While zoomed, a drag or the arrow keys move the
+  image inside its edges, and only at fit size does a swipe change the
+  image or close it. Each new image starts at fit size. Without `zoom`, a
+  pinch zooms the page, like in the rest of the app. `onClose` should set `open` to false
   at once; if the lightbox is still open half a second later, the image
   comes back. It is fine to mount it before the photos have loaded: with
   no images it stays closed. If the last image is removed while it is

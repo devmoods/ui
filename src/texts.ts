@@ -68,6 +68,15 @@ export interface ComponentTexts {
   'imageLightbox.next': string;
   /** The label of the thumbnail strip. */
   'imageLightbox.thumbnails': string;
+  // Texts added after 2.27 are optional, so a dictionary made for an older
+  // version still compiles. Without them, the texts of the library in the
+  // language of the locale are used.
+  /** The label of the zoom buttons, with `zoom` on. */
+  'imageLightbox.zoom'?: string;
+  'imageLightbox.zoomIn'?: string;
+  'imageLightbox.zoomOut'?: string;
+  /** The button that shows the zoom level. Takes `{zoom}`, like "200%". */
+  'imageLightbox.resetZoom'?: string;
 
   'pagination.page': string;
   /** The rows that are shown. Takes `{from}`, `{to}` and `{total}`. */
@@ -188,7 +197,7 @@ export interface ComponentTexts {
 }
 
 /** The English texts. They are the default. */
-export const enTexts: ComponentTexts = {
+export const enTexts: Required<ComponentTexts> = {
   close: 'Close',
   loading: 'Loading',
 
@@ -228,6 +237,10 @@ export const enTexts: ComponentTexts = {
   'imageLightbox.previous': 'Previous image',
   'imageLightbox.next': 'Next image',
   'imageLightbox.thumbnails': 'Images',
+  'imageLightbox.zoom': 'Zoom',
+  'imageLightbox.zoomIn': 'Zoom in',
+  'imageLightbox.zoomOut': 'Zoom out',
+  'imageLightbox.resetZoom': 'Reset zoom ({zoom})',
 
   'pagination.page': 'Page',
   'pagination.range': '{from} to {to} of {total}',
@@ -296,7 +309,7 @@ export const enTexts: ComponentTexts = {
 };
 
 /** The texts in Norwegian (bokmål). */
-export const nbTexts: ComponentTexts = {
+export const nbTexts: Required<ComponentTexts> = {
   close: 'Lukk',
   loading: 'Laster',
 
@@ -336,6 +349,10 @@ export const nbTexts: ComponentTexts = {
   'imageLightbox.previous': 'Forrige bilde',
   'imageLightbox.next': 'Neste bilde',
   'imageLightbox.thumbnails': 'Bilder',
+  'imageLightbox.zoom': 'Zoom',
+  'imageLightbox.zoomIn': 'Zoom inn',
+  'imageLightbox.zoomOut': 'Zoom ut',
+  'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
 
   'pagination.page': 'Side',
   'pagination.range': '{from} til {to} av {total}',
@@ -404,7 +421,7 @@ export const nbTexts: ComponentTexts = {
 };
 
 /** The texts in Norwegian (nynorsk). */
-export const nnTexts: ComponentTexts = {
+export const nnTexts: Required<ComponentTexts> = {
   close: 'Lukk',
   loading: 'Lastar',
 
@@ -444,6 +461,10 @@ export const nnTexts: ComponentTexts = {
   'imageLightbox.previous': 'Førre bilete',
   'imageLightbox.next': 'Neste bilete',
   'imageLightbox.thumbnails': 'Bilete',
+  'imageLightbox.zoom': 'Zoom',
+  'imageLightbox.zoomIn': 'Zoom inn',
+  'imageLightbox.zoomOut': 'Zoom ut',
+  'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
 
   'pagination.page': 'Side',
   'pagination.range': '{from} til {to} av {total}',

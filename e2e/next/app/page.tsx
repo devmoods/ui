@@ -14,6 +14,7 @@ const pages = [
   '/header-actions/icon',
   '/lightbox',
   '/lightbox-delete',
+  '/lightbox-zoom',
   '/responsive',
   '/storage',
   '/dates',

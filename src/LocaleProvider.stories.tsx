@@ -198,7 +198,8 @@ export function AllTexts() {
       <Intro>
         All the texts, with the two sets that come with the library. For another
         language, make an object of the type <code>ComponentTexts</code>.
-        TypeScript says which texts are missing.
+        TypeScript says which texts are missing. Texts added after 2.27 are
+        optional, and use the library's texts until you add them.
       </Intro>
       <TableContainer>
         <Table

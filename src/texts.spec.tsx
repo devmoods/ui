@@ -320,6 +320,39 @@ describe('the Norwegian texts', () => {
     expect(button('Lukk')).toBeInTheDocument();
   });
 
+  test('ImageLightbox zoom, also with a dictionary from before zoom', async () => {
+    // An app's own dictionary from 2.27 has no zoom texts, and must still
+    // compile without a cast.
+    const {
+      'imageLightbox.zoom': _zoom,
+      'imageLightbox.zoomIn': _zoomIn,
+      'imageLightbox.zoomOut': _zoomOut,
+      'imageLightbox.resetZoom': _resetZoom,
+      ...before
+    } = nbTexts;
+    const dictionary: ComponentTexts = before;
+    renderWithTexts(
+      <ImageLightbox
+        open
+        onClose={noop}
+        images={['a.png']}
+        currentImage={0}
+        onImageChange={noop}
+        zoom
+      />,
+      dictionary,
+    );
+    await dialogIsReady();
+    // The library's texts for the locale fill in.
+    expect(screen.getByRole('group', { name: 'Zoom' })).toBeInTheDocument();
+    expect(button('Zoom inn')).toBeInTheDocument();
+    expect(button('Zoom ut')).toBeInTheDocument();
+    // The zoom level is written like the locale writes percent.
+    expect(
+      screen.getByRole('button', { name: /^Tilbakestill zoom \(100\s%\)$/ }),
+    ).toHaveTextContent(/^100\s%$/);
+  });
+
   test('PaginationControls', async () => {
     const { container } = renderWithTexts(pagination());
     expect(container).toHaveTextContent('1 til 10 av 50');
