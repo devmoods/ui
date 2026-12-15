@@ -1302,10 +1302,10 @@ export function OrderFilters() {
   opens on top of the native `<dialog>` or `[popover]` that contains the
   pressed or focused button. It keeps the language of that section and
   uses the `ThemeScope` and `LocaleProvider` around the caller, including
-  custom translations. Each question uses the translations in effect when
-  you ask. Changing translations keeps the same `confirm` function, so it
-  won't restart an effect that depends on `confirm`. When the question
-  closes, focus returns to the trigger if it is still available.
+  custom translations. Each question uses the theme and translations in
+  effect when you ask. Changing either keeps the same `confirm` function,
+  so it won't restart an effect that depends on `confirm`. When the
+  question closes, focus returns to the trigger if it is still available.
 - `useActionSheet()` offers a choice of actions in a bottom sheet on phones
   and a compact dialog on larger screens. Give each action a unique string
   `id` and a `label`. An action can also have an `icon`, a `description`,
@@ -1318,7 +1318,8 @@ export function OrderFilters() {
   than ten actions unless you set `searchable`. Enter in Search leaves
   the surrounding form alone. Use the up and down arrows to move between
   enabled actions and Enter or Space to choose. Like `useConfirm`, it
-  uses the caller's theme and translations and returns focus to the
+  uses the caller's theme and translations when you ask. The `choose`
+  function stays the same when either changes. Focus returns to the
   trigger on close, including inside a shadow root. It works inside a
   `Modal` or native `<dialog>`. If a new request comes from another
   native dialog, the new actions open there.

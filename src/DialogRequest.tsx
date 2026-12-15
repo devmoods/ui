@@ -281,12 +281,12 @@ export function useDialogRequest<Options, Result>(
   const themeScope = use(ThemeScopeContext);
   const locale = use(LocaleContext);
   const texts = use(TextsContext);
-  // Inline texts can change identity on every render. Keep the request
-  // callback stable and update its translations before callers' layout effects.
-  const language = useRef({ locale, texts });
+  // Inline themes and texts can change identity on every render. Keep the
+  // callback stable and capture the latest values before callers' layout effects.
+  const caller = useRef({ themeScope, locale, texts });
   useInsertionEffect(() => {
-    language.current = { locale, texts };
-  }, [locale, texts]);
+    caller.current = { themeScope, locale, texts };
+  }, [themeScope, locale, texts]);
 
   const request = useCallback(
     (options: Options) => {
@@ -298,11 +298,10 @@ export function useDialogRequest<Options, Result>(
           place: portalRootOf(field, null),
           finalFocus: returnFocusRef(field),
         },
-        themeScope,
-        ...language.current,
+        ...caller.current,
       });
     },
-    [ask, themeScope],
+    [ask],
   );
   if (ask == null) {
     throw new Error(`use${name} must be used inside <${name}Provider>`);

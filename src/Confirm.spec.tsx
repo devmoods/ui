@@ -23,6 +23,8 @@ import { type ConfirmOptions, ConfirmProvider, useConfirm } from './Confirm';
 import { DropdownMenu } from './DropdownMenu';
 import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
+import { convertToDarkTheme, createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
 
 const answers: boolean[] = [];
 
@@ -127,6 +129,41 @@ test('inline translations do not restart an effect that asks for confirmation', 
   await user.click(screen.getByRole('button', { name: 'Ask' }));
   await screen.findByRole('button', { name: 'Ja' });
   await user.click(screen.getByRole('button', { name: 'Avbryt' }));
+});
+
+test('an inline theme keeps the question open and the next request uses the new theme', async () => {
+  const user = userEvent.setup();
+  function Question({ title }: { title: string }) {
+    const confirm = useConfirm();
+    useLayoutEffect(() => {
+      void confirm({ title }).then((answer) => answers.push(answer));
+    }, [confirm, title]);
+    return null;
+  }
+  function App({ dark = false }) {
+    return (
+      <ConfirmProvider>
+        <ThemeScope
+          theme={dark ? convertToDarkTheme(createTheme({})) : createTheme({})}
+        >
+          <Question title={dark ? 'Send?' : 'Save?'} />
+        </ThemeScope>
+      </ConfirmProvider>
+    );
+  }
+
+  const { rerender } = render(<App />);
+  const first = await screen.findByRole('dialog', { name: 'Save?' });
+  expect(first.style.colorScheme).toBe('light');
+  rerender(<App />);
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([true]));
+
+  rerender(<App dark />);
+  const next = await screen.findByRole('dialog', { name: 'Send?' });
+  expect(next.style.colorScheme).toBe('dark');
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(answers).toEqual([true, false]));
 });
 
 test('resolves to false on Cancel and Escape', async () => {
