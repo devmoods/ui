@@ -119,6 +119,7 @@ export function Modal({
             {...props}
             ref={forkedRef}
             initialFocus={initialFocusRef}
+            finalFocus={place.finalFocus}
             open={isOpen}
             onClose={(e) => {
               // Only `isOpen` closes the modal. Without this it closes and opens

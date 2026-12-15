@@ -1,0 +1,285 @@
+import styles from './ActionSheet.module.scss';
+
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
+import { Button, type ButtonIntent } from './Button';
+import {
+  type Ask,
+  DialogRequestProvider,
+  useDialogRequest,
+} from './DialogRequest';
+import { Modal } from './Modal';
+import { SearchInput } from './SearchInput';
+import { searchText } from './searchText';
+import { useResponsiveValue } from './useResponsiveValue';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { useText } from './useText';
+import { createNamedContext, cx } from './utils';
+
+export interface ActionSheetAction<Id extends string = string> {
+  /** Unique within the sheet. Returned as given, also after a search. */
+  id: Id;
+  /** The name of the action. Search matches this text. */
+  label: string;
+  description?: ReactNode;
+  icon?: ReactNode;
+  disabled?: boolean;
+  /** Danger changes the color. The caller decides whether to ask for confirmation. */
+  intent?: ButtonIntent;
+}
+
+export interface ActionSheetOptions<Id extends string = string> {
+  /** The heading and accessible name of the dialog. */
+  title: ReactNode;
+  actions: readonly ActionSheetAction<Id>[];
+  /** Show a search field. Defaults to true with more than ten actions. */
+  searchable?: boolean;
+  cancelLabel?: ReactNode;
+}
+
+type Choose = <Id extends string>(
+  options: ActionSheetOptions<Id>,
+) => Promise<Id | null>;
+
+const ActionSheetContext = createNamedContext<Ask<
+  ActionSheetOptions,
+  string | null
+> | null>('ActionSheetContext', null);
+
+/** Put one at the root of the app for useActionSheet. */
+export function ActionSheetProvider({ children }: { children: ReactNode }) {
+  return (
+    <DialogRequestProvider
+      context={ActionSheetContext}
+      cancelled={null}
+      render={(options, isOpen, answer, revision) => (
+        <ActionSheet
+          {...options}
+          isOpen={isOpen}
+          answer={answer}
+          revision={revision}
+        />
+      )}
+    >
+      {children}
+    </DialogRequestProvider>
+  );
+}
+
+/**
+ * Choose one action in a sheet on phones or a dialog on larger screens.
+ * Resolves with its ID, or null on dismissal, replacement or provider unmount.
+ */
+export function useActionSheet(): Choose {
+  // Each request can only answer with an ID from its own actions or null.
+  return useDialogRequest(ActionSheetContext, 'ActionSheet') as Choose;
+}
+
+interface SheetProps extends ActionSheetOptions {
+  isOpen: boolean;
+  answer: (id: string | null) => void;
+  revision: number;
+}
+
+function ActionSheet({
+  title,
+  actions,
+  searchable = actions.length > 10,
+  cancelLabel,
+  isOpen,
+  answer,
+  revision,
+}: SheetProps) {
+  const isSheet = useResponsiveValue([true, false, false]);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  // On phones, leave the keyboard closed until the user taps Search.
+  // Ariakit focuses again if the ref changes when the viewport resizes.
+  const preferredFocus = searchable && !isSheet ? searchRef : buttonRef;
+  const [initialFocusRef] = useState(preferredFocus);
+
+  // Ariakit focuses on open. A replacement resets just the content, so the
+  // same dialog still knows where to return focus when it closes.
+  const focusedRevision = useRef(revision);
+  useSafeLayoutEffect(() => {
+    if (revision !== focusedRevision.current) {
+      focusedRevision.current = revision;
+      preferredFocus.current?.focus();
+    }
+  }, [revision, preferredFocus]);
+
+  return (
+    <Modal
+      title={title}
+      sheet={isSheet}
+      className={cx(styles.dialog, !isSheet && styles.compact)}
+      initialFocusRef={initialFocusRef}
+      isOpen={isOpen}
+      onDismiss={() => answer(null)}
+      hideCloseButton
+    >
+      <Actions
+        key={revision}
+        actions={actions}
+        searchable={searchable}
+        cancelLabel={cancelLabel}
+        answer={answer}
+        searchRef={searchRef}
+        buttonRef={buttonRef}
+      />
+    </Modal>
+  );
+}
+
+interface ActionsProps extends Omit<
+  SheetProps,
+  'title' | 'isOpen' | 'revision'
+> {
+  searchRef: RefObject<HTMLInputElement | null>;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+}
+
+function Actions({
+  actions,
+  searchable,
+  cancelLabel,
+  answer,
+  searchRef,
+  buttonRef,
+}: ActionsProps) {
+  const t = useText();
+  const [search, setSearch] = useState('');
+  const list = useRef<HTMLDivElement>(null);
+  const labels = useMemo(
+    () => (searchable ? actions.map((action) => searchText(action.label)) : []),
+    [actions, searchable],
+  );
+  const query = searchText(search.trim());
+  const shown = query
+    ? actions.filter((_, i) => labels[i].includes(query))
+    : actions;
+  const first = shown.findIndex((action) => !action.disabled);
+
+  // Native buttons keep Tab, Space and Enter. Arrows also work from Search.
+  function navigate(event: KeyboardEvent<HTMLElement>) {
+    const { key, target } = event;
+    const inSearch = target === searchRef.current;
+    if (event.defaultPrevented || event.nativeEvent.isComposing) {
+      return;
+    }
+    if (inSearch && key === 'Escape') {
+      // SearchInput would otherwise clear the text and keep the sheet open.
+      event.preventDefault();
+      answer(null);
+      return;
+    }
+    if (
+      key !== 'ArrowDown' &&
+      key !== 'ArrowUp' &&
+      (inSearch || (key !== 'Home' && key !== 'End'))
+    ) {
+      return;
+    }
+    event.preventDefault();
+    const buttons = Array.from(
+      list.current!.querySelectorAll<HTMLButtonElement>(
+        ':scope > button:enabled',
+      ),
+    );
+    const index = buttons.indexOf(target as HTMLButtonElement);
+    if (key === 'ArrowDown') {
+      (buttons[index + 1] ?? buttons[0])?.focus();
+    } else if (key === 'ArrowUp') {
+      (buttons[index - 1] ?? buttons.at(-1))?.focus();
+    } else {
+      (key === 'Home' ? buttons[0] : buttons.at(-1))?.focus();
+    }
+  }
+
+  return (
+    <>
+      {searchable && (
+        <SearchInput
+          ref={searchRef}
+          className={styles.search}
+          // A portal in a native dialog can be inside the caller's form.
+          // Keep Enter in Search from submitting it.
+          form=""
+          aria-label={t('picker.search')}
+          placeholder={t('picker.search')}
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
+          onKeyDown={navigate}
+        />
+      )}
+      <div className={styles.list} ref={list}>
+        {shown.map((action, i) => (
+          <Action
+            key={action.id}
+            action={action}
+            ref={i === first ? buttonRef : undefined}
+            onKeyDown={navigate}
+            onClick={() => answer(action.id)}
+          />
+        ))}
+        {shown.length === 0 && <div role="status">{t('picker.noMatches')}</div>}
+      </div>
+      <Button
+        variant="outlined"
+        className={styles.cancel}
+        ref={first < 0 ? buttonRef : undefined}
+        onClick={() => answer(null)}
+      >
+        {cancelLabel ?? t('dialog.cancel')}
+      </Button>
+    </>
+  );
+}
+
+function Action({
+  action,
+  ref,
+  onKeyDown,
+  onClick,
+}: {
+  action: ActionSheetAction;
+  ref?: RefObject<HTMLButtonElement | null>;
+  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+  onClick: () => void;
+}) {
+  const descriptionId = useId();
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={cx(styles.action, action.intent === 'danger' && styles.danger)}
+      aria-describedby={action.description != null ? descriptionId : undefined}
+      disabled={action.disabled}
+      onKeyDown={onKeyDown}
+      onClick={onClick}
+    >
+      {action.icon != null && (
+        <span className={styles.icon} aria-hidden>
+          {action.icon}
+        </span>
+      )}
+      <span className={styles.text}>
+        {action.label}
+        {action.description != null && (
+          // Read once as a description, separate from the button's name.
+          <span aria-hidden id={descriptionId} className={styles.description}>
+            {action.description}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}

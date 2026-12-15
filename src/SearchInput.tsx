@@ -77,6 +77,7 @@ export function SearchInput({
     props.onKeyDown?.(e);
     if (
       e.key === 'Escape' &&
+      !e.nativeEvent.isComposing &&
       !e.defaultPrevented &&
       !props.readOnly &&
       !props.disabled &&

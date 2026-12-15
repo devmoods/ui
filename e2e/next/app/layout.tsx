@@ -1,6 +1,7 @@
 import '@devmoods/ui/global.css';
 import '@devmoods/ui/styles.css';
 import {
+  ActionSheetProvider,
   ConfirmProvider,
   enTexts,
   LocaleProvider,
@@ -23,7 +24,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <LocaleProvider locale="nb-NO" texts={enTexts}>
           <ThemeProvider allowDarkMode respectDefaultDarkMode>
             <ToastProvider>
-              <ConfirmProvider>{children}</ConfirmProvider>
+              <ConfirmProvider>
+                <ActionSheetProvider>{children}</ActionSheetProvider>
+              </ConfirmProvider>
             </ToastProvider>
           </ThemeProvider>
         </LocaleProvider>

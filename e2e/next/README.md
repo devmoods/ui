@@ -84,8 +84,11 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   Runs in Chromium, Firefox and WebKit, as pointer events differ.
 - `tests/top-layer.spec.ts`: a `Modal` opened from a native `<dialog>`
   or `[popover]` is on top and can be clicked, and Escape closes only the
-  `Modal`. jsdom has no top layer and no `inert`. Runs in Chromium,
-  Firefox and WebKit.
+  `Modal`. An action sheet opens in the caller's native dialog, even
+  when a new dialog replaces the first one. Dismissal returns focus to
+  the trigger, including a button inside a shadow root. Search keeps
+  focus across a resize and Enter leaves the surrounding form alone.
+  Runs in Chromium, Firefox and WebKit.
 - `tests/toast-overlays.spec.ts`: toasts shown while a `Modal`, a native
   `<dialog>` or `ImageLightbox` is open can be clicked, popups opened from
   a toast and `useConfirm` show on top, and a toast that fades out lets

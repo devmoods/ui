@@ -90,7 +90,7 @@ export interface ComponentTexts {
 
   /** Shown in `Picker` when nothing is chosen and there is no placeholder. */
   'picker.placeholder': string;
-  /** The name and placeholder of the search field in `Picker`. */
+  /** The search field and empty result in `Picker` and `useActionSheet`. */
   'picker.search': string;
   'picker.noMatches': string;
   /** The button that clears the value of `Picker`. */

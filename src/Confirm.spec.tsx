@@ -21,7 +21,10 @@ import {
 
 import { type ConfirmOptions, ConfirmProvider, useConfirm } from './Confirm';
 import { DropdownMenu } from './DropdownMenu';
+import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
+import { convertToDarkTheme, createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
 
 const answers: boolean[] = [];
 
@@ -89,6 +92,78 @@ test('resolves to true when the user confirms', async () => {
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Ask' })).toHaveFocus(),
   );
+});
+
+test('inline translations do not restart an effect that asks for confirmation', async () => {
+  const user = userEvent.setup();
+  function AskOnMount() {
+    const confirm = useConfirm();
+    useEffect(() => {
+      void confirm({ title: 'Continue?' }).then((answer) =>
+        answers.push(answer),
+      );
+    }, [confirm]);
+    return (
+      <button onClick={() => confirm({ title: 'Fortsette?' })}>Ask</button>
+    );
+  }
+  function App({ norwegian = false }) {
+    return (
+      <ConfirmProvider>
+        <LocaleProvider
+          locale={norwegian ? 'nb' : 'en'}
+          texts={{ 'dialog.confirm': norwegian ? 'Ja' : 'Yes' }}
+        >
+          <AskOnMount />
+        </LocaleProvider>
+      </ConfirmProvider>
+    );
+  }
+  const { rerender } = render(<App />);
+  await screen.findByRole('button', { name: 'Yes' });
+  rerender(<App />);
+  await user.click(screen.getByRole('button', { name: 'Yes' }));
+  await waitFor(() => expect(answers).toEqual([true]));
+
+  rerender(<App norwegian />);
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await screen.findByRole('button', { name: 'Ja' });
+  await user.click(screen.getByRole('button', { name: 'Avbryt' }));
+});
+
+test('an inline theme keeps the question open and the next request uses the new theme', async () => {
+  const user = userEvent.setup();
+  function Question({ title }: { title: string }) {
+    const confirm = useConfirm();
+    useLayoutEffect(() => {
+      void confirm({ title }).then((answer) => answers.push(answer));
+    }, [confirm, title]);
+    return null;
+  }
+  function App({ dark = false }) {
+    return (
+      <ConfirmProvider>
+        <ThemeScope
+          theme={dark ? convertToDarkTheme(createTheme({})) : createTheme({})}
+        >
+          <Question title={dark ? 'Send?' : 'Save?'} />
+        </ThemeScope>
+      </ConfirmProvider>
+    );
+  }
+
+  const { rerender } = render(<App />);
+  const first = await screen.findByRole('dialog', { name: 'Save?' });
+  expect(first.style.colorScheme).toBe('light');
+  rerender(<App />);
+  await user.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(answers).toEqual([true]));
+
+  rerender(<App dark />);
+  const next = await screen.findByRole('dialog', { name: 'Send?' });
+  expect(next.style.colorScheme).toBe('dark');
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(answers).toEqual([true, false]));
 });
 
 test('resolves to false on Cancel and Escape', async () => {
@@ -664,50 +739,30 @@ test('asked from a button that closes its dialog first, it shows where the provi
   await waitFor(() => expect(answers).toEqual([true]));
 });
 
-test('asked from a button in a closed [popover], it shows where the provider is', async () => {
-  // jsdom has no popover API. Here it has one, and the popover is closed.
-  HTMLElement.prototype.showPopover = () => {};
-  const matches = Element.prototype.matches;
-  const spy = vi
-    .spyOn(Element.prototype, 'matches')
-    .mockImplementation(function (this: Element, selector: string) {
-      return selector === ':popover-open'
-        ? false
-        : matches.call(this, selector);
-    });
-  try {
-    function AskOnClick() {
-      const confirm = useConfirm();
-      return (
-        <button
-          type="button"
-          onClick={async () => {
-            answers.push(await confirm({ title: 'Delete?' }));
-          }}
-        >
-          Delete
-        </button>
-      );
-    }
+test.each([true, false])(
+  'the question opens in the popover only if it is open (open=%s)',
+  async (open) => {
+    const user = userEvent.setup();
     render(
       <ConfirmProvider>
-        {/* Shown with CSS, as jsdom can not show a popover. */}
         <div popover="manual" data-testid="host" style={{ display: 'block' }}>
-          <AskOnClick />
+          <Ask label="Delete" title="Delete?" />
         </div>
       </ConfirmProvider>,
     );
-    const button = screen.getByRole('button', { name: 'Delete' });
-    fireEvent.pointerDown(button);
-    fireEvent.click(button);
+    // jsdom has no popover API.
+    const host = screen.getByTestId('host');
+    host.showPopover = () => {};
+    const matches = host.matches.bind(host);
+    vi.spyOn(host, 'matches').mockImplementation((selector) =>
+      selector === ':popover-open' ? open : matches(selector),
+    );
 
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
     const question = await screen.findByRole('dialog', { name: 'Delete?' });
-    expect(screen.getByTestId('host')).not.toContainElement(question);
-  } finally {
-    spy.mockRestore();
-    delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
-  }
-});
+    expect(host.contains(question)).toBe(open);
+  },
+);
 
 test('still finds the pressed button when another provider unmounts', async () => {
   function AskOnClick() {
