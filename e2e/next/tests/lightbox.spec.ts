@@ -110,3 +110,159 @@ test.describe('deleting photos while the lightbox is open', () => {
     await expect(opener).toBeFocused();
   });
 });
+
+test.describe('zoom', () => {
+  async function openZoom(page: Page) {
+    await expectCleanHydration(page, '/lightbox-zoom');
+    await page.getByRole('button', { name: 'Show screenshots' }).tap();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    const image = dialog.getByRole('img', { name: 'Terminal' });
+    await expect(image).toBeVisible();
+    // Wait for the dialog to finish opening, so the image stands still.
+    await expect
+      .poll(() =>
+        dialog.evaluate((element) => getComputedStyle(element).opacity),
+      )
+      .toBe('1');
+    return { dialog, image };
+  }
+
+  /** Touch events with more than one finger. Each point is [x, y, id]. */
+  async function fingers(page: Page) {
+    const cdp = await page.context().newCDPSession(page);
+    const send = (type: string, points: [number, number, number][]) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: type as 'touchStart',
+        touchPoints: points.map(([x, y, id]) => ({ x, y, id })),
+      });
+    return { cdp, send };
+  }
+
+  const visualScale = (page: Page) =>
+    page.evaluate(() => window.visualViewport!.scale);
+
+  test('a pinch zooms the image around the fingers, and not the page', async ({
+    page,
+  }) => {
+    const { dialog, image } = await openZoom(page);
+    const fit = (await image.boundingBox())!;
+    // A spot on the image, left of its middle.
+    const spot = { x: fit.x + fit.width * 0.3, y: fit.y + fit.height * 0.4 };
+    const ratio = {
+      x: (spot.x - fit.x) / fit.width,
+      y: (spot.y - fit.y) / fit.height,
+    };
+
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.synthesizePinchGesture', {
+      x: spot.x,
+      y: spot.y,
+      scaleFactor: 3,
+      gestureSourceType: 'touch',
+    });
+    await cdp.detach();
+
+    const zoomed = (await image.boundingBox())!;
+    expect(zoomed.width).toBeGreaterThan(fit.width * 2.5);
+    // The same spot of the image is still between the fingers.
+    expect(zoomed.x + zoomed.width * ratio.x).toBeCloseTo(spot.x, -1);
+    expect(zoomed.y + zoomed.height * ratio.y).toBeCloseTo(spot.y, -1);
+    expect(await visualScale(page)).toBe(1);
+    await expect(
+      dialog.getByRole('button', { name: /^Reset zoom \(\d+%\)$/ }),
+    ).not.toHaveText('100%');
+    // The caption and the buttons are still there.
+    await expect(dialog.getByText('A tall screenshot')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible();
+  });
+
+  test('the finger left after a pinch moves the image, and does not change it', async ({
+    page,
+  }) => {
+    const { dialog, image } = await openZoom(page);
+    const { cdp, send } = await fingers(page);
+    const y = 300;
+    await send('touchStart', [[170, y, 1]]);
+    await send('touchStart', [
+      [170, y, 1],
+      [220, y, 2],
+    ]);
+    for (let step = 1; step <= 10; step++) {
+      await send('touchMove', [
+        [170 - step * 6, y, 1],
+        [220 + step * 6, y, 2],
+      ]);
+    }
+    // touchEnd lists the fingers that are lifted.
+    await send('touchEnd', [[280, y, 2]]);
+    const before = (await image.boundingBox())!;
+    for (let step = 1; step <= 10; step++) {
+      await send('touchMove', [[110 - step * 25, y, 1]]);
+    }
+    await send('touchEnd', [[-140, y, 1]]);
+    await cdp.detach();
+
+    const after = (await image.boundingBox())!;
+    expect(after.x).toBeLessThan(before.x);
+    // It stays inside its edges.
+    const width = page.viewportSize()!.width;
+    expect(after.x + after.width).toBeGreaterThanOrEqual(width - 1);
+    await expect(image).toBeVisible();
+    await expect(dialog).toBeVisible();
+    expect(await visualScale(page)).toBe(1);
+
+    // A double-tap goes back to fit size, and a swipe changes image again.
+    await page.touchscreen.tap(195, 400);
+    await page.touchscreen.tap(195, 400);
+    await expect
+      .poll(async () => (await image.boundingBox())!.width)
+      .toBeLessThan(width);
+    await expect(
+      dialog.getByRole('button', { name: 'Reset zoom (100%)' }),
+    ).toBeVisible();
+    await drag(page, { x: 300, y: 400 }, { x: 60, y: 400 });
+    await expect(dialog.getByRole('img', { name: 'Landscape' })).toBeVisible();
+  });
+
+  test('a cancelled pinch keeps the zoom, and does not change or close it', async ({
+    page,
+  }) => {
+    const { dialog, image } = await openZoom(page);
+    const fit = (await image.boundingBox())!;
+    const { cdp, send } = await fingers(page);
+    await send('touchStart', [[170, 300, 1]]);
+    await send('touchStart', [
+      [170, 300, 1],
+      [220, 300, 2],
+    ]);
+    for (let step = 1; step <= 10; step++) {
+      await send('touchMove', [
+        [170 - step * 6, 300 + step * 10, 1],
+        [220 + step * 6, 300 + step * 10, 2],
+      ]);
+    }
+    await send('touchCancel', []);
+    await cdp.detach();
+
+    expect((await image.boundingBox())!.width).toBeGreaterThan(fit.width);
+    await expect(image).toBeVisible();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).not.toHaveAttribute('data-pulling');
+  });
+
+  test('outside the lightbox, a pinch still zooms the page', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/lightbox-zoom');
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.synthesizePinchGesture', {
+      x: 195,
+      y: 200,
+      scaleFactor: 2,
+      gestureSourceType: 'touch',
+    });
+    await cdp.detach();
+    expect(await visualScale(page)).toBeGreaterThan(1.5);
+  });
+});

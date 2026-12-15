@@ -12,10 +12,31 @@ import {
   useCallback,
   useEffect,
   useRef,
+  useState,
 } from 'react';
-import { IoIosArrowBack, IoIosArrowForward, IoIosClose } from 'react-icons/io';
+import {
+  IoIosAdd,
+  IoIosArrowBack,
+  IoIosArrowForward,
+  IoIosClose,
+  IoIosRemove,
+} from 'react-icons/io';
 
 import { Image } from './Image';
+import {
+  FIT,
+  MAX_SCALE,
+  type Point,
+  type Zoom,
+  type ZoomBox,
+  clampZoom,
+  doubleTapScale,
+  isZoomed,
+  maxScale,
+  panBy,
+  scaleAround,
+  zoomAround,
+} from './imageZoom';
 import { ThemeScopeContext } from './themeScopeContext';
 import { getToastRegions } from './toastRegion';
 import { usePopupEscape, usePortalPlace } from './usePortalRoot';
@@ -47,6 +68,13 @@ const SLIDE_GAP = 16;
 const SLIDE_DURATION = 300;
 // A finger that stopped this long before it let go counts as still.
 const STILL_TIME = 100;
+// Two taps this close in time and place are a double-tap.
+const DOUBLE_TAP_TIME = 300;
+const DOUBLE_TAP_DISTANCE = 30;
+// How much one click on a zoom button, or one key press, zooms.
+const ZOOM_STEP = 2;
+// How far an arrow key moves the zoomed image, as a part of the view.
+const PAN_STEP = 0.25;
 
 export interface ImageLightboxImage {
   src: string;
@@ -68,6 +96,21 @@ export interface ImageLightboxProps {
   onImageChange: (index: number) => void;
   /** Show a strip of thumbnails at the bottom when there are many images. */
   thumbnails?: boolean;
+  /**
+   * Let the reader zoom in on the image: pinch, double-tap, the zoom
+   * buttons, Ctrl with the mouse wheel, or the + - and 0 keys. While
+   * zoomed, a drag or the arrow keys move the image. Off by default, so a
+   * pinch zooms the page like in the rest of the app.
+   */
+  zoom?: boolean;
+}
+
+// A finger or mouse on the image, while zoom is on.
+interface ZoomPointer {
+  x: number;
+  y: number;
+  startX: number;
+  startY: number;
 }
 
 interface Gesture {
@@ -81,6 +124,29 @@ interface Gesture {
   lastTime: number;
   velocityX: number;
 }
+
+// The sizes for zooming, and the middle of the view on screen.
+interface ViewBox extends ZoomBox {
+  centerX: number;
+  centerY: number;
+}
+
+// A point on screen, from the middle of the view.
+function toView(
+  point: { clientX: number; clientY: number },
+  box: ViewBox,
+): Point {
+  return { x: point.clientX - box.centerX, y: point.clientY - box.centerY };
+}
+
+// Which way each arrow key moves a zoomed image. Right shows more of the
+// right side, so the image moves left.
+const PAN_KEYS: Record<string, [number, number] | undefined> = {
+  ArrowLeft: [1, 0],
+  ArrowRight: [-1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+};
 
 function toImage(image: string | ImageLightboxImage): ImageLightboxImage {
   return typeof image === 'string' ? { src: image } : image;
@@ -104,6 +170,7 @@ export function ImageLightbox({
   currentImage,
   onImageChange,
   thumbnails = true,
+  zoom: canZoom = false,
 }: ImageLightboxProps) {
   const t = useText();
   const hasMany = images.length > 1;
@@ -117,6 +184,7 @@ export function ImageLightbox({
     0,
     Math.min(Math.floor(currentImage) || 0, images.length - 1),
   );
+  const image = hasImages ? toImage(images[shownIndex]) : null;
   // Inside a native <dialog> or [popover] the lightbox goes into it, so it
   // is not behind it. It keeps the language and the ThemeScope there.
   const place = usePortalPlace();
@@ -152,8 +220,160 @@ export function ImageLightbox({
     velocity: number;
   } | null>(null);
 
-  const imageAlt = (image: ImageLightboxImage, index: number) =>
-    image.alt ??
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  // How the image is zoomed. Gestures change it with inline styles, so they
+  // do not re-render. The state is only for the zoom buttons.
+  const zoomRef = useRef<Zoom>(FIT);
+  const [zoomView, setZoomView] = useState({ scale: 1, max: MAX_SCALE });
+  // The fingers or mouse on the image, while zoom is on.
+  const pointers = useRef(new Map<number, ZoomPointer>());
+  // The sizes, measured when the first finger touches.
+  const gestureBox = useRef<ViewBox | null>(null);
+  // Set when a second finger touches, until all fingers are lifted. The
+  // finger that is left only moves a zoomed image. It never swipes to
+  // another image or closes the lightbox.
+  const pinched = useRef(false);
+  // The zoom of a pinch, before it is kept inside the edges. A narrow image
+  // stays in the middle until it is wider than the view, and this keeps
+  // the spot that was between the fingers there after that.
+  const pinchZoom = useRef<Zoom>(FIT);
+  const lastTap = useRef<{ x: number; y: number; time: number } | null>(null);
+
+  const measure = (): ViewBox => {
+    const viewport = viewportRef.current;
+    const rect = viewport?.getBoundingClientRect();
+    return {
+      imageWidth: imageRef.current?.offsetWidth ?? 0,
+      imageHeight: imageRef.current?.offsetHeight ?? 0,
+      viewWidth: viewport?.clientWidth ?? 0,
+      viewHeight: viewport?.clientHeight ?? 0,
+      centerX: rect ? rect.left + rect.width / 2 : 0,
+      centerY: rect ? rect.top + rect.height / 2 : 0,
+    };
+  };
+
+  // Tells the zoom buttons the new zoom, after a gesture has ended.
+  const commitZoom = () => {
+    const scale = zoomRef.current.scale;
+    const max = maxScale(measure());
+    setZoomView((view) =>
+      view.scale === scale && view.max === max ? view : { scale, max },
+    );
+  };
+
+  const setZoom = (next: Zoom, { animate = false, commit = true } = {}) => {
+    zoomRef.current = next;
+    const style = imageRef.current?.style;
+    // Only the zoom: the image still fades in when it loads.
+    if (animate) {
+      style?.removeProperty('--ImageLightbox-zoom-duration');
+    } else {
+      style?.setProperty('--ImageLightbox-zoom-duration', '0s');
+    }
+    if (isZoomed(next)) {
+      style?.setProperty(
+        'transform',
+        `translate(${next.x}px, ${next.y}px) scale(${next.scale})`,
+      );
+    } else {
+      style?.removeProperty('transform');
+    }
+    containerRef.current?.toggleAttribute('data-zoomed', isZoomed(next));
+    if (commit) {
+      commitZoom();
+    }
+  };
+
+  // Zooms around a point, or the middle of the view.
+  const zoomBy = (factor: number, point: Point = { x: 0, y: 0 }) =>
+    setZoom(zoomAround(zoomRef.current, factor, point, measure()), {
+      animate: true,
+    });
+  const resetZoom = () => setZoom(FIT, { animate: true });
+
+  // A new image, or a lightbox that opens again, starts at fit size. Not
+  // when it closes, so the image does not jump while it fades out.
+  useSafeLayoutEffect(() => {
+    if (open) {
+      setZoom(FIT);
+    }
+  }, [open, shownIndex, image?.src]);
+
+  const handleWheel = (event: WheelEvent) => {
+    if (!canZoom || isDismissing()) {
+      return;
+    }
+    // Lines or pages instead of px, as some mice scroll.
+    const unit = event.deltaMode === 0 ? 1 : 16;
+    const box = measure();
+    // A pinch on a trackpad is a wheel with Ctrl.
+    if (event.ctrlKey) {
+      event.preventDefault();
+      const delta = Math.max(-50, Math.min(50, event.deltaY * unit));
+      setZoom(
+        zoomAround(
+          zoomRef.current,
+          Math.exp(-delta / 100),
+          toView(event, box),
+          box,
+        ),
+      );
+    } else if (isZoomed(zoomRef.current)) {
+      event.preventDefault();
+      setZoom(
+        panBy(zoomRef.current, -event.deltaX * unit, -event.deltaY * unit, box),
+      );
+    }
+  };
+
+  // Keeps a zoomed image inside the view when the screen turns.
+  const handleResize = () => {
+    if (isZoomed(zoomRef.current)) {
+      setZoom(clampZoom(zoomRef.current, measure()));
+    }
+  };
+
+  // Safari zooms the page with a pinch, even with `touch-action: none`.
+  const handleGestureStart = (event: Event) => {
+    if (canZoom) {
+      event.preventDefault();
+    }
+  };
+
+  const viewportEvents = useRef({
+    handleWheel,
+    handleResize,
+    handleGestureStart,
+  });
+  useSafeLayoutEffect(() => {
+    viewportEvents.current = { handleWheel, handleResize, handleGestureStart };
+  });
+
+  // The viewport mounts after the dialog opens, so listen from its ref.
+  // React only adds wheel listeners that can not prevent the default.
+  const observeViewport = useCallback((viewport: HTMLDivElement) => {
+    viewportRef.current = viewport;
+    const onWheel = (event: WheelEvent) =>
+      viewportEvents.current.handleWheel(event);
+    const onGestureStart = (event: Event) =>
+      viewportEvents.current.handleGestureStart(event);
+    viewport.addEventListener('wheel', onWheel, { passive: false });
+    viewport.addEventListener('gesturestart', onGestureStart);
+    const observer = new ResizeObserver(() =>
+      viewportEvents.current.handleResize(),
+    );
+    observer.observe(viewport);
+    return () => {
+      viewport.removeEventListener('wheel', onWheel);
+      viewport.removeEventListener('gesturestart', onGestureStart);
+      observer.disconnect();
+      viewportRef.current = null;
+    };
+  }, []);
+
+  const imageAlt = (item: ImageLightboxImage, index: number) =>
+    item.alt ??
     t('imageLightbox.image', { number: index + 1, total: images.length });
 
   const indexFrom = (delta: number) =>
@@ -175,9 +395,41 @@ export function ImageLightbox({
       e.altKey ||
       e.ctrlKey ||
       e.metaKey ||
-      e.shiftKey ||
       isDismissing()
     ) {
+      return;
+    }
+    // Shift is often needed for +, so it is allowed here.
+    const zoomKey = canZoom
+      ? {
+          '+': () => zoomBy(ZOOM_STEP),
+          '=': () => zoomBy(ZOOM_STEP),
+          '-': () => zoomBy(1 / ZOOM_STEP),
+          '0': resetZoom,
+        }[e.key]
+      : undefined;
+    if (zoomKey != null) {
+      e.preventDefault();
+      zoomKey();
+      return;
+    }
+    if (e.shiftKey) {
+      return;
+    }
+    // Arrow keys move a zoomed image, so all of it can be seen.
+    const pan = isZoomed(zoomRef.current) ? PAN_KEYS[e.key] : undefined;
+    if (pan != null) {
+      e.preventDefault();
+      const box = measure();
+      setZoom(
+        panBy(
+          zoomRef.current,
+          pan[0] * box.viewWidth * PAN_STEP,
+          pan[1] * box.viewHeight * PAN_STEP,
+          box,
+        ),
+        { animate: true },
+      );
       return;
     }
     const index = {
@@ -414,21 +666,158 @@ export function ImageLightbox({
     }
     clearTimeout(dismissTimeout.current);
     gesture.current = null;
+    pointers.current.clear();
+    pinched.current = false;
+    lastTap.current = null;
   }, [open]);
+
+  // The point between the first two fingers, and how far apart they are.
+  const pinchPoint = (box: ViewBox) => {
+    const [a, b] = pointers.current.values();
+    return {
+      ...toView({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }, box),
+      distance: Math.hypot(a.x - b.x, a.y - b.y),
+    };
+  };
+
+  // Handles a finger or mouse while zoom is on. Returns true when it was
+  // used for zoom, so it must not swipe.
+  const zoomPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const pointer = pointers.current.get(e.pointerId);
+    const box = gestureBox.current;
+    if (pointer == null || box == null) {
+      return false;
+    }
+    if (pointers.current.size > 1) {
+      const before = pinchPoint(box);
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      const after = pinchPoint(box);
+      const factor = before.distance > 0 ? after.distance / before.distance : 1;
+      pinchZoom.current = scaleAround(
+        pinchZoom.current,
+        factor,
+        before,
+        box,
+        after,
+      );
+      setZoom(clampZoom(pinchZoom.current, box), { commit: false });
+      return true;
+    }
+    if (!pinched.current && !isZoomed(zoomRef.current)) {
+      return false;
+    }
+    // A zoomed image follows the finger once it has moved a little, so a
+    // tap does not move it.
+    let from = { x: pointer.x, y: pointer.y };
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    if (!wasDragged.current) {
+      if (
+        Math.hypot(e.clientX - pointer.startX, e.clientY - pointer.startY) <
+        START_DISTANCE
+      ) {
+        return true;
+      }
+      from = { x: pointer.startX, y: pointer.startY };
+      wasDragged.current = true;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    }
+    if (isZoomed(zoomRef.current)) {
+      setZoom(
+        panBy(zoomRef.current, e.clientX - from.x, e.clientY - from.y, box),
+        { commit: false },
+      );
+    }
+    return true;
+  };
+
+  const zoomPointerEnd = (e: PointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.delete(e.pointerId) || pointers.current.size > 0) {
+      return;
+    }
+    const wasPinched = pinched.current;
+    pinched.current = false;
+    commitZoom();
+    if (
+      e.type !== 'pointerup' ||
+      wasPinched ||
+      wasDragged.current ||
+      e.target !== imageRef.current
+    ) {
+      return;
+    }
+    // A double-tap on the image zooms in on that spot, or back to fit.
+    const time = performance.now();
+    const last = lastTap.current;
+    if (
+      last == null ||
+      time - last.time > DOUBLE_TAP_TIME ||
+      Math.hypot(e.clientX - last.x, e.clientY - last.y) > DOUBLE_TAP_DISTANCE
+    ) {
+      lastTap.current = { x: e.clientX, y: e.clientY, time };
+      return;
+    }
+    lastTap.current = null;
+    if (isZoomed(zoomRef.current)) {
+      resetZoom();
+      return;
+    }
+    const box = measure();
+    setZoom(zoomAround(FIT, doubleTapScale(box), toView(e, box), box), {
+      animate: true,
+    });
+  };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
     // Leave the buttons alone, so taps on them work as normal. The
     // thumbnail strip scrolls by itself.
     if (
-      !e.isPrimary ||
       target.closest('button') ||
       stripRef.current?.contains(target) ||
       isDismissing()
     ) {
       return;
     }
+    if (canZoom) {
+      // The first finger of a new touch. Forget fingers that were never
+      // lifted, for example when the browser lost them.
+      if (e.isPrimary) {
+        pointers.current.clear();
+        pinched.current = false;
+        gestureBox.current = measure();
+      }
+      pointers.current.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY,
+        startX: e.clientX,
+        startY: e.clientY,
+      });
+      if (pointers.current.size > 1) {
+        // A second finger starts a pinch, and stops a swipe or a pull.
+        if (gesture.current != null) {
+          gesture.current = null;
+          resetDrag();
+        }
+        pinched.current = true;
+        // A third finger does not change the pinch.
+        if (pointers.current.size === 2) {
+          pinchZoom.current = zoomRef.current;
+        }
+        wasDragged.current = true;
+        lastTap.current = null;
+        return;
+      }
+    }
+    if (!e.isPrimary) {
+      return;
+    }
     wasDragged.current = false;
+    // A zoomed image moves with the finger instead, see zoomPointerMove.
+    if (isZoomed(zoomRef.current)) {
+      return;
+    }
     gesture.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -442,6 +831,9 @@ export function ImageLightbox({
   };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (canZoom && zoomPointerMove(e)) {
+      return;
+    }
     const current = gesture.current;
     if (current == null || e.pointerId !== current.pointerId) {
       return;
@@ -478,6 +870,7 @@ export function ImageLightbox({
   };
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    zoomPointerEnd(e);
     const current = gesture.current;
     if (current == null || e.pointerId !== current.pointerId) {
       return;
@@ -518,12 +911,14 @@ export function ImageLightbox({
     }
   };
 
-  const onPointerCancel = () => {
+  const onPointerCancel = (e: PointerEvent<HTMLDivElement>) => {
+    // A cancelled pinch keeps the zoom it had.
+    zoomPointerEnd(e);
     gesture.current = null;
     resetDrag();
   };
 
-  const image = images.length > 0 ? toImage(images[shownIndex]) : null;
+  const zoomPercent = `${Math.round(zoomView.scale * 100)}%`;
   return (
     <>
       {place.needsMarker && <template ref={place.marker} />}
@@ -543,7 +938,11 @@ export function ImageLightbox({
             }
             hideOnInteractOutside={() => !isDismissing()}
             onClickCapture={blockWhileDismissing}
-            className={cx(styles.container, themeScope?.className)}
+            className={cx(
+              styles.container,
+              canZoom && styles.zoomable,
+              themeScope?.className,
+            )}
             style={themeScope?.style}
             onClick={handleClick}
             onKeyDown={handleKeyDown}
@@ -553,7 +952,7 @@ export function ImageLightbox({
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerCancel}
           >
-            <div className={styles.viewport}>
+            <div ref={observeViewport} className={styles.viewport}>
               <div ref={trackRef} className={styles.track}>
                 {hasMany && (
                   <Neighbor
@@ -564,6 +963,7 @@ export function ImageLightbox({
                 <div ref={stageRef} className={styles.stage}>
                   {image != null && (
                     <Image
+                      ref={imageRef}
                       className={styles.image}
                       src={image.src}
                       alt={imageAlt(image, shownIndex)}
@@ -658,6 +1058,47 @@ export function ImageLightbox({
             >
               <IoIosClose aria-hidden="true" />
             </Ariakit.DialogDismiss>
+
+            {canZoom && (
+              // After the close button, so it still gets focus first when
+              // there is one image.
+              <div
+                className={styles.zoomControls}
+                role="group"
+                aria-label={t('imageLightbox.zoom')}
+              >
+                <button
+                  type="button"
+                  className={styles.zoomButton}
+                  aria-label={t('imageLightbox.zoomOut')}
+                  // Not `disabled`, which would drop focus at fit size.
+                  aria-disabled={zoomView.scale <= 1 || undefined}
+                  onClick={() => zoomBy(1 / ZOOM_STEP)}
+                >
+                  <IoIosRemove aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={styles.zoomLevel}
+                  aria-label={t('imageLightbox.resetZoom', {
+                    zoom: zoomPercent,
+                  })}
+                  aria-disabled={zoomView.scale <= 1 || undefined}
+                  onClick={resetZoom}
+                >
+                  {zoomPercent}
+                </button>
+                <button
+                  type="button"
+                  className={styles.zoomButton}
+                  aria-label={t('imageLightbox.zoomIn')}
+                  aria-disabled={zoomView.scale >= zoomView.max || undefined}
+                  onClick={() => zoomBy(ZOOM_STEP)}
+                >
+                  <IoIosAdd aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </Ariakit.Dialog>
         </Ariakit.PortalContext>
       )}

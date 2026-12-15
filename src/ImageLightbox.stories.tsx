@@ -50,6 +50,7 @@ const LANDSCAPES = Array.from({ length: 20 }, (_, index) => landscape(index));
 export function Playground() {
   const [count, setCount] = useState<'1' | '5' | '20'>('5');
   const [thumbnails, setThumbnails] = useState<'on' | 'off'>('on');
+  const [zoom, setZoom] = useState<'on' | 'off'>('on');
   const lightbox = useBoolean(false);
   const [index, setIndex] = useState(0);
   const images = LANDSCAPES.slice(0, Number(count));
@@ -62,6 +63,7 @@ ${jsx('ImageLightbox', [
   'currentImage={index}',
   'onImageChange={setIndex}',
   thumbnails === 'off' && 'thumbnails={false}',
+  zoom === 'on' && 'zoom',
   'open={lightbox.value}',
   'onClose={lightbox.disable}',
 ])}`;
@@ -74,7 +76,8 @@ ${jsx('ImageLightbox', [
         The strip scrolls sideways when there are many. Escape closes it, or
         drag the photo down: it follows the finger, shrinks and lets go when
         dragged far enough. You keep the open state and the current photo, so
-        you can open it at the photo the user tapped.
+        you can open it at the photo the user tapped. With <code>zoom</code>, a
+        pinch or a double-tap zooms in on the photo, and a drag moves it.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -106,6 +109,17 @@ ${jsx('ImageLightbox', [
                 ]}
               />
             </Control>
+            <Control label="Zoom">
+              <Toggles
+                name="zoom"
+                value={zoom}
+                onChange={setZoom}
+                options={[
+                  ['on', 'On'],
+                  ['off', 'Off'],
+                ]}
+              />
+            </Control>
           </>
         }
       >
@@ -120,6 +134,7 @@ ${jsx('ImageLightbox', [
           currentImage={Math.min(index, images.length - 1)}
           onImageChange={setIndex}
           thumbnails={thumbnails === 'on'}
+          zoom={zoom === 'on'}
           open={lightbox.value}
           onClose={lightbox.disable}
         />
@@ -264,6 +279,65 @@ export function TripPhotos() {
         images={photos}
         currentImage={index}
         onImageChange={setIndex}
+        open={lightbox.value}
+        onClose={lightbox.disable}
+      />
+    </Stack>
+  );
+}
+
+// A drawn screenshot of a terminal on a phone: tall, with small text.
+function terminalScreenshot() {
+  const lines = Array.from({ length: 60 }, (_, index) => {
+    const y = 120 + index * 36;
+    const text =
+      index % 6 === 0
+        ? `$ pnpm test --run src/Step${index / 6 + 1}.spec.tsx`
+        : `  \u2713 step ${index} renders and passes (${(index * 7) % 90} ms)`;
+    const color = index % 6 === 0 ? '#e5e5e5' : '#4ade80';
+    return `<text x="24" y="${y}" fill="${color}">${text}</text>`;
+  }).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 2400" font-family="monospace" font-size="22">
+<rect width="780" height="2400" fill="#111"/>
+<rect width="780" height="72" fill="#2a2a2a"/>
+<text x="390" y="46" fill="#ccc" text-anchor="middle" font-size="26">Terminal</text>
+${lines}
+</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+/** Screenshots with small text, like a terminal or a pull request. With `zoom`, the reader can pinch or double-tap to read a line, drag to move along it, and double-tap again to see all of it. The buttons at the top and the + - and 0 keys do the same. */
+export function Screenshots() {
+  const lightbox = useBoolean(false);
+  const [index, setIndex] = useState(0);
+  const shots: ImageLightboxImage[] = [
+    {
+      src: terminalScreenshot(),
+      alt: 'A terminal with the output of a test run',
+      caption: 'Tall screenshot',
+    },
+    {
+      src: LANDSCAPES[3],
+      alt: 'Mountains over a lake',
+      caption: 'Landscape photo',
+    },
+  ];
+
+  return (
+    <Stack spacing="s" alignItems="start">
+      <Button
+        onClick={() => {
+          setIndex(0);
+          lightbox.enable();
+        }}
+      >
+        Show screenshots
+      </Button>
+      <ImageLightbox
+        images={shots}
+        currentImage={index}
+        onImageChange={setIndex}
+        zoom
         open={lightbox.value}
         onClose={lightbox.disable}
       />

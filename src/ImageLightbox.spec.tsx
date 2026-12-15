@@ -15,6 +15,7 @@ async function renderLightbox({
   images = ['a.jpg', 'b.jpg', 'c.jpg'] as ImageLightboxProps['images'],
   currentImage = 1,
   thumbnails = undefined as boolean | undefined,
+  zoom = undefined as boolean | undefined,
 } = {}) {
   const onClose = vi.fn();
   const onImageChange = vi.fn();
@@ -26,6 +27,7 @@ async function renderLightbox({
       currentImage={currentImage}
       onImageChange={onImageChange}
       thumbnails={thumbnails}
+      zoom={zoom}
       {...props}
     />
   );
@@ -904,4 +906,520 @@ test('<ImageLightbox /> keeps the thumbnails while it fades out', async () => {
   await waitFor(() =>
     expect(screen.queryByRole('toolbar', { hidden: true })).toBeNull(),
   );
+});
+
+describe('<ImageLightbox zoom />', () => {
+  // jsdom has no layout. The image is 300 × 400 at fit size, in a view of
+  // 400 × 600 at the top left of the screen, so its middle is at 200, 300.
+  // Twice as big, the image can move 100px each way.
+  function mockLayout(viewWidth = 400, viewHeight = 600) {
+    const image = screen.getByRole('img');
+    const viewport = image.parentElement!.parentElement!.parentElement!;
+    Object.defineProperties(image, {
+      offsetWidth: { configurable: true, value: 300 },
+      offsetHeight: { configurable: true, value: 400 },
+    });
+    Object.defineProperties(viewport, {
+      clientWidth: { configurable: true, value: viewWidth },
+      clientHeight: { configurable: true, value: viewHeight },
+    });
+    viewport.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        width: viewWidth,
+        height: viewHeight,
+      }) as DOMRect;
+    return { image, viewport };
+  }
+
+  // The zoom from the inline transform. jsdom writes `translate(5px)` for
+  // `translate(5px, 0px)`.
+  function zoomOf(image: HTMLElement) {
+    const match =
+      /^translate\((-?[\d.]+)px(?:, (-?[\d.]+)px)?\) scale\(([\d.]+)\)$/.exec(
+        image.style.transform,
+      );
+    if (match == null) {
+      expect(image.style.transform).toBe('');
+      return { x: 0, y: 0, scale: 1 };
+    }
+    return {
+      x: Number(match[1]),
+      y: Number(match[2] ?? 0),
+      scale: Number(match[3]),
+    };
+  }
+
+  async function renderZoom(
+    options: Parameters<typeof renderLightbox>[0] = {},
+  ) {
+    const result = await renderLightbox({ zoom: true, ...options });
+    return { ...result, ...mockLayout() };
+  }
+
+  const pointer =
+    (type: 'pointerDown' | 'pointerMove' | 'pointerUp' | 'pointerCancel') =>
+    (target: HTMLElement, pointerId: number, clientX = 0, clientY = 0) =>
+      fireEvent[type](target, {
+        pointerId,
+        isPrimary: pointerId === 1,
+        clientX,
+        clientY,
+      });
+  const down = pointer('pointerDown');
+  const move = pointer('pointerMove');
+  const up = pointer('pointerUp');
+  const cancel = pointer('pointerCancel');
+
+  function tap(target: HTMLElement, x: number, y: number) {
+    down(target, 1, x, y);
+    now += 50;
+    up(target, 1, x, y);
+  }
+
+  const zoomLevel = () =>
+    screen.getByRole('button', { name: /^Reset zoom/ }).textContent;
+
+  test('is off by default', async () => {
+    await renderLightbox();
+    const image = screen.getByRole('img');
+    expect(screen.queryByRole('group', { name: 'Zoom' })).toBeNull();
+
+    tap(image, 200, 300);
+    now += 100;
+    tap(image, 200, 300);
+    expect(image.style.transform).toBe('');
+  });
+
+  test('the buttons zoom in and out around the middle, and show the zoom', async () => {
+    const user = userEvent.setup();
+    const { image } = await renderZoom();
+    const zoomIn = screen.getByRole('button', { name: 'Zoom in' });
+    const zoomOut = screen.getByRole('button', { name: 'Zoom out' });
+    expect(screen.getByRole('group', { name: 'Zoom' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset zoom (100%)' }));
+    expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(zoomIn);
+    expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 2 });
+    // It animates.
+    expect(image.style.getPropertyValue('--ImageLightbox-zoom-duration')).toBe(
+      '',
+    );
+    expect(zoomLevel()).toBe('200%');
+    expect(zoomOut).not.toHaveAttribute('aria-disabled');
+
+    await user.click(zoomIn);
+    await user.click(zoomIn);
+    expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 4 });
+    expect(zoomIn).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(zoomOut);
+    expect(zoomLevel()).toBe('200%');
+    // Focus stays on the button, also when it can not zoom out further.
+    await user.click(zoomOut);
+    expect(image.style.transform).toBe('');
+    expect(zoomOut).toHaveFocus();
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('data-zoomed');
+
+    await user.click(zoomIn);
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-zoomed');
+    await user.click(screen.getByRole('button', { name: 'Reset zoom (200%)' }));
+    expect(image.style.transform).toBe('');
+    expect(zoomLevel()).toBe('100%');
+  });
+
+  test('the + - and 0 keys zoom, and Ctrl with + is left to the browser', async () => {
+    const user = userEvent.setup();
+    const { image, dialog } = await renderZoom();
+
+    await user.keyboard('+');
+    expect(zoomLevel()).toBe('200%');
+    await user.keyboard('=');
+    expect(zoomLevel()).toBe('400%');
+    await user.keyboard('-');
+    expect(zoomLevel()).toBe('200%');
+    await user.keyboard('0');
+    expect(image.style.transform).toBe('');
+    // Shift is often needed to type +.
+    await user.keyboard('{Shift>}+{/Shift}');
+    expect(zoomLevel()).toBe('200%');
+    await user.keyboard('0');
+
+    expect(fireEvent.keyDown(dialog, { key: '+', ctrlKey: true })).toBe(true);
+    expect(zoomLevel()).toBe('100%');
+  });
+
+  test('arrow keys move a zoomed image, and change image at fit size', async () => {
+    const user = userEvent.setup();
+    const { image, onImageChange } = await renderZoom();
+    await user.keyboard('+');
+
+    await user.keyboard('{ArrowRight}');
+    expect(zoomOf(image)).toEqual({ x: -100, y: 0, scale: 2 });
+    // It stays inside the edge.
+    await user.keyboard('{ArrowRight}');
+    expect(zoomOf(image)).toEqual({ x: -100, y: 0, scale: 2 });
+    await user.keyboard('{ArrowUp}');
+    expect(zoomOf(image)).toEqual({ x: -100, y: 100, scale: 2 });
+    // A quarter of the view, 150px down, but only 100px fit.
+    await user.keyboard('{ArrowLeft}{ArrowDown}');
+    expect(zoomOf(image)).toEqual({ x: 0, y: -50, scale: 2 });
+    expect(onImageChange).not.toHaveBeenCalled();
+    // Home and End still change image.
+    await user.keyboard('{End}');
+    expect(onImageChange).toHaveBeenLastCalledWith(2);
+
+    await user.keyboard('0{ArrowRight}');
+    expect(onImageChange).toHaveBeenLastCalledWith(2);
+    expect(image.style.transform).toBe('');
+  });
+
+  test('a double-tap zooms in on that spot, and another one back to fit', async () => {
+    const { image, onClose } = await renderZoom();
+
+    tap(image, 250, 300);
+    now += 200;
+    tap(image, 250, 300);
+    // The tapped spot, 50px right of the middle, stays under the finger.
+    expect(zoomOf(image)).toEqual({ x: -50, y: 0, scale: 2 });
+    expect(zoomLevel()).toBe('200%');
+
+    now += 1000;
+    tap(image, 200, 300);
+    now += 100;
+    tap(image, 210, 310);
+    expect(image.style.transform).toBe('');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('slow taps, taps far apart and taps next to the image do not zoom', async () => {
+    const { image, dialog } = await renderZoom();
+
+    tap(image, 200, 300);
+    now += 400;
+    tap(image, 200, 300);
+    expect(image.style.transform).toBe('');
+
+    now += 1000;
+    tap(image, 200, 300);
+    now += 100;
+    tap(image, 260, 300);
+    expect(image.style.transform).toBe('');
+
+    now += 1000;
+    tap(dialog, 200, 300);
+    now += 100;
+    tap(dialog, 200, 300);
+    expect(image.style.transform).toBe('');
+
+    // A drag is not a tap.
+    now += 1000;
+    tap(image, 200, 300);
+    now += 100;
+    down(image, 1, 200, 300);
+    move(image, 1, 200, 330);
+    up(image, 1, 200, 330);
+    expect(image.style.transform).toBe('');
+  });
+
+  test('a pinch zooms around the point between the fingers', async () => {
+    const { image, dialog, onImageChange, onClose } = await renderZoom();
+
+    down(image, 1, 150, 300);
+    down(image, 2, 250, 300);
+    move(image, 2, 350, 300);
+    // Twice as far apart, and the middle moved 50px to the right.
+    expect(zoomOf(image)).toEqual({ x: 50, y: 0, scale: 2 });
+    expect(image.style.getPropertyValue('--ImageLightbox-zoom-duration')).toBe(
+      '0s',
+    );
+    // It still fades in when it loads.
+    expect(image.style.transition).toBe('');
+    expect(dialog).toHaveAttribute('data-zoomed');
+
+    // Lifting one finger: the other one moves the image.
+    up(image, 1, 150, 300);
+    move(image, 2, 300, 280);
+    expect(zoomOf(image)).toEqual({ x: 0, y: -20, scale: 2 });
+    up(image, 2, 300, 280);
+    expect(zoomLevel()).toBe('200%');
+
+    // Pinching in goes back to fit, and no further.
+    down(image, 1, 100, 300);
+    down(image, 2, 300, 300);
+    move(image, 1, 190, 300);
+    move(image, 2, 210, 300);
+    expect(image.style.transform).toBe('');
+    up(image, 1);
+    up(image, 2);
+    expect(zoomLevel()).toBe('100%');
+
+    // Two fingers on the same spot have no distance to compare with.
+    down(image, 1, 200, 300);
+    down(image, 2, 200, 300);
+    move(image, 2, 300, 300);
+    expect(image.style.transform).toBe('');
+    up(image, 1);
+    up(image, 2);
+
+    fireEvent.click(dialog);
+    expect(onImageChange).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('a pinch keeps the spot between the fingers on a narrow image', async () => {
+    const { image } = await renderZoom();
+
+    // 60px left of the middle. At first the image is narrower than the
+    // view, so it stays in the middle.
+    down(image, 1, 90, 300);
+    down(image, 2, 190, 300);
+    move(image, 1, 80, 300);
+    move(image, 2, 200, 300);
+    expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 1.2 });
+    // A third finger changes nothing.
+    fireEvent.pointerDown(image, {
+      pointerId: 3,
+      isPrimary: false,
+      clientX: 0,
+      clientY: 0,
+    });
+    move(image, 1, 40, 300);
+    move(image, 2, 240, 300);
+    // Twice as big, the spot is back under the fingers.
+    expect(zoomOf(image)).toEqual({ x: 60, y: 0, scale: 2 });
+  });
+
+  test('the finger left after a pinch at fit size does not swipe or close', async () => {
+    const { image, onImageChange, onClose } = await renderZoom();
+    const stage = image.parentElement!;
+    const track = stage.parentElement!;
+
+    down(image, 1, 150, 300);
+    down(image, 2, 250, 300);
+    move(image, 2, 260, 300);
+    move(image, 2, 250, 300);
+    up(image, 2, 250, 300);
+    for (const [x, y] of [
+      [100, 300],
+      [-200, 300],
+      [-200, 700],
+    ]) {
+      move(image, 1, x, y);
+    }
+    expect(track.style.transform).toBe('');
+    expect(stage.style.transform).toBe('');
+    now += 50;
+    up(image, 1, -200, 700);
+
+    expect(onImageChange).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(image.style.transform).toBe('');
+  });
+
+  test('a second finger stops a swipe or a pull', async () => {
+    const { image, dialog, onImageChange, onClose } = await renderZoom();
+    const stage = image.parentElement!;
+    const track = stage.parentElement!;
+
+    down(image, 1, 200, 300);
+    move(image, 1, 100, 300);
+    expect(track.style.transform).toBe('translateX(-100px)');
+    down(image, 2, 300, 300);
+    expect(track.style.transform).toBe('');
+    up(image, 1, 100, 300);
+    up(image, 2, 300, 300);
+    expect(onImageChange).not.toHaveBeenCalled();
+
+    down(image, 1, 200, 300);
+    move(image, 1, 200, 500);
+    expect(dialog).toHaveAttribute('data-pulling');
+    down(image, 2, 300, 300);
+    expect(dialog).not.toHaveAttribute('data-pulling');
+    up(image, 1, 200, 500);
+    up(image, 2, 300, 300);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('a cancelled pinch keeps its zoom, and a new drag moves the image', async () => {
+    const { image, onImageChange, onClose } = await renderZoom();
+
+    down(image, 1, 150, 300);
+    down(image, 2, 250, 300);
+    move(image, 2, 350, 300);
+    cancel(image, 1);
+    cancel(image, 2);
+    expect(zoomOf(image)).toEqual({ x: 50, y: 0, scale: 2 });
+    expect(zoomLevel()).toBe('200%');
+
+    down(image, 1, 200, 300);
+    move(image, 1, 150, 300);
+    up(image, 1, 150, 300);
+    expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 2 });
+    expect(onImageChange).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('a zoomed image follows a drag inside its edges, and does not swipe or close', async () => {
+    const user = userEvent.setup();
+    const { image, dialog, onImageChange, onClose } = await renderZoom();
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+
+    // A tap that moves a little does not move the image.
+    down(image, 1, 200, 300);
+    move(image, 1, 205, 300);
+    expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 2 });
+    // Once it moves more, the image follows from where the finger started.
+    move(image, 1, 230, 300);
+    expect(zoomOf(image)).toEqual({ x: 30, y: 0, scale: 2 });
+    move(image, 1, 600, 1000);
+    expect(zoomOf(image)).toEqual({ x: 100, y: 100, scale: 2 });
+    // Back the other way, it follows at once.
+    move(image, 1, 590, 1000);
+    expect(zoomOf(image)).toEqual({ x: 90, y: 100, scale: 2 });
+    now += 10;
+    up(image, 1, 590, 1000);
+
+    // The click after the drag does not close it.
+    fireEvent.click(dialog);
+    expect(onImageChange).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('forgets a finger the browser never lifted', async () => {
+    const { image, onImageChange } = await renderZoom();
+
+    down(image, 1, 200, 300);
+    // The next touch starts with a new primary pointer.
+    fireEvent.pointerDown(image, {
+      pointerId: 5,
+      isPrimary: true,
+      clientX: 200,
+      clientY: 300,
+    });
+    move(image, 5, 50, 300);
+    up(image, 5, 50, 300);
+    expect(image.style.transform).toBe('');
+    expect(onImageChange).toHaveBeenLastCalledWith(2);
+  });
+
+  test('starts at fit size for a new image, and when it opens again', async () => {
+    const user = userEvent.setup();
+    const { image, dialog, rerender } = await renderZoom();
+
+    await user.keyboard('+');
+    rerender({ currentImage: 2 });
+    expect(image.style.transform).toBe('');
+    expect(zoomLevel()).toBe('100%');
+    expect(dialog).not.toHaveAttribute('data-zoomed');
+
+    await user.keyboard('+');
+    rerender({ images: ['a.jpg', 'new.jpg', 'c.jpg'], currentImage: 2 });
+    expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 2 });
+    rerender({ images: ['a.jpg', 'new.jpg', 'other.jpg'], currentImage: 2 });
+    expect(image.style.transform).toBe('');
+
+    await user.keyboard('+');
+    rerender({
+      images: ['a.jpg', 'new.jpg', 'other.jpg'],
+      currentImage: 2,
+      open: false,
+    });
+    // Not while it fades out.
+    expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 2 });
+    rerender({
+      images: ['a.jpg', 'new.jpg', 'other.jpg'],
+      currentImage: 2,
+      open: true,
+    });
+    expect(screen.getByRole('img').style.transform).toBe('');
+  });
+
+  test('Ctrl with the wheel zooms at the pointer, and the wheel moves a zoomed image', async () => {
+    const { image, viewport } = await renderZoom();
+
+    // At fit size the wheel is left alone.
+    expect(fireEvent.wheel(viewport, { deltaY: 30 })).toBe(true);
+
+    // A pinch on a trackpad. Big steps are limited.
+    expect(
+      fireEvent.wheel(viewport, {
+        ctrlKey: true,
+        deltaY: -500,
+        clientX: 200,
+        clientY: 300,
+      }),
+    ).toBe(false);
+    expect(zoomOf(image)).toEqual({
+      x: 0,
+      y: 0,
+      scale: expect.closeTo(Math.exp(0.5)),
+    });
+    expect(zoomLevel()).toBe('165%');
+
+    expect(
+      fireEvent.wheel(viewport, { deltaX: 10, deltaY: 20, ctrlKey: false }),
+    ).toBe(false);
+    expect(zoomOf(image)).toEqual({
+      x: -10,
+      y: -20,
+      scale: expect.closeTo(Math.exp(0.5)),
+    });
+    // Lines, from some mice.
+    fireEvent.wheel(viewport, { deltaX: 1, deltaMode: 1 });
+    expect(zoomOf(image)).toEqual({
+      x: -26,
+      y: -20,
+      scale: expect.closeTo(Math.exp(0.5)),
+    });
+  });
+
+  test('the wheel is left alone without zoom', async () => {
+    await renderLightbox();
+    const viewport =
+      screen.getByRole('img').parentElement!.parentElement!.parentElement!;
+    expect(fireEvent.wheel(viewport, { ctrlKey: true, deltaY: -50 })).toBe(
+      true,
+    );
+    const gesture = new Event('gesturestart', { cancelable: true });
+    viewport.dispatchEvent(gesture);
+    expect(gesture.defaultPrevented).toBe(false);
+  });
+
+  test('stops Safari from zooming the page with a pinch', async () => {
+    const { viewport } = await renderZoom();
+    const gesture = new Event('gesturestart', { cancelable: true });
+    viewport.dispatchEvent(gesture);
+    expect(gesture.defaultPrevented).toBe(true);
+  });
+
+  test('keeps a zoomed image inside the view when the view changes size', async () => {
+    const callbacks: (() => void)[] = [];
+    const original = globalThis.ResizeObserver;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          callbacks.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    try {
+      const user = userEvent.setup();
+      const { image } = await renderZoom();
+      await user.keyboard('+{ArrowLeft}');
+      expect(zoomOf(image)).toEqual({ x: 100, y: 0, scale: 2 });
+
+      // Turned sideways: the image can move 60px less each way.
+      mockLayout(520, 600);
+      act(() => callbacks.forEach((callback) => callback()));
+      expect(zoomOf(image)).toEqual({ x: 40, y: 0, scale: 2 });
+    } finally {
+      vi.stubGlobal('ResizeObserver', original);
+    }
+  });
 });
