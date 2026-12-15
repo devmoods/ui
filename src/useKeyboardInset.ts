@@ -1,34 +1,39 @@
-import { type RefObject, useState } from 'react';
+import { useState } from 'react';
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 // A WebView can pan the visible area up the page as well as shrink it.
 // The bottom inset alone would leave the top of a tall sheet off screen.
-export function useKeyboardInset(
-  enabled: boolean,
-  panel: RefObject<HTMLElement | null>,
-) {
-  const [area, setArea] = useState<{ height: number; bottom: number }>();
+export function useKeyboardInset(isSheet: boolean, open: boolean) {
+  // The portal may mount later, even in another window.
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+  const [area, setArea] = useState<{ height: number; bottom?: number }>();
 
   useSafeLayoutEffect(() => {
-    if (!enabled) {
+    if (!isSheet || !open || !panel) {
       return;
     }
-    const win = panel.current?.ownerDocument.defaultView ?? window;
+    const win = panel.ownerDocument.defaultView;
+    if (!win?.visualViewport) {
+      setArea(undefined);
+      return;
+    }
     const viewport = win.visualViewport;
-    if (!viewport) {
-      return;
-    }
 
     const update = () => {
       const { height, offsetTop, scale } = viewport;
       // Pinch zoom also shrinks the visual viewport. Leave the sheet in
       // place so the user can pan around the zoomed page.
-      if (scale !== 1 || height <= 0 || Math.round(height) >= win.innerHeight) {
+      if (scale !== 1 || height <= 0) {
         setArea(undefined);
         return;
       }
-      const bottom = Math.max(0, win.innerHeight - height - offsetTop);
+      // Some hosts shrink both viewports. The sheet still needs the
+      // compact layout, but CSS already puts it at the right bottom edge.
+      const bottom =
+        Math.round(height) < win.innerHeight
+          ? Math.max(0, win.innerHeight - height - offsetTop)
+          : undefined;
       setArea((prev) =>
         prev?.height === height && prev.bottom === bottom
           ? prev
@@ -40,22 +45,27 @@ export function useKeyboardInset(
     viewport.addEventListener('scroll', update);
     win.addEventListener('resize', update);
     return () => {
+      // Freeze the last layout through the slide out. The next open
+      // measures again before paint.
       viewport.removeEventListener('resize', update);
       viewport.removeEventListener('scroll', update);
       win.removeEventListener('resize', update);
-      setArea(undefined);
     };
-  }, [enabled, panel]);
+  }, [isSheet, open, panel]);
 
-  return enabled && area
-    ? {
-        height: area.height,
-        style: {
-          '--sheet-height': `${area.height}px`,
-          '--sheet-inset': `${area.bottom}px`,
-          // The home indicator is below the keyboard.
-          paddingBottom: 0,
-        },
-      }
-    : undefined;
+  return {
+    ref: isSheet ? setPanel : undefined,
+    compact: isSheet && area != null && area.height < 320,
+    style:
+      isSheet && area
+        ? {
+            '--sheet-height': `${area.height}px`,
+            ...(area.bottom != null && {
+              '--sheet-inset': `${area.bottom}px`,
+              // The home indicator is below the keyboard.
+              paddingBottom: 0,
+            }),
+          }
+        : undefined,
+  };
 }

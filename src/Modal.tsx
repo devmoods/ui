@@ -85,8 +85,8 @@ export function Modal({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
-  const forkedRef = useForkedRef(dialogRef, ref);
-  const keyboardInset = useKeyboardInset(isSheet && isOpen, dialogRef);
+  const keyboardInset = useKeyboardInset(isSheet, isOpen);
+  const forkedRef = useForkedRef(dialogRef, ref, keyboardInset.ref);
   // Swipe the sheet down to close it. The content takes the swipe only when
   // it is scrolled to the top, and only by touch, so a mouse can still
   // select text in it.
@@ -144,14 +144,14 @@ export function Modal({
               styles.dialog,
               styles.withTitle,
               isSheet && styles.sheet,
-              keyboardInset && keyboardInset.height < 320 && styles.compact,
+              keyboardInset.compact && styles.compact,
               themeScope?.className,
               className,
             )}
             style={{
               ...themeScope?.style,
               ['--transition-opacity' as any]: 1,
-              ...keyboardInset?.style,
+              ...keyboardInset.style,
               ...style,
             }}
           >

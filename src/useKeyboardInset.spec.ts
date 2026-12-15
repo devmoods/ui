@@ -9,10 +9,43 @@ afterEach(() => {
 
 test('does nothing without a visual viewport', () => {
   vi.stubGlobal('visualViewport', null);
-  const { result } = renderHook(() =>
-    useKeyboardInset(true, { current: null }),
+  const { result } = renderHook(() => useKeyboardInset(true, true));
+  act(() => result.current.ref!(document.createElement('div')));
+  expect(result.current.style).toBeUndefined();
+  expect(result.current.compact).toBe(false);
+});
+
+test('keeps the compact layout on close, then remeasures before reopening', () => {
+  const viewport = Object.assign(new EventTarget(), {
+    height: 240,
+    offsetTop: 60,
+    scale: 1,
+  });
+  vi.stubGlobal('visualViewport', viewport);
+  const { result, rerender } = renderHook(
+    ({ sheet, open }) => useKeyboardInset(sheet, open),
+    { initialProps: { sheet: true, open: true } },
   );
-  expect(result.current).toBeUndefined();
+  act(() => result.current.ref!(document.createElement('div')));
+  const { style } = result.current;
+  expect(style).toBeDefined();
+  rerender({ sheet: true, open: false });
+  viewport.height = window.innerHeight;
+  act(() => {
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  expect(result.current.style).toEqual(style);
+  expect(result.current.compact).toBe(true);
+  rerender({ sheet: true, open: true });
+  expect(result.current.style?.paddingBottom).toBeUndefined();
+  expect(result.current.compact).toBe(false);
+  viewport.height = 240;
+  act(() => {
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  rerender({ sheet: false, open: true });
+  expect(result.current.style).toBeUndefined();
+  expect(result.current.compact).toBe(false);
 });
 
 test('measures only while open and removes every listener on close and unmount', () => {
@@ -25,14 +58,15 @@ test('measures only while open and removes every listener on close and unmount',
   const listen = vi.spyOn(viewport, 'addEventListener');
   const remove = vi.spyOn(viewport, 'removeEventListener');
   const removeWindow = vi.spyOn(window, 'removeEventListener');
-  const panel = { current: document.createElement('div') };
+  const panel = document.createElement('div');
   const { result, rerender, unmount } = renderHook(
-    (open) => useKeyboardInset(open, panel),
+    (open) => useKeyboardInset(true, open),
     { initialProps: false },
   );
+  act(() => result.current.ref!(panel));
   expect(listen).not.toHaveBeenCalled();
   rerender(true);
-  expect(result.current?.height).toBe(400);
+  expect(result.current.style?.paddingBottom).toBe(0);
   act(() => {
     viewport.dispatchEvent(new Event('scroll'));
   });
@@ -40,7 +74,7 @@ test('measures only while open and removes every listener on close and unmount',
   act(() => {
     window.dispatchEvent(new Event('resize'));
   });
-  expect(result.current).toBeUndefined();
+  expect(result.current.style?.paddingBottom).toBeUndefined();
 
   rerender(false);
   const update = listen.mock.calls[0][1];
@@ -50,7 +84,7 @@ test('measures only while open and removes every listener on close and unmount',
 
   viewport.height = 250;
   rerender(true);
-  expect(result.current?.height).toBe(250);
+  expect(result.current.compact).toBe(true);
   unmount();
   const reopened = listen.mock.calls.at(-1)![1];
   expect(remove).toHaveBeenCalledWith('scroll', reopened);

@@ -169,6 +169,28 @@ async function setVisualViewport(
   );
 }
 
+// Read all the edges together. During rotation, the viewport, the form
+// layout and the scroll position can change in separate updates.
+async function checkSheet(sheet: Locator, top: number, bottom: number) {
+  await expect
+    .poll(() =>
+      sheet.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        const field = el.querySelector('textarea')!.getBoundingClientRect();
+        const header = el.querySelector('header')!.getBoundingClientRect();
+        const footer = el.querySelector('footer')!.getBoundingClientRect();
+        return {
+          top: rect.top,
+          bottom: rect.bottom,
+          footerBottom: Math.round(footer.bottom),
+          fieldVisible: field.top >= header.bottom && field.bottom < footer.top,
+        };
+      }),
+    )
+    .toEqual({ top, bottom, footerBottom: bottom, fieldVisible: true });
+  await expect(sheet.getByRole('textbox', { name: 'Notes' })).toBeFocused();
+}
+
 test('the keyboard leaves the last field and sticky footer in view as the sheet moves', async ({
   page,
 }) => {
@@ -190,45 +212,25 @@ test('the keyboard leaves the last field and sticky footer in view as the sheet 
   await finger.tap(await centerOf(notes));
   await expect(notes).toBeFocused();
 
-  async function checkSheet(top: number, bottom: number) {
-    await expect
-      .poll(() =>
-        sheet.evaluate((el) => {
-          const rect = el.getBoundingClientRect();
-          return [rect.top, rect.bottom];
-        }),
-      )
-      .toEqual([top, bottom]);
-    const footer = (await sheet.locator('footer').boundingBox())!;
-    await expect
-      .poll(async () => {
-        const field = (await notes.boundingBox())!;
-        return field.y + field.height;
-      })
-      .toBeLessThan(footer.y);
-    const field = (await notes.boundingBox())!;
-    expect(field.y).toBeGreaterThanOrEqual((await body.boundingBox())!.y);
-    expect(footer.y + footer.height).toBeCloseTo(bottom, 0);
-    await expect(notes).toBeFocused();
-  }
-
   await setVisualViewport(page, 500);
-  await checkSheet(32, 500);
+  await checkSheet(sheet, 32, 500);
   await setVisualViewport(page, 500, 90, 1, 'scroll');
-  await checkSheet(122, 590);
+  await checkSheet(sheet, 122, 590);
   await setVisualViewport(page, 400, 90);
-  await checkSheet(122, 490);
+  await checkSheet(sheet, 122, 490);
 
   await page.setViewportSize({ width: 844, height: 390 });
   await setVisualViewport(page, 240, 60);
-  await checkSheet(68, 300);
+  await checkSheet(sheet, 68, 300);
   await page.setViewportSize({ width: 390, height: 844 });
   await setVisualViewport(page, 400, 90);
-  await checkSheet(122, 490);
+  await checkSheet(sheet, 122, 490);
 
   // The user can still scroll away from the field to read the rest.
-  await body.evaluate((el) => (el.scrollTop = 0));
-  await expect(sheet.getByRole('textbox', { name: 'Title' })).toBeInViewport();
+  const title = sheet.getByRole('textbox', { name: 'Title' });
+  await title.scrollIntoViewIfNeeded();
+  await expect(title).toBeInViewport();
+  await expect(notes).toBeFocused();
   expect((await save.boundingBox())!.y).toBeLessThan(490);
 
   // Pinch zoom and keyboard dismissal both restore the original layout.
@@ -240,8 +242,61 @@ test('the keyboard leaves the last field and sticky footer in view as the sheet 
   await setVisualViewport(page, 844);
   await expect(sheet).toHaveCSS('padding-bottom', '34px');
   expect((await sheet.boundingBox())!.height).toBe(812);
+
+  // On iOS, tapping Save can leave the keyboard up until the field is gone.
+  // Record the layout when Ariakit starts the exit, before it hides the sheet.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await setVisualViewport(page, 240, 90);
+  await checkSheet(sheet, 98, 330);
+  const layouts = await sheet.evaluateHandle((el) => {
+    function read() {
+      const { bottom, paddingBottom } = getComputedStyle(el);
+      return {
+        bottom,
+        paddingBottom,
+        height: el.clientHeight,
+        header: el.querySelector('header')!.clientHeight,
+      };
+    }
+    const samples = [read()];
+    const observer = new MutationObserver(() => {
+      samples.push(read());
+      observer.disconnect();
+    });
+    observer.observe(el, { attributeFilter: ['data-enter'] });
+    return samples;
+  });
   await finger.tap(await centerOf(save));
   await expect(sheet).toBeHidden();
+  const [open, closing] = await layouts.jsonValue();
+  expect(closing).toEqual(open);
+
+  await setVisualViewport(page, 844);
+  await finger.tap(
+    await centerOf(page.getByRole('button', { name: 'Edit event' })),
+  );
+  await expect(sheet).toHaveCSS('padding-bottom', '34px');
+  await expect(sheet).toHaveCSS('bottom', '0px');
+});
+
+test('a sheet keeps the focused field clear of the footer when the keyboard resizes both viewports', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.goto('/components/Modal');
+  await finger.tap(
+    await centerOf(page.getByRole('button', { name: 'Edit event' })),
+  );
+  const sheet = page.getByRole('dialog', { name: 'Edit event' });
+  const notes = sheet.getByRole('textbox', { name: 'Notes' });
+  await sheet
+    .locator('section')
+    .first()
+    .evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await finger.tap(await centerOf(notes));
+  await expect(notes).toBeFocused();
+  await page.setViewportSize({ width: 844, height: 240 });
+  await checkSheet(sheet, 8, 240);
 });
 
 for (const [component, role, name] of [

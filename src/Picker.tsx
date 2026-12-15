@@ -308,7 +308,8 @@ export function Picker(props: PickerProps) {
     directions: ['down'],
     rubberBand: true,
   });
-  const keyboardInset = useKeyboardInset(isSheet && open, popoverRef);
+  const keyboardInset = useKeyboardInset(isSheet, open);
+  const forkedPopoverRef = useForkedRef(popoverRef, keyboardInset.ref);
   // A tap opens the sheet without the keyboard. The keyboard would cover
   // most of the options. The user taps the search field to type.
   const openedByTouch = useRef(false);
@@ -854,7 +855,7 @@ export function Picker(props: PickerProps) {
       <Ariakit.PortalContext value={portalRoot.root}>
         <Ariakit.ComboboxPopover
           store={store}
-          ref={popoverRef}
+          ref={forkedPopoverRef}
           unmountOnHide
           portal={portalRoot.portal}
           fixed={portalRoot.fixed}
@@ -908,7 +909,7 @@ export function Picker(props: PickerProps) {
           )}
           style={{
             ...themeScope?.style,
-            ...keyboardInset?.style,
+            ...keyboardInset.style,
           }}
           onKeyDownCapture={onListKeyDown}
         >
