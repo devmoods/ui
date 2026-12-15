@@ -26,6 +26,7 @@ import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
+import { useKeyboardInset } from './useKeyboardInset';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -191,35 +192,6 @@ function toSections(options: PickerOption[], start: number) {
 
 function clampStart(start: number, total: number) {
   return Math.max(0, Math.min(start, total - WINDOW_SIZE));
-}
-
-// How much of the bottom of the screen the on-screen keyboard covers. The
-// sheet sits above it, so the options can be seen while the user types.
-function useKeyboardInset(enabled: boolean) {
-  const [inset, setInset] = useState(0);
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!enabled || !viewport) {
-      return;
-    }
-    const update = () => {
-      setInset(
-        Math.max(
-          0,
-          Math.round(window.innerHeight - viewport.height - viewport.offsetTop),
-        ),
-      );
-    };
-    update();
-    viewport.addEventListener('resize', update);
-    viewport.addEventListener('scroll', update);
-    return () => {
-      viewport.removeEventListener('resize', update);
-      viewport.removeEventListener('scroll', update);
-      setInset(0);
-    };
-  }, [enabled]);
-  return inset;
 }
 
 /**

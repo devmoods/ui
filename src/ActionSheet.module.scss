@@ -1,0 +1,91 @@
+.dialog.compact {
+  max-width: 420px;
+  max-height: calc(100dvh - 32px);
+}
+
+// Keep search and Cancel in reach while the list scrolls.
+.dialog > section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-m);
+  color: var(--colors-primary-text);
+}
+
+.search {
+  flex-shrink: 0;
+}
+
+.list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 44px;
+  padding: var(--focus-ring-width);
+  margin: calc(-1 * var(--focus-ring-width));
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
+.action {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+  min-height: 44px;
+  padding: var(--spacing-s);
+  border: 0;
+  border-radius: var(--border-radius-s);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: var(--cursor-pointer);
+  touch-action: manipulation;
+  user-select: none;
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  }
+
+  @media (hover: hover) {
+    &:enabled:hover {
+      background: color-mix(in srgb, currentColor 7%, var(--colors-surface));
+    }
+  }
+
+  &:enabled:active {
+    background: color-mix(in srgb, currentColor 14%, var(--colors-surface));
+  }
+}
+
+.danger {
+  color: var(--colors-danger-text);
+}
+
+.action:disabled {
+  color: var(--colors-gray-50);
+  cursor: not-allowed;
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  font-size: 1.3em;
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.description {
+  display: block;
+  font-size: 90%;
+  font-weight: 400;
+  color: var(--colors-gray-50);
+}
+
+.cancel {
+  min-height: 44px;
+}

@@ -14,6 +14,7 @@ import {
 } from 'react';
 import { onTestFinished } from 'vitest';
 
+import { ActionSheetProvider, useActionSheet } from './ActionSheet';
 import { Combobox } from './Combobox';
 import { ConfirmProvider, useConfirm } from './Confirm';
 import { DatePicker } from './DatePicker';
@@ -88,6 +89,20 @@ function AskButton() {
   const confirm = useConfirm();
   return (
     <button type="button" onClick={() => confirm({ title: 'Overlay' })}>
+      Open
+    </button>
+  );
+}
+
+function ChooseButton() {
+  const choose = useActionSheet();
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        choose({ title: 'Overlay', actions: [{ id: 'edit', label: 'Edit' }] })
+      }
+    >
       Open
     </button>
   );
@@ -190,6 +205,16 @@ const overlays: Overlay[] = [
     name: 'Confirm',
     render: () => <AskButton />,
     wrapper: ConfirmProvider,
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog', 'Overlay');
+    },
+    isOpen: () => visible('dialog', 'Overlay'),
+  },
+  {
+    name: 'ActionSheet',
+    render: () => <ChooseButton />,
+    wrapper: ActionSheetProvider,
     open: async (user) => {
       await user.click(trigger());
       return findPopup('dialog', 'Overlay');
@@ -355,6 +380,7 @@ test('every popup is checked', () => {
     'Dialog',
     'ImageLightbox',
     'Confirm',
+    'ActionSheet',
     'Popover',
     'DropdownMenu',
     'Tooltip',
@@ -461,7 +487,13 @@ describe.each(overlays)('$name', (overlay) => {
 // A toast shown while a modal popup is open, for example an error or
 // "Saved" with Undo, must be usable: not inert, read by screen readers,
 // and a click on it does not close the popup.
-const modalOverlays = ['Modal', 'Dialog', 'ImageLightbox', 'Confirm'];
+const modalOverlays = [
+  'Modal',
+  'Dialog',
+  'ImageLightbox',
+  'Confirm',
+  'ActionSheet',
+];
 
 describe.each(
   overlays.filter((overlay) => modalOverlays.includes(overlay.name)),

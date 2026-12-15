@@ -1,0 +1,280 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { useEffect } from 'react';
+
+import {
+  type ActionSheetOptions,
+  ActionSheetProvider,
+  useActionSheet,
+} from './ActionSheet';
+import { LocaleProvider } from './LocaleProvider';
+import { Modal } from './Modal';
+
+const actions = [
+  { id: 'share', label: 'Share', icon: <span>Decorative</span> },
+  { id: 'locked', label: 'Copy', disabled: true },
+  { id: 'relocate', label: 'Move', description: 'Choose a workspace' },
+  { id: 'delete', label: 'Delete', intent: 'danger' },
+] as const;
+const answers = vi.fn();
+
+beforeEach(() => {
+  answers.mockClear();
+  // Ariakit only moves focus to elements that take up space.
+  vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+    new DOMRect(0, 0, 100, 44),
+  ] as unknown as DOMRectList);
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function More(options: ActionSheetOptions) {
+  const choose = useActionSheet();
+  return (
+    <button type="button" onClick={() => choose(options).then(answers)}>
+      More
+    </button>
+  );
+}
+
+const button = (name: string) => screen.getByRole('button', { name });
+
+test('filtering keeps the original ID, including with repeated labels', async () => {
+  const user = userEvent.setup();
+  render(
+    <ActionSheetProvider>
+      <More
+        title="Project"
+        searchable
+        actions={[
+          ...actions,
+          { id: 'team', label: 'Café', disabled: true },
+          { id: 'personal', label: 'Café' },
+        ]}
+      />
+    </ActionSheetProvider>,
+  );
+  const trigger = button('More');
+  await user.click(trigger);
+  const dialog = await screen.findByRole('dialog', { name: 'Project' });
+  const search = screen.getByRole('searchbox', { name: 'Search' });
+  await waitFor(() => expect(search).toHaveFocus());
+  // Arrow keys can be used by the input method while composing.
+  fireEvent.keyDown(search, { key: 'ArrowDown', isComposing: true });
+  expect(search).toHaveFocus();
+  await user.type(search, '  CAFE ');
+  expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+  expect(screen.getAllByRole('button', { name: 'Café' })).toHaveLength(2);
+  await user.keyboard('{ArrowDown}{Enter}');
+  await waitFor(() => expect(answers).toHaveBeenCalledWith('personal'));
+  await waitFor(() => expect(dialog).not.toBeVisible());
+  await waitFor(() => expect(trigger).toHaveFocus());
+});
+
+test('names actions by their labels and skips disabled actions with the keyboard', async () => {
+  const user = userEvent.setup();
+  render(
+    <ActionSheetProvider>
+      <More title="Project" actions={actions} />
+    </ActionSheetProvider>,
+  );
+  await user.click(button('More'));
+  await waitFor(() => expect(button('Share')).toHaveFocus());
+  expect(screen.queryByRole('searchbox')).toBeNull();
+  expect(button('Move')).toHaveAccessibleDescription('Choose a workspace');
+  expect(button('Copy')).toBeDisabled();
+  await user.keyboard('{ArrowDown}');
+  expect(button('Move')).toHaveFocus();
+  await user.keyboard('{End}');
+  expect(button('Delete')).toHaveFocus();
+  await user.keyboard('{Home}{ArrowUp}');
+  expect(button('Delete')).toHaveFocus();
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(answers).toHaveBeenCalledWith('delete'));
+  expect(answers).toHaveBeenCalledTimes(1);
+});
+
+test('opens inside a modal, cancels on Escape even while filtering and restores focus', async () => {
+  const user = userEvent.setup();
+  render(
+    <ActionSheetProvider>
+      <Modal title="Edit" onDismiss={vi.fn()}>
+        <More title="Project" actions={actions} searchable />
+      </Modal>
+    </ActionSheetProvider>,
+  );
+  const trigger = await screen.findByRole('button', { name: 'More' });
+  await user.click(trigger);
+  const search = await screen.findByRole('searchbox');
+  await user.type(search, 'none');
+  expect(screen.getByRole('status')).toHaveTextContent('No matches');
+  await user.keyboard('{ArrowDown}{Escape}');
+  await waitFor(() => expect(answers).toHaveBeenCalledWith(null));
+  await waitFor(() => expect(trigger).toHaveFocus());
+  expect(screen.getByRole('dialog', { name: 'Edit' })).toBeVisible();
+  await user.click(trigger);
+  expect(await screen.findByRole('searchbox')).toHaveValue('');
+  await user.click(button('Move'));
+  await waitFor(() =>
+    expect(answers.mock.calls).toEqual([[null], ['relocate']]),
+  );
+  await waitFor(() => expect(trigger).toHaveFocus());
+});
+
+test('shows localized search for long lists and handles an empty result', async () => {
+  const user = userEvent.setup();
+  render(
+    <LocaleProvider locale="nb">
+      <ActionSheetProvider>
+        <More
+          title="Prosjekt"
+          actions={Array.from({ length: 11 }, (_, i) => ({
+            id: String(i),
+            label: `Valg ${i}`,
+          }))}
+        />
+      </ActionSheetProvider>
+    </LocaleProvider>,
+  );
+  await user.click(button('More'));
+  const search = await screen.findByRole('searchbox', { name: 'Søk' });
+  await user.type(search, 'ingenting');
+  expect(screen.getByRole('status')).toHaveTextContent('Ingen treff');
+  await user.click(button('Avbryt'));
+  await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
+});
+
+test('a backdrop click cancels even with no actions', async () => {
+  const user = userEvent.setup();
+  render(
+    <ActionSheetProvider>
+      <More title="Project" actions={[]} cancelLabel="Back" />
+    </ActionSheetProvider>,
+  );
+  const trigger = button('More');
+  await user.click(trigger);
+  await waitFor(() => expect(button('Back')).toHaveFocus());
+  await user.click(document.querySelector('[data-backdrop]')!);
+  await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
+  await waitFor(() => expect(trigger).toHaveFocus());
+});
+
+test('replacement starts a new search, unmount and late calls cancel', async () => {
+  const user = userEvent.setup();
+  let choose!: ReturnType<typeof useActionSheet>;
+  function Keep() {
+    const open = useActionSheet();
+    useEffect(() => {
+      choose = open;
+    }, [open]);
+    return null;
+  }
+  const { unmount } = render(
+    <ActionSheetProvider>
+      <Keep />
+      <More title="Project" actions={actions} searchable />
+    </ActionSheetProvider>,
+  );
+  await user.click(button('More'));
+  await user.type(await screen.findByRole('searchbox'), 'share');
+  await act(async () => {
+    const next: Promise<'share' | 'locked' | 'relocate' | 'delete' | null> =
+      choose({ title: 'File', actions, searchable: true });
+    void next.then(answers);
+  });
+  await screen.findByRole('dialog', { name: 'File' });
+  expect(answers.mock.calls).toEqual([[null]]);
+  const search = screen.getByRole('searchbox');
+  expect(search).toHaveValue('');
+  expect(search).toHaveFocus();
+  await user.keyboard('{ArrowUp}');
+  expect(button('Delete')).toHaveFocus();
+  await user.click(button('Copy'));
+  expect(answers.mock.calls).toEqual([[null]]);
+  await user.click(button('Share'));
+  await waitFor(() => expect(answers.mock.calls).toEqual([[null], ['share']]));
+  await waitFor(() => expect(button('More')).toHaveFocus());
+  await user.click(button('More'));
+  await screen.findByRole('dialog');
+  unmount();
+  await waitFor(() =>
+    expect(answers.mock.calls).toEqual([[null], ['share'], [null]]),
+  );
+  expect(await choose({ title: 'Late', actions })).toBeNull();
+});
+
+test('a swipe cancels on phones without opening the on-screen keyboard', async () => {
+  const original = window.matchMedia;
+  window.matchMedia = (query) => {
+    const media = original(query);
+    Object.defineProperty(media, 'matches', {
+      value: query.includes('min-width: 0px'),
+    });
+    return media;
+  };
+  try {
+    const user = userEvent.setup();
+    render(
+      <ActionSheetProvider>
+        <More title="Project" actions={actions} searchable />
+      </ActionSheetProvider>,
+    );
+    const trigger = button('More');
+    await user.click(trigger);
+    await waitFor(() => expect(button('Share')).toHaveFocus());
+    const header = screen.getByText('Project').closest('header')!;
+    const touch = {
+      pointerType: 'touch',
+      isPrimary: true,
+      pointerId: 1,
+      clientX: 80,
+    };
+    fireEvent.pointerDown(header, { ...touch, clientY: 100 });
+    fireEvent.pointerMove(header, { ...touch, clientY: 240 });
+    fireEvent.pointerUp(header, { ...touch, clientY: 240 });
+    await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
+    await waitFor(() => expect(trigger).toHaveFocus());
+  } finally {
+    window.matchMedia = original;
+  }
+});
+
+test('a keyboard request follows focus inside a shadow root', async () => {
+  const user = userEvent.setup();
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = host.attachShadow({ mode: 'open' });
+  const section = document.createElement('div');
+  section.lang = 'nb';
+  root.append(section);
+  try {
+    render(
+      <ActionSheetProvider>
+        <More title="Project" actions={actions} />
+      </ActionSheetProvider>,
+      { container: section },
+    );
+    section.querySelector('button')!.focus();
+    await user.keyboard('{Enter}');
+    const dialog = await screen.findByRole('dialog', { name: 'Project' });
+    expect(dialog).toHaveAttribute('lang', 'nb');
+  } finally {
+    host.remove();
+  }
+});
+
+test('useActionSheet needs its provider', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect(() => render(<More title="Project" actions={actions} />)).toThrow(
+    '<ActionSheetProvider>',
+  );
+});

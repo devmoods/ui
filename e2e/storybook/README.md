@@ -28,9 +28,10 @@ runs the tests. Arguments go to `playwright test`, like
 - `tests/touch.spec.ts` checks that the shop sheets keep their height while
   closing on a phone. The price sheet focuses the field on each open and
   shows USD to the right of the amount. A sheet closes when swiped down and
-  opens again at once, a long press on a link shows its tooltip without
-  following the link, pull to refresh loads new items, and everything that
-  can be tapped in a story is at least 44px.
+  opens again at once. Swiping an action cancels the sheet, and search and
+  Cancel stay visible over a modal. A long press on a link shows its tooltip
+  without following the link. Pull to refresh loads new items, and
+  everything that can be tapped in a story is at least 44px.
 
 ## Known problems
 

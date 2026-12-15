@@ -174,6 +174,65 @@ test('a sheet closes when swiped down, and opens again at once', async ({
     .toBeLessThan(844 - 200);
 });
 
+test('swiping from an action cancels the sheet without choosing it', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const finger = await fingers(page);
+  await page.goto('/components/ActionSheet');
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+  async function open() {
+    await finger.tap(await centerOf(more));
+    await expect(sheet).toHaveAttribute('data-enter');
+    await sheet.evaluate(async (el) => {
+      await Promise.all(
+        el.getAnimations().map((animation) => animation.finished),
+      );
+    });
+  }
+
+  await open();
+  const copy = sheet.getByRole('button', { name: 'Make a copy' });
+  await expect(copy).toHaveAccessibleDescription(
+    'Include all notes and photos',
+  );
+  const start = await centerOf(copy);
+  await finger.drag(start, { x: start.x, y: start.y + 150 });
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
+  await expect(more).toBeFocused();
+  await open();
+  await finger.tap(await centerOf(copy));
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText('Selected “duplicate”')).toBeVisible();
+});
+
+test('a long list keeps search and Cancel in view over a modal', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.goto('/components/ActionSheet');
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  await finger.tap(await centerOf(button('Edit project')));
+  const move = button('Move project');
+  await finger.tap(await centerOf(move));
+  const sheet = page.getByRole('dialog', { name: 'Move to workspace' });
+  const search = sheet.getByRole('searchbox');
+  await expect(button('Design')).toBeFocused();
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await expect(button('Cancel')).toBeInViewport({ ratio: 1 });
+  await button('Travel').scrollIntoViewIfNeeded();
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await finger.tap(await centerOf(search));
+  await page.keyboard.type('sale');
+  await finger.tap(await centerOf(button('Sales')));
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText('Summer trip is in Sales.')).toBeVisible();
+  await expect(move).toBeFocused();
+});
+
 test('a long press on a link shows its tooltip, and does not follow the link', async ({
   page,
 }) => {

@@ -17,6 +17,7 @@ and screen readers.
 import '@devmoods/ui/global.css'; // reset, page background, text and spacing classes
 import '@devmoods/ui/styles.css'; // component styles
 import {
+  ActionSheetProvider,
   ConfirmProvider,
   LocaleProvider,
   ThemeProvider,
@@ -34,7 +35,9 @@ export function Providers({ children }: { children: ReactNode }) {
     <LocaleProvider locale="nb-NO">
       <ThemeProvider theme={theme} allowDarkMode respectDefaultDarkMode>
         <ToastProvider>
-          <ConfirmProvider>{children}</ConfirmProvider>
+          <ConfirmProvider>
+            <ActionSheetProvider>{children}</ActionSheetProvider>
+          </ConfirmProvider>
         </ToastProvider>
       </ThemeProvider>
     </LocaleProvider>
@@ -44,8 +47,9 @@ export function Providers({ children }: { children: ReactNode }) {
 
 - Import both CSS files once, at the root of the app.
 - Put `ThemeProvider` at the root. It writes the theme as CSS variables.
-- `ToastProvider` is needed for `useToast`, and `ConfirmProvider` for
-  `useConfirm`.
+- Include the providers for the hooks you use. `useToast` needs
+  `ToastProvider`, `useConfirm` needs `ConfirmProvider` and `useActionSheet`
+  needs `ActionSheetProvider`.
 - `LocaleProvider` sets the language and region, like `nb-NO` or `en-US`.
   `DatePicker`, `Calendar`, `TimePicker`, `Money` and `NumberInput`
   follow it: date format (`20.10.2026` or `10/20/2026`), month and weekday
@@ -1290,6 +1294,18 @@ export function OrderFilters() {
   with the button that was just pressed, or the focus, in it, with the
   colors of the `ThemeScope` around the component that calls `useConfirm`,
   and the language of that section.
+- `useActionSheet()` offers a choice of actions in a bottom sheet on phones
+  and a compact dialog on larger screens. Give each action a unique string
+  `id` and a `label`. An action can also have an `icon`, a `description`,
+  `disabled` and `intent: 'danger'`. Danger changes the color. Call
+  `useConfirm` separately if the action needs confirmation.
+  `await choose({ title, actions, searchable, cancelLabel })` gives the
+  selected ID, even after filtering. Cancel, Escape, clicking outside,
+  swiping down, a new request and provider unmount all give `null`.
+  Search matches labels without case or accents. It appears with more
+  than ten actions unless you set `searchable`. Use the up and down arrows
+  to move between enabled actions and Enter or Space to choose. Like
+  `useConfirm`, it works inside a `Modal` and returns focus on close.
 - `Popover`: `content`, optional `title`; the child is the button that
   opens it. Opened with a keyboard or a mouse, focus goes to the first
   field, or to a field with `autoFocus`. Opened by touch, focus goes to the
@@ -1436,6 +1452,37 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
       }}
     >
       Delete
+    </Button>
+  );
+}
+```
+
+Choose how to sort a list. Keep the previous order on cancellation.
+
+```tsx
+import { Button, useActionSheet } from '@devmoods/ui';
+import { useState } from 'react';
+
+export function SortProjects() {
+  const choose = useActionSheet();
+  const [order, setOrder] = useState<'name' | 'recent'>('name');
+
+  async function sort() {
+    const action = await choose({
+      title: 'Sort projects',
+      actions: [
+        { id: 'name', label: 'Name', description: 'A to Z' },
+        { id: 'recent', label: 'Last edited', description: 'Newest first' },
+      ],
+    });
+    if (action !== null) {
+      setOrder(action);
+    }
+  }
+
+  return (
+    <Button onClick={sort}>
+      Sort by {order === 'name' ? 'name' : 'last edited'}
     </Button>
   );
 }
