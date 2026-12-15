@@ -20,6 +20,7 @@ import {
   FileInput,
   HamburgerButton,
   ImageLightbox,
+  Input,
   Logo,
   Money,
   NotificationBadge,
@@ -136,6 +137,14 @@ export function Kitchen() {
             onChange={(e) => setSearch(e.target.value)}
           />
           <Counter label="Count" defaultValue={2} />
+          <Input
+            label="Reply"
+            multiline
+            rows={1}
+            autoGrow
+            autoGrowMaxHeight="8rem"
+            defaultValue={'Hello\nthere'}
+          />
           <NumberInput label="Number" defaultValue="1,5" />
           <Rating {...rating} />
           <Slider label="Volume" {...slider} />

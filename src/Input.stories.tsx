@@ -135,6 +135,52 @@ export function Playground() {
 }
 
 /**
+ * Keep the conversation visible with a one-line reply that grows up to
+ * `8rem`. The project brief starts at four lines and can use half the
+ * screen. Paste a few paragraphs into either field to try scrolling.
+ */
+export function AutoGrow() {
+  const [brief, setBrief] = useState('');
+  const template = 'Goal\n\nAudience\n\nDeliverables\n\nDeadline\n';
+
+  return (
+    <Stack horizontal={[false, true, true]} alignItems="start">
+      <Stack as="form" spacing="s" alignItems="start">
+        <Input
+          label="Reply"
+          multiline
+          autoGrow
+          rows={1}
+          autoGrowMaxHeight="8rem"
+          placeholder="Write a reply"
+        />
+        <Button type="reset" variant="outlined" size="m">
+          Clear reply
+        </Button>
+      </Stack>
+      <Stack spacing="s" alignItems="start">
+        <Input
+          label="Project brief"
+          multiline
+          autoGrow
+          rows={4}
+          value={brief}
+          onChange={(e) => setBrief(e.currentTarget.value)}
+        />
+        <Button
+          type="button"
+          variant="outlined"
+          size="m"
+          onClick={() => setBrief(brief ? '' : template)}
+        >
+          {brief ? 'Clear brief' : 'Insert template'}
+        </Button>
+      </Stack>
+    </Stack>
+  );
+}
+
+/**
  * A sign in form. The eye button shows the password. It is a real button
  * with a name and `aria-pressed`, so it works with the keyboard and screen
  * readers.

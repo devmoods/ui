@@ -55,7 +55,8 @@ const cases = [
     code: "export { Input } from '@devmoods/ui';",
     uses: 'dist/Input.js',
     without: ['dist/theme.js'],
-    maxGzip: 2,
+    // Includes the autoGrow fallback and its ref and form reset handling.
+    maxGzip: 2.75,
   },
   // Ariakit and date-fns. Only what the picker uses.
   {

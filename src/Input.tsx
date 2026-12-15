@@ -1,15 +1,25 @@
 import styles from './Input.module.scss';
 
 import {
-  useId,
+  type CSSProperties,
   type ReactElement,
   type ReactNode,
-  useState,
   useCallback,
+  useId,
+  useRef,
+  useState,
 } from 'react';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
-import { cx, type ComponentWithAs, type PropsWithAs, withAs } from './utils';
+import { useFormReset } from './useFormReset';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import {
+  cx,
+  type ComponentWithAs,
+  type PropsWithAs,
+  useForkedRef,
+  withAs,
+} from './utils';
 
 export interface InputProps {
   error?: ReactNode;
@@ -17,11 +27,10 @@ export interface InputProps {
   label?: ReactNode;
   size?: string | number;
   multiline?: boolean;
-  /**
-   * With `multiline`: grows with the text, from `rows` to half the screen.
-   * In browsers without `field-sizing` it stays at `rows`.
-   */
+  /** With `multiline`, grow with the text, starting at `rows`. */
   autoGrow?: boolean;
+  /** When to start scrolling inside the field. Defaults to half the screen. */
+  autoGrowMaxHeight?: CSSProperties['maxHeight'];
   startAdornment?: ReactNode;
   endAdornment?: ReactNode;
   inputClassName?: string;
@@ -40,6 +49,45 @@ type MultilineInput = (
 // last one, so it stays the props of a single line input.
 type InputWithMultiline = MultilineInput & ComponentWithAs<InputProps, 'input'>;
 
+function fitText(field: HTMLTextAreaElement) {
+  // Start at rows so the field can shrink. A temporary scrollbar would
+  // make the text wrap sooner than it will in the expanded field.
+  const { overflowY } = field.style;
+  field.style.height = 'auto';
+  field.style.overflowY = 'hidden';
+  // scrollHeight includes padding, but not the border of a border-box.
+  const border = field.offsetHeight - field.clientHeight;
+  field.style.height = `${field.scrollHeight + border}px`;
+  field.style.overflowY = overflowY;
+}
+
+function watchSize(field: HTMLTextAreaElement, controlled: boolean) {
+  const resize = () => fitText(field);
+  // For controlled fields measure the value React commits, since the
+  // caller can change or reject the edit.
+  if (!controlled) {
+    field.addEventListener('input', resize);
+  }
+  let width = 0;
+  let frame: number;
+  const observer = new ResizeObserver(([entry]) => {
+    // Ignore height changes from fitText itself and write the new height
+    // outside the observer so it cannot cause a resize loop.
+    if (entry.contentRect.width !== width) {
+      width = entry.contentRect.width;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(resize);
+    }
+  });
+  observer.observe(field);
+  return () => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+    field.removeEventListener('input', resize);
+    field.style.height = '';
+  };
+}
+
 const InputBase = withAs<InputProps, 'input'>(function Input({
   as: Component = 'input',
   label,
@@ -49,6 +97,7 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
   size,
   multiline,
   autoGrow,
+  autoGrowMaxHeight,
   startAdornment,
   endAdornment,
   id,
@@ -63,6 +112,38 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
   const { rows } = props as { rows?: number };
   const InputComponent: any =
     Component === 'input' ? (multiline ? 'textarea' : 'input') : Component;
+
+  const grow = !!autoGrow && InputComponent !== 'input';
+  const measured = useRef<HTMLTextAreaElement>(null);
+  const controlled = props.value != null;
+  const watch = useCallback(
+    (field: HTMLTextAreaElement | null) => {
+      if (
+        field?.nodeName !== 'TEXTAREA' ||
+        getComputedStyle(field).getPropertyValue('field-sizing') === 'content'
+      ) {
+        return;
+      }
+
+      const stop = watchSize(field, controlled);
+      measured.current = field;
+      return () => {
+        stop();
+        measured.current = null;
+      };
+    },
+    [controlled],
+  );
+  const fieldRef = useForkedRef<HTMLInputElement | HTMLTextAreaElement>(
+    ref,
+    watch,
+  );
+  useSafeLayoutEffect(() => {
+    if (measured.current) {
+      fitText(measured.current);
+    }
+  }, [grow, fieldRef, rows, props.value, props.defaultValue]);
+  useFormReset(measured, fitText, grow && !controlled);
 
   const reactId = useId();
   const inputId = id || reactId;
@@ -85,7 +166,7 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
           <div className={styles.startAdornment}>{startAdornment}</div>
         )}
         <InputComponent
-          ref={ref}
+          ref={grow ? fieldRef : ref}
           disabled={disabled}
           id={inputId}
           {...props}
@@ -95,12 +176,15 @@ const InputBase = withAs<InputProps, 'input'>(function Input({
             !!error && `${inputId}_error`,
           )}
           aria-invalid={invalid}
-          className={cx(
-            styles.input,
-            autoGrow && styles.autoGrow,
-            inputClassName,
-          )}
-          style={autoGrow ? { ['--Input-rows' as string]: rows } : undefined}
+          className={cx(styles.input, grow && styles.autoGrow, inputClassName)}
+          style={
+            grow
+              ? {
+                  ['--Input-rows' as string]: rows,
+                  maxHeight: autoGrowMaxHeight,
+                }
+              : undefined
+          }
         />
         {endAdornment && (
           <div className={styles.endAdornment}>{endAdornment}</div>

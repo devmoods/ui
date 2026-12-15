@@ -98,11 +98,119 @@ describe('<Input />', () => {
   });
 
   test('autoGrow can be turned off', () => {
-    render(<Input label="Message" multiline autoGrow={false} rows={3} />);
+    render(
+      <Input
+        label="Message"
+        multiline
+        autoGrow={false}
+        autoGrowMaxHeight="8rem"
+        rows={3}
+      />,
+    );
 
     const element = screen.getByRole('textbox', { name: 'Message' });
     expect(element).not.toHaveClass(styles.autoGrow);
     expect(element).not.toHaveAttribute('style');
+    expect(element).not.toHaveAttribute('autoGrowMaxHeight');
+  });
+
+  test('autoGrow keeps the textarea ref and input handlers when pasting', async () => {
+    const user = userEvent.setup();
+    const ref = createRef<HTMLTextAreaElement>();
+    const onChange = vi.fn();
+    const onInput = vi.fn();
+    const { unmount } = render(
+      <Input
+        multiline
+        autoGrow
+        autoGrowMaxHeight={120}
+        ref={ref}
+        onInput={onInput}
+        onChange={onChange}
+      />,
+    );
+    const field = screen.getByRole('textbox');
+    expect(ref.current).toBe(field);
+    expect(field).not.toHaveAttribute('autoGrowMaxHeight');
+    expect(field.style.maxHeight).toBe('120px');
+    await user.click(field);
+    await user.paste('One\nTwo');
+    expect(field).toHaveValue('One\nTwo');
+    expect(onInput).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(ref.current).toBeNull();
+  });
+
+  test('native field sizing leaves the height to the browser', async () => {
+    const user = userEvent.setup();
+    const measure = vi.fn();
+    const detach = vi.fn();
+    const { unmount } = render(
+      <Input
+        multiline
+        autoGrow
+        ref={(field) => {
+          if (field) {
+            field.style.setProperty('field-sizing', 'content');
+            Object.defineProperty(field, 'scrollHeight', { get: measure });
+            return detach;
+          }
+        }}
+      />,
+    );
+    await user.type(screen.getByRole('textbox'), 'Hi{Enter}there');
+    expect(measure).not.toHaveBeenCalled();
+    unmount();
+    expect(detach).toHaveBeenCalledOnce();
+  });
+
+  test('autoGrow measures only the value accepted by a controlled textarea', async () => {
+    const user = userEvent.setup();
+    const input = (value: string) => (
+      <Input as="textarea" autoGrow value={value} onChange={() => {}} />
+    );
+    const { rerender } = render(input('One'));
+    const field = screen.getByRole('textbox');
+    const measure = vi.fn(() => 100);
+    Object.defineProperty(field, 'scrollHeight', { get: measure });
+    await user.type(field, '{Enter}');
+    expect(field).toHaveValue('One');
+    expect(measure).not.toHaveBeenCalled();
+    rerender(input('One\nTwo'));
+    expect(measure).toHaveBeenCalledOnce();
+  });
+
+  test('turning off autoGrow stops measuring and cancels pending resizes', async () => {
+    const user = userEvent.setup();
+    const original = globalThis.ResizeObserver;
+    const disconnect = vi.fn();
+    let resize: (width: number) => void;
+    globalThis.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        resize = (width) =>
+          callback([{ contentRect: { width } } as ResizeObserverEntry], this);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect = disconnect;
+    };
+    try {
+      const { rerender } = render(<Input multiline autoGrow />);
+      const field = screen.getByRole('textbox');
+      const measure = vi.fn(() => 100);
+      Object.defineProperty(field, 'scrollHeight', { get: measure });
+      resize!(120);
+      resize!(120);
+      rerender(<Input multiline />);
+      expect(disconnect).toHaveBeenCalledOnce();
+      await new Promise(requestAnimationFrame);
+      await user.type(field, 'Hi');
+      expect(measure).not.toHaveBeenCalled();
+      expect(field.style.height).toBe('');
+    } finally {
+      globalThis.ResizeObserver = original;
+    }
   });
 
   test('id={} names the field and its container', () => {

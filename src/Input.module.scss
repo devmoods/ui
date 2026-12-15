@@ -90,6 +90,7 @@ textarea.input {
 
 // The browser does not use `rows` when the size follows the content.
 textarea.autoGrow {
+  box-sizing: border-box;
   field-sizing: content;
   min-height: calc(
     var(--Input-rows, 2) * 1lh + 2 *
@@ -97,6 +98,16 @@ textarea.autoGrow {
   );
   max-height: 50vh;
   max-height: 50dvh;
+
+  // A single row can be shorter than a finger in a dense theme.
+  @media (pointer: coarse) {
+    &[rows='1'] {
+      padding-block: max(
+        var(--input-padding, var(--colors-forms-padding, 12px)),
+        (44px - 1lh) / 2
+      );
+    }
+  }
 }
 
 .input::-moz-focus-inner {
