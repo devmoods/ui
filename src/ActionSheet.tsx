@@ -104,15 +104,19 @@ function ActionSheet({
   const searchRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   // On phones, leave the keyboard closed until the user taps Search.
-  const initialFocusRef = searchable && !isSheet ? searchRef : buttonRef;
+  // Ariakit focuses again if the ref changes when the viewport resizes.
+  const preferredFocus = searchable && !isSheet ? searchRef : buttonRef;
+  const [initialFocusRef] = useState(preferredFocus);
 
   // Ariakit focuses on open. A replacement resets just the content, so the
   // same dialog still knows where to return focus when it closes.
+  const focusedRevision = useRef(revision);
   useSafeLayoutEffect(() => {
-    if (revision > 0) {
-      initialFocusRef.current?.focus();
+    if (revision !== focusedRevision.current) {
+      focusedRevision.current = revision;
+      preferredFocus.current?.focus();
     }
-  }, [revision, initialFocusRef]);
+  }, [revision, preferredFocus]);
 
   return (
     <Modal
@@ -213,6 +217,9 @@ function Actions({
         <SearchInput
           ref={searchRef}
           className={styles.search}
+          // A portal in a native dialog can be inside the caller's form.
+          // Keep Enter in Search from submitting it.
+          form=""
           aria-label={t('picker.search')}
           placeholder={t('picker.search')}
           value={search}

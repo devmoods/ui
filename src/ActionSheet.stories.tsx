@@ -145,7 +145,10 @@ function MoveProject() {
   );
 }
 
-/** More than ten actions turn on search. Escape returns to the editor. */
+/**
+ * More than ten actions turn on search. Try resizing the window while
+ * typing a workspace name. Escape returns to the editor.
+ */
 export function OverModal() {
   return (
     <ActionSheetProvider>

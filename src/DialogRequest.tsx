@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 
+import { LocaleContext } from './localeContext';
 import { ThemeScopeContext } from './themeScopeContext';
 import {
   composedAncestors,
@@ -16,18 +17,18 @@ import {
   portalRootOf,
 } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { TextsContext } from './useText';
 
-// Where the question was asked: the place of the element that was just
-// pressed or has focus, and the ThemeScope of the component that asked.
-// The dialog shows there, so it is on top of a native <dialog> it was asked
-// from, and has its colors and language. Without either, it is where the
-// provider is.
+// The trigger determines where the dialog goes in the DOM. The caller
+// supplies its theme, locale and translations even with a provider at the root.
 interface Place {
   portalPlace: ContextType<typeof PortalPlaceContext>;
   themeScope: ContextType<typeof ThemeScopeContext>;
+  locale: ContextType<typeof LocaleContext>;
+  texts: ContextType<typeof TextsContext>;
 }
 
-interface Question<Options, Result> {
+interface Question<Options, Result> extends Place {
   options: Options;
   resolve: (answer: Result) => void;
   revision: number;
@@ -42,7 +43,7 @@ type RequestContext<Options, Result> = Context<Ask<Options, Result> | null>;
 
 // The element with focus, also inside a shadow root. Not the body.
 function focusedElement() {
-  let element = typeof document === 'undefined' ? null : document.activeElement;
+  let element = globalThis.document?.activeElement;
   while (element?.shadowRoot?.activeElement) {
     element = element.shadowRoot.activeElement;
   }
@@ -52,7 +53,7 @@ function focusedElement() {
 // The element the user just pressed with a pointer. Safari does not focus a
 // button that is clicked, so focus can be on the body, or still somewhere
 // else, while the question is asked from a button in a native <dialog> or
-// [popover]. A press in the last second wins over focus.
+// [popover]. A press in the last second wins until the next keystroke.
 let lastPress: { element: Element; time: number } | null = null;
 
 function onPointerDown(event: PointerEvent) {
@@ -61,6 +62,10 @@ function onPointerDown(event: PointerEvent) {
     target instanceof Element
       ? { element: target, time: performance.now() }
       : null;
+}
+
+function onKeyDown() {
+  lastPress = null;
 }
 
 // Whether every native <dialog> and [popover] around the element is open.
@@ -103,7 +108,7 @@ function askedFrom() {
   return focused && isShown(focused) ? focused : null;
 }
 
-// The providers that listen for presses. They share one listener.
+// The providers share one set of listeners.
 let listeners = 0;
 
 // Shared by useConfirm and useActionSheet. Each provider has its own
@@ -130,19 +135,21 @@ export function DialogRequestProvider<Options, Result>({
   );
   const [isOpen, setOpen] = useState(false);
   const [dialogId, setDialogId] = useState(0);
-  const [place, setPlace] = useState<Place | null>(null);
   const openQuestionRef = useRef<Question<Options, Result> | null>(null);
   const isUnmountedRef = useRef(false);
 
   useEffect(() => {
-    // The same function is added only once, so it is removed only when the
-    // last provider unmounts.
     listeners += 1;
-    document.addEventListener('pointerdown', onPointerDown, true);
+    if (listeners === 1) {
+      document.addEventListener('pointerdown', onPointerDown, true);
+      document.addEventListener('keydown', onKeyDown, true);
+    }
     return () => {
       listeners -= 1;
       if (listeners === 0) {
         document.removeEventListener('pointerdown', onPointerDown, true);
+        document.removeEventListener('keydown', onKeyDown, true);
+        lastPress = null;
       }
     };
   }, []);
@@ -183,9 +190,11 @@ export function DialogRequestProvider<Options, Result>({
           previous.resolve(cancelled);
         } else {
           setDialogId((id) => id + 1);
-          setPlace(nextPlace);
         }
         const nextQuestion = {
+          ...nextPlace,
+          // Reuse the open portal, but take the new caller's contexts.
+          portalPlace: previous ? previous.portalPlace : nextPlace.portalPlace,
           options,
           resolve,
           revision: previous ? previous.revision + 1 : 0,
@@ -218,14 +227,18 @@ export function DialogRequestProvider<Options, Result>({
     <Request value={ask}>
       {children}
       {question && (
-        <ThemeScopeContext key={dialogId} value={place?.themeScope ?? null}>
-          <PortalPlaceContext value={place?.portalPlace ?? null}>
-            {render(
-              question.options,
-              isOpen,
-              (value) => close(question, value),
-              question.revision,
-            )}
+        <ThemeScopeContext key={dialogId} value={question.themeScope}>
+          <PortalPlaceContext value={question.portalPlace}>
+            <LocaleContext value={question.locale}>
+              <TextsContext value={question.texts}>
+                {render(
+                  question.options,
+                  isOpen,
+                  (value) => close(question, value),
+                  question.revision,
+                )}
+              </TextsContext>
+            </LocaleContext>
           </PortalPlaceContext>
         </ThemeScopeContext>
       )}
@@ -239,6 +252,8 @@ export function useDialogRequest<Options, Result>(
 ) {
   const ask = use(context);
   const themeScope = use(ThemeScopeContext);
+  const locale = use(LocaleContext);
+  const texts = use(TextsContext);
   const request = useCallback(
     (options: Options) => {
       const field = askedFrom();
@@ -249,9 +264,11 @@ export function useDialogRequest<Options, Result>(
           place: portalRootOf(field, null),
         },
         themeScope,
+        locale,
+        texts,
       });
     },
-    [ask, themeScope],
+    [ask, themeScope, locale, texts],
   );
   if (ask == null) {
     throw new Error(`use${name} must be used inside <${name}Provider>`);

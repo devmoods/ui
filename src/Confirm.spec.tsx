@@ -664,50 +664,30 @@ test('asked from a button that closes its dialog first, it shows where the provi
   await waitFor(() => expect(answers).toEqual([true]));
 });
 
-test('asked from a button in a closed [popover], it shows where the provider is', async () => {
-  // jsdom has no popover API. Here it has one, and the popover is closed.
-  HTMLElement.prototype.showPopover = () => {};
-  const matches = Element.prototype.matches;
-  const spy = vi
-    .spyOn(Element.prototype, 'matches')
-    .mockImplementation(function (this: Element, selector: string) {
-      return selector === ':popover-open'
-        ? false
-        : matches.call(this, selector);
-    });
-  try {
-    function AskOnClick() {
-      const confirm = useConfirm();
-      return (
-        <button
-          type="button"
-          onClick={async () => {
-            answers.push(await confirm({ title: 'Delete?' }));
-          }}
-        >
-          Delete
-        </button>
-      );
-    }
+test.each([true, false])(
+  'the question opens in the popover only if it is open (open=%s)',
+  async (open) => {
+    const user = userEvent.setup();
     render(
       <ConfirmProvider>
-        {/* Shown with CSS, as jsdom can not show a popover. */}
         <div popover="manual" data-testid="host" style={{ display: 'block' }}>
-          <AskOnClick />
+          <Ask label="Delete" title="Delete?" />
         </div>
       </ConfirmProvider>,
     );
-    const button = screen.getByRole('button', { name: 'Delete' });
-    fireEvent.pointerDown(button);
-    fireEvent.click(button);
+    // jsdom has no popover API.
+    const host = screen.getByTestId('host');
+    host.showPopover = () => {};
+    const matches = host.matches.bind(host);
+    vi.spyOn(host, 'matches').mockImplementation((selector) =>
+      selector === ':popover-open' ? open : matches(selector),
+    );
 
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
     const question = await screen.findByRole('dialog', { name: 'Delete?' });
-    expect(screen.getByTestId('host')).not.toContainElement(question);
-  } finally {
-    spy.mockRestore();
-    delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
-  }
-});
+    expect(host.contains(question)).toBe(open);
+  },
+);
 
 test('still finds the pressed button when another provider unmounts', async () => {
   function AskOnClick() {

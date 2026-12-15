@@ -2,6 +2,7 @@ import {
   act,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from '@testing-library/react';
@@ -13,7 +14,7 @@ import {
   ActionSheetProvider,
   useActionSheet,
 } from './ActionSheet';
-import { LocaleProvider } from './LocaleProvider';
+import { LocaleProvider, useLocale } from './LocaleProvider';
 import { Modal } from './Modal';
 
 const actions = [
@@ -130,25 +131,36 @@ test('opens inside a modal, cancels on Escape even while filtering and restores 
   await waitFor(() => expect(trigger).toHaveFocus());
 });
 
-test('shows localized search for long lists and handles an empty result', async () => {
+test('uses the caller’s locale and translations for a long list and an empty result', async () => {
+  function Locale() {
+    return <>{useLocale()}</>;
+  }
   const user = userEvent.setup();
   render(
-    <LocaleProvider locale="nb">
-      <ActionSheetProvider>
-        <More
-          title="Prosjekt"
-          actions={Array.from({ length: 11 }, (_, i) => ({
-            id: String(i),
-            label: `Valg ${i}`,
-          }))}
-        />
-      </ActionSheetProvider>
-    </LocaleProvider>,
+    <ActionSheetProvider>
+      <LocaleProvider
+        locale="nb-NO"
+        texts={{ 'picker.noMatches': 'Fant ingen valg' }}
+      >
+        <div lang="nb">
+          <More
+            title="Prosjekt"
+            actions={Array.from({ length: 11 }, (_, i) => ({
+              id: String(i),
+              label: `Valg ${i}`,
+              description: i === 0 ? <Locale /> : undefined,
+            }))}
+          />
+        </div>
+      </LocaleProvider>
+    </ActionSheetProvider>,
   );
   await user.click(button('More'));
   const search = await screen.findByRole('searchbox', { name: 'Søk' });
+  expect(button('Valg 0')).toHaveAccessibleDescription('nb-NO');
   await user.type(search, 'ingenting');
-  expect(screen.getByRole('status')).toHaveTextContent('Ingen treff');
+  expect(button('Tøm søket')).toBeVisible();
+  expect(screen.getByRole('status')).toHaveTextContent('Fant ingen valg');
   await user.click(button('Avbryt'));
   await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
 });
@@ -180,12 +192,17 @@ test('replacement starts a new search, unmount and late calls cancel', async () 
   }
   const { unmount } = render(
     <ActionSheetProvider>
-      <Keep />
+      <LocaleProvider locale="nb">
+        <Keep />
+      </LocaleProvider>
       <More title="Project" actions={actions} searchable />
     </ActionSheetProvider>,
   );
   await user.click(button('More'));
-  await user.type(await screen.findByRole('searchbox'), 'share');
+  await user.type(
+    await screen.findByRole('searchbox', { name: 'Search' }),
+    'share',
+  );
   await act(async () => {
     const next: Promise<'share' | 'locked' | 'relocate' | 'delete' | null> =
       choose({ title: 'File', actions, searchable: true });
@@ -193,7 +210,7 @@ test('replacement starts a new search, unmount and late calls cancel', async () 
   });
   await screen.findByRole('dialog', { name: 'File' });
   expect(answers.mock.calls).toEqual([[null]]);
-  const search = screen.getByRole('searchbox');
+  const search = screen.getByRole('searchbox', { name: 'Søk' });
   expect(search).toHaveValue('');
   expect(search).toHaveFocus();
   await user.keyboard('{ArrowUp}');
@@ -246,6 +263,30 @@ test('a swipe cancels on phones without opening the on-screen keyboard', async (
   } finally {
     window.matchMedia = original;
   }
+});
+
+test('a press without a target element clears the previous pointer location', async () => {
+  const { result } = renderHook(useActionSheet, {
+    wrapper: ActionSheetProvider,
+  });
+  render(
+    <>
+      <button type="button">Outside</button>
+      <dialog open aria-label="Editor">
+        <input aria-label="Name" />
+      </dialog>
+    </>,
+  );
+  fireEvent.pointerDown(button('Outside'));
+  screen.getByRole('textbox').focus();
+  fireEvent.pointerDown(document);
+  await act(async () => {
+    void result.current({ title: 'Project', actions });
+  });
+  const editor = screen.getByRole('dialog', { name: 'Editor' });
+  expect(editor).toContainElement(
+    await screen.findByRole('dialog', { name: 'Project' }),
+  );
 });
 
 test('a keyboard request follows focus inside a shadow root', async () => {

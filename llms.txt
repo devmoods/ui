@@ -1290,10 +1290,10 @@ export function OrderFilters() {
   provider unmounts, so the promise always settles. It is a sheet on phones.
   Use it for simple questions, also from menus and from a `Modal`'s
   `onDismiss`. Use `Dialog` when it must wait for the server. The question
-  shows where it is asked: on top of a native `<dialog>` or `[popover]`
-  with the button that was just pressed, or the focus, in it, with the
-  colors of the `ThemeScope` around the component that calls `useConfirm`,
-  and the language of that section.
+  opens on top of the native `<dialog>` or `[popover]` that contains the
+  pressed or focused button. It keeps the language of that section and
+  uses the `ThemeScope` and `LocaleProvider` around the caller, including
+  custom translations.
 - `useActionSheet()` offers a choice of actions in a bottom sheet on phones
   and a compact dialog on larger screens. Give each action a unique string
   `id` and a `label`. An action can also have an `icon`, a `description`,
@@ -1303,9 +1303,11 @@ export function OrderFilters() {
   selected ID, even after filtering. Cancel, Escape, clicking outside,
   swiping down, a new request and provider unmount all give `null`.
   Search matches labels without case or accents. It appears with more
-  than ten actions unless you set `searchable`. Use the up and down arrows
-  to move between enabled actions and Enter or Space to choose. Like
-  `useConfirm`, it works inside a `Modal` and returns focus on close.
+  than ten actions unless you set `searchable`. Enter in Search leaves
+  the surrounding form alone. Use the up and down arrows to move between
+  enabled actions and Enter or Space to choose. Like `useConfirm`, it
+  uses the caller's theme and translations, works inside a `Modal` and
+  returns focus on close.
 - `Popover`: `content`, optional `title`; the child is the button that
   opens it. Opened with a keyboard or a mouse, focus goes to the first
   field, or to a field with `autoFocus`. Opened by touch, focus goes to the
