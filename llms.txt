@@ -875,9 +875,14 @@ export function PriceRange() {
 
 - `Input`: text fields. `multiline` for a textarea (then it takes textarea
   props, like `rows={5}` for the height), `startAdornment` and
-  `endAdornment` for icons or units. `multiline autoGrow` grows with the
-  text, from `rows` to half the screen. Good on phones, where a textarea
-  can not be dragged larger.
+  `endAdornment` for icons or units. With `multiline autoGrow`, the field
+  grows and shrinks with the text. It starts at `rows` (two by default)
+  and scrolls inside the field once it reaches half the screen. Set
+  `autoGrowMaxHeight` to a CSS length or a number of pixels to change the
+  limit. If the limit is shorter than `rows`, the limit wins. Use
+  `autoGrowMaxHeight="none"` to keep the starting rows and grow without
+  a limit. For a compact reply box, use
+  `<Input label="Reply" multiline autoGrow rows={1} autoGrowMaxHeight="8rem" />`.
 - `NumberInput`: numbers as text, clamps to `min`/`max` when leaving the
   field, and on Enter before a form is sent. It reads numbers the way the locale writes them (`locale` prop or
   `LocaleProvider`): `1 234,5` in `nb`, `1.234,5` in `de`, `1,234.5` in
@@ -950,6 +955,7 @@ export function PriceRange() {
   work. A value that is not in `options` is shown as it is, and sent too.
   Lists of 10 000 options are fine. On
   phones the options open in a sheet from the bottom (`sheet` changes it).
+  The sheet fits above the on-screen keyboard while you search.
   Other props, like `title` or `onKeyDown`, go to the field, so a
   `Tooltip` around a `Picker` sits on the field. `className` and `style`
   go on the outer element. The list and the sheet are in a portal, like
@@ -1265,7 +1271,10 @@ export function OrderFilters() {
   the top or from the content when that is scrolled to the top.
   `sheet={[true, false, false]}` is a sheet on phones and a normal modal
   from tablets up. Good for filters, sorting and short forms on phones.
-  `Modal.Footer` keeps buttons at the bottom. It is in a portal and keeps
+  Put `Modal.Footer` last to keep buttons at the bottom while the form
+  scrolls. In browsers with `visualViewport`, an open sheet follows the
+  on-screen keyboard and scrolls the focused field into view. Pinch zoom
+  leaves the sheet in place. The modal is in a portal and keeps
   the colors of a `ThemeScope` and the language of the section around it.
   Opened inside a native `<dialog>` or `[popover]`, it goes into it, so it
   stays on top, and Escape closes only the modal. The `title` is also its name

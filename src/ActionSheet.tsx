@@ -19,7 +19,6 @@ import {
 import { Modal } from './Modal';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
-import { useKeyboardInset } from './useKeyboardInset';
 import { useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
@@ -100,7 +99,6 @@ function ActionSheet({
   revision,
 }: SheetProps) {
   const isSheet = useResponsiveValue([true, false, false]);
-  const inset = useKeyboardInset(isOpen && isSheet && searchable);
   const searchRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   // On phones, leave the keyboard closed until the user taps Search.
@@ -123,11 +121,6 @@ function ActionSheet({
       title={title}
       sheet={isSheet}
       className={cx(styles.dialog, !isSheet && styles.compact)}
-      style={
-        isSheet
-          ? { bottom: inset, maxHeight: `calc(100dvh - 32px - ${inset}px)` }
-          : undefined
-      }
       initialFocusRef={initialFocusRef}
       isOpen={isOpen}
       onDismiss={() => answer(null)}

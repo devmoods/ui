@@ -308,7 +308,7 @@ export function Picker(props: PickerProps) {
     directions: ['down'],
     rubberBand: true,
   });
-  const keyboardInset = useKeyboardInset(isSheet && open);
+  const keyboardInset = useKeyboardInset(isSheet && open, popoverRef);
   // A tap opens the sheet without the keyboard. The keyboard would cover
   // most of the options. The user taps the search field to type.
   const openedByTouch = useRef(false);
@@ -908,10 +908,7 @@ export function Picker(props: PickerProps) {
           )}
           style={{
             ...themeScope?.style,
-            ...(isSheet && {
-              marginBottom: keyboardInset,
-              ['--Picker-keyboard-inset' as string]: `${keyboardInset}px`,
-            }),
+            ...keyboardInset?.style,
           }}
           onKeyDownCapture={onListKeyDown}
         >

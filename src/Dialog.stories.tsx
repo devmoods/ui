@@ -94,6 +94,48 @@ export function Playground() {
   );
 }
 
+/**
+ * A short question with one field. Tap the name on a phone to see the
+ * sheet move up with the keyboard. The buttons stay within reach.
+ */
+export function RenameList() {
+  const [name, setName] = useState('Weekend');
+  const [draft, setDraft] = useState(name);
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Stack spacing="s" alignItems="flex-start">
+      <span>{name}</span>
+      <Button
+        variant="outlined"
+        onClick={() => {
+          setDraft(name);
+          setOpen(true);
+        }}
+      >
+        Rename list
+      </Button>
+      <Dialog
+        sheet
+        title="Rename list"
+        isOpen={open}
+        confirmLabel="Rename"
+        onConfirm={() => {
+          setName(draft);
+          setOpen(false);
+        }}
+        onCancel={() => setOpen(false)}
+      >
+        <Input
+          label="List name"
+          value={draft}
+          onChange={(e) => setDraft(e.currentTarget.value)}
+        />
+      </Dialog>
+    </Stack>
+  );
+}
+
 const CUSTOMERS = [
   { id: 1, name: 'Fjord Bakeri AS', invoices: 12, place: 'Ålesund' },
   { id: 2, name: 'Nordlys Kaffebar', invoices: 4, place: 'Tromsø' },

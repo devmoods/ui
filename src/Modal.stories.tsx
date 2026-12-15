@@ -215,8 +215,10 @@ function formatWhen(event: CalendarEvent) {
 }
 
 /**
- * Edit an event in a calendar. The form is long, so it scrolls between the
- * title and the footer. `initialFocusRef` puts the cursor in the title
+ * Edit an event in a bottom sheet. On a phone, scroll to Notes and tap it.
+ * The form scrolls to keep Notes and Save above the keyboard. Try rotating
+ * the phone or hiding the keyboard while you edit.
+ * `initialFocusRef` puts the cursor in the title
  * field, instead of on the close button. A click outside does not close it
  * (`hideOnInteractOutside={false}`), so a stray click does not lose the
  * changes. The date and time pickers and the “…” menu in the footer open on
@@ -258,6 +260,7 @@ export function EditEvent({ action }: StoryProps) {
       />
       <Modal
         title="Edit event"
+        sheet
         isOpen={modal.isOpen}
         onDismiss={modal.dismiss}
         initialFocusRef={titleRef}

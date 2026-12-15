@@ -55,13 +55,25 @@ const cases = [
     code: "export { Input } from '@devmoods/ui';",
     uses: 'dist/Input.js',
     without: ['dist/theme.js'],
-    maxGzip: 2,
+    // Includes the autoGrow fallback and its ref and form reset handling.
+    maxGzip: 2.75,
   },
   // Ariakit and date-fns. Only what the picker uses.
   {
     code: "export { DatePicker } from '@devmoods/ui';",
     uses: 'dist/DatePicker.js',
     maxGzip: 50,
+  },
+  // The two providers share request handling. Each dialog ships separately.
+  {
+    code: "export { ConfirmProvider, useConfirm } from '@devmoods/ui';",
+    uses: 'dist/Confirm.js',
+    without: ['dist/ActionSheet.js'],
+  },
+  {
+    code: "export { ActionSheetProvider, useActionSheet } from '@devmoods/ui';",
+    uses: 'dist/ActionSheet.js',
+    without: ['dist/Confirm.js'],
   },
   {
     code: "export { useQuery } from '@devmoods/ui';",
@@ -96,8 +108,8 @@ const cases = [
     code: "export { Helmet } from '@devmoods/ui/helmet';",
     uses: 'dist/helmet.js',
   },
-  // Everything.
-  { code: "export * from '@devmoods/ui';", maxGzip: 165 },
+  // Everything, including the action sheet.
+  { code: "export * from '@devmoods/ui';", maxGzip: 166 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

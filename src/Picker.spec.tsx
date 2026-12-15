@@ -1383,36 +1383,39 @@ describe('as a sheet', () => {
     ).toBeInTheDocument();
   });
 
-  test('sits above the on-screen keyboard', async () => {
-    // Ariakit listens to the viewport too.
-    const listeners: Record<string, (() => void)[]> = {};
-    const viewport = {
-      height: window.innerHeight,
+  test('leaves room for the safe area again after pinch zoom or dismissal', async () => {
+    const viewport = Object.assign(new EventTarget(), {
+      height: window.innerHeight - 300,
       offsetTop: 0,
-      addEventListener: (type: string, listener: () => void) => {
-        (listeners[type] ??= []).push(listener);
-      },
-      removeEventListener: vi.fn(),
-    };
+      scale: 1,
+    });
     vi.stubGlobal('visualViewport', viewport);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
     const user = userEvent.setup();
     render(<Picker label="Fruit" sheet options={fruits} />);
 
     await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog.style.marginBottom).toBe('0px');
+    expect(dialog.style.paddingBottom).toBe('0px');
 
-    viewport.height = window.innerHeight - 300;
-    act(() => listeners.resize?.forEach((listener) => listener()));
-    expect(dialog.style.marginBottom).toBe('300px');
-    expect(dialog.style.getPropertyValue('--Picker-keyboard-inset')).toBe(
-      '300px',
-    );
+    viewport.scale = 2;
+    act(() => {
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    expect(dialog.style.paddingBottom).toBe('');
+    viewport.scale = 1;
+    act(() => {
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    expect(dialog.style.paddingBottom).toBe('0px');
 
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(viewport.removeEventListener).toHaveBeenCalled();
-    vi.unstubAllGlobals();
+    viewport.height = window.innerHeight;
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    expect((await screen.findByRole('dialog')).style.paddingBottom).toBe('');
   });
 });
 

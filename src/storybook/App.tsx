@@ -561,43 +561,45 @@ export function BreakpointTester() {
 }
 
 function Viewport(props: HTMLProps<HTMLDivElement> & { className?: string }) {
-  // A phone has no room for the resize handle, and nothing to gain from it.
+  // Hide the resize handle on phones, but keep the story in the same
+  // panel so rotating the phone doesn't remount it and close an open sheet.
   const resizable = useResponsiveValue([false, true, true]);
   const content = (
     <div {...props} className={cx(styles.viewport, props.className)} />
   );
 
-  if (!resizable) {
-    return <div style={{ padding: 16, overflowX: 'auto' }}>{content}</div>;
-  }
-
   return (
-    <Group orientation="horizontal">
-      <Panel defaultSize="100%" style={{ padding: 16, overflowX: 'scroll' }}>
+    <Group orientation="horizontal" disabled={!resizable}>
+      <Panel
+        defaultSize="100%"
+        style={{ padding: 16, overflowX: resizable ? 'scroll' : 'auto' }}
+      >
         {content}
       </Panel>
-      <Separator>
-        <div
-          style={{
-            padding: '0 20px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            height: '100%',
-            marginLeft: 10,
-          }}
-        >
+      {resizable && (
+        <Separator>
           <div
             style={{
-              width: 4,
-              height: 40,
-              borderRadius: 4,
-              background: 'var(--colors-gray-30)',
+              padding: '0 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              height: '100%',
+              marginLeft: 10,
             }}
-          />
-        </div>
-      </Separator>
-      <Panel defaultSize="0%" />
+          >
+            <div
+              style={{
+                width: 4,
+                height: 40,
+                borderRadius: 4,
+                background: 'var(--colors-gray-30)',
+              }}
+            />
+          </div>
+        </Separator>
+      )}
+      {resizable && <Panel defaultSize="0%" />}
     </Group>
   );
 }

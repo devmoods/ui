@@ -26,13 +26,15 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     // The Spreadsheet uses focus, pointer events and the clipboard, the
     // toast uses pointer events, and the top layer test uses a modal
-    // <dialog>, [popover] and inert. These differ between browsers. The
+    // <dialog>, [popover] and inert. These differ between browsers.
+    // Input checks caret visibility and page and panel scrolling. The
     // bars for iOS Safari under the sidebar menu are checked in WebKit,
     // which picks them by hit-testing. The other tests run in Chromium
     // only.
     {
       name: 'firefox',
       testMatch: [
+        'input.spec.ts',
         'spreadsheet.spec.ts',
         'toast.spec.ts',
         'toast-overlays.spec.ts',
@@ -43,6 +45,7 @@ export default defineConfig({
     {
       name: 'webkit',
       testMatch: [
+        'input.spec.ts',
         'spreadsheet.spec.ts',
         'toast.spec.ts',
         'toast-overlays.spec.ts',

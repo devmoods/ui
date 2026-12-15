@@ -7,6 +7,8 @@ runs the tests. Arguments go to `playwright test`, like
 
 - `tests/home.spec.ts` blocks a story download and checks that the demo
   and other components still work and the failed page can be reloaded.
+- `tests/input.spec.ts` checks how multiline fields grow, scroll, shrink and
+  respond to manual resizing with native `field-sizing` and the fallback.
 - `tests/dev.spec.ts` checks Home, the grouped sidebar and Forms with
   the same story blocked on the Vite development server.
 - `tests/sidebar.spec.ts` checks that the sidebar and current page darken
@@ -27,11 +29,14 @@ runs the tests. Arguments go to `playwright test`, like
   sideways. On the Forms page, the fields in a row have the same height.
 - `tests/touch.spec.ts` checks that the shop sheets keep their height while
   closing on a phone. The price sheet focuses the field on each open and
-  shows USD to the right of the amount. A sheet closes when swiped down and
-  opens again at once. Swiping an action cancels the sheet, and search and
-  Cancel stay visible over a modal. A long press on a link shows its tooltip
-  without following the link. Pull to refresh loads new items, and
-  everything that can be tapped in a story is at least 44px.
+  shows USD to the right of the amount. The tests resize and pan the visual
+  viewport to check the focused field and sticky footer in Modal, the
+  placement of Dialog and Picker sheets, and the return to normal padding
+  after the keyboard closes. Search and Cancel stay visible in an action
+  sheet over a modal. Swiping an action cancels the sheet, which can open
+  again at once. A long press on a link shows its tooltip without following
+  the link. Pull to refresh loads new items, and everything that can be
+  tapped in a story is at least 44px.
 
 ## Known problems
 
