@@ -226,6 +226,31 @@ test.describe('zoom', () => {
     await expect(dialog.getByRole('img', { name: 'Landscape' })).toBeVisible();
   });
 
+  test('two fingers that move together do not zoom', async ({ page }) => {
+    const { image } = await openZoom(page);
+    const fit = (await image.boundingBox())!;
+    const { cdp, send } = await fingers(page);
+    for (const dx of [-15, 15]) {
+      await send('touchStart', [[150, 300, 1]]);
+      await send('touchStart', [
+        [150, 300, 1],
+        [250, 300, 2],
+      ]);
+      for (let step = 1; step <= 4; step++) {
+        await send('touchMove', [
+          [150 + dx * step, 300, 1],
+          [250 + dx * step, 300, 2],
+        ]);
+      }
+      await send('touchEnd', [
+        [150 + dx * 4, 300, 1],
+        [250 + dx * 4, 300, 2],
+      ]);
+      expect((await image.boundingBox())!.width).toBeCloseTo(fit.width, 0);
+    }
+    await cdp.detach();
+  });
+
   test('a cancelled pinch keeps the zoom, and does not change or close it', async ({
     page,
   }) => {

@@ -912,12 +912,17 @@ describe('<ImageLightbox zoom />', () => {
   // jsdom has no layout. The image is 300 × 400 at fit size, in a view of
   // 400 × 600 at the top left of the screen, so its middle is at 200, 300.
   // Twice as big, the image can move 100px each way.
-  function mockLayout(viewWidth = 400, viewHeight = 600) {
+  function mockLayout(
+    viewWidth = 400,
+    viewHeight = 600,
+    imageWidth = 300,
+    imageHeight = 400,
+  ) {
     const image = screen.getByRole('img');
     const viewport = image.parentElement!.parentElement!.parentElement!;
     Object.defineProperties(image, {
-      offsetWidth: { configurable: true, value: 300 },
-      offsetHeight: { configurable: true, value: 400 },
+      offsetWidth: { configurable: true, value: imageWidth },
+      offsetHeight: { configurable: true, value: imageHeight },
     });
     Object.defineProperties(viewport, {
       clientWidth: { configurable: true, value: viewWidth },
@@ -1208,17 +1213,135 @@ describe('<ImageLightbox zoom />', () => {
     expect(zoomOf(image)).toEqual({ x: 60, y: 0, scale: 2 });
   });
 
-  test('a pinch that goes on after the image changed starts at fit size', async () => {
-    const { image, rerender } = await renderZoom();
+  test('a pinch that goes on after the image changed starts at fit size, with its edges', async () => {
+    const callbacks: (() => void)[] = [];
+    const original = globalThis.ResizeObserver;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          callbacks.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    try {
+      const { image, rerender } = await renderZoom();
+
+      down(image, 1, 150, 300);
+      down(image, 2, 250, 300);
+      move(image, 2, 350, 300);
+      expect(zoomOf(image).scale).toBe(2);
+
+      // A landscape photo of 400 × 100 that is already loaded.
+      mockLayout(400, 600, 400, 100);
+      rerender({ currentImage: 2 });
+      expect(image.style.transform).toBe('');
+      // 1.1 times as far apart, and the middle 160px lower. At 1.1 the
+      // photo is still lower than the view, so it stays in the middle.
+      move(image, 1, 150, 620);
+      move(image, 2, 370, 620);
+      expect(zoomOf(image)).toEqual({ x: 5, y: 0, scale: 1.1 });
+
+      // A photo that loads during the pinch gets its edges when it has its
+      // size.
+      mockLayout(400, 600, 0, 0);
+      rerender({ currentImage: 0 });
+      mockLayout(400, 600, 300, 400);
+      act(() => callbacks.forEach((callback) => callback()));
+      move(image, 2, 590, 620);
+      // 440 / 220 = twice as big. The middle went 320px down from the
+      // middle of the view, but the 600 × 800 image may only move 100px.
+      expect(zoomOf(image)).toEqual({ x: 50, y: -100, scale: 2 });
+      up(image, 1);
+      up(image, 2);
+    } finally {
+      vi.stubGlobal('ResizeObserver', original);
+    }
+  });
+
+  test('two fingers that move together do not zoom', async () => {
+    const user = userEvent.setup();
+    const { image } = await renderZoom();
+
+    // The browser sends one finger at a time, so they are apart by 85px and
+    // then 100px again. At fit size the closer step can not zoom out.
+    const moveTogether = (dx: number) => {
+      down(image, 1, 150, 300);
+      down(image, 2, 250, 300);
+      for (let step = 1; step <= 4; step++) {
+        move(image, 1, 150 + dx * step, 300);
+        move(image, 2, 250 + dx * step, 300);
+      }
+      up(image, 1);
+      up(image, 2);
+    };
+    for (const dx of [-15, 15]) {
+      moveTogether(dx);
+      expect(zoomOf(image).scale).toBe(1);
+    }
+
+    // At the largest zoom the wider step can not zoom in.
+    await user.keyboard('++');
+    for (const dx of [-15, 15]) {
+      moveTogether(dx);
+      expect(zoomOf(image).scale).toBe(4);
+    }
+  });
+
+  test('a pinch can start with a finger on a button', async () => {
+    const user = userEvent.setup();
+    const { image, onImageChange } = await renderZoom();
+    const next = screen.getByRole('button', { name: 'Next image' });
+
+    down(next, 1, 380, 300);
+    fireEvent.pointerDown(image, {
+      pointerId: 2,
+      isPrimary: false,
+      clientX: 280,
+      clientY: 300,
+    });
+    move(image, 2, 180, 300);
+    // 200 / 100 = twice as big.
+    expect(zoomOf(image).scale).toBe(2);
+    up(next, 1, 380, 300);
+    up(image, 2, 180, 300);
+    // The click the browser may make from the finger on the button.
+    fireEvent.click(next, { detail: 1 });
+    expect(onImageChange).not.toHaveBeenCalled();
+
+    // A finger on a button alone does not move a zoomed image, and the
+    // tap works at once.
+    const zoomed = zoomOf(image);
+    down(next, 1, 380, 300);
+    move(next, 1, 300, 300);
+    expect(zoomOf(image)).toEqual(zoomed);
+    up(next, 1, 300, 300);
+    await user.click(next);
+    expect(onImageChange).toHaveBeenCalledTimes(1);
+
+    // A finger on a button, while the first one is outside the lightbox, is
+    // not a finger of a pinch.
+    await user.keyboard('0');
+    const other = { isPrimary: false, clientY: 300 };
+    fireEvent.pointerDown(next, { ...other, pointerId: 7, clientX: 380 });
+    fireEvent.pointerDown(image, { ...other, pointerId: 8, clientX: 280 });
+    move(image, 8, 100, 300);
+    expect(image.style.transform).toBe('');
+  });
+
+  test('a new tap right after a pinch works, like on Close', async () => {
+    const user = userEvent.setup();
+    const { image, onClose } = await renderZoom();
 
     down(image, 1, 150, 300);
     down(image, 2, 250, 300);
     move(image, 2, 350, 300);
-    expect(zoomOf(image).scale).toBe(2);
-    rerender({ currentImage: 2 });
-    expect(image.style.transform).toBe('');
-    move(image, 2, 370, 300);
-    expect(zoomOf(image).scale).toBeCloseTo(1.1);
+    up(image, 1);
+    up(image, 2);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalled();
   });
 
   test('zoom keys and the wheel do nothing while the image flies out', async () => {
