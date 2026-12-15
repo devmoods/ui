@@ -148,6 +148,127 @@ test('shop sheets keep their height while closing and reopen with the saved pric
   await expect(price).toHaveValue('0');
 });
 
+// A phone can pan the visual viewport independently of resizing it.
+// Keep the layout viewport (and dvh) unchanged, as a WebView can do.
+async function setVisualViewport(
+  page: Page,
+  height: number,
+  offsetTop = 0,
+  scale = 1,
+  event = 'resize',
+) {
+  await page.evaluate(
+    ({ dimensions, type }) => {
+      const viewport = window.visualViewport!;
+      for (const [key, value] of Object.entries(dimensions)) {
+        Object.defineProperty(viewport, key, { configurable: true, value });
+      }
+      viewport.dispatchEvent(new Event(type));
+    },
+    { dimensions: { height, offsetTop, scale }, type: event },
+  );
+}
+
+test('the keyboard leaves the last field and sticky footer in view as the sheet moves', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.goto('/components/Modal');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+    insets: { bottom: 34 },
+  });
+  await finger.tap(
+    await centerOf(page.getByRole('button', { name: 'Edit event' })),
+  );
+  const sheet = page.getByRole('dialog', { name: 'Edit event' });
+  const body = sheet.locator('section').first();
+  const notes = sheet.getByRole('textbox', { name: 'Notes' });
+  const save = sheet.getByRole('button', { name: 'Save', exact: true });
+  await expect(sheet).toHaveCSS('padding-bottom', '34px');
+  await body.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await finger.tap(await centerOf(notes));
+  await expect(notes).toBeFocused();
+
+  async function checkSheet(top: number, bottom: number) {
+    await expect
+      .poll(() =>
+        sheet.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          return [rect.top, rect.bottom];
+        }),
+      )
+      .toEqual([top, bottom]);
+    const footer = (await sheet.locator('footer').boundingBox())!;
+    await expect
+      .poll(async () => {
+        const field = (await notes.boundingBox())!;
+        return field.y + field.height;
+      })
+      .toBeLessThan(footer.y);
+    const field = (await notes.boundingBox())!;
+    expect(field.y).toBeGreaterThanOrEqual((await body.boundingBox())!.y);
+    expect(footer.y + footer.height).toBeCloseTo(bottom, 0);
+    await expect(notes).toBeFocused();
+  }
+
+  await setVisualViewport(page, 500);
+  await checkSheet(32, 500);
+  await setVisualViewport(page, 500, 90, 1, 'scroll');
+  await checkSheet(122, 590);
+  await setVisualViewport(page, 400, 90);
+  await checkSheet(122, 490);
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await setVisualViewport(page, 240, 60);
+  await checkSheet(68, 300);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setVisualViewport(page, 400, 90);
+  await checkSheet(122, 490);
+
+  // The user can still scroll away from the field to read the rest.
+  await body.evaluate((el) => (el.scrollTop = 0));
+  await expect(sheet.getByRole('textbox', { name: 'Title' })).toBeInViewport();
+  expect((await save.boundingBox())!.y).toBeLessThan(490);
+
+  // Pinch zoom and keyboard dismissal both restore the original layout.
+  await setVisualViewport(page, 400, 90, 2);
+  await expect(sheet).toHaveCSS('padding-bottom', '34px');
+  await expect(sheet).toHaveCSS('bottom', '0px');
+  await setVisualViewport(page, 500);
+  await expect(sheet).toHaveCSS('padding-bottom', '0px');
+  await setVisualViewport(page, 844);
+  await expect(sheet).toHaveCSS('padding-bottom', '34px');
+  expect((await sheet.boundingBox())!.height).toBe(812);
+  await finger.tap(await centerOf(save));
+  await expect(sheet).toBeHidden();
+});
+
+for (const [component, role, name] of [
+  ['Dialog', 'button', 'Rename list'],
+  ['Picker', 'combobox', 'Fruit'],
+] as const) {
+  test(`${component} sheets fit the visible area even when the keyboard is already open`, async ({
+    page,
+  }) => {
+    const finger = await fingers(page);
+    await page.goto(`/components/${component}`);
+    const trigger = page.getByRole(role, { name, exact: true });
+    await trigger.scrollIntoViewIfNeeded();
+    await setVisualViewport(page, 420, 110);
+    await finger.tap(await centerOf(trigger));
+    const sheet = page.getByRole('dialog', { name, exact: true });
+    await expect
+      .poll(() => sheet.evaluate((el) => el.getBoundingClientRect().bottom))
+      .toBe(530);
+    expect((await sheet.boundingBox())!.y).toBeGreaterThanOrEqual(142);
+    await setVisualViewport(page, 420, 110, 2);
+    await expect
+      .poll(() => sheet.evaluate((el) => el.getBoundingClientRect().bottom))
+      .toBe(844);
+  });
+}
+
 test('a sheet closes when swiped down, and opens again at once', async ({
   page,
 }) => {

@@ -17,6 +17,7 @@ import { IoIosClose } from 'react-icons/io';
 
 import { ThemeScopeContext } from './themeScopeContext';
 import { getToastRegions } from './toastRegion';
+import { useKeyboardInset } from './useKeyboardInset';
 import {
   PortalPlaceContext,
   usePopupEscape,
@@ -85,6 +86,7 @@ export function Modal({
   const dialogRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const forkedRef = useForkedRef(dialogRef, ref);
+  const keyboardInset = useKeyboardInset(isSheet && isOpen, dialogRef);
   // Swipe the sheet down to close it. The content takes the swipe only when
   // it is scrolled to the top, and only by touch, so a mouse can still
   // select text in it.
@@ -141,12 +143,14 @@ export function Modal({
               styles.dialog,
               styles.withTitle,
               isSheet && styles.sheet,
+              keyboardInset && keyboardInset.height < 320 && styles.compact,
               themeScope?.className,
               className,
             )}
             style={{
               ...themeScope?.style,
               ['--transition-opacity' as any]: 1,
+              ...keyboardInset?.style,
               ...style,
             }}
           >
@@ -176,6 +180,7 @@ export function Modal({
               </Ariakit.DialogDismiss>
             </header>
             <section
+              ref={isSheet && isOpen ? watchSheetContent : undefined}
               className={cx(styles.content, styles.withTitle)}
               {...(isSwipeable ? contentSwipe : {})}
             >
@@ -187,6 +192,38 @@ export function Modal({
       )}
     </>
   );
+}
+
+// A keyboard can shorten the scroll area after the browser has already
+// scrolled to the field. The sticky footer can cover it even then. Move
+// only this sheet's body, and leave ordinary scrolling alone.
+function watchSheetContent(content: HTMLElement | null) {
+  if (!content?.ownerDocument.defaultView?.visualViewport) {
+    return;
+  }
+  const reveal = () => {
+    const field = content.querySelector(':focus');
+    const footer = content.querySelector(`.${styles.footer}`);
+    if (!field || footer?.contains(field)) {
+      return;
+    }
+    const rect = field.getBoundingClientRect();
+    const body = content.getBoundingClientRect();
+    // Include the focus ring, which extends past the field's border.
+    const bottom = (footer?.getBoundingClientRect().top ?? body.bottom) - 4;
+    if (rect.top < body.top) {
+      content.scrollTop += rect.top - body.top;
+    } else if (rect.bottom > bottom) {
+      content.scrollTop += Math.min(rect.bottom - bottom, rect.top - body.top);
+    }
+  };
+  const observer = new ResizeObserver(reveal);
+  observer.observe(content);
+  content.addEventListener('focusin', reveal);
+  return () => {
+    observer.disconnect();
+    content.removeEventListener('focusin', reveal);
+  };
 }
 
 const ModalFooter = ({ children }: { children: ReactNode }) => {
