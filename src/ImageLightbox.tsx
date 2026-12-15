@@ -39,6 +39,7 @@ import {
 } from './imageZoom';
 import { ThemeScopeContext } from './themeScopeContext';
 import { getToastRegions } from './toastRegion';
+import { useFormat } from './useFormat';
 import { usePopupEscape, usePortalPlace } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
@@ -177,6 +178,7 @@ export function ImageLightbox({
   zoom: canZoom = false,
 }: ImageLightboxProps) {
   const t = useText();
+  const { formatNumber } = useFormat();
   const hasMany = images.length > 1;
   // Apps often mount a closed lightbox before the photos have loaded. With
   // no images it stays closed, and it closes if they are all removed.
@@ -966,7 +968,11 @@ export function ImageLightbox({
     resetDrag();
   };
 
-  const zoomPercent = `${Math.round(zoomView.scale * 100)}%`;
+  // "200%", or "200 %" in Norwegian.
+  const zoomPercent = formatNumber(zoomView.scale, {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  });
   return (
     <>
       {place.needsMarker && <template ref={place.marker} />}

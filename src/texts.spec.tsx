@@ -347,7 +347,10 @@ describe('the Norwegian texts', () => {
     expect(screen.getByRole('group', { name: 'Zoom' })).toBeInTheDocument();
     expect(button('Zoom inn')).toBeInTheDocument();
     expect(button('Zoom ut')).toBeInTheDocument();
-    expect(button('Tilbakestill zoom (100%)')).toBeInTheDocument();
+    // The zoom level is written like the locale writes percent.
+    expect(
+      screen.getByRole('button', { name: /^Tilbakestill zoom \(100\s%\)$/ }),
+    ).toHaveTextContent(/^100\s%$/);
   });
 
   test('PaginationControls', async () => {

@@ -170,8 +170,8 @@ test.describe('zoom', () => {
     expect(zoomed.y + zoomed.height * ratio.y).toBeCloseTo(spot.y, -1);
     expect(await visualScale(page)).toBe(1);
     await expect(
-      dialog.getByRole('button', { name: /^Reset zoom \(\d+%\)$/ }),
-    ).not.toHaveText('100%');
+      dialog.getByRole('button', { name: /^Reset zoom \(\d+\s?%\)$/ }),
+    ).not.toHaveText(/^100\s?%$/);
     // The caption and the buttons are still there.
     await expect(dialog.getByText('A tall screenshot')).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible();
@@ -219,7 +219,8 @@ test.describe('zoom', () => {
       .poll(async () => (await image.boundingBox())!.width)
       .toBeLessThan(width);
     await expect(
-      dialog.getByRole('button', { name: 'Reset zoom (100%)' }),
+      // English words, with the numbers of nb-NO (the layout).
+      dialog.getByRole('button', { name: /^Reset zoom \(100\s%\)$/ }),
     ).toBeVisible();
     await drag(page, { x: 300, y: 400 }, { x: 60, y: 400 });
     await expect(dialog.getByRole('img', { name: 'Landscape' })).toBeVisible();
@@ -249,6 +250,19 @@ test.describe('zoom', () => {
     await expect(image).toBeVisible();
     await expect(dialog).toBeVisible();
     await expect(dialog).not.toHaveAttribute('data-pulling');
+  });
+
+  test('a new image that is still loading is hidden at once', async ({
+    page,
+  }) => {
+    const { image } = await openZoom(page);
+    // Image sets this while a new src loads. The zoom transition of the
+    // lightbox must not give it a fade out.
+    const durations = await image.evaluate((element) => {
+      element.setAttribute('data-state', 'loading');
+      return getComputedStyle(element).transitionDuration;
+    });
+    expect(durations.split(', ').every((value) => value === '0s')).toBe(true);
   });
 
   test('outside the lightbox, a pinch still zooms the page', async ({
