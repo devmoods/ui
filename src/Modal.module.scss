@@ -283,6 +283,9 @@
 .dialog.sheet.compact {
   --modal-header-height: 52px;
   max-height: calc(var(--sheet-height) - var(--spacing-s));
+  // Some WebViews keep the home indicator inset even when the keyboard
+  // shrinks both viewports. Leave that space for the focused field.
+  padding-bottom: 0;
 
   .header {
     padding-block: var(--spacing-m) var(--spacing-xs);

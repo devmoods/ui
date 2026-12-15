@@ -217,7 +217,8 @@ function formatWhen(event: CalendarEvent) {
 /**
  * Edit an event in a bottom sheet. On a phone, scroll to Notes and tap it.
  * The form scrolls to keep Notes and Save above the keyboard. Try rotating
- * the phone or hiding the keyboard while you edit.
+ * the phone or hiding the keyboard while you edit. In a short landscape
+ * view the header and footer shrink to leave room for Notes.
  * `initialFocusRef` puts the cursor in the title
  * field, instead of on the close button. A click outside does not close it
  * (`hideOnInteractOutside={false}`), so a stray click does not lose the

@@ -23,8 +23,13 @@ interface Point {
   y: number;
 }
 
-async function fingers(page: Page) {
+async function fingers(page: Page, safeAreaBottom = 0) {
   const cdp: CDPSession = await page.context().newCDPSession(page);
+  if (safeAreaBottom) {
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+      insets: { bottom: safeAreaBottom },
+    });
+  }
   const touch = (
     type: 'touchStart' | 'touchMove' | 'touchEnd',
     points: Point[],
@@ -194,12 +199,8 @@ async function checkSheet(sheet: Locator, top: number, bottom: number) {
 test('the keyboard leaves the last field and sticky footer in view as the sheet moves', async ({
   page,
 }) => {
-  const finger = await fingers(page);
+  const finger = await fingers(page, 34);
   await page.goto('/components/Modal');
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setSafeAreaInsetsOverride', {
-    insets: { bottom: 34 },
-  });
   await finger.tap(
     await centerOf(page.getByRole('button', { name: 'Edit event' })),
   );
@@ -282,7 +283,7 @@ test('the keyboard leaves the last field and sticky footer in view as the sheet 
 test('a sheet keeps the focused field clear of the footer when the keyboard resizes both viewports', async ({
   page,
 }) => {
-  const finger = await fingers(page);
+  const finger = await fingers(page, 34);
   await page.goto('/components/Modal');
   await finger.tap(
     await centerOf(page.getByRole('button', { name: 'Edit event' })),
@@ -297,6 +298,8 @@ test('a sheet keeps the focused field clear of the footer when the keyboard resi
   await expect(notes).toBeFocused();
   await page.setViewportSize({ width: 844, height: 240 });
   await checkSheet(sheet, 8, 240);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(sheet).toHaveCSS('padding-bottom', '34px');
 });
 
 for (const [component, role, name] of [

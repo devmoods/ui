@@ -1273,7 +1273,9 @@ export function OrderFilters() {
   from tablets up. Good for filters, sorting and short forms on phones.
   Put `Modal.Footer` last to keep buttons at the bottom while the form
   scrolls. In browsers with `visualViewport`, an open sheet follows the
-  on-screen keyboard and scrolls the focused field into view. Pinch zoom
+  on-screen keyboard and scrolls the focused field into view. Below 320px
+  of visible height it uses compact spacing and drops the bottom safe-area
+  padding to leave room for the field and footer. Pinch zoom
   leaves the sheet in place. The modal is in a portal and keeps
   the colors of a `ThemeScope` and the language of the section around it.
   Opened inside a native `<dialog>` or `[popover]`, it goes into it, so it
