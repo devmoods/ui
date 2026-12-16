@@ -533,12 +533,21 @@ test('a long press on a link shows its tooltip, and does not follow the link', a
   expect(page.url()).toBe(url);
 });
 
+async function openNavigationStack(page: Page, name: string) {
+  await page.goto('/components/MobileNavigationStack');
+  const stack = page.getByRole('region', { name });
+  await expect(stack).toBeVisible();
+  // The heading can wrap as its font loads and move a different row
+  // under the tap. Wait for the layout before taking coordinates.
+  await page.evaluate(() => document.fonts.ready);
+  return stack;
+}
+
 test('Back restores the draft, focus and list scroll position', async ({
   page,
 }) => {
   const finger = await fingers(page);
-  await page.goto('/components/MobileNavigationStack');
-  const trips = page.getByRole('region', { name: 'Trip notes' });
+  const trips = await openNavigationStack(page, 'Trip notes');
   const city = trips.getByRole('button', { name: 'Rome' });
   const list = trips.locator(':scope > div').first();
   const point = await centerOf(city);
@@ -570,8 +579,7 @@ test('edge swipe previews, cancels and goes back just one view', async ({
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const finger = await fingers(page);
-  await page.goto('/components/MobileNavigationStack');
-  const trips = page.getByRole('region', { name: 'Trip notes' });
+  const trips = await openNavigationStack(page, 'Trip notes');
   await finger.tap(
     await centerOf(page.getByText('Enable swipe-back', { exact: true })),
   );
@@ -639,8 +647,7 @@ test('React Router handles browser Back without an extra pop or slide', async ({
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const finger = await fingers(page);
-  await page.goto('/components/MobileNavigationStack');
-  const account = page.getByRole('region', { name: 'Account' });
+  const account = await openNavigationStack(page, 'Account');
   const edit = account.getByRole('link', { name: 'Edit profile' });
   await finger.tap(await centerOf(edit));
   await expect(page).toHaveURL(/\?page=profile$/);
