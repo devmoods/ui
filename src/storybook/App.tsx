@@ -670,7 +670,12 @@ function StoryPage({
     <div className="dmk-padding-top-xl">
       <title>{`${component} · @devmoods/ui`}</title>
       <ScrollToTop />
-      <h1 className="dmk-text-large-title">{component}</h1>
+      <h1 className="dmk-text-large-title">
+        {/* Let long component names wrap on phones without adding spaces when copied. */}
+        {component
+          .split(/(?=[A-Z][a-z])/)
+          .map((word, index) => [index > 0 && <wbr key="break" />, word])}
+      </h1>
       <Stack className="dmk-margin-top-xxl" spacing="xxl">
         {Object.entries(stories).map(([name, Story]) => {
           return (
