@@ -1,0 +1,39 @@
+:where(.root) {
+  position: relative;
+  height: 100dvh;
+  overflow: clip;
+  isolation: isolate;
+  background: var(--colors-surface);
+}
+
+.view {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  // Keep positioned children inside their own view, including during a drag.
+  contain: paint;
+  background: var(--colors-surface);
+
+  &[data-swipe-back] {
+    touch-action: pan-y pinch-zoom;
+  }
+
+  // Keep just the previous view visible for the peek. The shadow and
+  // muted background separate the two surfaces while they overlap.
+  &[inert] {
+    opacity: 0.7;
+
+    &:not(:nth-last-child(2)) {
+      visibility: hidden;
+    }
+  }
+
+  &:last-child {
+    box-shadow: var(--shadows-elevation2);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+}

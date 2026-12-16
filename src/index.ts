@@ -36,6 +36,7 @@ export * from './ListGroup';
 export * from './LocaleProvider';
 export * from './Loader';
 export * from './Logo';
+export * from './MobileNavigationStack';
 export * from './Modal';
 export * from './Money';
 export * from './NumberInput';

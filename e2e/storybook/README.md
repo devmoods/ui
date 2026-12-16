@@ -40,6 +40,9 @@ runs the tests. Arguments go to `playwright test`, like
   opens again at once, a long press on a link shows its tooltip without
   following the link, pull to refresh loads new items, and everything that
   can be tapped in a story is at least 44px.
+  MobileNavigationStack restores focus, drafts and list scrolling. A touch
+  at the edge can peek, cancel or go back one view. React Router handles
+  browser Back with no extra slide.
   Search and Cancel stay visible in an action sheet over a modal. Swiping
   an action cancels the sheet, which can open again at once.
 

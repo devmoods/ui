@@ -638,6 +638,64 @@ sets `aria-expanded`. It is named "Menu" (from the texts), so only set
 and `onClick` to open and close it. It takes the normal button props.
 `--hamburger-color` in your CSS sets the color of the lines.
 
+### Going back to a draft or a scrolled list
+
+Use `MobileNavigationStack` for a flow where going back should restore the
+previous screen. Give it the `views` to keep, oldest first. Each view has
+a stable, unique `key` and its `content`. Only the last view is interactive.
+Covered views stay mounted, including their effects, fields and scroll
+positions. Going back restores focus to the last control in that view.
+Remove a view from the array to discard its state.
+
+The stack fills the screen (`100dvh`). Set its height with `style` or
+`className` to fit it under a header. Each view scrolls inside the stack,
+so a header that follows window scrolling won't collapse as you scroll it.
+
+Your app owns navigation. Give each detail view a Back button.
+Only turn on `swipeBack` in a host where you know there is no native back
+gesture. Dragging from the leading edge reveals the previous view.
+A completed swipe calls `onBack` once. Changing `views` never calls it or
+starts an animation. With a router, derive the array from the current
+route and use the router's back action for `onBack`.
+
+```tsx
+'use client';
+
+import { Button, Input, MobileNavigationStack, Stack } from '@devmoods/ui';
+import { useState } from 'react';
+
+export function ContactNotes() {
+  const [preview, setPreview] = useState(false);
+  const back = () => setPreview(false);
+  const views = [
+    {
+      key: 'editor',
+      content: (
+        <Stack spacing="m">
+          <Input label="Private notes" multiline />
+          <Button onClick={() => setPreview(true)}>View public profile</Button>
+        </Stack>
+      ),
+    },
+  ];
+  if (preview) {
+    views.push({
+      key: 'profile',
+      content: (
+        <Stack spacing="m">
+          <Button onClick={back}>Back to notes</Button>
+          <h2>Ingrid Moe</h2>
+          <p>Photographer in Oslo</p>
+        </Stack>
+      ),
+    });
+  }
+  return (
+    <MobileNavigationStack views={views} onBack={back} />
+  );
+}
+```
+
 ### Front pages
 
 - `Hero`: the top of a front page. `title` (an `h1`),

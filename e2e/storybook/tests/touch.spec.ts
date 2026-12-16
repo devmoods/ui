@@ -533,6 +533,144 @@ test('a long press on a link shows its tooltip, and does not follow the link', a
   expect(page.url()).toBe(url);
 });
 
+test('Back restores the draft, focus and list scroll position', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.goto('/components/MobileNavigationStack');
+  const trips = page.getByRole('region', { name: 'Trip notes' });
+  const city = trips.getByRole('button', { name: 'Rome' });
+  const list = trips.locator(':scope > div').first();
+  const point = await centerOf(city);
+  const scrollTop = await list.evaluate((el) => el.scrollTop);
+  expect(scrollTop).toBeGreaterThan(0);
+  await finger.tap(point);
+  const draft = trips.getByRole('textbox', { name: 'Notes for Rome' });
+  await draft.fill('Bring a picnic');
+  const preview = trips.getByRole('button', { name: 'Preview' });
+  await finger.tap(await centerOf(preview));
+  await expect(
+    trips.getByText('Bring a picnic', { exact: true }).last(),
+  ).toBeVisible();
+  await page.keyboard.press('Tab');
+  const back = trips.getByRole('button', { name: 'Back to notes' });
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(preview).toBeFocused();
+  await expect(draft).toHaveValue('Bring a picnic');
+  await finger.tap(
+    await centerOf(trips.getByRole('button', { name: 'All trips' })),
+  );
+  await expect(city).toBeFocused();
+  expect(await list.evaluate((el) => el.scrollTop)).toBe(scrollTop);
+});
+
+test('edge swipe previews, cancels and goes back just one view', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const finger = await fingers(page);
+  await page.goto('/components/MobileNavigationStack');
+  const trips = page.getByRole('region', { name: 'Trip notes' });
+  await finger.tap(
+    await centerOf(page.getByText('Enable swipe-back', { exact: true })),
+  );
+  await finger.tap(
+    await centerOf(trips.getByRole('button', { name: 'Bergen' })),
+  );
+  const draft = trips.getByRole('textbox');
+  const note = 'Visit the fish market. '.repeat(60).trim();
+  await draft.fill(note);
+  await finger.tap(
+    await centerOf(trips.getByRole('button', { name: 'Preview' })),
+  );
+  const back = trips.getByRole('button', { name: 'Back to notes' });
+  await expect(back).toBeVisible();
+  await trips.evaluate((el) =>
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  const box = (await trips.boundingBox())!;
+  const from = { x: box.x + 10, y: box.y + box.height * 0.7 };
+  const top = trips.locator(':scope > div').nth(2);
+  const left = await top.evaluate((el) => el.getBoundingClientRect().left);
+  const cdp = await page.context().newCDPSession(page);
+  const move = (dx: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type: dx ? 'touchMove' : 'touchStart',
+      touchPoints: [{ id: 1, x: from.x + dx, y: from.y }],
+    });
+  await move(0);
+  await move(20);
+  await move(110);
+  await expect
+    .poll(() => top.evaluate((el) => el.getBoundingClientRect().left))
+    .toBeCloseTo(left + 110, 0);
+  // The editor under the finger is laid out but cannot take focus.
+  const covered = trips.locator('textarea');
+  await expect(covered).toBeVisible();
+  await covered.evaluate((el) => el.focus());
+  await expect(covered).not.toBeFocused();
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchCancel',
+    touchPoints: [],
+  });
+  await expect
+    .poll(() => top.evaluate((el) => el.getBoundingClientRect().left))
+    .toBe(left);
+  await expect(back).toBeVisible();
+
+  await finger.drag(from, { x: from.x + 180, y: from.y });
+  await expect(back).toHaveCount(0);
+  await expect(draft).toHaveValue(note);
+  const preview = trips.getByRole('button', { name: 'Preview' });
+  await expect(preview).toBeFocused();
+
+  await finger.tap(await centerOf(preview));
+  await expect(back).toBeVisible();
+  await finger.drag(from, { x: from.x + 2, y: from.y - 130 });
+  await expect
+    .poll(() => top.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  await expect(back).toBeAttached();
+});
+
+test('React Router handles browser Back without an extra pop or slide', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const finger = await fingers(page);
+  await page.goto('/components/MobileNavigationStack');
+  const account = page.getByRole('region', { name: 'Account' });
+  const edit = account.getByRole('link', { name: 'Edit profile' });
+  await finger.tap(await centerOf(edit));
+  await expect(page).toHaveURL(/\?page=profile$/);
+  const profile = account.getByRole('textbox', { name: 'Display name' });
+  await expect(profile).toBeVisible();
+  await account.evaluate((el) =>
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  const box = (await account.boundingBox())!;
+  const from = { x: box.x + 8, y: box.y + box.height - 30 };
+  await finger.drag(from, { x: from.x + 180, y: from.y });
+  await expect(profile).toBeVisible();
+  const slides = await account.evaluateHandle((el) => {
+    const transitions: string[] = [];
+    el.addEventListener('transitionrun', (event) => {
+      if ((event as TransitionEvent).propertyName === 'transform') {
+        transitions.push('slide');
+      }
+    });
+    return transitions;
+  });
+  await page.goBack();
+  await expect(page).toHaveURL(/\/components\/MobileNavigationStack$/);
+  await expect(profile).toHaveCount(0);
+  await expect(edit).toBeFocused();
+  expect(await slides.jsonValue()).toEqual([]);
+  await page.goForward();
+  await expect(profile).toBeVisible();
+});
+
 test('pulling down a list loads new items', async ({ page }) => {
   const finger = await fingers(page);
   await page.goto('/components/PullToRefresh');

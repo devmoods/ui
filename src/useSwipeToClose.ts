@@ -56,8 +56,11 @@ export interface UseSwipeToCloseOptions {
   panelRef: RefObject<HTMLElement | null>;
   /** Fades out while the panel is dragged. Can be the panel itself. */
   overlayRef?: RefObject<HTMLElement | null>;
-  /** The directions the panel can be swiped away in. Defaults to left. */
-  directions?: SwipeDirection[];
+  /** Decide at pointer down for a gesture that can only start at an edge.
+   * Return an empty array to leave the gesture alone. Defaults to left. */
+  directions?:
+    | SwipeDirection[]
+    | ((event: ReactPointerEvent<HTMLElement>) => SwipeDirection[]);
   /** Gap in pixels from the panel to the screen edge, e.g. a keyboard. */
   closeInset?: number;
   /**
@@ -107,11 +110,12 @@ export function useSwipeToClose({
   onClose,
   panelRef,
   overlayRef,
-  directions = ['left'],
+  directions: getDirections = ['left'],
   closeInset = 0,
   rubberBand = false,
 }: UseSwipeToCloseOptions) {
   const gesture = useRef<Gesture | null>(null);
+  const directions = useRef<SwipeDirection[]>([]);
   const wasDragged = useRef(false);
   const releasing = useRef<Release | null>(null);
   // The elements that have inline styles from a drag or a release.
@@ -365,9 +369,9 @@ export function useSwipeToClose({
     const [negative, positive]: SwipeDirection[] =
       axis === 'x' ? ['left', 'right'] : ['up', 'down'];
     return delta < 0
-      ? directions.includes(negative)
+      ? directions.current.includes(negative)
       : delta > 0
-        ? directions.includes(positive)
+        ? directions.current.includes(positive)
         : true;
   };
 
@@ -388,10 +392,17 @@ export function useSwipeToClose({
 
   const canSwipeAlong = (axis: 'x' | 'y') =>
     axis === 'x'
-      ? directions.includes('left') || directions.includes('right')
-      : directions.includes('up') || directions.includes('down');
+      ? directions.current.includes('left') ||
+        directions.current.includes('right')
+      : directions.current.includes('up') ||
+        directions.current.includes('down');
 
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
+    // A new tap is not the click from a previous drag, even if the new
+    // pointer starts outside the edge or on a field.
+    if (e.isPrimary) {
+      wasDragged.current = false;
+    }
     // A panel on its way out cannot be caught.
     if (
       !enabled ||
@@ -412,7 +423,11 @@ export function useSwipeToClose({
     ) {
       return;
     }
-    wasDragged.current = false;
+    directions.current =
+      typeof getDirections === 'function' ? getDirections(e) : getDirections;
+    if (!directions.current.length) {
+      return;
+    }
     const now = performance.now();
     gesture.current = {
       pointerId: e.pointerId,
