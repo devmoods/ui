@@ -13,6 +13,7 @@ import {
   useRef,
 } from 'react';
 
+import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { cx } from './utils';
@@ -251,7 +252,7 @@ export function Tooltip({ title, children }: TooltipProps) {
 
       {/* Inside a Modal or a <dialog> it goes into it (see usePortalRoot). */}
       {hasTitle && (
-        <Ariakit.PortalContext value={portalRoot.root}>
+        <OverlayPortal value={portalRoot.root}>
           <Ariakit.Tooltip
             store={store}
             unmountOnHide
@@ -264,7 +265,7 @@ export function Tooltip({ title, children }: TooltipProps) {
           >
             {title}
           </Ariakit.Tooltip>
-        </Ariakit.PortalContext>
+        </OverlayPortal>
       )}
     </>
   );

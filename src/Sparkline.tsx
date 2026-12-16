@@ -21,6 +21,7 @@ import { usePortalRootOf } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
+import { ViewActiveContext } from './viewActiveContext';
 
 export interface SparklineProps extends Omit<
   ComponentProps<'div'>,
@@ -330,6 +331,7 @@ export function Sparkline({
         {active != null &&
           rect != null &&
           canUseDOM &&
+          use(ViewActiveContext) !== false &&
           createPortal(
             <div
               className={cx(styles.tooltip, themeScope?.className)}

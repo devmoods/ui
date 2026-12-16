@@ -643,9 +643,14 @@ and `onClick` to open and close it. It takes the normal button props.
 Use `MobileNavigationStack` for a flow where going back should restore the
 previous screen. Give it the `views` to keep, oldest first. Each view has
 a stable, unique `key` and its `content`. Only the last view is interactive.
-Covered views stay mounted, including their effects, fields and scroll
-positions. Going back restores focus to the last control in that view.
-Remove a view from the array to discard its state.
+Covered views keep their fields, scroll positions and effects. Going back
+restores focus to the last control in that view. Remove a view from the
+array to discard its state.
+
+Library popups in a covered view close or pause. An open `Modal` resumes
+when you return, including its draft. For a custom portal or a dialog
+owned by a provider outside the stack, show it only while its view is
+last in `views`. Pause its focus trap and page scroll lock too.
 
 The stack fills the screen (`100dvh`). Set its height with `style` or
 `className` to fit it under a header. Each view scrolls inside the stack,
@@ -653,10 +658,15 @@ so a header that follows window scrolling won't collapse as you scroll it.
 
 Your app owns navigation. Give each detail view a Back button.
 Only turn on `swipeBack` in a host where you know there is no native back
-gesture. Dragging from the leading edge reveals the previous view.
-A completed swipe calls `onBack` once. Changing `views` never calls it or
-starts an animation. With a router, derive the array from the current
-route and use the router's back action for `onBack`.
+gesture. Dragging from the leading edge reveals the previous view. Charts,
+horizontal scrollers and nested swipe-enabled stacks keep their own drags.
+Set `touch-action: pan-y` on a custom control that handles sideways drags.
+
+A completed swipe calls `onBack` once. Remove the view to go back or keep
+it to slide it back into place. If the decision is asynchronous, return a
+promise from `onBack` that settles when you have updated `views`. With a
+router, derive the array from the current route and use the router's back
+action. Changing `views` never calls `onBack` or starts an animation.
 
 ```tsx
 'use client';

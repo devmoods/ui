@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { IoIosClose } from 'react-icons/io';
 
+import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
 import { getToastRegions } from './toastRegion';
 import { useKeyboardInset } from './useKeyboardInset';
@@ -113,7 +114,7 @@ export function Modal({
     <>
       {place.needsMarker && <template ref={place.marker} />}
       {place.found && (
-        <Ariakit.PortalContext value={place.root}>
+        <OverlayPortal value={place.root}>
           <Ariakit.Dialog
             lang={place.lang}
             data-mode={themeScope?.mode}
@@ -190,7 +191,7 @@ export function Modal({
               <PortalPlaceContext value={null}>{children}</PortalPlaceContext>
             </section>
           </Ariakit.Dialog>
-        </Ariakit.PortalContext>
+        </OverlayPortal>
       )}
     </>
   );

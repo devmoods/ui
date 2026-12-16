@@ -19,6 +19,7 @@ import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useTimeout } from './useTimeout';
 import { createNamedContext } from './utils';
+import { ViewActiveContext } from './viewActiveContext';
 
 export interface ToastAction {
   label: ReactNode;
@@ -204,6 +205,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
       <div ref={homeRef} style={{ display: 'contents' }} />
       {region &&
+        use(ViewActiveContext) !== false &&
         createPortal(
           // The live region is inside the region, not the region itself. A
           // popup opened from a toast, like a DropdownMenu, goes into the

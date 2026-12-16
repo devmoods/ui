@@ -14,10 +14,6 @@
   contain: paint;
   background: var(--colors-surface);
 
-  &[data-swipe-back] {
-    touch-action: pan-y pinch-zoom;
-  }
-
   // Keep just the previous view visible for the peek. The shadow and
   // muted background separate the two surfaces while they overlap.
   &[inert] {

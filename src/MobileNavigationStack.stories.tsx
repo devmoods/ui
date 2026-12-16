@@ -117,7 +117,8 @@ export function TripNotes() {
         Scroll down, pick a trip and write a note. Preview it, then go back
         twice. The draft and the list keep their place. In a host without a
         native back gesture, enable swipe-back and drag from the leading edge.
-        Drag back to cancel.
+        Drag back to cancel. Finish the swipe to call <code>onBack</code>. If
+        your app needs to wait for a decision, return a promise from it.
       </Intro>
       <Stack spacing="m">
         <Switch

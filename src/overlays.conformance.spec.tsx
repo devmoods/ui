@@ -21,6 +21,7 @@ import { DatePicker } from './DatePicker';
 import { Dialog } from './Dialog';
 import { DropdownMenu } from './DropdownMenu';
 import { ImageLightbox } from './ImageLightbox';
+import { MobileNavigationStack } from './MobileNavigationStack';
 import { Modal } from './Modal';
 import { Picker } from './Picker';
 import { Popover } from './Popover';
@@ -393,6 +394,47 @@ test('every popup is checked', () => {
 });
 
 describe.each(overlays)('$name', (overlay) => {
+  test('stops interacting when its view is covered', async () => {
+    const user = userEvent.setup();
+    const Provider = overlay.wrapper;
+    const view = {
+      key: 'home',
+      content: Provider ? (
+        <Provider>{overlay.render()}</Provider>
+      ) : (
+        overlay.render()
+      ),
+    };
+    const next = {
+      key: 'next',
+      content: <button type="button">Continue</button>,
+    };
+    function App() {
+      const [covered, setCovered] = useState(false);
+      return (
+        <MobileNavigationStack
+          views={covered ? [view, next] : [view]}
+          onBack={() => setCovered(false)}
+          onKeyDownCapture={(e) => {
+            if (e.key === 'F2') {
+              setCovered(true);
+            }
+          }}
+        />
+      );
+    }
+    render(<App />);
+    if (overlay.name === 'Tooltip') {
+      await user.tab(); // The scrollable view precedes the trigger.
+    }
+    await overlay.open(user);
+    expect(overlay.isOpen()).toBe(true);
+    await user.keyboard('{F2}');
+    await waitFor(() => expect(overlay.isOpen()).toBe(false));
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByRole('button', { name: 'Continue' })).toHaveFocus();
+  });
+
   test('Escape closes it, and focus goes back to where it was', async () => {
     const user = userEvent.setup();
     render(overlay.render(), { wrapper: overlay.wrapper });

@@ -37,6 +37,7 @@ import {
   scaleAround,
   zoomAround,
 } from './imageZoom';
+import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
 import { getToastRegions } from './toastRegion';
 import { useFormat } from './useFormat';
@@ -1032,7 +1033,7 @@ export function ImageLightbox({
     <>
       {place.needsMarker && <template ref={place.marker} />}
       {place.found && (
-        <Ariakit.PortalContext value={place.root}>
+        <OverlayPortal value={place.root}>
           <Ariakit.Dialog
             ref={containerRef}
             store={dialog}
@@ -1209,7 +1210,7 @@ export function ImageLightbox({
               </div>
             )}
           </Ariakit.Dialog>
-        </Ariakit.PortalContext>
+        </OverlayPortal>
       )}
     </>
   );

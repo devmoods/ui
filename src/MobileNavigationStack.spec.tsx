@@ -4,6 +4,7 @@ import { createRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { MobileNavigationStack } from './MobileNavigationStack';
+import { Modal } from './Modal';
 
 function Editor() {
   const [draft, setDraft] = useState('');
@@ -94,6 +95,34 @@ test('keeps state and focus by key until the app removes a view', async () => {
   await user.click(open);
   expect(screen.getByRole('textbox')).toHaveValue('');
   expect(onBack).not.toHaveBeenCalled();
+});
+
+test('a modal in a nested stack keeps its draft when the outer view returns', async () => {
+  const user = userEvent.setup();
+  const modal = {
+    key: 'modal',
+    content: (
+      <Modal title="Edit">
+        <Editor />
+      </Modal>
+    ),
+  };
+  const inner = {
+    key: 'inner',
+    content: <MobileNavigationStack views={[modal]} onBack={vi.fn()} />,
+  };
+  const stack = (covered: boolean) => (
+    <MobileNavigationStack
+      views={covered ? [inner, preview] : [inner]}
+      onBack={vi.fn()}
+    />
+  );
+  const { rerender } = render(stack(false));
+  await user.type(await screen.findByRole('textbox'), 'Keep this');
+  rerender(stack(true));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  rerender(stack(false));
+  expect(await screen.findByRole('textbox')).toHaveValue('Keep this');
 });
 
 const pointer = {
@@ -302,5 +331,52 @@ test.each(['rerender', 'cover', 'disable', 'unmount'])(
     await finished;
     expect(first).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledTimes(change === 'rerender' ? 1 : 0);
+  },
+);
+
+test.each(['cancel', 'decline', 'reject', 'throw', 'unmount'])(
+  'releases the view after a swipe ends with %s',
+  async (outcome) => {
+    vi.useFakeTimers();
+    try {
+      const onBack = vi.fn(() => {
+        if (outcome === 'throw') {
+          throw new Error('Navigation failed');
+        }
+        if (outcome === 'reject') {
+          return Promise.reject(new Error('Navigation failed'));
+        }
+      });
+      const { unmount } = render(
+        <MobileNavigationStack
+          views={[list, preview]}
+          swipeBack
+          onBack={onBack}
+        />,
+      );
+      const panel = screen.getByText('Back').parentElement!;
+      Object.defineProperty(panel, 'getAnimations', {
+        value: () => [
+          {
+            transitionProperty: 'transform',
+            finished:
+              outcome === 'cancel'
+                ? Promise.reject(new DOMException('Cancelled', 'AbortError'))
+                : Promise.resolve(),
+          },
+        ],
+      });
+      drag(panel);
+      await Promise.resolve();
+      if (outcome === 'unmount') {
+        unmount();
+      }
+      await vi.runAllTimersAsync();
+      expect(onBack).toHaveBeenCalledTimes(outcome === 'cancel' ? 0 : 1);
+      expect(panel.style.transform).toBe('');
+      expect(panel.style.transition).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
   },
 );

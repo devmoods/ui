@@ -25,6 +25,7 @@ const pages = [
   '/toast',
   '/loader',
   '/mobile-layout',
+  '/navigation-stack',
   '/popup-styles',
   '/relative-time-static',
   '/spreadsheet',

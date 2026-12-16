@@ -4,18 +4,20 @@ import {
   type PointerEvent,
   type ReactNode,
   type RefObject,
+  use,
   useRef,
 } from 'react';
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { type SwipeDirection, useSwipeToClose } from './useSwipeToClose';
 import { cx, withAs } from './utils';
+import { ViewActiveContext } from './viewActiveContext';
 
 export interface MobileNavigationStackProps {
   /** In order from the root to the current view. Use a stable, unique key per visit. */
   views: readonly { key: string; content: ReactNode }[];
-  /** A completed edge swipe requests one pop. The app decides which views to keep. */
-  onBack: () => void;
+  /** A completed swipe requests one pop. Return a promise for a deferred decision. */
+  onBack: () => unknown;
   /** Only enable in hosts without a native back gesture. */
   swipeBack?: boolean;
 }
@@ -67,7 +69,7 @@ function View({
   active: boolean;
   mounted: RefObject<boolean>;
   swipeBack: boolean;
-  onBack: () => void;
+  onBack: MobileNavigationStackProps['onBack'];
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -96,46 +98,14 @@ function View({
     }
   }, [active, mounted]);
 
-  const enabled = active && swipeBack;
-  const back = useRef(onBack);
-  useSafeLayoutEffect(() => {
-    back.current = onBack;
-  });
-  // Popping unmounts the panel. Let it finish sliding away first, unless
-  // another navigation has already taken us away from this view.
-  const pending = useRef<Animation | null>(null);
-  useSafeLayoutEffect(
-    () => () => {
-      pending.current = null;
-    },
-    [enabled],
-  );
-
+  const visible = use(ViewActiveContext) !== false && active;
+  const enabled = visible && swipeBack;
   const swipe = useSwipeToClose({
     enabled,
     panelRef,
     directions: fromEdge,
-    onClose() {
-      const slide = panelRef
-        .current!.getAnimations?.()
-        .find(
-          (animation) =>
-            'transitionProperty' in animation &&
-            animation.transitionProperty === 'transform',
-        );
-      if (!slide) {
-        onBack();
-        return;
-      }
-      pending.current = slide;
-      const finish = () => {
-        if (pending.current === slide) {
-          pending.current = null;
-          back.current();
-        }
-      };
-      void slide.finished.then(finish, finish);
-    },
+    closeAfterSlide: true,
+    onClose: onBack,
   });
 
   return (
@@ -154,7 +124,7 @@ function View({
       }}
       {...(enabled && swipe)}
     >
-      {children}
+      <ViewActiveContext value={visible}>{children}</ViewActiveContext>
     </div>
   );
 }
@@ -162,8 +132,11 @@ function View({
 function fromEdge(event: PointerEvent<HTMLElement>): SwipeDirection[] {
   const { currentTarget: panel, clientX, pointerType } = event;
   const target = event.target as Element;
-  // Events from portals also bubble through the React tree.
-  if (pointerType !== 'touch' || !panel.contains(target)) {
+  // Events from portals and nested stacks also bubble through the React tree.
+  if (
+    pointerType !== 'touch' ||
+    target.closest('[data-swipe-back]') !== panel
+  ) {
     return [];
   }
   const rtl = getComputedStyle(panel).direction === 'rtl';
@@ -178,11 +151,15 @@ function fromEdge(event: PointerEvent<HTMLElement>): SwipeDirection[] {
   ) {
     return [];
   }
-  // A carousel owns both directions, even at the end of its scroll range.
+  // A chart can reserve horizontal drags without scrolling. A carousel
+  // owns both directions, even at the end of its scroll range. Keep native
+  // panning on the panel too. The hook blocks only moves it takes.
   for (let node: Element | null = target; node; node = node.parentElement) {
+    const style = getComputedStyle(node);
     if (
-      node.scrollWidth > node.clientWidth &&
-      /auto|scroll/.test(getComputedStyle(node).overflowX)
+      /^(none|pan-y\b)/.test(style.touchAction) ||
+      (node.scrollWidth > node.clientWidth &&
+        /auto|scroll/.test(style.overflowX))
     ) {
       return [];
     }
