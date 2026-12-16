@@ -661,12 +661,20 @@ Only turn on `swipeBack` in a host where you know there is no native back
 gesture. Dragging from the leading edge reveals the previous view. Charts,
 horizontal scrollers and nested swipe-enabled stacks keep their own drags.
 Set `touch-action: pan-y` on a custom control that handles sideways drags.
+Dismiss open dialogs and popovers before swiping back.
 
 A completed swipe calls `onBack` once. Remove the view to go back or keep
 it to slide it back into place. If the decision is asynchronous, return a
-promise from `onBack` that settles when you have updated `views`. With a
-router, derive the array from the current route and use the router's back
-action. Changing `views` never calls `onBack` or starts an animation.
+promise from `onBack` that settles when you have updated `views` or decided
+to stay. While it is pending, further swipes wait and off-screen controls
+cannot take focus. Put a confirmation in a portal such as `Modal`.
+
+With a router, derive `views` from the current location. A call such as
+`navigate(-1)` can return before the location changes. Keep the swiped
+view off screen by returning a promise that resolves when the router
+renders the next location. If navigation is blocked, settle it then too.
+See the React Router story for an example. Changing `views` never calls
+`onBack` or starts an animation.
 
 ```tsx
 'use client';

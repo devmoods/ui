@@ -42,7 +42,8 @@ runs the tests. Arguments go to `playwright test`, like
   can be tapped in a story is at least 44px.
   MobileNavigationStack restores focus, drafts and list scrolling. A touch
   at the edge can peek, cancel or go back one view. React Router handles
-  browser Back with no extra slide.
+  browser Back with no extra slide. With swipe-back enabled the profile
+  stays off screen until the router renders the next location.
   Search and Cancel stay visible in an action sheet over a modal. Swiping
   an action cancels the sheet, which can open again at once.
 

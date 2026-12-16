@@ -28,6 +28,7 @@ import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
+import { ViewActiveContext } from './viewActiveContext';
 
 // Other props, like `aria-label` for a modal without `title`, go to the
 // dialog element.
@@ -93,7 +94,7 @@ export function Modal({
   // select text in it.
   const isSwipeable = isSheet && !!onDismiss;
   const swipe = useSwipeToClose({
-    enabled: isSwipeable && isOpen,
+    enabled: isSwipeable && isOpen && use(ViewActiveContext) !== false,
     onClose: () => onDismiss?.(),
     panelRef: dialogRef,
     overlayRef: backdropRef,

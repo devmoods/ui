@@ -34,6 +34,7 @@ import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
+import { ViewActiveContext } from './viewActiveContext';
 
 export interface PickerOption {
   /** Unique, and not empty. An empty value means that nothing is chosen. */
@@ -303,7 +304,7 @@ export function Picker(props: PickerProps) {
   const backdropRef = useRef<HTMLDivElement>(null);
   const keyboardInset = useKeyboardInset(isSheet, open);
   const swipe = useSwipeToClose({
-    enabled: isSheet && open,
+    enabled: isSheet && open && use(ViewActiveContext) !== false,
     onClose: () => setOpen(false),
     panelRef: popoverRef,
     overlayRef: backdropRef,

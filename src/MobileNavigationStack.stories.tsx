@@ -1,6 +1,6 @@
 import styles from './MobileNavigationStack.stories.module.scss';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { HiChevronLeft, HiChevronRight } from 'react-icons/hi2';
 import { Link, useLocation, useNavigate } from 'react-router';
 
@@ -141,14 +141,30 @@ export function TripNotes() {
 }
 
 export function WithReactRouter() {
-  const { search, state } = useLocation();
+  const { key, search, state } = useLocation();
   const navigate = useNavigate();
+  const [swipeBack, setSwipeBack] = useState(false);
   const editing = new URLSearchParams(search).get('page') === 'profile';
   // A shared link can open the profile without a settings entry behind it.
   const back = () =>
     state?.fromSettings
       ? navigate(-1)
       : navigate({ search: '' }, { replace: true });
+  // Browser history can return before the router renders the new location.
+  // Keep the profile off screen until this location changes or unmounts.
+  const finish = useRef<(() => void) | null>(null);
+  useEffect(
+    () => () => {
+      finish.current?.();
+      finish.current = null;
+    },
+    [key],
+  );
+  const swipeToSettings = () =>
+    new Promise<void>((resolve, reject) => {
+      finish.current = resolve;
+      void Promise.resolve(back()).catch(reject);
+    });
   const views = [
     {
       key: 'settings',
@@ -179,15 +195,23 @@ export function WithReactRouter() {
     <>
       <Intro>
         React Router chooses the views from the URL. Open the profile, then use
-        the browser’s Back and Forward buttons. Swipe-back stays off.
+        the browser’s Back and Forward buttons. In a host without a native back
+        gesture, try swiping back. The profile waits for the URL to change.
       </Intro>
+      <Switch
+        checked={swipeBack}
+        onChange={(event) => setSwipeBack(event.currentTarget.checked)}
+      >
+        Enable profile swipe-back
+      </Switch>
       <MobileNavigationStack
         as="section"
         aria-label="Account"
         className={styles.phone}
         style={{ height: 240 }}
         views={views}
-        onBack={back}
+        swipeBack={swipeBack}
+        onBack={swipeToSettings}
       />
     </>
   );

@@ -46,8 +46,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/storage.spec.ts`: values saved in `localStorage` (#19), a saved
   dark mode choice before hydration (#38).
 - `tests/navigation-stack.spec.ts` covers edge swipes on a phone, including
-  nested stacks, chart scrubbing, wide content, an asynchronous pop and
-  keyboard focus when a new view covers a modal.
+  nested stacks, chart scrubbing, wide content, pending Back requests
+  with and without motion, portaled dialogs and sheets covered mid-drag.
 - `tests/dates.spec.ts`: `Calendar` and `DateRangeCalendar` with the server
   in another time zone, and a prerendered page opened on a later day (#20).
 - `tests/images.spec.ts`: `Image` with a broken `src` (#31).

@@ -5,13 +5,15 @@ import {
   type ReactNode,
   type RefObject,
   use,
+  useCallback,
   useRef,
+  useState,
 } from 'react';
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { type SwipeDirection, useSwipeToClose } from './useSwipeToClose';
-import { cx, withAs } from './utils';
-import { ViewActiveContext } from './viewActiveContext';
+import { cx, useForkedRef, withAs } from './utils';
+import { ViewActiveContext, ViewPortalContext } from './viewActiveContext';
 
 export interface MobileNavigationStackProps {
   /** In order from the root to the current view. Use a stable, unique key per visit. */
@@ -74,9 +76,25 @@ function View({
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
+  const [parked, setParked] = useState(false);
+  const [portals] = useState(() => new Set<HTMLElement>());
+  const addPortal = useCallback(
+    (node: HTMLElement) => {
+      portals.add(node);
+      return () => {
+        portals.delete(node);
+      };
+    },
+    [portals],
+  );
+  // A dialog in a nested stack belongs to the enclosing view too.
+  const registerPortal = useForkedRef<HTMLElement>(
+    use(ViewPortalContext),
+    addPortal,
+  );
 
   useSafeLayoutEffect(() => {
-    if (!active || !mounted.current) {
+    if (!active || parked || !mounted.current) {
       return;
     }
     const panel = panelRef.current!;
@@ -96,15 +114,15 @@ function View({
     if (!panel.contains(doc.activeElement)) {
       panel.focus({ preventScroll: true });
     }
-  }, [active, mounted]);
+  }, [active, mounted, parked]);
 
   const visible = use(ViewActiveContext) !== false && active;
   const enabled = visible && swipeBack;
   const swipe = useSwipeToClose({
     enabled,
     panelRef,
-    directions: fromEdge,
-    closeAfterSlide: true,
+    directions: (event) => fromEdge(event, portals),
+    onParkedChange: setParked,
     onClose: onBack,
   });
 
@@ -112,7 +130,7 @@ function View({
     <div
       ref={panelRef}
       className={styles.view}
-      inert={!active}
+      inert={!active || parked}
       data-swipe-back={enabled || undefined}
       // A view can scroll even when it contains no controls.
       // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
@@ -124,12 +142,21 @@ function View({
       }}
       {...(enabled && swipe)}
     >
-      <ViewActiveContext value={visible}>{children}</ViewActiveContext>
+      {/* Keep a portaled confirmation usable while its panel is off screen. */}
+      <ViewActiveContext value={visible}>
+        <ViewPortalContext value={registerPortal}>{children}</ViewPortalContext>
+      </ViewActiveContext>
     </div>
   );
 }
 
-function fromEdge(event: PointerEvent<HTMLElement>): SwipeDirection[] {
+const openDialog =
+  'dialog[open], [role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden])';
+
+function fromEdge(
+  event: PointerEvent<HTMLElement>,
+  portals: Set<HTMLElement>,
+): SwipeDirection[] {
   const { currentTarget: panel, clientX, pointerType } = event;
   const target = event.target as Element;
   // Events from portals and nested stacks also bubble through the React tree.
@@ -144,12 +171,13 @@ function fromEdge(event: PointerEvent<HTMLElement>): SwipeDirection[] {
   if ((rtl ? right - clientX : clientX - left) > 28) {
     return [];
   }
-  if (
-    panel.querySelector(
-      'dialog[open], [role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden])',
-    )
-  ) {
+  if (panel.querySelector(openDialog)) {
     return [];
+  }
+  for (const portal of portals) {
+    if (portal.matches(openDialog) || portal.querySelector(openDialog)) {
+      return [];
+    }
   }
   // A chart can reserve horizontal drags without scrolling. A carousel
   // owns both directions, even at the end of its scroll range. Keep native

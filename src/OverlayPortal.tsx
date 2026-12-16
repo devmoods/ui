@@ -4,11 +4,12 @@ import {
   Activity,
   cloneElement,
   type ReactElement,
+  type Ref,
   use,
   useState,
 } from 'react';
 
-import { ViewActiveContext } from './viewActiveContext';
+import { ViewActiveContext, ViewPortalContext } from './viewActiveContext';
 
 export function OverlayPortal({
   value,
@@ -17,9 +18,11 @@ export function OverlayPortal({
   value: HTMLElement | null;
   children: ReactElement<{
     portalElement?: (element: HTMLElement) => HTMLElement;
+    portalRef?: Ref<HTMLElement>;
   }>;
 }) {
   const active = use(ViewActiveContext);
+  const portalRef = use(ViewPortalContext);
   // Ariakit detaches the portal on effect cleanup. Reuse its destination
   // when Activity resumes, or React remounts the popup and loses field values.
   const [portalElement] = useState(() => {
@@ -35,7 +38,7 @@ export function OverlayPortal({
         children
       ) : (
         <Activity mode={active ? 'visible' : 'hidden'}>
-          {cloneElement(children, { portalElement })}
+          {cloneElement(children, { portalElement, portalRef })}
         </Activity>
       )}
     </Ariakit.PortalContext>

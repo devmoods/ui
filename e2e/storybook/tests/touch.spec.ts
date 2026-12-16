@@ -678,6 +678,66 @@ test('React Router handles browser Back without an extra pop or slide', async ({
   await expect(profile).toBeVisible();
 });
 
+test('React Router keeps a swiped profile off screen until browser Back updates the location', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const finger = await fingers(page);
+  const account = await openNavigationStack(page, 'Account');
+  await finger.tap(
+    await centerOf(
+      page.getByText('Enable profile swipe-back', { exact: true }),
+    ),
+  );
+  const edit = account.getByRole('link', { name: 'Edit profile' });
+  await finger.tap(await centerOf(edit));
+  await expect(page).toHaveURL(/\?page=profile$/);
+  await account.evaluate((el) =>
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  const box = (await account.boundingBox())!;
+  const from = { x: box.x + 8, y: box.y + box.height - 30 };
+  // Hold the history traversal until we have checked the parked view.
+  await page.clock.install();
+  const historyBack = await page.evaluateHandle(() => {
+    const go = history.go.bind(history);
+    const calls: (number | undefined)[] = [];
+    history.go = (delta) => {
+      calls.push(delta);
+    };
+    return {
+      calls,
+      resume() {
+        history.go = go;
+        go(calls[0]);
+      },
+    };
+  });
+  await finger.drag(from, { x: from.x + 180, y: from.y });
+  await expect.poll(() => historyBack.evaluate((h) => h.calls)).toEqual([-1]);
+  await page.clock.fastForward(1000);
+  const profile = account.locator(':scope > :last-child');
+  await profile.evaluate((el) =>
+    Promise.allSettled(
+      el.getAnimations().map((animation) => animation.finished),
+    ),
+  );
+  await expect(profile).toHaveJSProperty('inert', true);
+  const edge = await account
+    .locator(':scope > :first-child')
+    .evaluate((el) => el.getBoundingClientRect().right);
+  expect(
+    await profile.evaluate((el) => el.getBoundingClientRect().left),
+  ).toBeCloseTo(edge);
+  await historyBack.evaluate((h) => h.resume());
+  await expect(page).toHaveURL(/\/components\/MobileNavigationStack$/);
+  await expect(edit).toBeFocused();
+  await page.goForward();
+  await expect(
+    account.getByRole('textbox', { name: 'Display name' }),
+  ).toBeVisible();
+});
+
 test('pulling down a list loads new items', async ({ page }) => {
   const finger = await fingers(page);
   await page.goto('/components/PullToRefresh');

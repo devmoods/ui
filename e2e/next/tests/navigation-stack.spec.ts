@@ -12,21 +12,22 @@ test.beforeEach(async ({ page }) => {
   await expectCleanHydration(page, '/navigation-stack');
 });
 
-async function drag(page: Page, y: number, start = 10, end = 190) {
+async function drag(page: Page, y: number, start = 10, end = 190, dy = 0) {
   const cdp = await page.context().newCDPSession(page);
   const touch = (
     type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
     x?: number,
+    offset = 0,
   ) =>
     cdp.send('Input.dispatchTouchEvent', {
       type,
-      touchPoints: x == null ? [] : [{ x, y }],
+      touchPoints: x == null ? [] : [{ x, y: y + offset }],
     });
   await touch('touchStart', start);
   return {
     async move() {
       for (let i = 1; i <= 8; i++) {
-        await touch('touchMove', start + ((end - start) * i) / 8);
+        await touch('touchMove', start + ((end - start) * i) / 8, (dy * i) / 8);
       }
     },
     end: () => touch('touchEnd'),
@@ -36,6 +37,109 @@ async function drag(page: Page, y: number, start = 10, end = 190) {
 
 const left = (element: Locator) =>
   element.evaluate((el) => el.getBoundingClientRect().left);
+
+async function swipeBack(page: Page) {
+  const finger = await drag(page, 440);
+  await finger.move();
+  await finger.end();
+}
+
+test('a popover owns its view even when a swipe starts outside the portal', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Edit note' }).tap();
+  const note = page.getByRole('textbox', { name: 'Note text' });
+  await note.fill('Unsaved');
+  const panel = page.getByTestId('outer').locator(':scope > :last-child');
+  const finger = await drag(page, 440);
+  await finger.move();
+  expect(await left(panel)).toBe(0);
+  await finger.end();
+  await expect(note).toBeVisible();
+  await expect(note).toHaveValue('Unsaved');
+  await expect(page.locator('output')).toHaveText('Outer 0, inner 0');
+  await page.keyboard.press('Escape');
+  await expect(note).toBeHidden();
+  await swipeBack(page);
+  await expect(page.locator('output')).toHaveText('Outer 1, inner 0');
+});
+
+test('an off-screen view cannot receive focus until a delayed Back is declined', async ({
+  page,
+}) => {
+  const panel = page.getByTestId('outer').locator(':scope > :last-child');
+  const button = page.getByRole('button', { name: 'Wide content' });
+  await button.focus();
+  await swipeBack(page);
+  await expect(page.locator('output')).toHaveText('Outer 1, inner 0');
+  expect(await left(panel)).toBe(390);
+  await expect(button).not.toBeFocused();
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab');
+    expect(
+      await panel.evaluate((el) => el.contains(document.activeElement)),
+    ).toBe(false);
+  }
+  await page.getByRole('button', { name: 'Keep editing' }).tap();
+  await expect.poll(() => left(panel)).toBe(0);
+  await expect(button).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Far end')).toBeAttached();
+});
+
+for (const mode of ['reduced motion', 'no transition']) {
+  test(`${mode} guards a pending Back, recovers from rejection and allows retry`, async ({
+    page,
+  }) => {
+    if (mode === 'reduced motion') {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+    } else {
+      await page.addStyleTag({ content: '* { transition: none !important }' });
+    }
+    const errors: Error[] = [];
+    page.on('pageerror', (error) => errors.push(error));
+    await swipeBack(page);
+    await expect(page.locator('output')).toHaveText('Outer 1, inner 0');
+    await swipeBack(page);
+    await page.getByRole('button', { name: 'Reject' }).tap();
+    await expect(page.getByRole('button', { name: 'Reject' })).toBeHidden();
+    expect(errors).toEqual([]);
+    await expect(page.locator('output')).toHaveText('Outer 1, inner 0');
+    await swipeBack(page);
+    await expect(page.locator('output')).toHaveText('Outer 2, inner 0');
+    await page.getByRole('button', { name: 'Finish pop' }).tap();
+    await expect(page.getByTestId('outer')).toHaveText('Home');
+  });
+}
+
+for (const [role, name, title] of [
+  ['button', 'Open dialog', 'Options'],
+  ['combobox', 'Fruit', 'Fruit'],
+] as const) {
+  test(`${title} sheet resets when covered mid-drag and can be swiped again`, async ({
+    page,
+  }) => {
+    await page.getByRole(role, { name }).tap();
+    const sheet = page.getByRole('dialog', { name: title });
+    const bottom = () =>
+      sheet.evaluate((el) => el.getBoundingClientRect().bottom);
+    await expect.poll(bottom).toBe(844);
+    const y = (await sheet.boundingBox())!.y + 20;
+    const finger = await drag(page, y, 190, 190, 108);
+    await finger.move();
+    expect(await bottom()).toBeGreaterThan(940);
+    await page.keyboard.press('F2');
+    const back = page.getByRole('button', { name: 'Return to options' });
+    await expect(back).toBeVisible();
+    await finger.end();
+    await back.tap();
+    await expect.poll(bottom).toBe(844);
+    const again = await drag(page, y, 190, 190, 108);
+    await again.move();
+    await again.end();
+    await expect(sheet).toBeHidden();
+  });
+}
 
 test('scrubbing the first point keeps the chart on screen', async ({
   page,

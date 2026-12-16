@@ -54,9 +54,9 @@ export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 export interface UseSwipeToCloseOptions {
   enabled: boolean;
   onClose: () => unknown;
-  /** For a controlled panel with no closed CSS position. Keep it off screen
-   * until the slide finishes and the app has decided whether to remove it. */
-  closeAfterSlide?: boolean;
+  /** For controlled navigation. Wait for the slide before asking to close,
+   * and tell the view when its off-screen controls must be inert. */
+  onParkedChange?: (parked: boolean) => void;
   /** The panel that follows the finger. */
   panelRef: RefObject<HTMLElement | null>;
   /** Fades out while the panel is dragged. Can be the panel itself. */
@@ -113,7 +113,7 @@ interface Release {
 export function useSwipeToClose({
   enabled,
   onClose,
-  closeAfterSlide = false,
+  onParkedChange,
   panelRef,
   overlayRef,
   directions: getDirections = ['left'],
@@ -213,9 +213,10 @@ export function useSwipeToClose({
     wasEnabled.current = enabled;
     if (!enabled) {
       wasDragged.current = false;
-      if (closeAfterSlide && releasing.current) {
+      if (onParkedChange && releasing.current) {
         stopRelease();
         clearStyles();
+        onParkedChange(false);
       }
       if (gesture.current) {
         const { axis } = gesture.current;
@@ -241,8 +242,9 @@ export function useSwipeToClose({
       releasing.current = null;
       removeStyles(elements);
       elements.clear();
+      onParkedChange?.(false);
     };
-  }, []);
+  }, [onParkedChange]);
 
   // Removes the inline styles, so the CSS takes over.
   const clearStyles = () => {
@@ -351,23 +353,14 @@ export function useSwipeToClose({
     }
 
     stopRelease();
-    if (closing && closeAfterSlide) {
+    if (closing && onParkedChange) {
       // The timer for panels with a closed CSS position would bring this
       // one back on screen, even if the transition were still running.
-      const slide = panel
-        ?.getAnimations?.()
-        .find(
-          (animation) =>
-            'transitionProperty' in animation &&
-            animation.transitionProperty === 'transform',
-        );
+      const slide = transformTransition(panel);
       if (!slide) {
         clearStyles();
-        return;
       }
-      const held = { axis, closing };
-      releasing.current = held;
-      return { slide, held };
+      return slide;
     }
     releasing.current = {
       axis,
@@ -571,39 +564,50 @@ export function useSwipeToClose({
       return;
     }
 
-    const pending = release(
-      current.axis,
-      current.offset,
-      velocity,
-      shouldClose,
-    );
+    const slide = release(current.axis, current.offset, velocity, shouldClose);
     if (!shouldClose) {
       return;
     }
-    if (!pending) {
+    if (!onParkedChange) {
       onClose();
       return;
     }
 
-    const { slide, held } = pending;
-    const restore = () => {
-      // Give React the chance to commit the pop. Only a panel the app
-      // kept needs to slide back in.
-      requestAnimationFrame(() => {
-        if (releasing.current === held) {
-          release(held.axis, current.offset, 0, false);
+    // Even without motion, a second swipe must wait for the app's decision.
+    const held = { axis: current.axis, closing: true };
+    releasing.current = held;
+    const request = async () => {
+      if (slide) {
+        await slide.finished;
+        if (releasing.current !== held) {
+          return;
         }
-      });
+        onParkedChange(true);
+      }
+      return latestClose.current();
     };
-    // A cancelled transition skips the request. If the app returns a
-    // promise, keep the view parked until that decision settles too.
-    void slide.finished
-      .then(() => {
-        if (releasing.current === held) {
-          return latestClose.current();
-        }
-      })
-      .then(restore, restore);
+    const restore = async () => {
+      if (!slide) {
+        return;
+      }
+      // Give React time to commit a pop. If the app kept the view, return
+      // it to its place before putting its controls back in the tab order.
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      if (releasing.current === held) {
+        const panel = panelRef.current!;
+        panel.style.transform = translate(held.axis, '0px');
+        await transformTransition(panel)?.finished;
+      }
+    };
+    const finish = () => {
+      if (releasing.current === held) {
+        stopRelease();
+        clearStyles();
+        onParkedChange(false);
+      }
+    };
+    // A cancelled slide skips the request. A rejection keeps the view.
+    void request().then(restore, restore).then(finish, finish);
   };
 
   const onPointerCancel = (e: ReactPointerEvent<HTMLElement>) => {
@@ -641,6 +645,16 @@ export function useSwipeToClose({
     onPointerCancel,
     onClickCapture,
   };
+}
+
+function transformTransition(panel: HTMLElement | null) {
+  return panel
+    ?.getAnimations?.()
+    .find(
+      (animation) =>
+        'transitionProperty' in animation &&
+        animation.transitionProperty === 'transform',
+    );
 }
 
 function removeStyles(elements: Iterable<HTMLElement | null | undefined>) {

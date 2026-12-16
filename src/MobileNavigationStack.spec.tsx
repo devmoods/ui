@@ -1,10 +1,18 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { MobileNavigationStack } from './MobileNavigationStack';
 import { Modal } from './Modal';
+import { Popover } from './Popover';
+import { Tooltip } from './Tooltip';
 
 function Editor() {
   const [draft, setDraft] = useState('');
@@ -236,6 +244,95 @@ test('a cancelled drag does not swallow the next ordinary tap', async () => {
   expect(onBack).not.toHaveBeenCalled();
 });
 
+test('a portaled dialog blocks a swipe only in the stack that owns it', async () => {
+  const user = userEvent.setup();
+  const back = vi.fn();
+  const other = vi.fn();
+  const editor = {
+    key: 'editor',
+    content: (
+      <>
+        <span>Edge</span>
+        <Popover content="Draft">
+          <button type="button">Edit</button>
+        </Popover>
+      </>
+    ),
+  };
+  render(
+    <>
+      <MobileNavigationStack views={[list, editor]} swipeBack onBack={back} />
+      <MobileNavigationStack views={[list, preview]} swipeBack onBack={other} />
+    </>,
+  );
+  await user.click(screen.getByText('Edit'));
+  await screen.findByRole('dialog');
+  drag(screen.getByText('Edge'));
+  drag(screen.getByText('Back'));
+  expect(back).not.toHaveBeenCalled();
+  expect(other).toHaveBeenCalledOnce();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByText('Draft')).toBeNull());
+  drag(screen.getByText('Edge'));
+  expect(back).toHaveBeenCalledOnce();
+});
+
+test('a pending Back without a transition cannot be repeated or clear a later swipe', async () => {
+  let resolve!: () => void;
+  let reject!: (error: Error) => void;
+  const back = vi
+    .fn()
+    .mockReturnValueOnce(
+      new Promise<void>((done) => {
+        resolve = done;
+      }),
+    )
+    .mockReturnValueOnce(
+      new Promise<void>((_, fail) => {
+        reject = fail;
+      }),
+    );
+  const stack = (enabled: boolean) => (
+    <MobileNavigationStack
+      views={[list, preview]}
+      swipeBack={enabled}
+      onBack={back}
+    />
+  );
+  const { rerender } = render(stack(true));
+  const target = screen.getByText('Back');
+  drag(target);
+  drag(target);
+  expect(back).toHaveBeenCalledOnce();
+  rerender(stack(false));
+  rerender(stack(true));
+  drag(target);
+  await act(async () => resolve());
+  drag(target);
+  expect(back).toHaveBeenCalledTimes(2);
+  await act(async () => reject(new Error('Cancelled')));
+  drag(target);
+  expect(back).toHaveBeenCalledTimes(3);
+});
+
+test('a tooltip in a portal still lets the user swipe back', async () => {
+  const user = userEvent.setup();
+  const back = vi.fn();
+  const tip = {
+    key: 'help',
+    content: (
+      <Tooltip title="Info">
+        <button type="button">Help</button>
+      </Tooltip>
+    ),
+  };
+  render(<MobileNavigationStack views={[list, tip]} swipeBack onBack={back} />);
+  await user.tab({ shift: true });
+  await screen.findByRole('tooltip');
+  drag(screen.getByText('Help'));
+  expect(back).toHaveBeenCalledOnce();
+});
+
 test('leaves focus outside and ignores focus in portals when returning', async () => {
   const user = userEvent.setup();
   const stack = (depth: number) => (
@@ -327,8 +424,10 @@ test.each(['rerender', 'cover', 'disable', 'unmount'])(
         />,
       );
     }
-    finish();
-    await finished;
+    await act(async () => {
+      finish();
+      await finished;
+    });
     expect(first).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledTimes(change === 'rerender' ? 1 : 0);
   },
@@ -355,23 +454,29 @@ test.each(['cancel', 'decline', 'reject', 'throw', 'unmount'])(
         />,
       );
       const panel = screen.getByText('Back').parentElement!;
+      let returning = false;
       Object.defineProperty(panel, 'getAnimations', {
-        value: () => [
-          {
-            transitionProperty: 'transform',
-            finished:
-              outcome === 'cancel'
-                ? Promise.reject(new DOMException('Cancelled', 'AbortError'))
-                : Promise.resolve(),
-          },
-        ],
+        value: () =>
+          returning && outcome === 'decline'
+            ? []
+            : [
+                {
+                  transitionProperty: 'transform',
+                  finished:
+                    outcome === 'cancel'
+                      ? Promise.reject(
+                          new DOMException('Cancelled', 'AbortError'),
+                        )
+                      : Promise.resolve(),
+                },
+              ],
       });
-      drag(panel);
-      await Promise.resolve();
+      await act(async () => drag(panel));
+      returning = true;
       if (outcome === 'unmount') {
         unmount();
       }
-      await vi.runAllTimersAsync();
+      await act(async () => vi.runAllTimersAsync());
       expect(onBack).toHaveBeenCalledTimes(outcome === 'cancel' ? 0 : 1);
       expect(panel.style.transform).toBe('');
       expect(panel.style.transition).toBe('');

@@ -16,7 +16,7 @@
 
   // Keep just the previous view visible for the peek. The shadow and
   // muted background separate the two surfaces while they overlap.
-  &[inert] {
+  &[inert]:not(:last-child) {
     opacity: 0.7;
 
     &:not(:nth-last-child(2)) {

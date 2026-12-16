@@ -108,8 +108,8 @@ const cases = [
     code: "export { Helmet } from '@devmoods/ui/helmet';",
     uses: 'dist/helmet.js',
   },
-  // With MobileNavigationStack the full library gzips to 167.4 KB on
-  // Node 24 in CI and 166.8 KB on Node 26.
+  // With MobileNavigationStack the full library gzips to 167.6 KB on
+  // Node 24 in CI and 167.0 KB on Node 26.
   { code: "export * from '@devmoods/ui';", maxGzip: 167.6 },
 ];
 
