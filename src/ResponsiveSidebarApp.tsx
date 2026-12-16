@@ -22,6 +22,7 @@ import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
 import { cx, toCssLength, withAs } from './utils';
+import { ViewActiveContext } from './viewActiveContext';
 
 const GlobalMenuContext = createContext<UseBoolean | null>(null);
 
@@ -133,6 +134,10 @@ export function ResponsiveSidebarAppLayout({
   }
   if (!isMobile && !menu.value) {
     menu.enable();
+  }
+  // Release the page scroll lock and Escape handler when a view covers us.
+  if (isMobile && menu.value && use(ViewActiveContext) === false) {
+    menu.disable();
   }
 
   const sidebarRef = useRef<HTMLElement>(null);

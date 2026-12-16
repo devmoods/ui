@@ -32,6 +32,7 @@ import { usePopoverPosition } from './usePopoverPosition';
 import { usePortalRootOf } from './usePortalRoot';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
+import { ViewActiveContext, ViewPortalContext } from './viewActiveContext';
 
 /**
  * Parse a time string in HH:mm or HH:mm:ss format into hours, minutes, seconds.
@@ -255,6 +256,7 @@ function TimePickerContent({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const popupRef = useForkedRef(popoverRef, use(ViewPortalContext));
   const skipOpenOnFocusRef = useRef(false);
   // Set on pointer/mouse down inside the popover so input blur does not
   // commit typed text before the click in the popover runs.
@@ -386,7 +388,7 @@ function TimePickerContent({
   // A disabled or read-only field can not be changed, so the picker does
   // not open, and closes when the field turns disabled or read-only.
   const fieldLocked = !!(inputProps.disabled || inputProps.readOnly);
-  if (fieldLocked && open) {
+  if ((fieldLocked || use(ViewActiveContext) === false) && open) {
     setOpen(false);
   }
   if (fieldLocked && hasUserInput) {
@@ -1090,7 +1092,7 @@ function TimePickerContent({
 
     return createPortal(
       <div
-        ref={popoverRef}
+        ref={popupRef}
         id={`${labelId}-popup`}
         className={styles.popover}
         role="dialog"

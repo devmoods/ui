@@ -638,6 +638,82 @@ sets `aria-expanded`. It is named "Menu" (from the texts), so only set
 and `onClick` to open and close it. It takes the normal button props.
 `--hamburger-color` in your CSS sets the color of the lines.
 
+### Going back to a draft or a scrolled list
+
+Use `MobileNavigationStack` for a flow where going back should restore the
+previous screen. Give it the `views` to keep, oldest first. Each view has
+a stable, unique `key` and its `content`. Only the last view is interactive.
+Covered views keep their fields, scroll positions and effects. Going back
+restores focus to the last control in that view. Remove a view from the
+array to discard its state.
+
+Library popups in a covered view close or pause. An open `Modal` resumes
+when you return, including its draft. For a custom portal or a dialog
+owned by a provider outside the stack, show it only while its view is
+last in `views`. Pause its focus trap and page scroll lock too.
+
+The stack fills the screen (`100dvh`). Set its height with `style` or
+`className` to fit it under a header. Each view scrolls inside the stack,
+so a header that follows window scrolling won't collapse as you scroll it.
+
+Your app owns navigation. Give each detail view a Back button.
+Only turn on `swipeBack` in a host where you know there is no native back
+gesture. Dragging from the leading edge reveals the previous view. Charts,
+horizontal scrollers and nested swipe-enabled stacks keep their own drags.
+Set `touch-action: pan-y` on a custom control that handles sideways drags.
+Dismiss open dialogs and popovers before swiping back.
+
+A completed swipe calls `onBack` once. Remove the view to go back or keep
+it to slide it back into place. If the decision is asynchronous, return a
+promise from `onBack` that settles when you have updated `views` or decided
+to stay. While it is pending, further swipes wait and off-screen controls
+cannot take focus. Put a confirmation in a portal such as `Modal`.
+
+With a router, derive `views` from the current location. A call such as
+`navigate(-1)` can return before the location changes. Keep the swiped
+view off screen by returning a promise that resolves when the router
+renders the next location. If navigation is blocked, settle it then too.
+See the React Router story for an example. Changing `views` never calls
+`onBack` or starts an animation.
+
+```tsx
+'use client';
+
+import { Button, Input, MobileNavigationStack, Stack } from '@devmoods/ui';
+import { useState } from 'react';
+
+export function ContactNotes() {
+  const [preview, setPreview] = useState(false);
+  const back = () => setPreview(false);
+  const views = [
+    {
+      key: 'editor',
+      content: (
+        <Stack spacing="m">
+          <Input label="Private notes" multiline />
+          <Button onClick={() => setPreview(true)}>View public profile</Button>
+        </Stack>
+      ),
+    },
+  ];
+  if (preview) {
+    views.push({
+      key: 'profile',
+      content: (
+        <Stack spacing="m">
+          <Button onClick={back}>Back to notes</Button>
+          <h2>Ingrid Moe</h2>
+          <p>Photographer in Oslo</p>
+        </Stack>
+      ),
+    });
+  }
+  return (
+    <MobileNavigationStack views={views} onBack={back} />
+  );
+}
+```
+
 ### Front pages
 
 - `Hero`: the top of a front page. `title` (an `h1`),

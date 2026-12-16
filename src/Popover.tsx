@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { cx } from './utils';
@@ -103,7 +104,7 @@ export function Popover({
         }
       />
 
-      <Ariakit.PortalContext value={portalRoot.root}>
+      <OverlayPortal value={portalRoot.root}>
         <Ariakit.Popover
           ref={popoverRef}
           initialFocus={initialFocus}
@@ -133,7 +134,7 @@ export function Popover({
           )}
           <div className={styles.content}>{content}</div>
         </Ariakit.Popover>
-      </Ariakit.PortalContext>
+      </OverlayPortal>
     </Ariakit.PopoverProvider>
   );
 }

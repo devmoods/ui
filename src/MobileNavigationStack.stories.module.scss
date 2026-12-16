@@ -1,0 +1,11 @@
+.phone {
+  max-width: 390px;
+  height: 360px;
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+}
+
+.note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

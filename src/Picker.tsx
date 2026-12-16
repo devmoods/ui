@@ -22,6 +22,7 @@ import {
 import { HiCheck, HiChevronUpDown, HiXMark } from 'react-icons/hi2';
 
 import { HelperText, Label, TextErrorMessage } from './Form';
+import { OverlayPortal } from './OverlayPortal';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
 import { ThemeScopeContext } from './themeScopeContext';
@@ -33,6 +34,7 @@ import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
+import { ViewActiveContext } from './viewActiveContext';
 
 export interface PickerOption {
   /** Unique, and not empty. An empty value means that nothing is chosen. */
@@ -302,7 +304,7 @@ export function Picker(props: PickerProps) {
   const backdropRef = useRef<HTMLDivElement>(null);
   const keyboardInset = useKeyboardInset(isSheet, open);
   const swipe = useSwipeToClose({
-    enabled: isSheet && open,
+    enabled: isSheet && open && use(ViewActiveContext) !== false,
     onClose: () => setOpen(false),
     panelRef: popoverRef,
     overlayRef: backdropRef,
@@ -853,7 +855,7 @@ export function Picker(props: PickerProps) {
       {/* Portaled, so a parent with overflow hidden does not cut it off.
           Inside a Modal or a <dialog> it goes into it (see usePortalRoot).
           The sheet is fixed at the bottom of the screen either way. */}
-      <Ariakit.PortalContext value={portalRoot.root}>
+      <OverlayPortal value={portalRoot.root}>
         <Ariakit.ComboboxPopover
           store={store}
           ref={forkedPopoverRef}
@@ -979,7 +981,7 @@ export function Picker(props: PickerProps) {
             )}
           </Ariakit.ComboboxList>
         </Ariakit.ComboboxPopover>
-      </Ariakit.PortalContext>
+      </OverlayPortal>
 
       {error && (
         <TextErrorMessage role="alert" id={errorId}>

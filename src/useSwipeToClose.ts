@@ -7,6 +7,8 @@ import {
   useState,
 } from 'react';
 
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+
 // How far the finger must move before we decide between swipe and scroll.
 const START_DISTANCE = 10;
 // Close when the panel is dragged this far, or flicked this fast.
@@ -51,13 +53,19 @@ export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 
 export interface UseSwipeToCloseOptions {
   enabled: boolean;
-  onClose: () => void;
+  onClose: () => unknown;
+  /** For controlled navigation. Wait for the slide before asking to close,
+   * and tell the view when its off-screen controls must be inert. */
+  onParkedChange?: (parked: boolean) => void;
   /** The panel that follows the finger. */
   panelRef: RefObject<HTMLElement | null>;
   /** Fades out while the panel is dragged. Can be the panel itself. */
   overlayRef?: RefObject<HTMLElement | null>;
-  /** The directions the panel can be swiped away in. Defaults to left. */
-  directions?: SwipeDirection[];
+  /** Decide at pointer down for a gesture that can only start at an edge.
+   * Return an empty array to leave the gesture alone. Defaults to left. */
+  directions?:
+    | SwipeDirection[]
+    | ((event: ReactPointerEvent<HTMLElement>) => SwipeDirection[]);
   /** Gap in pixels from the panel to the screen edge, e.g. a keyboard. */
   closeInset?: number;
   /**
@@ -86,7 +94,7 @@ interface Gesture {
 interface Release {
   axis: 'x' | 'y';
   closing: boolean;
-  timeout: ReturnType<typeof setTimeout>;
+  timeout?: ReturnType<typeof setTimeout>;
 }
 
 /**
@@ -105,15 +113,18 @@ interface Release {
 export function useSwipeToClose({
   enabled,
   onClose,
+  onParkedChange,
   panelRef,
   overlayRef,
-  directions = ['left'],
+  directions: getDirections = ['left'],
   closeInset = 0,
   rubberBand = false,
 }: UseSwipeToCloseOptions) {
   const gesture = useRef<Gesture | null>(null);
+  const directions = useRef<SwipeDirection[]>([]);
   const wasDragged = useRef(false);
   const releasing = useRef<Release | null>(null);
+  const latestClose = useRef(onClose);
   // The elements that have inline styles from a drag or a release.
   const styled = useRef(new Set<HTMLElement>());
 
@@ -179,7 +190,7 @@ export function useSwipeToClose({
     [onTouchMove],
   );
 
-  // Stops the timer that removes the inline styles after a release.
+  // Invalidate the release even when its transition or callback is pending.
   const stopRelease = () => {
     if (releasing.current) {
       clearTimeout(releasing.current.timeout);
@@ -189,18 +200,24 @@ export function useSwipeToClose({
 
   // Turned off, for example when the panel is closed another way while a
   // finger is on it: the drag ends, and the CSS places the panel. A release
-  // that is running is left to finish.
+  // to a closed CSS position is left to finish. A pending pop is cancelled.
   // Turned on again, for example when the panel opens right after it was
   // swiped away: the styles of that close would keep it hidden until their
   // timer runs, so they are removed now.
   const wasEnabled = useRef(enabled);
-  useEffect(() => {
+  useSafeLayoutEffect(() => {
+    latestClose.current = onClose;
     if (enabled === wasEnabled.current) {
       return;
     }
     wasEnabled.current = enabled;
     if (!enabled) {
       wasDragged.current = false;
+      if (onParkedChange && releasing.current) {
+        stopRelease();
+        clearStyles();
+        onParkedChange(false);
+      }
       if (gesture.current) {
         const { axis } = gesture.current;
         gesture.current = null;
@@ -217,7 +234,7 @@ export function useSwipeToClose({
   // When the panel is removed, or hidden by <Activity> which keeps the DOM,
   // stop the drag and the release, and let the CSS place it again. The refs
   // can be gone by now, so this uses the elements that were styled.
-  useEffect(() => {
+  useSafeLayoutEffect(() => {
     const elements = styled.current;
     return () => {
       gesture.current = null;
@@ -225,8 +242,9 @@ export function useSwipeToClose({
       releasing.current = null;
       removeStyles(elements);
       elements.clear();
+      onParkedChange?.(false);
     };
-  }, []);
+  }, [onParkedChange]);
 
   // Removes the inline styles, so the CSS takes over.
   const clearStyles = () => {
@@ -335,6 +353,15 @@ export function useSwipeToClose({
     }
 
     stopRelease();
+    if (closing && onParkedChange) {
+      // The timer for panels with a closed CSS position would bring this
+      // one back on screen, even if the transition were still running.
+      const slide = transformTransition(panel);
+      if (!slide) {
+        clearStyles();
+      }
+      return slide;
+    }
     releasing.current = {
       axis,
       closing,
@@ -365,9 +392,9 @@ export function useSwipeToClose({
     const [negative, positive]: SwipeDirection[] =
       axis === 'x' ? ['left', 'right'] : ['up', 'down'];
     return delta < 0
-      ? directions.includes(negative)
+      ? directions.current.includes(negative)
       : delta > 0
-        ? directions.includes(positive)
+        ? directions.current.includes(positive)
         : true;
   };
 
@@ -388,10 +415,17 @@ export function useSwipeToClose({
 
   const canSwipeAlong = (axis: 'x' | 'y') =>
     axis === 'x'
-      ? directions.includes('left') || directions.includes('right')
-      : directions.includes('up') || directions.includes('down');
+      ? directions.current.includes('left') ||
+        directions.current.includes('right')
+      : directions.current.includes('up') ||
+        directions.current.includes('down');
 
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
+    // A new tap is not the click from a previous drag, even if the new
+    // pointer starts outside the edge or on a field.
+    if (e.isPrimary) {
+      wasDragged.current = false;
+    }
     // A panel on its way out cannot be caught.
     if (
       !enabled ||
@@ -412,7 +446,11 @@ export function useSwipeToClose({
     ) {
       return;
     }
-    wasDragged.current = false;
+    directions.current =
+      typeof getDirections === 'function' ? getDirections(e) : getDirections;
+    if (!directions.current.length) {
+      return;
+    }
     const now = performance.now();
     gesture.current = {
       pointerId: e.pointerId,
@@ -526,10 +564,50 @@ export function useSwipeToClose({
       return;
     }
 
-    release(current.axis, current.offset, velocity, shouldClose);
-    if (shouldClose) {
-      onClose();
+    const slide = release(current.axis, current.offset, velocity, shouldClose);
+    if (!shouldClose) {
+      return;
     }
+    if (!onParkedChange) {
+      onClose();
+      return;
+    }
+
+    // Even without motion, a second swipe must wait for the app's decision.
+    const held = { axis: current.axis, closing: true };
+    releasing.current = held;
+    const request = async () => {
+      if (slide) {
+        await slide.finished;
+        if (releasing.current !== held) {
+          return;
+        }
+        onParkedChange(true);
+      }
+      return latestClose.current();
+    };
+    const restore = async () => {
+      if (!slide) {
+        return;
+      }
+      // Give React time to commit a pop. If the app kept the view, return
+      // it to its place before putting its controls back in the tab order.
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      if (releasing.current === held) {
+        const panel = panelRef.current!;
+        panel.style.transform = translate(held.axis, '0px');
+        await transformTransition(panel)?.finished;
+      }
+    };
+    const finish = () => {
+      if (releasing.current === held) {
+        stopRelease();
+        clearStyles();
+        onParkedChange(false);
+      }
+    };
+    // A cancelled slide skips the request. A rejection keeps the view.
+    void request().then(restore, restore).then(finish, finish);
   };
 
   const onPointerCancel = (e: ReactPointerEvent<HTMLElement>) => {
@@ -567,6 +645,16 @@ export function useSwipeToClose({
     onPointerCancel,
     onClickCapture,
   };
+}
+
+function transformTransition(panel: HTMLElement | null) {
+  return panel
+    ?.getAnimations?.()
+    .find(
+      (animation) =>
+        'transitionProperty' in animation &&
+        animation.transitionProperty === 'transform',
+    );
 }
 
 function removeStyles(elements: Iterable<HTMLElement | null | undefined>) {

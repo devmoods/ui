@@ -1,0 +1,487 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { createRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+
+import { MobileNavigationStack } from './MobileNavigationStack';
+import { Modal } from './Modal';
+import { Popover } from './Popover';
+import { Tooltip } from './Tooltip';
+
+function Editor() {
+  const [draft, setDraft] = useState('');
+  return (
+    <input
+      aria-label="Draft"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+    />
+  );
+}
+
+const list = { key: 'list', content: <button type="button">Open</button> };
+const detail = { key: 'detail', content: <Editor /> };
+const preview = {
+  key: 'preview',
+  content: <button type="button">Back</button>,
+};
+
+test('keeps state and focus by key until the app removes a view', async () => {
+  const user = userEvent.setup();
+  const onBack = vi.fn();
+  const ref = createRef<HTMLDivElement>();
+  function App() {
+    const [depth, setDepth] = useState(1);
+    const views = [
+      {
+        key: 'list',
+        content: (
+          <button type="button" onClick={() => setDepth(2)}>
+            Open
+          </button>
+        ),
+      },
+      {
+        key: 'detail',
+        content: (
+          <>
+            <Editor />
+            <button type="button" onClick={() => setDepth(3)}>
+              Preview
+            </button>
+            <button type="button" onClick={() => setDepth(1)}>
+              Close
+            </button>
+          </>
+        ),
+      },
+      {
+        key: 'preview',
+        content: (
+          <button type="button" onClick={() => setDepth(2)}>
+            Back
+          </button>
+        ),
+      },
+    ];
+    return (
+      <MobileNavigationStack
+        ref={ref}
+        className="app"
+        style={{ height: 400 }}
+        views={views.slice(0, depth)}
+        onBack={onBack}
+      />
+    );
+  }
+  render(<App />);
+  expect(ref.current).toHaveClass('app');
+  expect(ref.current).toHaveStyle({ height: '400px' });
+  expect(document.body).toHaveFocus();
+  const open = screen.getByRole('button');
+  await user.click(open);
+  expect(open.closest('[inert]')).not.toBeNull();
+  const draft = screen.getByRole('textbox');
+  await user.type(draft, 'Meet at noon');
+  const show = screen.getByText('Preview');
+  await user.click(show);
+  expect(draft.closest('[inert]')).not.toBeNull();
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Back' })).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(show).toHaveFocus();
+  expect(draft).toHaveValue('Meet at noon');
+  await user.click(screen.getByText('Close'));
+  expect(open).toHaveFocus();
+  expect(draft).not.toBeInTheDocument();
+  await user.click(open);
+  expect(screen.getByRole('textbox')).toHaveValue('');
+  expect(onBack).not.toHaveBeenCalled();
+});
+
+test('a modal in a nested stack keeps its draft when the outer view returns', async () => {
+  const user = userEvent.setup();
+  const modal = {
+    key: 'modal',
+    content: (
+      <Modal title="Edit">
+        <Editor />
+      </Modal>
+    ),
+  };
+  const inner = {
+    key: 'inner',
+    content: <MobileNavigationStack views={[modal]} onBack={vi.fn()} />,
+  };
+  const stack = (covered: boolean) => (
+    <MobileNavigationStack
+      views={covered ? [inner, preview] : [inner]}
+      onBack={vi.fn()}
+    />
+  );
+  const { rerender } = render(stack(false));
+  await user.type(await screen.findByRole('textbox'), 'Keep this');
+  rerender(stack(true));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  rerender(stack(false));
+  expect(await screen.findByRole('textbox')).toHaveValue('Keep this');
+});
+
+const pointer = {
+  pointerId: 1,
+  pointerType: 'touch',
+  isPrimary: true,
+  clientY: 100,
+};
+function drag(
+  target: Element,
+  start = 5,
+  end = 190,
+  y = 100,
+  pointerType = 'touch',
+) {
+  fireEvent.pointerDown(target, { ...pointer, pointerType, clientX: start });
+  fireEvent.pointerMove(target, {
+    ...pointer,
+    pointerType,
+    clientX: end,
+    clientY: y,
+  });
+  fireEvent.pointerUp(target, {
+    ...pointer,
+    pointerType,
+    clientX: end,
+    clientY: y,
+  });
+}
+
+test('only an enabled touch from the leading edge requests Back, once', () => {
+  const onBack = vi.fn();
+  const stack = (swipeBack?: boolean, views = [list, preview]) => (
+    <MobileNavigationStack
+      views={views}
+      onBack={onBack}
+      swipeBack={swipeBack}
+    />
+  );
+  const { rerender } = render(stack());
+  const target = screen.getByText('Back');
+  drag(target);
+  rerender(stack(true, [preview]));
+  drag(target);
+  rerender(stack(true));
+  drag(target, 60);
+  drag(target, 5, 190, 100, 'mouse');
+  drag(target, 5, 190, 350);
+  drag(target, 5, 12);
+  expect(onBack).not.toHaveBeenCalled();
+  drag(target);
+  fireEvent.pointerUp(target, pointer);
+  expect(onBack).toHaveBeenCalledTimes(1);
+  expect(target).toBeInTheDocument();
+});
+
+test('leaves gestures to fields, horizontal scrolling and dialogs including portals', () => {
+  const onBack = vi.fn();
+  const controls = {
+    key: 'controls',
+    content: (
+      <>
+        <input aria-label="Volume" type="range" />
+        <div style={{ overflowX: 'auto' }}>Carousel</div>
+        <dialog>Dialog</dialog>
+        {createPortal(<button type="button">Portal</button>, document.body)}
+      </>
+    ),
+  };
+  render(
+    <MobileNavigationStack
+      views={[list, controls]}
+      onBack={onBack}
+      swipeBack
+    />,
+  );
+  const carousel = screen.getByText('Carousel');
+  Object.defineProperty(carousel, 'scrollWidth', { value: 500 });
+  for (const target of [
+    screen.getByRole('slider'),
+    carousel,
+    screen.getByText('Portal'),
+  ]) {
+    drag(target);
+  }
+  const dialog = screen.getByText('Dialog');
+  dialog.setAttribute('open', '');
+  drag(dialog);
+  expect(onBack).not.toHaveBeenCalled();
+});
+
+test('a cancelled drag does not swallow the next ordinary tap', async () => {
+  const user = userEvent.setup();
+  const onBack = vi.fn();
+  const onClick = vi.fn();
+  const button = {
+    key: 'link',
+    content: (
+      <button type="button" onClick={onClick}>
+        Link
+      </button>
+    ),
+  };
+  render(
+    <MobileNavigationStack views={[list, button]} onBack={onBack} swipeBack />,
+  );
+  const target = screen.getByText('Link');
+  drag(target, 5, 16);
+  await user.click(target);
+  expect(onClick).toHaveBeenCalledTimes(1);
+  expect(onBack).not.toHaveBeenCalled();
+});
+
+test('a portaled dialog blocks a swipe only in the stack that owns it', async () => {
+  const user = userEvent.setup();
+  const back = vi.fn();
+  const other = vi.fn();
+  const editor = {
+    key: 'editor',
+    content: (
+      <>
+        <span>Edge</span>
+        <Popover content="Draft">
+          <button type="button">Edit</button>
+        </Popover>
+      </>
+    ),
+  };
+  render(
+    <>
+      <MobileNavigationStack views={[list, editor]} swipeBack onBack={back} />
+      <MobileNavigationStack views={[list, preview]} swipeBack onBack={other} />
+    </>,
+  );
+  await user.click(screen.getByText('Edit'));
+  await screen.findByRole('dialog');
+  drag(screen.getByText('Edge'));
+  drag(screen.getByText('Back'));
+  expect(back).not.toHaveBeenCalled();
+  expect(other).toHaveBeenCalledOnce();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByText('Draft')).toBeNull());
+  drag(screen.getByText('Edge'));
+  expect(back).toHaveBeenCalledOnce();
+});
+
+test('a pending Back without a transition cannot be repeated or clear a later swipe', async () => {
+  let resolve!: () => void;
+  let reject!: (error: Error) => void;
+  const back = vi
+    .fn()
+    .mockReturnValueOnce(
+      new Promise<void>((done) => {
+        resolve = done;
+      }),
+    )
+    .mockReturnValueOnce(
+      new Promise<void>((_, fail) => {
+        reject = fail;
+      }),
+    );
+  const stack = (enabled: boolean) => (
+    <MobileNavigationStack
+      views={[list, preview]}
+      swipeBack={enabled}
+      onBack={back}
+    />
+  );
+  const { rerender } = render(stack(true));
+  const target = screen.getByText('Back');
+  drag(target);
+  drag(target);
+  expect(back).toHaveBeenCalledOnce();
+  rerender(stack(false));
+  rerender(stack(true));
+  drag(target);
+  await act(async () => resolve());
+  drag(target);
+  expect(back).toHaveBeenCalledTimes(2);
+  await act(async () => reject(new Error('Cancelled')));
+  drag(target);
+  expect(back).toHaveBeenCalledTimes(3);
+});
+
+test('a tooltip in a portal still lets the user swipe back', async () => {
+  const user = userEvent.setup();
+  const back = vi.fn();
+  const tip = {
+    key: 'help',
+    content: (
+      <Tooltip title="Info">
+        <button type="button">Help</button>
+      </Tooltip>
+    ),
+  };
+  render(<MobileNavigationStack views={[list, tip]} swipeBack onBack={back} />);
+  await user.tab({ shift: true });
+  await screen.findByRole('tooltip');
+  drag(screen.getByText('Help'));
+  expect(back).toHaveBeenCalledOnce();
+});
+
+test('leaves focus outside and ignores focus in portals when returning', async () => {
+  const user = userEvent.setup();
+  const stack = (depth: number) => (
+    <>
+      <button type="button">Outside</button>
+      <MobileNavigationStack
+        views={[
+          {
+            key: 'home',
+            content: (
+              <>
+                <button type="button">Start</button>
+                {createPortal(
+                  <button type="button">Portal</button>,
+                  document.body,
+                )}
+              </>
+            ),
+          },
+          detail,
+        ].slice(0, depth)}
+        onBack={vi.fn()}
+      />
+    </>
+  );
+  const { rerender } = render(stack(1));
+  const outside = screen.getByText('Outside');
+  await user.click(outside);
+  rerender(stack(2));
+  expect(outside).toHaveFocus();
+  rerender(stack(1));
+  const start = screen.getByText('Start');
+  await user.click(start);
+  await user.click(screen.getByText('Portal'));
+  rerender(stack(2));
+  await user.click(screen.getByRole('textbox'));
+  rerender(stack(1));
+  expect(start).toHaveFocus();
+  rerender(stack(0));
+  expect(start).not.toBeInTheDocument();
+});
+
+test('the leading edge of an RTL view is on the right', () => {
+  const onBack = vi.fn();
+  render(
+    <MobileNavigationStack swipeBack views={[list, preview]} onBack={onBack} />,
+  );
+  const target = screen.getByText('Back');
+  const panel = target.parentElement!;
+  panel.style.direction = 'rtl';
+  vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(30, 0, 300, 600),
+  );
+  drag(target, 50, 200);
+  expect(onBack).not.toHaveBeenCalled();
+  drag(target, 324, 145);
+  expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+test.each(['rerender', 'cover', 'disable', 'unmount'])(
+  'when a swipe is finishing, handle %s',
+  async (change) => {
+    const first = vi.fn();
+    const next = vi.fn();
+    const { rerender, unmount } = render(
+      <MobileNavigationStack views={[list, detail]} onBack={first} swipeBack />,
+    );
+    const panel = screen.getByRole('textbox').parentElement!;
+    let finish!: () => void;
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    Object.defineProperty(panel, 'getAnimations', {
+      value: () => [
+        { transitionProperty: 'opacity' },
+        { transitionProperty: 'transform', finished },
+      ],
+    });
+    drag(panel);
+    expect(first).not.toHaveBeenCalled();
+    if (change === 'unmount') {
+      unmount();
+    } else {
+      rerender(
+        <MobileNavigationStack
+          views={change === 'cover' ? [list, detail, preview] : [list, detail]}
+          onBack={next}
+          swipeBack={change !== 'disable'}
+        />,
+      );
+    }
+    await act(async () => {
+      finish();
+      await finished;
+    });
+    expect(first).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledTimes(change === 'rerender' ? 1 : 0);
+  },
+);
+
+test.each(['cancel', 'decline', 'reject', 'throw', 'unmount'])(
+  'releases the view after a swipe ends with %s',
+  async (outcome) => {
+    vi.useFakeTimers();
+    try {
+      const onBack = vi.fn(() => {
+        if (outcome === 'throw') {
+          throw new Error('Navigation failed');
+        }
+        if (outcome === 'reject') {
+          return Promise.reject(new Error('Navigation failed'));
+        }
+      });
+      const { unmount } = render(
+        <MobileNavigationStack
+          views={[list, preview]}
+          swipeBack
+          onBack={onBack}
+        />,
+      );
+      const panel = screen.getByText('Back').parentElement!;
+      let returning = false;
+      Object.defineProperty(panel, 'getAnimations', {
+        value: () =>
+          returning && outcome === 'decline'
+            ? []
+            : [
+                {
+                  transitionProperty: 'transform',
+                  finished:
+                    outcome === 'cancel'
+                      ? Promise.reject(
+                          new DOMException('Cancelled', 'AbortError'),
+                        )
+                      : Promise.resolve(),
+                },
+              ],
+      });
+      await act(async () => drag(panel));
+      returning = true;
+      if (outcome === 'unmount') {
+        unmount();
+      }
+      await act(async () => vi.runAllTimersAsync());
+      expect(onBack).toHaveBeenCalledTimes(outcome === 'cancel' ? 0 : 1);
+      expect(panel.style.transform).toBe('');
+      expect(panel.style.transition).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);

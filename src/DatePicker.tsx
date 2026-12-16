@@ -26,6 +26,7 @@ import {
 } from './dateLocale';
 import { Input } from './Input';
 import { LocaleTexts } from './LocaleTexts';
+import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useLocaleProp } from './useLocaleProp';
@@ -371,7 +372,7 @@ function DatePickerContent({
 
       {/* Portaled, so a parent with overflow hidden does not cut it off.
           Inside a Modal or a <dialog> it goes into it (see usePortalRoot). */}
-      <Ariakit.PortalContext value={portalRoot.root}>
+      <OverlayPortal value={portalRoot.root}>
         <Ariakit.Popover
           id={popupId}
           store={popover}
@@ -449,7 +450,7 @@ function DatePickerContent({
             />
           </CalendarPopupContext>
         </Ariakit.Popover>
-      </Ariakit.PortalContext>
+      </OverlayPortal>
     </div>
   );
 }
