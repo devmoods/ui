@@ -124,9 +124,10 @@
     calc(env(safe-area-inset-left) + var(--spacing-m));
 }
 
+// A long title wraps on a narrow phone, and pushes the page down.
 .heading {
   font-size: calc(40px * var(--typography-scale, 1));
-  height: calc(40px * var(--typography-scale, 1));
+  min-height: calc(40px * var(--typography-scale, 1));
   margin-top: var(--header-height);
   line-height: 1;
   padding: 0;

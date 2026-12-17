@@ -60,19 +60,25 @@ export function Slider(props: SliderProps) {
       return;
     }
     const input = inputRef.current!;
+    const timeouts = new Set<ReturnType<typeof setTimeout>>();
     const onReset = (e: Event) => {
       if (e.target !== input.form) {
         return;
       }
-      setTimeout(() => {
+      const timeout = setTimeout(() => {
+        timeouts.delete(timeout);
         if (!e.defaultPrevented) {
           followInput(input);
         }
       });
+      timeouts.add(timeout);
     };
     const root = input.getRootNode();
     root.addEventListener('reset', onReset, true);
-    return () => root.removeEventListener('reset', onReset, true);
+    return () => {
+      timeouts.forEach(clearTimeout);
+      root.removeEventListener('reset', onReset, true);
+    };
   }, [isControlled]);
 
   // The share of the track that is colored. With `min` equal to `max`, or

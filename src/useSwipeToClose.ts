@@ -595,8 +595,9 @@ export function useSwipeToClose({
       // Give React time to commit a pop. If the app kept the view, return
       // it to its place before putting its controls back in the tab order.
       await new Promise((resolve) => requestAnimationFrame(resolve));
-      if (releasing.current === held) {
-        const panel = panelRef.current!;
+      // The app can also remove the panel while it decides.
+      const panel = panelRef.current;
+      if (releasing.current === held && panel) {
         panel.style.transform = translate(held.axis, '0px');
         await transformTransition(panel)?.finished;
       }

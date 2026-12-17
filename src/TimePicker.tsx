@@ -1341,10 +1341,11 @@ function TimePickerContent({
               onKeyDown={
                 !hasAllowedTime
                   ? (event) => {
-                      // When Now and OK are disabled, Clear is the last enabled
-                      // button in the portaled picker. Tab closes it and returns
-                      // focus to the input so the next Tab reaches the next field.
-                      if (event.key === 'Tab' && !event.shiftKey) {
+                      // When no time is allowed, Clear is the only enabled
+                      // button in the portaled picker. Tab and Shift+Tab close
+                      // it and return focus to the input, so the next Tab
+                      // reaches the next field, not the end of the page.
+                      if (event.key === 'Tab') {
                         event.preventDefault();
                         closeAndFocusInput();
                       }

@@ -40,10 +40,19 @@
   padding-right: 72px;
 }
 
-// iOS zooms in on a field with smaller text when it gets focus.
+// iOS zooms in on a field with smaller text when it gets focus. In a
+// dense theme the field is still 44px high, like Input.
 @media (pointer: coarse) {
   .field {
     font-size: max(16px, 1em);
+    padding-block: max(
+      var(--Select-padding, var(--colors-forms-padding, 12px)),
+      (
+          44px - 22px * var(--typography-scale, 1) - 2 *
+            var(--colors-forms-border-width)
+        ) /
+        2
+    );
   }
 }
 
@@ -72,6 +81,12 @@
   border-color: transparent;
   // Forced colors mode removes the shadow, but draws this outline.
   outline: var(--focus-ring-width) solid transparent;
+}
+
+// A field with an error keeps its error border while it is focused or
+// open, with the focus ring, like Input.
+.field[aria-invalid='true']:is(:focus-visible, [aria-expanded='true']) {
+  border-color: var(--colors-forms-border-error);
 }
 
 // An open field keeps its outline, also when opened with the mouse.

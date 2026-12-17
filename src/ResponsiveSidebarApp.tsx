@@ -241,7 +241,8 @@ export function ResponsiveSidebarAppLayout({
 
     const previousFocus = document.activeElement as HTMLElement | null;
     const unlockPage = lockPage();
-    sidebarRef.current?.focus({ preventScroll: true });
+    const menuPanel = sidebarRef.current;
+    menuPanel?.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -273,7 +274,16 @@ export function ResponsiveSidebarAppLayout({
     return () => {
       unlockPage();
       window.removeEventListener('keydown', onKeyDown);
-      previousFocus?.focus({ preventScroll: true });
+      // Only take focus back from the menu, or when it was lost. Focus that
+      // moved on, like into a panel opened from the menu, stays there.
+      const focused = document.activeElement;
+      if (
+        focused == null ||
+        focused === document.body ||
+        menuPanel?.contains(focused)
+      ) {
+        previousFocus?.focus({ preventScroll: true });
+      }
     };
   }, [isMobileMenuOpen, closeMenu]);
 

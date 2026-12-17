@@ -41,6 +41,18 @@
   transition-duration: 0.1s;
 }
 
+// At least 44px on touch screens, like Input in a dense theme.
+@media (pointer: coarse) {
+  .slot {
+    --OtpInput-height: max(
+      44px,
+      22px * var(--typography-scale, 1) + 2 *
+        var(--input-padding, var(--colors-forms-padding, 12px)) + 2 *
+        var(--colors-forms-border-width)
+    );
+  }
+}
+
 @media (hover: hover) {
   .slots:hover .slot {
     border-color: var(--colors-forms-border-hover);
@@ -61,6 +73,13 @@
   // Forced colors mode removes the shadow, but draws this outline.
   outline: var(--focus-ring-width) solid transparent;
   z-index: 1;
+}
+
+// The box being typed in keeps the error look, with the focus ring. Themes
+// without a border width, like retro-os, only show the background.
+.root[data-error='true'] .slots .slot[data-active] {
+  border-color: var(--colors-forms-border-error);
+  background: var(--colors-forms-background-error);
 }
 
 .root[data-disabled='true'] .slot {

@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Activity, useRef } from 'react';
+import { Activity, useRef, useState } from 'react';
 
 import { useSwipeToClose } from './useSwipeToClose';
 
@@ -1204,4 +1204,54 @@ test('an inline onParkedChange callback does not cancel an active drag on re-ren
 
   move(panel, 280);
   expect(panel.style.transform).toBe('translateX(80px)');
+});
+
+test('finishes a declined swipe when the app removed the panel', async () => {
+  vi.useFakeTimers();
+  const onParkedChange = vi.fn();
+  function Removable() {
+    const panelRef = useRef<HTMLDivElement>(null);
+    const [shown, setShown] = useState(true);
+    const handlers = useSwipeToClose({
+      enabled: true,
+      // The app removes the panel and keeps the view, all in one go.
+      onClose: () => {
+        setShown(false);
+        return Promise.reject(new Error('Kept'));
+      },
+      panelRef,
+      directions: ['right'],
+      onParkedChange,
+    });
+    return shown ? (
+      <div
+        data-testid="panel"
+        ref={(element) => {
+          panelRef.current = element;
+          if (element) {
+            Object.defineProperty(element, 'getAnimations', {
+              value: () => [
+                {
+                  transitionProperty: 'transform',
+                  finished: Promise.resolve(),
+                },
+              ],
+            });
+          }
+        }}
+        {...handlers}
+      />
+    ) : (
+      <p>Removed</p>
+    );
+  }
+  render(<Removable />);
+
+  await act(async () =>
+    swipe(screen.getByTestId('panel'), [{ x: 20 }, { x: 150 }]),
+  );
+  await act(async () => vi.runAllTimersAsync());
+
+  expect(screen.getByText('Removed')).toBeInTheDocument();
+  expect(onParkedChange.mock.calls).toEqual([[true], [false]]);
 });

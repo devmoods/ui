@@ -44,9 +44,6 @@
   "phone tap-target HamburgerButton": {
     "tap-target": 1
   },
-  "phone tap-target Hero": {
-    "tap-target": 1
-  },
   "phone tap-target Input": {
     "tap-target": 13
   },

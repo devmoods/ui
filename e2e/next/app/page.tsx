@@ -25,6 +25,7 @@ const pages = [
   '/toast',
   '/loader',
   '/mobile-layout',
+  '/mobile-layout/long',
   '/navigation-stack',
   '/popup-styles',
   '/relative-time-static',
@@ -33,6 +34,8 @@ const pages = [
   '/times',
   '/toast-overlays',
   '/top-layer',
+  '/touch-sizes',
+  '/hover-rtl',
 ];
 
 export default function Home() {

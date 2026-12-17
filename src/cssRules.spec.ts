@@ -532,7 +532,7 @@ test.each([
 // Card or ListGroupItem with a LinkOverlay must still sit above the overlay.
 test.each([
   ['Card.module.scss', '.card'],
-  ['ListGroup.module.scss', '.rich'],
+  ['ListGroup.module.scss', '.listGroupItem'],
 ])('%s lifts controls above a LinkOverlay without :has()', (file, root) => {
   const lifted: string[] = [];
   getSheet(file).root.walkRules((rule) => {
@@ -551,6 +551,26 @@ test.each([
   expect(lifted).toEqual([
     `${root} :is(a, button, input, select, textarea, label, [tabindex]):not([data-link-overlay])`,
   ]);
+});
+
+// Firefox before 121 drops a rule with :has() in it, also the other
+// selectors of that rule. A rich ListGroupItem, or one that is a link
+// itself, is 44px high there too.
+test('a rich or link ListGroupItem is 44px high without :has()', () => {
+  const heights: Record<string, string> = {};
+  getSheet('ListGroup.module.scss').root.walkDecls('min-height', (decl) => {
+    const rule = decl.parent as Rule;
+    if (rule.selectors.length > 1 && rule.selector.includes(':has(')) {
+      heights[rule.selector] = 'shares a rule with :has()';
+    }
+    for (const selector of rule.selectors) {
+      heights[selector.replace(/\s+/g, ' ')] ??= decl.value;
+    }
+  });
+  expect(heights['.rich']).toBe('44px');
+  // A row that is a link or a button itself needs no :has() either.
+  expect(heights[':is(a, button, label).listGroupItem']).toBe('44px');
+  expect(Object.values(heights)).not.toContain('shares a rule with :has()');
 });
 
 // With viewport-fit=cover, a toast at the top must not go under the notch.

@@ -44,7 +44,11 @@
   }
 }
 
+// Every row holds its own LinkOverlay, so it never covers the Card or
+// Panel around the list.
 .listGroupItem {
+  --link-overlay-radius: 0;
+  position: relative;
   padding: var(--list-group-padding);
   border-top: var(--borders-width) var(--borders-style) var(--colors-border);
 
@@ -53,13 +57,34 @@
   }
 }
 
+// Rows that can be tapped are 44px high. A row with only text keeps its
+// own height, as a block row would get all the extra space below the text.
+.listGroupItem:has(
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label,
+  [tabindex],
+  [data-link-overlay]
+) {
+  min-height: 44px;
+}
+
+// A row that is a link or a button itself, like `as="a"`. On its own, as a
+// browser without :has() drops a whole rule with it.
+:is(a, button, label).listGroupItem,
+.listGroupItem[tabindex] {
+  min-height: 44px;
+}
+
+// On its own, as a browser without :has() drops a whole rule with it.
 .rich {
-  --link-overlay-radius: 0;
-  position: relative;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: var(--spacing-s);
-  min-height: 44px;
 }
 
 .start,
@@ -98,7 +123,7 @@
 // Browsers without :has(), like Firefox before 121, drop the rule below.
 // There, links and fields in every row sit above a possible overlay link.
 @supports not selector(:has(a)) {
-  .rich
+  .listGroupItem
     :is(a, button, input, select, textarea, label, [tabindex]):not(
       [data-link-overlay]
     ) {
@@ -108,7 +133,7 @@
 }
 
 // Only the overlay link covers the row. Other links and buttons sit above it.
-.rich:has([data-link-overlay]) {
+.listGroupItem:has([data-link-overlay]) {
   :is(a, button, input, select, textarea, label, [tabindex]):not(
     [data-link-overlay]
   ) {
@@ -138,12 +163,12 @@
 }
 
 // Keep the hover background inside the rounded corners.
-.rich:first-child {
+.listGroupItem:first-child {
   border-top-left-radius: inherit;
   border-top-right-radius: inherit;
 }
 
-.rich:last-child {
+.listGroupItem:last-child {
   border-bottom-left-radius: inherit;
   border-bottom-right-radius: inherit;
 }

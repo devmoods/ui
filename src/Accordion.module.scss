@@ -2,8 +2,9 @@
   border-bottom: var(--borders-width) var(--borders-style) var(--colors-border);
 }
 
+// Only the header can be clicked, so only the header shows the hover.
 @media (hover: hover) {
-  .accordionRow:hover {
+  .accordionHeader:hover {
     background: var(--colors-gray-05);
   }
 }

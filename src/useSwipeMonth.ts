@@ -140,12 +140,17 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
   // Moves the track with inline styles, so dragging does not re-render.
   // `null` removes them again.
   const setTransform = (offset: number | null, duration = 0) => {
-    // The track is there while the calendar can be touched.
-    const track = trackRef.current!;
+    // The app can remove the track, like when it shows another view after
+    // a swipe. Then the styles are cleared on the element that has them.
     if (offset == null) {
-      track.style.removeProperty('transition');
-      track.style.removeProperty('transform');
+      const track = styledTrack.current ?? trackRef.current;
+      track?.style.removeProperty('transition');
+      track?.style.removeProperty('transform');
       styledTrack.current = null;
+      return;
+    }
+    const track = trackRef.current;
+    if (!track) {
       return;
     }
     styledTrack.current = track;

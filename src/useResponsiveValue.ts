@@ -25,7 +25,6 @@ export function useResponsiveValues<A>(value: [R<A>]): [A];
 export function useResponsiveValues<A, B>(value: [R<A>, R<B>]): [A, B];
 export function useResponsiveValues<A, B, C>(value: [R<A>, R<B>, R<C>]): [A, B, C]; // prettier-ignore
 export function useResponsiveValues<A, B, C, D>(value: [R<A>, R<B>, R<C>, R<D>]): [A, B, C, D]; // prettier-ignore
-export function useResponsiveValues<A, B, C, D>(value: [R<A>, R<B>, R<C>, R<D>]): [A, B, C, D]; // prettier-ignore
 export function useResponsiveValues<A, B, C, D, E>(value: [R<A>, R<B>, R<C>, R<D>, R<E>]): [A, B, C, D, E]; // prettier-ignore
 export function useResponsiveValues<A, B, C, D, E, F>(value: [R<A>, R<B>, R<C>, R<D>, R<E>, R<F>]): [A, B, C, D, E, F]; // prettier-ignore
 export function useResponsiveValues<A, B, C, D, E, F, G>(value: [R<A>, R<B>, R<C>, R<D>, R<E>, R<F>, R<G>]): [A, B, C, D, E, F, G]; // prettier-ignore

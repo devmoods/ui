@@ -79,11 +79,11 @@ export function Alert({
           className={styles.closeButton}
           aria-label={t('close')}
         >
-          <IoIosClose />
+          <IoIosClose aria-hidden="true" />
         </button>
       )}
       <div className={styles.title}>
-        <Icon className={styles.icon} />
+        <Icon className={styles.icon} aria-hidden="true" />
         {/* One flex item, so text and elements in the title flow as text. */}
         {title != null && <span className={styles.titleText}>{title}</span>}
       </div>

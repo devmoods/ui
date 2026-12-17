@@ -300,6 +300,62 @@ describe('on a phone', () => {
     expect(opener.closest('[inert]')).toBeNull();
   });
 
+  test('<ResponsiveSidebarAppLayout /> leaves focus alone when it moved out of the menu before it closed', async () => {
+    const user = userEvent.setup();
+    // Like a search panel outside the menu that a menu button opens.
+    const outside = document.createElement('input');
+    outside.setAttribute('aria-label', 'Search');
+    document.body.append(outside);
+    onTestFinished(() => outside.remove());
+    function SearchButton() {
+      const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            outside.focus();
+            menu.disable();
+          }}
+        >
+          Open search
+        </button>
+      );
+    }
+    render(
+      <ThemeProvider injectCssCustomProperties={false}>
+        <ResponsiveSidebarAppLayout
+          header={
+            <ResponsiveSidebarAppHeader logo="Logo">
+              {null}
+            </ResponsiveSidebarAppHeader>
+          }
+          sidebar={<SearchButton />}
+        >
+          Content
+        </ResponsiveSidebarAppLayout>
+      </ThemeProvider>,
+    );
+    await openMobileMenu(user);
+
+    await user.click(screen.getByRole('button', { name: 'Open search' }));
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    expect(outside).toHaveFocus();
+  });
+
+  test('<ResponsiveSidebarAppLayout /> gives focus back when it was lost to the body', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const opener = getMenuButtons()[0];
+    await user.click(opener);
+    act(() => (document.activeElement as HTMLElement).blur());
+    expect(document.body).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+
+    expect(opener).toHaveFocus();
+  });
+
   test('<ResponsiveSidebarAppLayout /> stays open when a popup opened inside it handles Escape on document', async () => {
     const user = userEvent.setup();
     render(<App />);

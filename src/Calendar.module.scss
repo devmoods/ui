@@ -75,6 +75,23 @@
   }
 }
 
+// On touch screens a day is at least 44px tall, and square when it is
+// wider. With `aspect-ratio`, the min-height would also make the columns
+// 44px wide, so a calendar in a narrow Card would be cut off. The padding
+// of a `::before` with no width keeps the day square instead.
+@mixin touch-day {
+  @media (pointer: coarse) {
+    aspect-ratio: auto;
+    min-height: 44px;
+
+    &::before {
+      content: '';
+      display: block;
+      padding-top: 100%;
+    }
+  }
+}
+
 .weekdayRow,
 .gridRow {
   display: grid;
@@ -100,6 +117,8 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
+
+  @include touch-day;
   border-radius: 9999px;
   border: none;
   background: transparent;
@@ -130,6 +149,7 @@
 
 .placeholderDay {
   aspect-ratio: 1 / 1;
+  @include touch-day;
 }
 
 // Before the selected and range rules, so their text color wins on days

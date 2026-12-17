@@ -454,7 +454,10 @@ export function Features() {
 - `ListGroup` with `ListGroupItem`: a list with dividers between rows.
   Give `ListGroupItem` `start` (icon, avatar, checkbox), `title`,
   `description` and `end` (value, badge, button) for a row with two lines
-  of text. Rows are at least 44px high. `flush` drops the outer border, for
+  of text. Rows that can be tapped are at least 44px high: with `start`,
+  `title` or `end`, with a link, button or field in them, or a row that is
+  a link or button itself (`as="a"` in a `ListGroup as="div"`). A row
+  with only text keeps its own height. `flush` drops the outer border, for
   a list inside a `Card` or `Panel`: put it directly in the card, and the
   dividers reach the edges while the text lines up with the title.
 - `Grid`: equal columns that wrap by themselves. `minItemWidth` (default
@@ -464,7 +467,9 @@ export function Features() {
 
 - `Card`: one thing in a list or grid, like a product or an activity.
   Props: `media` (an image on top), `eyebrow` (small text above the
-  title), `title` (an `h3`), `description`, `actions`
+  title), `title` (an `h3`, or set the level with `titleAs`, like
+  `titleAs="h2"` for cards right under the page heading), `description`,
+  `actions`
   (buttons at the bottom), `horizontal` (media on the left, responsive),
   `padding`, `elevation`. Cards in a `Grid` get the same height, with the
   actions at the bottom. Children are a column with a gap. Text in them,
@@ -847,6 +852,10 @@ Prefer `Stack` props over margin classes for space between elements.
   an icon before or after the text. For a button with only an icon, use
   `icon` and `aria-label`: `<Button icon={<HiOutlineTrash />}
   aria-label="Delete" variant="text" />`. It is square, and its tap area is at least 44px.
+  On touch screens medium and large buttons are at least 44px high, also
+  in a dense theme, and the small step of a responsive `size` is medium. A
+  small button (`size="s"`) looks smaller, but takes taps in an area 44px
+  tall, so give stacked small buttons room.
   `as="a"` with `href` makes it a link. A link with `disabled` or
   `isPending` gets `aria-disabled` and no `href`, so it can not be
   followed.
@@ -1149,7 +1158,10 @@ export function PriceRange() {
   `maxDate`, the button that way is shown as disabled (`aria-disabled`).
   The calendars always show six weeks, so they keep their size when the
   month changes. They fill the width of their container, up to 21rem (days
-  of 48px), and are never narrower than the longest month name.
+  of 48px), and are never narrower than the longest month name. On a
+  touch screen the days are at least 44px tall. In a container narrower
+  than seven days of 44px, like a `Card` on a phone, they get narrower, so
+  the calendar is never cut off.
   Keyboard focus (Arrow Down in `DatePicker`) starts on the value, or on
   today. When that day is not allowed by `minDate`, `maxDate` or
   `isDateDisabled`, it starts on the nearest allowed day in the same month,
@@ -2543,7 +2555,8 @@ export function DueDate({ date }: { date: string }) {
 - `formatRelativeTime(date, { now, locale, style })` gives the text of
   `RelativeTime` as a string, for an `aria-label` or a notification. It
   does not follow the clock, and on the server it uses the time of the
-  render. On a page, use `RelativeTime`.
+  render. On a page, use `RelativeTime`. In a component, `useFormat()`
+  gives it with the locale from `LocaleProvider`.
 
 ## Spreadsheets
 
@@ -2762,9 +2775,13 @@ export const theme = createTheme({
   fields and buttons), soft slate shadows with a thin edge that also
   shows in dark mode, and buttons that are 32,
   44 and 52px high. Fields and medium buttons are both 44px, so they line
-  up in a row. The focus ring is the primary color, made darker or lighter
+  up in a row. On touch screens one-line fields and medium buttons are at
+  least 44px high, also in a theme with small `formsPadding` or button
+  heights. Fields grow by the same rule, so fields in a row keep one
+  height. The focus ring is the primary color, made darker or lighter
   when needed so it has 3:1 contrast on the surface. Fields hide their
-  border on focus, so the ring is what shows focus. Set `focusRing.color`
+  border on focus, so the ring is what shows focus. A field with an error
+  keeps its error border and background. Set `focusRing.color`
   to choose it yourself.
 - Links (`colors.linkText`) are the primary color, made darker or
   lighter when needed so it has 4.5:1 contrast on the surface, like a
@@ -2816,7 +2833,7 @@ export const theme = createTheme({
 - Colors can be hex (`#7c3aed`), `rgb()`, `hsl()`, `oklch()`, `oklab()`,
   `color(srgb …)` or a CSS color name (`white`). The theme reads these to
   pick readable text, darken colors for dark mode and tell if a theme is
-  dark. Other values, like `var(--brand)` or `hwb()`, work in CSS, but the
+  dark. Dark mode also darkens them inside `color-mix()` and gradients. Other values, like `var(--brand)` or `hwb()`, work in CSS, but the
   theme can not read them, so it treats them as light and keeps them as
   they are in dark mode.
 - Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you

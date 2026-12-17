@@ -38,6 +38,18 @@ export interface ThemePickerProps extends Omit<
 
 const SWATCHES = ['primary', 'secondary', 'success', 'danger'] as const;
 
+// Options are often a new array on each render, but their themes are the
+// same objects. Make each dark preview once.
+const darkPreviews = new WeakMap<Theme, Theme>();
+function darkPreview(theme: Theme) {
+  let dark = darkPreviews.get(theme);
+  if (dark == null) {
+    dark = convertToDarkTheme(theme as any) as Theme;
+    darkPreviews.set(theme, dark);
+  }
+  return dark;
+}
+
 /**
  * Lets the user pick one of a few themes. Each option shows a small preview
  * in its own theme. It works like radio buttons, with the arrow keys.
@@ -61,8 +73,7 @@ export function ThemePicker({
       <div className={styles.options}>
         {options.map((option) => {
           const theme = darkMode
-            ? (option.darkTheme ??
-              (convertToDarkTheme(option.theme as any) as Theme))
+            ? (option.darkTheme ?? darkPreview(option.theme))
             : option.theme;
           const checked = option.value === value;
           return (

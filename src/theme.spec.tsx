@@ -878,7 +878,7 @@ describe('selection colors', () => {
     );
 
     expect(dark.tokens.colors.selection).toEqual({
-      background: 'color-mix(in srgb, #f1dc73, white 3.92%)',
+      background: 'color-mix(in srgb, #f1dc73, #000000 3.92%)',
       text: '#111827',
     });
   });
@@ -1121,6 +1121,71 @@ describe('convertToDarkTheme', () => {
     expect(dark.breakpoints).toEqual(createTheme({}).breakpoints);
   });
 
+  test('converts color names inside color-mix() and gradients', () => {
+    const light = createTheme({
+      colors: {
+        primary: 'navy',
+        fade: 'linear-gradient(to right, white, #f1f5f9)',
+        tint: 'color-mix(in srgb, var(--white) 20%, transparent)',
+      },
+      shadows: { glow: 'radial-gradient(White 10%, var(--colors-white))' },
+    });
+    const dark = convertToDarkTheme(light);
+    const colors = dark.tokens.colors as typeof dark.tokens.colors & {
+      fade: string;
+      tint: string;
+    };
+
+    expect(light.tokens.colors.primaryLight).toMatch(/navy.*white/);
+    expect(colors.primaryLight).not.toMatch(/navy|white/);
+    expect(colors.primaryLight).toBe(
+      light.tokens.colors.primaryLight
+        .replace('navy', colors.primary)
+        .replace('white', '#000000'),
+    );
+    expect(colors.fade).toBe('linear-gradient(to right, #000000, #060a0e)');
+    // Custom properties, keywords and transparent stay as they are.
+    expect(colors.tint).toBe(
+      'color-mix(in srgb, var(--white) 20%, transparent)',
+    );
+    expect(dark.tokens.shadows.glow).toBe(
+      'radial-gradient(#000000 10%, var(--colors-white))',
+    );
+    // A word that is not in a mix or a gradient can be a font.
+    expect(
+      convertToDarkTheme(createTheme({ fonts: { base: 'Tan, serif' } })).tokens
+        .fonts.base,
+    ).toBe('Tan, serif');
+  });
+
+  test('leaves functions and custom properties that look like colors', () => {
+    const dark = convertToDarkTheme(
+      createTheme({
+        colors: {
+          math: 'linear-gradient(white, black calc(tan(30deg) * 100%))',
+          custom: 'linear-gradient(var(--blåwhite), var(--a\\ white), white)',
+        },
+      }),
+    );
+    const colors = dark.tokens.colors as typeof dark.tokens.colors & {
+      math: string;
+      custom: string;
+    };
+    expect(colors.math).toBe(
+      'linear-gradient(#000000, black calc(tan(30deg) * 100%))',
+    );
+    expect(colors.custom).toBe(
+      'linear-gradient(var(--blåwhite), var(--a\\ white), #000000)',
+    );
+    // `\31 ` is one escape, so `white` is part of the name.
+    const escaped = convertToDarkTheme(
+      createTheme({
+        shadows: { line: 'linear-gradient(var(--a\\31 white), white)' },
+      }),
+    ).tokens.shadows.line;
+    expect(escaped).toBe('linear-gradient(var(--a\\31 white), #000000)');
+  });
+
   test('makes dark accents lighter and keeps light accents', () => {
     const dark = convertToDarkTheme(
       createTheme({ colors: { primary: '#0074d9', secondary: '#6c63ff' } }),
@@ -1229,7 +1294,7 @@ describe('convertToDarkTheme', () => {
     );
 
     expect(dark.tokens.colors.primaryLight).toBe(
-      'color-mix(in srgb, #a8a4d2, white 7.84%)',
+      'color-mix(in srgb, #a8a4d2, #000000 7.84%)',
     );
     expect(dark.tokens.colors.info).toBe(
       'color-mix(in srgb, rgb(1 2) 50%, #000000)',
@@ -1375,6 +1440,24 @@ test('hexToRGBA illegal', () => {
 });
 
 describe('<ThemeProvider />', () => {
+  test('makes a dark theme only when dark mode is allowed', () => {
+    // convertToDarkTheme copies the theme with JSON.stringify, which calls
+    // toJSON.
+    const copies = vi.fn(() => undefined);
+    const theme = Object.assign(createTheme({}), { probe: { toJSON: copies } });
+
+    const { rerender } = render(<ThemeProvider theme={theme}>a</ThemeProvider>);
+    rerender(<ThemeProvider theme={theme}>b</ThemeProvider>);
+    expect(copies).not.toHaveBeenCalled();
+
+    rerender(
+      <ThemeProvider theme={theme} allowDarkMode>
+        c
+      </ThemeProvider>,
+    );
+    expect(copies).toHaveBeenCalled();
+  });
+
   test('applies a new theme prop in one commit and replaces a local choice', async () => {
     const first = createTheme({ colors: { primary: '#111111' } });
     const local = createTheme({ colors: { primary: '#222222' } });

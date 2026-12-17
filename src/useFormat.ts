@@ -7,6 +7,8 @@ import {
   formatDateTime,
   type FormatDateOptions,
   type FormatDateTimeOptions,
+  formatRelativeTime,
+  type FormatRelativeTimeOptions,
   formatTime,
   type FormatTimeOptions,
 } from './format/datetime';
@@ -19,6 +21,11 @@ export interface Formatters {
   formatTime: (date: DateIsh, options?: FormatTimeOptions) => string;
   formatCurrency: (value: number, options?: FormatCurrencyOptions) => string;
   formatNumber: (value: number, options?: FormatNumberOptions) => string;
+  /** Optional here, so an object an app made before it was added still fits. */
+  formatRelativeTime?: (
+    date: DateIsh | number,
+    options?: FormatRelativeTimeOptions,
+  ) => string;
 }
 
 // A `locale` in the options wins. `undefined` there means "not given".
@@ -33,7 +40,7 @@ const withLocale = <T extends { locale?: string }>(
  * `DatePicker`. A `locale` in the options wins. Without a provider, they
  * work like the plain functions.
  */
-export function useFormat(): Formatters {
+export function useFormat(): Required<Formatters> {
   const locale = useLocale();
   return useMemo(
     () => ({
@@ -47,6 +54,8 @@ export function useFormat(): Formatters {
         formatCurrency(value, withLocale(options, locale)),
       formatNumber: (value, options) =>
         formatNumber(value, withLocale(options, locale)),
+      formatRelativeTime: (date, options) =>
+        formatRelativeTime(date, withLocale(options, locale)),
     }),
     [locale],
   );

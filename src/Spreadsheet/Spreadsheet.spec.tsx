@@ -2303,4 +2303,107 @@ describe('Spreadsheet', () => {
     fireEvent.pointerUp(handleB, { pointerId: 3, clientX: 150 });
     expect(onColumnResize).toHaveBeenCalledWith(1, 150);
   });
+
+  // Counts the capture listeners on the document that end a column resize.
+  const trackEndListeners = () => {
+    const live = new Set<EventListenerOrEventListenerObject>();
+    const add = vi.spyOn(document, 'addEventListener');
+    const remove = vi.spyOn(document, 'removeEventListener');
+    add.mockImplementation(function (this: Document, type, listener, options) {
+      if (type === 'pointerup' && options === true && listener) {
+        live.add(listener);
+      }
+      return EventTarget.prototype.addEventListener.call(
+        this,
+        type,
+        listener,
+        options,
+      );
+    });
+    remove.mockImplementation(function (
+      this: Document,
+      type,
+      listener,
+      options,
+    ) {
+      if (type === 'pointerup' && options === true && listener) {
+        live.delete(listener);
+      }
+      return EventTarget.prototype.removeEventListener.call(
+        this,
+        type,
+        listener,
+        options,
+      );
+    });
+    return {
+      live,
+      restore: () => {
+        add.mockRestore();
+        remove.mockRestore();
+      },
+    };
+  };
+
+  it('removes the column resize listeners when the sheet unmounts mid-drag', () => {
+    const tracked = trackEndListeners();
+    try {
+      const onColumnResize = vi.fn();
+      const { unmount } = render(
+        <Spreadsheet
+          value={[['a', 'b']]}
+          onChange={vi.fn()}
+          onColumnResize={onColumnResize}
+        />,
+      );
+      const handle = screen
+        .getByRole('columnheader', { name: 'A' })
+        .querySelector<HTMLElement>('[aria-hidden="true"]')!;
+      fireEvent.pointerDown(handle, { pointerId: 1, clientX: 100 });
+      fireEvent.pointerMove(handle, { pointerId: 1, clientX: 130 });
+      expect(tracked.live.size).toBe(1);
+      unmount();
+      expect(tracked.live.size).toBe(0);
+      fireEvent.pointerUp(document, { pointerId: 1 });
+      expect(onColumnResize).not.toHaveBeenCalled();
+    } finally {
+      tracked.restore();
+    }
+  });
+
+  it('ends a resize whose header left the DOM before a new one starts', () => {
+    const tracked = trackEndListeners();
+    try {
+      const onColumnResize = vi.fn();
+      render(
+        <Spreadsheet
+          value={[['a', 'b']]}
+          onChange={vi.fn()}
+          onColumnResize={onColumnResize}
+        />,
+      );
+      const handleA = screen
+        .getByRole('columnheader', { name: 'A' })
+        .querySelector<HTMLElement>('[aria-hidden="true"]')!;
+      const handleB = screen
+        .getByRole('columnheader', { name: 'B' })
+        .querySelector<HTMLElement>('[aria-hidden="true"]')!;
+      fireEvent.pointerDown(handleA, { pointerId: 1, clientX: 100 });
+      fireEvent.pointerMove(handleA, { pointerId: 1, clientX: 130 });
+      // A virtualized header leaves the DOM, and its pointerup never comes.
+      handleA.remove();
+      fireEvent.pointerDown(handleB, { pointerId: 2, clientX: 100 });
+      // The first drag ends with the width it showed.
+      expect(onColumnResize).toHaveBeenCalledExactlyOnceWith(0, 130);
+      expect(tracked.live.size).toBe(1);
+      fireEvent.pointerMove(handleB, { pointerId: 2, clientX: 150 });
+      fireEvent.pointerUp(handleB, { pointerId: 2 });
+      expect(onColumnResize).toHaveBeenLastCalledWith(1, 150);
+      expect(tracked.live.size).toBe(0);
+      fireEvent.pointerUp(document, { pointerId: 1 });
+      expect(onColumnResize).toHaveBeenCalledTimes(2);
+    } finally {
+      tracked.restore();
+    }
+  });
 });

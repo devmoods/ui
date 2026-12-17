@@ -11,6 +11,14 @@ test('hashKey', () => {
   expect(hashKey([3, 2, 1])).not.toEqual(hashKey([1, 2, 3]));
   expect(hashKey({ a: 1, b: 2 })).toEqual('{"a":1,"b":2}');
   expect(hashKey({ a: 1, b: 2 })).toEqual(hashKey({ b: 2, a: 1 }));
+  // A Date is not its ISO string, and an invalid Date is not null.
+  expect(hashKey([new Date(0)])).not.toEqual(
+    hashKey(['1970-01-01T00:00:00.000Z']),
+  );
+  expect(hashKey([new Date(NaN)])).not.toEqual(hashKey([null]));
+  expect(hashKey([new Date(0)])).toEqual(hashKey([new Date(0)]));
+  expect(hashKey([new Date(0)])).not.toEqual(hashKey([new Date(1)]));
+  expect(hashKey([{ [Symbol.toStringTag]: 'Date' }])).toEqual('[{}]');
   expect(hashKey([null])).not.toEqual(hashKey(['null']));
   expect(hashKey([undefined])).not.toEqual(hashKey(['undefined']));
   expect(hashKey([null])).not.toEqual(hashKey([undefined]));

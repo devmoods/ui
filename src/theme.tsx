@@ -180,8 +180,39 @@ const cssColorPattern = new RegExp(
   `${cssLiteral.source}|${cssColor.source}`,
   'gi',
 );
-// Read whole identifiers so a name like --white never matches white.
-const heroColorPattern = new RegExp(`${cssColorPattern.source}|[\\w-]+`, 'gi');
+// A whole CSS identifier, also with other letters than a-z and escapes, so
+// a name like --white or --blåwhite never matches white. A hex escape
+// takes up to six digits and one space after them, like `\31 `.
+const cssIdentifier = /(?:[\w-]|[^\0-\x7f]|\\[\da-f]{1,6}\s?|\\[\s\S])+/;
+const wholeIdentifier = new RegExp(`^${cssIdentifier.source}$`);
+const heroColorPattern = new RegExp(
+  `${cssColorPattern.source}|${cssIdentifier.source}`,
+  'gi',
+);
+
+// Replaces the colors in a value. With `names`, also color names, like
+// `white` in `color-mix(in srgb, navy, white 8%)`. Keywords like `in` and
+// `to` are no color, a function like `tan()` is no color, and
+// `transparent` mixes the same in a dark theme.
+function replaceColors(
+  value: string,
+  replace: (color: string) => string,
+  names = /\b(?:color-mix|[\w-]*gradient)\(/i.test(value),
+) {
+  return value.replace(
+    names ? heroColorPattern : cssColorPattern,
+    (token: string, offset: number) => {
+      if (!wholeIdentifier.test(token)) {
+        return replace(token);
+      }
+      const isName =
+        value[offset + token.length] !== '(' &&
+        token.toLowerCase() !== 'transparent' &&
+        namedColor(token) != null;
+      return isName ? replace(token) : token;
+    },
+  );
+}
 
 /**
  * Flips the lightness of a color. With `keepLightAccents`, saturated colors
@@ -227,13 +258,13 @@ function convertDarkModeValue(value: string, colorNames: boolean) {
   }
 
   if (value.startsWith('color-mix(')) {
-    return value.replace(cssColorPattern, (color) => {
+    return replaceColors(value, (color) => {
       const inner = parseCssColor(color);
       return inner == null ? color : invertColor(inner);
     });
   }
 
-  return value.replace(cssColorPattern, (color) => darkenLayerColor(color));
+  return replaceColors(value, (color) => darkenLayerColor(color));
 }
 
 type ThemeWithOptionalSelection<T extends Theme = Theme> = Omit<T, 'tokens'> & {
@@ -430,9 +461,10 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
     const textColors = [colors.primaryText, colors.gray?.[60]].filter(
       (color) => typeof color === 'string',
     );
-    decorations.heroBackground = original.heroBackground.replace(
-      heroColorPattern,
+    decorations.heroBackground = replaceColors(
+      original.heroBackground,
       (color) => darkenLayerColor(color, textColors),
+      true,
     );
   }
   const focusRing = darkTheme.tokens.focusRing;
@@ -1108,9 +1140,13 @@ export function ThemeProvider({
     setCurrentThemeDefinition(theme);
   }
 
+  // Without dark mode, the dark theme is never shown, so it is not made.
   const darkThemeDefinition = useMemo(
-    () => darkTheme ?? convertToDarkTheme(currentThemeDefinition),
-    [currentThemeDefinition, darkTheme],
+    () =>
+      allowDarkMode
+        ? (darkTheme ?? convertToDarkTheme(currentThemeDefinition))
+        : currentThemeDefinition,
+    [allowDarkMode, currentThemeDefinition, darkTheme],
   );
 
   // The server cannot know the system setting, so it renders light mode,

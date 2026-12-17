@@ -784,6 +784,32 @@ describe('in a form', () => {
     expect(field).toHaveTextContent('Apple');
   });
 
+  test('drops a pending reset when it unmounts', () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const { unmount } = render(
+      <form aria-label="Order">
+        <Picker
+          label="Fruit"
+          sheet={false}
+          name="fruit"
+          options={fruits}
+          defaultValue="apple"
+        />
+      </form>,
+    );
+    const form = screen.getByRole('form', { name: 'Order' }) as HTMLFormElement;
+    const before = vi.getTimerCount();
+    act(() => form.reset());
+    expect(vi.getTimerCount()).toBe(before + 1);
+
+    unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   test('reset puts back the default value without a name', async () => {
     const user = userEvent.setup();
     render(

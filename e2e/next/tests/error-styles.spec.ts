@@ -1,6 +1,6 @@
 // Styles in the published CSS that only win because of the order of their
 // rules (#181, #191). jsdom can not see this.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Locator, test, type Page } from '@playwright/test';
 
 import { expectCleanHydration } from './helpers';
 
@@ -149,6 +149,45 @@ for (const prefix of ['', 'no-border-']) {
     // With no border width, only the background can show the error.
     expect(invalid[0]).not.toBe(valid[0]);
     expect(invalid[1]).not.toBe(valid[1]);
+  });
+}
+
+// The border and background of a field, after its transitions.
+const look = (field: Locator) =>
+  field.evaluate(async (element) => {
+    await Promise.allSettled(
+      element.getAnimations().map((animation) => animation.finished),
+    );
+    const css = getComputedStyle(element);
+    return { border: css.borderTopColor, background: css.backgroundColor };
+  });
+
+for (const prefix of ['', 'no-border-']) {
+  test(`a Select, a Picker and an OtpInput keep the error look while in use (${prefix || 'border'})`, async ({
+    page,
+  }) => {
+    const fields = page.locator(`#${prefix}fields-error`);
+    const select = fields.getByRole('combobox', { name: 'Select, invalid' });
+    const picker = fields.getByRole('combobox', { name: 'Picker, invalid' });
+    const code = fields.getByRole('textbox', { name: 'Code, invalid' });
+    // The first box, before the input.
+    const slot = code.locator('xpath=../div[@aria-hidden]/div[1]');
+
+    const selectError = await look(select);
+    const pickerError = await look(picker);
+    const slotError = await look(slot);
+
+    await select.focus();
+    expect(await look(select)).toEqual(selectError);
+
+    await picker.click();
+    await expect(picker).toHaveAttribute('aria-expanded', 'true');
+    expect(await look(picker)).toEqual(pickerError);
+    await page.keyboard.press('Escape');
+
+    await code.focus();
+    await expect(slot).toHaveAttribute('data-active');
+    expect(await look(slot)).toEqual(slotError);
   });
 }
 

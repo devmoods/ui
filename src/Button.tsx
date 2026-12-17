@@ -210,7 +210,7 @@ export function useButtonStyles({
       styles.root,
       styles[variant],
       styles[`intent-${intent}`],
-      !Array.isArray(size) && styles[`size-${size}`],
+      Array.isArray(size) ? styles.responsive : styles[`size-${size}`],
       className,
     ),
   };

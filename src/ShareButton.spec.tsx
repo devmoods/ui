@@ -122,3 +122,9 @@ test('<ShareButton /> keeps its Modal mounted and returns focus to the button on
   await user.keyboard('{Escape}');
   await waitFor(() => expect(button).toHaveFocus());
 });
+
+test('<ShareButton /> hides its icon from screen readers', () => {
+  render(<ShareButton title="Page" url="https://example.com" />);
+  const button = screen.getByRole('button', { name: 'Share' });
+  expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+});

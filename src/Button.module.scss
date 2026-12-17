@@ -3,7 +3,9 @@
 }
 
 .root {
-  border: var(--colors-forms-border-width) solid transparent;
+  // Outlined buttons have a border even in themes without one.
+  --Button-border-width: var(--colors-forms-border-width);
+  border: var(--Button-border-width) solid transparent;
   border-radius: var(--colors-forms-border-radius);
   font-size: var(--button-font-size, 16px);
   font-weight: var(--button-font-weight, 600);
@@ -12,7 +14,7 @@
   letter-spacing: var(--button-letter-spacing, normal);
   text-decoration: none;
   cursor: var(--cursor-pointer);
-  padding: calc(var(--Button-padding) - var(--colors-forms-border-width))
+  padding: calc(var(--Button-padding) - var(--Button-border-width))
     var(--Button-padding);
   height: var(--Button-height, var(--button-height-s, 32px));
   background: var(--color);
@@ -150,7 +152,7 @@ a.root:not(.text) {
 .outlined {
   background: transparent;
   color: var(--color-text, var(--color));
-  border-width: max(1px, var(--colors-forms-border-width));
+  --Button-border-width: max(1px, var(--colors-forms-border-width));
   border-color: var(--color);
 }
 
@@ -182,6 +184,28 @@ a.root:not(.text) {
 .size-s {
   --Button-padding: var(--Button-padding-s);
   --Button-height: var(--Button-height-s);
+}
+
+// On touch screens, medium and large buttons take 44px, also in a dense
+// theme, so buttons next to each other never share a tap area. The small
+// step of a responsive size is medium there, so it has room for a badge
+// too. Only `size="s"` stays small, see below.
+@media (pointer: coarse) {
+  .root {
+    --Button-height-m: max(44px, var(--button-height-m, 44px));
+    --Button-height-l: max(44px, var(--button-height-l, 52px));
+  }
+
+  .responsive {
+    --Button-padding-s: var(--Button-padding-m);
+    --Button-height-s: var(--Button-height-m);
+  }
+}
+
+// A small button looks smaller, but takes taps in a 44px tall area. The
+// content cuts a long label, so the button does not cut off the area. The
+// inset is from the padding box, so the border is taken off too.
+.size-s:not(.iconOnly) {
   overflow: visible;
 }
 
@@ -195,7 +219,7 @@ a.root:not(.text) {
   position: absolute;
   inset: min(
       0px,
-      calc((var(--Button-height) - 44px) / 2 - var(--colors-forms-border-width))
+      calc((var(--Button-height) - 44px) / 2 - var(--Button-border-width))
     )
     0;
 }
@@ -242,7 +266,7 @@ a.root:not(.text) {
   position: absolute;
   inset: min(
     0px,
-    calc((var(--Button-height) - 44px) / 2 - var(--colors-forms-border-width))
+    calc((var(--Button-height) - 44px) / 2 - var(--Button-border-width))
   );
 }
 

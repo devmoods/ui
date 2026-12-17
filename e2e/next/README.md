@@ -67,7 +67,23 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   colors, and of partly checked chips, which jsdom can not see.
 - `tests/error-styles.spec.ts`: styles that win by the order of their CSS
   rules: range days from another month (#191), and the error look of a
-  checked `Switch` and a `Label` (#181).
+  checked `Switch` and a `Label` (#181). A `Select`, `Picker` and
+  `OtpInput` keep the error look while focused or open.
+- `tests/touch-sizes.spec.ts`: on a phone with touch, buttons, fields in a
+  dense theme and the `TimePicker` buttons have 44px tap areas, stacked
+  buttons do not take each other's taps, and fields in a row keep one
+  height. A button cuts a long label but not a `NotificationBadge`, also
+  with a responsive size. In a `Card` on a 320px phone, `Calendar` and
+  `DateRangeCalendar` days are 44px high, get narrower instead of being
+  cut off, and take taps in the first and last column. A `LinkOverlay` in
+  a plain `ListGroupItem` stays in its row, and a row with only text keeps
+  its own height.
+- `tests/hover-rtl.spec.ts`: only the header of an open `Accordion` row
+  shows the hover, and a `Slider` fills its track from the right in a
+  right-to-left page.
+- `tests/mobile-heading.spec.ts`: the big title of
+  `ResponsiveMobileAppHeader` wraps on a narrow phone without running
+  into the page.
 - `tests/popup-styles.spec.ts`: a `Tooltip` in a `ThemeScope` keeps its
   own colors and size, whatever the order of the CSS rules.
 - `tests/global-css.spec.ts`: after the Next.js build, app CSS without a
