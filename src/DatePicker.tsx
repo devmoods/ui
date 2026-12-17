@@ -102,7 +102,7 @@ function DatePickerContent({
   const touchInCalendarRef = useRef(false);
   const locked = !!(inputProps.disabled || inputProps.readOnly);
   const openPicker = (moveFocus: boolean) => {
-    if (locked) {
+    if (isLocked()) {
       return;
     }
     touchInCalendarRef.current = false;
@@ -149,6 +149,10 @@ function DatePickerContent({
   // Typed text that the blur did not save, as focus went into the calendar.
   const saveOnCloseRef = useRef(false);
   const [focusAfterPick, setFocusAfterPick] = useState(false);
+  // A new calendar when focus comes back to the input while it is open. A
+  // calendar the user has used moves focus to its day when the value
+  // changes, and a typed date saved on Tab would take focus back.
+  const [calendarKey, setCalendarKey] = useState(0);
   const mergedRef = useForkedRef(ref, inputRef);
   // A <fieldset> around the field can be disabled while the calendar is
   // open. The calendar is in a portal, outside the fieldset, so it is
@@ -229,9 +233,11 @@ function DatePickerContent({
       if (textValue.trim() !== '') {
         return false;
       }
-      onChange?.(null);
+      // Before onChange, so an onChange that throws does not leave the
+      // text waiting to be saved again.
       setHasUserInput(false);
       setTextValue(formatter(null));
+      onChange?.(null);
       return true;
     }
 
@@ -245,9 +251,9 @@ function DatePickerContent({
       return false;
     }
 
-    onChange?.(nextDate);
     setHasUserInput(false);
     setTextValue(formatter(nextDate));
+    onChange?.(nextDate);
     return true;
   };
 
@@ -268,15 +274,19 @@ function DatePickerContent({
   // is saved, or thrown away on Escape, so the field never shows a date the
   // app did not get.
   const closeCalendar = (save: boolean) => {
-    if (saveOnCloseRef.current) {
-      saveOnCloseRef.current = false;
-      if (save) {
-        finishTyping();
-      } else {
-        discardTyping();
+    try {
+      if (saveOnCloseRef.current) {
+        saveOnCloseRef.current = false;
+        if (save) {
+          finishTyping();
+        } else {
+          discardTyping();
+        }
       }
+    } finally {
+      // Also when the app's onChange throws.
+      setOpen(false);
     }
-    setOpen(false);
   };
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -291,13 +301,17 @@ function DatePickerContent({
     }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
+      // Typed text is saved first, or thrown away. Else the blur, when
+      // focus moves to a day, saves it and moves the calendar away from
+      // the focused day.
+      finishTyping();
       openPicker(true);
     }
     // Only typed text is saved. Without it, the text may be older than the
     // value, which can have changed from outside. The form is not sent: the
     // app would not have the new date yet, or the text is not a date the
     // user can fix. Without typed text, Enter sends the form as usual.
-    if (event.key === 'Enter' && hasUserInput && !locked) {
+    if (event.key === 'Enter' && hasUserInput && !isLocked()) {
       event.preventDefault();
       commitFromText();
     }
@@ -338,6 +352,11 @@ function DatePickerContent({
             skipOpenOnFocusRef.current = false;
             onFocus?.(event);
             return;
+          }
+          // The user is back in the input, to type. The new calendar does
+          // not take focus, as openPicker(false) turns autoFocus off.
+          if (open) {
+            setCalendarKey((key) => key + 1);
           }
           openPicker(false);
           onFocus?.(event);
@@ -408,9 +427,10 @@ function DatePickerContent({
           // The width is set in DatePicker.module.scss.
           gutter={4}
           overflowPadding={4}
-          // Stay inside the window when there is no room above or below, like
-          // on a phone with the keyboard open.
-          overlap
+          // No `overlap`: the calendar never covers the field, so a tap
+          // there moves the caret and does not pick a day. When there is
+          // little room, like on a phone with the keyboard open, it scrolls
+          // (see DatePicker.module.scss).
           hideOnEscape={(event: globalThis.KeyboardEvent) => {
             // Ariakit keeps a closed calendar for a moment before it removes
             // it. An Escape then is for a Modal around the field.
@@ -432,7 +452,13 @@ function DatePickerContent({
           className={cx(styles.popover, themeScope?.className)}
           style={themeScope?.style}
           // Capture, so the flag is set before the calendar handles the key.
-          onKeyDownCapture={() => {
+          onKeyDownCapture={(event) => {
+            // A key that picks a word in an input method does not move
+            // between days or pick one. It still does what it does there.
+            if (event.nativeEvent.isComposing) {
+              event.stopPropagation();
+              return;
+            }
             touchInCalendarRef.current = false;
           }}
           onPointerDown={(event) => {
@@ -442,6 +468,7 @@ function DatePickerContent({
         >
           <CalendarPopupContext value>
             <Calendar
+              key={calendarKey}
               value={value}
               onChange={(date) => {
                 if (isLocked()) {

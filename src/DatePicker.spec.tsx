@@ -1316,3 +1316,217 @@ test('<DatePicker /> ignores Enter and Escape during IME composition', async () 
   expect(input).toHaveValue('2026');
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 });
+
+const day = (name: string) =>
+  screen.getByRole('gridcell', { name: dayName(name) });
+
+function ControlledWith({
+  onChange,
+}: {
+  onChange: (value: Date | null) => void;
+}) {
+  const [value, setValue] = useState<Date | null>(new Date(2026, 9, 17));
+  return (
+    <DatePicker
+      label="Date"
+      value={value}
+      onChange={(next) => {
+        setValue(next);
+        onChange(next);
+      }}
+    />
+  );
+}
+
+test.each([
+  ['in the shown month', '2026-10-25', 'Sunday, October 25, 2026'],
+  ['in another month', '2026-11-25', 'Wednesday, November 25, 2026'],
+])(
+  '<DatePicker /> saves a typed date before ArrowDown moves focus to its day, %s',
+  async (_, text, name) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ControlledWith onChange={onChange} />);
+    const input = screen.getByLabelText('Date');
+
+    await user.click(input);
+    await user.clear(input);
+    await user.keyboard(`${text}{ArrowDown}`);
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(new Date(`${text}T00:00`));
+    await waitFor(() => expect(day(name)).toHaveFocus());
+    expect(day(name)).toHaveAttribute('tabindex', '0');
+    // Enter picks the focused day, and focus goes back to the input.
+    await user.keyboard('{Enter}');
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith(new Date(`${text}T00:00`));
+    await waitForClose();
+    expect(input).toHaveFocus();
+  },
+);
+
+test('<DatePicker /> throws away text that is not a date on ArrowDown', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<ControlledWith onChange={onChange} />);
+  const input = screen.getByLabelText('Date');
+
+  await user.click(input);
+  await user.clear(input);
+  await user.keyboard('not a date{ArrowDown}');
+
+  expect(onChange).not.toHaveBeenCalled();
+  expect(input).toHaveValue('2026-10-17');
+  await waitFor(() => expect(day('Saturday, October 17, 2026')).toHaveFocus());
+});
+
+test.each([
+  ['after a move between days', true],
+  ['after the month was changed', false],
+])(
+  '<DatePicker /> Tab after typing goes on to the next field, %s',
+  async (_, byKeys) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <>
+        <ControlledWith onChange={onChange} />
+        <button type="button">Next</button>
+      </>,
+    );
+    const input = screen.getByLabelText('Date');
+
+    await user.click(input);
+    if (byKeys) {
+      await user.keyboard('{ArrowDown}');
+      await waitFor(() =>
+        expect(day('Saturday, October 17, 2026')).toHaveFocus(),
+      );
+      await user.keyboard('{ArrowRight}');
+    } else {
+      await user.click(screen.getByRole('button', { name: 'Next month' }));
+    }
+    await user.click(input);
+    await user.clear(input);
+    await user.keyboard('2026-11-25');
+    await user.tab();
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(new Date(2026, 10, 25));
+    await waitForClose();
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+  },
+);
+
+test.each([['Enter'], ['ArrowDown']])(
+  '<DatePicker /> %s does nothing when onKeyDown disables the fieldset',
+  async (key) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <fieldset data-testid="fieldset">
+        <DatePicker
+          label="Date"
+          value={new Date(2026, 9, 17)}
+          onChange={onChange}
+          onKeyDown={(event) => {
+            if (event.key === key) {
+              screen.getByTestId<HTMLFieldSetElement>('fieldset').disabled =
+                true;
+            }
+          }}
+        />
+      </fieldset>,
+    );
+    const input = screen.getByLabelText('Date');
+
+    await user.click(input);
+    await user.keyboard('{Escape}');
+    await waitForClose();
+    await user.keyboard('{Control>}a{/Control}2026-11-01');
+    fireEvent.keyDown(input, { key });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  },
+);
+
+test('<DatePicker /> does not move or pick days with keys of an input method', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<ControlledWith onChange={onChange} />);
+
+  await user.click(screen.getByRole('button', { name: 'Choose date' }));
+  const start = day('Saturday, October 17, 2026');
+  await waitFor(() => expect(start).toHaveFocus());
+  for (const key of ['ArrowDown', 'Enter']) {
+    fireEvent.keyDown(start, { key, isComposing: true });
+  }
+
+  expect(start).toHaveFocus();
+  expect(onChange).not.toHaveBeenCalled();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+// Errors from handlers go to the window, like in a browser. Kept out of the
+// test output, and counted.
+function catchWindowErrors() {
+  const errors: unknown[] = [];
+  const listener = (event: ErrorEvent) => {
+    event.preventDefault();
+    errors.push(event.error);
+  };
+  window.addEventListener('error', listener);
+  onTestFinished(() => window.removeEventListener('error', listener));
+  return errors;
+}
+
+describe('<DatePicker /> with an onChange that throws', () => {
+  const renderThrowing = () => {
+    const errors = catchWindowErrors();
+    const onChange = vi.fn(() => {
+      throw new Error('Not saved');
+    });
+    render(
+      <DatePicker
+        label="Date"
+        value={new Date(2026, 9, 17)}
+        onChange={onChange}
+      />,
+    );
+    return { errors, onChange, input: screen.getByLabelText('Date') };
+  };
+
+  test('Enter and then Tab try to save the typed date once', async () => {
+    const user = userEvent.setup();
+    const { errors, onChange, input } = renderThrowing();
+
+    await user.click(input);
+    await user.clear(input);
+    await user.keyboard('2026-11-01{Enter}');
+    await user.tab();
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(errors).toHaveLength(1);
+    expect(input).toHaveValue('2026-10-17');
+  });
+
+  test('a click outside closes the calendar, and the field shows the value', async () => {
+    const user = userEvent.setup();
+    const { errors, onChange, input } = renderThrowing();
+
+    await user.click(input);
+    await user.clear(input);
+    await user.keyboard('2026-11-01');
+    // A press in the calendar leaves the text to be saved on close.
+    fireEvent.pointerDown(day('Thursday, October 22, 2026'));
+    act(() => day('Thursday, October 22, 2026').focus());
+    await user.click(document.body);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(errors).toHaveLength(1);
+    await waitForClose();
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).toHaveValue('2026-10-17');
+  });
+});
