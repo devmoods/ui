@@ -75,10 +75,10 @@ export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
   }) {
     const locale = useLocale();
     const t = useText();
-    const shownCount =
-      max && count > max
-        ? `${numberText(max, locale)}+`
-        : numberText(count, locale);
+    const capped = max != null && count > max;
+    const shownCount = capped
+      ? `${numberText(max, locale)}+`
+      : numberText(count, locale);
     const resolvedGap = gap ?? (dot ? undefined : '2px');
     return (
       <Component
@@ -112,7 +112,7 @@ export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
                 (dot
                   ? t('notificationBadge.new')
                   : t('notificationBadge.count', {
-                      count: max && count > max ? shownCount : count,
+                      count: capped ? shownCount : count,
                     }))}
             </span>
           </>

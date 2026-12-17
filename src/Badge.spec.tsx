@@ -34,6 +34,10 @@ test('<NotificationBadge max /> caps the count', () => {
 
   rerender(<NotificationBadge count={50} max={99} />);
   expect(screen.getByText('50')).toBeInTheDocument();
+
+  // 0 is a max too, not "no max".
+  rerender(<NotificationBadge count={3} max={0} />);
+  expect(screen.getByText('0+')).toBeInTheDocument();
 });
 
 test('<NotificationBadge dot pulse /> shows a dot without a number', () => {
