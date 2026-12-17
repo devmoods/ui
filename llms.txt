@@ -1211,11 +1211,16 @@ It works like `DatePicker`: type the two dates, like `1.10.2026 – 5.10.2026`
 in `nb-NO` (any text between them works, like `-` or `to`), or open the
 calendar with its button or Arrow Down and pick the first and the last day.
 `onChange` is called only with a whole range, both `start` and `end`, or
-with `null` when the field is emptied. One typed date is a range of one day,
-and two dates in the wrong order are swapped. Closing the calendar after
-the first day keeps the range the field had. A typed range with a start or
-an end outside `minDate`, `maxDate` or `isDateDisabled` is thrown away, like
-in `DatePicker`. `clearable` shows a button that sets the value to `null`.
+with `null` when the field is emptied. With the default parser, one typed
+date is a range of one day, and two dates in the wrong order are swapped. A
+range from your own `parseInput` with the end before the start is thrown
+away. Closing the calendar after the first day keeps the range the field
+had. A typed range with a start or an end outside `minDate`, `maxDate` or
+`isDateDisabled` is thrown away, like in `DatePicker`. Only the start and
+the end are checked: a range can have disabled days in the middle, in the
+calendar too. To refuse a range over booked nights, check the days in
+`onChange` and show an `error`. `clearable` shows a button that sets the
+value to `null`.
 Unlike `DatePicker`, it also takes `defaultValue` instead of `value`: the
 field then keeps its own range, and a form reset goes back to the default.
 With `name`, a form gets the text in the field. For a fixed format, pass
