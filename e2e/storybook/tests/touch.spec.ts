@@ -562,6 +562,63 @@ test('a command palette follows the visible area when the keyboard pans it', asy
   await expect(palette).toBeHidden();
 });
 
+test('a command palette highlights the first enabled match and keeps focus on Backspace in touch Safari', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'platform', { get: () => 'iPhone' });
+    Object.defineProperty(navigator, 'vendor', {
+      get: () => 'Apple Computer, Inc.',
+    });
+    Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
+  });
+  const finger = await fingers(page);
+  await page.goto('/components/CommandPalette');
+  await finger.tap(
+    await centerOf(page.getByRole('button', { name: 'Open command palette' })),
+  );
+  const palette = page.getByRole('dialog', { name: 'Commands' });
+  const search = palette.getByRole('combobox');
+  const option = (name: string) => palette.getByRole('option', { name });
+  const backgroundOf = (name: string) =>
+    option(name).evaluate((el) => getComputedStyle(el).backgroundColor);
+
+  await expect(search).toBeFocused();
+  // Ariakit turns virtualFocus off on touch Safari.
+  await expect(search).not.toHaveAttribute('aria-activedescendant');
+  // The first enabled result is visibly highlighted while the field has focus.
+  expect(await backgroundOf('Dashboard')).not.toBe('rgba(0, 0, 0, 0)');
+  expect(await backgroundOf('Projects')).toBe('rgba(0, 0, 0, 0)');
+
+  // Filtering to a disabled item leaves nothing highlighted, and Backspace
+  // keeps focus in the search field.
+  await page.keyboard.type('delete');
+  expect(await backgroundOf('Delete project')).toBe('rgba(0, 0, 0, 0)');
+  await page.keyboard.press('Enter');
+  await expect(palette).toBeVisible();
+  for (let i = 0; i < 'delete'.length; i++) {
+    await page.keyboard.press('Backspace');
+    await expect(search).toBeFocused();
+  }
+  await expect(search).toHaveValue('');
+
+  // Filtering highlights the new first enabled match.
+  await page.keyboard.type('pro');
+  expect(await backgroundOf('Projects')).not.toBe('rgba(0, 0, 0, 0)');
+  expect(await backgroundOf('New project')).toBe('rgba(0, 0, 0, 0)');
+
+  // Arrow navigation moves the highlight to the next option, and Enter runs it.
+  await page.keyboard.press('ArrowDown');
+  await expect(option('Projects')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(option('New project')).toBeFocused();
+  expect(await backgroundOf('New project')).not.toBe('rgba(0, 0, 0, 0)');
+  expect(await backgroundOf('Projects')).toBe('rgba(0, 0, 0, 0)');
+  await page.keyboard.press('Enter');
+  await expect(palette).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'New project' })).toBeVisible();
+});
+
 test('a long press on a link shows its tooltip, and does not follow the link', async ({
   page,
 }) => {

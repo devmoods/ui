@@ -95,6 +95,12 @@ const isGroup = (
   entry: CommandPaletteItem | CommandPaletteGroup,
 ): entry is CommandPaletteGroup => 'items' in entry;
 
+// Safari ends an input-method composition with a keydown whose isComposing
+// is already false and only keyCode is 229.
+const isComposingKey = (event: KeyboardEvent) =>
+  // oxlint-disable-next-line typescript/no-deprecated
+  event.isComposing || event.keyCode === 229;
+
 function firstEnabled(
   entries: readonly (CommandPaletteItem | CommandPaletteGroup)[],
 ) {
@@ -356,6 +362,16 @@ function Commands({
     focusLoop: false,
     compositeElementInFocusOrder: false,
   });
+  const virtualFocus = Ariakit.useStoreState(store, 'virtualFocus');
+  const activeId = Ariakit.useStoreState(store, 'activeId');
+  const [inputFocused, setInputFocused] = useState(false);
+  // On touch Safari Ariakit turns virtualFocus off and keeps activeId empty
+  // while the search field has focus. Visually mark the first enabled result
+  // that Enter will run without setting activeId.
+  const defaultActiveItem =
+    !virtualFocus && activeId == null && inputFocused
+      ? firstEnabled(shown)
+      : undefined;
 
   // Ariakit passes Enter on to the active item as a new key press, which
   // no longer says that an input method is composing text. Enter that picks
@@ -366,6 +382,7 @@ function Commands({
       // Apart from the keys of groups, which are in the same list.
       key={`item-${item.id}`}
       item={item}
+      defaultActive={item === defaultActiveItem}
       onChoose={onChoose}
       isComposing={() => composing.current}
     />
@@ -388,8 +405,10 @@ function Commands({
           autoCorrect="off"
           autoCapitalize="none"
           spellCheck={false}
+          onFocus={() => setInputFocused(true)}
+          onBlur={() => setInputFocused(false)}
           onKeyDownCapture={(event) => {
-            composing.current = event.nativeEvent.isComposing;
+            composing.current = isComposingKey(event.nativeEvent);
           }}
           onKeyDown={(event) => {
             // On touch Safari Ariakit turns virtualFocus off and leaves
@@ -397,7 +416,8 @@ function Commands({
             // would otherwise do nothing. Run the first enabled result.
             if (
               event.key === 'Enter' &&
-              !event.nativeEvent.isComposing &&
+              !event.defaultPrevented &&
+              !isComposingKey(event.nativeEvent) &&
               !store.getState().virtualFocus &&
               store.getState().activeId == null
             ) {
@@ -490,10 +510,12 @@ function KeepActive({
 
 function Item({
   item,
+  defaultActive,
   onChoose,
   isComposing,
 }: {
   item: CommandPaletteItem;
+  defaultActive: boolean;
   onChoose: (item: CommandPaletteItem) => void;
   isComposing: () => boolean;
 }) {
@@ -509,6 +531,7 @@ function Item({
     <Ariakit.ComboboxItem
       className={styles.item}
       disabled={item.disabled}
+      data-default-active={defaultActive || undefined}
       setValueOnClick={false}
       hideOnClick={false}
       // Only with virtualFocus and a pointer that can hover. On touch

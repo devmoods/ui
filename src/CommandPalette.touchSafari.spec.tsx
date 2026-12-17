@@ -137,18 +137,78 @@ test('Enter in the search field runs the first enabled item, unless composing or
   );
   await openPalette(user);
 
+  // Visually marks the first enabled item while the search field has focus.
+  expect(option('Locked')).not.toHaveAttribute('data-default-active');
+  expect(option('Run me')).toHaveAttribute('data-default-active', 'true');
+
   fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
+  // Safari ends composition with isComposing false and keyCode 229.
+  fireEvent.keyDown(input(), {
+    key: 'Enter',
+    keyCode: 229,
+    isComposing: false,
+  });
   expect(ran).not.toHaveBeenCalled();
   expect(isOpen()).toBeInTheDocument();
+  expect(input()).toHaveFocus();
 
   await user.keyboard('zzz{Enter}');
   expect(ran).not.toHaveBeenCalled();
   expect(isOpen()).toBeInTheDocument();
 
   await user.clear(input());
+  expect(option('Run me')).toHaveAttribute('data-default-active', 'true');
   await user.keyboard('{Enter}');
   await waitFor(() => expect(isOpen()).toBeNull());
   expect(ran).toHaveBeenCalledExactlyOnceWith('Run me');
+});
+
+test('Enter canceled in capture does not select or dismiss', async () => {
+  const user = userEvent.setup();
+  const onDismiss = vi.fn();
+  const onSelect = vi.fn();
+  render(
+    <CommandPalette
+      items={[item('Alpha')]}
+      isOpen
+      onDismiss={onDismiss}
+      onSelect={onSelect}
+      onKeyDownCapture={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+        }
+      }}
+    />,
+  );
+  await waitFor(() => expect(input()).toHaveFocus());
+  await user.keyboard('{Enter}');
+  expect(ran).not.toHaveBeenCalled();
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(onDismiss).not.toHaveBeenCalled();
+  expect(isOpen()).toBeInTheDocument();
+  expect(input()).toHaveFocus();
+});
+
+test('default highlight clears when focus moves to an option or Close', async () => {
+  const user = userEvent.setup();
+  render(<App items={[item('Alpha'), item('Beta')]} />);
+  await openPalette(user);
+
+  expect(option('Alpha')).toHaveAttribute('data-default-active', 'true');
+  expect(option('Beta')).not.toHaveAttribute('data-default-active');
+
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+  expect(option('Alpha')).not.toHaveAttribute('data-default-active');
+
+  await user.tab({ shift: true });
+  expect(input()).toHaveFocus();
+  expect(option('Alpha')).toHaveAttribute('data-default-active', 'true');
+
+  await user.keyboard('{ArrowDown}');
+  await waitFor(() => expect(option('Alpha')).toHaveFocus());
+  expect(option('Alpha')).not.toHaveAttribute('data-default-active');
+  expect(option('Alpha')).toHaveAttribute('data-active-item', 'true');
 });
 
 test('arrow navigation works with a hardware keyboard, and recovers if the focused item disappears or is disabled', async () => {

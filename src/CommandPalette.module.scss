@@ -142,7 +142,8 @@
   outline: none;
 
   // Where Enter goes. Follows the mouse too.
-  &[data-active-item] {
+  &[data-active-item],
+  &[data-default-active] {
     background: color-mix(in srgb, currentColor 10%, transparent);
     // Forced colors mode replaces the background, but draws this outline.
     outline: var(--focus-ring-width) solid transparent;

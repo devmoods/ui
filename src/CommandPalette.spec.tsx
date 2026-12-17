@@ -258,6 +258,12 @@ test('keys of an input method do not run or close it', async () => {
   render(<App />);
   await openPalette(user);
   fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
+  // Safari ends composition with isComposing false and keyCode 229.
+  fireEvent.keyDown(input(), {
+    key: 'Enter',
+    keyCode: 229,
+    isComposing: false,
+  });
   fireEvent.keyDown(input(), { key: 'Escape', isComposing: true });
   // Ariakit handles Escape after the key press.
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
