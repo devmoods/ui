@@ -183,6 +183,19 @@ const cssColorPattern = new RegExp(
 // Read whole identifiers so a name like --white never matches white.
 const heroColorPattern = new RegExp(`${cssColorPattern.source}|[\\w-]+`, 'gi');
 
+// A color name in a mix or a gradient, like `white` in
+// `color-mix(in srgb, navy, white 8%)`. Keywords like `in` and `to` are no
+// color, and `transparent` mixes the same in a dark theme.
+function replaceColors(value: string, replace: (color: string) => string) {
+  const names = /\b(?:color-mix|[\w-]*gradient)\(/i.test(value);
+  return value.replace(names ? heroColorPattern : cssColorPattern, (token) =>
+    !/^[\w-]+$/.test(token) ||
+    (token.toLowerCase() !== 'transparent' && namedColor(token) != null)
+      ? replace(token)
+      : token,
+  );
+}
+
 /**
  * Flips the lightness of a color. With `keepLightAccents`, saturated colors
  * (except light tints) never get darker, and get lighter until they are
@@ -227,13 +240,13 @@ function convertDarkModeValue(value: string, colorNames: boolean) {
   }
 
   if (value.startsWith('color-mix(')) {
-    return value.replace(cssColorPattern, (color) => {
+    return replaceColors(value, (color) => {
       const inner = parseCssColor(color);
       return inner == null ? color : invertColor(inner);
     });
   }
 
-  return value.replace(cssColorPattern, (color) => darkenLayerColor(color));
+  return replaceColors(value, (color) => darkenLayerColor(color));
 }
 
 type ThemeWithOptionalSelection<T extends Theme = Theme> = Omit<T, 'tokens'> & {

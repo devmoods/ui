@@ -878,7 +878,7 @@ describe('selection colors', () => {
     );
 
     expect(dark.tokens.colors.selection).toEqual({
-      background: 'color-mix(in srgb, #f1dc73, white 3.92%)',
+      background: 'color-mix(in srgb, #f1dc73, #000000 3.92%)',
       text: '#111827',
     });
   });
@@ -1121,6 +1121,43 @@ describe('convertToDarkTheme', () => {
     expect(dark.breakpoints).toEqual(createTheme({}).breakpoints);
   });
 
+  test('converts color names inside color-mix() and gradients', () => {
+    const light = createTheme({
+      colors: {
+        primary: 'navy',
+        fade: 'linear-gradient(to right, white, #f1f5f9)',
+        tint: 'color-mix(in srgb, var(--white) 20%, transparent)',
+      },
+      shadows: { glow: 'radial-gradient(White 10%, var(--colors-white))' },
+    });
+    const dark = convertToDarkTheme(light);
+    const colors = dark.tokens.colors as typeof dark.tokens.colors & {
+      fade: string;
+      tint: string;
+    };
+
+    expect(light.tokens.colors.primaryLight).toMatch(/navy.*white/);
+    expect(colors.primaryLight).not.toMatch(/navy|white/);
+    expect(colors.primaryLight).toBe(
+      light.tokens.colors.primaryLight
+        .replace('navy', colors.primary)
+        .replace('white', '#000000'),
+    );
+    expect(colors.fade).toBe('linear-gradient(to right, #000000, #060a0e)');
+    // Custom properties, keywords and transparent stay as they are.
+    expect(colors.tint).toBe(
+      'color-mix(in srgb, var(--white) 20%, transparent)',
+    );
+    expect(dark.tokens.shadows.glow).toBe(
+      'radial-gradient(#000000 10%, var(--colors-white))',
+    );
+    // A word that is not in a mix or a gradient can be a font.
+    expect(
+      convertToDarkTheme(createTheme({ fonts: { base: 'Tan, serif' } })).tokens
+        .fonts.base,
+    ).toBe('Tan, serif');
+  });
+
   test('makes dark accents lighter and keeps light accents', () => {
     const dark = convertToDarkTheme(
       createTheme({ colors: { primary: '#0074d9', secondary: '#6c63ff' } }),
@@ -1229,7 +1266,7 @@ describe('convertToDarkTheme', () => {
     );
 
     expect(dark.tokens.colors.primaryLight).toBe(
-      'color-mix(in srgb, #a8a4d2, white 7.84%)',
+      'color-mix(in srgb, #a8a4d2, #000000 7.84%)',
     );
     expect(dark.tokens.colors.info).toBe(
       'color-mix(in srgb, rgb(1 2) 50%, #000000)',

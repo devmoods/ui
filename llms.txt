@@ -2696,7 +2696,7 @@ export const theme = createTheme({
 - Colors can be hex (`#7c3aed`), `rgb()`, `hsl()`, `oklch()`, `oklab()`,
   `color(srgb …)` or a CSS color name (`white`). The theme reads these to
   pick readable text, darken colors for dark mode and tell if a theme is
-  dark. Other values, like `var(--brand)` or `hwb()`, work in CSS, but the
+  dark. Dark mode also darkens them inside `color-mix()` and gradients. Other values, like `var(--brand)` or `hwb()`, work in CSS, but the
   theme can not read them, so it treats them as light and keeps them as
   they are in dark mode.
 - Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you
