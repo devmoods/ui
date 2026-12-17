@@ -86,6 +86,13 @@ export function hashKey(obj: unknown): string {
         : value;
     if (raw != null && typeof raw === 'object') {
       const rawTag = Object.prototype.toString.call(raw);
+      // toJSON() makes a Date its ISO string, or null when it is invalid.
+      if (
+        rawTag === '[object Date]' &&
+        typeof (raw as Date).getTime === 'function'
+      ) {
+        return `\0Date:${(raw as Date).getTime()}`;
+      }
       if (rawTag === '[object URL]' && typeof (raw as URL).href === 'string') {
         return `\0URL:${(raw as URL).href}`;
       }
