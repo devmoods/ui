@@ -83,6 +83,11 @@ const cases = [
     maxGzip: 2.5,
   },
   {
+    code: "export { useIsStandalone } from '@devmoods/ui';",
+    uses: 'dist/useIsStandalone.js',
+    maxGzip: 0.4,
+  },
+  {
     code: "export { formatCurrency } from '@devmoods/ui/format';",
     uses: 'dist/format/currency.js',
     // Dev warnings are dropped in production.
@@ -108,9 +113,9 @@ const cases = [
     code: "export { Helmet } from '@devmoods/ui/helmet';",
     uses: 'dist/helmet.js',
   },
-  // The full library gzips to ~168.1 KB on Node 24 in CI and ~167.6 KB on
-  // Node 26.
-  { code: "export * from '@devmoods/ui';", maxGzip: 168.5 },
+  // With useIsStandalone and the review fixes, the full library gzips to
+  // ~168.3 KB on Node 24 in CI and ~167.8 KB on Node 26.
+  { code: "export * from '@devmoods/ui';", maxGzip: 169 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

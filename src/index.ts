@@ -80,6 +80,7 @@ export * from './useCounter';
 export * from './useCycle';
 export * from './useFormat';
 export * from './useInterval';
+export * from './useIsStandalone';
 export * from './useMedia';
 export * from './useMounted';
 export * from './usePrevious';

@@ -85,7 +85,7 @@ Load those fonts yourself to match it, or use your own fonts in the theme.
 | Display  | `Text`, `Alert`, `Badge`, `NotificationBadge`, `Avatar`, `Image`, `Skeleton`, `ProgressBar`, `CircularProgress`, `Loader`, `PullToRefresh`, `Tabs`, `Accordion`, `ListGroup`, `EmptyState`, `DescriptionList`, `Money`, `Stat`, `Sparkline` |
 | Data     | `Table`, `SmartTable`, `useSorting`, `usePaginationControls`, `useTableRowSelection`, `TableFilterPanel`, `Spreadsheet`                                                                                                                     |
 | Theme    | `ThemeProvider`, `createTheme`, `ThemePicker`, `ThemeScope`, `LocaleProvider`                                                                                                                                                               |
-| Other    | `ErrorBoundary`, `ClientOnly`, `VisuallyHidden`, `useQuery`, `useMutation`, `useStorageState`, `useMedia`, `useResponsiveValue`, `useCopyableText`                                                                                          |
+| Other    | `ErrorBoundary`, `ClientOnly`, `VisuallyHidden`, `useQuery`, `useMutation`, `useStorageState`, `useMedia`, `useIsStandalone`, `useResponsiveValue`, `useCopyableText`                                                                       |
 
 Subpaths: `@devmoods/ui/format` for date and currency helpers,
 and `@devmoods/ui/helmet` for document head tags (needs a `HelmetProvider`
