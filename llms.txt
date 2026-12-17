@@ -2251,7 +2251,8 @@ export function MessageList({ onSave }: { onSave: () => void }) {
 - Letters and named keys need the exact modifiers: `k` does not run for
   Shift+K. For a character like `?`, `/` or `@`, the keyboard layout
   decides if it needs Shift, Option or AltGr, so `?` runs however the
-  user types it. Write `shift+` or `alt+` only when you want them.
+  user types it. Write the character, `?` and not `shift+/`, and add
+  `shift+` or `alt+` only when you want them.
 - When a modifier or the layout changes a letter or digit (Option+K
   types `˚` on a Mac, and a Russian layout types `л`), the place of the
   key counts: `alt+k` still runs.
