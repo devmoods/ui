@@ -59,7 +59,23 @@
 
 // Rows that can be tapped are 44px high. A row with only text keeps its
 // own height, as a block row would get all the extra space below the text.
-.listGroupItem:has(a, button, [data-link-overlay]) {
+.listGroupItem:has(
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label,
+  [tabindex],
+  [data-link-overlay]
+) {
+  min-height: 44px;
+}
+
+// A row that is a link or a button itself, like `as="a"`. On its own, as a
+// browser without :has() drops a whole rule with it.
+:is(a, button, label).listGroupItem,
+.listGroupItem[tabindex] {
   min-height: 44px;
 }
 

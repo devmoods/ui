@@ -283,3 +283,13 @@ test('a plain ListGroupItem keeps a LinkOverlay in its row', async ({
     false,
   );
 });
+
+test('a ListGroupItem with a field, or that is a link, is 44px high', async ({
+  page,
+}) => {
+  const rows = page.locator('#tappable-rows > *');
+  await expect(rows).toHaveCount(2);
+  for (const row of await rows.all()) {
+    expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+});

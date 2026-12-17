@@ -4,6 +4,7 @@ import {
   Button,
   Calendar,
   Card,
+  Checkbox,
   createTheme,
   DateRangeCalendar,
   type DateRange,
@@ -147,6 +148,14 @@ export default function Page() {
           <ListGroupItem>Order 3</ListGroupItem>
         </ListGroup>
       </Card>
+      <ListGroup as="div" id="tappable-rows">
+        <ListGroupItem as="div">
+          <Checkbox>Email me</Checkbox>
+        </ListGroupItem>
+        <ListGroupItem as="a" href="#settings">
+          Settings
+        </ListGroupItem>
+      </ListGroup>
       {/* Last, so a click that adds text here moves nothing above it. */}
       <output id="clicks">{clicks}</output>
     </Stack>

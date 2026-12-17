@@ -554,8 +554,9 @@ test.each([
 });
 
 // Firefox before 121 drops a rule with :has() in it, also the other
-// selectors of that rule. A rich ListGroupItem is 44px high there too.
-test('a rich ListGroupItem is 44px high without :has()', () => {
+// selectors of that rule. A rich ListGroupItem, or one that is a link
+// itself, is 44px high there too.
+test('a rich or link ListGroupItem is 44px high without :has()', () => {
   const heights: Record<string, string> = {};
   getSheet('ListGroup.module.scss').root.walkDecls('min-height', (decl) => {
     const rule = decl.parent as Rule;
@@ -567,6 +568,8 @@ test('a rich ListGroupItem is 44px high without :has()', () => {
     }
   });
   expect(heights['.rich']).toBe('44px');
+  // A row that is a link or a button itself needs no :has() either.
+  expect(heights[':is(a, button, label).listGroupItem']).toBe('44px');
   expect(Object.values(heights)).not.toContain('shares a rule with :has()');
 });
 
