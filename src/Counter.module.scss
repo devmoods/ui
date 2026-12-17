@@ -10,6 +10,18 @@
   outline: none;
 }
 
+// At least 44px on touch screens, like Input in a dense theme.
+@media (pointer: coarse) {
+  .root {
+    --Counter-height: max(
+      44px,
+      22px * var(--typography-scale, 1) + 2 *
+        var(--input-padding, var(--colors-forms-padding, 12px)) + 2 *
+        var(--colors-forms-border-width)
+    );
+  }
+}
+
 // Small, for rows in a list or a toolbar.
 .root[data-compact='true'] {
   --Counter-height: 32px;

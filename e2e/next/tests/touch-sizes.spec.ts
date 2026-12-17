@@ -53,6 +53,47 @@ test('a Button of size m in a dense theme has a 44px tap area', async ({
   expect(await hitsAround(button)).toEqual([]);
 });
 
+test('fields in a dense theme are 44px high, and the same height', async ({
+  page,
+}) => {
+  const fields = page.locator('#dense-fields');
+  const heights = await Promise.all(
+    [
+      fields.getByRole('textbox', { name: 'Dense name' }).locator('..'),
+      fields.getByRole('combobox', { name: 'Dense size' }),
+      fields.getByRole('combobox', { name: 'Dense fruit' }),
+    ].map(async (field) => (await field.boundingBox())!.height),
+  );
+  // Lines are laid out in 1/64px, so 44px can come out a hair less.
+  expect(heights[0]).toBeGreaterThanOrEqual(43.9);
+  expect(heights[1]).toBe(heights[0]);
+  expect(heights[2]).toBe(heights[0]);
+});
+
+test('the days of a narrow Calendar have a 44px tap area', async ({ page }) => {
+  const calendar = page.locator('#narrow-calendar');
+  const day = calendar.getByRole('gridcell', { name: /17/ }).first();
+  const box = (await day.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  // The page does not scroll sideways.
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test('the buttons of a TimePicker have a 44px tap area', async ({ page }) => {
+  await page.getByRole('button', { name: 'Choose time' }).tap();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  for (const name of ['Clear', 'Now', 'OK']) {
+    const button = dialog.getByRole('button', { name, exact: true });
+    expect(await hitsAround(button), name).toEqual([]);
+  }
+});
+
 test('a plain ListGroupItem keeps a LinkOverlay in its row', async ({
   page,
 }) => {

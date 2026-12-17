@@ -1152,7 +1152,9 @@ export function PriceRange() {
   `maxDate`, the button that way is shown as disabled (`aria-disabled`).
   The calendars always show six weeks, so they keep their size when the
   month changes. They fill the width of their container, up to 21rem (days
-  of 48px), and are never narrower than the longest month name.
+  of 48px), and are never narrower than the longest month name. On a
+  touch screen the days are at least 44px, so a calendar in a narrower
+  container gets wider than it.
   Keyboard focus (Arrow Down in `DatePicker`) starts on the value, or on
   today. When that day is not allowed by `minDate`, `maxDate` or
   `isDateDisabled`, it starts on the nearest allowed day in the same month,
@@ -2647,7 +2649,9 @@ export const theme = createTheme({
   fields and buttons), soft slate shadows with a thin edge that also
   shows in dark mode, and buttons that are 32,
   44 and 52px high. Fields and medium buttons are both 44px, so they line
-  up in a row. The focus ring is the primary color, made darker or lighter
+  up in a row. On touch screens one-line fields are at least 44px high,
+  also in a theme with small `formsPadding`, and grow by the same rule,
+  so fields in a row keep one height. The focus ring is the primary color, made darker or lighter
   when needed so it has 3:1 contrast on the surface. Fields hide their
   border on focus, so the ring is what shows focus. A field with an error
   keeps its error border and background. Set `focusRing.color`

@@ -51,10 +51,19 @@
   box-shadow: var(--colors-forms-shadow);
 }
 
-// iOS zooms in on a field with smaller text when it gets focus.
+// iOS zooms in on a field with smaller text when it gets focus. In a
+// dense theme the field is still 44px high, like Input.
 @media (pointer: coarse) {
   .select {
     font-size: max(16px, 1em);
+    padding-block: max(
+      var(--Select-padding, var(--colors-forms-padding, 12px)),
+      (
+          44px - 22px * var(--typography-scale, 1) - 2 *
+            var(--colors-forms-border-width)
+        ) /
+        2
+    );
   }
 }
 

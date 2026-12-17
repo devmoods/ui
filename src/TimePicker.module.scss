@@ -205,8 +205,13 @@ button.actionButton {
 }
 
 // On touch screens, the times are 44px tall, so a finger hits the right one.
+// Short buttons like OK are 44px wide, so their tap areas do not overlap.
 @media (pointer: coarse) {
   .timeOption {
     min-height: 44px;
+  }
+
+  button.actionButton {
+    min-width: 44px;
   }
 }

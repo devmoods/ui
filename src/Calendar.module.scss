@@ -79,6 +79,12 @@
 .gridRow {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+
+  // A day is at least 44px on touch screens, also in a narrow container.
+  // The calendar is then wider than the container.
+  @media (pointer: coarse) {
+    grid-template-columns: repeat(7, minmax(44px, 1fr));
+  }
 }
 
 .weekdayRow {

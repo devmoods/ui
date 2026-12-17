@@ -41,6 +41,18 @@
   transition-duration: 0.1s;
 }
 
+// At least 44px on touch screens, like Input in a dense theme.
+@media (pointer: coarse) {
+  .slot {
+    --OtpInput-height: max(
+      44px,
+      22px * var(--typography-scale, 1) + 2 *
+        var(--input-padding, var(--colors-forms-padding, 12px)) + 2 *
+        var(--colors-forms-border-width)
+    );
+  }
+}
+
 @media (hover: hover) {
   .slots:hover .slot {
     border-color: var(--colors-forms-border-hover);
