@@ -31,6 +31,7 @@ import {
 import { Input } from './Input';
 import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
+import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useFormReset } from './useFormReset';
@@ -135,12 +136,17 @@ function DateRangePickerContent({
   // Set when the last press in the calendar was a touch or a pen. Focus in
   // the input would then open the on-screen keyboard, so it is left alone.
   const touchInCalendarRef = useRef(false);
+  // Set when the last press in the calendar was a pointer, also a mouse.
+  // Focus from a press does not scroll the popup: the day would move away
+  // from under the pointer before it is let go, and the click would miss.
+  const pointerInCalendarRef = useRef(false);
   const locked = !!(inputProps.disabled || inputProps.readOnly);
   const openPicker = (moveFocus: boolean) => {
     if (isLocked()) {
       return;
     }
     touchInCalendarRef.current = false;
+    pointerInCalendarRef.current = false;
     setFocusCalendar(moveFocus);
     setDraft(null);
     setOpen(true);
@@ -381,7 +387,10 @@ function DateRangePickerContent({
       event.preventDefault();
       // Typed text is saved first, or thrown away. Else the blur, when
       // focus moves to a day, saves it and moves the calendar away from
-      // the focused day.
+      // the focused day. The calendar starts again from the value, as one
+      // the user moved to another month, like with a swipe, stays there
+      // when the value saved now, or with Enter before, is the same.
+      setCalendarKey((key) => key + 1);
       finishTyping();
       openPicker(true);
     }
@@ -542,6 +551,19 @@ function DateRangePickerContent({
           autoFocusOnHide={false}
           gutter={4}
           overflowPadding={4}
+          // Once placed, the popup can be lower than the day that got focus,
+          // and its days scroll. Show that day.
+          updatePosition={async ({ updatePosition }) => {
+            await updatePosition();
+            if (!pointerInCalendarRef.current) {
+              revealFocusInPopup(popover.getState().popoverElement);
+            }
+          }}
+          onFocus={(event) => {
+            if (!pointerInCalendarRef.current) {
+              revealFocusInPopup(event.currentTarget);
+            }
+          }}
           // No `overlap`: the calendar never covers the field, so a tap
           // there moves the caret and does not pick a day. When there is
           // little room, like on a phone with the keyboard open, it scrolls
@@ -577,9 +599,11 @@ function DateRangePickerContent({
               return;
             }
             touchInCalendarRef.current = false;
+            pointerInCalendarRef.current = false;
           }}
           onPointerDown={(event) => {
             touchInCalendarRef.current = event.pointerType !== 'mouse';
+            pointerInCalendarRef.current = true;
             pressInCalendarRef.current = true;
           }}
         >

@@ -1059,7 +1059,8 @@ export function PriceRange() {
   the text they typed, unless it is already a suggestion. The list stays
   closed while it has nothing to show. Arrow keys mark a suggestion while
   focus stays in the field, so the user can keep typing.
-  Escape closes the list. With the default input, a second Escape clears
+  Escape closes the list, unless your `onKeyDown` calls
+  `e.preventDefault()`. With the default input, a second Escape clears
   the text, and the list stays closed. Only an Escape with nothing to
   close or clear closes a `Modal` around it.
   `label`, `hint` and `error` go on the default input. Other input props,

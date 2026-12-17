@@ -12,12 +12,14 @@ import { useState } from 'react';
 
 export function Calendars() {
   const [clicks, setClicks] = useState(0);
+  // Controlled, so a typed date moves the calendar to its day.
+  const [date, setDate] = useState<Date | null>(null);
 
   return (
     <Stack padding="m" spacing="l">
       <Calendar />
       <DateRangeCalendar />
-      <DatePicker label="Date" />
+      <DatePicker label="Date" value={date} onChange={setDate} />
       {/* Below the input and to the right, where an open popup must not
           take its clicks. */}
       <Button

@@ -17,6 +17,11 @@
   border-radius: var(--border-radius-m);
   box-shadow: var(--shadows-elevation2);
   padding: var(--spacing-s);
+  // As high as the room above or below the field, from Ariakit, and the
+  // calendar scrolls in it.
+  max-height: var(--popover-available-height, 100vh);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 // The icon button in the field is 24px. Its tap area is 44px, also over
