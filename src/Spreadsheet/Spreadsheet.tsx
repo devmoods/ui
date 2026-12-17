@@ -1494,7 +1494,10 @@ function SpreadsheetContent({
     startDrag('fill', event.pointerId);
   };
 
-  const resizePointerRef = useRef<number | null>(null);
+  const resizePointerRef = useRef<{
+    id: number;
+    handle: HTMLDivElement;
+  } | null>(null);
 
   const onResizePointerDown = (
     event: PointerEvent<HTMLDivElement>,
@@ -1502,11 +1505,13 @@ function SpreadsheetContent({
   ) => {
     event.preventDefault();
     event.stopPropagation();
-    if (resizePointerRef.current !== null) {
+    // A handle that left the DOM mid-drag (virtualized header) never gets its
+    // pointerup, so its lock must not block new resizes.
+    if (resizePointerRef.current?.handle.isConnected) {
       return;
     }
-    resizePointerRef.current = event.pointerId;
     const handle = event.currentTarget;
+    resizePointerRef.current = { id: event.pointerId, handle };
     handle.setPointerCapture?.(event.pointerId);
     const startX = event.clientX;
     const before = offsets[col + 1] - offsets[col];
@@ -1526,7 +1531,8 @@ function SpreadsheetContent({
     const onUp = (upEvent: globalThis.PointerEvent) => {
       if (
         upEvent.pointerId !== event.pointerId ||
-        resizePointerRef.current !== event.pointerId
+        resizePointerRef.current?.id !== event.pointerId ||
+        resizePointerRef.current.handle !== handle
       ) {
         return;
       }

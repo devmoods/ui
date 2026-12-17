@@ -2266,4 +2266,35 @@ describe('Spreadsheet', () => {
     expect(onColumnResize).toHaveBeenCalledWith(0, 140);
     expect(header.style.width).toBe('140px');
   });
+
+  it('releases the column resize lock on lostpointercapture and if the handle disconnects', () => {
+    const onColumnResize = vi.fn();
+    render(
+      <Spreadsheet
+        value={[['a', 'b']]}
+        onChange={vi.fn()}
+        onColumnResize={onColumnResize}
+      />,
+    );
+    const headerA = screen.getByRole('columnheader', { name: 'A' });
+    const handleA = headerA.querySelector<HTMLElement>('[aria-hidden="true"]')!;
+    const headerB = screen.getByRole('columnheader', { name: 'B' });
+    const handleB = headerB.querySelector<HTMLElement>('[aria-hidden="true"]')!;
+
+    fireEvent.pointerDown(handleA, { pointerId: 1, clientX: 100 });
+    fireEvent.pointerMove(handleA, { pointerId: 1, clientX: 130 });
+    const lost = new Event('lostpointercapture', { bubbles: true });
+    Object.defineProperty(lost, 'pointerId', { value: 1 });
+    fireEvent(handleA, lost);
+    expect(onColumnResize).toHaveBeenCalledWith(0, 130);
+
+    // If a virtualized header unmounts mid-drag, the disconnected handle must
+    // not block resizing another column.
+    fireEvent.pointerDown(handleA, { pointerId: 2, clientX: 100 });
+    handleA.remove();
+    fireEvent.pointerDown(handleB, { pointerId: 3, clientX: 100 });
+    fireEvent.pointerMove(handleB, { pointerId: 3, clientX: 150 });
+    fireEvent.pointerUp(handleB, { pointerId: 3, clientX: 150 });
+    expect(onColumnResize).toHaveBeenCalledWith(1, 150);
+  });
 });
