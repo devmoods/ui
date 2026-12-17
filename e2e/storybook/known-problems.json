@@ -5,9 +5,6 @@
   "phone tap-target Button": {
     "tap-target": 5
   },
-  "phone tap-target Calendar": {
-    "tap-target": 84
-  },
   "phone tap-target Combobox": {
     "tap-target": 5
   },
@@ -39,9 +36,6 @@
     "tap-target": 15
   },
   "phone tap-target HamburgerButton": {
-    "tap-target": 1
-  },
-  "phone tap-target Hero": {
     "tap-target": 1
   },
   "phone tap-target Input": {
