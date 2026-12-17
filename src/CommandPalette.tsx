@@ -227,6 +227,11 @@ export function CommandPalette({
                   }}
                 />
               </WhileMounted>
+              {/* For screen readers, in place of Ariakit's own, which is in
+                  English. Shown when it gets focus from the keyboard. */}
+              <Ariakit.DialogDismiss className={styles.dismiss}>
+                {t('close')}
+              </Ariakit.DialogDismiss>
             </PortalPlaceContext>
           </Ariakit.Dialog>
         </OverlayPortal>
@@ -286,9 +291,14 @@ function Commands({
   onChoose,
 }: CommandsProps) {
   const t = useText();
-  // The text of each item made ready for search, once per list.
+  const usesOwnFilter = filter == null;
+  // The text of each item made ready for search, once per list. Only the
+  // palette's own filter reads it.
   const searchable = useMemo(() => {
     const texts = new Map<CommandPaletteItem, string>();
+    if (!usesOwnFilter) {
+      return texts;
+    }
     for (const entry of items) {
       for (const item of isGroup(entry) ? entry.items : [entry]) {
         texts.set(
@@ -298,9 +308,11 @@ function Commands({
       }
     }
     return texts;
-  }, [items]);
+  }, [items, usesOwnFilter]);
 
   const query = search.trim();
+  // Made ready for search once, not for each item.
+  const searchQuery = usesOwnFilter && query !== '' ? searchText(query) : '';
   const matches = (item: CommandPaletteItem) => {
     if (filter === false || query === '') {
       return true;
@@ -308,7 +320,7 @@ function Commands({
     if (filter) {
       return filter(item, query);
     }
-    return searchable.get(item)!.includes(searchText(query));
+    return searchable.get(item)!.includes(searchQuery);
   };
   const shown: (CommandPaletteItem | CommandPaletteGroup)[] = [];
   for (const entry of items) {
@@ -364,12 +376,7 @@ function Commands({
           }}
         />
       </div>
-      <KeepActive
-        ids={shown
-          .flatMap((entry) => (isGroup(entry) ? entry.items : [entry]))
-          .map((entry) => entry.id)
-          .join('\n')}
-      />
+      <KeepActive />
       <Ariakit.ComboboxList
         alwaysVisible
         className={styles.list}
@@ -399,17 +406,20 @@ function Commands({
   );
 }
 
-// Results that come after the list was empty, like from a server, get the
-// first item active, so Enter runs it. Ariakit only does this as the user
-// types. An item the user moved to stays active.
-function KeepActive({ ids }: { ids: string }) {
+// When the active item is gone or disabled, like after new results from a
+// server, the first enabled item is active, so Enter runs it. Ariakit only
+// does this as the user types. An item the user moved to stays active.
+// Checked against the items Ariakit has in the list, in their order.
+function KeepActive() {
   const store = Ariakit.useComboboxContext()!;
+  const renderedItems = Ariakit.useStoreState(store, 'renderedItems');
+  const activeId = Ariakit.useStoreState(store, 'activeId');
   useEffect(() => {
-    const { activeId } = store.getState();
-    if (activeId == null || !store.item(activeId)) {
+    const active = renderedItems.find((entry) => entry.id === activeId);
+    if (!active || active.disabled) {
       store.setActiveId(store.first());
     }
-  }, [store, ids]);
+  }, [store, renderedItems, activeId]);
   return null;
 }
 

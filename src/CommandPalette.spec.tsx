@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, type ReactNode, useState } from 'react';
@@ -17,6 +18,13 @@ import {
 import { SearchOnTheServer } from './CommandPalette.stories';
 import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
+import { searchText } from './searchText';
+
+// The real function, counted.
+vi.mock('./searchText', async (original) => {
+  const real = await original<{ searchText: typeof searchText }>();
+  return { searchText: vi.fn(real.searchText) };
+});
 
 beforeEach(() => {
   // Ariakit only moves focus to elements that take up space.
@@ -554,6 +562,90 @@ test('the server search story runs no old result while it waits', async () => {
   expect(await screen.findByText('Opened Grace Hopper.')).toBeInTheDocument();
 });
 
+test('a new list without the active item makes its first item active', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <App
+      filter={false}
+      items={['Alpha', 'Beta', 'Delta'].map((id) => item(id))}
+    />,
+  );
+  await openPalette(user);
+  await user.keyboard('{ArrowDown}');
+  expect(input()).toHaveAttribute('aria-activedescendant', option('Beta').id);
+
+  rerender(
+    <App filter={false} items={['New', 'Alpha'].map((id) => item(id))} />,
+  );
+  await waitFor(() =>
+    expect(input()).toHaveAttribute('aria-activedescendant', option('New').id),
+  );
+  rerender(
+    <App filter={false} items={['New', 'Second'].map((id) => item(id))} />,
+  );
+  // New stays active, as it is still there.
+  await waitFor(() =>
+    expect(input()).toHaveAttribute('aria-activedescendant', option('New').id),
+  );
+  await user.keyboard('{Enter}');
+  expect(ran).toHaveBeenCalledExactlyOnceWith('New');
+});
+
+test('an active item that becomes disabled is left for the first one', async () => {
+  const user = userEvent.setup();
+  const list = (betaDisabled: boolean) => [
+    item('Alpha'),
+    item('Beta', { disabled: betaDisabled }),
+  ];
+  const { rerender } = render(<App items={list(false)} />);
+  await openPalette(user);
+  await user.keyboard('{ArrowDown}');
+  expect(input()).toHaveAttribute('aria-activedescendant', option('Beta').id);
+
+  rerender(<App items={list(true)} />);
+  await waitFor(() =>
+    expect(input()).toHaveAttribute(
+      'aria-activedescendant',
+      option('Alpha').id,
+    ),
+  );
+  await user.keyboard('{Enter}');
+  expect(ran).toHaveBeenCalledExactlyOnceWith('Alpha');
+});
+
+test('the search text is made ready once, however long the list', async () => {
+  const user = userEvent.setup();
+  const calls = async (count: number) => {
+    const { unmount } = render(
+      <App
+        items={Array.from({ length: count }, (_, i) => item(`Item ${i}`))}
+      />,
+    );
+    await openPalette(user);
+    vi.mocked(searchText).mockClear();
+    await user.keyboard('Ø');
+    const made = vi
+      .mocked(searchText)
+      .mock.calls.filter(([text]) => text === 'Ø').length;
+    unmount();
+    return made;
+  };
+  const few = await calls(3);
+  expect(few).toBeGreaterThan(0);
+  expect(await calls(100)).toBe(few);
+});
+
+test('a custom filter gets the text as typed, and no index is made', async () => {
+  const user = userEvent.setup();
+  const filter = vi.fn(() => true);
+  render(<App filter={filter} />);
+  await openPalette(user);
+  vi.mocked(searchText).mockClear();
+  await user.keyboard('  Café ');
+  expect(filter).toHaveBeenLastCalledWith(expect.anything(), 'Café');
+  expect(searchText).not.toHaveBeenCalled();
+});
+
 test('keeps className, style, ref and other props', async () => {
   const ref = createRef<HTMLDivElement>();
   render(
@@ -600,6 +692,25 @@ test('own texts, and the texts of the locale', async () => {
   ).toBeInTheDocument();
   expect(input()).toHaveAttribute('placeholder', 'Skriv en kommando eller søk');
   expect(screen.getByRole('status')).toHaveTextContent('Ingen treff');
+});
+
+test('the close button for screen readers is in the language of the locale', async () => {
+  const user = userEvent.setup();
+  render(
+    <LocaleProvider locale="nb">
+      <App />
+    </LocaleProvider>,
+  );
+  await openPalette(user);
+  const dialog = screen.getByRole('dialog', { name: 'Kommandoer' });
+  expect(
+    within(dialog).queryByRole('button', { name: 'Dismiss popup' }),
+  ).toBeNull();
+  await user.click(within(dialog).getByRole('button', { name: 'Lukk' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: 'Kommandoer' })).toBeNull(),
+  );
+  expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
 });
 
 test('placeholder and emptyText props win', async () => {
