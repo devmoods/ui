@@ -36,6 +36,7 @@ const pages = [
   '/top-layer',
   '/touch-sizes',
   '/hover-rtl',
+  '/in-view',
 ];
 
 export default function Home() {
