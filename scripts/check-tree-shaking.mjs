@@ -113,9 +113,9 @@ const cases = [
     code: "export { Helmet } from '@devmoods/ui/helmet';",
     uses: 'dist/helmet.js',
   },
-  // With CommandPalette and useElementSize, the full library gzips to
-  // ~172.8 KB on Node 26, and about 0.6 KB more on Node 24 in CI.
-  { code: "export * from '@devmoods/ui';", maxGzip: 174 },
+  // With useHotkeys and useElementSize, the full library gzips to
+  // ~174.1 KB on Node 26, and about 0.7 KB more on Node 24 in CI.
+  { code: "export * from '@devmoods/ui';", maxGzip: 175.5 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

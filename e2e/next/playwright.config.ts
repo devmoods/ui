@@ -24,6 +24,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Keys and modifiers differ between browsers (useHotkeys).
     // The Spreadsheet uses focus, pointer events and the clipboard, the
     // toast uses pointer events, and the top layer test uses a modal
     // <dialog>, [popover] and inert. These differ between browsers.
@@ -36,6 +37,7 @@ export default defineConfig({
     {
       name: 'firefox',
       testMatch: [
+        'hotkeys.spec.ts',
         'input.spec.ts',
         'spreadsheet.spec.ts',
         'toast.spec.ts',
@@ -48,6 +50,7 @@ export default defineConfig({
     {
       name: 'webkit',
       testMatch: [
+        'hotkeys.spec.ts',
         'input.spec.ts',
         'spreadsheet.spec.ts',
         'toast.spec.ts',
