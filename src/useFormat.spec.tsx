@@ -32,6 +32,21 @@ test('uses the locale from LocaleProvider', () => {
   expect(text(format.formatNumber(1234.5))).toBe('1 234,5');
 });
 
+test('gives formatRelativeTime with the locale', () => {
+  const now = new Date('2026-10-20T14:30').getTime();
+  const hourAgo = now - 60 * 60 * 1000;
+  const { result } = renderHook(() => useFormat(), {
+    wrapper: inLocale('nb-NO'),
+  });
+
+  expect(result.current.formatRelativeTime(hourAgo, { now })).toBe(
+    'for 1 time siden',
+  );
+  expect(
+    result.current.formatRelativeTime(hourAgo, { now, locale: 'en' }),
+  ).toBe('1 hour ago');
+});
+
 test('a locale in the options wins', () => {
   const { result } = renderHook(() => useFormat(), {
     wrapper: inLocale('nb-NO'),

@@ -7,6 +7,8 @@ import {
   formatDateTime,
   type FormatDateOptions,
   type FormatDateTimeOptions,
+  formatRelativeTime,
+  type FormatRelativeTimeOptions,
   formatTime,
   type FormatTimeOptions,
 } from './format/datetime';
@@ -19,6 +21,10 @@ export interface Formatters {
   formatTime: (date: DateIsh, options?: FormatTimeOptions) => string;
   formatCurrency: (value: number, options?: FormatCurrencyOptions) => string;
   formatNumber: (value: number, options?: FormatNumberOptions) => string;
+  formatRelativeTime: (
+    date: DateIsh | number,
+    options?: FormatRelativeTimeOptions,
+  ) => string;
 }
 
 // A `locale` in the options wins. `undefined` there means "not given".
@@ -47,6 +53,8 @@ export function useFormat(): Formatters {
         formatCurrency(value, withLocale(options, locale)),
       formatNumber: (value, options) =>
         formatNumber(value, withLocale(options, locale)),
+      formatRelativeTime: (date, options) =>
+        formatRelativeTime(date, withLocale(options, locale)),
     }),
     [locale],
   );

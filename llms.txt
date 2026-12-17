@@ -2425,7 +2425,8 @@ export function DueDate({ date }: { date: string }) {
 - `formatRelativeTime(date, { now, locale, style })` gives the text of
   `RelativeTime` as a string, for an `aria-label` or a notification. It
   does not follow the clock, and on the server it uses the time of the
-  render. On a page, use `RelativeTime`.
+  render. On a page, use `RelativeTime`. In a component, `useFormat()`
+  gives it with the locale from `LocaleProvider`.
 
 ## Spreadsheets
 
