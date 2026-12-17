@@ -74,6 +74,7 @@ export function CircularProgress({
       }}
     >
       <svg
+        aria-hidden="true"
         className={cx({
           [styles.indeterminate]: value == null,
           [styles.static]: typeof value === 'number',

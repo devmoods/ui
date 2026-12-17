@@ -22,6 +22,7 @@ test('<Alert />', async () => {
         class="_title_d237c6"
       >
         <svg
+          aria-hidden="true"
           class="_icon_d237c6"
           fill="currentColor"
           height="1em"
@@ -145,4 +146,15 @@ test('<Alert /> without a title puts the text next to the icon', () => {
   expect((container.firstChild as HTMLElement).className).not.toMatch(
     /noTitle/,
   );
+});
+
+test('<Alert /> hides its icons from screen readers', () => {
+  const { container } = render(
+    <Alert {...defaultProps} title="Saved" onClose={() => {}} />,
+  );
+  const icons = container.querySelectorAll('svg');
+  expect(icons).toHaveLength(2);
+  for (const icon of icons) {
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+  }
 });

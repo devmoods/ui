@@ -75,6 +75,7 @@ export function ShareButton({
           aria-label={label}
         >
           <svg
+            aria-hidden="true"
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 512 512"
             // Sized from the button text. A bit larger than the text, as the

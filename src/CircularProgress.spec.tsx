@@ -146,3 +146,11 @@ test('<CircularProgress value /> shows an empty ring when the value is not a num
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   expect(circle.style.strokeDashoffset).toBe(empty);
 });
+
+test('<CircularProgress /> hides its drawing from screen readers', () => {
+  render(<CircularProgress value={40} />);
+  expect(screen.getByRole('progressbar').querySelector('svg')).toHaveAttribute(
+    'aria-hidden',
+    'true',
+  );
+});
