@@ -30,7 +30,9 @@ export default defineConfig({
     // <dialog>, [popover] and inert. These differ between browsers.
     // Input checks caret visibility and page and panel scrolling. The
     // bars for iOS Safari under the sidebar menu are checked in WebKit,
-    // which picks them by hit-testing. The other tests run in Chromium
+    // which picks them by hit-testing. Browsers give ResizeObserver's box
+    // sizes in different ways (WebKit has no screen-pixel box), so
+    // useElementSize runs in all three. The other tests run in Chromium
     // only.
     {
       name: 'firefox',
@@ -41,6 +43,7 @@ export default defineConfig({
         'toast.spec.ts',
         'toast-overlays.spec.ts',
         'top-layer.spec.ts',
+        'element-size.spec.ts',
       ],
       use: { ...devices['Desktop Firefox'] },
     },
@@ -54,6 +57,7 @@ export default defineConfig({
         'toast-overlays.spec.ts',
         'top-layer.spec.ts',
         'sidebar-safari-bars.spec.ts',
+        'element-size.spec.ts',
       ],
       use: { ...devices['Desktop Safari'] },
     },

@@ -102,6 +102,13 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   `IntersectionObserver` after server rendering: the server says `false`,
   the hook follows scrolling, and with `once` it stays `true`. A box 70px
   of 100px in view counts at `threshold: 0.7`.
+- `tests/element-size.spec.ts`: `useElementSize` with the real
+  `ResizeObserver` after server rendering: the content box and the border
+  box follow a change of size and `display: none`, vertical text keeps
+  width and height, also for a shape in a vertical svg, a key from the
+  writing mode measures a turned box again, and screen pixels are the content box times the
+  device pixel ratio (2 in WebKit, which has no screen-pixel box, so the
+  hook scales it).
 - `tests/lightbox.spec.ts`: touch in `ImageLightbox`: the thumbnail strip
   scrolls with a swipe, a drag down closes it, and deleting photos while
   it is open shows the nearest one and gives focus back. With `zoom`, a

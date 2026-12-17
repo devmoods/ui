@@ -2189,6 +2189,81 @@ export function ProductReviews() {
   again when `inView` is still `true` after the rows render, or show a
   button.
 
+### The size of an element
+
+`useElementSize` gives the width and height of an element, and follows
+them when they change. Use it for charts, canvases and virtual lists that
+need the size in pixels. For layout alone, use CSS (`ResponsiveValue`
+props, container queries), so the server HTML is right.
+
+```tsx
+import { Stack, Text, useElementSize } from '@devmoods/ui';
+
+function Bars({ width, height }: { width: number; height: number }) {
+  const values = [3, 7, 4, 9];
+  const barWidth = width / values.length;
+  return (
+    <svg width={width} height={height} role="img" aria-label="Sales by week">
+      {values.map((value, index) => (
+        <rect
+          key={index}
+          x={index * barWidth + 4}
+          y={height - (value / 10) * height}
+          width={Math.max(barWidth - 8, 0)}
+          height={(value / 10) * height}
+          fill="var(--colors-primary)"
+        />
+      ))}
+    </svg>
+  );
+}
+
+export function SalesChart() {
+  const { ref, width } = useElementSize<HTMLDivElement>();
+
+  return (
+    <Stack spacing="s">
+      <Text>Sales by week</Text>
+      {/* The box gets its size from CSS. The chart follows it. */}
+      <div ref={ref} style={{ height: 200 }}>
+        {width > 0 && <Bars width={width} height={200} />}
+      </div>
+    </Stack>
+  );
+}
+```
+
+- `useElementSize(options)` gives `{ ref, width, height }`. Put `ref` on
+  the element. To use your own ref too, combine them with `useForkedRef`.
+- Options: `box`, `enabled` (`false` stops and keeps the last size) and
+  `initialSize`.
+- `box` is the part that is measured: `'content-box'` (default, inside
+  the padding, like CSS `width`), `'border-box'` (with padding and
+  border) or `'device-pixel-content-box'` (the content box in screen
+  pixels, for the size of a `<canvas>` buffer). Sizes are in CSS pixels
+  and can have decimals. Screen pixels are whole numbers. Browsers
+  without screen pixels (Safari) get the content box times
+  `devicePixelRatio`, rounded. A new `box` keeps the last size until
+  the new box is measured, after the next layout.
+- The server, the first render and a new element use `initialSize`
+  (default `{ width: 0, height: 0 }`). So does a browser without
+  `ResizeObserver`, which also means tests in jsdom. Render what needs
+  the size only when `width > 0`, or give `initialSize` the size the
+  element most often has.
+- An element with `display: none` measures `0` by `0`, and gets its size
+  back when it shows again.
+- With `'device-pixel-content-box'`, the size follows the screen, also
+  when the window moves to a screen with other pixels.
+- The border box and screen pixels go along the text. When only the
+  writing mode changes (`writing-mode: vertical-rl`), the browser does
+  not measure again, and `width` and `height` stay swapped. If it can
+  change, give the element `key={writingMode}`, so it is measured as a
+  new element.
+- The size comes after the browser has laid out the page, so the first
+  frame can show `initialSize`. Give the element its size with CSS, and
+  do not make its own size depend on the measure, or it can change in
+  a loop.
+
 ### Keyboard shortcuts
 
 `useHotkeys` runs a function when the user presses a shortcut. Use it for
