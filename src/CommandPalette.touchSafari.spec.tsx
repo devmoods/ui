@@ -273,3 +273,70 @@ test('does not steal focus from the close button when an item disappears', async
   );
   expect(closeButton).toHaveFocus();
 });
+
+test('scrolls the default option into view when refocusing search or shrinking the list', async () => {
+  let onResize: ResizeObserverCallback | undefined;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: ResizeObserverCallback) {
+        onResize = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  try {
+    const user = userEvent.setup();
+    render(
+      <App
+        items={[
+          item('Locked', { disabled: true }),
+          item('First enabled'),
+          item('Second enabled'),
+        ]}
+      />,
+    );
+    await openPalette(user);
+
+    const list = screen.getByRole('listbox');
+    let listHeight = 200;
+    Object.defineProperty(list, 'clientHeight', {
+      configurable: true,
+      get: () => listHeight,
+    });
+
+    // Simulate list scrolled past First enabled when refocusing the search field.
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    await waitFor(() => expect(option('Second enabled')).toHaveFocus());
+    list.scrollTop = 120;
+    vi.spyOn(list, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 100, 300, listHeight),
+    );
+    vi.spyOn(
+      option('First enabled'),
+      'getBoundingClientRect',
+    ).mockReturnValueOnce(new DOMRect(0, 40, 300, 44));
+
+    await user.click(input());
+    expect(input()).toHaveFocus();
+    expect(list.scrollTop).toBe(60);
+
+    // Growing the list does not touch scrollTop.
+    listHeight = 260;
+    onResize?.([], {} as ResizeObserver);
+    expect(list.scrollTop).toBe(60);
+
+    // Shrinking the list reveals a default option below the bottom edge.
+    vi.spyOn(
+      option('First enabled'),
+      'getBoundingClientRect',
+    ).mockReturnValueOnce(new DOMRect(0, 260, 300, 44));
+    listHeight = 140;
+    onResize?.([], {} as ResizeObserver);
+    // listRect.bottom is 240, itemRect.bottom is 304 -> scrolls by 64.
+    expect(list.scrollTop).toBe(124);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -114,6 +114,22 @@ function firstEnabled(
   return undefined;
 }
 
+// Scrolls only the list so its default-active option is visible inside it,
+// leaving page scroll and focus untouched.
+function revealDefaultActive(list: HTMLElement) {
+  const target = list.querySelector<HTMLElement>('[data-default-active]')!;
+  const listRect = list.getBoundingClientRect();
+  const itemRect = target.getBoundingClientRect();
+  if (itemRect.top < listRect.top) {
+    list.scrollTop += itemRect.top - listRect.top;
+  } else if (itemRect.bottom > listRect.bottom) {
+    list.scrollTop += Math.min(
+      itemRect.bottom - listRect.bottom,
+      itemRect.top - listRect.top,
+    );
+  }
+}
+
 /**
  * A search field with a list of commands, in a dialog near the top of the
  * screen. Arrow keys move in the list, Enter runs the command and Escape
@@ -362,16 +378,41 @@ function Commands({
     focusLoop: false,
     compositeElementInFocusOrder: false,
   });
-  const virtualFocus = Ariakit.useStoreState(store, 'virtualFocus');
-  const activeId = Ariakit.useStoreState(store, 'activeId');
+  // Narrowed to a boolean so moving between options with virtualFocus on
+  // does not re-render Commands or rerun the filter.
+  const usesDefaultActive = Ariakit.useStoreState(
+    store,
+    (state) => !state.virtualFocus && state.activeId == null,
+  );
   const [inputFocused, setInputFocused] = useState(false);
   // On touch Safari Ariakit turns virtualFocus off and keeps activeId empty
   // while the search field has focus. Visually mark the first enabled result
   // that Enter will run without setting activeId.
   const defaultActiveItem =
-    !virtualFocus && activeId == null && inputFocused
-      ? firstEnabled(shown)
-      : undefined;
+    usesDefaultActive && inputFocused ? firstEnabled(shown) : undefined;
+  const defaultActiveId = defaultActiveItem?.id;
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Keep the default-active option visible when the search field regains
+  // focus, filtering changes the top match, or the keyboard shrinks the
+  // list, without interfering with manual scrolling.
+  useEffect(() => {
+    if (!isOpen || defaultActiveId == null) {
+      return;
+    }
+    const list = listRef.current!;
+    revealDefaultActive(list);
+    let previousHeight = list.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const nextHeight = list.clientHeight;
+      if (nextHeight < previousHeight) {
+        revealDefaultActive(list);
+      }
+      previousHeight = nextHeight;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [isOpen, defaultActiveId]);
 
   // Ariakit passes Enter on to the active item as a new key press, which
   // no longer says that an input method is composing text. Enter that picks
@@ -437,6 +478,7 @@ function Commands({
       </div>
       <KeepActive isOpen={isOpen} inputRef={inputRef} />
       <Ariakit.ComboboxList
+        ref={listRef}
         alwaysVisible
         className={styles.list}
         aria-busy={loading || undefined}

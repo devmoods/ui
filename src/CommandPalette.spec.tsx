@@ -774,3 +774,30 @@ test('hovering an item makes it active only on devices that can hover', async ()
   await user.hover(option('Home'));
   expect(option('Home')).toHaveAttribute('data-active-item', 'true');
 });
+
+test('moving between options with arrows and hover does not rerun the filter', async () => {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: query === '(hover: hover)',
+        media: query,
+      }) as MediaQueryList,
+  );
+  const user = userEvent.setup();
+  const filter = vi.fn((entry: CommandPaletteItem, query: string) =>
+    entry.label.toLowerCase().includes(query.toLowerCase()),
+  );
+  render(<App filter={filter} />);
+  await openPalette(user);
+  await user.keyboard('e');
+  expect(filter).toHaveBeenCalled();
+
+  filter.mockClear();
+  await user.keyboard('{ArrowDown}');
+  expect(input()).toHaveAttribute('aria-activedescendant', option('Home').id);
+  await user.keyboard('{ArrowUp}');
+  expect(input()).toHaveAttribute('aria-activedescendant', option('Search').id);
+  await user.hover(option('Settings'));
+  expect(option('Settings')).toHaveAttribute('data-active-item', 'true');
+  expect(filter).not.toHaveBeenCalled();
+});
