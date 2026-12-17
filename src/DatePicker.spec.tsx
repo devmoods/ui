@@ -451,6 +451,31 @@ test('<DatePicker /> onKeyDown is called once on Escape, and the calendar still 
   expect(onKeyDown).toHaveBeenCalledTimes(4);
 });
 
+test('<DatePicker /> onKeyDown can keep the calendar and typed text on Escape', async () => {
+  const user = userEvent.setup();
+  render(
+    <DatePicker
+      label="Date"
+      value={new Date(2026, 9, 17)}
+      onChange={() => {}}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+        }
+      }}
+    />,
+  );
+  const input = screen.getByLabelText('Date');
+
+  await user.click(input);
+  await user.type(input, 'x');
+  await user.keyboard('{Escape}');
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  expect(input).toHaveValue('2026-10-17x');
+});
+
 test('<DatePicker /> onClick with preventDefault keeps the calendar closed', async () => {
   const user = userEvent.setup();
   render(

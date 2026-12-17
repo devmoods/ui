@@ -30,7 +30,7 @@ import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useLocaleProp } from './useLocaleProp';
-import { usePortalRoot } from './usePortalRoot';
+import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
@@ -156,17 +156,33 @@ function DatePickerContent({
   const isLocked = () => locked || isDisabledField(inputRef.current);
   useOnDisabled(inputRef, open, () => closeCalendar(false));
 
+  // Ariakit asks `hideOnEscape` before the input and the calendar handle
+  // the key, and closes after them, unless one of them prevented it. So the
+  // Escape is only noted there, and the close happens in `setOpen`.
+  const popupEscape = usePopupEscape();
+  const escapeRef = useRef(false);
+
   // Ariakit places the calendar below the input, or above when there is more
   // room, and closes it on Escape and on clicks and focus outside.
   const popover = Ariakit.usePopoverStore({
     open,
-    // Like on a click outside: a close that saves the typed text.
     setOpen: (next) => {
       // The field opens the calendar itself: there is no disclosure for
       // Ariakit to open it. An open from Ariakit is still kept.
       /* v8 ignore else -- Ariakit only closes the calendar */
       if (!next) {
-        closeCalendar(true);
+        popupEscape.onOpenChange(false);
+        if (escapeRef.current) {
+          // Escape throws away typed text, and gives focus back to the
+          // input.
+          escapeRef.current = false;
+          closeCalendar(false);
+          discardTyping();
+          focusInput();
+        } else {
+          // Like on a click outside: a close that saves the typed text.
+          closeCalendar(true);
+        }
       } else {
         setOpen(true);
       }
@@ -264,12 +280,9 @@ function DatePickerContent({
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // The user's handler runs first, and it or a parent can stop what the
-    // keys do here. Escape with the calendar open comes here already
-    // prevented by its hideOnEscape, so for Escape only a new
-    // preventDefault counts.
-    const escapePrevented = event.key === 'Escape' && event.defaultPrevented;
+    // keys do here.
     onKeyDown?.(event);
-    if (event.defaultPrevented && !escapePrevented) {
+    if (event.defaultPrevented) {
       return;
     }
     if (event.nativeEvent.isComposing) {
@@ -287,13 +300,11 @@ function DatePickerContent({
       event.preventDefault();
       commitFromText();
     }
-    // Escape closes the calendar and throws away typed text. When it does
-    // one of them, it is prevented, so a Modal around the field stays open.
-    if (event.key === 'Escape') {
-      if (open || hasUserInput) {
-        event.preventDefault();
-      }
-      setOpen(false);
+    // With the calendar open, Escape closes it after this (see
+    // `usePopupEscape`). With it closed, Escape throws away typed text, and
+    // is prevented, so a Modal around the field stays open.
+    if (event.key === 'Escape' && !open && hasUserInput) {
+      event.preventDefault();
       discardTyping();
     }
   };
@@ -400,16 +411,14 @@ function DatePickerContent({
           hideOnEscape={(event: globalThis.KeyboardEvent) => {
             // Ariakit keeps a closed calendar for a moment before it removes
             // it. An Escape then is for a Modal around the field.
-            if (!open || event.isComposing) {
+            if (!open || !popupEscape.hideOnEscape(event)) {
               return false;
             }
-            // Before focus goes back to the input, which forgets the typed
-            // text that is waiting.
-            closeCalendar(false);
-            focusInput();
-            // The calendar closes now, so this Escape must not also close a
-            // native <dialog> around it. Nothing in the calendar uses Escape.
-            event.preventDefault();
+            escapeRef.current = true;
+            // Only for this key press.
+            setTimeout(() => {
+              escapeRef.current = false;
+            });
             return true;
           }}
           // The input and its button are outside the popover, but clicks and
