@@ -532,7 +532,7 @@ test.each([
 // Card or ListGroupItem with a LinkOverlay must still sit above the overlay.
 test.each([
   ['Card.module.scss', '.card'],
-  ['ListGroup.module.scss', '.rich'],
+  ['ListGroup.module.scss', '.listGroupItem'],
 ])('%s lifts controls above a LinkOverlay without :has()', (file, root) => {
   const lifted: string[] = [];
   getSheet(file).root.walkRules((rule) => {
