@@ -1197,3 +1197,29 @@ describe('<DatePicker /> in a fieldset that is disabled while it is open', () =>
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+test('<DatePicker /> ignores Enter and Escape during IME composition', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <DatePicker
+      label="Date"
+      value={new Date(2026, 9, 17)}
+      onChange={onChange}
+    />,
+  );
+  const input = screen.getByLabelText('Date');
+
+  await user.click(input);
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  await user.clear(input);
+  await user.type(input, '2026');
+
+  fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+  expect(input).toHaveValue('2026');
+  expect(onChange).not.toHaveBeenCalled();
+
+  fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+  expect(input).toHaveValue('2026');
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});

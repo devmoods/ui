@@ -2238,4 +2238,29 @@ describe('Spreadsheet', () => {
       expect(text(0, 0)).toBe('a');
     });
   });
+
+  it('ignores a second pointer during column resize', () => {
+    const onColumnResize = vi.fn();
+    render(
+      <Spreadsheet
+        value={[['a', 'b']]}
+        onChange={vi.fn()}
+        onColumnResize={onColumnResize}
+      />,
+    );
+    const handle = screen
+      .getByRole('columnheader', { name: 'A' })
+      .querySelector<HTMLElement>('[aria-hidden="true"]')!;
+
+    fireEvent.pointerDown(handle, { pointerId: 1, clientX: 100 });
+    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 140 });
+    // A second finger moving or lifting must not jump the width or end the drag.
+    fireEvent.pointerMove(handle, { pointerId: 2, clientX: 300 });
+    fireEvent.pointerUp(handle, { pointerId: 2, clientX: 300 });
+    expect(onColumnResize).not.toHaveBeenCalled();
+
+    fireEvent.pointerUp(handle, { pointerId: 1, clientX: 140 });
+    expect(onColumnResize).toHaveBeenCalledTimes(1);
+    expect(onColumnResize).toHaveBeenCalledWith(0, 140);
+  });
 });

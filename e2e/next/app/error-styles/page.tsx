@@ -4,6 +4,7 @@ import {
   Checkbox,
   DateRangeCalendar,
   Label,
+  NumberInput,
   Picker,
   Radio,
   RadioGroup,
@@ -125,6 +126,8 @@ export default function Page() {
       <Label id="label-error" error>
         Label with error
       </Label>
+      <NumberInput id="number-valid" label="Valid number" defaultValue="10" />
+      <NumberInput id="number-invalid" label="Invalid number" />
     </Stack>
   );
 }

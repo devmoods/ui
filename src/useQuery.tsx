@@ -84,17 +84,26 @@ export function hashKey(obj: unknown): string {
       this != null && typeof this === 'object'
         ? (this as Record<string, unknown>)[key]
         : value;
-    if (raw instanceof URL) {
-      return `\0URL:${raw.href}`;
-    }
-    if (raw instanceof URLSearchParams) {
-      return `\0URLSearchParams:${raw.toString()}`;
-    }
-    if (raw instanceof Headers) {
-      return `\0Headers:${hashKey([...raw.entries()])}`;
-    }
-    if (raw instanceof FormData) {
-      return `\0FormData:${hashKey([...raw.entries()])}`;
+    if (raw != null && typeof raw === 'object') {
+      const rawTag = Object.prototype.toString.call(raw);
+      if (rawTag === '[object URL]' && typeof (raw as URL).href === 'string') {
+        return `\0URL:${(raw as URL).href}`;
+      }
+      if (rawTag === '[object URLSearchParams]') {
+        return `\0URLSearchParams:${(raw as URLSearchParams).toString()}`;
+      }
+      if (
+        rawTag === '[object Headers]' &&
+        typeof (raw as Headers).entries === 'function'
+      ) {
+        return `\0Headers:${hashKey([...(raw as Headers).entries()])}`;
+      }
+      if (
+        rawTag === '[object FormData]' &&
+        typeof (raw as FormData).entries === 'function'
+      ) {
+        return `\0FormData:${hashKey([...(raw as FormData).entries()])}`;
+      }
     }
     if (value === undefined) {
       return '\0undefined';
@@ -114,20 +123,29 @@ export function hashKey(obj: unknown): string {
       if (Array.isArray(value)) {
         return value;
       }
-      if (value instanceof Set) {
-        return `\0Set:${hashKey([...value])}`;
+      const valueTag = Object.prototype.toString.call(value);
+      if (
+        valueTag === '[object Set]' &&
+        typeof (value as Set<unknown>)[Symbol.iterator] === 'function'
+      ) {
+        return `\0Set:${hashKey([...(value as Set<unknown>)])}`;
       }
-      if (value instanceof Map) {
-        return `\0Map:${hashKey([...value.entries()])}`;
+      if (
+        valueTag === '[object Map]' &&
+        typeof (value as Map<unknown, unknown>).entries === 'function'
+      ) {
+        return `\0Map:${hashKey([...(value as Map<unknown, unknown>).entries()])}`;
       }
-      if (value instanceof RegExp) {
-        return `\0RegExp:${value.toString()}`;
+      if (valueTag === '[object RegExp]') {
+        return `\0RegExp:${(value as RegExp).toString()}`;
       }
-      if (typeof File !== 'undefined' && value instanceof File) {
-        return `\0File:${hashKey([value.name, value.size, value.type, value.lastModified])}`;
+      if (valueTag === '[object File]') {
+        const file = value as File;
+        return `\0File:${hashKey([file.name, file.size, file.type, file.lastModified])}`;
       }
-      if (typeof Blob !== 'undefined' && value instanceof Blob) {
-        return `\0Blob:${hashKey([value.size, value.type])}`;
+      if (valueTag === '[object Blob]') {
+        const blob = value as Blob;
+        return `\0Blob:${hashKey([blob.size, blob.type])}`;
       }
       // Objects with a class and no own keys keep their state where it can
       // not be read. One with its own toString, like `Intl.Locale`, is

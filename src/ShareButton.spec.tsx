@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
+import { onTestFinished } from 'vitest';
 
 import { ShareButton } from './ShareButton';
 
@@ -96,4 +97,28 @@ test('<ShareButton /> forwards ref, className, style, aria-label and onClick', a
   expect(onClick).toHaveBeenCalledTimes(1);
   // defaultPrevented stops opening the share dialog
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('<ShareButton /> keeps its Modal mounted and returns focus to the button on close', async () => {
+  // jsdom has no layout, and Ariakit only moves focus to what is visible.
+  const rects = vi
+    .spyOn(Element.prototype, 'getClientRects')
+    .mockReturnValue([{}] as unknown as DOMRectList);
+  Element.prototype.scrollIntoView = vi.fn();
+  onTestFinished(() => {
+    rects.mockRestore();
+  });
+  const user = userEvent.setup();
+  render(<ShareButton title="Page" url="https://example.com" />);
+  const button = screen.getByRole('button', { name: 'Share' });
+
+  // Keeping the modal mounted lets Ariakit track the trigger click (needed in
+  // Safari where clicking a button does not focus it) and restore focus.
+  expect(document.querySelector('[data-dialog]')).toBeInTheDocument();
+
+  await user.click(button);
+  expect(await screen.findByRole('dialog')).toBeInTheDocument();
+
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(button).toHaveFocus());
 });

@@ -143,3 +143,12 @@ test('<NotificationBadge /> uses the texts of the locale', () => {
   ).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Nytt' })).toBeInTheDocument();
 });
+
+test('<NotificationBadge dot gap /> forwards gap via --notification-badge-gap', () => {
+  const { container, rerender } = render(<NotificationBadge count={1} dot />);
+  const root = container.firstChild as HTMLElement;
+  expect(root.style.getPropertyValue('--notification-badge-gap')).toBe('');
+
+  rerender(<NotificationBadge count={1} dot gap="6px" />);
+  expect(root.style.getPropertyValue('--notification-badge-gap')).toBe('6px');
+});

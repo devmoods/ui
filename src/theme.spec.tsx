@@ -2941,4 +2941,46 @@ describe('derived text colors are readable', () => {
     // A tooltip that is readable keeps its colors.
     expect(theme.tokens.colors.tooltipText).toBe('#111111');
   });
+
+  test('blends translucent colors over the surface for focusRing and onPrimary', () => {
+    const theme = createTheme({
+      colors: {
+        surface: '#ffffff',
+        primary: 'rgba(15, 23, 42, 0.2)',
+      },
+    });
+
+    // rgba(15, 23, 42, 0.2) on #ffffff looks light (~#cfd1d6), so text on it
+    // must be dark and the focus ring must be darkened to at least 3:1.
+    expect(theme.tokens.colors.onPrimary).toBe('#111827');
+    expect(theme.tokens.focusRing.color).toMatch(/^#[0-9a-f]{6}$/);
+    expect(
+      contrast(theme.tokens.focusRing.color, theme.tokens.colors.surface),
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  test('resets theme-body-background in getThemeVariables so nested scopes do not inherit outer gradients', () => {
+    const plain = createTheme({ id: 'plain' });
+    const withBg = createTheme({
+      id: 'with-bg',
+      theme: { bodyBackground: 'linear-gradient(#eee, #ccc)' },
+    });
+
+    expect(getThemeVariables(plain)['theme-body-background']).toBe('initial');
+    expect(getThemeVariables(withBg)['theme-body-background']).toBe(
+      'linear-gradient(#eee, #ccc)',
+    );
+  });
+
+  test('convertToDarkTheme handles an older theme without colors.selection', () => {
+    const light = createTheme({});
+    const { selection: _, ...oldColors } = light.tokens.colors;
+    const dark = convertToDarkTheme({
+      ...light,
+      tokens: { ...light.tokens, colors: oldColors },
+    } as typeof light);
+
+    expect(dark.tokens.colors.selection).toBeUndefined();
+    expect(dark.tokens.colors.surface).not.toBe(light.tokens.colors.surface);
+  });
 });

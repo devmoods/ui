@@ -94,26 +94,25 @@ export function ShareButton({
         </Button>
       </Tooltip>
 
-      {modal.isOpen && (
-        <Modal
-          title={t('shareButton.title', { title })}
-          initialFocusRef={inputRef}
-          onDismiss={modal.dismiss}
-        >
-          <Stack as="form" onSubmit={handleCopy} className="dmk-margin-top-s">
-            <Input
-              ref={inputRef}
-              label={t('shareButton.link')}
-              value={url}
-              onFocus={() => inputRef.current?.select()}
-              readOnly
-            />
-            <Button variant="outlined" type="submit">
-              {t(isCopied ? 'shareButton.copied' : 'shareButton.copy')}
-            </Button>
-          </Stack>
-        </Modal>
-      )}
+      <Modal
+        isOpen={modal.isOpen}
+        title={t('shareButton.title', { title })}
+        initialFocusRef={inputRef}
+        onDismiss={modal.dismiss}
+      >
+        <Stack as="form" onSubmit={handleCopy} className="dmk-margin-top-s">
+          <Input
+            ref={inputRef}
+            label={t('shareButton.link')}
+            value={url}
+            onFocus={() => inputRef.current?.select()}
+            readOnly
+          />
+          <Button variant="outlined" type="submit">
+            {t(isCopied ? 'shareButton.copied' : 'shareButton.copy')}
+          </Button>
+        </Stack>
+      </Modal>
     </>
   );
 }

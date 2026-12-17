@@ -17,7 +17,8 @@ export function getThemeVariables(
     );
   variables['colors-active-text'] ??= 'var(--colors-primary)';
   // Keep decorations out of nested themes, including older saved themes.
-  // 'initial' makes var() use the Hero's own tint in the nested scope.
+  // 'initial' makes var() use the Hero's own tint or surface in the nested scope.
+  variables['theme-body-background'] ??= 'initial';
   variables['theme-hero-background'] ??= 'initial';
   variables['theme-hero-title-weight'] ??= 'initial';
   variables['button-contained-shadow'] ??= 'none';

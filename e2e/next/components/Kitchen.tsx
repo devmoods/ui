@@ -17,10 +17,12 @@ import {
   DateRangeCalendar,
   Divider,
   ErrorBoundary,
+  FieldSet,
   FileInput,
   HamburgerButton,
   ImageLightbox,
   Input,
+  Legend,
   Logo,
   Money,
   NotificationBadge,
@@ -39,9 +41,11 @@ import {
   Stack,
   Table,
   TableContainer,
+  TableFilterPanel,
   ThemeScope,
   TimePicker,
   Tooltip,
+  VisuallyHidden,
   createTheme,
   useCheckboxGroupState,
   useDarkMode,
@@ -141,6 +145,14 @@ export function Kitchen() {
           <Rating {...rating} />
           <Slider label="Volume" {...slider} />
           <FileInput label="Files" />
+          <FieldSet>
+            <Legend>
+              Extra <VisuallyHidden>details</VisuallyHidden>
+            </Legend>
+            <TableFilterPanel filterCount={1}>
+              <span>Filter body</span>
+            </TableFilterPanel>
+          </FieldSet>
           <ProgressBar value={0.4} aria-label="Progress" />
           <CircularProgress value={40} aria-label="Ring" />
           <Skeleton variant="rect" />

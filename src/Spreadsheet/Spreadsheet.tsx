@@ -1506,6 +1506,9 @@ function SpreadsheetContent({
     const before = offsets[col + 1] - offsets[col];
     let width = before;
     const onMove = (moveEvent: globalThis.PointerEvent) => {
+      if (moveEvent.pointerId !== event.pointerId) {
+        return;
+      }
       width = Math.max(
         MIN_COLUMN_WIDTH,
         Math.round(before + moveEvent.clientX - startX),
@@ -1514,7 +1517,10 @@ function SpreadsheetContent({
         current[col] === width ? current : { ...current, [col]: width },
       );
     };
-    const onUp = () => {
+    const onUp = (upEvent: globalThis.PointerEvent) => {
+      if (upEvent.pointerId !== event.pointerId) {
+        return;
+      }
       handle.removeEventListener('pointermove', onMove);
       handle.removeEventListener('pointerup', onUp);
       handle.removeEventListener('pointercancel', onUp);

@@ -125,6 +125,7 @@ export function useSwipeToClose({
   const wasDragged = useRef(false);
   const releasing = useRef<Release | null>(null);
   const latestClose = useRef(onClose);
+  const latestParkedChange = useRef(onParkedChange);
   // The elements that have inline styles from a drag or a release.
   const styled = useRef(new Set<HTMLElement>());
 
@@ -207,6 +208,7 @@ export function useSwipeToClose({
   const wasEnabled = useRef(enabled);
   useSafeLayoutEffect(() => {
     latestClose.current = onClose;
+    latestParkedChange.current = onParkedChange;
     if (enabled === wasEnabled.current) {
       return;
     }
@@ -216,7 +218,7 @@ export function useSwipeToClose({
       if (onParkedChange && releasing.current) {
         stopRelease();
         clearStyles();
-        onParkedChange(false);
+        latestParkedChange.current?.(false);
       }
       if (gesture.current) {
         const { axis } = gesture.current;
@@ -242,9 +244,9 @@ export function useSwipeToClose({
       releasing.current = null;
       removeStyles(elements);
       elements.clear();
-      onParkedChange?.(false);
+      latestParkedChange.current?.(false);
     };
-  }, [onParkedChange]);
+  }, []);
 
   // Removes the inline styles, so the CSS takes over.
   const clearStyles = () => {
@@ -582,7 +584,7 @@ export function useSwipeToClose({
         if (releasing.current !== held) {
           return;
         }
-        onParkedChange(true);
+        latestParkedChange.current?.(true);
       }
       return latestClose.current();
     };
@@ -603,7 +605,7 @@ export function useSwipeToClose({
       if (releasing.current === held) {
         stopRelease();
         clearStyles();
-        onParkedChange(false);
+        latestParkedChange.current?.(false);
       }
     };
     // A cancelled slide skips the request. A rejection keeps the view.

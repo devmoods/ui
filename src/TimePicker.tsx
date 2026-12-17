@@ -717,7 +717,7 @@ function TimePickerContent({
     };
 
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') {
+      if (event.key !== 'Escape' || event.isComposing) {
         return;
       }
       // Escape inside the input or popover is handled by their React
@@ -1027,6 +1027,9 @@ function TimePickerContent({
       event.preventDefault();
       openPicker(true);
     }
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
     // Enter saves the typed time or opens the picker. It must not also
     // submit the form. A read-only field has nothing to do, so the form is
     // sent as usual.
@@ -1111,7 +1114,11 @@ function TimePickerContent({
             document.activeElement === inputRef.current;
         }}
         onKeyDown={(event) => {
-          if (event.key === 'Escape' && !event.defaultPrevented) {
+          if (
+            event.key === 'Escape' &&
+            !event.defaultPrevented &&
+            !event.nativeEvent.isComposing
+          ) {
             event.preventDefault();
             setOpen(false);
             setHasUserInput(false);
@@ -1347,6 +1354,7 @@ function TimePickerContent({
               type="button"
               size="s"
               className={styles.actionButton}
+              disabled={!hasAllowedTime}
               onClick={commitSelection}
               onKeyDown={(event) => {
                 // OK is the last thing in the picker, which is at the end of

@@ -171,3 +171,25 @@ test('<AccordionRow /> puts its button in a heading', () => {
     screen.getByRole('heading', { level: 2, name: 'Returns' }),
   ).toContainElement(screen.getByRole('button', { name: 'Returns' }));
 });
+
+test('<AccordionRow /> forwards className, style, ref and HTML props', () => {
+  const ref = { current: null as HTMLDivElement | null };
+  render(
+    <Accordion>
+      <AccordionRow
+        ref={ref}
+        title="Shipping"
+        className="custom-row"
+        style={{ marginTop: 12 }}
+        data-testid="row"
+      >
+        Ships in 2 days
+      </AccordionRow>
+    </Accordion>,
+  );
+
+  const row = screen.getByTestId('row');
+  expect(ref.current).toBe(row);
+  expect(row).toHaveClass('custom-row');
+  expect(row).toHaveStyle({ marginTop: '12px' });
+});

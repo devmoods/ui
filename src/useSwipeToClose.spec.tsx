@@ -1177,3 +1177,31 @@ test('stops listening for touch moves when turned off or removed', () => {
   unmount();
   expect(remove).toHaveBeenCalledWith('touchmove', expect.any(Function));
 });
+
+test('an inline onParkedChange callback does not cancel an active drag on re-render', () => {
+  const onParkedChange = vi.fn();
+  function StackPanel({ count }: { count: number }) {
+    const panelRef = useRef<HTMLDivElement>(null);
+    const handlers = useSwipeToClose({
+      enabled: true,
+      onClose: vi.fn(),
+      panelRef,
+      directions: ['right'],
+      onParkedChange: (parked) => onParkedChange(parked, count),
+    });
+    return <div data-testid="panel" ref={panelRef} {...handlers} />;
+  }
+  const { rerender } = render(<StackPanel count={0} />);
+  const panel = screen.getByTestId('panel');
+
+  down(panel);
+  move(panel, 250);
+  expect(panel.style.transform).toBe('translateX(50px)');
+
+  rerender(<StackPanel count={1} />);
+  expect(onParkedChange).not.toHaveBeenCalled();
+  expect(panel.style.transform).toBe('translateX(50px)');
+
+  move(panel, 280);
+  expect(panel.style.transform).toBe('translateX(80px)');
+});

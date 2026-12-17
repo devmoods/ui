@@ -47,3 +47,25 @@ test('<Footer /> with only a bottom line has no empty block above it', () => {
   expect(footer.children).toHaveLength(1);
   expect(footer.firstElementChild).toHaveTextContent('© 2026');
 });
+
+test('<FooterColumn /> forwards className, style, ref and HTML props', () => {
+  const ref = { current: null as HTMLElement | null };
+  render(
+    <Footer>
+      <FooterColumn
+        ref={ref}
+        title="Help"
+        className="custom-col"
+        style={{ marginTop: 8 }}
+        data-testid="col"
+      >
+        <a href="/faq">FAQ</a>
+      </FooterColumn>
+    </Footer>,
+  );
+
+  const col = screen.getByTestId('col');
+  expect(ref.current).toBe(col);
+  expect(col).toHaveClass('custom-col');
+  expect(col).toHaveStyle({ marginTop: '8px' });
+});

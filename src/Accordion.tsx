@@ -1,6 +1,7 @@
 import styles from './Accordion.module.scss';
 
 import {
+  type ComponentPropsWithRef,
   type ReactNode,
   type ReactElement,
   createContext,
@@ -17,7 +18,7 @@ import {
 } from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
-import { withAs } from './utils';
+import { cx, withAs } from './utils';
 
 /**
  * The open row. `undefined` means the user has not opened or closed a row
@@ -41,7 +42,10 @@ function useAccordion() {
   return context;
 }
 
-export interface AccordionRowProps {
+export interface AccordionRowProps extends Omit<
+  ComponentPropsWithRef<'div'>,
+  'title'
+> {
   title: ReactNode;
   children: ReactNode;
   /**
@@ -65,6 +69,8 @@ export function AccordionRow({
   value,
   headingLevel = 3,
   index,
+  className,
+  ...props
 }: AccordionRowProps) {
   const { active, setActive, initialIndex } = useAccordion();
   const id = useId();
@@ -78,7 +84,11 @@ export function AccordionRow({
   const panelId = `${id}panel`;
   const Heading = `h${headingLevel}` as const;
   return (
-    <div data-expanded={isActive} className={styles.accordionRow}>
+    <div
+      {...props}
+      data-expanded={isActive}
+      className={cx(styles.accordionRow, className)}
+    >
       {/* The WAI-ARIA accordion pattern: the button is in a heading. */}
       <Heading className={styles.accordionHeading}>
         <button

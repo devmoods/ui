@@ -264,6 +264,11 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
     return rgba != null && relativeLuminance(rgba) < 0.179;
   };
 
+  // The surfaces to measure other colors on. One that can not be read,
+  // like `transparent`, keeps those colors as they are.
+  const lightSurface = surfaceToMeasure(lightColors.surface);
+  const surface = surfaceToMeasure(colors.surface);
+
   // A dark tooltip and a dark header (`base`) already work in dark mode
   if (isDark(lightColors.tooltipBackground)) {
     for (const key of ['tooltipBackground', 'tooltipBorder', 'tooltipText']) {
@@ -274,15 +279,22 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
     // made light. Then the text is picked again.
     const text = parseCssColor(colors.tooltipText);
     const background = parseCssColor(String(colors.tooltipBackground));
+    const surfaceRgba = parseCssColor(surface);
+    const visibleBackground =
+      background != null && background[3] < 1 && surfaceRgba != null
+        ? blendColorOver(background, surfaceRgba)
+        : background;
     if (
       text != null &&
-      background != null &&
-      contrastRatio(text, background) < 4.5
+      visibleBackground != null &&
+      contrastRatio(text, visibleBackground) < 4.5
     ) {
       colors.tooltipText = contrastTextColor(
         colors.tooltipBackground,
         '#111827',
         '#f9fafb',
+        '#111827',
+        surface,
       );
     }
   }
@@ -295,6 +307,7 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
       '#1f2937',
       '#f9fafb',
       colors.baseText,
+      surface,
     );
   }
 
@@ -312,14 +325,10 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
         '#111827',
         '#fff',
         colors[key],
+        surface,
       );
     }
   }
-
-  // The surfaces to measure other colors on. One that can not be read,
-  // like `transparent`, keeps those colors as they are.
-  const lightSurface = surfaceToMeasure(lightColors.surface);
-  const surface = surfaceToMeasure(colors.surface);
 
   // Same for the status text colors, but a color set by the theme is only
   // adjusted.
@@ -336,11 +345,13 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
       colors[name],
     );
   }
-  colors.selection.text = selectionTextColor(
-    colors.selection.background,
-    surface,
-    colors.selection.text,
-  );
+  if (colors.selection != null) {
+    colors.selection.text = selectionTextColor(
+      colors.selection.background,
+      surface,
+      colors.selection.text,
+    );
+  }
   if (typeof colors.linkText === 'string') {
     colors.linkText = contrastOnSurface(colors.linkText, surface, 4.5);
   }
@@ -732,16 +743,37 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         linkText,
         activeText,
         primaryText,
-        baseText: base === '#ffffff' ? gray[70] : contrastTextColor(base),
+        baseText:
+          base === '#ffffff'
+            ? gray[70]
+            : contrastTextColor(
+                base,
+                '#1f2937',
+                '#f9fafb',
+                '#1f2937',
+                measuredSurface,
+              ),
         primary,
-        onPrimary: contrastTextColor(primary, '#111827', white, white),
+        onPrimary: contrastTextColor(
+          primary,
+          '#111827',
+          white,
+          white,
+          measuredSurface,
+        ),
         secondary,
         primaryLight: adjustColor(primary, 20),
         primaryDark: adjustColor(primary, blackishPrimary ? 32 : -20),
         secondaryLight: adjustColor(secondary, 20),
         secondaryDark: adjustColor(secondary, -20),
         danger,
-        onDanger: contrastTextColor(danger, '#111827', white, white),
+        onDanger: contrastTextColor(
+          danger,
+          '#111827',
+          white,
+          white,
+          measuredSurface,
+        ),
         // The status colors as text on the surface and on a tint
         dangerText: statusTextColor(danger, measuredSurface),
         warningText: statusTextColor(warning, measuredSurface),
@@ -750,11 +782,23 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         dangerLight: adjustColor(danger, 20),
         dangerDark: adjustColor(danger, -20),
         warning,
-        onWarning: contrastTextColor(warning, '#111827', white, '#111827'),
+        onWarning: contrastTextColor(
+          warning,
+          '#111827',
+          white,
+          '#111827',
+          measuredSurface,
+        ),
         warningTint: '#fde68a',
         warningLight: '#fffbeb',
         success,
-        onSuccess: contrastTextColor(success, '#111827', white, white),
+        onSuccess: contrastTextColor(
+          success,
+          '#111827',
+          white,
+          white,
+          measuredSurface,
+        ),
         successTint: '#a7f3d0',
         successLight: '#ecfdf5',
         info,
@@ -1399,20 +1443,36 @@ function restoreStyleProperty(
   }
 }
 
+function blendColorOver(foreground: RGBA, background: RGBA): RGBA {
+  const alpha = foreground[3];
+  return [
+    foreground[0] * alpha + background[0] * (1 - alpha),
+    foreground[1] * alpha + background[1] * (1 - alpha),
+    foreground[2] * alpha + background[2] * (1 - alpha),
+    1,
+  ];
+}
+
 function contrastTextColor(
   color: string,
   dark = '#1f2937',
   light = '#f9fafb',
   unknown = dark,
+  surface?: string,
 ) {
   const rgba = parseCssColor(color);
   if (rgba == null) {
     return unknown;
   }
-  const darkContrast = contrastRatio(rgba, hexToRGBA(dark));
-  const lightContrast = contrastRatio(rgba, hexToRGBA(light));
+  const surfaceRgba = surface != null ? parseCssColor(surface) : null;
+  const seen =
+    rgba[3] < 1 && surfaceRgba != null
+      ? blendColorOver(rgba, surfaceRgba)
+      : rgba;
+  const darkContrast = contrastRatio(seen, hexToRGBA(dark));
+  const lightContrast = contrastRatio(seen, hexToRGBA(light));
   if (Math.max(darkContrast, lightContrast) < 4.5) {
-    return relativeLuminance(rgba) > 0.179 ? '#000' : '#fff';
+    return relativeLuminance(seen) > 0.179 ? '#000' : '#fff';
   }
   return darkContrast >= lightContrast ? dark : light;
 }
@@ -1718,14 +1778,16 @@ function readableColor(
   if (colorRgba == null || backgroundRgba == null || textRgba == null) {
     return color;
   }
-  if (contrastRatio(colorRgba, backgroundRgba) >= minContrast) {
+  const visibleColor =
+    colorRgba[3] < 1 ? blendColorOver(colorRgba, backgroundRgba) : colorRgba;
+  if (contrastRatio(visibleColor, backgroundRgba) >= minContrast) {
     return color;
   }
 
   for (let percent = 5; percent < 100; percent += 5) {
     const mixed = [0, 1, 2].map((i) =>
       Math.round(
-        (colorRgba[i] * (100 - percent) + textRgba[i] * percent) / 100,
+        (visibleColor[i] * (100 - percent) + textRgba[i] * percent) / 100,
       ),
     );
     if (contrastRatio(mixed, backgroundRgba) >= minContrast) {

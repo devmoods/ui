@@ -1,3 +1,5 @@
+import { runInNewContext } from 'node:vm';
+
 import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { useEffect, useLayoutEffect } from 'react';
 import { hydrateRoot } from 'react-dom/client';
@@ -24,6 +26,17 @@ test('hashKey', () => {
   expect(hashKey([new URL('https://a.test')])).not.toEqual(
     hashKey(['https://a.test/']),
   );
+  // Cross-realm built-ins fail instanceof, so hashKey inspects their tag.
+  expect(hashKey([runInNewContext('new Set([1])')])).toEqual(
+    hashKey([new Set([1])]),
+  );
+  expect(hashKey([runInNewContext('new Set([1])')])).not.toEqual(
+    hashKey([runInNewContext('new Set([2])')]),
+  );
+  expect(hashKey([runInNewContext('new Map([["a", 1]])')])).toEqual(
+    hashKey([new Map([['a', 1]])]),
+  );
+  expect(hashKey([runInNewContext('/abc/i')])).toEqual(hashKey([/abc/i]));
   expect(hashKey([NaN])).not.toEqual(hashKey([null]));
   expect(hashKey([Infinity])).not.toEqual(hashKey([-Infinity]));
   expect(hashKey([Infinity])).not.toEqual(hashKey([null]));

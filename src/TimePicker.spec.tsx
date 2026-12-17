@@ -2122,3 +2122,32 @@ describe('<TimePicker /> in a fieldset that is disabled while it is open', () =>
     },
   );
 });
+
+test('<TimePicker /> ignores Enter and Escape during IME composition', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<TimePicker label="Time" value="10:00" onChange={onChange} />);
+  const input = screen.getByLabelText('Time');
+
+  await user.click(input);
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  await user.clear(input);
+  await user.type(input, '오후');
+
+  fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+  expect(input).toHaveValue('오후');
+  expect(onChange).not.toHaveBeenCalled();
+
+  fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+  expect(input).toHaveValue('오후');
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+test('<TimePicker /> disables OK when no time is allowed by min, max and step', async () => {
+  const user = userEvent.setup();
+  render(<TimePicker label="Time" min="10:05" max="10:10" step={1800} />);
+
+  await user.click(screen.getByLabelText('Time'));
+  expect(screen.getByRole('button', { name: 'Now' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
+});

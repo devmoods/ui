@@ -69,7 +69,7 @@ export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
     dot = false,
     label,
     pulse = false,
-    gap = '2px',
+    gap,
     style,
     ...props
   }) {
@@ -79,12 +79,18 @@ export const NotificationBadge = withAs<NotificationBadgeProps, 'div'>(
       max && count > max
         ? `${numberText(max, locale)}+`
         : numberText(count, locale);
+    const resolvedGap = gap ?? (dot ? undefined : '2px');
     return (
       <Component
         ref={ref}
         className={cx(styles.notificationBadge, className)}
         {...props}
-        style={{ ['--notification-badge-gap' as string]: gap, ...style }}
+        style={{
+          ...(resolvedGap !== undefined
+            ? { ['--notification-badge-gap' as string]: resolvedGap }
+            : undefined),
+          ...style,
+        }}
       >
         {children}
         {count > 0 && (
