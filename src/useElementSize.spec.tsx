@@ -314,13 +314,15 @@ describe('useElementSize', () => {
     expect(size()).toBe('100x50');
   });
 
-  it('starts again with a new box', () => {
+  it('keeps the last size until a new box is measured', () => {
     const { rerender } = render(<Probe />);
     last().fireSize(100, 50);
     const first = last();
     rerender(<Probe box="border-box" />);
     expect(first.disconnected).toBe(true);
     expect(last().observed[0].box).toBe('border-box');
+    // The last size stays until the new box is measured.
+    expect(size()).toBe('100x50');
     last().fire({ borderBoxSize: boxSize(110, 60) });
     expect(size()).toBe('110x60');
   });

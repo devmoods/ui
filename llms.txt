@@ -2251,7 +2251,8 @@ export function SalesChart() {
   pixels, for the size of a `<canvas>` buffer). Sizes are in CSS pixels
   and can have decimals. Screen pixels are whole numbers. Browsers
   without screen pixels (Safari) get the content box times
-  `devicePixelRatio`, rounded.
+  `devicePixelRatio`, rounded. A new `box` keeps the last size until
+  the new box is measured, after the next layout.
 - The server, the first render and a new element use `initialSize`
   (default `{ width: 0, height: 0 }`). So does a browser without
   `ResizeObserver`, which also means tests in jsdom. Render what needs

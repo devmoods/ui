@@ -19,6 +19,9 @@ export interface UseElementSizeOptions {
    * The border box and screen pixels go along the text: when only the
    * writing mode changes, the browser does not measure again. Give the
    * element a `key` from the writing mode if it can change.
+   *
+   * A new `box` keeps the last size until the new box is measured, after
+   * the next layout, so what needs the size does not blink away.
    */
   box?: ResizeObserverBoxOptions;
   /** `false` stops watching and keeps the last size. Default: `true`. */
