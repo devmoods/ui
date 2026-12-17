@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { type ReactNode } from 'react';
 
 import { LocaleProvider } from './LocaleProvider';
-import { useFormat } from './useFormat';
+import { type Formatters, useFormat } from './useFormat';
 
 // Intl puts different spaces in numbers and times in different versions.
 const text = (value: string) => value.replace(/[\u202f\u00a0]/g, ' ');
@@ -45,6 +45,18 @@ test('gives formatRelativeTime with the locale', () => {
   expect(
     result.current.formatRelativeTime(hourAgo, { now, locale: 'en' }),
   ).toBe('1 hour ago');
+});
+
+test('an app object with the formatters from before still fits Formatters', () => {
+  // Made before formatRelativeTime was added. Compiles without a cast.
+  const before: Formatters = {
+    formatDate: () => 'date',
+    formatDateTime: () => 'date and time',
+    formatTime: () => 'time',
+    formatCurrency: () => 'currency',
+    formatNumber: () => 'number',
+  };
+  expect(before.formatRelativeTime).toBeUndefined();
 });
 
 test('a locale in the options wins', () => {
