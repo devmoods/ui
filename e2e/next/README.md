@@ -2,8 +2,8 @@
 
 A small Next.js app that uses `@devmoods/ui` the way an app does, and
 Playwright tests that check server rendering (SSR) and hydration in
-Chromium. The Input, Spreadsheet, toast, toast overlay and top layer tests also
-run in Firefox and WebKit.
+Chromium. The hotkeys, Input, Spreadsheet, toast, toast overlay and top layer
+tests also run in Firefox and WebKit.
 Background: issue #16.
 
 ```sh
@@ -90,6 +90,11 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   layer still wins over the defaults in `global.css`, the page background
   does not repeat on a long page (also in the phone layout), and `html`,
   `body` and `body::before` can be styled by the app.
+- `tests/hotkeys.spec.ts`: `useHotkeys` with real keys: `mod` is ⌘ or
+  Ctrl like the platform, `/` focuses search without typing it, keys in
+  fields, a checkbox and radios are left alone, and shortcuts wait behind
+  a `Modal`, a modal `<dialog>` (also for a `target` around it) and a
+  modal in a shadow root, but not behind inert or hidden content.
 - `tests/loader.spec.ts`: a `Loader` is a status from the start, and only
   its content waits for the delay.
 - `tests/in-view.spec.ts`: `useInView` with the real

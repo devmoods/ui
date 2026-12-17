@@ -2252,7 +2252,9 @@ export function MessageList({ onSave }: { onSave: () => void }) {
   Shift+K. For a character like `?`, `/` or `@`, the keyboard layout
   decides if it needs Shift, Option or AltGr, so `?` runs however the
   user types it. Write the character, `?` and not `shift+/`, and add
-  `shift+` or `alt+` only when you want them.
+  `shift+` or `alt+` only when you want them. On a Mac, Option changes
+  the character (Option+- types `–`), so `alt+` with a character only
+  runs on Windows and Linux. Use a letter or digit with `alt+`.
 - When a modifier or the layout changes a letter or digit (Option+K
   types `˚` on a Mac, and a Russian layout types `л`), the place of the
   key counts: `alt+k` still runs.

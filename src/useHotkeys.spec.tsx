@@ -234,8 +234,13 @@ describe('useHotkeys', () => {
     press({ key: '?' });
     press({ key: '-' });
     expect(callback).not.toHaveBeenCalled();
+    // Windows and Linux.
     press({ key: '?', shiftKey: true });
-    press({ key: '-', altKey: true });
+    press({ key: '-', altKey: true, code: 'Minus' });
+    expect(callback).toHaveBeenCalledTimes(2);
+    // A Mac types another character with Option, so `alt+-` does not run
+    // there. The guide says so.
+    press({ key: '–', altKey: true, code: 'Minus' });
     expect(callback).toHaveBeenCalledTimes(2);
   });
 
