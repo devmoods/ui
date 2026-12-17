@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -111,6 +112,17 @@ describe('useElementSize', () => {
 
     last().fireSize(320.5, 200);
     expect(size()).toBe('320.5x200');
+    last().fireSize(100, 50);
+    expect(size()).toBe('100x50');
+  });
+
+  it('measures in StrictMode, where effects and refs run twice', () => {
+    render(
+      <StrictMode>
+        <Probe />
+      </StrictMode>,
+    );
+    expect(live()).toHaveLength(1);
     last().fireSize(100, 50);
     expect(size()).toBe('100x50');
   });
@@ -242,6 +254,17 @@ describe('useElementSize', () => {
     rerender(<Probe show={false} initialSize={{ width: 1, height: 2 }} />);
     expect(live()).toHaveLength(0);
     expect(size()).toBe('1x2');
+  });
+
+  it('drops the old size of an element swapped while disabled', () => {
+    const { rerender } = render(<Probe id="a" />);
+    last().fireSize(100, 50);
+    rerender(<Probe id="b" enabled={false} />);
+    expect(size()).toBe('0x0');
+    rerender(<Probe id="b" />);
+    expect(size()).toBe('0x0');
+    last().fireSize(200, 80);
+    expect(size()).toBe('200x80');
   });
 
   it('ignores entries after a disconnect', () => {

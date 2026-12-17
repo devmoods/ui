@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export interface ElementSize {
   width: number;
@@ -89,12 +89,11 @@ export function useElementSize<T extends Element = Element>({
   const [measure, setMeasure] = useState<Measure | null>(null);
 
   useEffect(() => {
-    if (!element) {
-      // Do not keep a removed element in memory.
-      setMeasure(null);
-      return;
-    }
-    if (!enabled || typeof ResizeObserver === 'undefined') {
+    // Do not keep an old or removed element in memory.
+    setMeasure((previous) =>
+      previous && previous.target !== element ? null : previous,
+    );
+    if (!element || !enabled || typeof ResizeObserver === 'undefined') {
       return;
     }
 
@@ -131,19 +130,11 @@ export function useElementSize<T extends Element = Element>({
     };
   }, [element, box, enabled]);
 
-  const ref = useCallback((node: T | null) => {
-    setElement(node);
-    // A new element is not measured yet. React can call this with null and
-    // then the same element again, as for an inline ref: that keeps the
-    // measure. The effect clears it when no element is left.
-    if (node) {
-      setMeasure((previous) => (previous?.target === node ? previous : null));
-    }
-  }, []);
-
+  // A new element is not measured yet. React can give the same element
+  // again, as for an inline ref, which keeps the measure.
   const current = measure && measure.target === element ? measure : null;
   return {
-    ref,
+    ref: setElement,
     width: current ? current.width : initialSize.width,
     height: current ? current.height : initialSize.height,
   };
