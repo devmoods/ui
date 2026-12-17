@@ -2202,7 +2202,7 @@ import { useRef, useState } from 'react';
 
 const messages = ['Welcome', 'Your invoice', 'Meeting notes'];
 
-export function Inbox({ onSave }: { onSave: () => void }) {
+export function MessageList({ onSave }: { onSave: () => void }) {
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [selected, setSelected] = useState(0);

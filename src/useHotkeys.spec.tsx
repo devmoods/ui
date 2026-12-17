@@ -97,11 +97,13 @@ describe('useHotkeys', () => {
     expect(callback).toHaveBeenCalledTimes(3);
   });
 
-  it('reads the platform from userAgentData when there is one', () => {
-    setPlatform('');
+  it('reads navigator.platform, not userAgentData', () => {
+    // Playwright's "Desktop Chrome" on a Mac says Windows here, but the
+    // keyboard is a Mac keyboard.
+    setPlatform('MacIntel');
     Object.defineProperty(navigator, 'userAgentData', {
       configurable: true,
-      value: { platform: 'macOS' },
+      value: { platform: 'Windows' },
     });
     try {
       const { callback } = setup('mod+s');

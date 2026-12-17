@@ -94,14 +94,11 @@ function parse(text: string): Hotkey | null {
   return hotkey.key ? hotkey : null;
 }
 
+// Like Ariakit, so its shortcuts and the app's agree. Not userAgentData:
+// device emulation in tests changes it, but not the keyboard. iPadOS says
+// it is a Mac.
 function isApple() {
-  const nav = navigator as Navigator & {
-    userAgentData?: { platform?: string };
-  };
-  // iPadOS says it is a Mac.
-  return /mac|iphone|ipad|ipod/i.test(
-    nav.userAgentData?.platform || nav.platform || '',
-  );
+  return /mac|iphone|ipad|ipod/i.test(navigator.platform);
 }
 
 function matches(hotkey: Hotkey, event: KeyboardEvent, apple: boolean) {
