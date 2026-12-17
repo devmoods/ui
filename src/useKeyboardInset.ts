@@ -7,7 +7,11 @@ import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 export function useKeyboardInset(isSheet: boolean, open: boolean) {
   // The portal may mount later, even in another window.
   const [panel, setPanel] = useState<HTMLElement | null>(null);
-  const [area, setArea] = useState<{ height: number; bottom?: number }>();
+  const [area, setArea] = useState<{
+    height: number;
+    top: number;
+    bottom?: number;
+  }>();
 
   useSafeLayoutEffect(() => {
     if (!isSheet || !open || !panel) {
@@ -34,10 +38,13 @@ export function useKeyboardInset(isSheet: boolean, open: boolean) {
         Math.round(height) < win.innerHeight
           ? Math.max(0, win.innerHeight - height - offsetTop)
           : undefined;
+      // A panel at the top, like CommandPalette, moves down with the
+      // visible area when the keyboard pans it down the page.
+      const top = Math.max(0, offsetTop);
       setArea((prev) =>
-        prev?.height === height && prev.bottom === bottom
+        prev?.height === height && prev.top === top && prev.bottom === bottom
           ? prev
-          : { height, bottom },
+          : { height, top, bottom },
       );
     };
     update();
@@ -61,6 +68,7 @@ export function useKeyboardInset(isSheet: boolean, open: boolean) {
       isSheet && area
         ? {
             '--sheet-height': `${area.height}px`,
+            '--sheet-top': `${area.top}px`,
             ...(area.bottom != null && {
               '--sheet-inset': `${area.bottom}px`,
               // The home indicator is below the keyboard.

@@ -155,6 +155,8 @@ async function findPeople(search: string, signal?: AbortSignal) {
 /**
  * The app searches, here on a slow server. `filter={false}` shows the
  * results as they are, and `loading` tells the user they are on the way.
+ * While they load, the palette shows no items, so Enter can not run a
+ * result for older text.
  */
 export function SearchOnTheServer() {
   const [open, setOpen] = useState(false);
@@ -165,6 +167,9 @@ export function SearchOnTheServer() {
     (signal) => findPeople(debounced, signal),
     [debounced],
   );
+  // useQuery keeps the last results while it loads. They are for older
+  // text, so leave them out, or Enter could open the wrong person.
+  const waiting = results.loading || search.trim() !== debounced;
 
   return (
     <>
@@ -179,12 +184,16 @@ export function SearchOnTheServer() {
         search={search}
         onSearchChange={setSearch}
         filter={false}
-        loading={results.loading || search.trim() !== debounced}
-        items={(results.data ?? []).map((name) => ({
-          id: name,
-          label: name,
-          icon: <HiOutlineUser />,
-        }))}
+        loading={waiting}
+        items={
+          waiting
+            ? []
+            : (results.data ?? []).map((name) => ({
+                id: name,
+                label: name,
+                icon: <HiOutlineUser />,
+              }))
+        }
         onSelect={(item) => setChosen(item.label)}
       />
     </>

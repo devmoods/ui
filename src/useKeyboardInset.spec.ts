@@ -91,3 +91,20 @@ test('measures only while open and removes every listener on close and unmount',
   expect(remove).toHaveBeenCalledWith('resize', reopened);
   expect(removeWindow).toHaveBeenCalledWith('resize', reopened);
 });
+
+test('gives the top of the visible area, which follows a pan', () => {
+  const viewport = Object.assign(new EventTarget(), {
+    height: 420,
+    offsetTop: 150,
+    scale: 1,
+  });
+  vi.stubGlobal('visualViewport', viewport);
+  const { result } = renderHook(() => useKeyboardInset(true, true));
+  act(() => result.current.ref!(document.createElement('div')));
+  expect(result.current.style).toMatchObject({ '--sheet-top': '150px' });
+  viewport.offsetTop = 0;
+  act(() => {
+    viewport.dispatchEvent(new Event('scroll'));
+  });
+  expect(result.current.style).toMatchObject({ '--sheet-top': '0px' });
+});

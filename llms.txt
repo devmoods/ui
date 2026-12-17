@@ -1485,7 +1485,9 @@ export function OrderFilters() {
   for `Ctrl+K` itself: add the listener in the app, as in the example
   below. To search on a server, pass `search` and `onSearchChange`, give
   the results as `items` with `filter={false}`, and set `loading` while
-  they load. `filter` can also be your own function `(item, search) =>
+  they load. While they load, pass `items={[]}`: results for older text
+  can be chosen with Enter. `useQuery` keeps its last data while it
+  loads, so do not pass `data` then. `filter` can also be your own function `(item, search) =>
   boolean`. `placeholder` and `emptyText` change the texts. Like `Modal`,
   it is in a portal, keeps the colors of a `ThemeScope` and the language
   around it, and goes into a native `<dialog>` or `[popover]` it is opened

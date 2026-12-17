@@ -511,6 +511,44 @@ test('a long list keeps search and Cancel in view over a modal', async ({
   await expect(move).toBeFocused();
 });
 
+test('a command palette follows the visible area when the keyboard pans it', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.goto('/components/CommandPalette');
+  await finger.tap(
+    await centerOf(page.getByRole('button', { name: 'Open command palette' })),
+  );
+  const palette = page.getByRole('dialog', { name: 'Commands' });
+  const search = palette.getByRole('combobox');
+  await expect(search).toBeFocused();
+  const top = () => palette.evaluate((el) => el.getBoundingClientRect().top);
+  // It slides in. Measure once it has stopped.
+  await expect(palette).toHaveCSS('transform', 'none');
+  // The theme's extra small spacing from the top, 4px in the default theme.
+  const startTop = await top();
+  expect(startTop).toBe(4);
+
+  // The keyboard can shrink the visible area and pan it down the page.
+  await setVisualViewport(page, 420, 150);
+  await expect.poll(top).toBe(150 + startTop);
+  expect((await search.boundingBox())!.y).toBeGreaterThanOrEqual(150);
+  const bottom = await palette.evaluate(
+    (el) => el.getBoundingClientRect().bottom,
+  );
+  expect(bottom).toBeLessThanOrEqual(570);
+  const list = palette.getByRole('listbox');
+  const last = list.getByRole('option').last();
+  await last.scrollIntoViewIfNeeded();
+  const lastBox = (await last.boundingBox())!;
+  expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(570);
+  await expect(search).toBeFocused();
+
+  // With the keyboard closed, it is back at the top.
+  await setVisualViewport(page, 844);
+  await expect.poll(top).toBe(startTop);
+});
+
 test('a long press on a link shows its tooltip, and does not follow the link', async ({
   page,
 }) => {

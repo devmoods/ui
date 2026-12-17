@@ -15,12 +15,14 @@
   --palette-top: min(12vh, 96px);
   position: fixed;
   z-index: var(--z-index-8);
-  top: var(--palette-top);
+  // useKeyboardInset sets the top of the visible area, which an on-screen
+  // keyboard can pan down the page.
+  top: calc(var(--sheet-top, 0px) + var(--palette-top));
   left: var(--spacing-m);
   right: var(--spacing-m);
   margin: 0 auto;
   max-width: 640px;
-  // useKeyboardInset sets the height of the screen above the keyboard.
+  // And the height of the visible area above the keyboard.
   max-height: calc(
     var(--sheet-height, 100dvh) - var(--palette-top) - var(--spacing-m)
   );

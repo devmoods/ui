@@ -14,6 +14,7 @@ import {
   type CommandPaletteItem,
   type CommandPaletteProps,
 } from './CommandPalette';
+import { SearchOnTheServer } from './CommandPalette.stories';
 import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
 
@@ -276,18 +277,6 @@ test('opens again with an empty search and the first item active', async () => {
   );
 });
 
-test('keeps the last list while it closes', async () => {
-  const user = userEvent.setup();
-  render(<App />);
-  await openPalette(user);
-  await user.keyboard('cafe');
-  await user.keyboard('{Escape}');
-  // Hidden, but still the same until it opens again.
-  expect(
-    screen.getByRole('combobox', { hidden: true }) as HTMLInputElement,
-  ).toHaveValue('cafe');
-});
-
 test('an item can move focus', async () => {
   const user = userEvent.setup();
   render(
@@ -408,6 +397,137 @@ test('search done by the app, with loading', async () => {
   expect(searches).toHaveBeenLastCalledWith('');
   expect(input()).toHaveValue('');
   expect(options()).toEqual(['Ada', 'Grace', 'Linus']);
+});
+
+test('an item and a group with the same name stay apart', async () => {
+  const user = userEvent.setup();
+  render(
+    <App
+      items={[
+        item('Home'),
+        item('Pages'),
+        { label: 'Pages', items: [item('Grace')] },
+      ]}
+    />,
+  );
+  await openPalette(user);
+  await user.keyboard('gr');
+  expect(options()).toEqual(['Grace']);
+  await waitFor(() =>
+    expect(input()).toHaveAttribute(
+      'aria-activedescendant',
+      option('Grace').id,
+    ),
+  );
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(isOpen()).toBeNull());
+  expect(ran).toHaveBeenCalledExactlyOnceWith('Grace');
+});
+
+test('the handlers of the choice run, also when onDismiss changes them', async () => {
+  const user = userEvent.setup();
+  const calls: string[] = [];
+  function Projects() {
+    const [project, setProject] = useState<string | null>(null);
+    return (
+      <>
+        <button type="button" onClick={() => setProject('A')}>
+          Open
+        </button>
+        <CommandPalette
+          isOpen={project != null}
+          // Closing forgets the project, and removes onSelect.
+          onDismiss={() => setProject(null)}
+          items={[
+            {
+              id: 'rename',
+              label: 'Rename',
+              onSelect: () => calls.push(`item ${project}`),
+            },
+          ]}
+          onSelect={
+            project
+              ? (chosen) => calls.push(`palette ${chosen.id} ${project}`)
+              : undefined
+          }
+        />
+      </>
+    );
+  }
+  render(<Projects />);
+  await openPalette(user);
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(isOpen()).toBeNull());
+  expect(calls).toEqual(['item A', 'palette rename A']);
+});
+
+test('the list is in the page only while open or fading out', async () => {
+  const user = userEvent.setup();
+  const icons = vi.fn();
+  function Icon() {
+    icons();
+    return <svg data-testid="icon" />;
+  }
+  render(
+    <App
+      // Ariakit waits for the transition before it hides the dialog.
+      style={{ transition: 'opacity 1s' }}
+      items={[item('Home', { icon: <Icon /> })]}
+    />,
+  );
+  expect(icons).not.toHaveBeenCalled();
+  expect(screen.queryByRole('option', { hidden: true })).toBeNull();
+
+  await openPalette(user);
+  expect(screen.getByTestId('icon')).toBeInTheDocument();
+  await user.keyboard('ho{Escape}');
+  // Still there while it fades out, with the same search.
+  expect(screen.getByRole('option', { hidden: true })).toHaveTextContent(
+    'Home',
+  );
+  expect(screen.getByRole('combobox', { hidden: true })).toHaveValue('ho');
+  const dialog = screen.getByRole('dialog', { hidden: true });
+  await waitFor(() => expect(dialog).toHaveAttribute('data-leave'));
+  fireEvent.transitionEnd(dialog);
+  await waitFor(() =>
+    expect(screen.queryByRole('option', { hidden: true })).toBeNull(),
+  );
+  expect(screen.queryByTestId('icon')).toBeNull();
+
+  await openPalette(user);
+  expect(input()).toHaveValue('');
+  expect(screen.getByTestId('icon')).toBeInTheDocument();
+});
+
+test('the server search story runs no old result while it waits', async () => {
+  const user = userEvent.setup();
+  render(<SearchOnTheServer />);
+  // The first results, for an empty search.
+  await user.click(screen.getByRole('button', { name: 'Find a person' }));
+  expect(
+    await screen.findByRole(
+      'option',
+      { name: 'Ada Lovelace' },
+      { timeout: 3000 },
+    ),
+  ).toBeInTheDocument();
+
+  await user.keyboard('Grace');
+  expect(options()).toEqual([]);
+  expect(screen.getByRole('status')).toHaveTextContent('Loading');
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+  const grace = await screen.findByRole(
+    'option',
+    { name: 'Grace Hopper' },
+    { timeout: 3000 },
+  );
+  await waitFor(() =>
+    expect(input()).toHaveAttribute('aria-activedescendant', grace.id),
+  );
+  await user.keyboard('{Enter}');
+  expect(await screen.findByText('Opened Grace Hopper.')).toBeInTheDocument();
 });
 
 test('keeps className, style, ref and other props', async () => {

@@ -148,14 +148,19 @@ export function CommandPalette({
   // A chosen item runs once the palette has closed and Ariakit has given
   // focus back, so the item can move focus or open another popup. If the
   // app keeps the palette open, it runs at once.
-  const chosen = useRef<CommandPaletteItem | null>(null);
+  // The palette's onSelect is kept from when the item was chosen, as
+  // onDismiss can change or remove it.
+  const chosen = useRef<{
+    item: CommandPaletteItem;
+    onSelect: CommandPaletteProps['onSelect'];
+  } | null>(null);
   const [choices, setChoices] = useState(0);
   const runChosen = () => {
-    const item = chosen.current;
+    const choice = chosen.current;
     chosen.current = null;
-    if (item) {
-      item.onSelect?.();
-      onSelect?.(item);
+    if (choice) {
+      choice.item.onSelect?.();
+      choice.onSelect?.(choice.item);
     }
   };
   const latest = useRef({ runChosen, search: searchProp, onSearchChange });
@@ -210,22 +215,24 @@ export function CommandPalette({
             {/* The place of this palette is not for popups inside it. */}
             <PortalPlaceContext value={null}>
               <RunChosen isOpen={isOpen} choices={choices} run={runLatest} />
-              <Commands
-                key={opens}
-                items={items}
-                search={search}
-                setSearch={setSearch}
-                filter={filter}
-                loading={loading}
-                placeholder={placeholder ?? t('commandPalette.placeholder')}
-                emptyText={emptyText ?? t('commandPalette.noResults')}
-                inputRef={inputRef}
-                onChoose={(item) => {
-                  chosen.current = item;
-                  setChoices((count) => count + 1);
-                  onDismiss();
-                }}
-              />
+              <WhileMounted>
+                <Commands
+                  key={opens}
+                  items={items}
+                  search={search}
+                  setSearch={setSearch}
+                  filter={filter}
+                  loading={loading}
+                  placeholder={placeholder ?? t('commandPalette.placeholder')}
+                  emptyText={emptyText ?? t('commandPalette.noResults')}
+                  inputRef={inputRef}
+                  onChoose={(item) => {
+                    chosen.current = { item, onSelect };
+                    setChoices((count) => count + 1);
+                    onDismiss();
+                  }}
+                />
+              </WhileMounted>
             </PortalPlaceContext>
           </Ariakit.Dialog>
         </OverlayPortal>
@@ -252,6 +259,13 @@ function RunChosen({
     }
   }, [choices, isOpen, dialogOpen, run]);
   return null;
+}
+
+// Ariakit keeps a closed dialog in the page. The list is there only while
+// it is open or fading out, so a long list costs nothing while closed.
+function WhileMounted({ children }: { children: ReactNode }) {
+  const mounted = Ariakit.useStoreState(Ariakit.useDialogContext(), 'mounted');
+  return mounted ? children : null;
 }
 
 interface CommandsProps {
@@ -322,7 +336,8 @@ function Commands({
   const composing = useRef(false);
   const renderItem = (item: CommandPaletteItem) => (
     <Item
-      key={item.id}
+      // Apart from the keys of groups, which are in the same list.
+      key={`item-${item.id}`}
       item={item}
       onChoose={onChoose}
       isComposing={() => composing.current}
@@ -355,6 +370,12 @@ function Commands({
           }}
         />
       </div>
+      <KeepActive
+        ids={shown
+          .flatMap((entry) => (isGroup(entry) ? entry.items : [entry]))
+          .map((entry) => entry.id)
+          .join('\n')}
+      />
       <Ariakit.ComboboxList
         alwaysVisible
         className={styles.list}
@@ -362,7 +383,10 @@ function Commands({
       >
         {shown.map((entry) =>
           isGroup(entry) ? (
-            <Ariakit.ComboboxGroup key={entry.label} className={styles.group}>
+            <Ariakit.ComboboxGroup
+              key={`group-${entry.label}`}
+              className={styles.group}
+            >
               <Ariakit.ComboboxGroupLabel className={styles.groupLabel}>
                 {entry.label}
               </Ariakit.ComboboxGroupLabel>
@@ -379,6 +403,20 @@ function Commands({
       </div>
     </Ariakit.ComboboxProvider>
   );
+}
+
+// Results that come after the list was empty, like from a server, get the
+// first item active, so Enter runs it. Ariakit only does this as the user
+// types. An item the user moved to stays active.
+function KeepActive({ ids }: { ids: string }) {
+  const store = Ariakit.useComboboxContext()!;
+  useEffect(() => {
+    const { activeId } = store.getState();
+    if (activeId == null || !store.item(activeId)) {
+      store.setActiveId(store.first());
+    }
+  }, [store, ids]);
+  return null;
 }
 
 function Item({
