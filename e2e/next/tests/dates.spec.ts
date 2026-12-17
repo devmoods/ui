@@ -188,27 +188,32 @@ test.describe('layout', () => {
   test.describe('on a small phone', () => {
     test.use({ viewport: { width: 320, height: 700 } });
 
-    test('the date picker popup fits, with days of about 44px', async ({
-      page,
-    }) => {
-      await page.goto('/dates');
-      await page.waitForFunction(
-        () => document.documentElement.dataset.hydrated === 'true',
-      );
-      await page.getByRole('button', { name: 'Choose date' }).click();
-      const popup = page.getByRole('dialog');
-      await expect(popup.getByRole('grid')).toBeVisible();
+    for (const [picker, button] of [
+      ['date picker', 'Choose date'],
+      ['date range picker', 'Choose dates'],
+    ]) {
+      test(`the ${picker} popup fits, with days of about 44px`, async ({
+        page,
+      }) => {
+        await page.goto('/dates');
+        await page.waitForFunction(
+          () => document.documentElement.dataset.hydrated === 'true',
+        );
+        await page.getByRole('button', { name: button, exact: true }).click();
+        const popup = page.getByRole('dialog');
+        await expect(popup.getByRole('grid')).toBeVisible();
 
-      const box = (await popup.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(320);
+        const box = (await popup.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(320);
 
-      // Before, the popup was as narrow as the month name, with 32px days.
-      const day = (await popup
-        .getByRole('gridcell', { name: / 15\. / })
-        .boundingBox())!;
-      expect(day.width).toBeGreaterThanOrEqual(40);
-    });
+        // Before, the popup was as narrow as the month name, with 32px days.
+        const day = (await popup
+          .getByRole('gridcell', { name: / 15\. / })
+          .boundingBox())!;
+        expect(day.width).toBeGreaterThanOrEqual(40);
+      });
+    }
 
     test('a long caption wraps inside a narrow parent', async ({ page }) => {
       await page.clock.setFixedTime('2026-05-15T12:00:00Z');
