@@ -2972,15 +2972,94 @@ describe('derived text colors are readable', () => {
     );
   });
 
-  test('convertToDarkTheme handles an older theme without colors.selection', () => {
-    const light = createTheme({});
-    const { selection: _, ...oldColors } = light.tokens.colors;
-    const dark = convertToDarkTheme({
-      ...light,
-      tokens: { ...light.tokens, colors: oldColors },
-    } as typeof light);
+  test('keeps translucent headers and tooltips readable in automatic dark mode', () => {
+    const light = createTheme({
+      colors: {
+        surface: '#ffffff',
+        base: 'rgba(15, 23, 42, 0.2)',
+        tooltipBackground: 'rgba(15, 23, 42, 0.2)',
+        tooltipText: '#111827',
+      },
+    });
+    expect(light.tokens.colors.baseText).toBe('#1f2937');
+    expect(
+      contrast(
+        light.tokens.colors.baseText,
+        seenOn(
+          RGBAToHex(light.tokens.colors.base),
+          light.tokens.colors.surface,
+        ),
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
 
-    expect(dark.tokens.colors.selection).toBeUndefined();
-    expect(dark.tokens.colors.surface).not.toBe(light.tokens.colors.surface);
+    const dark = convertToDarkTheme(light);
+    expect(dark.tokens.colors.baseText).toBe('#f9fafb');
+    expect(dark.tokens.colors.tooltipText).toBe('#f9fafb');
+    expect(
+      contrast(
+        dark.tokens.colors.baseText,
+        seenOn(RGBAToHex(dark.tokens.colors.base), dark.tokens.colors.surface),
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(
+        dark.tokens.colors.tooltipText,
+        seenOn(
+          RGBAToHex(dark.tokens.colors.tooltipBackground),
+          dark.tokens.colors.surface,
+        ),
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    // Opaque dark headers and tooltips keep their original colors.
+    const opaqueDarkHeader = createTheme({
+      colors: {
+        base: '#1e293b',
+        baseText: '#e2e8f0',
+        tooltipBackground: '#0f172a',
+        tooltipText: '#f8fafc',
+      },
+    });
+    const converted = convertToDarkTheme(opaqueDarkHeader);
+    expect(converted.tokens.colors.base).toBe('#1e293b');
+    expect(converted.tokens.colors.baseText).toBe('#e2e8f0');
+    expect(converted.tokens.colors.tooltipBackground).toBe('#0f172a');
+    expect(converted.tokens.colors.tooltipText).toBe('#f8fafc');
+  });
+
+  test('convertToDarkTheme and getThemeVariables handle absent or partial colors.selection', () => {
+    const light = createTheme({});
+    const { selection: _, ...colorsWithoutSelection } = light.tokens.colors;
+    const withoutSelection = {
+      ...light,
+      tokens: { ...light.tokens, colors: colorsWithoutSelection },
+    };
+    const darkWithout = convertToDarkTheme(withoutSelection);
+    expect('selection' in darkWithout.tokens.colors).toBe(false);
+    expect(getThemeVariables(darkWithout)['colors-selection-background']).toBe(
+      'var(--colors-primary)',
+    );
+    expect(getThemeVariables(darkWithout)['colors-selection-text']).toBe(
+      'var(--colors-on-primary)',
+    );
+
+    const partialSelection = {
+      ...light,
+      tokens: {
+        ...light.tokens,
+        colors: {
+          ...colorsWithoutSelection,
+          selection: { text: '#fff' },
+        },
+      },
+    };
+    const darkPartial = convertToDarkTheme(partialSelection);
+    expect(darkPartial.tokens.colors.selection).toEqual({ text: '#000000' });
+    expect(getThemeVariables(darkPartial)['colors-selection-background']).toBe(
+      'var(--colors-primary)',
+    );
+    expect(getThemeVariables(darkPartial)['colors-selection-text']).toBe(
+      '#000000',
+    );
   });
 });

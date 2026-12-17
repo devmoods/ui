@@ -173,3 +173,17 @@ test('a NumberInput with unreadable text shows error styling on blur', async ({
   const invalidBg = await containerBg('number-invalid');
   expect(invalidBg).not.toBe(validBg);
 });
+
+test('NotificationBadge dot uses its default, explicit, and isolated offsets', async ({
+  page,
+}) => {
+  const dotOffset = (id: string) =>
+    page.locator(`#${id} > [data-dot="true"]`).evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { top: css.top, right: css.right };
+    });
+
+  expect(await dotOffset('dot-default')).toEqual({ top: '4px', right: '2px' });
+  expect(await dotOffset('dot-explicit')).toEqual({ top: '6px', right: '6px' });
+  expect(await dotOffset('dot-nested')).toEqual({ top: '4px', right: '2px' });
+});

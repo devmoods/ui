@@ -1020,15 +1020,12 @@ function TimePickerContent({
     // The user's handler runs first, and it or a parent can stop what the
     // keys do here.
     onKeyDown?.(event);
-    if (event.defaultPrevented) {
+    if (event.defaultPrevented || event.nativeEvent.isComposing) {
       return;
     }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       openPicker(true);
-    }
-    if (event.nativeEvent.isComposing) {
-      return;
     }
     // Enter saves the typed time or opens the picker. It must not also
     // submit the form. A read-only field has nothing to do, so the form is
@@ -1339,6 +1336,19 @@ function TimePickerContent({
               type="button"
               className={cx(styles.clearButton, styles.actionButton)}
               onClick={clearValue}
+              onKeyDown={
+                !hasAllowedTime
+                  ? (event) => {
+                      // When Now and OK are disabled, Clear is the last enabled
+                      // button in the portaled picker. Tab closes it and returns
+                      // focus to the input so the next Tab reaches the next field.
+                      if (event.key === 'Tab' && !event.shiftKey) {
+                        event.preventDefault();
+                        closeAndFocusInput();
+                      }
+                    }
+                  : undefined
+              }
             >
               {t('timePicker.clear')}
             </button>

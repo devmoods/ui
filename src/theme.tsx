@@ -236,19 +236,30 @@ function convertDarkModeValue(value: string, colorNames: boolean) {
   return value.replace(cssColorPattern, (color) => darkenLayerColor(color));
 }
 
+interface PartialTheme {
+  id?: string;
+  breakpoints?: string[];
+  tokens: {
+    colors: Record<string, any>;
+    [key: string]: any;
+  };
+}
+
 /**
  * Takes a light theme and automatically darkens it. A theme that is dark
  * already (see `isDarkTheme`) is returned as it is.
  */
 export function convertToDarkTheme<Definition extends ThemeDefinition>(
   theme: FullThemeDefinition<Definition>,
-): FullThemeDefinition<Definition> {
+): FullThemeDefinition<Definition>;
+export function convertToDarkTheme<T extends PartialTheme>(theme: T): T;
+export function convertToDarkTheme(theme: PartialTheme): PartialTheme {
   if (isDarkTheme(theme as Pick<Theme, 'tokens'>)) {
     return theme;
   }
   const convert = (colorNames: boolean) => (key: string, value: unknown) =>
     typeof value === 'string' ? convertDarkModeValue(value, colorNames) : value;
-  const darkTheme: FullThemeDefinition<Definition> = JSON.parse(
+  const darkTheme: PartialTheme = JSON.parse(
     JSON.stringify(theme),
     convert(false),
   );
@@ -259,48 +270,79 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
 
-  const isDark = (color: unknown) => {
-    const rgba = parseCssColor(String(color));
-    return rgba != null && relativeLuminance(rgba) < 0.179;
-  };
-
   // The surfaces to measure other colors on. One that can not be read,
   // like `transparent`, keeps those colors as they are.
   const lightSurface = surfaceToMeasure(lightColors.surface);
   const surface = surfaceToMeasure(colors.surface);
+  const surfaceRgba = parseCssColor(surface);
 
-  // A dark tooltip and a dark header (`base`) already work in dark mode
+  const visibleOverSurface = (color: unknown) => {
+    const rgba = parseCssColor(String(color));
+    if (rgba == null) {
+      return null;
+    }
+    return rgba[3] < 1 && surfaceRgba != null
+      ? blendColorOver(rgba, surfaceRgba)
+      : rgba;
+  };
+  const isDark = (color: unknown) => {
+    const rgba = parseCssColor(String(color));
+    return rgba != null && relativeLuminance(rgba) < 0.179;
+  };
+  const needsContrastText = (text: unknown, background: unknown) => {
+    const textRgba = parseCssColor(String(text));
+    const visibleBackground = visibleOverSurface(background);
+    return (
+      textRgba != null &&
+      visibleBackground != null &&
+      contrastRatio(textRgba, visibleBackground) < 4.5
+    );
+  };
+
+  // A dark tooltip and a dark header (`base`) already work in dark mode,
+  // unless their text loses contrast over the converted dark surface (for
+  // example when the background is translucent).
   if (isDark(lightColors.tooltipBackground)) {
     for (const key of ['tooltipBackground', 'tooltipBorder', 'tooltipText']) {
       colors[key] = lightColors[key];
     }
-  } else if (typeof colors.tooltipText === 'string') {
-    // A bright tooltip, like yellow, stays bright, while its dark text is
-    // made light. Then the text is picked again.
-    const text = parseCssColor(colors.tooltipText);
-    const background = parseCssColor(String(colors.tooltipBackground));
-    const surfaceRgba = parseCssColor(surface);
-    const visibleBackground =
-      background != null && background[3] < 1 && surfaceRgba != null
-        ? blendColorOver(background, surfaceRgba)
-        : background;
     if (
-      text != null &&
-      visibleBackground != null &&
-      contrastRatio(text, visibleBackground) < 4.5
+      typeof colors.tooltipText === 'string' &&
+      needsContrastText(colors.tooltipText, colors.tooltipBackground)
     ) {
       colors.tooltipText = contrastTextColor(
         colors.tooltipBackground,
         '#111827',
         '#f9fafb',
-        '#111827',
+        colors.tooltipText,
         surface,
       );
     }
+  } else if (
+    typeof colors.tooltipText === 'string' &&
+    needsContrastText(colors.tooltipText, colors.tooltipBackground)
+  ) {
+    // A bright tooltip, like yellow, stays bright, while its dark text is
+    // made light. Then the text is picked again.
+    colors.tooltipText = contrastTextColor(
+      colors.tooltipBackground,
+      '#111827',
+      '#f9fafb',
+      '#111827',
+      surface,
+    );
   }
   if (isDark(lightColors.base)) {
     colors.base = lightColors.base;
-    colors.baseText = lightColors.baseText;
+    colors.baseText = needsContrastText(lightColors.baseText, colors.base)
+      ? contrastTextColor(
+          colors.base,
+          '#1f2937',
+          '#f9fafb',
+          lightColors.baseText,
+          surface,
+        )
+      : lightColors.baseText;
   } else {
     colors.baseText = contrastTextColor(
       colors.base,
@@ -345,7 +387,7 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
       colors[name],
     );
   }
-  if (colors.selection != null) {
+  if (typeof colors.selection?.background === 'string') {
     colors.selection.text = selectionTextColor(
       colors.selection.background,
       surface,

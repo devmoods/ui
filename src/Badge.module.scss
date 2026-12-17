@@ -53,10 +53,11 @@
   display: inline-flex;
   flex-shrink: 0;
   width: auto;
-  // Keeps its own size and place, also in a Button.
+  // Keeps its own size and place, also in a Button or nested badge.
   --Badge-padding: initial;
   --Badge-marginInlineStart: initial;
   --Badge-fontSize: initial;
+  --notification-badge-gap: initial;
 }
 
 .notificationBadge > .badge {

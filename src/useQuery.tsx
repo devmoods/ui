@@ -89,18 +89,24 @@ export function hashKey(obj: unknown): string {
       if (rawTag === '[object URL]' && typeof (raw as URL).href === 'string') {
         return `\0URL:${(raw as URL).href}`;
       }
-      if (rawTag === '[object URLSearchParams]') {
+      if (
+        rawTag === '[object URLSearchParams]' &&
+        typeof (raw as URLSearchParams).toString === 'function' &&
+        typeof (raw as URLSearchParams).entries === 'function'
+      ) {
         return `\0URLSearchParams:${(raw as URLSearchParams).toString()}`;
       }
       if (
         rawTag === '[object Headers]' &&
-        typeof (raw as Headers).entries === 'function'
+        typeof (raw as Headers).entries === 'function' &&
+        typeof (raw as Headers).get === 'function'
       ) {
         return `\0Headers:${hashKey([...(raw as Headers).entries()])}`;
       }
       if (
         rawTag === '[object FormData]' &&
-        typeof (raw as FormData).entries === 'function'
+        typeof (raw as FormData).entries === 'function' &&
+        typeof (raw as FormData).get === 'function'
       ) {
         return `\0FormData:${hashKey([...(raw as FormData).entries()])}`;
       }
@@ -126,24 +132,41 @@ export function hashKey(obj: unknown): string {
       const valueTag = Object.prototype.toString.call(value);
       if (
         valueTag === '[object Set]' &&
-        typeof (value as Set<unknown>)[Symbol.iterator] === 'function'
+        typeof (value as Set<unknown>)[Symbol.iterator] === 'function' &&
+        typeof (value as Set<unknown>).has === 'function'
       ) {
         return `\0Set:${hashKey([...(value as Set<unknown>)])}`;
       }
       if (
         valueTag === '[object Map]' &&
-        typeof (value as Map<unknown, unknown>).entries === 'function'
+        typeof (value as Map<unknown, unknown>).entries === 'function' &&
+        typeof (value as Map<unknown, unknown>).get === 'function'
       ) {
         return `\0Map:${hashKey([...(value as Map<unknown, unknown>).entries()])}`;
       }
-      if (valueTag === '[object RegExp]') {
+      if (
+        valueTag === '[object RegExp]' &&
+        typeof (value as RegExp).source === 'string' &&
+        typeof (value as RegExp).flags === 'string' &&
+        typeof (value as RegExp).toString === 'function'
+      ) {
         return `\0RegExp:${(value as RegExp).toString()}`;
       }
-      if (valueTag === '[object File]') {
+      if (
+        valueTag === '[object File]' &&
+        typeof (value as File).name === 'string' &&
+        typeof (value as File).size === 'number' &&
+        typeof (value as File).type === 'string' &&
+        typeof (value as File).lastModified === 'number'
+      ) {
         const file = value as File;
         return `\0File:${hashKey([file.name, file.size, file.type, file.lastModified])}`;
       }
-      if (valueTag === '[object Blob]') {
+      if (
+        valueTag === '[object Blob]' &&
+        typeof (value as Blob).size === 'number' &&
+        typeof (value as Blob).type === 'string'
+      ) {
         const blob = value as Blob;
         return `\0Blob:${hashKey([blob.size, blob.type])}`;
       }

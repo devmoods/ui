@@ -1494,12 +1494,18 @@ function SpreadsheetContent({
     startDrag('fill', event.pointerId);
   };
 
+  const resizePointerRef = useRef<number | null>(null);
+
   const onResizePointerDown = (
     event: PointerEvent<HTMLDivElement>,
     col: number,
   ) => {
     event.preventDefault();
     event.stopPropagation();
+    if (resizePointerRef.current !== null) {
+      return;
+    }
+    resizePointerRef.current = event.pointerId;
     const handle = event.currentTarget;
     handle.setPointerCapture?.(event.pointerId);
     const startX = event.clientX;
@@ -1518,12 +1524,17 @@ function SpreadsheetContent({
       );
     };
     const onUp = (upEvent: globalThis.PointerEvent) => {
-      if (upEvent.pointerId !== event.pointerId) {
+      if (
+        upEvent.pointerId !== event.pointerId ||
+        resizePointerRef.current !== event.pointerId
+      ) {
         return;
       }
+      resizePointerRef.current = null;
       handle.removeEventListener('pointermove', onMove);
       handle.removeEventListener('pointerup', onUp);
       handle.removeEventListener('pointercancel', onUp);
+      handle.removeEventListener('lostpointercapture', onUp);
       if (width !== before) {
         onColumnResize?.(col, width);
       }
@@ -1531,6 +1542,7 @@ function SpreadsheetContent({
     handle.addEventListener('pointermove', onMove);
     handle.addEventListener('pointerup', onUp);
     handle.addEventListener('pointercancel', onUp);
+    handle.addEventListener('lostpointercapture', onUp);
   };
 
   const resetColumnWidth = (col: number) => {

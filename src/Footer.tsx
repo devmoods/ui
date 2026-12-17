@@ -67,6 +67,8 @@ export function FooterColumn({
   title,
   children,
   className,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
   ...props
 }: FooterColumnProps) {
   const titleId = useId();
@@ -74,7 +76,10 @@ export function FooterColumn({
     <nav
       {...props}
       className={cx(styles.column, className)}
-      aria-labelledby={titleId}
+      aria-label={ariaLabel}
+      aria-labelledby={
+        ariaLabel != null || ariaLabelledBy != null ? ariaLabelledBy : titleId
+      }
     >
       <div id={titleId} className={styles.columnTitle}>
         {title}

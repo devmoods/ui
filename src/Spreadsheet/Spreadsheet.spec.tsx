@@ -2239,7 +2239,7 @@ describe('Spreadsheet', () => {
     });
   });
 
-  it('ignores a second pointer during column resize', () => {
+  it('ignores a second pointer touching the same handle during column resize', () => {
     const onColumnResize = vi.fn();
     render(
       <Spreadsheet
@@ -2248,19 +2248,22 @@ describe('Spreadsheet', () => {
         onColumnResize={onColumnResize}
       />,
     );
-    const handle = screen
-      .getByRole('columnheader', { name: 'A' })
-      .querySelector<HTMLElement>('[aria-hidden="true"]')!;
+    const header = screen.getByRole('columnheader', { name: 'A' });
+    const handle = header.querySelector<HTMLElement>('[aria-hidden="true"]')!;
 
     fireEvent.pointerDown(handle, { pointerId: 1, clientX: 100 });
     fireEvent.pointerMove(handle, { pointerId: 1, clientX: 140 });
-    // A second finger moving or lifting must not jump the width or end the drag.
-    fireEvent.pointerMove(handle, { pointerId: 2, clientX: 300 });
-    fireEvent.pointerUp(handle, { pointerId: 2, clientX: 300 });
+    // A second finger touching, moving, and lifting on the same handle must be
+    // ignored so it cannot overwrite the column width or emit a second callback.
+    fireEvent.pointerDown(handle, { pointerId: 2, clientX: 100 });
+    fireEvent.pointerMove(handle, { pointerId: 2, clientX: 180 });
+    fireEvent.pointerUp(handle, { pointerId: 2, clientX: 180 });
     expect(onColumnResize).not.toHaveBeenCalled();
+    expect(header.style.width).toBe('140px');
 
     fireEvent.pointerUp(handle, { pointerId: 1, clientX: 140 });
     expect(onColumnResize).toHaveBeenCalledTimes(1);
     expect(onColumnResize).toHaveBeenCalledWith(0, 140);
+    expect(header.style.width).toBe('140px');
   });
 });

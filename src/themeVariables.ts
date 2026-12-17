@@ -7,7 +7,7 @@ import { flatten } from './utils';
  * not take the active text color of the theme around it.
  */
 export function getThemeVariables(
-  theme: Theme,
+  theme: Pick<Theme, 'tokens'> | { tokens: Record<string, any> },
 ): Record<string, string | number | boolean> {
   const variables: Record<string, string | number | boolean> =
     Object.fromEntries(
@@ -16,6 +16,8 @@ export function getThemeVariables(
       ),
     );
   variables['colors-active-text'] ??= 'var(--colors-primary)';
+  variables['colors-selection-background'] ??= 'var(--colors-primary)';
+  variables['colors-selection-text'] ??= 'var(--colors-on-primary)';
   // Keep decorations out of nested themes, including older saved themes.
   // 'initial' makes var() use the Hero's own tint or surface in the nested scope.
   variables['theme-body-background'] ??= 'initial';

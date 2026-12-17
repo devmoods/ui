@@ -37,6 +37,13 @@ test('hashKey', () => {
     hashKey([new Map([['a', 1]])]),
   );
   expect(hashKey([runInNewContext('/abc/i')])).toEqual(hashKey([/abc/i]));
+  // Plain objects with custom Symbol.toStringTag fall back to field hashing.
+  expect(hashKey([{ [Symbol.toStringTag]: 'File', id: 1 }])).not.toEqual(
+    hashKey([{ [Symbol.toStringTag]: 'File', id: 2 }]),
+  );
+  expect(
+    hashKey([{ [Symbol.toStringTag]: 'URLSearchParams', toString: 'nope' }]),
+  ).toBe('[{"toString":"nope"}]');
   expect(hashKey([NaN])).not.toEqual(hashKey([null]));
   expect(hashKey([Infinity])).not.toEqual(hashKey([-Infinity]));
   expect(hashKey([Infinity])).not.toEqual(hashKey([null]));
