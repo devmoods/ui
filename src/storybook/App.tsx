@@ -3,7 +3,11 @@ import '../global.scss';
 import styles from './storybook.module.scss';
 
 import {
+  Suspense,
+  use,
+  useEffect,
   useRef,
+  useState,
   type ComponentType,
   type SubmitEventHandler,
   type ChangeEventHandler,
@@ -52,6 +56,11 @@ import {
   LocaleStore,
   locales,
 } from './store';
+import {
+  createStoryLoader,
+  type StoryLoader,
+  type StoryModule,
+} from './storyLoader';
 import { orderStories } from './storyOrder';
 import {
   getStoryDescription,
@@ -98,7 +107,6 @@ import { convertToDarkTheme, useBreakpoints, useDarkMode } from '../theme';
 import { useToast } from '../Toast';
 import { Tooltip } from '../Tooltip';
 import { useBoolean } from '../useBoolean';
-import { useQuery } from '../useQuery';
 import { useResponsiveValue } from '../useResponsiveValue';
 import { ScrollToTop } from '../useScrollToTop';
 import { cx, groupBy } from '../utils';
@@ -622,8 +630,9 @@ function useActions() {
   return { action };
 }
 
-function ComponentStories() {
+function ComponentStories({ loader }: { loader: StoryLoader }) {
   const { component } = useParams();
+  const { key: locationKey } = useLocation();
   const page = component && storyPages.get(component);
   if (!page) {
     return (
@@ -632,29 +641,38 @@ function ComponentStories() {
       </Alert>
     );
   }
-  // Start with a fresh query on navigation, so the previous page is never
-  // shown under another component's name.
-  return <StoryPage key={component} component={component} load={page.load} />;
+  // Keep a fresh component instance per story page so local story state
+  // and ScrollToTop reset on navigation.
+  return (
+    <StoryPage
+      key={component}
+      component={component}
+      load={page.load}
+      loader={loader}
+      attemptKey={locationKey}
+    />
+  );
 }
 
 function StoryPage({
   component,
   load,
+  loader,
+  attemptKey,
 }: {
   component: string;
-  load: () => Promise<Record<string, any>>;
+  load: () => Promise<StoryModule>;
+  loader: StoryLoader;
+  attemptKey: string;
 }) {
   const { action } = useActions();
-  const { data, error } = useQuery(load, [component]);
-  if (error) {
+  const result = use(loader.get(component, load, attemptKey));
+  if (!result.ok) {
     return (
       <Alert intent="error" title={`Could not load ${component}`}>
         <Button onClick={() => window.location.reload()}>Reload page</Button>
       </Alert>
     );
-  }
-  if (!data) {
-    return <Loader delay={300} />;
   }
 
   const {
@@ -663,7 +681,7 @@ function StoryPage({
     controls: _controls,
     storySources: sources = {},
     ...storyExports
-  } = data;
+  } = result.data;
   const stories = orderStories<Story>(storyExports, sources);
 
   return (
@@ -751,25 +769,39 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
 
 export function App() {
   const layout = LayoutStore.useValue();
+  const { key: locationKey } = useLocation();
+  const [storyLoader] = useState(createStoryLoader);
+
+  useEffect(() => {
+    storyLoader.pruneFailures(locationKey);
+  }, [storyLoader, locationKey]);
 
   return (
     <WithLayout layout={layout}>
-      <Routes>
-        <Route path="/components/:component" element={<ComponentStories />} />
-        <Route
-          path="/settings"
-          element={
-            <ProtectedRoute>
-              <SettingsPage />
-            </ProtectedRoute>
-          }
-        >
-          <Route path="profile" element={<AccountSettings />} />
-          <Route path="appearance" element={<AppearanceSettings />} />
-        </Route>
-        <Route path="/login" element={<LoginForm />} />
-        <Route path="/" element={<Home />} />
-      </Routes>
+      {/* Keep the Suspense boundary above Routes so React Router's route
+          transitions hold the previous page on screen until the next story
+          chunk is ready instead of flashing a blank loading state. */}
+      <Suspense fallback={<Loader delay={300} />}>
+        <Routes>
+          <Route
+            path="/components/:component"
+            element={<ComponentStories loader={storyLoader} />}
+          />
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute>
+                <SettingsPage />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="profile" element={<AccountSettings />} />
+            <Route path="appearance" element={<AppearanceSettings />} />
+          </Route>
+          <Route path="/login" element={<LoginForm />} />
+          <Route path="/" element={<Home />} />
+        </Routes>
+      </Suspense>
     </WithLayout>
   );
 }

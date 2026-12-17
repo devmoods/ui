@@ -7,6 +7,8 @@ runs the tests. Arguments go to `playwright test`, like
 
 - `tests/home.spec.ts` blocks a story download and checks that the demo
   and other components still work and the failed page can be reloaded.
+  It also holds a story download during navigation and checks that the
+  previous page stays on screen without flashing a blank loading state.
 - `tests/input.spec.ts` checks how multiline fields grow, scroll, shrink and
   respond to manual resizing with native `field-sizing` and the fallback.
 - `tests/dev.spec.ts` checks Home, the grouped sidebar and Forms with
