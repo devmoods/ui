@@ -3,6 +3,9 @@
 }
 
 .root[type='range'] {
+  // The filled part starts where the values start: on the right in a
+  // right-to-left page. Firefox fills its progress part by itself.
+  --Slider-fill-to: right;
   appearance: none;
   -webkit-appearance: none;
   width: 100%;
@@ -90,7 +93,7 @@
     border-radius: 8px;
     cursor: normal;
     background: linear-gradient(
-      to right,
+      to var(--Slider-fill-to),
       var(--colors-primary) var(--value, 0%),
       var(--colors-forms-background) 0
     );
@@ -115,6 +118,11 @@
     background: var(--colors-primary);
     border-radius: 6px;
   }
+}
+
+// A rule of its own: browsers without :dir() drop it.
+.root[type='range']:dir(rtl) {
+  --Slider-fill-to: left;
 }
 
 // Disabled: gray and faded, with no hover or grab on the thumb. Keep the
