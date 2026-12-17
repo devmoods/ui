@@ -734,3 +734,37 @@ test('the item and group types compile', () => {
   const list: CommandPaletteProps['items'] = [group, item('Search')];
   expect(list).toHaveLength(2);
 });
+
+test('the search field disables autocorrect and auto-capitalization', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await openPalette(user);
+  expect(input()).toHaveAttribute('autocorrect', 'off');
+  expect(input()).toHaveAttribute('autocapitalize', 'none');
+});
+
+test('hovering an item makes it active only on devices that can hover', async () => {
+  const user = userEvent.setup();
+  // Default jsdom matchMedia returns false (touch device, no hover).
+  const { unmount } = render(<App />);
+  await openPalette(user);
+  await waitFor(() =>
+    expect(option('Search')).toHaveAttribute('data-active-item', 'true'),
+  );
+  await user.hover(option('Home'));
+  expect(option('Search')).toHaveAttribute('data-active-item', 'true');
+  expect(option('Home')).not.toHaveAttribute('data-active-item');
+  unmount();
+
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: query === '(hover: hover)',
+        media: query,
+      }) as MediaQueryList,
+  );
+  render(<App />);
+  await openPalette(user);
+  await user.hover(option('Home'));
+  expect(option('Home')).toHaveAttribute('data-active-item', 'true');
+});

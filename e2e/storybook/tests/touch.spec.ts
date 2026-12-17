@@ -547,6 +547,19 @@ test('a command palette follows the visible area when the keyboard pans it', asy
   // With the keyboard closed, it is back at the top.
   await setVisualViewport(page, 844);
   await expect.poll(top).toBe(startTop);
+
+  // Backspace keeps focus in the search field, and the Close button is a
+  // visible 44px tap target on phones.
+  await page.keyboard.type('set');
+  await page.keyboard.press('Backspace');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('se');
+  const close = palette.getByRole('button', { name: 'Close' });
+  const closeBox = (await close.boundingBox())!;
+  expect(closeBox.width).toBeGreaterThanOrEqual(44);
+  expect(closeBox.height).toBeGreaterThanOrEqual(44);
+  await finger.tap(await centerOf(close));
+  await expect(palette).toBeHidden();
 });
 
 test('a long press on a link shows its tooltip, and does not follow the link', async ({
