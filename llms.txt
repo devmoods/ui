@@ -2001,6 +2001,10 @@ export function InviteFooter() {
 - `useInterval(callback, delay)` and `useTimeout(callback, delay)` call
   the latest `callback`. A `delay` of `null` stops them.
 - `useThrottle(value, ms)` gives `value`, changed at most once every `ms`.
+  Use it for things that change all the time, like the scroll position.
+- `useDebounce(value, ms)` gives `value` once it has stayed the same for
+  `ms`. Use it for search fields and auto-save. See "Search as the user
+  types".
 - `usePrevious(value)` gives the value from the render before.
 - `useMounted()` gives a ref that is `true` while the component is
   mounted.
@@ -2110,6 +2114,65 @@ export function Todos({ userId }: { userId: number }) {
   and the saved value shows right after hydration. Values must be JSON:
   a `Date` comes back as a string, and a `BigInt` or a circular object
   throws.
+
+### Search as the user types
+
+Do not send one request for each key. `useDebounce` gives the search text
+once the user stops typing for a moment, and `useQuery` loads only then.
+
+```tsx
+import { Alert, SearchInput, Stack, useDebounce, useQuery } from '@devmoods/ui';
+import { useState } from 'react';
+
+interface Person {
+  id: number;
+  name: string;
+}
+
+export function PeopleSearch() {
+  const [query, setQuery] = useState('');
+  const search = useDebounce(query.trim(), 300);
+  const people = useQuery(
+    async (signal) => {
+      const params = new URLSearchParams({ q: search });
+      const response = await fetch(`/api/people?${params}`, { signal });
+      if (!response.ok) {
+        throw new Error(`Search failed: ${response.status}`);
+      }
+      return (await response.json()) as Person[];
+    },
+    [search],
+  );
+
+  return (
+    <Stack spacing="s">
+      <SearchInput
+        label="Search people"
+        value={query}
+        onChange={(e) => setQuery(e.currentTarget.value)}
+      />
+      {people.error ? (
+        <Alert intent="error" title="Could not search" />
+      ) : (
+        <ul aria-busy={people.loading}>
+          {people.data?.map((person) => (
+            <li key={person.id}>{person.name}</li>
+          ))}
+        </ul>
+      )}
+    </Stack>
+  );
+}
+```
+
+- The field uses `query`, so typing is never slow. Only the request
+  waits.
+- Each change starts the wait again. The clear button and Escape change
+  the text too, so they also load after the wait.
+- The first render, and the server HTML, give `value` at once. A delay of
+  0 or less updates on the next timer. A `NaN` or infinite delay keeps the
+  current value.
+- A function as `value` is kept as it is, not called.
 
 ### Pull to refresh
 
