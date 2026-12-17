@@ -1121,9 +1121,13 @@ export function ThemeProvider({
     setCurrentThemeDefinition(theme);
   }
 
+  // Without dark mode, the dark theme is never shown, so it is not made.
   const darkThemeDefinition = useMemo(
-    () => darkTheme ?? convertToDarkTheme(currentThemeDefinition),
-    [currentThemeDefinition, darkTheme],
+    () =>
+      allowDarkMode
+        ? (darkTheme ?? convertToDarkTheme(currentThemeDefinition))
+        : currentThemeDefinition,
+    [allowDarkMode, currentThemeDefinition, darkTheme],
   );
 
   // The server cannot know the system setting, so it renders light mode,

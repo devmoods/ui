@@ -90,6 +90,32 @@ test('<ThemePicker /> shows dark previews in dark mode', () => {
   }
 });
 
+test('<ThemePicker /> makes each dark preview once', () => {
+  // convertToDarkTheme copies the theme with JSON.stringify, which calls
+  // toJSON.
+  const copies = vi.fn(() => undefined);
+  const counted = Object.assign(createTheme({}), { probe: { toJSON: copies } });
+  const picker = (value: string) => (
+    <ThemeProvider allowDarkMode>
+      <ThemePicker
+        label="Theme"
+        options={[{ value: 'counted', label: 'Counted', theme: counted }]}
+        value={value}
+        onChange={() => {}}
+      />
+    </ThemeProvider>
+  );
+  localStorage.setItem('dmk-dark-mode', 'true');
+  try {
+    const { rerender } = render(picker('counted'));
+    rerender(picker('other'));
+    rerender(picker('counted'));
+    expect(copies).toHaveBeenCalledTimes(1);
+  } finally {
+    localStorage.clear();
+  }
+});
+
 test('<ThemePicker /> takes the props of its fieldset', () => {
   const ref = createRef<HTMLFieldSetElement>();
   render(

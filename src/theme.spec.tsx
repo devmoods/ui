@@ -1412,6 +1412,24 @@ test('hexToRGBA illegal', () => {
 });
 
 describe('<ThemeProvider />', () => {
+  test('makes a dark theme only when dark mode is allowed', () => {
+    // convertToDarkTheme copies the theme with JSON.stringify, which calls
+    // toJSON.
+    const copies = vi.fn(() => undefined);
+    const theme = Object.assign(createTheme({}), { probe: { toJSON: copies } });
+
+    const { rerender } = render(<ThemeProvider theme={theme}>a</ThemeProvider>);
+    rerender(<ThemeProvider theme={theme}>b</ThemeProvider>);
+    expect(copies).not.toHaveBeenCalled();
+
+    rerender(
+      <ThemeProvider theme={theme} allowDarkMode>
+        c
+      </ThemeProvider>,
+    );
+    expect(copies).toHaveBeenCalled();
+  });
+
   test('applies a new theme prop in one commit and replaces a local choice', async () => {
     const first = createTheme({ colors: { primary: '#111111' } });
     const local = createTheme({ colors: { primary: '#222222' } });
