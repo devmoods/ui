@@ -2,8 +2,8 @@ import { StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
-import { StoryRouteView, useStoryNavigation } from './App';
 import { type StoryModule, type StoryModuleLoader } from './storyLoader';
+import { StoryRouteView, useStoryNavigation } from './storyRoute';
 
 function DirectEntryApp({ load }: { load: StoryModuleLoader }) {
   const { loader, suspend } = useStoryNavigation();

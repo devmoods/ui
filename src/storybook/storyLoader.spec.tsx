@@ -10,12 +10,12 @@ import {
   useParams,
 } from 'react-router';
 
-import { StoryRouteView, useStoryNavigation } from './App';
 import {
   type StoryLoader,
   type StoryModule,
   type StoryModuleLoader,
 } from './storyLoader';
+import { StoryRouteView, useStoryNavigation } from './storyRoute';
 
 interface Deferred<T> {
   promise: Promise<T>;
