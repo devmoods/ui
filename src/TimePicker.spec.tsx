@@ -2189,5 +2189,17 @@ test.each([
 
     await user.keyboard('{Tab}');
     expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+
+    // Shift+Tab from Clear also goes back to the input, not to the end of
+    // the page before the portaled picker.
+    await user.click(input);
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Clear' })).toHaveFocus(),
+    );
+    await user.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(input).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
   },
 );
