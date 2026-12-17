@@ -456,6 +456,62 @@ test.each([
   },
 );
 
+test.each([
+  ['closes the list', false],
+  ['keeps the list when onKeyDown prevents it', true],
+])(
+  '<Combobox /> Escape with a marked suggestion does not reach a parent, and %s',
+  async (_, prevent) => {
+    const user = userEvent.setup();
+    // Like the menu of ResponsiveSidebarApp: it closes on an Escape that
+    // nothing else took.
+    const parentEscapes: EventTarget[] = [];
+    const onWindowKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault();
+        parentEscapes.push(event.target!);
+      }
+    };
+    window.addEventListener('keydown', onWindowKeyDown);
+    onTestFinished(() =>
+      window.removeEventListener('keydown', onWindowKeyDown),
+    );
+    function Stateful() {
+      const [value, setValue] = useState('');
+      return (
+        <Combobox
+          label="Fruit"
+          suggestions={['kiwi', 'kale']}
+          value={value}
+          onChange={setValue}
+          onKeyDown={(event) => {
+            if (prevent && event.key === 'Escape') {
+              event.preventDefault();
+            }
+          }}
+        />
+      );
+    }
+    render(<Stateful />);
+    const input = screen.getByRole('combobox', { name: 'Fruit' });
+    // jsdom has no checkVisibility. Without it, Ariakit moves focus to the
+    // marked suggestion, where a browser keeps it in the input.
+    input.checkVisibility = () => true;
+
+    await user.type(input, 'k');
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    await user.keyboard('{ArrowDown}');
+    expect(input).toHaveFocus();
+    await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant'));
+    await user.keyboard('{Escape}');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    expect(parentEscapes).toEqual([]);
+    expect(input).toHaveAttribute('aria-expanded', String(prevent));
+    expect(input).toHaveValue('k');
+  },
+);
+
 test('<Combobox /> keeps the list open on Escape during IME composition', async () => {
   const user = userEvent.setup();
   function Stateful() {
