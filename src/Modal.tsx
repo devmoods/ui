@@ -139,6 +139,8 @@ export function Modal({
               />
             }
             modal
+            // useHotkeys waits while it is open.
+            data-dmk-modal=""
             // A toast shown while the modal is open can be read and clicked.
             getPersistentElements={() => getToastRegions(dialogRef.current)}
             hideOnInteractOutside={hideOnInteractOutside}

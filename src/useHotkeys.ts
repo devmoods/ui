@@ -1,4 +1,6 @@
-import { type RefObject, useEffect, useEffectEvent } from 'react';
+import { type RefObject, use, useEffect, useEffectEvent } from 'react';
+
+import { ViewActiveContext } from './viewActiveContext';
 
 export interface UseHotkeysOptions {
   /** `false` removes the listener. Default: `true`. */
@@ -10,13 +12,13 @@ export interface UseHotkeysOptions {
    */
   preventDefault?: boolean;
   /**
-   * Only keys pressed inside this element. It must be rendered when the
-   * hook starts listening. Default: the whole page.
+   * Only keys pressed while focus is inside this element, read at each
+   * key. Default: the whole page.
    */
   target?: RefObject<HTMLElement | null>;
   /**
-   * Skip keys typed in a text field, `<select>` or editable content.
-   * Default: `true`.
+   * Skip keys pressed in an `<input>` (also a checkbox or radio),
+   * `<textarea>`, `<select>` or editable content. Default: `true`.
    */
   ignoreInputs?: boolean;
   /** Also run while the key is held down. Default: `false`. */
@@ -57,17 +59,10 @@ const ALIASES: Record<string, string> = {
   return: 'enter',
 };
 
-// Input types the user does not type text in.
-const NOT_TEXT = new Set([
-  'button',
-  'checkbox',
-  'color',
-  'file',
-  'image',
-  'radio',
-  'reset',
-  'submit',
-]);
+// Open modals: a native <dialog> (checked with :modal), aria-modal, the
+// modals of this library, and other Ariakit modals in their own portal.
+const MODAL =
+  'dialog[open], [aria-modal="true"], [data-dmk-modal][data-open], [data-dialog][data-dialog-portal][data-open]';
 
 function parse(text: string): Hotkey | null {
   const hotkey: Hotkey = {
@@ -108,18 +103,25 @@ function matches(hotkey: Hotkey, event: KeyboardEvent, apple: boolean) {
   const key = event.key?.toLowerCase() ?? '';
   const wanted = hotkey.key;
   const isAscii = (value: string) => /^[a-z0-9]$/.test(value);
+  // AltGr on Windows and Linux sets Ctrl and Alt too, to type a character.
+  const altGraph =
+    event.ctrlKey && event.altKey && event.getModifierState('AltGraph');
 
   // A character like `?`, `/` or `1`: the layout decides if it needs Shift,
-  // or Option on a Mac, or AltGr (which also sets Ctrl) on Windows. So
-  // those only count when the hotkey names them.
-  if (key === wanted && wanted.length === 1 && !/[a-z ]/.test(wanted)) {
-    const altGraph = event.getModifierState('AltGraph');
+  // or Option on a Mac, or AltGr. So those only count when the hotkey
+  // names them. A letter, in any alphabet, needs the exact modifiers.
+  if (key === wanted && wanted.length === 1 && !/[\p{L} ]/u.test(wanted)) {
     return (
       (!hotkey.shift || event.shiftKey) &&
       (!hotkey.alt || event.altKey) &&
       event.metaKey === meta &&
       (event.ctrlKey && !altGraph) === ctrl
     );
+  }
+  // AltGr typed another character, like `@` on a German Q key. That is
+  // typing, not Ctrl+Alt+Q.
+  if (altGraph) {
+    return false;
   }
 
   if (
@@ -154,12 +156,8 @@ function isTextField(element: Element) {
       : field.closest(
           '[contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]',
         ) != null;
-  if (editable || field.tagName === 'TEXTAREA' || field.tagName === 'SELECT') {
-    return true;
-  }
-  return (
-    field.tagName === 'INPUT' && !NOT_TEXT.has((field as HTMLInputElement).type)
-  );
+  // Every input: Space toggles a checkbox and arrows move in a radio group.
+  return editable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(field.tagName);
 }
 
 function isModalDialog(element: Element) {
@@ -171,25 +169,18 @@ function isModalDialog(element: Element) {
   }
 }
 
-/**
- * A modal is open: a native `<dialog>` from `showModal()`, an element with
- * `aria-modal="true"`, or a `Modal`, which makes the page around it inert.
- */
-function isModalOpen(doc: Document) {
-  for (const element of doc.querySelectorAll(
-    'dialog[open], [aria-modal="true"]',
-  )) {
-    if (
-      element.tagName === 'DIALOG'
-        ? isModalDialog(element)
-        : !element.closest('[hidden]')
-    ) {
-      return true;
-    }
+function isOpenModal(node: EventTarget) {
+  const element = node as Element;
+  if (element.nodeType !== 1 || !element.matches(MODAL)) {
+    return false;
   }
-  return Array.from(doc.body.children).some((child) =>
-    child.hasAttribute('inert'),
-  );
+  if (element.tagName === 'DIALOG') {
+    return isModalDialog(element);
+  }
+  // A closed one can stay in the page, hidden or with display: none.
+  return typeof element.checkVisibility === 'function'
+    ? element.checkVisibility()
+    : !element.closest('[hidden]');
 }
 
 /**
@@ -205,7 +196,8 @@ function isModalOpen(doc: Document) {
  *
  * A key that a component already handled (`event.defaultPrevented`) or
  * that is part of an input method (IME) does not count. While a modal is
- * open, only hooks with a `target` inside it run.
+ * open, only hooks with a `target` inside it run. In a covered view of a
+ * `MobileNavigationStack`, it waits.
  */
 export function useHotkeys(
   keys: string | readonly string[],
@@ -222,6 +214,11 @@ export function useHotkeys(
   // By content, so an inline array does not start a new listener.
   const keysKey = list.join('\n');
 
+  // A view covered by another in a MobileNavigationStack waits.
+  const viewActive = use(ViewActiveContext);
+  const listening = enabled && viewActive !== false;
+  const scoped = target != null;
+
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (
       event.defaultPrevented ||
@@ -233,26 +230,39 @@ export function useHotkeys(
     ) {
       return;
     }
-    // The element in a shadow root, not its host.
-    const origin = event.composedPath()[0] as Element | undefined;
-    const element = origin?.nodeType === 1 ? origin : null;
-    if (ignoreInputs && element && isTextField(element)) {
-      return;
-    }
-    if (!target && isModalOpen(document)) {
-      return;
-    }
+    // Match first, so typing does not query the page at each key.
     const apple = isApple();
-    for (const text of list) {
-      const hotkey = parse(text);
-      if (hotkey && matches(hotkey, event, apple)) {
-        if (preventDefault) {
-          event.preventDefault();
-        }
-        callback(event, text);
+    const text = list.find((item) => {
+      const hotkey = parse(item);
+      return hotkey != null && matches(hotkey, event, apple);
+    });
+    if (text == null) {
+      return;
+    }
+    // Also through open shadow roots: the first one is the real element.
+    const path = event.composedPath();
+    const origin = path[0] as Element | undefined;
+    if (ignoreInputs && origin?.nodeType === 1 && isTextField(origin)) {
+      return;
+    }
+    const modal = path.findIndex(isOpenModal);
+    if (target) {
+      // Only inside the target, and the target inside the modal around
+      // the key, so a panel does not act behind its own dialog.
+      const place = target.current ? path.indexOf(target.current) : -1;
+      if (place === -1 || (modal !== -1 && place > modal)) {
         return;
       }
+    } else if (
+      modal !== -1 ||
+      Array.from(document.querySelectorAll(MODAL)).some(isOpenModal)
+    ) {
+      return;
     }
+    if (preventDefault) {
+      event.preventDefault();
+    }
+    callback(event, text);
   });
 
   useEffect(() => {
@@ -269,25 +279,17 @@ export function useHotkeys(
   }, [keysKey]);
 
   useEffect(() => {
-    if (!enabled) {
+    if (!listening) {
       return;
     }
-    // On window, so components that handle the key on the document, like
-    // a popup that closes on Escape, go first and can prevent it.
-    const element: HTMLElement | Window | null = target
-      ? target.current
-      : window;
-    if (!element) {
-      if (process.env.NODE_ENV !== 'production') {
-        // oxlint-disable-next-line no-console
-        console.warn(
-          '@devmoods/ui: useHotkeys: `target.current` is null, so no keys are heard. Render the element before the hook starts listening.',
-        );
-      }
-      return;
-    }
+    // React handles keys on its root, inside the document. A hook with a
+    // target listens on the document, so a child's onKeyDown that prevents
+    // the key goes first. Page hooks listen on the window, after the
+    // targets and after components that listen on the document, like a
+    // popup that closes on Escape.
+    const node: Document | Window = scoped ? document : window;
     const listener = (event: Event) => onKeyDown(event as KeyboardEvent);
-    element.addEventListener('keydown', listener);
-    return () => element.removeEventListener('keydown', listener);
-  }, [enabled, target]);
+    node.addEventListener('keydown', listener);
+    return () => node.removeEventListener('keydown', listener);
+  }, [listening, scoped]);
 }

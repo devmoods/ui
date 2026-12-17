@@ -2259,21 +2259,25 @@ export function MessageList({ onSave }: { onSave: () => void }) {
 - Options: `enabled` (default `true`), `preventDefault` (default
   `true`, so `mod+s` does not open the save dialog and `/` is not typed
   into the field it focuses), `ignoreInputs` (default `true`: skip keys
-  typed in text fields, `<select>` and editable content, also in a
-  shadow root), `repeat` (default `false`: a held key runs once) and
-  `target`.
+  pressed in any `<input>`, `<textarea>`, `<select>` and editable
+  content, also in a shadow root, so typing, Space on a checkbox and
+  arrows in a radio group keep working), `repeat` (default `false`: a
+  held key runs once) and `target`.
 - Without `target` it listens on the whole page. With `target`, a ref,
-  only keys pressed while focus is inside that element count. The
-  element must be rendered when the hook starts listening.
+  only keys pressed while focus is inside that element count. The ref
+  is read at each key, so the element can come later or change.
 - It skips keys for an input method (IME) and keys a component already
-  handled with `preventDefault()`, like Escape in an open popup. So of
-  two hooks for one key, only the first runs (unless it has
-  `preventDefault: false`), and a hook with `target` runs before one for
-  the whole page.
-- While a modal is open (`Modal`, `CommandPalette`, a `<dialog>` opened
-  with `showModal()`, or an element with `aria-modal="true"`), hooks for
-  the whole page do not run. For shortcuts inside a modal, give a
-  `target` inside it.
+  handled with `preventDefault()`, like Escape in an open popup or an
+  `onKeyDown` inside the target. So of two hooks for one key, only the
+  first runs (unless it has `preventDefault: false`), and a hook with
+  `target` runs before one for the whole page.
+- While a modal is open (`Modal`, `CommandPalette`, `ImageLightbox`, a
+  `<dialog>` opened with `showModal()`, or a shown element with
+  `aria-modal="true"`), hooks for the whole page do not run. For
+  shortcuts inside a modal, give a `target` inside it. A `target`
+  around the modal does not run for keys in it either.
+- In a view of a `MobileNavigationStack` that another view covers, it
+  waits until the view is on top again.
 - It listens only in the browser, so it is safe in server rendering.
 
 ### Small hooks and helpers

@@ -873,6 +873,8 @@ export function Picker(props: PickerProps) {
           gutter={4}
           sameWidth={!isSheet}
           modal={isSheet}
+          // useHotkeys waits while the sheet is open.
+          data-dmk-modal={isSheet ? '' : undefined}
           // After a tap, focus stays on the field, so the keyboard stays
           // closed. Ariakit keeps the field in reach of screen readers while
           // the sheet is open, as a persistent element of the modal.

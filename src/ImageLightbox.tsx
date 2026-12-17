@@ -1041,6 +1041,8 @@ export function ImageLightbox({
             aria-label={t('imageLightbox.label')}
             backdrop={<div ref={backdropRef} className={styles.backdrop} />}
             modal
+            // useHotkeys waits while it is open.
+            data-dmk-modal=""
             // A toast shown while it is open can be read and clicked.
             getPersistentElements={() => getToastRegions(containerRef.current)}
             hideOnEscape={(event) =>

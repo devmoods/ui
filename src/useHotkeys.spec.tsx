@@ -1,8 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { MobileNavigationStack } from './MobileNavigationStack';
 import { Modal } from './Modal';
 import { useHotkeys, type UseHotkeysOptions } from './useHotkeys';
 
@@ -195,6 +196,39 @@ describe('useHotkeys', () => {
     ]);
   });
 
+  it('treats AltGr as typing, not as Ctrl and Alt', () => {
+    const altGrQ = {
+      key: '@',
+      code: 'KeyQ',
+      ctrlKey: true,
+      altKey: true,
+      modifierAltGraph: true,
+    } as KeyboardEventInit;
+    const { callback, rerender } = setup(['ctrl+alt+q', 'q'], {
+      ignoreInputs: false,
+    });
+    // German layout: AltGr+Q types @.
+    expect(press(altGrQ).defaultPrevented).toBe(false);
+    expect(callback).not.toHaveBeenCalled();
+    // Ctrl+Alt+Q without AltGr is the shortcut.
+    press({ key: 'q', code: 'KeyQ', ctrlKey: true, altKey: true });
+    expect(callback).toHaveBeenCalledTimes(1);
+
+    rerender(<Shortcut keys={['ctrl+alt+q', '@']} callback={callback} />);
+    press(altGrQ);
+    expect(callback).toHaveBeenLastCalledWith(expect.any(KeyboardEvent), '@');
+  });
+
+  it('needs the exact modifiers for letters in any alphabet', () => {
+    const { callback } = setup(['ø', 'shift+ø']);
+    press({ key: 'ø' });
+    press({ key: 'Ø', shiftKey: true });
+    expect(callback.mock.calls.map((call) => call[1])).toEqual([
+      'ø',
+      'shift+ø',
+    ]);
+  });
+
   it('needs Shift and Alt for a character when the hotkey names them', () => {
     const { callback } = setup(['shift+?', 'alt+-']);
     press({ key: '?' });
@@ -336,9 +370,8 @@ describe('useHotkeys', () => {
     expect(callback).not.toHaveBeenCalled();
 
     press({ key: 'g' }, screen.getByText('text'));
-    press({ key: 'g' }, screen.getByLabelText('Agree'));
     press({ key: 'g' }, screen.getByRole('button'));
-    expect(callback).toHaveBeenCalledTimes(3);
+    expect(callback).toHaveBeenCalledTimes(2);
 
     rerender(
       <Shortcut keys="g" callback={callback} options={{ ignoreInputs: false }}>
@@ -346,7 +379,45 @@ describe('useHotkeys', () => {
       </Shortcut>,
     );
     await user.type(screen.getByLabelText('Text'), 'g');
-    expect(callback).toHaveBeenCalledTimes(4);
+    expect(callback).toHaveBeenCalledTimes(3);
+  });
+
+  it('leaves Space on a checkbox and arrows in a radio group alone', async () => {
+    const user = userEvent.setup();
+    const controls = (
+      <>
+        <input aria-label="Agree" type="checkbox" />
+        <input aria-label="Small" type="radio" name="size" defaultChecked />
+        <input aria-label="Large" type="radio" name="size" />
+      </>
+    );
+    const { callback, rerender } = setup(
+      ['space', 'arrowdown'],
+      undefined,
+      controls,
+    );
+
+    await user.click(screen.getByLabelText('Agree'));
+    await user.keyboard(' ');
+    expect(screen.getByLabelText('Agree')).not.toBeChecked();
+    await user.click(screen.getByLabelText('Small'));
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByLabelText('Large')).toBeChecked();
+    expect(callback).not.toHaveBeenCalled();
+
+    // An app can still ask for them.
+    rerender(
+      <Shortcut
+        keys={['space', 'arrowdown']}
+        callback={callback}
+        options={{ ignoreInputs: false }}
+      >
+        {controls}
+      </Shortcut>,
+    );
+    await user.click(screen.getByLabelText('Agree'));
+    await user.keyboard(' ');
+    expect(callback).toHaveBeenCalledTimes(1);
   });
 
   it('uses isContentEditable where the browser has it', () => {
@@ -412,20 +483,98 @@ describe('useHotkeys', () => {
     expect(order).toEqual(['panel']);
   });
 
-  it('warns when the target is not rendered', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const callback = vi.fn();
+  it('lets a React onKeyDown inside the target go first', () => {
+    const page = vi.fn();
+    const panel = vi.fn();
     function Panel() {
       const ref = useRef<HTMLDivElement>(null);
-      useHotkeys('delete', callback, { target: ref });
-      return null;
+      useHotkeys('escape', page);
+      useHotkeys('escape', panel, { target: ref });
+      return (
+        <div ref={ref}>
+          <button
+            type="button"
+            onKeyDown={(event) => {
+              // Cancel the edit, not the panel.
+              if (event.key === 'Escape') {
+                event.preventDefault();
+              }
+            }}
+          >
+            Editing
+          </button>
+          <button type="button">Close</button>
+        </div>
+      );
     }
     render(<Panel />);
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('`target.current` is null'),
-    );
+    press({ key: 'Escape' }, screen.getByRole('button', { name: 'Editing' }));
+    expect(page).not.toHaveBeenCalled();
+    expect(panel).not.toHaveBeenCalled();
+    press({ key: 'Escape' }, screen.getByRole('button', { name: 'Close' }));
+    expect(panel).toHaveBeenCalledTimes(1);
+    expect(page).not.toHaveBeenCalled();
+  });
+
+  it('follows a target that is replaced or rendered later', () => {
+    const callback = vi.fn();
+    function Panel({ section }: { section: string | null }) {
+      const ref = useRef<HTMLElement>(null);
+      useHotkeys('delete', callback, { target: ref });
+      return section ? (
+        <section key={section} ref={ref} aria-label={section}>
+          <button type="button">{section}</button>
+        </section>
+      ) : null;
+    }
+    const { rerender } = render(<Panel section={null} />);
     press({ key: 'Delete' });
     expect(callback).not.toHaveBeenCalled();
+    rerender(<Panel section="First" />);
+    const first = screen.getByRole('button', { name: 'First' });
+    press({ key: 'Delete' }, first);
+    expect(callback).toHaveBeenCalledTimes(1);
+
+    rerender(<Panel section="Second" />);
+    press({ key: 'Delete' }, screen.getByRole('button', { name: 'Second' }));
+    expect(callback).toHaveBeenCalledTimes(2);
+    // The old section is out of the page, and out of reach.
+    document.body.append(first);
+    press({ key: 'Delete' }, first);
+    expect(callback).toHaveBeenCalledTimes(2);
+    first.remove();
+  });
+
+  it('waits in a covered view of a MobileNavigationStack', async () => {
+    const user = userEvent.setup();
+    const list = vi.fn();
+    const details = vi.fn();
+    function View({ name, onKey }: { name: string; onKey: () => void }) {
+      useHotkeys('delete', onKey);
+      return <button type="button">{name}</button>;
+    }
+    const views = [
+      { key: 'list', content: <View name="List" onKey={list} /> },
+      { key: 'details', content: <View name="Details" onKey={details} /> },
+    ];
+    const { rerender } = render(
+      <MobileNavigationStack views={views.slice(0, 1)} onBack={() => {}} />,
+    );
+    await user.keyboard('{Delete}');
+    expect(list).toHaveBeenCalledTimes(1);
+
+    rerender(<MobileNavigationStack views={views} onBack={() => {}} />);
+    press({ key: 'Delete' }, screen.getByRole('button', { name: 'Details' }));
+    expect(details).toHaveBeenCalledTimes(1);
+    expect(list).toHaveBeenCalledTimes(1);
+
+    // Back: the list acts again.
+    rerender(
+      <MobileNavigationStack views={views.slice(0, 1)} onBack={() => {}} />,
+    );
+    await user.keyboard('{Delete}');
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(details).toHaveBeenCalledTimes(1);
   });
 
   it('stops listening when disabled and on unmount', () => {
@@ -507,59 +656,131 @@ describe('useHotkeys', () => {
   describe('modals', () => {
     it('does not run while a Modal is open', async () => {
       const user = userEvent.setup();
-      // jsdom has no inert, and Ariakit uses it when the browser has it.
-      Object.defineProperty(HTMLElement.prototype, 'inert', {
-        configurable: true,
-        get(this: HTMLElement) {
-          return this.hasAttribute('inert');
-        },
-        set(this: HTMLElement, value: boolean) {
-          this.toggleAttribute('inert', value);
-        },
-      });
-      try {
-        const page = vi.fn();
-        const inModal = vi.fn();
-        function App() {
-          const [open, setOpen] = useState(false);
-          useHotkeys('n', page);
-          return (
-            <>
-              <button type="button" onClick={() => setOpen(true)}>
-                Open
-              </button>
-              <Modal
-                isOpen={open}
-                onDismiss={() => setOpen(false)}
-                title="Edit"
-              >
-                <ModalForm onKey={inModal} />
-              </Modal>
-            </>
-          );
-        }
-        function ModalForm({ onKey }: { onKey: () => void }) {
-          const ref = useRef<HTMLFormElement>(null);
-          useHotkeys('n', onKey, { target: ref });
-          return (
-            <form ref={ref}>
-              <button type="button">Save</button>
-            </form>
-          );
-        }
-        render(<App />);
-        await user.keyboard('n');
-        expect(page).toHaveBeenCalledTimes(1);
-
-        await user.click(screen.getByRole('button', { name: 'Open' }));
-        await screen.findByRole('dialog');
-        press({ key: 'n' }, screen.getByRole('button', { name: 'Save' }));
-        press({ key: 'n' });
-        expect(page).toHaveBeenCalledTimes(1);
-        expect(inModal).toHaveBeenCalledTimes(1);
-      } finally {
-        delete (HTMLElement.prototype as { inert?: boolean }).inert;
+      const page = vi.fn();
+      const inModal = vi.fn();
+      function App() {
+        const [open, setOpen] = useState(false);
+        useHotkeys('n', page);
+        return (
+          <>
+            <button type="button" onClick={() => setOpen(true)}>
+              Open
+            </button>
+            <Modal isOpen={open} onDismiss={() => setOpen(false)} title="Edit">
+              <ModalForm onKey={inModal} />
+            </Modal>
+          </>
+        );
       }
+      function ModalForm({ onKey }: { onKey: () => void }) {
+        const ref = useRef<HTMLFormElement>(null);
+        useHotkeys('n', onKey, { target: ref });
+        return (
+          <form ref={ref}>
+            <button type="button">Save</button>
+          </form>
+        );
+      }
+      render(<App />);
+      await user.keyboard('n');
+      expect(page).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      await screen.findByRole('dialog');
+      press({ key: 'n' }, screen.getByRole('button', { name: 'Save' }));
+      press({ key: 'n' });
+      expect(page).toHaveBeenCalledTimes(1);
+      expect(inModal).toHaveBeenCalledTimes(1);
+
+      await user.keyboard('{Escape}');
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
+      press({ key: 'n' });
+      expect(page).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not run a target around a modal dialog, only one inside it', () => {
+      const panel = vi.fn();
+      const inDialog = vi.fn();
+      function Panel() {
+        const panelRef = useRef<HTMLDivElement>(null);
+        const formRef = useRef<HTMLFormElement>(null);
+        useHotkeys('delete', panel, { target: panelRef });
+        useHotkeys('enter', inDialog, { target: formRef });
+        return (
+          <div ref={panelRef}>
+            <dialog open aria-label="Confirm">
+              <form ref={formRef}>
+                <button type="button">Delete</button>
+              </form>
+            </dialog>
+          </div>
+        );
+      }
+      render(<Panel />);
+      // jsdom has no showModal(), so say this one is modal.
+      const matches = Element.prototype.matches;
+      vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+        this: Element,
+        selector: string,
+      ) {
+        return selector === 'dialog:modal'
+          ? this.tagName === 'DIALOG'
+          : matches.call(this, selector);
+      });
+      const button = screen.getByRole('button');
+      press({ key: 'Delete' }, button);
+      press({ key: 'Enter' }, button);
+      expect(panel).not.toHaveBeenCalled();
+      expect(inDialog).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not run for a key in a modal in a shadow root', () => {
+      const { callback } = setup('n', undefined, <div data-testid="host" />);
+      const root = screen.getByTestId('host').attachShadow({ mode: 'open' });
+      const dialog = document.createElement('div');
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      const button = document.createElement('button');
+      dialog.append(button);
+      root.append(dialog);
+      press({ key: 'n' }, button);
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it('is not stopped by inert content or a modal with display: none', () => {
+      const aside = document.createElement('aside');
+      aside.inert = true;
+      aside.setAttribute('inert', '');
+      document.body.append(aside);
+      const { callback } = setup(
+        'n',
+        undefined,
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+          data-testid="menu"
+        />,
+      );
+      const menu = screen.getByTestId('menu');
+      // jsdom has no layout. In a browser, display: none makes this false.
+      Object.defineProperty(menu, 'checkVisibility', { value: () => false });
+      try {
+        press({ key: 'n' });
+        expect(callback).toHaveBeenCalledTimes(1);
+      } finally {
+        aside.remove();
+      }
+    });
+
+    it('does not look at the page for a key that matches nothing', () => {
+      setup(['mod+k', 'mod+s'], { ignoreInputs: false });
+      const query = vi.spyOn(document, 'querySelectorAll');
+      press({ key: 'a' });
+      press({ key: 'b' });
+      expect(query).not.toHaveBeenCalled();
     });
 
     it('does not run while an aria-modal element shows', () => {

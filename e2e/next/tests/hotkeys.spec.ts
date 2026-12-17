@@ -9,7 +9,8 @@ test('useHotkeys runs shortcuts with real keys', async ({ page }) => {
   const log = page.locator('#log');
   const search = page.getByRole('searchbox', { name: 'Search' });
 
-  // ⌘K on a Mac, Ctrl+K elsewhere, as the hook reads the platform.
+  // ⌘K on a Mac, Ctrl+K elsewhere, as the hook reads the platform. A
+  // hidden aria-modal element in the page does not stop it.
   await page.keyboard.press('ControlOrMeta+k');
   await expect(log).toHaveText('palette');
 
@@ -25,6 +26,26 @@ test('useHotkeys runs shortcuts with real keys', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+k');
   await expect(search).toHaveValue('go');
   await expect(log).toHaveText('palette,?,palette');
+
+  // Space and arrows keep working in a checkbox and a radio group.
+  const agree = page.getByRole('checkbox', { name: 'Agree' });
+  await agree.focus();
+  await page.keyboard.press('Space');
+  await expect(agree).toBeChecked();
+  await page.getByRole('radio', { name: 'Small' }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('radio', { name: 'Large' })).toBeChecked();
+  await expect(log).toHaveText('palette,?,palette');
+
+  // Inert content that is not a modal does not stop shortcuts.
+  await page.evaluate(() => {
+    const aside = document.createElement('aside');
+    aside.inert = true;
+    document.body.append(aside);
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+  await page.keyboard.press('g');
+  await expect(log).toHaveText('palette,?,palette,g');
 });
 
 test('useHotkeys waits while a modal is open', async ({ page }) => {
@@ -43,11 +64,35 @@ test('useHotkeys waits while a modal is open', async ({ page }) => {
   await page.keyboard.press('g');
   await expect(log).toHaveText('modal n,g');
 
-  // A native <dialog> opened with showModal().
+  // A native <dialog> opened with showModal(), inside a panel with its own
+  // shortcut. Only the one inside the dialog runs.
   await page.getByRole('button', { name: 'Open dialog' }).click();
-  await expect(page.getByRole('dialog', { name: 'Native' })).toBeVisible();
+  const close = page.getByRole('button', { name: 'Close dialog' });
+  await expect(close).toBeVisible();
+  await close.focus();
   await page.keyboard.press('g');
-  await page.getByRole('button', { name: 'Close dialog' }).click();
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('x');
+  await expect(log).toHaveText('modal n,g,dialog x');
+  await close.click();
   await page.keyboard.press('g');
-  await expect(log).toHaveText('modal n,g,g');
+  await expect(log).toHaveText('modal n,g,dialog x,g');
+
+  // A modal in a shadow root, which the page can not query.
+  await page.evaluate(() => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    const button = document.createElement('button');
+    button.textContent = 'In shadow';
+    dialog.append(button);
+    host.attachShadow({ mode: 'open' }).append(dialog);
+    button.focus();
+  });
+  await page.keyboard.press('g');
+  await page.getByRole('button', { name: 'Open modal' }).focus();
+  await page.keyboard.press('g');
+  await expect(log).toHaveText('modal n,g,dialog x,g,g');
 });

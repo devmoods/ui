@@ -197,6 +197,8 @@ export function CommandPalette({
             }}
             backdrop={<div className={styles.backdrop} />}
             modal
+            // useHotkeys waits while it is open.
+            data-dmk-modal=""
             getPersistentElements={() => getToastRegions(dialogRef.current)}
             hideOnEscape={escape.hideOnEscape}
             className={cx(styles.dialog, themeScope?.className, className)}
