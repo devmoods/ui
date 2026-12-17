@@ -37,6 +37,7 @@ const pages = [
   '/touch-sizes',
   '/hover-rtl',
   '/in-view',
+  '/element-size',
 ];
 
 export default function Home() {

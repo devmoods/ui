@@ -81,6 +81,7 @@ export * from './useCopyableText';
 export * from './useCounter';
 export * from './useCycle';
 export * from './useDebounce';
+export * from './useElementSize';
 export * from './useFormat';
 export * from './useInterval';
 export * from './useInView';
