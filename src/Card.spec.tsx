@@ -5,6 +5,17 @@ import { type ReactNode } from 'react';
 import { Card } from './Card';
 import { LinkOverlay } from './LinkOverlay';
 
+test('<Card titleAs /> sets the level of the title', () => {
+  const { rerender } = render(<Card title="Oak table" titleAs="h2" />);
+  expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
+    'Oak table',
+  );
+
+  rerender(<Card title="Oak table" titleAs="p" />);
+  expect(screen.queryByRole('heading')).toBeNull();
+  expect(screen.getByText('Oak table').tagName).toBe('P');
+});
+
 test('<Card /> shows title, text, media and actions', () => {
   const { container } = render(
     <Card

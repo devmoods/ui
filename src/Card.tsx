@@ -13,6 +13,12 @@ export interface CardProps {
   media?: ReactNode;
   /** Put a `LinkOverlay` in the title to make the whole card clickable. */
   title?: ReactNode;
+  /**
+   * The element of the title. Defaults to `h3`. Pick the level that fits
+   * the page, like `h2` for cards right under the page heading, or `p`
+   * when the title should not be a heading.
+   */
+  titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'div';
   /** Small text above the title, like a category or a date. */
   eyebrow?: ReactNode;
   description?: ReactNode;
@@ -30,6 +36,7 @@ export const Card = withAs<CardProps, 'div'>(function Card({
   style,
   media,
   title,
+  titleAs: Title = 'h3',
   eyebrow,
   description,
   actions,
@@ -66,7 +73,7 @@ export const Card = withAs<CardProps, 'div'>(function Card({
       {media != null && <div className={styles.media}>{media}</div>}
       <div className={styles.body} data-list-group-bleed>
         {eyebrow != null && <div className={styles.eyebrow}>{eyebrow}</div>}
-        {title != null && <h3 className={styles.title}>{title}</h3>}
+        {title != null && <Title className={styles.title}>{title}</Title>}
         {description != null && (
           <div className={styles.description}>{description}</div>
         )}

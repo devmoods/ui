@@ -463,7 +463,9 @@ export function Features() {
 
 - `Card`: one thing in a list or grid, like a product or an activity.
   Props: `media` (an image on top), `eyebrow` (small text above the
-  title), `title` (an `h3`), `description`, `actions`
+  title), `title` (an `h3`, or set the level with `titleAs`, like
+  `titleAs="h2"` for cards right under the page heading), `description`,
+  `actions`
   (buttons at the bottom), `horizontal` (media on the left, responsive),
   `padding`, `elevation`. Cards in a `Grid` get the same height, with the
   actions at the bottom. Children are a column with a gap. Text in them,
