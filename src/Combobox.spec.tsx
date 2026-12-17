@@ -822,3 +822,23 @@ describe('<Combobox /> in a fieldset that is disabled while it is open', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+test('<Combobox /> calls the onKeyDownCapture it is given', async () => {
+  const user = userEvent.setup();
+  const onKeyDownCapture = vi.fn();
+  render(
+    <Combobox
+      label="Fruit"
+      suggestions={['kiwi']}
+      value=""
+      onChange={() => {}}
+      onKeyDownCapture={onKeyDownCapture}
+    />,
+  );
+
+  await user.type(screen.getByRole('combobox', { name: 'Fruit' }), 'k');
+
+  expect(onKeyDownCapture).toHaveBeenCalledWith(
+    expect.objectContaining({ key: 'k' }),
+  );
+});
