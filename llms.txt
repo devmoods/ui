@@ -2053,6 +2053,52 @@ export function InviteFooter() {
   a promise of `false` when copying failed, for example when the browser
   blocks it.
 
+### When an element is in view
+
+`useInView` tells if an element is on screen. Use it to load a heavy
+section when the user scrolls near it, for a "load more" sentinel at the
+end of a list, or to change a header when the page scrolls.
+
+```tsx
+import { Skeleton, Stack, Text, useInView } from '@devmoods/ui';
+
+function Reviews() {
+  return <Text>Great product, would buy again.</Text>;
+}
+
+export function ProductReviews() {
+  // Start loading 200px before the section shows, and only once.
+  const { ref, inView } = useInView<HTMLElement>({
+    once: true,
+    rootMargin: '200px',
+  });
+
+  return (
+    <Stack as="section" ref={ref} style={{ minHeight: 200 }}>
+      {inView ? <Reviews /> : <Skeleton variant="rect" height={200} />}
+    </Stack>
+  );
+}
+```
+
+- `useInView(options)` gives `{ ref, inView, entry }`. Put `ref` on the
+  element. To use your own ref too, combine them with `useForkedRef`.
+  `entry` is the last `IntersectionObserverEntry`, or `null`.
+- Options: `root` (default the viewport), `rootMargin`, `threshold` (how
+  much must show, from 0 to 1, default 0), `enabled` (`false` stops and
+  keeps the last value), `once` (stop the first time it is in view) and
+  `initialInView`.
+- The server, the first render and a new element use `initialInView`
+  (default `false`). So does a browser without `IntersectionObserver`,
+  which also means tests in jsdom.
+- A `threshold` array is compared by its values, so an inline array is
+  fine. With an array, `entry` updates at each step.
+- Give the element a size, like `minHeight`, before its content loads,
+  so the page does not jump.
+- A "load more" sentinel stays in view when the new rows are short. Load
+  again when `inView` is still `true` after the rows render, or show a
+  button.
+
 ### Small hooks and helpers
 
 - `useBoolean(initial)` gives `{ value, toggle, enable, disable }`.
