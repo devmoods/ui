@@ -1481,9 +1481,12 @@ export function OrderFilters() {
   then the palette's `onSelect(item)`, run once the palette has closed and
   focus is back on the button that opened it, so an item can move focus or
   open a `Modal`. A disabled item can not be chosen. Each open starts with
-  an empty search and the first item active. The palette does not listen
+  the first item active, and with an empty search unless you pass
+  `search`. The palette does not listen
   for `Ctrl+K` itself: add the listener in the app, as in the example
-  below. To search on a server, pass `search` and `onSearchChange`, give
+  below. With `search` and `onSearchChange` the search text is yours:
+  empty it when you open the palette, or set a text to open it with. To
+  search on a server, pass `search` and `onSearchChange`, give
   the results as `items` with `filter={false}`, and set `loading` while
   they load. While they load, pass `items={[]}`: results for older text
   can be chosen with Enter. `useQuery` keeps its last data while it

@@ -357,8 +357,23 @@ test('search done by the app, with loading', async () => {
     const found = all.filter((entry) => entry.id.includes(search));
     return (
       <>
-        <button type="button" onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          onClick={() => {
+            setSearch('');
+            setOpen(true);
+          }}
+        >
           Open
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSearch('Li');
+            setOpen(true);
+          }}
+        >
+          Find Li
         </button>
         <CommandPalette
           isOpen={open}
@@ -390,13 +405,22 @@ test('search done by the app, with loading', async () => {
   expect(options()).toEqual(['Grace']);
   expect(screen.getByRole('status')).toHaveTextContent('');
 
-  // The app's search is emptied when it opens again.
+  // The search is the app's. It empties it when it opens the palette.
   await user.keyboard('{Escape}');
   await waitFor(() => expect(isOpen()).toBeNull());
   await openPalette(user);
-  expect(searches).toHaveBeenLastCalledWith('');
   expect(input()).toHaveValue('');
   expect(options()).toEqual(['Ada', 'Grace', 'Linus']);
+
+  // Or opens it with a search of its own, which the palette keeps.
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(isOpen()).toBeNull());
+  searches.mockClear();
+  await user.click(screen.getByRole('button', { name: 'Find Li' }));
+  await waitFor(() => expect(input()).toHaveFocus());
+  expect(input()).toHaveValue('Li');
+  expect(options()).toEqual(['Linus']);
+  expect(searches).not.toHaveBeenCalled();
 });
 
 test('an item and a group with the same name stay apart', async () => {

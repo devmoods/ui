@@ -72,7 +72,8 @@ export interface CommandPaletteProps extends Omit<
   /**
    * The search text. Give it with `onSearchChange` to search yourself, like
    * on a server, and pass the results as `items` with `filter={false}`.
-   * Each open starts with an empty search.
+   * The search is the app's: empty it when you open the palette, or set
+   * the text to open it with.
    */
   search?: string;
   onSearchChange?: (search: string) => void;
@@ -127,7 +128,8 @@ export function CommandPalette({
   const keyboardInset = useKeyboardInset(true, isOpen);
   const forkedRef = useForkedRef(dialogRef, ref, keyboardInset.ref);
 
-  // Each open starts fresh: empty search, first item active. Counted when
+  // Each open starts fresh: empty search (unless the app gives one), first
+  // item active. Counted when
   // it opens, so the old list stays while it fades out.
   const [opens, setOpens] = useState(0);
   const [wasOpen, setWasOpen] = useState(isOpen);
@@ -163,21 +165,13 @@ export function CommandPalette({
       choice.onSelect?.(choice.item);
     }
   };
-  const latest = useRef({ runChosen, search: searchProp, onSearchChange });
+  const latest = useRef(runChosen);
   useSafeLayoutEffect(() => {
-    latest.current = { runChosen, search: searchProp, onSearchChange };
+    latest.current = runChosen;
   });
-  const [runLatest] = useState(() => () => latest.current.runChosen());
+  const [runLatest] = useState(() => () => latest.current());
   // Also when the app unmounts the palette in its onDismiss.
   useEffect(() => runLatest, [runLatest]);
-  // A search the app controls is emptied on open too, before the palette
-  // is drawn, so the old results do not flash.
-  useSafeLayoutEffect(() => {
-    const current = latest.current;
-    if (isOpen && current.search) {
-      current.onSearchChange?.('');
-    }
-  }, [isOpen]);
 
   return (
     <>

@@ -174,7 +174,15 @@ export function SearchOnTheServer() {
   return (
     <>
       <Stack spacing="m" alignItems="flex-start">
-        <Button onClick={() => setOpen(true)}>Find a person</Button>
+        <Button
+          onClick={() => {
+            // The search is the app's, so it starts each open empty.
+            setSearch('');
+            setOpen(true);
+          }}
+        >
+          Find a person
+        </Button>
         <p role="status">{chosen && `Opened ${chosen}.`}</p>
       </Stack>
       <CommandPalette
