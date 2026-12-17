@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { type ReactNode } from 'react';
 
 import { Card } from './Card';
+import { Playground } from './Card.stories';
 import { LinkOverlay } from './LinkOverlay';
 
 test('<Card titleAs /> sets the level of the title', () => {
@@ -14,6 +15,21 @@ test('<Card titleAs /> sets the level of the title', () => {
   rerender(<Card title="Oak table" titleAs="p" />);
   expect(screen.queryByRole('heading')).toBeNull();
   expect(screen.getByText('Oak table').tagName).toBe('P');
+});
+
+test('the Card playground changes the level of the title', async () => {
+  const user = userEvent.setup();
+  render(<Playground />);
+  const title = () => screen.getByText('Oak dining table', { selector: 'a' });
+  expect(title().closest('h3')).not.toBeNull();
+
+  await user.click(screen.getByRole('radio', { name: 'h2' }));
+  expect(screen.getByRole('heading', { level: 2 })).toContainElement(title());
+  expect(document.body.textContent).toContain(`titleAs="h2"`);
+
+  await user.click(screen.getByRole('radio', { name: 'Not a heading' }));
+  expect(title().closest('h1, h2, h3, h4, h5, h6')).toBeNull();
+  expect(title().closest('p')).not.toBeNull();
 });
 
 test('<Card /> shows title, text, media and actions', () => {

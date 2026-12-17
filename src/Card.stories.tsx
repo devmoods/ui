@@ -43,6 +43,7 @@ export function Playground() {
   const [clickable, setClickable] = useState(true);
   const [actions, setActions] = useState(true);
   const [elevation, setElevation] = useState<'0' | '1' | '2'>('0');
+  const [titleAs, setTitleAs] = useState<'h2' | 'h3' | 'p'>('h3');
 
   const code = jsx('Card', [
     media && 'media={<img src={photo} alt="" />}',
@@ -50,6 +51,7 @@ export function Playground() {
     clickable
       ? 'title={<LinkOverlay href="/products/1">Oak dining table</LinkOverlay>}'
       : 'title="Oak dining table"',
+    titleAs !== 'h3' && `titleAs="${titleAs}"`,
     'description="Seats six. Some marks on the top."',
     actions && 'actions={<Button>Save</Button>}',
     horizontal && 'horizontal',
@@ -61,7 +63,8 @@ export function Playground() {
       <Intro>
         A Card shows one thing in a list or a grid: a product, a post, an
         activity. Put a <code>LinkOverlay</code> in the title and the whole card
-        becomes a link. Buttons in the card still work on their own.
+        becomes a link. Buttons in the card still work on their own. The title
+        is an <code>h3</code>; pick another level with <code>titleAs</code>.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -87,6 +90,18 @@ export function Playground() {
                   ['0', 'Border'],
                   ['1', '1'],
                   ['2', '2'],
+                ]}
+              />
+            </Control>
+            <Control label="Title">
+              <Toggles
+                name="titleAs"
+                value={titleAs}
+                onChange={setTitleAs}
+                options={[
+                  ['h2', 'h2'],
+                  ['h3', 'h3'],
+                  ['p', 'Not a heading'],
                 ]}
               />
             </Control>
@@ -132,6 +147,7 @@ export function Playground() {
                 'Oak dining table'
               )
             }
+            titleAs={titleAs}
             description="Seats six. Some marks on the top."
             actions={
               actions ? (
