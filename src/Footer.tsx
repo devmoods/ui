@@ -1,6 +1,11 @@
 import styles from './Footer.module.scss';
 
-import { Children, type ReactNode, useId } from 'react';
+import {
+  Children,
+  type ComponentPropsWithRef,
+  type ReactNode,
+  useId,
+} from 'react';
 
 import { cx, withAs } from './utils';
 
@@ -49,16 +54,33 @@ export const Footer = withAs<FooterProps, 'footer'>(function Footer({
   );
 });
 
-export interface FooterColumnProps {
+export interface FooterColumnProps extends Omit<
+  ComponentPropsWithRef<'nav'>,
+  'title'
+> {
   title: ReactNode;
   /** Links, one per row. */
   children: ReactNode;
 }
 
-export function FooterColumn({ title, children }: FooterColumnProps) {
+export function FooterColumn({
+  title,
+  children,
+  className,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  ...props
+}: FooterColumnProps) {
   const titleId = useId();
   return (
-    <nav className={styles.column} aria-labelledby={titleId}>
+    <nav
+      {...props}
+      className={cx(styles.column, className)}
+      aria-label={ariaLabel}
+      aria-labelledby={
+        ariaLabel != null || ariaLabelledBy != null ? ariaLabelledBy : titleId
+      }
+    >
       <div id={titleId} className={styles.columnTitle}>
         {title}
       </div>

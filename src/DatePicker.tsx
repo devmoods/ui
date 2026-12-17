@@ -272,6 +272,9 @@ function DatePickerContent({
     if (event.defaultPrevented && !escapePrevented) {
       return;
     }
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       openPicker(true);
@@ -397,7 +400,7 @@ function DatePickerContent({
           hideOnEscape={(event: globalThis.KeyboardEvent) => {
             // Ariakit keeps a closed calendar for a moment before it removes
             // it. An Escape then is for a Modal around the field.
-            if (!open) {
+            if (!open || event.isComposing) {
               return false;
             }
             // Before focus goes back to the input, which forgets the typed

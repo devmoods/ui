@@ -945,3 +945,32 @@ describe('<ToastProvider /> with a native modal <dialog>', () => {
     expect(screen.getByText('Saved.')).toBeInTheDocument();
   });
 });
+
+test('<Toast /> ignores bubbled transitionend events from children while fading out', async () => {
+  const user = setup();
+  renderProvider();
+  await showToast(user, 'Fail');
+
+  const closeButton = screen.getByRole('button', { name: /close/i });
+  await user.click(closeButton);
+
+  // A child transition finishing while the toast fades out must not cut it short.
+  fireEvent.transitionEnd(closeButton, { propertyName: 'opacity' });
+  expect(screen.getByRole('alert')).toBeInTheDocument();
+
+  // Only the outer fader's opacity transition removes the toast.
+  const fader = screen.getByRole('alert').closest('[style*="opacity:"]')!;
+  const event = new Event('transitionend', { bubbles: true });
+  Object.defineProperty(event, 'propertyName', { value: 'opacity' });
+  fireEvent(fader, event);
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('<Toast /> matches the Alert border radius on its shadow wrapper', async () => {
+  const user = setup();
+  renderProvider();
+  await showToast(user, 'Fail');
+
+  const swipeWrapper = screen.getByRole('alert').parentElement!;
+  expect(swipeWrapper.style.borderRadius).toBe('var(--border-radius-m)');
+});

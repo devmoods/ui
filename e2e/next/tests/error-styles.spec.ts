@@ -157,3 +157,33 @@ test('a Label with an error has another color (#181)', async ({ page }) => {
     await color(page, '#label'),
   );
 });
+
+test('a NumberInput with unreadable text shows error styling on blur', async ({
+  page,
+}) => {
+  const containerBg = (id: string) =>
+    page
+      .locator(`#${id}`)
+      .evaluate((el) => getComputedStyle(el.parentElement!).backgroundColor);
+  const validBg = await containerBg('number-valid');
+  const invalid = page.locator('#number-invalid');
+  await invalid.fill('12abc');
+  await invalid.blur();
+  await expect(invalid).toHaveAttribute('aria-invalid', 'true');
+  const invalidBg = await containerBg('number-invalid');
+  expect(invalidBg).not.toBe(validBg);
+});
+
+test('NotificationBadge dot uses its default, explicit, and isolated offsets', async ({
+  page,
+}) => {
+  const dotOffset = (id: string) =>
+    page.locator(`#${id} > [data-dot="true"]`).evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { top: css.top, right: css.right };
+    });
+
+  expect(await dotOffset('dot-default')).toEqual({ top: '4px', right: '2px' });
+  expect(await dotOffset('dot-explicit')).toEqual({ top: '6px', right: '6px' });
+  expect(await dotOffset('dot-nested')).toEqual({ top: '4px', right: '2px' });
+});

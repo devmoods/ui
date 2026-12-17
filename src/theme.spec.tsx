@@ -7,7 +7,7 @@ import { Profiler, StrictMode, act, type ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
-import { DarkModeSwitch } from '.';
+import { DarkModeSwitch, ThemeScope } from '.';
 
 import { adjustColor } from './color';
 import { breakpointsCss } from './responsiveCss';
@@ -2940,5 +2940,168 @@ describe('derived text colors are readable', () => {
     expect(failures(dark)).toEqual([]);
     // A tooltip that is readable keeps its colors.
     expect(theme.tokens.colors.tooltipText).toBe('#111111');
+  });
+
+  test('blends translucent colors over the surface for focusRing and onPrimary', () => {
+    const theme = createTheme({
+      colors: {
+        surface: '#ffffff',
+        primary: 'rgba(15, 23, 42, 0.2)',
+      },
+    });
+
+    // rgba(15, 23, 42, 0.2) on #ffffff looks light (~#cfd1d6), so text on it
+    // must be dark and the focus ring must be darkened to at least 3:1.
+    expect(theme.tokens.colors.onPrimary).toBe('#111827');
+    expect(theme.tokens.focusRing.color).toMatch(/^#[0-9a-f]{6}$/);
+    expect(
+      contrast(theme.tokens.focusRing.color, theme.tokens.colors.surface),
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  test('resets theme-body-background in getThemeVariables so nested scopes do not inherit outer gradients', () => {
+    const plain = createTheme({ id: 'plain' });
+    const withBg = createTheme({
+      id: 'with-bg',
+      theme: { bodyBackground: 'linear-gradient(#eee, #ccc)' },
+    });
+
+    expect(getThemeVariables(plain)['theme-body-background']).toBe('initial');
+    expect(getThemeVariables(withBg)['theme-body-background']).toBe(
+      'linear-gradient(#eee, #ccc)',
+    );
+  });
+
+  test('keeps translucent headers and tooltips readable in automatic dark mode', () => {
+    const light = createTheme({
+      colors: {
+        surface: '#ffffff',
+        base: 'rgba(15, 23, 42, 0.2)',
+        tooltipBackground: 'rgba(15, 23, 42, 0.2)',
+        tooltipText: '#111827',
+      },
+    });
+    expect(light.tokens.colors.baseText).toBe('#1f2937');
+    expect(
+      contrast(
+        light.tokens.colors.baseText,
+        seenOn(
+          RGBAToHex(light.tokens.colors.base),
+          light.tokens.colors.surface,
+        ),
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    const dark = convertToDarkTheme(light);
+    expect(dark.tokens.colors.baseText).toBe('#f9fafb');
+    expect(dark.tokens.colors.tooltipText).toBe('#f9fafb');
+    expect(
+      contrast(
+        dark.tokens.colors.baseText,
+        seenOn(RGBAToHex(dark.tokens.colors.base), dark.tokens.colors.surface),
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(
+        dark.tokens.colors.tooltipText,
+        seenOn(
+          RGBAToHex(dark.tokens.colors.tooltipBackground),
+          dark.tokens.colors.surface,
+        ),
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    // Translucent tooltip/header text is blended over the background before
+    // checking contrast, so low-contrast alpha text is recomputed.
+    const translucentText = createTheme({
+      colors: {
+        tooltipBackground: '#8c8c8c',
+        tooltipText: 'rgba(0, 0, 0, 0.8)',
+        base: '#8c8c8c',
+        baseText: 'rgba(0, 0, 0, 0.8)',
+      },
+    });
+    const darkTranslucentText = convertToDarkTheme(translucentText);
+    expect(
+      contrast(
+        seenOn(
+          RGBAToHex(darkTranslucentText.tokens.colors.tooltipText),
+          darkTranslucentText.tokens.colors.tooltipBackground,
+        ),
+        darkTranslucentText.tokens.colors.tooltipBackground,
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(
+        seenOn(
+          RGBAToHex(darkTranslucentText.tokens.colors.baseText),
+          darkTranslucentText.tokens.colors.base,
+        ),
+        darkTranslucentText.tokens.colors.base,
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    // Opaque dark headers and tooltips keep their original colors.
+    const opaqueDarkHeader = createTheme({
+      colors: {
+        base: '#1e293b',
+        baseText: '#e2e8f0',
+        tooltipBackground: '#0f172a',
+        tooltipText: '#f8fafc',
+      },
+    });
+    const converted = convertToDarkTheme(opaqueDarkHeader);
+    expect(converted.tokens.colors.base).toBe('#1e293b');
+    expect(converted.tokens.colors.baseText).toBe('#e2e8f0');
+    expect(converted.tokens.colors.tooltipBackground).toBe('#0f172a');
+    expect(converted.tokens.colors.tooltipText).toBe('#f8fafc');
+  });
+
+  test('convertToDarkTheme normalizes absent or partial colors.selection for ThemeProvider and ThemeScope', () => {
+    const light = createTheme({ colors: { primary: '#ffff00' } });
+    const { selection: _, ...colorsWithoutSelection } = light.tokens.colors;
+    const withoutSelection = {
+      ...light,
+      tokens: { ...light.tokens, colors: colorsWithoutSelection },
+    };
+    const darkWithout = convertToDarkTheme(withoutSelection);
+    expect(darkWithout.tokens.colors.selection.background).toBe(
+      darkWithout.tokens.colors.primary,
+    );
+    expect(
+      contrast(
+        darkWithout.tokens.colors.selection.text,
+        darkWithout.tokens.colors.selection.background,
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    const partialSelection = {
+      ...light,
+      tokens: {
+        ...light.tokens,
+        colors: {
+          ...colorsWithoutSelection,
+          selection: { text: '#000' },
+        },
+      },
+    };
+    const darkPartial = convertToDarkTheme(partialSelection);
+    expect(darkPartial.tokens.colors.selection.background).toBe(
+      darkPartial.tokens.colors.primary,
+    );
+    expect(
+      contrast(
+        darkPartial.tokens.colors.selection.text,
+        darkPartial.tokens.colors.selection.background,
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    // Converted older themes pass directly into public components without casts.
+    render(
+      <ThemeProvider theme={darkWithout}>
+        <ThemeScope theme={darkPartial}>Scoped</ThemeScope>
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('Scoped')).toBeInTheDocument();
   });
 });

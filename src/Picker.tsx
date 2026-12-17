@@ -677,8 +677,8 @@ export function Picker(props: PickerProps) {
         }
       });
     };
-    tree.addEventListener('reset', onReset);
-    return () => tree.removeEventListener('reset', onReset);
+    tree.addEventListener('reset', onReset, true);
+    return () => tree.removeEventListener('reset', onReset, true);
   }, [form, isControlled, multiple]);
 
   // A browser leaves a selected disabled option out of the form data, while

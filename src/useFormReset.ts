@@ -29,8 +29,8 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
   const resetting = useRef(false);
 
   useSafeLayoutEffect(() => {
-    if (resetting.current && defaultText !== undefined) {
-      setDefaultText(inputRef.current!, defaultText);
+    if (resetting.current && defaultText !== undefined && inputRef.current) {
+      setDefaultText(inputRef.current, defaultText);
     }
   });
 

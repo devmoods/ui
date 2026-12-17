@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ReactNode, useRef, useState } from 'react';
+import { Activity, type ReactNode, useRef, useState } from 'react';
 
 import { Calendar, DateRangeCalendar } from './Calendar';
 import { DatePicker } from './DatePicker';
@@ -620,4 +620,48 @@ test('<DatePicker /> keeps focus in the input and stays open after a swipe', asy
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   expect(input).toHaveFocus();
   expect(input).toHaveValue('2026-10-17');
+});
+
+test('<Calendar /> resets inline swipe styles and settling state when hidden by <Activity>', () => {
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <Activity mode="visible">
+      <Calendar value={value} onChange={onChange} />
+    </Activity>,
+  );
+
+  // Start a swipe to next month and hide before the settle timer finishes.
+  drag(250, 100);
+  up();
+  expect(track().style.transform).not.toBe('');
+
+  rerender(
+    <Activity mode="hidden">
+      <Calendar value={value} onChange={onChange} />
+    </Activity>,
+  );
+  expect(vi.getTimerCount()).toBe(0);
+
+  rerender(
+    <Activity mode="visible">
+      <Calendar value={value} onChange={onChange} />
+    </Activity>,
+  );
+
+  expect(shownMonth()).toBe('October 2026');
+  expect(track().style.transform).toBe('');
+  expect(track().style.transition).toBe('');
+  expect(neighbors()).toHaveLength(0);
+
+  // Tapping a day after returning should pick the day rather than jumping months.
+  down(100);
+  up();
+  fireEvent.click(
+    screen.getByRole('gridcell', {
+      name: dayName('Wednesday, October 14, 2026'),
+    }),
+    { detail: 1 },
+  );
+  expect(shownMonth()).toBe('October 2026');
+  expect(onChange).toHaveBeenCalledWith(new Date(2026, 9, 14));
 });

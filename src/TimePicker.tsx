@@ -451,7 +451,6 @@ function TimePickerContent({
     () => (showSeconds ? secondOptions : [0]),
     [showSeconds, secondOptions],
   );
-  const lastSecond = pickableSeconds[pickableSeconds.length - 1]!;
   const hasAllowedTime = useMemo(
     () =>
       nearestTimeInBounds(
@@ -477,13 +476,10 @@ function TimePickerContent({
           maxParsed,
         ) ?? time);
 
-  // A minute can be picked when one of its seconds can.
+  // A minute can be picked when one of its pickable seconds is in bounds.
   const isMinuteInBounds = (hours: number, minutes: number) =>
-    isInBounds(
-      { hours, minutes, seconds: 0 },
-      { hours, minutes, seconds: lastSecond },
-      minParsed,
-      maxParsed,
+    pickableSeconds.some((seconds) =>
+      isTimeInBounds({ hours, minutes, seconds }, minParsed, maxParsed),
     );
 
   // Convert 12-hour selection to 24-hour for validation/output
@@ -717,7 +713,7 @@ function TimePickerContent({
     };
 
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') {
+      if (event.key !== 'Escape' || event.isComposing) {
         return;
       }
       // Escape inside the input or popover is handled by their React
@@ -895,18 +891,23 @@ function TimePickerContent({
     use12Hour,
   ]);
 
-  // Focus the hours column when the picker was opened with the button or the
-  // keyboard.
+  // Focus the hours column (or Clear when no time is allowed) when the picker
+  // was opened with the button or the keyboard.
+  const clearButtonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open || !focusColumnsOnOpen) {
       return;
     }
     const timeout = setTimeout(() => {
       setFocusColumnsOnOpen(false);
-      focusCurrentColumn('hours');
+      if (hasAllowedTime) {
+        focusCurrentColumn('hours');
+      } else {
+        clearButtonRef.current?.focus();
+      }
     }, 0);
     return () => clearTimeout(timeout);
-  }, [open, focusColumnsOnOpen, focusCurrentColumn]);
+  }, [open, focusColumnsOnOpen, focusCurrentColumn, hasAllowedTime]);
 
   // Handle keyboard navigation within the popover
   const handleColumnKeyDown = useCallback(
@@ -1020,7 +1021,7 @@ function TimePickerContent({
     // The user's handler runs first, and it or a parent can stop what the
     // keys do here.
     onKeyDown?.(event);
-    if (event.defaultPrevented) {
+    if (event.defaultPrevented || event.nativeEvent.isComposing) {
       return;
     }
     if (event.key === 'ArrowDown') {
@@ -1111,7 +1112,11 @@ function TimePickerContent({
             document.activeElement === inputRef.current;
         }}
         onKeyDown={(event) => {
-          if (event.key === 'Escape' && !event.defaultPrevented) {
+          if (
+            event.key === 'Escape' &&
+            !event.defaultPrevented &&
+            !event.nativeEvent.isComposing
+          ) {
             event.preventDefault();
             setOpen(false);
             setHasUserInput(false);
@@ -1329,9 +1334,23 @@ function TimePickerContent({
 
           <div className={styles.actions}>
             <button
+              ref={clearButtonRef}
               type="button"
               className={cx(styles.clearButton, styles.actionButton)}
               onClick={clearValue}
+              onKeyDown={
+                !hasAllowedTime
+                  ? (event) => {
+                      // When Now and OK are disabled, Clear is the last enabled
+                      // button in the portaled picker. Tab closes it and returns
+                      // focus to the input so the next Tab reaches the next field.
+                      if (event.key === 'Tab' && !event.shiftKey) {
+                        event.preventDefault();
+                        closeAndFocusInput();
+                      }
+                    }
+                  : undefined
+              }
             >
               {t('timePicker.clear')}
             </button>
@@ -1347,6 +1366,7 @@ function TimePickerContent({
               type="button"
               size="s"
               className={styles.actionButton}
+              disabled={!hasAllowedTime}
               onClick={commitSelection}
               onKeyDown={(event) => {
                 // OK is the last thing in the picker, which is at the end of

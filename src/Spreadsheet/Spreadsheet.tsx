@@ -1494,18 +1494,33 @@ function SpreadsheetContent({
     startDrag('fill', event.pointerId);
   };
 
+  const resizePointerRef = useRef<{
+    id: number;
+    handle: HTMLDivElement;
+  } | null>(null);
+
   const onResizePointerDown = (
     event: PointerEvent<HTMLDivElement>,
     col: number,
   ) => {
     event.preventDefault();
     event.stopPropagation();
+    // A handle that left the DOM mid-drag (virtualized header) never gets its
+    // pointerup, so its lock must not block new resizes.
+    if (resizePointerRef.current?.handle.isConnected) {
+      return;
+    }
     const handle = event.currentTarget;
+    const doc = handle.ownerDocument;
+    resizePointerRef.current = { id: event.pointerId, handle };
     handle.setPointerCapture?.(event.pointerId);
     const startX = event.clientX;
     const before = offsets[col + 1] - offsets[col];
     let width = before;
     const onMove = (moveEvent: globalThis.PointerEvent) => {
+      if (moveEvent.pointerId !== event.pointerId) {
+        return;
+      }
       width = Math.max(
         MIN_COLUMN_WIDTH,
         Math.round(before + moveEvent.clientX - startX),
@@ -1514,17 +1529,29 @@ function SpreadsheetContent({
         current[col] === width ? current : { ...current, [col]: width },
       );
     };
-    const onUp = () => {
+    const onUp = (upEvent: globalThis.PointerEvent) => {
+      if (
+        upEvent.pointerId !== event.pointerId ||
+        resizePointerRef.current?.id !== event.pointerId ||
+        resizePointerRef.current.handle !== handle
+      ) {
+        return;
+      }
+      resizePointerRef.current = null;
       handle.removeEventListener('pointermove', onMove);
-      handle.removeEventListener('pointerup', onUp);
-      handle.removeEventListener('pointercancel', onUp);
+      doc.removeEventListener('pointerup', onUp, true);
+      doc.removeEventListener('pointercancel', onUp, true);
+      doc.removeEventListener('lostpointercapture', onUp, true);
       if (width !== before) {
         onColumnResize?.(col, width);
       }
     };
     handle.addEventListener('pointermove', onMove);
-    handle.addEventListener('pointerup', onUp);
-    handle.addEventListener('pointercancel', onUp);
+    // Listen on ownerDocument in capture phase so a virtualized header that
+    // unmounts mid-drag still cleans up and commits the visible width.
+    doc.addEventListener('pointerup', onUp, true);
+    doc.addEventListener('pointercancel', onUp, true);
+    doc.addEventListener('lostpointercapture', onUp, true);
   };
 
   const resetColumnWidth = (col: number) => {

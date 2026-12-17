@@ -2,7 +2,6 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
-  useEffect,
   useRef,
   useState,
 } from 'react';
@@ -83,6 +82,9 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
   // The click after a swipe, or after a tap on moving days, picks nothing.
   const suppressClick = useRef(false);
   const settling = useRef<Settling | null>(null);
+  // The element with inline drag/settle styles. The ref can be gone during
+  // unmount or <Activity> hide, so cleanup uses this directly.
+  const styledTrack = useRef<HTMLElement | null>(null);
   // The new month is rendered, so the track can go back to the middle.
   const resetOnRender = useRef(false);
 
@@ -115,11 +117,22 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
     }
   }, [monthTime]);
 
-  useEffect(
+  useSafeLayoutEffect(
     () => () => {
       if (settling.current) {
         clearTimeout(settling.current.timeout);
+        settling.current = null;
       }
+      gesture.current = null;
+      suppressClick.current = false;
+      resetOnRender.current = false;
+      const track = styledTrack.current ?? trackRef.current;
+      if (track) {
+        track.style.removeProperty('transition');
+        track.style.removeProperty('transform');
+      }
+      styledTrack.current = null;
+      setSwiping(false);
     },
     [],
   );
@@ -132,8 +145,10 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
     if (offset == null) {
       track.style.removeProperty('transition');
       track.style.removeProperty('transform');
+      styledTrack.current = null;
       return;
     }
+    styledTrack.current = track;
     track.style.transition = duration
       ? `transform ${duration}ms ${EASING}`
       : 'none';

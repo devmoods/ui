@@ -725,7 +725,9 @@ export function ContactNotes() {
   in a server render before the page is hydrated.
 - `Footer` with `FooterColumn`: the footer of a site. `brand`,
   `description`, `bottom` (copyright and legal links), and columns of links
-  as children. Each column is a `nav` named by its `title`.
+  as children. Each column is a `nav` named by its `title` and accepts
+  normal `nav` props and `ref` (including `aria-label` or `aria-labelledby`
+  to override the default landmark name).
 
 ```tsx
 import { Button, Footer, FooterColumn, Hero } from '@devmoods/ui';
@@ -770,7 +772,7 @@ size with `variant`. The names are typed, so a wrong name does not compile.
 
 | Prop      | Values                                                                                                                                    | Default         |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| `variant` | `large-title` `title1` `title2` `title3` `headline` `body` `callout` `subhead` `footnote` `caption1` `caption2`, from 34px down to 11px | from the parent |
+| `variant` | `large-title` `title1` `title2` `title3` `headline` `body` `callout` `subhead` `footnote` `caption1` `caption2`, from 34px down to 11px (scaled by `--typography-scale`, default `1`) | from the parent |
 | `weight`  | `thin` `normal` `semibold` `bold`, or `300` `400` `500` `600` `700` `900`                                                                 | `headline` is 600, `large-title` is 400, else from the element or parent |
 | `muted`   | `boolean`, gray text for what matters less                                                                                                | `false`         |
 | `danger`  | `boolean`, red text for errors and problems. Wins over `muted`                                                                                         | `false`         |
@@ -1660,6 +1662,7 @@ export function SortProjects() {
   `defaultValue` on the Accordion. Each title is a heading (`h3`), so
   screen reader users can jump between the rows. Set `headingLevel` on
   `AccordionRow` to fit the headings around it, like `2` under an `h1`.
+  `AccordionRow` also accepts normal `div` props and `ref`.
 - `ErrorBoundary` shows `fallback` instead of its children when one of
   them throws while rendering. The default fallback is an error `Alert`.
   For your own fallback, give `FallbackComponent` a component that gets

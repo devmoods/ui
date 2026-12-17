@@ -4,6 +4,8 @@ import {
   Checkbox,
   DateRangeCalendar,
   Label,
+  NotificationBadge,
+  NumberInput,
   Picker,
   Radio,
   RadioGroup,
@@ -125,6 +127,19 @@ export default function Page() {
       <Label id="label-error" error>
         Label with error
       </Label>
+      <NumberInput id="number-valid" label="Valid number" defaultValue="10" />
+      <NumberInput id="number-invalid" label="Invalid number" />
+      <NotificationBadge id="dot-default" count={1} dot>
+        <span>Default dot</span>
+      </NotificationBadge>
+      <NotificationBadge id="dot-explicit" count={1} dot gap="6px">
+        <span>Explicit dot</span>
+      </NotificationBadge>
+      <NotificationBadge count={1} gap="12px">
+        <NotificationBadge id="dot-nested" count={1} dot>
+          <span>Nested dot</span>
+        </NotificationBadge>
+      </NotificationBadge>
     </Stack>
   );
 }

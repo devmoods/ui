@@ -2,6 +2,7 @@ import styles from './Toast.module.scss';
 
 import {
   type ReactNode,
+  type TransitionEvent,
   useReducer,
   useCallback,
   useEffect,
@@ -351,8 +352,12 @@ export function Toast({
   // The action runs once. During the fade out the toast takes no clicks,
   // but keys still reach the button.
   const actedRef = useRef(false);
-  const handleTransitionEnd = () => {
-    if (isExiting) {
+  const handleTransitionEnd = (event: TransitionEvent<HTMLDivElement>) => {
+    if (
+      isExiting &&
+      event.target === event.currentTarget &&
+      (!event.propertyName || event.propertyName === 'opacity')
+    ) {
       closeOnce();
     }
   };
@@ -386,7 +391,7 @@ export function Toast({
           // The shadow is here and not on the fading element, so a border
           // drawn with it moves with the finger.
           boxShadow: tokens.shadows.elevation1.valueOf(),
-          borderRadius: tokens.borderRadius.s,
+          borderRadius: tokens.borderRadius.m,
           touchAction: 'none',
           transition: 'transform 200ms ease-out, opacity 200ms ease-out',
         }}

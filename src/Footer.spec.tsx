@@ -47,3 +47,48 @@ test('<Footer /> with only a bottom line has no empty block above it', () => {
   expect(footer.children).toHaveLength(1);
   expect(footer.firstElementChild).toHaveTextContent('© 2026');
 });
+
+test('<FooterColumn /> forwards className, style, ref and HTML props', () => {
+  const ref = { current: null as HTMLElement | null };
+  render(
+    <Footer>
+      <FooterColumn
+        ref={ref}
+        title="Help"
+        className="custom-col"
+        style={{ marginTop: 8 }}
+        data-testid="col"
+      >
+        <a href="/faq">FAQ</a>
+      </FooterColumn>
+    </Footer>,
+  );
+
+  const col = screen.getByTestId('col');
+  expect(ref.current).toBe(col);
+  expect(col).toHaveClass('custom-col');
+  expect(col).toHaveStyle({ marginTop: '8px' });
+  expect(screen.getByRole('navigation', { name: 'Help' })).toBe(col);
+});
+
+test('<FooterColumn /> lets callers override its accessible name', () => {
+  render(
+    <Footer>
+      <FooterColumn title="Help" aria-label="Customer support">
+        <a href="/faq">FAQ</a>
+      </FooterColumn>
+      <span id="ext-label">Support links</span>
+      <FooterColumn title="Help" aria-labelledby="ext-label">
+        <a href="/contact">Contact</a>
+      </FooterColumn>
+    </Footer>,
+  );
+
+  expect(
+    screen.getByRole('navigation', { name: 'Customer support' }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('navigation', { name: 'Support links' }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole('navigation', { name: 'Help' })).toBeNull();
+});

@@ -80,7 +80,7 @@ const cases = [
     uses: 'dist/useQuery.js',
     // Not free of side effects, so bundlers keep it once it is imported.
     without: ['node_modules/classnames/'],
-    maxGzip: 2.5,
+    maxGzip: 2.6,
   },
   {
     code: "export { useIsStandalone } from '@devmoods/ui';",
@@ -113,9 +113,9 @@ const cases = [
     code: "export { Helmet } from '@devmoods/ui/helmet';",
     uses: 'dist/helmet.js',
   },
-  // With useIsStandalone the full library gzips to 167.8 KB on Node 24
-  // in CI and 167.2 KB on Node 26.
-  { code: "export * from '@devmoods/ui';", maxGzip: 168 },
+  // With useIsStandalone and the review fixes, the full library gzips to
+  // ~168.3 KB on Node 24 in CI and ~167.8 KB on Node 26.
+  { code: "export * from '@devmoods/ui';", maxGzip: 169 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

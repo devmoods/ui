@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, type ReactNode, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
@@ -1369,4 +1369,20 @@ test('<ResponsiveSidebarAppSidebarSection defaultOpen={false} /> starts closed',
   await user.click(screen.getByRole('button', { name: 'Account' }));
 
   expect(screen.getByText('Profile')).toBeInTheDocument();
+});
+
+test('<ResponsiveSidebarAppLayout /> ignores Escape during IME composition', async () => {
+  mockScreenWidth(400);
+  const user = userEvent.setup();
+  render(<App />);
+  await openMobileMenu(user);
+
+  const sidebar = getSidebar();
+  expect(sidebar).toHaveAttribute('data-open', 'true');
+
+  fireEvent.keyDown(sidebar, { key: 'Escape', isComposing: true });
+  expect(sidebar).toHaveAttribute('data-open', 'true');
+
+  fireEvent.keyDown(sidebar, { key: 'Escape', isComposing: false });
+  expect(sidebar).toHaveAttribute('data-open', 'false');
 });

@@ -244,7 +244,11 @@ export function ResponsiveSidebarAppLayout({
     sidebarRef.current?.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) {
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        event.isComposing
+      ) {
         return;
       }
       // Only Escape in the menu, or with focus nowhere. A modal opened from

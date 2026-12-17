@@ -2122,3 +2122,72 @@ describe('<TimePicker /> in a fieldset that is disabled while it is open', () =>
     },
   );
 });
+
+test('<TimePicker /> ignores ArrowDown, Enter and Escape during IME composition', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<TimePicker label="Time" value="10:00" onChange={onChange} />);
+  const input = screen.getByLabelText('Time');
+
+  await user.click(input);
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  await user.clear(input);
+  await user.type(input, '오후');
+
+  const arrowEvent = new KeyboardEvent('keydown', {
+    key: 'ArrowDown',
+    bubbles: true,
+    cancelable: true,
+    isComposing: true,
+  });
+  fireEvent(input, arrowEvent);
+  expect(arrowEvent.defaultPrevented).toBe(false);
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(input).toHaveFocus();
+  expect(input).toHaveValue('오후');
+
+  fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+  expect(input).toHaveValue('오후');
+  expect(onChange).not.toHaveBeenCalled();
+
+  fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+  expect(input).toHaveValue('오후');
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+test.each([
+  ['minute step', { min: '10:05', max: '10:10', step: 1800 }],
+  [
+    'second step',
+    { min: '10:00:05', max: '10:00:10', step: 30, showSeconds: true },
+  ],
+])(
+  '<TimePicker /> focuses Clear on ArrowDown and tabs cleanly to the next field when no time is allowed (%s)',
+  async (_, props) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <>
+        <TimePicker label="Time" {...props} onChange={onChange} />
+        <button type="button">Next</button>
+      </>,
+    );
+    const input = screen.getByLabelText('Time');
+
+    act(() => input.focus());
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: 'Now' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Clear' })).toHaveFocus(),
+    );
+
+    await user.keyboard('{Tab}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveFocus();
+
+    await user.keyboard('{Tab}');
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+  },
+);

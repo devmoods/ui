@@ -1922,3 +1922,25 @@ describe('Picker in a fieldset that is disabled while it is open', () => {
     );
   });
 });
+
+test('resets to defaultValue even when form onReset stops propagation', async () => {
+  const user = userEvent.setup();
+  render(
+    <form onReset={(event) => event.stopPropagation()}>
+      <Picker
+        label="Fruit"
+        sheet={false}
+        options={fruits}
+        defaultValue="apple"
+      />
+      <button type="reset">Reset</button>
+    </form>,
+  );
+  const field = screen.getByRole('combobox', { name: 'Fruit' });
+  await user.click(field);
+  await user.click(option('Banana'));
+  expect(field).toHaveTextContent('Banana');
+
+  await user.click(screen.getByRole('button', { name: 'Reset' }));
+  await waitFor(() => expect(field).toHaveTextContent('Apple'));
+});

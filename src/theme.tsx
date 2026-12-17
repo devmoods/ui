@@ -236,22 +236,29 @@ function convertDarkModeValue(value: string, colorNames: boolean) {
   return value.replace(cssColorPattern, (color) => darkenLayerColor(color));
 }
 
+type ThemeWithOptionalSelection<T extends Theme = Theme> = Omit<T, 'tokens'> & {
+  tokens: Omit<T['tokens'], 'colors'> & {
+    colors: Omit<T['tokens']['colors'], 'selection'> & {
+      selection?: Partial<T['tokens']['colors']['selection']>;
+    };
+  };
+};
+
 /**
  * Takes a light theme and automatically darkens it. A theme that is dark
  * already (see `isDarkTheme`) is returned as it is.
  */
 export function convertToDarkTheme<Definition extends ThemeDefinition>(
   theme: FullThemeDefinition<Definition>,
-): FullThemeDefinition<Definition> {
+): FullThemeDefinition<Definition>;
+export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme;
+export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   if (isDarkTheme(theme as Pick<Theme, 'tokens'>)) {
-    return theme;
+    return theme as Theme;
   }
   const convert = (colorNames: boolean) => (key: string, value: unknown) =>
     typeof value === 'string' ? convertDarkModeValue(value, colorNames) : value;
-  const darkTheme: FullThemeDefinition<Definition> = JSON.parse(
-    JSON.stringify(theme),
-    convert(false),
-  );
+  const darkTheme: Theme = JSON.parse(JSON.stringify(theme), convert(false));
   darkTheme.tokens.colors = JSON.parse(
     JSON.stringify(theme.tokens.colors),
     convert(true),
@@ -259,42 +266,87 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
 
+  // The surfaces to measure other colors on. One that can not be read,
+  // like `transparent`, keeps those colors as they are.
+  const lightSurface = surfaceToMeasure(lightColors.surface);
+  const surface = surfaceToMeasure(colors.surface);
+  const surfaceRgba = parseCssColor(surface);
+
+  const visibleOverSurface = (color: unknown) => {
+    const rgba = parseCssColor(String(color));
+    if (rgba == null) {
+      return null;
+    }
+    return rgba[3] < 1 && surfaceRgba != null
+      ? blendColorOver(rgba, surfaceRgba)
+      : rgba;
+  };
   const isDark = (color: unknown) => {
     const rgba = parseCssColor(String(color));
     return rgba != null && relativeLuminance(rgba) < 0.179;
   };
+  const needsContrastText = (text: unknown, background: unknown) => {
+    const textRgba = parseCssColor(String(text));
+    const visibleBackground = visibleOverSurface(background);
+    if (textRgba == null || visibleBackground == null) {
+      return false;
+    }
+    const visibleText =
+      textRgba[3] < 1 ? blendColorOver(textRgba, visibleBackground) : textRgba;
+    return contrastRatio(visibleText, visibleBackground) < 4.5;
+  };
 
-  // A dark tooltip and a dark header (`base`) already work in dark mode
+  // A dark tooltip and a dark header (`base`) already work in dark mode,
+  // unless their text loses contrast over the converted dark surface (for
+  // example when the background is translucent).
   if (isDark(lightColors.tooltipBackground)) {
     for (const key of ['tooltipBackground', 'tooltipBorder', 'tooltipText']) {
       colors[key] = lightColors[key];
     }
-  } else if (typeof colors.tooltipText === 'string') {
-    // A bright tooltip, like yellow, stays bright, while its dark text is
-    // made light. Then the text is picked again.
-    const text = parseCssColor(colors.tooltipText);
-    const background = parseCssColor(String(colors.tooltipBackground));
     if (
-      text != null &&
-      background != null &&
-      contrastRatio(text, background) < 4.5
+      typeof colors.tooltipText === 'string' &&
+      needsContrastText(colors.tooltipText, colors.tooltipBackground)
     ) {
       colors.tooltipText = contrastTextColor(
         colors.tooltipBackground,
         '#111827',
         '#f9fafb',
+        colors.tooltipText,
+        surface,
       );
     }
+  } else if (
+    typeof colors.tooltipText === 'string' &&
+    needsContrastText(colors.tooltipText, colors.tooltipBackground)
+  ) {
+    // A bright tooltip, like yellow, stays bright, while its dark text is
+    // made light. Then the text is picked again.
+    colors.tooltipText = contrastTextColor(
+      colors.tooltipBackground,
+      '#111827',
+      '#f9fafb',
+      '#111827',
+      surface,
+    );
   }
   if (isDark(lightColors.base)) {
     colors.base = lightColors.base;
-    colors.baseText = lightColors.baseText;
+    colors.baseText = needsContrastText(lightColors.baseText, colors.base)
+      ? contrastTextColor(
+          colors.base,
+          '#1f2937',
+          '#f9fafb',
+          lightColors.baseText,
+          surface,
+        )
+      : lightColors.baseText;
   } else {
     colors.baseText = contrastTextColor(
       colors.base,
       '#1f2937',
       '#f9fafb',
       colors.baseText,
+      surface,
     );
   }
 
@@ -312,14 +364,10 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
         '#111827',
         '#fff',
         colors[key],
+        surface,
       );
     }
   }
-
-  // The surfaces to measure other colors on. One that can not be read,
-  // like `transparent`, keeps those colors as they are.
-  const lightSurface = surfaceToMeasure(lightColors.surface);
-  const surface = surfaceToMeasure(colors.surface);
 
   // Same for the status text colors, but a color set by the theme is only
   // adjusted.
@@ -336,11 +384,21 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
       colors[name],
     );
   }
-  colors.selection.text = selectionTextColor(
-    colors.selection.background,
-    surface,
-    colors.selection.text,
-  );
+  const selectionBackground =
+    typeof colors.selection?.background === 'string'
+      ? colors.selection.background
+      : colors.primary;
+  if (typeof selectionBackground === 'string') {
+    colors.selection = {
+      ...colors.selection,
+      background: selectionBackground,
+      text: selectionTextColor(
+        selectionBackground,
+        surface,
+        colors.selection?.text,
+      ),
+    };
+  }
   if (typeof colors.linkText === 'string') {
     colors.linkText = contrastOnSurface(colors.linkText, surface, 4.5);
   }
@@ -362,8 +420,12 @@ export function convertToDarkTheme<Definition extends ThemeDefinition>(
   }
   // Convert the original Hero background as a surface, including solid
   // colors that the first pass treated as accents. Use the final grays.
-  const original = theme.tokens.theme as ThemeTokenGroup | undefined;
-  const decorations = darkTheme.tokens.theme as ThemeTokenGroup | undefined;
+  const original = (theme.tokens as Record<string, unknown>).theme as
+    | ThemeTokenGroup
+    | undefined;
+  const decorations = (darkTheme.tokens as Record<string, unknown>).theme as
+    | ThemeTokenGroup
+    | undefined;
   if (decorations && typeof original?.heroBackground === 'string') {
     const textColors = [colors.primaryText, colors.gray?.[60]].filter(
       (color) => typeof color === 'string',
@@ -732,16 +794,37 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         linkText,
         activeText,
         primaryText,
-        baseText: base === '#ffffff' ? gray[70] : contrastTextColor(base),
+        baseText:
+          base === '#ffffff'
+            ? gray[70]
+            : contrastTextColor(
+                base,
+                '#1f2937',
+                '#f9fafb',
+                '#1f2937',
+                measuredSurface,
+              ),
         primary,
-        onPrimary: contrastTextColor(primary, '#111827', white, white),
+        onPrimary: contrastTextColor(
+          primary,
+          '#111827',
+          white,
+          white,
+          measuredSurface,
+        ),
         secondary,
         primaryLight: adjustColor(primary, 20),
         primaryDark: adjustColor(primary, blackishPrimary ? 32 : -20),
         secondaryLight: adjustColor(secondary, 20),
         secondaryDark: adjustColor(secondary, -20),
         danger,
-        onDanger: contrastTextColor(danger, '#111827', white, white),
+        onDanger: contrastTextColor(
+          danger,
+          '#111827',
+          white,
+          white,
+          measuredSurface,
+        ),
         // The status colors as text on the surface and on a tint
         dangerText: statusTextColor(danger, measuredSurface),
         warningText: statusTextColor(warning, measuredSurface),
@@ -750,11 +833,23 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         dangerLight: adjustColor(danger, 20),
         dangerDark: adjustColor(danger, -20),
         warning,
-        onWarning: contrastTextColor(warning, '#111827', white, '#111827'),
+        onWarning: contrastTextColor(
+          warning,
+          '#111827',
+          white,
+          '#111827',
+          measuredSurface,
+        ),
         warningTint: '#fde68a',
         warningLight: '#fffbeb',
         success,
-        onSuccess: contrastTextColor(success, '#111827', white, white),
+        onSuccess: contrastTextColor(
+          success,
+          '#111827',
+          white,
+          white,
+          measuredSurface,
+        ),
         successTint: '#a7f3d0',
         successLight: '#ecfdf5',
         info,
@@ -1399,20 +1494,39 @@ function restoreStyleProperty(
   }
 }
 
+function blendColorOver(foreground: RGBA, background: RGBA): RGBA {
+  const alpha = foreground[3];
+  return [
+    foreground[0] * alpha + background[0] * (1 - alpha),
+    foreground[1] * alpha + background[1] * (1 - alpha),
+    foreground[2] * alpha + background[2] * (1 - alpha),
+    1,
+  ];
+}
+
 function contrastTextColor(
   color: string,
   dark = '#1f2937',
   light = '#f9fafb',
   unknown = dark,
+  surface?: string,
 ) {
+  if (typeof color !== 'string') {
+    return unknown;
+  }
   const rgba = parseCssColor(color);
   if (rgba == null) {
     return unknown;
   }
-  const darkContrast = contrastRatio(rgba, hexToRGBA(dark));
-  const lightContrast = contrastRatio(rgba, hexToRGBA(light));
+  const surfaceRgba = surface != null ? parseCssColor(surface) : null;
+  const seen =
+    rgba[3] < 1 && surfaceRgba != null
+      ? blendColorOver(rgba, surfaceRgba)
+      : rgba;
+  const darkContrast = contrastRatio(seen, hexToRGBA(dark));
+  const lightContrast = contrastRatio(seen, hexToRGBA(light));
   if (Math.max(darkContrast, lightContrast) < 4.5) {
-    return relativeLuminance(rgba) > 0.179 ? '#000' : '#fff';
+    return relativeLuminance(seen) > 0.179 ? '#000' : '#fff';
   }
   return darkContrast >= lightContrast ? dark : light;
 }
@@ -1718,14 +1832,16 @@ function readableColor(
   if (colorRgba == null || backgroundRgba == null || textRgba == null) {
     return color;
   }
-  if (contrastRatio(colorRgba, backgroundRgba) >= minContrast) {
+  const visibleColor =
+    colorRgba[3] < 1 ? blendColorOver(colorRgba, backgroundRgba) : colorRgba;
+  if (contrastRatio(visibleColor, backgroundRgba) >= minContrast) {
     return color;
   }
 
   for (let percent = 5; percent < 100; percent += 5) {
     const mixed = [0, 1, 2].map((i) =>
       Math.round(
-        (colorRgba[i] * (100 - percent) + textRgba[i] * percent) / 100,
+        (visibleColor[i] * (100 - percent) + textRgba[i] * percent) / 100,
       ),
     );
     if (contrastRatio(mixed, backgroundRgba) >= minContrast) {
