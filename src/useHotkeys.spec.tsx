@@ -780,6 +780,24 @@ describe('useHotkeys', () => {
     expect(callback).not.toHaveBeenCalled();
   });
 
+  it('skips the plain Event Chrome sends as keydown for autofill', () => {
+    const { callback } = setup(['a', 'mod+k']);
+    // It would throw in a listener, which jsdom reports here.
+    const errors = vi.fn();
+    window.addEventListener('error', errors);
+    try {
+      act(() => {
+        document.body.dispatchEvent(new Event('keydown', { bubbles: true }));
+      });
+      expect(errors).not.toHaveBeenCalled();
+      expect(callback).not.toHaveBeenCalled();
+      press({ key: 'a' });
+      expect(callback).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener('error', errors);
+    }
+  });
+
   it('runs for a key sent to the window itself', () => {
     const { callback } = setup('a');
     press({ key: 'a' }, window);

@@ -231,6 +231,11 @@ const listeners = new Set<Listener>();
  * the deepest target first, and last the hooks for the whole page.
  */
 function dispatch(event: Event) {
+  // Chrome sends a plain Event named keydown when the user picks an
+  // autofill suggestion. It has no key and no getModifierState.
+  if (typeof (event as KeyboardEvent).getModifierState !== 'function') {
+    return;
+  }
   const path = event.composedPath();
   const ranked: [Listener, number][] = [];
   for (const listener of listeners) {
