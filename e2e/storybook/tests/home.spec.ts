@@ -131,20 +131,34 @@ test('navigating between pages keeps the previous page until the next story is r
     await route.continue();
   });
 
-  // Record every DOM state in main during navigation so any blank frame or
-  // loading fallback is caught regardless of rendering speed.
+  // Record heading visibility on every child and attribute mutation in main so
+  // any blank frame, hidden previous page, or loading fallback is caught
+  // regardless of rendering speed.
   await page.evaluate(() => {
     const main = document.querySelector('main')!;
-    const log: { heading: string | null; hasLoader: boolean }[] = [];
+    const log: { visibleHeading: string | null; hasLoader: boolean }[] = [];
     const record = () => {
+      const heading = main.querySelector('h1');
+      const isVisible =
+        heading !== null &&
+        heading.checkVisibility({
+          checkOpacity: true,
+          checkVisibilityCSS: true,
+        }) &&
+        heading.getBoundingClientRect().height > 0;
       log.push({
-        heading: main.querySelector('h1')?.textContent ?? null,
+        visibleHeading: isVisible ? (heading.textContent ?? null) : null,
         hasLoader:
           main.querySelector('[role="status"][aria-label*="Loading"]') !== null,
       });
     };
     const observer = new MutationObserver(record);
-    observer.observe(main, { childList: true, subtree: true });
+    observer.observe(main, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style', 'hidden', 'class', 'aria-hidden'],
+    });
     (window as any).__navLog = log;
     (window as any).__navObserver = observer;
   });
@@ -167,33 +181,38 @@ test('navigating between pages keeps the previous page until the next story is r
       .click();
   };
 
+  const heading = page.locator('main h1').first();
+
   try {
     await clickSidebarLink('Divider');
     await dividerStarted;
 
     // While the Divider chunk is still downloading, Badge remains visible.
-    await expect(page.locator('main h1').first()).toHaveText('Badge');
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveText('Badge');
     await expect(
       page.locator('main [role="status"][aria-label*="Loading"]'),
     ).toHaveCount(0);
 
     releaseDivider();
-    await expect(page.locator('main h1').first()).toHaveText('Divider');
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveText('Divider');
 
     // Navigating back to the already-loaded Badge page also swaps cleanly.
     await clickSidebarLink('Badge');
-    await expect(page.locator('main h1').first()).toHaveText('Badge');
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveText('Badge');
 
     const log = await page.evaluate(() => {
       (window as any).__navObserver.disconnect();
       return (window as any).__navLog as {
-        heading: string | null;
+        visibleHeading: string | null;
         hasLoader: boolean;
       }[];
     });
     expect(log.length).toBeGreaterThan(0);
     expect(
-      log.every((entry) => entry.heading !== null && !entry.hasLoader),
+      log.every((entry) => entry.visibleHeading !== null && !entry.hasLoader),
     ).toBe(true);
   } finally {
     releaseDivider();

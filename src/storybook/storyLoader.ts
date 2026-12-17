@@ -7,43 +7,65 @@ export type StoryLoadResult =
 export type StoryModuleLoader = () => Promise<StoryModule>;
 
 export interface StoryLoader {
-  get(
-    component: string,
+  get(load: StoryModuleLoader, attemptKey: string): Promise<StoryLoadResult>;
+  peek(
     load: StoryModuleLoader,
     attemptKey: string,
-  ): Promise<StoryLoadResult>;
+  ): StoryLoadResult | undefined;
   pruneFailures(activeAttemptKey: string): void;
 }
 
-interface ScopedPromise {
+interface SettledEntry {
+  promise: Promise<StoryLoadResult>;
+  result: StoryLoadResult;
+}
+
+interface InFlightEntry {
   promise: Promise<StoryLoadResult>;
   attempts: Set<string>;
 }
 
+interface FailedEntry extends SettledEntry {
+  attempts: Set<string>;
+}
+
 /**
- * Caches story module promises for React Suspense (`use`), reusing each
- * settled promise so revisits and remounts never refetch or flash a loader.
+ * Caches story module promises keyed by their `load` function so revisits and
+ * remounts reuse each settled promise without refetching, while Vite Fast
+ * Refresh replacing a `load` function naturally bypasses stale entries.
  * Failures are scoped to the navigation `attemptKey` so re-renders on a
  * failed page do not retry in a loop, while navigating away and back retries.
  */
 export function createStoryLoader(): StoryLoader {
-  const resolved = new Map<string, Promise<StoryLoadResult>>();
-  const failed = new Map<string, ScopedPromise>();
-  const inFlight = new Map<string, ScopedPromise>();
+  const resolved = new WeakMap<StoryModuleLoader, SettledEntry>();
+  const failed = new Map<StoryModuleLoader, FailedEntry>();
+  const inFlight = new Map<StoryModuleLoader, InFlightEntry>();
 
   return {
-    get(component, load, attemptKey) {
-      const resolvedPromise = resolved.get(component);
-      if (resolvedPromise) {
-        return resolvedPromise;
+    peek(load, attemptKey) {
+      const resolvedEntry = resolved.get(load);
+      if (resolvedEntry) {
+        return resolvedEntry.result;
+      }
+      const failedEntry = failed.get(load);
+      if (failedEntry?.attempts.has(attemptKey)) {
+        return failedEntry.result;
+      }
+      return undefined;
+    },
+
+    get(load, attemptKey) {
+      const resolvedEntry = resolved.get(load);
+      if (resolvedEntry) {
+        return resolvedEntry.promise;
       }
 
-      const failedEntry = failed.get(component);
+      const failedEntry = failed.get(load);
       if (failedEntry?.attempts.has(attemptKey)) {
         return failedEntry.promise;
       }
 
-      const existing = inFlight.get(component);
+      const existing = inFlight.get(load);
       if (existing) {
         existing.attempts.add(attemptKey);
         return existing.promise;
@@ -53,40 +75,43 @@ export function createStoryLoader(): StoryLoader {
       try {
         loadPromise = Promise.resolve(load());
       } catch (error) {
-        const promise = Promise.resolve<StoryLoadResult>({ ok: false, error });
-        failed.set(component, { promise, attempts: new Set([attemptKey]) });
+        const result: StoryLoadResult = { ok: false, error };
+        const promise = Promise.resolve(result);
+        failed.set(load, { promise, result, attempts: new Set([attemptKey]) });
         return promise;
       }
 
       const attempts = new Set([attemptKey]);
       const promise = loadPromise.then(
         (data): StoryLoadResult => {
-          resolved.set(component, promise);
-          inFlight.delete(component);
-          failed.delete(component);
-          return { ok: true, data };
+          const result: StoryLoadResult = { ok: true, data };
+          resolved.set(load, { promise, result });
+          inFlight.delete(load);
+          failed.delete(load);
+          return result;
         },
         (error): StoryLoadResult => {
-          inFlight.delete(component);
+          const result: StoryLoadResult = { ok: false, error };
+          inFlight.delete(load);
           if (attempts.size > 0) {
-            failed.set(component, { promise, attempts });
+            failed.set(load, { promise, result, attempts });
           }
-          return { ok: false, error };
+          return result;
         },
       );
-      inFlight.set(component, { promise, attempts });
+      inFlight.set(load, { promise, attempts });
       return promise;
     },
 
     pruneFailures(activeAttemptKey) {
-      for (const [component, entry] of failed) {
+      for (const [load, entry] of failed) {
         for (const attemptKey of entry.attempts) {
           if (attemptKey !== activeAttemptKey) {
             entry.attempts.delete(attemptKey);
           }
         }
         if (entry.attempts.size === 0) {
-          failed.delete(component);
+          failed.delete(load);
         }
       }
       for (const entry of inFlight.values()) {

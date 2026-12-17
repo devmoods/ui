@@ -59,7 +59,9 @@ import {
 import {
   createStoryLoader,
   type StoryLoader,
+  type StoryLoadResult,
   type StoryModule,
+  type StoryModuleLoader,
 } from './storyLoader';
 import { orderStories } from './storyOrder';
 import {
@@ -630,7 +632,115 @@ function useActions() {
   return { action };
 }
 
-function ComponentStories({ loader }: { loader: StoryLoader }) {
+export function useStoryNavigation() {
+  const { key: locationKey } = useLocation();
+  const [loader] = useState(createStoryLoader);
+  const [initialLocationKey] = useState(locationKey);
+  const [hasNavigated, setHasNavigated] = useState(false);
+  const suspend = hasNavigated || locationKey !== initialLocationKey;
+
+  useEffect(() => {
+    loader.pruneFailures(locationKey);
+    if (locationKey !== initialLocationKey) {
+      setHasNavigated(true);
+    }
+  }, [loader, locationKey, initialLocationKey]);
+
+  return { loader, locationKey, suspend };
+}
+
+interface StoryRouteViewProps {
+  load: StoryModuleLoader;
+  loader: StoryLoader;
+  attemptKey: string;
+  suspend: boolean;
+  fallback: ReactNode;
+  render: (result: StoryLoadResult) => ReactNode;
+}
+
+function SuspenseStoryView({
+  load,
+  loader,
+  attemptKey,
+  render,
+}: Omit<StoryRouteViewProps, 'suspend' | 'fallback'>) {
+  const result = use(loader.get(load, attemptKey));
+  return render(result);
+}
+
+// On a direct visit there is no previous route to hold, so subscribing with
+// ordinary state lets fast downloads paint immediately instead of hitting
+// React's ~300ms Suspense fallback throttle.
+function DirectStoryView({
+  load,
+  loader,
+  attemptKey,
+  fallback,
+  render,
+}: Omit<StoryRouteViewProps, 'suspend'>) {
+  const promise = loader.get(load, attemptKey);
+  const cached = loader.peek(load, attemptKey);
+  const [settled, setSettled] = useState<{
+    promise: Promise<StoryLoadResult>;
+    result: StoryLoadResult;
+  } | null>(null);
+
+  useEffect(() => {
+    if (cached) {
+      return;
+    }
+    let active = true;
+    void promise.then((result) => {
+      if (active) {
+        setSettled({ promise, result });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [cached, promise]);
+
+  const result =
+    cached ?? (settled?.promise === promise ? settled.result : null);
+  return result ? render(result) : fallback;
+}
+
+export function StoryRouteView({
+  load,
+  loader,
+  attemptKey,
+  suspend,
+  fallback,
+  render,
+}: StoryRouteViewProps) {
+  if (suspend) {
+    return (
+      <SuspenseStoryView
+        load={load}
+        loader={loader}
+        attemptKey={attemptKey}
+        render={render}
+      />
+    );
+  }
+  return (
+    <DirectStoryView
+      load={load}
+      loader={loader}
+      attemptKey={attemptKey}
+      fallback={fallback}
+      render={render}
+    />
+  );
+}
+
+function ComponentStories({
+  loader,
+  suspend,
+}: {
+  loader: StoryLoader;
+  suspend: boolean;
+}) {
   const { component } = useParams();
   const { key: locationKey } = useLocation();
   const page = component && storyPages.get(component);
@@ -650,6 +760,7 @@ function ComponentStories({ loader }: { loader: StoryLoader }) {
       load={page.load}
       loader={loader}
       attemptKey={locationKey}
+      suspend={suspend}
     />
   );
 }
@@ -659,14 +770,36 @@ function StoryPage({
   load,
   loader,
   attemptKey,
+  suspend,
 }: {
   component: string;
   load: () => Promise<StoryModule>;
   loader: StoryLoader;
   attemptKey: string;
+  suspend: boolean;
+}) {
+  return (
+    <StoryRouteView
+      load={load}
+      loader={loader}
+      attemptKey={attemptKey}
+      suspend={suspend}
+      fallback={<Loader delay={300} />}
+      render={(result) => (
+        <StoryPageContent component={component} result={result} />
+      )}
+    />
+  );
+}
+
+function StoryPageContent({
+  component,
+  result,
+}: {
+  component: string;
+  result: StoryLoadResult;
 }) {
   const { action } = useActions();
-  const result = use(loader.get(component, load, attemptKey));
   if (!result.ok) {
     return (
       <Alert intent="error" title={`Could not load ${component}`}>
@@ -769,12 +902,7 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
 
 export function App() {
   const layout = LayoutStore.useValue();
-  const { key: locationKey } = useLocation();
-  const [storyLoader] = useState(createStoryLoader);
-
-  useEffect(() => {
-    storyLoader.pruneFailures(locationKey);
-  }, [storyLoader, locationKey]);
+  const { loader, suspend } = useStoryNavigation();
 
   return (
     <WithLayout layout={layout}>
@@ -785,7 +913,7 @@ export function App() {
         <Routes>
           <Route
             path="/components/:component"
-            element={<ComponentStories loader={storyLoader} />}
+            element={<ComponentStories loader={loader} suspend={suspend} />}
           />
           <Route
             path="/settings"

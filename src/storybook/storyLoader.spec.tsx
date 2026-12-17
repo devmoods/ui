@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { StrictMode, Suspense, use, useEffect, useState } from 'react';
+import { StrictMode, Suspense, useState } from 'react';
 import {
   Link,
   MemoryRouter,
@@ -10,8 +10,8 @@ import {
   useParams,
 } from 'react-router';
 
+import { StoryRouteView, useStoryNavigation } from './App';
 import {
-  createStoryLoader,
   type StoryLoader,
   type StoryModule,
   type StoryModuleLoader,
@@ -33,30 +33,14 @@ function createDeferred<T>(): Deferred<T> {
   return { promise, resolve, reject };
 }
 
-function TestStoryPage({
-  name,
-  load,
-  loader,
-  attemptKey,
-}: {
-  name: string;
-  load: StoryModuleLoader;
-  loader: StoryLoader;
-  attemptKey: string;
-}) {
-  const result = use(loader.get(name, load, attemptKey));
-  if (!result.ok) {
-    return <div role="alert">{`Could not load ${name}`}</div>;
-  }
-  return <h1>{result.data.title}</h1>;
-}
-
 function TestStoryRoute({
   pages,
   loader,
+  suspend,
 }: {
   pages: Record<string, StoryModuleLoader>;
   loader: StoryLoader;
+  suspend: boolean;
 }) {
   const { name = '' } = useParams();
   const { key: locationKey } = useLocation();
@@ -65,31 +49,34 @@ function TestStoryRoute({
     return <div role="alert">Unknown</div>;
   }
   return (
-    <TestStoryPage
+    <StoryRouteView
       key={name}
-      name={name}
       load={load}
       loader={loader}
       attemptKey={locationKey}
+      suspend={suspend}
+      fallback={<div role="status">Loading…</div>}
+      render={(result) =>
+        result.ok ? (
+          <h1>{result.data.title}</h1>
+        ) : (
+          <div role="alert">{`Could not load ${name}`}</div>
+        )
+      }
     />
   );
 }
 
 function TestAppShell({
   pages,
-  loader,
   tick,
   onRerender,
 }: {
   pages: Record<string, StoryModuleLoader>;
-  loader: StoryLoader;
   tick: number;
   onRerender: () => void;
 }) {
-  const { key: locationKey } = useLocation();
-  useEffect(() => {
-    loader.pruneFailures(locationKey);
-  }, [loader, locationKey]);
+  const { loader, suspend } = useStoryNavigation();
 
   return (
     <>
@@ -110,7 +97,13 @@ function TestAppShell({
             <Route path="/" element={<h1>Home</h1>} />
             <Route
               path="/components/:name"
-              element={<TestStoryRoute pages={pages} loader={loader} />}
+              element={
+                <TestStoryRoute
+                  pages={pages}
+                  loader={loader}
+                  suspend={suspend}
+                />
+              }
             />
           </Routes>
         </Suspense>
@@ -126,7 +119,6 @@ function TestApp({
   pages: Record<string, StoryModuleLoader>;
   initialPath: string;
 }) {
-  const [loader] = useState(createStoryLoader);
   const [tick, setTick] = useState(0);
 
   return (
@@ -134,7 +126,6 @@ function TestApp({
       <MemoryRouter initialEntries={[initialPath]}>
         <TestAppShell
           pages={pages}
-          loader={loader}
           tick={tick}
           onRerender={() => setTick((n) => n + 1)}
         />
@@ -217,6 +208,127 @@ test('navigating to an uncached page keeps the previous page visible until the n
     screen.getByRole('heading', { level: 1, name: 'Alpha Page' }),
   ).toBeInTheDocument();
   expect(loadAlpha).toHaveBeenCalledTimes(1);
+});
+
+test('replacing a loader function after success loads the updated story (Fast Refresh)', async () => {
+  const user = userEvent.setup();
+  const loadV1 = vi.fn(async () => ({ title: 'Badge v1' }));
+  const loadV2 = vi.fn(async () => ({ title: 'Badge v2' }));
+
+  let view!: ReturnType<typeof render>;
+  await act(async () => {
+    view = render(<TestApp pages={{ Badge: loadV1 }} initialPath="/" />);
+  });
+
+  await act(async () => {
+    await user.click(screen.getByRole('link', { name: 'Badge' }));
+  });
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Badge v1' }),
+  ).toBeInTheDocument();
+  expect(loadV1).toHaveBeenCalledTimes(1);
+
+  // Navigate away, then replace the loader as Vite Fast Refresh does while keeping App state.
+  await act(async () => {
+    await user.click(screen.getByRole('link', { name: 'Home' }));
+  });
+  await act(async () => {
+    view.rerender(<TestApp pages={{ Badge: loadV2 }} initialPath="/" />);
+  });
+
+  await act(async () => {
+    await user.click(screen.getByRole('link', { name: 'Badge' }));
+  });
+  expect(loadV2).toHaveBeenCalledTimes(1);
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Badge v2' }),
+  ).toBeInTheDocument();
+});
+
+test('replacing a loader while the first request is pending keeps the new result intact when the old one settles late', async () => {
+  const user = userEvent.setup();
+  const v1 = createDeferred<StoryModule>();
+  const v2 = createDeferred<StoryModule>();
+  const loadV1 = vi.fn(() => v1.promise);
+  const loadV2 = vi.fn(() => v2.promise);
+
+  let view!: ReturnType<typeof render>;
+  await act(async () => {
+    view = render(<TestApp pages={{ Badge: loadV1 }} initialPath="/" />);
+  });
+
+  await act(async () => {
+    await user.click(screen.getByRole('link', { name: 'Badge' }));
+  });
+  expect(loadV1).toHaveBeenCalledTimes(1);
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Home' }),
+  ).toBeInTheDocument();
+
+  // Replace the loader while v1 is still pending.
+  await act(async () => {
+    view.rerender(<TestApp pages={{ Badge: loadV2 }} initialPath="/" />);
+  });
+  expect(loadV2).toHaveBeenCalledTimes(1);
+
+  await act(async () => {
+    v2.resolve({ title: 'Badge v2' });
+  });
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Badge v2' }),
+  ).toBeInTheDocument();
+
+  // A late resolution from the replaced loader must not overwrite v2.
+  await act(async () => {
+    v1.resolve({ title: 'Badge v1 stale' });
+  });
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Badge v2' }),
+  ).toBeInTheDocument();
+
+  // Navigating away and back still serves v2 without refetching.
+  await act(async () => {
+    await user.click(screen.getByRole('link', { name: 'Home' }));
+  });
+  await act(async () => {
+    await user.click(screen.getByRole('link', { name: 'Badge' }));
+  });
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Badge v2' }),
+  ).toBeInTheDocument();
+  expect(loadV2).toHaveBeenCalledTimes(1);
+
+  // A late rejection from another replaced pending loader also leaves the new one intact.
+  const v3 = createDeferred<StoryModule>();
+  const v4 = createDeferred<StoryModule>();
+  const loadV3 = vi.fn(() => v3.promise);
+  const loadV4 = vi.fn(() => v4.promise);
+
+  await act(async () => {
+    await user.click(screen.getByRole('link', { name: 'Home' }));
+  });
+  await act(async () => {
+    view.rerender(<TestApp pages={{ Badge: loadV3 }} initialPath="/" />);
+  });
+  await act(async () => {
+    await user.click(screen.getByRole('link', { name: 'Badge' }));
+  });
+  await act(async () => {
+    view.rerender(<TestApp pages={{ Badge: loadV4 }} initialPath="/" />);
+  });
+  await act(async () => {
+    v4.resolve({ title: 'Badge v4' });
+  });
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Badge v4' }),
+  ).toBeInTheDocument();
+
+  await act(async () => {
+    v3.reject(new Error('Stale loader failed'));
+  });
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Badge v4' }),
+  ).toBeInTheDocument();
 });
 
 test('rapid navigation skips an earlier slow page and keeps the latest destination', async () => {
@@ -386,7 +498,31 @@ test('an abandoned failing load does not poison a later visit', async () => {
   ).toBeInTheDocument();
 });
 
-test('a synchronous throw from a story loader is reported as a load failure', async () => {
+test('a direct visit that fails or throws synchronously stays stable across re-renders', async () => {
+  const user = userEvent.setup();
+  const loadSyncFail = vi.fn(() => {
+    throw new Error('Sync failure');
+  });
+
+  await act(async () => {
+    render(
+      <TestApp
+        pages={{ Broken: loadSyncFail }}
+        initialPath="/components/Broken"
+      />,
+    );
+  });
+  expect(screen.getByRole('alert')).toHaveTextContent('Could not load Broken');
+  expect(loadSyncFail).toHaveBeenCalledTimes(1);
+
+  await act(async () => {
+    await user.click(screen.getByRole('button', { name: /Rerender/ }));
+  });
+  expect(screen.getByRole('alert')).toHaveTextContent('Could not load Broken');
+  expect(loadSyncFail).toHaveBeenCalledTimes(1);
+});
+
+test('a synchronous throw during navigation is reported as a load failure and retries after leaving', async () => {
   const user = userEvent.setup();
   let shouldThrow = true;
   const loadBroken = vi.fn(() => {

@@ -43,17 +43,39 @@ async function renderApp(initialPath: string) {
   });
 }
 
+function isVisibleInContainer(element: Element | null, container: Element) {
+  let current = element;
+  while (current && current !== container) {
+    if (
+      current instanceof HTMLElement &&
+      (current.hidden ||
+        current.style.display === 'none' ||
+        current.style.visibility === 'hidden')
+    ) {
+      return false;
+    }
+    current = current.parentElement;
+  }
+  return element !== null;
+}
+
 function observeBlankOrLoader(main: HTMLElement) {
   let sawBlankOrLoader = false;
   const observer = new MutationObserver(() => {
-    const hasHeading = main.querySelector('h1') !== null;
+    const heading = main.querySelector('h1');
+    const hasVisibleHeading = isVisibleInContainer(heading, main);
     const hasLoader =
       main.querySelector('[role="status"][aria-label*="Loading"]') !== null;
-    if (!hasHeading || hasLoader) {
+    if (!hasVisibleHeading || hasLoader) {
       sawBlankOrLoader = true;
     }
   });
-  observer.observe(main, { childList: true, subtree: true });
+  observer.observe(main, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['style', 'hidden', 'class'],
+  });
   return {
     sawBlankOrLoader: () => sawBlankOrLoader,
     disconnect: () => observer.disconnect(),
