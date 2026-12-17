@@ -7,7 +7,8 @@ export interface UseInViewOptions {
   rootMargin?: string;
   /**
    * How much of the element must show to count as in view, from 0 to 1.
-   * With an array, `entry` also updates at each step. Default: 0.
+   * With an array, `inView` is true from the smallest step, and `entry`
+   * updates at each step. Default: 0.
    */
   threshold?: number | number[];
   /** `false` stops watching and keeps the last value. Default: `true`. */
