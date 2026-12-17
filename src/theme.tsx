@@ -236,14 +236,13 @@ function convertDarkModeValue(value: string, colorNames: boolean) {
   return value.replace(cssColorPattern, (color) => darkenLayerColor(color));
 }
 
-interface PartialTheme {
-  id?: string;
-  breakpoints?: string[];
-  tokens: {
-    colors: Record<string, any>;
-    [key: string]: any;
+type ThemeWithOptionalSelection<T extends Theme = Theme> = Omit<T, 'tokens'> & {
+  tokens: Omit<T['tokens'], 'colors'> & {
+    colors: Omit<T['tokens']['colors'], 'selection'> & {
+      selection?: Partial<T['tokens']['colors']['selection']>;
+    };
   };
-}
+};
 
 /**
  * Takes a light theme and automatically darkens it. A theme that is dark
@@ -252,17 +251,14 @@ interface PartialTheme {
 export function convertToDarkTheme<Definition extends ThemeDefinition>(
   theme: FullThemeDefinition<Definition>,
 ): FullThemeDefinition<Definition>;
-export function convertToDarkTheme<T extends PartialTheme>(theme: T): T;
-export function convertToDarkTheme(theme: PartialTheme): PartialTheme {
+export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme;
+export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   if (isDarkTheme(theme as Pick<Theme, 'tokens'>)) {
-    return theme;
+    return theme as Theme;
   }
   const convert = (colorNames: boolean) => (key: string, value: unknown) =>
     typeof value === 'string' ? convertDarkModeValue(value, colorNames) : value;
-  const darkTheme: PartialTheme = JSON.parse(
-    JSON.stringify(theme),
-    convert(false),
-  );
+  const darkTheme: Theme = JSON.parse(JSON.stringify(theme), convert(false));
   darkTheme.tokens.colors = JSON.parse(
     JSON.stringify(theme.tokens.colors),
     convert(true),
@@ -292,11 +288,12 @@ export function convertToDarkTheme(theme: PartialTheme): PartialTheme {
   const needsContrastText = (text: unknown, background: unknown) => {
     const textRgba = parseCssColor(String(text));
     const visibleBackground = visibleOverSurface(background);
-    return (
-      textRgba != null &&
-      visibleBackground != null &&
-      contrastRatio(textRgba, visibleBackground) < 4.5
-    );
+    if (textRgba == null || visibleBackground == null) {
+      return false;
+    }
+    const visibleText =
+      textRgba[3] < 1 ? blendColorOver(textRgba, visibleBackground) : textRgba;
+    return contrastRatio(visibleText, visibleBackground) < 4.5;
   };
 
   // A dark tooltip and a dark header (`base`) already work in dark mode,
@@ -387,12 +384,20 @@ export function convertToDarkTheme(theme: PartialTheme): PartialTheme {
       colors[name],
     );
   }
-  if (typeof colors.selection?.background === 'string') {
-    colors.selection.text = selectionTextColor(
-      colors.selection.background,
-      surface,
-      colors.selection.text,
-    );
+  const selectionBackground =
+    typeof colors.selection?.background === 'string'
+      ? colors.selection.background
+      : colors.primary;
+  if (typeof selectionBackground === 'string') {
+    colors.selection = {
+      ...colors.selection,
+      background: selectionBackground,
+      text: selectionTextColor(
+        selectionBackground,
+        surface,
+        colors.selection?.text,
+      ),
+    };
   }
   if (typeof colors.linkText === 'string') {
     colors.linkText = contrastOnSurface(colors.linkText, surface, 4.5);
@@ -415,8 +420,12 @@ export function convertToDarkTheme(theme: PartialTheme): PartialTheme {
   }
   // Convert the original Hero background as a surface, including solid
   // colors that the first pass treated as accents. Use the final grays.
-  const original = theme.tokens.theme as ThemeTokenGroup | undefined;
-  const decorations = darkTheme.tokens.theme as ThemeTokenGroup | undefined;
+  const original = (theme.tokens as Record<string, unknown>).theme as
+    | ThemeTokenGroup
+    | undefined;
+  const decorations = (darkTheme.tokens as Record<string, unknown>).theme as
+    | ThemeTokenGroup
+    | undefined;
   if (decorations && typeof original?.heroBackground === 'string') {
     const textColors = [colors.primaryText, colors.gray?.[60]].filter(
       (color) => typeof color === 'string',
@@ -1502,6 +1511,9 @@ function contrastTextColor(
   unknown = dark,
   surface?: string,
 ) {
+  if (typeof color !== 'string') {
+    return unknown;
+  }
   const rgba = parseCssColor(color);
   if (rgba == null) {
     return unknown;

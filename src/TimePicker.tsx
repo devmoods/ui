@@ -451,7 +451,6 @@ function TimePickerContent({
     () => (showSeconds ? secondOptions : [0]),
     [showSeconds, secondOptions],
   );
-  const lastSecond = pickableSeconds[pickableSeconds.length - 1]!;
   const hasAllowedTime = useMemo(
     () =>
       nearestTimeInBounds(
@@ -477,13 +476,10 @@ function TimePickerContent({
           maxParsed,
         ) ?? time);
 
-  // A minute can be picked when one of its seconds can.
+  // A minute can be picked when one of its pickable seconds is in bounds.
   const isMinuteInBounds = (hours: number, minutes: number) =>
-    isInBounds(
-      { hours, minutes, seconds: 0 },
-      { hours, minutes, seconds: lastSecond },
-      minParsed,
-      maxParsed,
+    pickableSeconds.some((seconds) =>
+      isTimeInBounds({ hours, minutes, seconds }, minParsed, maxParsed),
     );
 
   // Convert 12-hour selection to 24-hour for validation/output
@@ -895,18 +891,23 @@ function TimePickerContent({
     use12Hour,
   ]);
 
-  // Focus the hours column when the picker was opened with the button or the
-  // keyboard.
+  // Focus the hours column (or Clear when no time is allowed) when the picker
+  // was opened with the button or the keyboard.
+  const clearButtonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open || !focusColumnsOnOpen) {
       return;
     }
     const timeout = setTimeout(() => {
       setFocusColumnsOnOpen(false);
-      focusCurrentColumn('hours');
+      if (hasAllowedTime) {
+        focusCurrentColumn('hours');
+      } else {
+        clearButtonRef.current?.focus();
+      }
     }, 0);
     return () => clearTimeout(timeout);
-  }, [open, focusColumnsOnOpen, focusCurrentColumn]);
+  }, [open, focusColumnsOnOpen, focusCurrentColumn, hasAllowedTime]);
 
   // Handle keyboard navigation within the popover
   const handleColumnKeyDown = useCallback(
@@ -1333,6 +1334,7 @@ function TimePickerContent({
 
           <div className={styles.actions}>
             <button
+              ref={clearButtonRef}
               type="button"
               className={cx(styles.clearButton, styles.actionButton)}
               onClick={clearValue}

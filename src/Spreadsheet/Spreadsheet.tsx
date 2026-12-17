@@ -1511,6 +1511,7 @@ function SpreadsheetContent({
       return;
     }
     const handle = event.currentTarget;
+    const doc = handle.ownerDocument;
     resizePointerRef.current = { id: event.pointerId, handle };
     handle.setPointerCapture?.(event.pointerId);
     const startX = event.clientX;
@@ -1538,17 +1539,19 @@ function SpreadsheetContent({
       }
       resizePointerRef.current = null;
       handle.removeEventListener('pointermove', onMove);
-      handle.removeEventListener('pointerup', onUp);
-      handle.removeEventListener('pointercancel', onUp);
-      handle.removeEventListener('lostpointercapture', onUp);
+      doc.removeEventListener('pointerup', onUp, true);
+      doc.removeEventListener('pointercancel', onUp, true);
+      doc.removeEventListener('lostpointercapture', onUp, true);
       if (width !== before) {
         onColumnResize?.(col, width);
       }
     };
     handle.addEventListener('pointermove', onMove);
-    handle.addEventListener('pointerup', onUp);
-    handle.addEventListener('pointercancel', onUp);
-    handle.addEventListener('lostpointercapture', onUp);
+    // Listen on ownerDocument in capture phase so a virtualized header that
+    // unmounts mid-drag still cleans up and commits the visible width.
+    doc.addEventListener('pointerup', onUp, true);
+    doc.addEventListener('pointercancel', onUp, true);
+    doc.addEventListener('lostpointercapture', onUp, true);
   };
 
   const resetColumnWidth = (col: number) => {

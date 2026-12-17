@@ -92,6 +92,7 @@ export function hashKey(obj: unknown): string {
       if (
         rawTag === '[object URLSearchParams]' &&
         typeof (raw as URLSearchParams).toString === 'function' &&
+        (raw as URLSearchParams).toString !== Object.prototype.toString &&
         typeof (raw as URLSearchParams).entries === 'function'
       ) {
         return `\0URLSearchParams:${(raw as URLSearchParams).toString()}`;
@@ -147,10 +148,9 @@ export function hashKey(obj: unknown): string {
       if (
         valueTag === '[object RegExp]' &&
         typeof (value as RegExp).source === 'string' &&
-        typeof (value as RegExp).flags === 'string' &&
-        typeof (value as RegExp).toString === 'function'
+        typeof (value as RegExp).flags === 'string'
       ) {
-        return `\0RegExp:${(value as RegExp).toString()}`;
+        return `\0RegExp:/${(value as RegExp).source}/${(value as RegExp).flags}`;
       }
       if (
         valueTag === '[object File]' &&

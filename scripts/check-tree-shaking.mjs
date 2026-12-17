@@ -80,7 +80,7 @@ const cases = [
     uses: 'dist/useQuery.js',
     // Not free of side effects, so bundlers keep it once it is imported.
     without: ['node_modules/classnames/'],
-    maxGzip: 2.5,
+    maxGzip: 2.6,
   },
   {
     code: "export { useIsStandalone } from '@devmoods/ui';",

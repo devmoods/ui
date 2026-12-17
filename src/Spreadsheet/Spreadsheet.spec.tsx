@@ -2288,10 +2288,16 @@ describe('Spreadsheet', () => {
     fireEvent(handleA, lost);
     expect(onColumnResize).toHaveBeenCalledWith(0, 130);
 
-    // If a virtualized header unmounts mid-drag, the disconnected handle must
-    // not block resizing another column.
+    // If a virtualized header unmounts mid-drag, releasing on the document
+    // commits the visible width and releases the lock for other columns.
     fireEvent.pointerDown(handleA, { pointerId: 2, clientX: 100 });
+    fireEvent.pointerMove(handleA, { pointerId: 2, clientX: 145 });
     handleA.remove();
+    const docLost = new Event('lostpointercapture', { bubbles: true });
+    Object.defineProperty(docLost, 'pointerId', { value: 2 });
+    fireEvent(document, docLost);
+    expect(onColumnResize).toHaveBeenCalledWith(0, 175);
+
     fireEvent.pointerDown(handleB, { pointerId: 3, clientX: 100 });
     fireEvent.pointerMove(handleB, { pointerId: 3, clientX: 150 });
     fireEvent.pointerUp(handleB, { pointerId: 3, clientX: 150 });

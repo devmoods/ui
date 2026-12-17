@@ -7,7 +7,7 @@ import { Profiler, StrictMode, act, type ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
-import { DarkModeSwitch } from '.';
+import { DarkModeSwitch, ThemeScope } from '.';
 
 import { adjustColor } from './color';
 import { breakpointsCss } from './responsiveCss';
@@ -3011,6 +3011,36 @@ describe('derived text colors are readable', () => {
       ),
     ).toBeGreaterThanOrEqual(4.5);
 
+    // Translucent tooltip/header text is blended over the background before
+    // checking contrast, so low-contrast alpha text is recomputed.
+    const translucentText = createTheme({
+      colors: {
+        tooltipBackground: '#8c8c8c',
+        tooltipText: 'rgba(0, 0, 0, 0.8)',
+        base: '#8c8c8c',
+        baseText: 'rgba(0, 0, 0, 0.8)',
+      },
+    });
+    const darkTranslucentText = convertToDarkTheme(translucentText);
+    expect(
+      contrast(
+        seenOn(
+          RGBAToHex(darkTranslucentText.tokens.colors.tooltipText),
+          darkTranslucentText.tokens.colors.tooltipBackground,
+        ),
+        darkTranslucentText.tokens.colors.tooltipBackground,
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(
+        seenOn(
+          RGBAToHex(darkTranslucentText.tokens.colors.baseText),
+          darkTranslucentText.tokens.colors.base,
+        ),
+        darkTranslucentText.tokens.colors.base,
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+
     // Opaque dark headers and tooltips keep their original colors.
     const opaqueDarkHeader = createTheme({
       colors: {
@@ -3027,21 +3057,23 @@ describe('derived text colors are readable', () => {
     expect(converted.tokens.colors.tooltipText).toBe('#f8fafc');
   });
 
-  test('convertToDarkTheme and getThemeVariables handle absent or partial colors.selection', () => {
-    const light = createTheme({});
+  test('convertToDarkTheme normalizes absent or partial colors.selection for ThemeProvider and ThemeScope', () => {
+    const light = createTheme({ colors: { primary: '#ffff00' } });
     const { selection: _, ...colorsWithoutSelection } = light.tokens.colors;
     const withoutSelection = {
       ...light,
       tokens: { ...light.tokens, colors: colorsWithoutSelection },
     };
     const darkWithout = convertToDarkTheme(withoutSelection);
-    expect('selection' in darkWithout.tokens.colors).toBe(false);
-    expect(getThemeVariables(darkWithout)['colors-selection-background']).toBe(
-      'var(--colors-primary)',
+    expect(darkWithout.tokens.colors.selection.background).toBe(
+      darkWithout.tokens.colors.primary,
     );
-    expect(getThemeVariables(darkWithout)['colors-selection-text']).toBe(
-      'var(--colors-on-primary)',
-    );
+    expect(
+      contrast(
+        darkWithout.tokens.colors.selection.text,
+        darkWithout.tokens.colors.selection.background,
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
 
     const partialSelection = {
       ...light,
@@ -3049,17 +3081,27 @@ describe('derived text colors are readable', () => {
         ...light.tokens,
         colors: {
           ...colorsWithoutSelection,
-          selection: { text: '#fff' },
+          selection: { text: '#000' },
         },
       },
     };
     const darkPartial = convertToDarkTheme(partialSelection);
-    expect(darkPartial.tokens.colors.selection).toEqual({ text: '#000000' });
-    expect(getThemeVariables(darkPartial)['colors-selection-background']).toBe(
-      'var(--colors-primary)',
+    expect(darkPartial.tokens.colors.selection.background).toBe(
+      darkPartial.tokens.colors.primary,
     );
-    expect(getThemeVariables(darkPartial)['colors-selection-text']).toBe(
-      '#000000',
+    expect(
+      contrast(
+        darkPartial.tokens.colors.selection.text,
+        darkPartial.tokens.colors.selection.background,
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    // Converted older themes pass directly into public components without casts.
+    render(
+      <ThemeProvider theme={darkWithout}>
+        <ThemeScope theme={darkPartial}>Scoped</ThemeScope>
+      </ThemeProvider>,
     );
+    expect(screen.getByText('Scoped')).toBeInTheDocument();
   });
 });

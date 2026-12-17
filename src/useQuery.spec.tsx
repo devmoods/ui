@@ -44,6 +44,28 @@ test('hashKey', () => {
   expect(
     hashKey([{ [Symbol.toStringTag]: 'URLSearchParams', toString: 'nope' }]),
   ).toBe('[{"toString":"nope"}]');
+  expect(
+    hashKey([{ [Symbol.toStringTag]: 'RegExp', source: 'a', flags: 'i' }]),
+  ).not.toEqual(
+    hashKey([{ [Symbol.toStringTag]: 'RegExp', source: 'b', flags: 'i' }]),
+  );
+  expect(
+    hashKey([
+      {
+        [Symbol.toStringTag]: 'URLSearchParams',
+        entries: () => [],
+        id: 1,
+      },
+    ]),
+  ).not.toEqual(
+    hashKey([
+      {
+        [Symbol.toStringTag]: 'URLSearchParams',
+        entries: () => [],
+        id: 2,
+      },
+    ]),
+  );
   expect(hashKey([NaN])).not.toEqual(hashKey([null]));
   expect(hashKey([Infinity])).not.toEqual(hashKey([-Infinity]));
   expect(hashKey([Infinity])).not.toEqual(hashKey([null]));
