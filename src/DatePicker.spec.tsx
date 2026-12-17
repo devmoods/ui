@@ -476,6 +476,74 @@ test('<DatePicker /> onKeyDown can keep the calendar and typed text on Escape', 
   expect(input).toHaveValue('2026-10-17x');
 });
 
+test.each([
+  ['stopPropagation', false],
+  ['preventDefault', true],
+])(
+  '<DatePicker /> in a native <dialog>: Escape after an onKeyDown with %s',
+  async (_, prevent) => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native">
+        <DatePicker
+          label="Date"
+          value={new Date(2026, 9, 17)}
+          onChange={() => {}}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              if (prevent) {
+                event.preventDefault();
+              }
+            }
+          }}
+        />
+      </dialog>,
+    );
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    const input = screen.getByLabelText('Date');
+
+    await user.click(input);
+    await user.keyboard('{Escape}');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    // Only the calendar closes, or nothing when the user prevented it.
+    expect(native.closed).toEqual([false]);
+    expect(input).toHaveAttribute('aria-expanded', String(prevent));
+  },
+);
+
+test('<DatePicker /> opens again on focus after a day is picked without moving focus', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <>
+      <DatePicker
+        label="Date"
+        value={new Date(2026, 9, 17)}
+        onChange={onChange}
+      />
+      <button type="button">Next</button>
+    </>,
+  );
+  const input = screen.getByLabelText('Date');
+
+  await user.click(input);
+  // Like a screen reader click: focus stays in the input.
+  fireEvent.click(
+    screen.getByRole('gridcell', {
+      name: dayName('Tuesday, October 20, 2026'),
+    }),
+  );
+  expect(onChange).toHaveBeenCalledWith(new Date(2026, 9, 20));
+  await waitForClose();
+  expect(input).toHaveFocus();
+
+  await user.tab();
+  await user.click(input);
+  expect(await screen.findByRole('dialog')).toBeInTheDocument();
+});
+
 test('<DatePicker /> onClick with preventDefault keeps the calendar closed', async () => {
   const user = userEvent.setup();
   render(

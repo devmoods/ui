@@ -137,7 +137,7 @@ function DateRangePickerContent({
   const touchInCalendarRef = useRef(false);
   const locked = !!(inputProps.disabled || inputProps.readOnly);
   const openPicker = (moveFocus: boolean) => {
-    if (locked) {
+    if (isLocked()) {
       return;
     }
     touchInCalendarRef.current = false;
@@ -185,7 +185,9 @@ function DateRangePickerContent({
   // It also ends a range the user was picking, so the next day starts a
   // new one. By the days, so a parent that renders the same range again
   // keeps the start day.
-  const valueKey = `${value?.start?.getTime()}-${value?.end?.getTime()}`;
+  const dayOf = (date: Date | null | undefined) =>
+    date ? startOfDay(date).getTime() : null;
+  const valueKey = `${dayOf(value?.start)}-${dayOf(value?.end)}`;
   const [draftValueKey, setDraftValueKey] = useState(valueKey);
   if (valueKey !== draftValueKey) {
     setDraftValueKey(valueKey);
@@ -200,6 +202,10 @@ function DateRangePickerContent({
   // Typed text that the blur did not save, as focus went into the calendar.
   const saveOnCloseRef = useRef(false);
   const [focusAfterPick, setFocusAfterPick] = useState(false);
+  // A new calendar when focus comes back to the input while it is open. A
+  // calendar the user has used moves focus to its day when the value
+  // changes, and a typed range saved on Tab would take focus back.
+  const [calendarKey, setCalendarKey] = useState(0);
   const mergedRef = useForkedRef(ref, inputRef);
   // A <fieldset> around the field can be disabled while the calendar is
   // open. The calendar is in a portal, outside the fieldset, so it is
@@ -232,9 +238,10 @@ function DateRangePickerContent({
     formatter(resetValue),
   );
 
-  // Ariakit asks `hideOnEscape` before the input and the calendar handle
-  // the key, and closes after them, unless one of them prevented it. So the
-  // Escape is only noted there, and the close happens in `setOpen`.
+  // The input handles Escape itself. For Escape in the calendar, Ariakit
+  // asks `hideOnEscape` before the calendar handles the key, and closes
+  // after it. So the Escape is only noted there, and the close happens in
+  // `setOpen`.
   const popupEscape = usePopupEscape();
   const escapeRef = useRef(false);
 
@@ -297,9 +304,9 @@ function DateRangePickerContent({
 
   const commitFromText = () => {
     if (textValue.trim() === '') {
-      commit(null);
       setHasUserInput(false);
       setTextValue(formatter(null));
+      commit(null);
       return true;
     }
     const parsed = parseInput
@@ -319,9 +326,11 @@ function DateRangePickerContent({
       return false;
     }
     const next = { start, end };
-    commit(next);
+    // Before onChange, so an onChange that throws does not leave the text
+    // waiting to be saved again.
     setHasUserInput(false);
     setTextValue(formatter(next));
+    commit(next);
     return true;
   };
 
@@ -342,16 +351,20 @@ function DateRangePickerContent({
   // typed before focus moved into the calendar is saved, or thrown away on
   // Escape, so the field never shows a range the app did not get.
   const closeCalendar = (save: boolean) => {
-    if (saveOnCloseRef.current) {
-      saveOnCloseRef.current = false;
-      if (save) {
-        finishTyping();
-      } else {
-        discardTyping();
+    try {
+      if (saveOnCloseRef.current) {
+        saveOnCloseRef.current = false;
+        if (save) {
+          finishTyping();
+        } else {
+          discardTyping();
+        }
       }
+    } finally {
+      // Also when the app's onChange throws.
+      setDraft(null);
+      setOpen(false);
     }
-    setDraft(null);
-    setOpen(false);
   };
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -366,19 +379,25 @@ function DateRangePickerContent({
     }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
+      // Typed text is saved first, or thrown away. Else the blur, when
+      // focus moves to a day, saves it and moves the calendar away from
+      // the focused day.
+      finishTyping();
       openPicker(true);
     }
     // Only typed text is saved, and the form is not sent. Without typed
     // text, Enter sends the form as usual.
-    if (event.key === 'Enter' && hasUserInput && !locked) {
+    if (event.key === 'Enter' && hasUserInput && !isLocked()) {
       event.preventDefault();
       commitFromText();
     }
-    // With the calendar open, Escape closes it after this (see
-    // `usePopupEscape`). With it closed, Escape throws away typed text, and
-    // is prevented, so a Modal around the field stays open.
-    if (event.key === 'Escape' && !open && hasUserInput) {
+    // Escape closes the calendar, or throws away typed text. Prevented, so
+    // a Modal or a native <dialog> around the field stays open, and
+    // Ariakit does not close the calendar again. Here and not in Ariakit,
+    // so it also works when the user's handler stops the key there.
+    if (event.key === 'Escape' && (open || hasUserInput)) {
       event.preventDefault();
+      closeCalendar(false);
       discardTyping();
     }
   };
@@ -419,6 +438,11 @@ function DateRangePickerContent({
             skipOpenOnFocusRef.current = false;
             onFocus?.(event);
             return;
+          }
+          // The user is back in the input, to type. The new calendar does
+          // not take focus, as openPicker(false) turns autoFocus off.
+          if (open) {
+            setCalendarKey((key) => key + 1);
           }
           openPicker(false);
           onFocus?.(event);
@@ -518,9 +542,10 @@ function DateRangePickerContent({
           autoFocusOnHide={false}
           gutter={4}
           overflowPadding={4}
-          // Stay inside the window when there is no room above or below, like
-          // on a phone with the keyboard open.
-          overlap
+          // No `overlap`: the calendar never covers the field, so a tap
+          // there moves the caret and does not pick a day. When there is
+          // little room, like on a phone with the keyboard open, it scrolls
+          // (see DateRangePicker.module.scss).
           hideOnEscape={(event: globalThis.KeyboardEvent) => {
             // Ariakit keeps a closed calendar for a moment before it removes
             // it. An Escape then is for a Modal around the field.
@@ -560,6 +585,7 @@ function DateRangePickerContent({
         >
           <CalendarPopupContext value>
             <DateRangeCalendar
+              key={calendarKey}
               value={draft ?? value}
               onChange={(range) => {
                 if (isLocked()) {

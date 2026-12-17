@@ -156,9 +156,10 @@ function DatePickerContent({
   const isLocked = () => locked || isDisabledField(inputRef.current);
   useOnDisabled(inputRef, open, () => closeCalendar(false));
 
-  // Ariakit asks `hideOnEscape` before the input and the calendar handle
-  // the key, and closes after them, unless one of them prevented it. So the
-  // Escape is only noted there, and the close happens in `setOpen`.
+  // The input handles Escape itself. For Escape in the calendar, Ariakit
+  // asks `hideOnEscape` before the calendar handles the key, and closes
+  // after it. So the Escape is only noted there, and the close happens in
+  // `setOpen`.
   const popupEscape = usePopupEscape();
   const escapeRef = useRef(false);
 
@@ -300,11 +301,13 @@ function DatePickerContent({
       event.preventDefault();
       commitFromText();
     }
-    // With the calendar open, Escape closes it after this (see
-    // `usePopupEscape`). With it closed, Escape throws away typed text, and
-    // is prevented, so a Modal around the field stays open.
-    if (event.key === 'Escape' && !open && hasUserInput) {
+    // Escape closes the calendar, or throws away typed text. Prevented, so
+    // a Modal or a native <dialog> around the field stays open, and
+    // Ariakit does not close the calendar again. Here and not in Ariakit,
+    // so it also works when the user's handler stops the key there.
+    if (event.key === 'Escape' && (open || hasUserInput)) {
       event.preventDefault();
+      closeCalendar(false);
       discardTyping();
     }
   };

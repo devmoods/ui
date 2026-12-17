@@ -241,6 +241,66 @@ test.describe('layout', () => {
       expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
     });
   });
+
+  test.describe('on a short phone screen', () => {
+    // Like a phone with the keyboard open.
+    test.use({ viewport: { width: 390, height: 500 } });
+
+    test('the date range popup does not cover the field', async ({ page }) => {
+      await page.goto('/dates');
+      await page.waitForFunction(
+        () => document.documentElement.dataset.hydrated === 'true',
+      );
+      const input = page.getByRole('combobox', { name: 'Period' });
+      await input.evaluate((element) =>
+        element.scrollIntoView({ block: 'center' }),
+      );
+      await input.click();
+      const popup = page.getByRole('dialog', { name: 'Period' });
+      await expect(popup.getByRole('grid')).toBeVisible();
+
+      const field = (await input.boundingBox())!;
+      const box = (await popup.boundingBox())!;
+      const below = box.y >= field.y + field.height;
+      const above = box.y + box.height <= field.y;
+      expect(below || above).toBe(true);
+      // A tap on the text reaches the field, not a day.
+      const hit = await page.evaluate(
+        ([x, y]) => document.elementFromPoint(x, y)?.tagName,
+        [field.x + 40, field.y + field.height / 2],
+      );
+      expect(hit).toBe('INPUT');
+      // The popup stays inside the screen, and its days scroll.
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(500);
+    });
+  });
+
+  test('Tab after typing in the date range field goes on, also after a day was picked', async ({
+    page,
+  }) => {
+    await page.goto('/dates');
+    await page.waitForFunction(
+      () => document.documentElement.dataset.hydrated === 'true',
+    );
+    const input = page.getByRole('combobox', { name: 'Period' });
+    await input.click();
+    const popup = page.getByRole('dialog', { name: 'Period' });
+    // The calendar has been used: a start day is picked.
+    await popup.getByRole('gridcell', { name: / 22\. oktober / }).click();
+    await input.click();
+    await input.fill('2026-11-25');
+    await page.keyboard.press('Tab');
+
+    await expect(popup).toBeHidden();
+    // The app is in nb-NO, so the field writes the dates that way.
+    await expect(input).toHaveValue('25.11.2026 – 25.11.2026');
+    expect(
+      await page.evaluate(
+        () => !!document.activeElement?.closest('[role=dialog]'),
+      ),
+    ).toBe(false);
+  });
 });
 
 test.describe('with touch', () => {

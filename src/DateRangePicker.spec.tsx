@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
+import { onTestFinished } from 'vitest';
 
 import { type DateRange } from './Calendar';
 import { parseShortDateRange } from './dateLocale';
@@ -1066,4 +1067,221 @@ test.each([
   await user.click(screen.getByRole('combobox'));
 
   expect(await screen.findByRole('dialog', { name })).toBeVisible();
+});
+
+// Errors from handlers go to the window, like in a browser. Kept out of the
+// test output, and counted.
+function catchWindowErrors() {
+  const errors: unknown[] = [];
+  const listener = (event: ErrorEvent) => {
+    event.preventDefault();
+    errors.push(event.error);
+  };
+  window.addEventListener('error', listener);
+  onTestFinished(() => window.removeEventListener('error', listener));
+  return errors;
+}
+
+test.each([
+  ['in the shown month', '2026-10-25', 'Sunday, October 25, 2026'],
+  ['in another month', '2026-11-25', 'Wednesday, November 25, 2026'],
+])(
+  '<DateRangePicker /> saves a typed range before ArrowDown moves focus to its day, %s',
+  async (_, text, name) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Controlled onChange={onChange} />);
+    const input = screen.getByLabelText('Dates');
+
+    await user.click(input);
+    await user.clear(input);
+    await user.keyboard(`${text}{ArrowDown}`);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(day(name)).toHaveFocus());
+    expect(day(name)).toHaveAttribute('tabindex', '0');
+    // Enter picks the focused day as the new start.
+    await user.keyboard('{Enter}');
+    expect(day(name)).toHaveAccessibleName(/range start/);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  },
+);
+
+test.each([
+  ['stopPropagation', false],
+  ['preventDefault', true],
+])(
+  '<DateRangePicker /> in a native <dialog>: Escape after an onKeyDown with %s',
+  async (_, prevent) => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native">
+        <DateRangePicker
+          label="Dates"
+          value={october}
+          onChange={() => {}}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              if (prevent) {
+                event.preventDefault();
+              }
+            }
+          }}
+        />
+      </dialog>,
+    );
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    const input = screen.getByLabelText('Dates');
+
+    await user.click(input);
+    await user.keyboard('{Escape}');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    // Only the calendar closes, or nothing when the user prevented it.
+    expect(native.closed).toEqual([false]);
+    expect(input).toHaveAttribute('aria-expanded', String(prevent));
+  },
+);
+
+test.each([
+  ['after a start day was picked', 'Thursday, October 22, 2026'],
+  ['after the month was changed', null],
+])(
+  '<DateRangePicker /> Tab after typing goes on to the next field, %s',
+  async (_, startDay) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <>
+        <Controlled onChange={onChange} />
+        <button type="button">Next</button>
+      </>,
+    );
+    const input = screen.getByLabelText('Dates');
+
+    await user.click(input);
+    if (startDay) {
+      await user.click(day(startDay));
+    } else {
+      await user.click(screen.getByRole('button', { name: 'Next month' }));
+    }
+    await user.click(input);
+    await user.clear(input);
+    await user.keyboard('2026-11-25');
+    await user.tab();
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({
+      start: new Date(2026, 10, 25),
+      end: new Date(2026, 10, 25),
+    });
+    await waitForClose();
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+  },
+);
+
+test('<DateRangePicker /> keeps the start day when the parent gives the same days at another time', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <DateRangePicker label="Dates" value={october} onChange={onChange} />,
+  );
+
+  await user.click(screen.getByLabelText('Dates'));
+  await user.click(day('Thursday, October 22, 2026'));
+  rerender(
+    <DateRangePicker
+      label="Dates"
+      value={{
+        start: new Date(2026, 9, 17, 12),
+        end: new Date(2026, 9, 20, 12),
+      }}
+      onChange={onChange}
+    />,
+  );
+  await user.click(day('Saturday, October 24, 2026'));
+
+  expect(onChange).toHaveBeenCalledExactlyOnceWith({
+    start: new Date(2026, 9, 22),
+    end: new Date(2026, 9, 24),
+  });
+});
+
+test.each([['Enter'], ['ArrowDown']])(
+  '<DateRangePicker /> %s does nothing when onKeyDown disables the fieldset',
+  async (key) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <fieldset data-testid="fieldset">
+        <DateRangePicker
+          label="Dates"
+          value={october}
+          onChange={onChange}
+          onKeyDown={(event) => {
+            if (event.key === key) {
+              screen.getByTestId<HTMLFieldSetElement>('fieldset').disabled =
+                true;
+            }
+          }}
+        />
+      </fieldset>,
+    );
+    const input = screen.getByLabelText('Dates');
+
+    await user.click(input);
+    await user.keyboard('{Escape}');
+    await waitForClose();
+    await user.keyboard('{Control>}a{/Control}2026-11-01 - 2026-11-05');
+    fireEvent.keyDown(input, { key });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  },
+);
+
+describe('<DateRangePicker /> with an onChange that throws', () => {
+  const renderThrowing = () => {
+    const errors = catchWindowErrors();
+    const onChange = vi.fn(() => {
+      throw new Error('Not saved');
+    });
+    render(
+      <DateRangePicker label="Dates" value={october} onChange={onChange} />,
+    );
+    return { errors, onChange, input: screen.getByLabelText('Dates') };
+  };
+
+  test('Enter and then Tab try to save the typed range once', async () => {
+    const user = userEvent.setup();
+    const { errors, onChange, input } = renderThrowing();
+
+    await user.click(input);
+    await user.clear(input);
+    await user.keyboard('2026-11-01 - 2026-11-05{Enter}');
+    await user.tab();
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(errors).toHaveLength(1);
+    expect(input).toHaveValue('2026-10-17 – 2026-10-20');
+  });
+
+  test('a click outside closes the calendar, and the field shows the value', async () => {
+    const user = userEvent.setup();
+    const { errors, onChange, input } = renderThrowing();
+
+    await user.click(input);
+    await user.clear(input);
+    await user.keyboard('2026-11-01 - 2026-11-05');
+    // A press in the calendar leaves the text to be saved on close.
+    await user.click(day('Thursday, October 22, 2026'));
+    await user.click(document.body);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(errors).toHaveLength(1);
+    await waitForClose();
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).toHaveValue('2026-10-17 – 2026-10-20');
+  });
 });
