@@ -5,6 +5,7 @@ import { Activity, type ReactNode, useRef, useState } from 'react';
 import { Calendar, DateRangeCalendar } from './Calendar';
 import { DatePicker } from './DatePicker';
 import { dayName } from './testDayName';
+import { useSwipeMonth } from './useSwipeMonth';
 import { useSwipeToClose } from './useSwipeToClose';
 
 const value = new Date(2026, 9, 17);
@@ -664,4 +665,58 @@ test('<Calendar /> resets inline swipe styles and settling state when hidden by 
   );
   expect(shownMonth()).toBe('October 2026');
   expect(onChange).toHaveBeenCalledWith(new Date(2026, 9, 14));
+});
+
+test('useSwipeMonth lets the app remove the track when the month changes', () => {
+  function Months() {
+    const viewportRef = useRef<HTMLDivElement>(null);
+    const trackRef = useRef<HTMLDivElement>(null);
+    const [month, setMonth] = useState(value);
+    const { swipeHandlers } = useSwipeMonth({
+      viewportRef,
+      trackRef,
+      month,
+      canGo: () => true,
+      onSwipe: (step) =>
+        setMonth(new Date(month.getFullYear(), month.getMonth() + step)),
+    });
+    // Like a calendar that shows a year view after a swipe.
+    const moved = month !== value;
+    return (
+      <div role="grid" {...swipeHandlers} ref={viewportRef}>
+        <span>{moved ? 'Year view' : 'Month view'}</span>
+        {!moved && <div ref={trackRef} />}
+      </div>
+    );
+  }
+  render(<Months />);
+
+  drag(250, 100);
+  up();
+  settle();
+
+  expect(screen.getByText('Year view')).toBeInTheDocument();
+});
+
+test('useSwipeMonth does nothing to a track that is not there', () => {
+  const onSwipe = vi.fn();
+  function NoTrack() {
+    const viewportRef = useRef<HTMLDivElement>(null);
+    const trackRef = useRef<HTMLDivElement>(null);
+    const { swipeHandlers } = useSwipeMonth({
+      viewportRef,
+      trackRef,
+      month: value,
+      canGo: () => true,
+      onSwipe,
+    });
+    return <div role="grid" {...swipeHandlers} ref={viewportRef} />;
+  }
+  render(<NoTrack />);
+
+  drag(250, 100);
+  up();
+  settle();
+
+  expect(onSwipe).toHaveBeenCalledWith(1);
 });
