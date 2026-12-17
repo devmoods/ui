@@ -38,6 +38,7 @@ class MockObserver {
           (entry) =>
             ({
               target: this.observed[0]?.element,
+              contentRect: { width: 0, height: 0 },
               ...entry,
             }) as ResizeObserverEntry,
         ),
@@ -101,6 +102,21 @@ function Probe({
           ref={inlineRef ? (node) => ref(node) : ref}
         />
       )}
+    </>
+  );
+}
+
+function SvgProbe({
+  outer = false,
+  ...options
+}: UseElementSizeOptions & { outer?: boolean }) {
+  const { ref, width, height } = useElementSize<SVGElement>(options);
+  return (
+    <>
+      <output>{`${width}x${height}`}</output>
+      <svg ref={outer ? ref : undefined} style={{ writingMode: 'vertical-rl' }}>
+        <rect ref={outer ? undefined : ref} />
+      </svg>
     </>
   );
 }
@@ -214,6 +230,39 @@ describe('useElementSize', () => {
     render(<Probe box="border-box" />);
     last().fireSize(80, 30);
     expect(size()).toBe('80x30');
+  });
+
+  it('measures the border box of an svg shape as its bounding box', () => {
+    render(<SvgProbe box="border-box" />);
+    // In vertical text, Chromium and WebKit give a shape's sizes as width
+    // and height, and Firefox along the text.
+    last().fire({
+      contentRect: { width: 80, height: 40 } as DOMRectReadOnly,
+      borderBoxSize: boxSize(80, 40),
+    });
+    expect(size()).toBe('80x40');
+  });
+
+  it('turns the border box of the outer svg in vertical text', () => {
+    render(<SvgProbe outer box="border-box" />);
+    last().fire({
+      contentRect: { width: 80, height: 40 } as DOMRectReadOnly,
+      borderBoxSize: boxSize(40, 80),
+    });
+    expect(size()).toBe('80x40');
+  });
+
+  it.each([
+    ['across', boxSize(160, 80)],
+    ['along the text', boxSize(80, 160)],
+  ])('fits screen pixels of an svg shape given %s', (_order, pixels) => {
+    vi.stubGlobal('devicePixelRatio', 2);
+    render(<SvgProbe box="device-pixel-content-box" />);
+    last().fire({
+      contentRect: { width: 80, height: 40 } as DOMRectReadOnly,
+      devicePixelContentBoxSize: pixels,
+    });
+    expect(size()).toBe('160x80');
   });
 
   it('measures screen pixels', () => {

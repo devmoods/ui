@@ -62,3 +62,16 @@ test('useElementSize measures again when the writing mode changes', async ({
   await page.getByRole('button', { name: 'Turn the text' }).click();
   await expect(turning).toHaveText('120x70');
 });
+
+test('useElementSize measures a shape in a vertical svg', async ({ page }) => {
+  // In vertical text, Chromium and WebKit give a shape's box sizes as
+  // width and height, and Firefox along the text. The hook must give 80x40
+  // in all of them.
+  await expectCleanHydration(page, '/element-size');
+  const ratio = await page.evaluate(() => window.devicePixelRatio);
+  await expect(page.locator('#shape-size')).toHaveText('80x40');
+  await expect(page.locator('#shape-pixel-size')).toHaveText(
+    `${80 * ratio}x${40 * ratio}`,
+  );
+  await expect(page.locator('#svg-size')).toHaveText('120x60');
+});

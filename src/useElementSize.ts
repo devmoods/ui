@@ -49,30 +49,40 @@ function sizeOf(
   entry: ResizeObserverEntry,
   box: ResizeObserverBoxOptions,
 ): ElementSize {
+  const { width, height } = entry.contentRect;
+  const pixels = box === 'device-pixel-content-box';
+  const scale = window.devicePixelRatio || 1;
+  // A shape in an <svg> (not the outer <svg>) has no padding or border, so
+  // its border box is its bounding box, already in width and height.
+  const shape = (entry.target as SVGElement).ownerSVGElement != null;
   // Firefox before 92 gave one object, not a list.
   const sizes: readonly ResizeObserverSize[] | ResizeObserverSize | undefined =
-    box === 'border-box'
+    box === 'border-box' && !shape
       ? entry.borderBoxSize
-      : box === 'device-pixel-content-box'
+      : pixels
         ? entry.devicePixelContentBoxSize
         : undefined;
   const size = sizes && ('length' in sizes ? sizes[0] : sizes);
   if (!size) {
-    // The content box is already in width and height. Safari has no
-    // device-pixel-content-box, so scale it to screen pixels.
-    const { width, height } = entry.contentRect;
-    if (box !== 'device-pixel-content-box') {
+    if (!pixels) {
       return { width, height };
     }
-    const scale = window.devicePixelRatio || 1;
+    // Safari has no device-pixel-content-box, so scale the content box.
     return {
       width: Math.round(width * scale),
       height: Math.round(height * scale),
     };
   }
   // The box sizes go along the text. In vertical text, inline is the height.
-  const { writingMode } = getComputedStyle(entry.target);
-  return /^(vertical|sideways)/.test(writingMode)
+  // For a shape (only screen pixels come here), browsers do not agree, so
+  // take the order that fits its bounding box in screen pixels.
+  const turned = shape
+    ? Math.abs(size.blockSize - width * scale) +
+        Math.abs(size.inlineSize - height * scale) <
+      Math.abs(size.inlineSize - width * scale) +
+        Math.abs(size.blockSize - height * scale)
+    : /^(vertical|sideways)/.test(getComputedStyle(entry.target).writingMode);
+  return turned
     ? { width: size.blockSize, height: size.inlineSize }
     : { width: size.inlineSize, height: size.blockSize };
 }
