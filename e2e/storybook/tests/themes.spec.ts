@@ -163,7 +163,7 @@ for (const theme of canaryThemes) {
         return `${label}: ${box ? Math.round(box.getBoundingClientRect().height) : 'no field'}`;
       }),
     );
-    expect(heights).toHaveLength(7);
+    expect(heights).toHaveLength(8);
     const first = heights[0].split(': ')[1];
     expect(heights).toEqual(
       heights.map((height) => `${height.split(': ')[0]}: ${first}`),

@@ -11,6 +11,7 @@ import { CheckboxGroup, useCheckboxGroupState } from './CheckboxGroup';
 import { Combobox } from './Combobox';
 import { Counter, useCounterState } from './Counter';
 import { DatePicker } from './DatePicker';
+import { DateRangePicker } from './DateRangePicker';
 import { FieldSet, Label, Legend, TextErrorMessage } from './Form';
 import { Input, useInputState } from './Input';
 import { Spacer, Stack } from './Layout';
@@ -108,6 +109,14 @@ export function FieldsInARow() {
       </Select>
       <DatePicker label="Date" value={date} onChange={setDate} />
       <TimePicker label="Time" value={time} onChange={setTime} />
+      <DateRangePicker
+        label="Stay"
+        clearable
+        defaultValue={{
+          start: new Date(2026, 9, 17),
+          end: new Date(2026, 9, 20),
+        }}
+      />
       <Combobox
         label="City"
         value={city}

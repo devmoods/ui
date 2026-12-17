@@ -51,14 +51,15 @@ export function Providers({ children }: { children: ReactNode }) {
   `ToastProvider`, `useConfirm` needs `ConfirmProvider` and `useActionSheet`
   needs `ActionSheetProvider`.
 - `LocaleProvider` sets the language and region, like `nb-NO` or `en-US`.
-  `DatePicker`, `Calendar`, `TimePicker`, `Money` and `NumberInput`
-  follow it: date format (`20.10.2026` or `10/20/2026`), month and weekday
+  `DatePicker`, `DateRangePicker`, `Calendar`, `TimePicker`, `Money` and
+  `NumberInput` follow it: date format (`20.10.2026` or `10/20/2026`), month and weekday
   names, first day of the week, 12 or 24 hours (`2:30 PM`, `오후 2:30` or
   `14:30`), and number format. In an app with many languages, pass the
   user's current language, and the components update when it changes.
   `en_US` works too. A `locale` prop on any of these
   components wins (`TimePicker` also takes `use12Hour`). On `DatePicker`,
-  `Calendar`, `DateRangeCalendar`, `TimePicker` and `Spreadsheet` it sets
+  `DateRangePicker`, `Calendar`, `DateRangeCalendar`, `TimePicker` and
+  `Spreadsheet` it sets
   the language of their words too, unless `texts` on a `LocaleProvider`
   sets them. Without a valid
   locale (`undefined`, or a tag that is not valid), dates are `2026-10-20`,
@@ -1199,6 +1200,55 @@ export function Settings() {
       <Checkbox {...newsletter}>Send me the newsletter</Checkbox>
       <Switch {...notifications}>Notifications</Switch>
       <DatePicker label="Birthday" value={birthday} onChange={setBirthday} />
+    </Stack>
+  );
+}
+```
+
+For a period, like the dates of a report, a booking or a table filter, use
+`DateRangePicker`. Its value is a `DateRange` (`{ start, end }`) or `null`.
+It works like `DatePicker`: type the two dates, like `1.10.2026 – 5.10.2026`
+in `nb-NO` (any text between them works, like `-` or `to`), or open the
+calendar with its button or Arrow Down and pick the first and the last day.
+`onChange` is called only with a whole range, both `start` and `end`, or
+with `null` when the field is emptied. With the default parser, one typed
+date is a range of one day, and two dates in the wrong order are swapped. A
+range from your own `parseInput` with the end before the start is thrown
+away. Closing the calendar after the first day keeps the range the field
+had. A typed range with a start or an end outside `minDate`, `maxDate` or
+`isDateDisabled` is thrown away, like in `DatePicker`. Only the start and
+the end are checked: a range can have disabled days in the middle, in the
+calendar too. To refuse a range over booked nights, check the days in
+`onChange` and show an `error`. `clearable` shows a button that sets the
+value to `null`.
+Unlike `DatePicker`, it also takes `defaultValue` instead of `value`: the
+field then keeps its own range, and a form reset goes back to the default.
+With `name`, a form gets the text in the field. For a fixed format, pass
+both `formatRange` and `parseInput`.
+
+```tsx
+import { type DateRange, DateRangePicker, Stack, Text } from '@devmoods/ui';
+import { useState } from 'react';
+
+// Starts empty. A range from `new Date()` in the first render can be
+// another day on the server than in the browser, and break hydration.
+export function ReportFilter() {
+  const [range, setRange] = useState<DateRange | null>(null);
+
+  return (
+    <Stack spacing="s">
+      <DateRangePicker
+        label="Period"
+        value={range}
+        onChange={setRange}
+        maxDate={new Date()}
+        clearable
+      />
+      <Text>
+        {range?.start && range.end
+          ? `From ${range.start.toDateString()} to ${range.end.toDateString()}`
+          : 'All time'}
+      </Text>
     </Stack>
   );
 }

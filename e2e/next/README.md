@@ -36,7 +36,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   root layout is a Server Component that renders `ThemeProvider`.
 - `tests/hydration.spec.ts`: each page hydrates with no console error or
   warning, and no uncaught error (like React error #418). This covers all
-  `llms.txt` examples, a page with most components (`/kitchen`), a Suspense
+  `llms.txt` examples, also with the browser on another day than the
+  server, a page with most components (`/kitchen`), a Suspense
   streaming page and a Pages Router page. `/links` is a Server Component
   that uses the `LinkButton` example (`as={Link}` in a `'use client'`
   file), and the Helmet example sets the title in the browser (#23).
@@ -50,6 +51,7 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   with and without motion, portaled dialogs and sheets covered mid-drag.
 - `tests/dates.spec.ts`: `Calendar` and `DateRangeCalendar` with the server
   in another time zone, and a prerendered page opened on a later day (#20).
+  The popups of `DatePicker` and `DateRangePicker` fit a 320px phone.
 - `tests/images.spec.ts`: `Image` with a broken `src` (#31).
 - `tests/input.spec.ts` checks that a growing reply keeps the caret visible
   and the page or panel in place in all three browsers. It also checks that

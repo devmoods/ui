@@ -21,6 +21,7 @@ import { CheckboxGroup } from './CheckboxGroup';
 import { Combobox } from './Combobox';
 import { Counter } from './Counter';
 import { DatePicker } from './DatePicker';
+import { DateRangePicker } from './DateRangePicker';
 import { FileInput } from './FileInput';
 import { Input } from './Input';
 import { NumberInput } from './NumberInput';
@@ -632,6 +633,41 @@ const controls: FormControl[] = [
     notApplicable: {},
   },
   {
+    name: 'DateRangePicker',
+    render: (props) => <DateRangePicker clearable {...props} />,
+    shown: inputValue,
+    controlled: {
+      value: { start: new Date(2026, 9, 17), end: new Date(2026, 9, 20) },
+      onChange: () => {},
+    },
+    uncontrolled: {
+      defaultValue: {
+        start: new Date(2026, 9, 17),
+        end: new Date(2026, 9, 20),
+      },
+    },
+    change: typeText('{Control>}a{/Control}2026-01-01 - 2026-01-05{Enter}'),
+    tries: async (user, field) => {
+      await clickIfThere(
+        user,
+        screen.getByRole('button', { name: 'Choose dates' }),
+      );
+      await clickIfThere(
+        user,
+        screen.queryByRole('button', { name: 'Clear dates' }),
+      );
+      await typeText('{ArrowDown}{Enter}{ArrowRight}{Enter}')(user, field);
+      await user.keyboard(
+        '{Control>}a{/Control}2026-01-01 - 2026-01-05{Enter}',
+      );
+      await blur(user, field);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    },
+    prevented: { prop: 'onKeyDown', action: arrowDownAfterEscape },
+    error: 'text',
+    notApplicable: {},
+  },
+  {
     name: 'TimePicker',
     render: (props) => <TimePicker {...props} />,
     shown: inputValue,
@@ -685,6 +721,7 @@ test('every form field is checked', () => {
     'Picker multiple',
     'Combobox',
     'DatePicker',
+    'DateRangePicker',
     'TimePicker',
   ]);
 });

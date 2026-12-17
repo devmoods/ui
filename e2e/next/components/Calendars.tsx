@@ -5,6 +5,7 @@ import {
   Calendar,
   DatePicker,
   DateRangeCalendar,
+  DateRangePicker,
   Stack,
 } from '@devmoods/ui';
 import { useState } from 'react';
@@ -25,6 +26,14 @@ export function Calendars() {
       >
         Clicked {clicks}
       </Button>
+      <DateRangePicker
+        label="Period"
+        defaultValue={{
+          start: new Date(2026, 9, 17),
+          end: new Date(2026, 9, 20),
+        }}
+        clearable
+      />
       <div data-testid="caption-parent">
         <Calendar
           aria-label="Delivery day"
