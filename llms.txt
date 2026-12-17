@@ -453,7 +453,8 @@ export function Features() {
 - `ListGroup` with `ListGroupItem`: a list with dividers between rows.
   Give `ListGroupItem` `start` (icon, avatar, checkbox), `title`,
   `description` and `end` (value, badge, button) for a row with two lines
-  of text. Rows are at least 44px high. `flush` drops the outer border, for
+  of text. Rows with `start`, `title`, `end`, a link or a button are at
+  least 44px high; a row with only text keeps its own height. `flush` drops the outer border, for
   a list inside a `Card` or `Panel`: put it directly in the card, and the
   dividers reach the edges while the text lines up with the title.
 - `Grid`: equal columns that wrap by themselves. `minItemWidth` (default
@@ -848,8 +849,10 @@ Prefer `Stack` props over margin classes for space between elements.
   an icon before or after the text. For a button with only an icon, use
   `icon` and `aria-label`: `<Button icon={<HiOutlineTrash />}
   aria-label="Delete" variant="text" />`. It is square, and its tap area is at least 44px.
-  A button with text has a tap area at least 44px tall, also when it
-  looks smaller, like `size="s"` or in a dense theme.
+  On touch screens medium and large buttons are at least 44px high, also
+  in a dense theme, and the small step of a responsive `size` is medium. A
+  small button (`size="s"`) looks smaller, but takes taps in an area 44px
+  tall, so give stacked small buttons room.
   `as="a"` with `href` makes it a link. A link with `disabled` or
   `isPending` gets `aria-disabled` and no `href`, so it can not be
   followed.
@@ -1153,8 +1156,9 @@ export function PriceRange() {
   The calendars always show six weeks, so they keep their size when the
   month changes. They fill the width of their container, up to 21rem (days
   of 48px), and are never narrower than the longest month name. On a
-  touch screen the days are at least 44px, so a calendar in a narrower
-  container gets wider than it.
+  touch screen the days are at least 44px tall. In a container narrower
+  than seven days of 44px, like a `Card` on a phone, they get narrower, so
+  the calendar is never cut off.
   Keyboard focus (Arrow Down in `DatePicker`) starts on the value, or on
   today. When that day is not allowed by `minDate`, `maxDate` or
   `isDateDisabled`, it starts on the nearest allowed day in the same month,
@@ -2649,9 +2653,10 @@ export const theme = createTheme({
   fields and buttons), soft slate shadows with a thin edge that also
   shows in dark mode, and buttons that are 32,
   44 and 52px high. Fields and medium buttons are both 44px, so they line
-  up in a row. On touch screens one-line fields are at least 44px high,
-  also in a theme with small `formsPadding`, and grow by the same rule,
-  so fields in a row keep one height. The focus ring is the primary color, made darker or lighter
+  up in a row. On touch screens one-line fields and medium buttons are at
+  least 44px high, also in a theme with small `formsPadding` or button
+  heights. Fields grow by the same rule, so fields in a row keep one
+  height. The focus ring is the primary color, made darker or lighter
   when needed so it has 3:1 contrast on the surface. Fields hide their
   border on focus, so the ring is what shows focus. A field with an error
   keeps its error border and background. Set `focusRing.color`

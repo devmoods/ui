@@ -68,9 +68,14 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   checked `Switch` and a `Label` (#181). A `Select`, `Picker` and
   `OtpInput` keep the error look while focused or open.
 - `tests/touch-sizes.spec.ts`: on a phone with touch, buttons, fields in a
-  dense theme, the days of a narrow `Calendar` and the `TimePicker`
-  buttons have 44px tap areas, fields in a row keep one height, and a
-  `LinkOverlay` in a plain `ListGroupItem` stays in its row.
+  dense theme and the `TimePicker` buttons have 44px tap areas, stacked
+  buttons do not take each other's taps, and fields in a row keep one
+  height. A button cuts a long label but not a `NotificationBadge`, also
+  with a responsive size. In a `Card` on a 320px phone, `Calendar` and
+  `DateRangeCalendar` days are 44px high, get narrower instead of being
+  cut off, and take taps in the first and last column. A `LinkOverlay` in
+  a plain `ListGroupItem` stays in its row, and a row with only text keeps
+  its own height.
 - `tests/hover-rtl.spec.ts`: only the header of an open `Accordion` row
   shows the hover, and a `Slider` fills its track from the right in a
   right-to-left page.
