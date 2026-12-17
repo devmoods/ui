@@ -19,9 +19,10 @@ function createStore() {
 }
 
 /**
- * Whether the app is running in standalone mode, including when opened
- * from the home screen on iOS. Returns false until hydration finishes
- * when the page is rendered on the server.
+ * Returns `true` when `(display-mode: standalone)` matches or iOS reports
+ * `navigator.standalone === true`. The `fullscreen` and `minimal-ui` display
+ * modes alone do not count, even for installed apps.
+ * Returns `false` on the server and during hydration.
  */
 export function useIsStandalone(): boolean {
   const store = useMemo(createStore, []);

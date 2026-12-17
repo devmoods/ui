@@ -1978,11 +1978,11 @@ export function InviteFooter() {
   and the browser switches to the real value right after hydration. For
   what the user sees, use responsive props or a media query in your CSS
   instead, so the page does not jump.
-- `useIsStandalone()` gives `true` while the app runs in standalone mode.
-  It follows changes to `(display-mode: standalone)` and also checks
-  `navigator.standalone === true` for home screen apps on iOS. The server
-  and the first render during hydration use `false`. A browser tab still
-  returns `false` even if the app is installed.
+- `useIsStandalone()` gives `true` when `(display-mode: standalone)` matches
+  or `navigator.standalone === true` for a home screen app on iOS. It follows
+  changes to the display mode. The hook ignores `fullscreen` and `minimal-ui`.
+  An installed app can still return `false`, for example in a browser tab.
+  The server and the first render during hydration use `false`.
 - `useCopyableText(text)` gives `onCopy`, which copies the text, and
   `isCopied`, which is `true` for a second after a copy. `onCopy` returns
   a promise of `false` when copying failed, for example when the browser
