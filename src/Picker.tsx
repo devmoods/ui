@@ -658,6 +658,7 @@ export function Picker(props: PickerProps) {
     // On the document, or the shadow root the picker is in, as the reset
     // event does not leave a shadow root.
     const tree = rootRef.current!.getRootNode() as Document | ShadowRoot;
+    const timeouts = new Set<ReturnType<typeof setTimeout>>();
     const onReset = (event: Event) => {
       const root = rootRef.current;
       const owner = hiddenSelectRef.current
@@ -671,14 +672,19 @@ export function Picker(props: PickerProps) {
       // A listener after this one can still stop the reset. Wait until the
       // event is done, like the browser does before it resets the form.
       const count = changeCount.current;
-      setTimeout(() => {
+      const timeout = setTimeout(() => {
+        timeouts.delete(timeout);
         if (!event.defaultPrevented && count === changeCount.current) {
           setInnerValue(toStoreValue(defaultValueRef.current, multiple));
         }
       });
+      timeouts.add(timeout);
     };
     tree.addEventListener('reset', onReset, true);
-    return () => tree.removeEventListener('reset', onReset, true);
+    return () => {
+      timeouts.forEach(clearTimeout);
+      tree.removeEventListener('reset', onReset, true);
+    };
   }, [form, isControlled, multiple]);
 
   // A browser leaves a selected disabled option out of the form data, while

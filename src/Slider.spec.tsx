@@ -1,6 +1,12 @@
 import path from 'node:path';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { compile } from 'sass';
 import { onTestFinished } from 'vitest';
@@ -94,6 +100,25 @@ test('<Slider defaultValue /> goes back to it when its form is reset (#186)', as
 
   expect(slider).toHaveValue('20');
   await waitFor(() => expect(track(slider)).toBe('20%'));
+});
+
+test('<Slider /> drops a pending form reset when it unmounts', () => {
+  vi.useFakeTimers();
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  const { unmount } = render(
+    <form>
+      <Slider aria-label="Volume" defaultValue={20} />
+    </form>,
+  );
+  const form = screen.getByRole('slider').closest('form')!;
+  act(() => form.reset());
+  expect(vi.getTimerCount()).toBe(1);
+
+  unmount();
+
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 test('<Slider /> keeps the track between 0% and 100% (#186)', () => {
