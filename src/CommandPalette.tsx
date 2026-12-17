@@ -129,8 +129,8 @@ export function CommandPalette({
   const forkedRef = useForkedRef(dialogRef, ref, keyboardInset.ref);
 
   // Each open starts fresh: empty search (unless the app gives one), first
-  // item active. Counted when
-  // it opens, so the old list stays while it fades out.
+  // item active. Counted when it opens, so the old list stays while it
+  // fades out.
   const [opens, setOpens] = useState(0);
   const [wasOpen, setWasOpen] = useState(isOpen);
   const [ownSearch, setOwnSearch] = useState('');
