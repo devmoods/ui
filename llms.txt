@@ -1978,6 +1978,11 @@ export function InviteFooter() {
   and the browser switches to the real value right after hydration. For
   what the user sees, use responsive props or a media query in your CSS
   instead, so the page does not jump.
+- `useIsStandalone()` gives `true` while the app runs in standalone mode.
+  It follows changes to `(display-mode: standalone)` and also checks
+  `navigator.standalone === true` for home screen apps on iOS. The server
+  and the first render during hydration use `false`. A browser tab still
+  returns `false` even if the app is installed.
 - `useCopyableText(text)` gives `onCopy`, which copies the text, and
   `isCopied`, which is `true` for a second after a copy. `onCopy` returns
   a promise of `false` when copying failed, for example when the browser
@@ -2108,17 +2113,20 @@ export function Todos({ userId }: { userId: number }) {
 `PullToRefresh` lets the user pull down at the top of a list and let go to
 load it again, like in phone apps. Wrap the content that scrolls. It works
 when the page scrolls, and when the `PullToRefresh` itself, or a box around
-it, is the scroll area.
+it, is the scroll area. This inbox enables the gesture only in standalone
+mode so the browser can handle pulling in a tab.
 
 ```tsx
 import {
   Button,
   PullToRefresh,
   Stack,
+  useIsStandalone,
   useQuery,
 } from '@devmoods/ui';
 
 export function Inbox() {
+  const standalone = useIsStandalone();
   const messages = useQuery(async (signal) => {
     const response = await fetch('/api/messages', { signal });
     return (await response.json()) as { id: number; text: string }[];
@@ -2130,6 +2138,7 @@ export function Inbox() {
         Refresh
       </Button>
       <PullToRefresh
+        disabled={!standalone}
         onRefresh={messages.refetch}
         refreshing={messages.loading && messages.data != null}
       >
@@ -2147,7 +2156,8 @@ export function Inbox() {
 - `refreshing` shows the spinner while it is `true`. With `useQuery`, pass
   `loading && data != null`, so the first load shows your `Loader` and not
   the spinner.
-- `disabled` turns pulling off.
+- `disabled` turns pulling off. Leave it out to enable the gesture in
+  browser tabs too.
 - Pulling only works with touch. Also give mouse and keyboard users a
   refresh button.
 
