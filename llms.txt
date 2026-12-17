@@ -2005,6 +2005,9 @@ export function InviteFooter() {
 - `useDebounce(value, ms)` gives `value` once it has stayed the same for
   `ms`. Use it for search fields and auto-save. See "Search as the user
   types".
+- Both compare values with `Object.is`. Pass a string, a number, or an
+  object from state or `useMemo`. A new object on each render never
+  counts as the same.
 - `usePrevious(value)` gives the value from the render before.
 - `useMounted()` gives a ref that is `true` while the component is
   mounted.
