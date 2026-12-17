@@ -74,6 +74,12 @@
   outline: var(--focus-ring-width) solid transparent;
 }
 
+// A field with an error keeps its error border while it is focused or
+// open, with the focus ring, like Input.
+.field[aria-invalid='true']:is(:focus-visible, [aria-expanded='true']) {
+  border-color: var(--colors-forms-border-error);
+}
+
 // An open field keeps its outline, also when opened with the mouse.
 .field:focus:not(:focus-visible, [aria-expanded='true']) {
   outline: none;

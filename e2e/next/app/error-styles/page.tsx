@@ -6,6 +6,7 @@ import {
   Label,
   NotificationBadge,
   NumberInput,
+  OtpInput,
   Picker,
   Radio,
   RadioGroup,
@@ -95,6 +96,11 @@ function Fields({ prefix }: { prefix: string }) {
             options={fieldOptions}
             error={error ? 'Pick one' : undefined}
             defaultValue="one"
+          />
+          <OtpInput
+            label={error ? 'Code, invalid' : 'Code'}
+            length={4}
+            error={error ? 'Wrong code' : undefined}
           />
         </div>
       ))}

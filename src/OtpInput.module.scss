@@ -63,6 +63,13 @@
   z-index: 1;
 }
 
+// The box being typed in keeps the error look, with the focus ring. Themes
+// without a border width, like retro-os, only show the background.
+.root[data-error='true'] .slots .slot[data-active] {
+  border-color: var(--colors-forms-border-error);
+  background: var(--colors-forms-background-error);
+}
+
 .root[data-disabled='true'] .slot {
   border-color: var(--colors-forms-border-disabled);
   background: var(--colors-forms-background-disabled);

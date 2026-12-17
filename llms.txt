@@ -2647,7 +2647,8 @@ export const theme = createTheme({
   44 and 52px high. Fields and medium buttons are both 44px, so they line
   up in a row. The focus ring is the primary color, made darker or lighter
   when needed so it has 3:1 contrast on the surface. Fields hide their
-  border on focus, so the ring is what shows focus. Set `focusRing.color`
+  border on focus, so the ring is what shows focus. A field with an error
+  keeps its error border and background. Set `focusRing.color`
   to choose it yourself.
 - Links (`colors.linkText`) are the primary color, made darker or
   lighter when needed so it has 4.5:1 contrast on the surface, like a
