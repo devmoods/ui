@@ -2092,7 +2092,8 @@ export function ProductReviews() {
   (default `false`). So does a browser without `IntersectionObserver`,
   which also means tests in jsdom.
 - A `threshold` array is compared by its values, so an inline array is
-  fine. With an array, `entry` updates at each step.
+  fine. With an array, `inView` is true from the smallest step, and
+  `entry` updates at each step.
 - Give the element a size, like `minHeight`, before its content loads,
   so the page does not jump.
 - A "load more" sentinel stays in view when the new rows are short. Load

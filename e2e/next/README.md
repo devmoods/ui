@@ -92,6 +92,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   `body` and `body::before` can be styled by the app.
 - `tests/loader.spec.ts`: a `Loader` is a status from the start, and only
   its content waits for the delay.
+- `tests/in-view.spec.ts`: `useInView` with the real
+  `IntersectionObserver` after server rendering: the server says `false`,
+  the hook follows scrolling, and with `once` it stays `true`. A box 70px
+  of 100px in view counts at `threshold: 0.7`.
 - `tests/lightbox.spec.ts`: touch in `ImageLightbox`: the thumbnail strip
   scrolls with a swipe, a drag down closes it, and deleting photos while
   it is open shows the nearest one and gives focus back. With `zoom`, a
