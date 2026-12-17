@@ -116,7 +116,13 @@ export function useInView<T extends Element = Element>({
     };
   }, [element, root, rootMargin, thresholdKey, enabled, once, done]);
 
-  const ref = useCallback((node: T | null) => setElement(node), []);
+  const ref = useCallback((node: T | null) => {
+    setElement(node);
+    // A new, removed or put back element is not measured yet, and the old
+    // entry should not keep a removed element in memory. A finished `once`
+    // stays.
+    setMeasure((previous) => (previous?.done ? previous : null));
+  }, []);
 
   return {
     ref,

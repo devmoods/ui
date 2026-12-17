@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import { useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -69,15 +70,16 @@ let latestEntry: IntersectionObserverEntry | null = null;
 
 function Probe({
   show = true,
+  attach = true,
   id = 'a',
   ...options
-}: UseInViewOptions & { show?: boolean; id?: string }) {
+}: UseInViewOptions & { show?: boolean; attach?: boolean; id?: string }) {
   const { ref, inView, entry } = useInView<HTMLDivElement>(options);
   latestEntry = entry;
   return (
     <>
       <output>{`${inView} ${entry?.intersectionRatio ?? 'none'}`}</output>
-      {show && <div key={id} data-testid={id} ref={ref} />}
+      {show && <div key={id} data-testid={id} ref={attach ? ref : undefined} />}
     </>
   );
 }
@@ -292,6 +294,48 @@ describe('useInView', () => {
     rerender(<Probe initialInView />);
     expect(live()).toHaveLength(1);
     expect(state()).toBe('true none');
+  });
+
+  it('forgets the measure when the ref is taken off and put back', () => {
+    const { rerender } = render(<Probe />);
+    const node = screen.getByTestId('a');
+    last().fire(true);
+    expect(state()).toBe('true 1');
+
+    rerender(<Probe attach={false} />);
+    expect(state()).toBe('false none');
+    expect(latestEntry).toBeNull();
+
+    // The same node, but it may have scrolled away while not watched.
+    rerender(<Probe />);
+    expect(state()).toBe('false none');
+    expect(last().elements).toEqual([node]);
+    last().fire(false);
+    expect(state()).toBe('false 0');
+  });
+
+  it('gives each item its own value when the caller is keyed by item', () => {
+    // The pattern from llms.txt: key the component that calls useInView,
+    // so a new item does not start with the old item's value.
+    const seen: string[] = [];
+    function Item({ id }: { id: string }) {
+      const { ref, inView } = useInView<HTMLDivElement>({ once: true });
+      useEffect(() => {
+        if (inView) {
+          seen.push(id);
+        }
+      }, [id, inView]);
+      return <div data-testid={id} ref={ref} />;
+    }
+
+    const { rerender } = render(<Item key="a" id="a" />);
+    last().fire(true);
+    expect(seen).toEqual(['a']);
+
+    rerender(<Item key="b" id="b" />);
+    expect(seen).toEqual(['a']);
+    last().fire(true);
+    expect(seen).toEqual(['a', 'b']);
   });
 
   it('disconnects on unmount', () => {

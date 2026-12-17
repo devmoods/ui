@@ -2096,6 +2096,10 @@ export function ProductReviews() {
   `entry` updates at each step.
 - Give the element a size, like `minHeight`, before its content loads,
   so the page does not jump.
+- For one item in a list, like counting when a product was seen, call
+  `useInView` in a component for the item, and give that component
+  `key={item.id}`. With a key only on the element, the first render of a
+  new item still has the old item's `inView`.
 - A "load more" sentinel stays in view when the new rows are short. Load
   again when `inView` is still `true` after the rows render, or show a
   button.
