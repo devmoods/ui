@@ -14,6 +14,18 @@ test.describe('llms.txt examples hydrate', () => {
   }
 });
 
+// An example that reads today's date in the first render, like a default
+// range, shows another day in a browser 25 hours behind the server (see
+// dates.spec.ts), and fails to hydrate.
+test.describe('llms.txt examples hydrate when the browser is on another day', () => {
+  test.use({ timezoneId: 'Pacific/Pago_Pago' });
+  for (const example of manifest) {
+    test(`${example.path} (${example.names.join(', ')})`, async ({ page }) => {
+      await expectCleanHydration(page, example.path);
+    });
+  }
+});
+
 test('the index page hydrates', async ({ page }) => {
   await expectCleanHydration(page, '/');
 });

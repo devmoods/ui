@@ -14,6 +14,7 @@ import { DateRangePicker } from './DateRangePicker';
 import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
 import { dayName } from './testDayName';
+import { watchDialogEscape } from './testDialogEscape';
 
 // Ariakit removes a closed popover after a frame. The days, as a Modal is
 // a dialog too.
@@ -790,4 +791,279 @@ describe('parseShortDateRange', () => {
   ])('gives null for %s', (text, locale) => {
     expect(parseShortDateRange(text, locale)).toBeNull();
   });
+});
+
+test('<DateRangePicker /> starts a new range when the start day is no longer allowed', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <DateRangePicker label="Dates" value={october} onChange={onChange} />,
+  );
+
+  await user.click(screen.getByLabelText('Dates'));
+  await user.click(day('Thursday, October 22, 2026'));
+  rerender(
+    <DateRangePicker
+      label="Dates"
+      value={october}
+      onChange={onChange}
+      minDate={new Date(2026, 9, 23)}
+    />,
+  );
+  await user.click(day('Saturday, October 24, 2026'));
+  expect(onChange).not.toHaveBeenCalled();
+
+  await user.click(day('Tuesday, October 27, 2026'));
+  expect(onChange).toHaveBeenCalledExactlyOnceWith({
+    start: new Date(2026, 9, 24),
+    end: new Date(2026, 9, 27),
+  });
+});
+
+test('<DateRangePicker /> does not use a start from value that is disabled', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <DateRangePicker
+      label="Dates"
+      value={{ start: new Date(2026, 9, 13), end: null }}
+      onChange={onChange}
+      isDateDisabled={(date) => date.getDate() === 13}
+    />,
+  );
+
+  await user.click(screen.getByLabelText('Dates'));
+  await user.click(day('Thursday, October 15, 2026'));
+  expect(onChange).not.toHaveBeenCalled();
+  await user.click(day('Saturday, October 17, 2026'));
+  expect(onChange).toHaveBeenCalledExactlyOnceWith({
+    start: new Date(2026, 9, 15),
+    end: new Date(2026, 9, 17),
+  });
+});
+
+test.each([
+  ['a typed date', '2026-10-25'],
+  ['an empty field', ''],
+])(
+  '<DateRangePicker clearable /> clears once, and does not save %s first',
+  async (_, text) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Controlled onChange={onChange} clearable />);
+    const input = screen.getByLabelText('Dates');
+
+    await user.click(input);
+    await user.clear(input);
+    if (text) {
+      await user.keyboard(text);
+    }
+    await user.click(screen.getByRole('button', { name: 'Clear dates' }));
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+    await waitForClose();
+  },
+);
+
+test('<DateRangePicker clearable /> keeps typed text after a press on clear that is let go elsewhere', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<Controlled onChange={onChange} clearable />);
+  const input = screen.getByLabelText('Dates');
+
+  await user.click(input);
+  await user.clear(input);
+  await user.keyboard('2026-10-25');
+  await user.pointer([
+    {
+      keys: '[MouseLeft>]',
+      target: screen.getByRole('button', { name: 'Clear dates' }),
+    },
+    { target: document.body },
+    { keys: '[/MouseLeft]' },
+  ]);
+
+  expect(onChange).not.toHaveBeenCalled();
+  expect(input).toHaveValue('2026-10-25');
+  expect(input).toHaveFocus();
+});
+
+test('<DateRangePicker /> ends a half range on a form reset', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <form data-testid="form">
+      <DateRangePicker
+        label="Dates"
+        name="dates"
+        defaultValue={october}
+        onChange={onChange}
+      />
+    </form>,
+  );
+
+  await user.click(screen.getByLabelText('Dates'));
+  await user.click(day('Thursday, October 22, 2026'));
+  act(() => screen.getByTestId<HTMLFormElement>('form').reset());
+  await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+  await user.click(day('Saturday, October 24, 2026'));
+
+  expect(onChange).not.toHaveBeenCalled();
+  expect(day('Saturday, October 24, 2026')).toHaveAccessibleName(/range start/);
+});
+
+test('<DateRangePicker /> ends a half range when the parent sets other days, but not the same days again', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <DateRangePicker label="Dates" value={october} onChange={onChange} />,
+  );
+
+  await user.click(screen.getByLabelText('Dates'));
+  await user.click(day('Thursday, October 22, 2026'));
+  // The same days in a new object keep the start day.
+  rerender(
+    <DateRangePicker
+      label="Dates"
+      value={{ start: new Date(2026, 9, 17), end: new Date(2026, 9, 20) }}
+      onChange={onChange}
+    />,
+  );
+  expect(day('Thursday, October 22, 2026')).toHaveAccessibleName(/range start/);
+
+  // Other days in the same month, so the calendar stays on October.
+  rerender(
+    <DateRangePicker
+      label="Dates"
+      value={{ start: new Date(2026, 9, 1), end: new Date(2026, 9, 3) }}
+      onChange={onChange}
+    />,
+  );
+  await user.click(day('Saturday, October 24, 2026'));
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test("<DateRangePicker /> gives a custom parser's dates as whole days", async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const disabled = new Date(2026, 9, 22).getTime();
+  // Noon on the days, in October 2026.
+  const parseInput = (text: string) => {
+    const [start, end] = text.split('..').map(Number);
+    return {
+      start: new Date(2026, 9, start, 12),
+      end: new Date(2026, 9, end, 12),
+    };
+  };
+  render(
+    <DateRangePicker
+      label="Dates"
+      value={october}
+      onChange={onChange}
+      parseInput={parseInput}
+      isDateDisabled={(date) => date.getTime() === disabled}
+    />,
+  );
+  const input = screen.getByLabelText('Dates');
+
+  await user.click(input);
+  await user.clear(input);
+  await user.type(input, '22..24{Enter}');
+  expect(onChange).not.toHaveBeenCalled();
+
+  await user.clear(input);
+  await user.type(input, '23..24{Enter}');
+  expect(onChange).toHaveBeenCalledExactlyOnceWith({
+    start: new Date(2026, 9, 23),
+    end: new Date(2026, 9, 24),
+  });
+});
+
+test('<DateRangePicker /> onKeyDown can keep the calendar and typed text on Escape', async () => {
+  const user = userEvent.setup();
+  render(
+    <DateRangePicker
+      label="Dates"
+      value={october}
+      onChange={() => {}}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+        }
+      }}
+    />,
+  );
+  const input = screen.getByLabelText('Dates');
+
+  await user.click(input);
+  await user.type(input, 'x');
+  await user.keyboard('{Escape}');
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  expect(input).toHaveValue('2026-10-17 – 2026-10-20x');
+});
+
+test('<DateRangePicker /> in a native <dialog>: each Escape closes one', async () => {
+  const user = userEvent.setup();
+  render(
+    <dialog open data-testid="native">
+      <DateRangePicker label="Dates" value={october} onChange={() => {}} />
+    </dialog>,
+  );
+  const native = watchDialogEscape(screen.getByTestId('native'));
+  const input = screen.getByLabelText('Dates');
+
+  // In the calendar.
+  await user.click(screen.getByRole('button', { name: 'Choose dates' }));
+  await waitFor(() => expect(day('Saturday, October 17, 2026')).toHaveFocus());
+  await user.keyboard('{Escape}');
+  expect(input).toHaveFocus();
+  await waitForClose();
+  expect(native.closed).toEqual([false]);
+
+  // In the input, with the calendar open.
+  await user.click(input);
+  await user.keyboard('{Escape}');
+  await waitForClose();
+  expect(native.closed).toEqual([false, false]);
+
+  await user.keyboard('{Escape}');
+  expect(native.closed).toEqual([false, false, true]);
+});
+
+test('<DateRangePicker /> does not move or pick days with keys of an input method', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<Controlled onChange={onChange} />);
+
+  await user.click(screen.getByRole('button', { name: 'Choose dates' }));
+  const start = day('Saturday, October 17, 2026');
+  await waitFor(() => expect(start).toHaveFocus());
+  for (const key of ['ArrowDown', 'Enter', 'Enter']) {
+    fireEvent.keyDown(start, { key, isComposing: true });
+  }
+
+  expect(start).toHaveFocus();
+  expect(onChange).not.toHaveBeenCalled();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+test.each([
+  ['the label', { label: 'Stay' }, 'Stay'],
+  ['aria-label', { 'aria-label': 'Trip' }, 'Trip'],
+  [
+    'the text of the locale',
+    { label: <b>Stay</b>, locale: 'nb-NO' },
+    'Velg datoer',
+  ],
+])('<DateRangePicker /> names the popup with %s', async (_, props, name) => {
+  const user = userEvent.setup();
+  render(<DateRangePicker {...props} value={october} onChange={() => {}} />);
+
+  await user.click(screen.getByRole('combobox'));
+
+  expect(await screen.findByRole('dialog', { name })).toBeVisible();
 });

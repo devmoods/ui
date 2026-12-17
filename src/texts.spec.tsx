@@ -10,6 +10,7 @@ import { ConfirmProvider, useConfirm } from './Confirm';
 import { Counter } from './Counter';
 import { DarkModeSwitch } from './DarkModeSwitch';
 import { DatePicker } from './DatePicker';
+import { DateRangePicker } from './DateRangePicker';
 import { Dialog } from './Dialog';
 import { DropdownMenu } from './DropdownMenu';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -351,6 +352,29 @@ describe('the Norwegian texts', () => {
     expect(
       screen.getByRole('button', { name: /^Tilbakestill zoom \(100\s%\)$/ }),
     ).toHaveTextContent(/^100\s%$/);
+  });
+
+  test('DateRangePicker, also with a dictionary from before it', async () => {
+    // An app's own dictionary from 2.27 has no DateRangePicker texts, and
+    // must still compile without a cast.
+    const {
+      'dateRangePicker.choose': _choose,
+      'dateRangePicker.clear': _clear,
+      ...before
+    } = nbTexts;
+    const dictionary: ComponentTexts = before;
+    renderWithTexts(
+      <DateRangePicker
+        label="Periode"
+        value={{ start: new Date(2026, 9, 17), end: new Date(2026, 9, 20) }}
+        onChange={noop}
+        clearable
+      />,
+      dictionary,
+    );
+    // The library's texts for the locale fill in.
+    expect(button('Velg datoer')).toBeInTheDocument();
+    expect(button('Tøm datoene')).toBeInTheDocument();
   });
 
   test('PaginationControls', async () => {

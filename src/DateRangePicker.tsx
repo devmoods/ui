@@ -35,7 +35,7 @@ import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
-import { usePortalRoot } from './usePortalRoot';
+import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
@@ -182,6 +182,15 @@ function DateRangePickerContent({
     setShownValue(formattedValue);
     setHasUserInput(false);
   }
+  // It also ends a range the user was picking, so the next day starts a
+  // new one. By the days, so a parent that renders the same range again
+  // keeps the start day.
+  const valueKey = `${value?.start?.getTime()}-${value?.end?.getTime()}`;
+  const [draftValueKey, setDraftValueKey] = useState(valueKey);
+  if (valueKey !== draftValueKey) {
+    setDraftValueKey(valueKey);
+    setDraft(null);
+  }
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -217,20 +226,37 @@ function DateRangePickerContent({
       }
       setHasUserInput(false);
       setTextValue(formatter(resetValue));
+      setDraft(null);
     },
     true,
     formatter(resetValue),
   );
 
+  // Ariakit asks `hideOnEscape` before the input and the calendar handle
+  // the key, and closes after them, unless one of them prevented it. So the
+  // Escape is only noted there, and the close happens in `setOpen`.
+  const popupEscape = usePopupEscape();
+  const escapeRef = useRef(false);
+
   // Ariakit places the calendar below the input, or above when there is more
   // room, and closes it on Escape and on clicks and focus outside.
   const popover = Ariakit.usePopoverStore({
     open,
-    // Like on a click outside: a close that saves the typed text.
     setOpen: (next) => {
       /* v8 ignore else -- Ariakit only closes the calendar */
       if (!next) {
-        closeCalendar(true);
+        popupEscape.onOpenChange(false);
+        if (escapeRef.current) {
+          // Escape throws away typed text and the start day, and gives
+          // focus back to the input.
+          escapeRef.current = false;
+          closeCalendar(false);
+          discardTyping();
+          focusInput();
+        } else {
+          // Like on a click outside: a close that saves the typed text.
+          closeCalendar(true);
+        }
       } else {
         setOpen(true);
       }
@@ -261,15 +287,13 @@ function DateRangePickerContent({
     }
   }, [focusAfterPick]);
 
-  // Compare whole days, like the calendar does. `minDate` may have a time.
-  const isAllowed = (date: Date) => {
-    const day = startOfDay(date);
-    return !(
+  // For the start of a day, like the calendar. `minDate` may have a time.
+  const isAllowed = (day: Date) =>
+    !(
       (minDate && day < startOfDay(minDate)) ||
       (maxDate && day > startOfDay(maxDate)) ||
-      isDateDisabled?.(date)
+      isDateDisabled?.(day)
     );
-  };
 
   const commitFromText = () => {
     if (textValue.trim() === '') {
@@ -282,16 +306,16 @@ function DateRangePickerContent({
       ? parseInput(textValue)
       : parseShortDateRange(textValue, code);
     // A custom parser like `(text) => new Date(text)` can give an Invalid
-    // Date. Both ends are needed, in the order of the calendar.
-    const start = validDate(parsed?.start);
-    const end = validDate(parsed?.end);
-    if (
-      !start ||
-      !end ||
-      startOfDay(end) < startOfDay(start) ||
-      !isAllowed(start) ||
-      !isAllowed(end)
-    ) {
+    // Date. Both ends are needed, in the order of the calendar. Whole days,
+    // like the calendar gives, also to `isDateDisabled`.
+    const parsedStart = validDate(parsed?.start);
+    const parsedEnd = validDate(parsed?.end);
+    if (!parsedStart || !parsedEnd) {
+      return false;
+    }
+    const start = startOfDay(parsedStart);
+    const end = startOfDay(parsedEnd);
+    if (end < start || !isAllowed(start) || !isAllowed(end)) {
       return false;
     }
     const next = { start, end };
@@ -332,12 +356,9 @@ function DateRangePickerContent({
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // The user's handler runs first, and it or a parent can stop what the
-    // keys do here. Escape with the calendar open comes here already
-    // prevented by its hideOnEscape, so for Escape only a new
-    // preventDefault counts.
-    const escapePrevented = event.key === 'Escape' && event.defaultPrevented;
+    // keys do here.
     onKeyDown?.(event);
-    if (event.defaultPrevented && !escapePrevented) {
+    if (event.defaultPrevented) {
       return;
     }
     if (event.nativeEvent.isComposing) {
@@ -353,18 +374,23 @@ function DateRangePickerContent({
       event.preventDefault();
       commitFromText();
     }
-    // Escape closes the calendar and throws away typed text. When it does
-    // one of them, it is prevented, so a Modal around the field stays open.
-    if (event.key === 'Escape') {
-      if (open || hasUserInput) {
-        event.preventDefault();
-      }
-      closeCalendar(false);
+    // With the calendar open, Escape closes it after this (see
+    // `usePopupEscape`). With it closed, Escape throws away typed text, and
+    // is prevented, so a Modal around the field stays open.
+    if (event.key === 'Escape' && !open && hasUserInput) {
+      event.preventDefault();
       discardTyping();
     }
   };
 
   const showClear = !!clearable && !!value && !locked;
+  // The name of the popup and the calendar: the field's own name when it is
+  // text, or "Choose dates".
+  const calendarLabel =
+    inputProps['aria-label'] ??
+    (typeof inputProps.label === 'string'
+      ? inputProps.label
+      : t('dateRangePicker.choose'));
   // A tap on the clear button does not move focus to the input, as that
   // would open the on-screen keyboard.
   const clearByTouchRef = useRef(false);
@@ -431,12 +457,17 @@ function DateRangePickerContent({
                 onPointerDown={(event) => {
                   clearByTouchRef.current = event.pointerType !== 'mouse';
                 }}
+                // Focus stays where it is. A blur of the input would save
+                // the text the clear throws away. A press that is let go
+                // somewhere else keeps the text.
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={() => {
                   if (isLocked()) {
                     return;
                   }
                   const byTouch = clearByTouchRef.current;
                   clearByTouchRef.current = false;
+                  saveOnCloseRef.current = false;
                   closeCalendar(false);
                   setHasUserInput(false);
                   setTextValue(formatter(null));
@@ -494,16 +525,18 @@ function DateRangePickerContent({
           hideOnEscape={(event: globalThis.KeyboardEvent) => {
             // Ariakit keeps a closed calendar for a moment before it removes
             // it. An Escape then is for a Modal around the field.
-            if (!open || event.isComposing) {
+            if (!open || !popupEscape.hideOnEscape(event)) {
               return false;
             }
-            closeCalendar(false);
-            focusInput();
-            // The calendar closes now, so this Escape must not also close a
-            // native <dialog> around it. Nothing in the calendar uses Escape.
-            event.preventDefault();
+            escapeRef.current = true;
+            // Only for this key press.
+            setTimeout(() => {
+              escapeRef.current = false;
+            });
             return true;
           }}
+          // The dialog has the name of the field, like the calendar in it.
+          aria-label={calendarLabel}
           // The input and its buttons are outside the popover, but clicks and
           // focus there must not close it.
           hideOnInteractOutside={(event) =>
@@ -512,7 +545,13 @@ function DateRangePickerContent({
           className={cx(styles.popover, themeScope?.className)}
           style={themeScope?.style}
           // Capture, so the flag is set before the calendar handles the key.
-          onKeyDownCapture={() => {
+          onKeyDownCapture={(event) => {
+            // A key that picks a word in an input method does not move
+            // between days or pick one. It still does what it does there.
+            if (event.nativeEvent.isComposing) {
+              event.stopPropagation();
+              return;
+            }
             touchInCalendarRef.current = false;
           }}
           onPointerDown={(event) => {
@@ -534,6 +573,13 @@ function DateRangePickerContent({
                   setDraft(range);
                   return;
                 }
+                // The start can have been picked before `minDate`, `maxDate`
+                // or `isDateDisabled` changed, or come from a `value` with
+                // only a start. Then the day picked now starts a new range.
+                if (!isAllowed(startOfDay(range.start))) {
+                  setDraft({ start: range.end, end: null });
+                  return;
+                }
                 saveOnCloseRef.current = false;
                 setFocusAfterPick(!touchInCalendarRef.current);
                 setDraft(null);
@@ -548,9 +594,7 @@ function DateRangePickerContent({
               isDateDisabled={isDateDisabled}
               locale={locale}
               weekStartsOn={weekStartsOn}
-              aria-label={
-                inputProps['aria-label'] ?? t('dateRangePicker.choose')
-              }
+              aria-label={calendarLabel}
             />
           </CalendarPopupContext>
         </Ariakit.Popover>

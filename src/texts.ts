@@ -52,10 +52,11 @@ export interface ComponentTexts {
 
   'datePicker.choose': string;
 
+  // Added after 2.27, so optional (see the zoom texts of ImageLightbox).
   /** The button that opens the calendar of `DateRangePicker`. */
-  'dateRangePicker.choose': string;
+  'dateRangePicker.choose'?: string;
   /** The button that clears the range of a `clearable` `DateRangePicker`. */
-  'dateRangePicker.clear': string;
+  'dateRangePicker.clear'?: string;
 
   'dialog.confirm': string;
   'dialog.cancel': string;

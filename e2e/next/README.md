@@ -36,7 +36,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   root layout is a Server Component that renders `ThemeProvider`.
 - `tests/hydration.spec.ts`: each page hydrates with no console error or
   warning, and no uncaught error (like React error #418). This covers all
-  `llms.txt` examples, a page with most components (`/kitchen`), a Suspense
+  `llms.txt` examples, also with the browser on another day than the
+  server, a page with most components (`/kitchen`), a Suspense
   streaming page and a Pages Router page. `/links` is a Server Component
   that uses the `LinkButton` example (`as={Link}` in a `'use client'`
   file), and the Helmet example sets the title in the browser (#23).

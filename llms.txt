@@ -1225,12 +1225,10 @@ both `formatRange` and `parseInput`.
 import { type DateRange, DateRangePicker, Stack, Text } from '@devmoods/ui';
 import { useState } from 'react';
 
+// Starts empty. A range from `new Date()` in the first render can be
+// another day on the server than in the browser, and break hydration.
 export function ReportFilter() {
-  const today = new Date();
-  const [range, setRange] = useState<DateRange | null>({
-    start: new Date(today.getFullYear(), today.getMonth(), 1),
-    end: today,
-  });
+  const [range, setRange] = useState<DateRange | null>(null);
 
   return (
     <Stack spacing="s">
@@ -1238,7 +1236,7 @@ export function ReportFilter() {
         label="Period"
         value={range}
         onChange={setRange}
-        maxDate={today}
+        maxDate={new Date()}
         clearable
       />
       <Text>
