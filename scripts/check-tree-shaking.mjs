@@ -113,9 +113,9 @@ const cases = [
     code: "export { Helmet } from '@devmoods/ui/helmet';",
     uses: 'dist/helmet.js',
   },
-  // With DateRangePicker, the full library gzips to ~169.4 KB on Node 26,
+  // With CommandPalette, the full library gzips to ~171.8 KB on Node 26,
   // and about 0.5 KB more on Node 24 in CI.
-  { code: "export * from '@devmoods/ui';", maxGzip: 171 },
+  { code: "export * from '@devmoods/ui';", maxGzip: 173 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

@@ -1,0 +1,194 @@
+.backdrop {
+  position: fixed;
+  z-index: var(--z-index-8);
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+
+  &[data-enter] {
+    opacity: 1;
+  }
+}
+
+// Near the top, so the results have room above an on-screen keyboard.
+.dialog {
+  --palette-top: min(12vh, 96px);
+  position: fixed;
+  z-index: var(--z-index-8);
+  top: var(--palette-top);
+  left: var(--spacing-m);
+  right: var(--spacing-m);
+  margin: 0 auto;
+  max-width: 640px;
+  // useKeyboardInset sets the height of the screen above the keyboard.
+  max-height: calc(
+    var(--sheet-height, 100dvh) - var(--palette-top) - var(--spacing-m)
+  );
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--colors-primary-text);
+  background: var(--colors-surface);
+  border-radius: var(--border-radius-m);
+  box-shadow: var(--shadows-elevation2);
+  outline: none;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out;
+
+  &[data-enter] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .dialog {
+    --palette-top: var(--spacing-xs);
+    left: var(--spacing-xs);
+    right: var(--spacing-xs);
+  }
+}
+
+// Like Modal: a border in place of the shadow when the theme is dark.
+[data-gray-scale='dark'] .dialog:not([data-mode='light']),
+.dialog[data-mode='dark'] {
+  box-shadow: none;
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  background: var(--colors-gray-05);
+}
+
+.field {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+  padding-inline: var(--spacing-m);
+  border-bottom: max(1px, var(--borders-width)) var(--borders-style)
+    var(--colors-border);
+}
+
+.searchIcon {
+  flex: none;
+  font-size: 20px;
+  color: var(--colors-gray-50);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  // 16px or more, or Safari on iOS zooms in when it gets focus.
+  font-size: max(16px, 1.1em);
+  // The field always has focus while the palette is open. The active item
+  // shows where the keys go.
+  outline: none;
+
+  &::placeholder {
+    color: var(--colors-gray-50);
+    opacity: 1;
+  }
+}
+
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--spacing-xs);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.group + .group,
+.item + .group,
+.group + .item {
+  margin-top: var(--spacing-xs);
+}
+
+.groupLabel {
+  padding: var(--spacing-xs) var(--spacing-s);
+  font-size: 0.8em;
+  font-weight: 600;
+  color: var(--colors-gray-50);
+}
+
+// At least 44px tall, a good size for a finger.
+.item {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+  min-height: 44px;
+  padding: var(--spacing-xs) var(--spacing-s);
+  border-radius: var(--border-radius-s);
+  line-height: 1.25;
+  cursor: var(--cursor-pointer);
+  user-select: none;
+  touch-action: manipulation;
+  outline: none;
+
+  // Where Enter goes. Follows the mouse too.
+  &[data-active-item] {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    // Forced colors mode replaces the background, but draws this outline.
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  // A tap shows, as global.css turns off the browser's tap color.
+  &:active {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+
+  &[aria-disabled='true'] {
+    color: var(--colors-gray-50);
+    cursor: not-allowed;
+  }
+}
+
+.icon {
+  flex: none;
+  display: flex;
+  font-size: 1.2em;
+  color: var(--colors-gray-60);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  display: block;
+  font-size: 0.875em;
+  color: var(--colors-gray-50);
+}
+
+.shortcut {
+  flex: none;
+  padding: 2px 6px;
+  font-family: inherit;
+  font-size: 0.8em;
+  color: var(--colors-gray-50);
+  border: max(1px, var(--borders-width)) var(--borders-style)
+    var(--colors-border);
+  border-radius: var(--border-radius-s);
+  white-space: nowrap;
+}
+
+.status {
+  padding: var(--spacing-m);
+  text-align: center;
+  color: var(--colors-gray-50);
+}

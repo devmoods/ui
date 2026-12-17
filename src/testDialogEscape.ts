@@ -10,6 +10,11 @@ import { onTestFinished } from 'vitest';
  * click, a tap or a key press other than Escape. After that, `cancel` can
  * not be prevented, and the dialog closes.
  *
+ * A copy of the key press that a script sends while the first one is
+ * still handled, like Ariakit does for the active item of a list, does not
+ * count. In a browser such a copy is not trusted, so it does not close the
+ * dialog.
+ *
  * `closed` gets one entry per Escape: whether the dialog would close.
  */
 export function watchDialogEscape(dialog: HTMLElement) {
@@ -20,10 +25,17 @@ export function watchDialogEscape(dialog: HTMLElement) {
       activated = true;
     }
   };
+  let handling = false;
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') {
+    if (event.key !== 'Escape' || handling) {
       return;
     }
+    // A script sends its copy before the key press ends, and so before
+    // this microtask.
+    handling = true;
+    queueMicrotask(() => {
+      handling = false;
+    });
     // After every handler of the key press, before the next task.
     queueMicrotask(() => {
       if (event.defaultPrevented) {

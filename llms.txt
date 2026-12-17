@@ -1468,6 +1468,29 @@ export function OrderFilters() {
   trigger on close, including inside a shadow root. It works inside a
   `Modal` or native `<dialog>`. If a new request comes from another
   native dialog, the new actions open there.
+- `CommandPalette`: a search field with a list of commands, in a dialog
+  near the top of the screen. Good for "jump to a page" and quick actions
+  in dashboards. `isOpen`, `onDismiss` and `items`. An item has a unique
+  `id`, a `label`, and can have `description`, `keywords` (more words the
+  search finds, like `['account']` for "Settings"), `icon`, `shortcut`
+  (only shown, like `'⌘S'`), `disabled` and `onSelect`. Put items in
+  groups with `{ label: 'Pages', items: [...] }`. Typing filters by label
+  and keywords, without case or accents. The arrow keys move in the list,
+  Enter or a click runs the item, and Escape or a click outside calls
+  `onDismiss`. A chosen item calls `onDismiss` first. Its `onSelect`, and
+  then the palette's `onSelect(item)`, run once the palette has closed and
+  focus is back on the button that opened it, so an item can move focus or
+  open a `Modal`. A disabled item can not be chosen. Each open starts with
+  an empty search and the first item active. The palette does not listen
+  for `Ctrl+K` itself: add the listener in the app, as in the example
+  below. To search on a server, pass `search` and `onSearchChange`, give
+  the results as `items` with `filter={false}`, and set `loading` while
+  they load. `filter` can also be your own function `(item, search) =>
+  boolean`. `placeholder` and `emptyText` change the texts. Like `Modal`,
+  it is in a portal, keeps the colors of a `ThemeScope` and the language
+  around it, and goes into a native `<dialog>` or `[popover]` it is opened
+  from. On phones it sits at the top and ends above the on-screen
+  keyboard.
 - `Popover`: `content`, optional `title`; the child is the button that
   opens it. Opened with a keyboard or a mouse, focus goes to the first
   field, or to a field with `autoFocus`. Opened by touch, focus goes to the
@@ -1646,6 +1669,71 @@ export function SortProjects() {
     <Button onClick={sort}>
       Sort by {order === 'name' ? 'name' : 'last edited'}
     </Button>
+  );
+}
+```
+
+A command palette that opens with the button or with `Ctrl+K` (`⌘K` on a
+Mac).
+
+```tsx
+import { Button, CommandPalette, Modal } from '@devmoods/ui';
+import { useEffect, useState } from 'react';
+
+export function Commands({ navigate }: { navigate: (path: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [newProject, setNewProject] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'k' && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        setOpen(true);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Search</Button>
+      <CommandPalette
+        isOpen={open}
+        onDismiss={() => setOpen(false)}
+        items={[
+          {
+            label: 'Go to',
+            items: [
+              { id: 'home', label: 'Home', onSelect: () => navigate('/') },
+              {
+                id: 'settings',
+                label: 'Settings',
+                keywords: ['account', 'profile'],
+                onSelect: () => navigate('/settings'),
+              },
+            ],
+          },
+          {
+            label: 'Actions',
+            items: [
+              {
+                id: 'new-project',
+                label: 'New project',
+                onSelect: () => setNewProject(true),
+              },
+            ],
+          },
+        ]}
+      />
+      <Modal
+        title="New project"
+        isOpen={newProject}
+        onDismiss={() => setNewProject(false)}
+      >
+        <p>Name the project.</p>
+      </Modal>
+    </>
   );
 }
 ```

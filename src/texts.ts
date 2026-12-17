@@ -43,6 +43,14 @@ export interface ComponentTexts {
   /** Shown when the list is long. Takes `{count}`. */
   'combobox.more': string | PluralText;
 
+  // Added after 2.27, so optional (see the zoom texts of ImageLightbox).
+  /** The name of the `CommandPalette` dialog. */
+  'commandPalette.label'?: string;
+  /** The search field of `CommandPalette`, without `placeholder`. */
+  'commandPalette.placeholder'?: string;
+  /** Shown in `CommandPalette` when no item matches. */
+  'commandPalette.noResults'?: string;
+
   'counter.decrease': string;
   'counter.increase': string;
 
@@ -221,6 +229,10 @@ export const enTexts: Required<ComponentTexts> = {
   'combobox.create': 'Use {value}',
   'combobox.more': '{count} more. Type to narrow the list.',
 
+  'commandPalette.label': 'Commands',
+  'commandPalette.placeholder': 'Type a command or search',
+  'commandPalette.noResults': 'No results',
+
   'counter.decrease': 'Decrease',
   'counter.increase': 'Increase',
 
@@ -336,6 +348,10 @@ export const nbTexts: Required<ComponentTexts> = {
   'combobox.create': 'Bruk {value}',
   'combobox.more': '{count} til. Skriv for å begrense listen.',
 
+  'commandPalette.label': 'Kommandoer',
+  'commandPalette.placeholder': 'Skriv en kommando eller søk',
+  'commandPalette.noResults': 'Ingen treff',
+
   'counter.decrease': 'Reduser',
   'counter.increase': 'Øk',
 
@@ -450,6 +466,10 @@ export const nnTexts: Required<ComponentTexts> = {
 
   'combobox.create': 'Bruk {value}',
   'combobox.more': '{count} til. Skriv for å avgrense lista.',
+
+  'commandPalette.label': 'Kommandoar',
+  'commandPalette.placeholder': 'Skriv ein kommando eller søk',
+  'commandPalette.noResults': 'Ingen treff',
 
   'counter.decrease': 'Reduser',
   'counter.increase': 'Auk',

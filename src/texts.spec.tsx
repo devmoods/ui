@@ -6,6 +6,7 @@ import { Alert } from './Alert';
 import { Calendar, DateRangeCalendar } from './Calendar';
 import { CircularProgress } from './CircularProgress';
 import { Combobox } from './Combobox';
+import { CommandPalette } from './CommandPalette';
 import { ConfirmProvider, useConfirm } from './Confirm';
 import { Counter } from './Counter';
 import { DarkModeSwitch } from './DarkModeSwitch';
@@ -375,6 +376,30 @@ describe('the Norwegian texts', () => {
     // The library's texts for the locale fill in.
     expect(button('Velg datoer')).toBeInTheDocument();
     expect(button('Tøm datoene')).toBeInTheDocument();
+  });
+
+  test('CommandPalette, also with a dictionary from before it', async () => {
+    // An app's own dictionary from 2.27 has no CommandPalette texts, and
+    // must still compile without a cast.
+    const {
+      'commandPalette.label': _label,
+      'commandPalette.placeholder': _placeholder,
+      'commandPalette.noResults': _noResults,
+      ...before
+    } = nbTexts;
+    const dictionary: ComponentTexts = before;
+    renderWithTexts(
+      <CommandPalette items={[]} isOpen onDismiss={noop} />,
+      dictionary,
+    );
+    // The library's texts for the locale fill in.
+    expect(
+      await screen.findByRole('dialog', { name: 'Kommandoer' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: 'Skriv en kommando eller søk' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Ingen treff');
   });
 
   test('PaginationControls', async () => {
