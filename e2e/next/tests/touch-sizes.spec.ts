@@ -36,6 +36,23 @@ const hitsAround = (target: Locator) =>
     return misses.map(([side]) => side);
   });
 
+test('a Button with a responsive size has a 44px tap area', async ({
+  page,
+}) => {
+  const button = page.getByRole('button', { name: 'Responsive' });
+  // The phone size is small.
+  expect((await button.boundingBox())!.height).toBeLessThan(44);
+  expect(await hitsAround(button)).toEqual([]);
+});
+
+test('a Button of size m in a dense theme has a 44px tap area', async ({
+  page,
+}) => {
+  const button = page.getByRole('button', { name: 'Dense' });
+  expect((await button.boundingBox())!.height).toBeLessThan(44);
+  expect(await hitsAround(button)).toEqual([]);
+});
+
 test('a plain ListGroupItem keeps a LinkOverlay in its row', async ({
   page,
 }) => {

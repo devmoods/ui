@@ -848,6 +848,8 @@ Prefer `Stack` props over margin classes for space between elements.
   an icon before or after the text. For a button with only an icon, use
   `icon` and `aria-label`: `<Button icon={<HiOutlineTrash />}
   aria-label="Delete" variant="text" />`. It is square, and its tap area is at least 44px.
+  A button with text has a tap area at least 44px tall, also when it
+  looks smaller, like `size="s"` or in a dense theme.
   `as="a"` with `href` makes it a link. A link with `disabled` or
   `isPending` gets `aria-disabled` and no `href`, so it can not be
   followed.
