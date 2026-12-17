@@ -181,8 +181,9 @@ const cssColorPattern = new RegExp(
   'gi',
 );
 // A whole CSS identifier, also with other letters than a-z and escapes, so
-// a name like --white or --blåwhite never matches white.
-const cssIdentifier = /(?:[\w-]|[^\0-\x7f]|\\[\s\S])+/;
+// a name like --white or --blåwhite never matches white. A hex escape
+// takes up to six digits and one space after them, like `\31 `.
+const cssIdentifier = /(?:[\w-]|[^\0-\x7f]|\\[\da-f]{1,6}\s?|\\[\s\S])+/;
 const wholeIdentifier = new RegExp(`^${cssIdentifier.source}$`);
 const heroColorPattern = new RegExp(
   `${cssColorPattern.source}|${cssIdentifier.source}`,

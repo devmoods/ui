@@ -1177,6 +1177,13 @@ describe('convertToDarkTheme', () => {
     expect(colors.custom).toBe(
       'linear-gradient(var(--blåwhite), var(--a\\ white), #000000)',
     );
+    // `\31 ` is one escape, so `white` is part of the name.
+    const escaped = convertToDarkTheme(
+      createTheme({
+        shadows: { line: 'linear-gradient(var(--a\\31 white), white)' },
+      }),
+    ).tokens.shadows.line;
+    expect(escaped).toBe('linear-gradient(var(--a\\31 white), #000000)');
   });
 
   test('makes dark accents lighter and keeps light accents', () => {
