@@ -53,7 +53,7 @@ export interface CommandPaletteItem {
 }
 
 export interface CommandPaletteGroup {
-  /** The heading above the items. */
+  /** The heading above the items. Unique in the palette. */
   label: string;
   items: readonly CommandPaletteItem[];
 }
@@ -78,8 +78,9 @@ export interface CommandPaletteProps extends Omit<
   onSearchChange?: (search: string) => void;
   /**
    * Which items the search shows. By default an item is shown when its
-   * label or keywords contain the text, without case and accents. `false`
-   * shows `items` as they are.
+   * label or keywords contain the text, without case and accents. A
+   * function gets the text without spaces at the ends, and is not called
+   * for an empty search. `false` shows `items` as they are.
    */
   filter?: false | ((item: CommandPaletteItem, search: string) => boolean);
   /** Results are on the way. Shown below the items. */
@@ -164,8 +165,9 @@ export function CommandPalette({
   const [runLatest] = useState(() => () => latest.current.runChosen());
   // Also when the app unmounts the palette in its onDismiss.
   useEffect(() => runLatest, [runLatest]);
-  // A search the app controls is emptied on open too.
-  useEffect(() => {
+  // A search the app controls is emptied on open too, before the palette
+  // is drawn, so the old results do not flash.
+  useSafeLayoutEffect(() => {
     const current = latest.current;
     if (isOpen && current.search) {
       current.onSearchChange?.('');
