@@ -1158,6 +1158,27 @@ describe('convertToDarkTheme', () => {
     ).toBe('Tan, serif');
   });
 
+  test('leaves functions and custom properties that look like colors', () => {
+    const dark = convertToDarkTheme(
+      createTheme({
+        colors: {
+          math: 'linear-gradient(white, black calc(tan(30deg) * 100%))',
+          custom: 'linear-gradient(var(--blåwhite), var(--a\\ white), white)',
+        },
+      }),
+    );
+    const colors = dark.tokens.colors as typeof dark.tokens.colors & {
+      math: string;
+      custom: string;
+    };
+    expect(colors.math).toBe(
+      'linear-gradient(#000000, black calc(tan(30deg) * 100%))',
+    );
+    expect(colors.custom).toBe(
+      'linear-gradient(var(--blåwhite), var(--a\\ white), #000000)',
+    );
+  });
+
   test('makes dark accents lighter and keeps light accents', () => {
     const dark = convertToDarkTheme(
       createTheme({ colors: { primary: '#0074d9', secondary: '#6c63ff' } }),

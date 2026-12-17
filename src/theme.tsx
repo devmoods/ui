@@ -180,19 +180,36 @@ const cssColorPattern = new RegExp(
   `${cssLiteral.source}|${cssColor.source}`,
   'gi',
 );
-// Read whole identifiers so a name like --white never matches white.
-const heroColorPattern = new RegExp(`${cssColorPattern.source}|[\\w-]+`, 'gi');
+// A whole CSS identifier, also with other letters than a-z and escapes, so
+// a name like --white or --blåwhite never matches white.
+const cssIdentifier = /(?:[\w-]|[^\0-\x7f]|\\[\s\S])+/;
+const wholeIdentifier = new RegExp(`^${cssIdentifier.source}$`);
+const heroColorPattern = new RegExp(
+  `${cssColorPattern.source}|${cssIdentifier.source}`,
+  'gi',
+);
 
-// A color name in a mix or a gradient, like `white` in
-// `color-mix(in srgb, navy, white 8%)`. Keywords like `in` and `to` are no
-// color, and `transparent` mixes the same in a dark theme.
-function replaceColors(value: string, replace: (color: string) => string) {
-  const names = /\b(?:color-mix|[\w-]*gradient)\(/i.test(value);
-  return value.replace(names ? heroColorPattern : cssColorPattern, (token) =>
-    !/^[\w-]+$/.test(token) ||
-    (token.toLowerCase() !== 'transparent' && namedColor(token) != null)
-      ? replace(token)
-      : token,
+// Replaces the colors in a value. With `names`, also color names, like
+// `white` in `color-mix(in srgb, navy, white 8%)`. Keywords like `in` and
+// `to` are no color, a function like `tan()` is no color, and
+// `transparent` mixes the same in a dark theme.
+function replaceColors(
+  value: string,
+  replace: (color: string) => string,
+  names = /\b(?:color-mix|[\w-]*gradient)\(/i.test(value),
+) {
+  return value.replace(
+    names ? heroColorPattern : cssColorPattern,
+    (token: string, offset: number) => {
+      if (!wholeIdentifier.test(token)) {
+        return replace(token);
+      }
+      const isName =
+        value[offset + token.length] !== '(' &&
+        token.toLowerCase() !== 'transparent' &&
+        namedColor(token) != null;
+      return isName ? replace(token) : token;
+    },
   );
 }
 
@@ -443,9 +460,10 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
     const textColors = [colors.primaryText, colors.gray?.[60]].filter(
       (color) => typeof color === 'string',
     );
-    decorations.heroBackground = original.heroBackground.replace(
-      heroColorPattern,
+    decorations.heroBackground = replaceColors(
+      original.heroBackground,
       (color) => darkenLayerColor(color, textColors),
+      true,
     );
   }
   const focusRing = darkTheme.tokens.focusRing;
