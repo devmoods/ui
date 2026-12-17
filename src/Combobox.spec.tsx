@@ -11,6 +11,7 @@ import { onTestFinished } from 'vitest';
 
 import { Combobox } from './Combobox';
 import { Modal } from './Modal';
+import { watchDialogEscape } from './testDialogEscape';
 
 test('<Combobox />', async () => {
   const suggestions = ['foo', 'bar', 'baz'];
@@ -372,6 +373,112 @@ test('<Combobox /> Escape first closes the list, then clears the text', async ()
   // Typing after the clear opens the list again.
   await user.keyboard('k');
   expect(await screen.findByRole('listbox')).toBeInTheDocument();
+});
+
+test('<Combobox /> onKeyDown can keep the list and the text on Escape', async () => {
+  const user = userEvent.setup();
+  const seen: boolean[] = [];
+  function Stateful() {
+    const [value, setValue] = useState('');
+    return (
+      <Combobox
+        label="Fruit"
+        suggestions={['kiwi', 'kale']}
+        value={value}
+        onChange={setValue}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            seen.push(event.defaultPrevented);
+            event.preventDefault();
+          }
+        }}
+      />
+    );
+  }
+  render(<Stateful />);
+  const input = screen.getByRole('combobox', { name: 'Fruit' });
+
+  await user.type(input, 'k');
+  expect(await screen.findByRole('listbox')).toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+  // The handler gets the key before the list acts on it.
+  expect(seen).toEqual([false]);
+  expect(screen.getByRole('listbox')).toBeInTheDocument();
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+  expect(input).toHaveValue('k');
+});
+
+test.each([
+  ['stopPropagation', false],
+  ['preventDefault', true],
+])(
+  '<Combobox /> in a native <dialog>: Escape after an onKeyDown with %s',
+  async (_, prevent) => {
+    const user = userEvent.setup();
+    function Stateful() {
+      const [value, setValue] = useState('');
+      return (
+        <Combobox
+          label="Fruit"
+          suggestions={['kiwi', 'kale']}
+          value={value}
+          onChange={setValue}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              if (prevent) {
+                event.preventDefault();
+              }
+            }
+          }}
+        />
+      );
+    }
+    render(
+      <dialog open data-testid="native">
+        <Stateful />
+      </dialog>,
+    );
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    const input = screen.getByRole('combobox', { name: 'Fruit' });
+
+    await user.type(input, 'k');
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    // Only the list closes, or nothing when the user prevented it.
+    expect(native.closed).toEqual([false]);
+    expect(input).toHaveAttribute('aria-expanded', String(prevent));
+    expect(input).toHaveValue('k');
+  },
+);
+
+test('<Combobox /> keeps the list open on Escape during IME composition', async () => {
+  const user = userEvent.setup();
+  function Stateful() {
+    const [value, setValue] = useState('');
+    return (
+      <Combobox
+        label="Fruit"
+        suggestions={['kiwi', 'kale']}
+        value={value}
+        onChange={setValue}
+      />
+    );
+  }
+  render(<Stateful />);
+  const input = screen.getByRole('combobox', { name: 'Fruit' });
+
+  await user.type(input, 'k');
+  expect(await screen.findByRole('listbox')).toBeInTheDocument();
+  fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+  expect(screen.getByRole('listbox')).toBeInTheDocument();
+  expect(input).toHaveValue('k');
 });
 
 test('<Combobox /> in a Modal: Escape closes the list, clears the text, then closes the Modal', async () => {

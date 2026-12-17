@@ -186,6 +186,20 @@ export function Combobox({
             });
           }
           onKeyDown?.(event);
+          // The first Escape only closes the list. Here, after the user's
+          // handler, so a preventDefault() there keeps the list open.
+          // Prevented, so neither SearchInput nor the browser clears the
+          // text as well, and a Modal around the field stays open.
+          if (
+            event.key === 'Escape' &&
+            open &&
+            hasOptions &&
+            !event.defaultPrevented &&
+            !event.nativeEvent.isComposing
+          ) {
+            event.preventDefault();
+            setOpen(false);
+          }
         }}
         showOnChange={() => !escapeRef.current}
         // Without the list, Ariakit does not see focus leave, so close it
@@ -224,12 +238,9 @@ export function Combobox({
           // bottom sheet, holds fixed elements, so a parent with overflow
           // inside it can still cut off the list.
           fixed
-          // The first Escape only closes the list. Prevent the default, so
-          // neither SearchInput nor the browser clears the text as well.
-          hideOnEscape={(event) => {
-            event.preventDefault();
-            return true;
-          }}
+          // The input closes the list on Escape (see its onKeyDown), so a
+          // user's onKeyDown can stop it. Focus stays in the input.
+          hideOnEscape={false}
           className={styles.combobox}
           unmountOnHide
         >
