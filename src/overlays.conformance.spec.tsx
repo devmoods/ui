@@ -16,6 +16,7 @@ import { onTestFinished } from 'vitest';
 
 import { ActionSheetProvider, useActionSheet } from './ActionSheet';
 import { Combobox } from './Combobox';
+import { CommandPalette } from './CommandPalette';
 import { ConfirmProvider, useConfirm } from './Confirm';
 import { DatePicker } from './DatePicker';
 import { DateRangePicker } from './DateRangePicker';
@@ -156,6 +157,26 @@ const overlays: Overlay[] = [
           <Modal isOpen={open} onDismiss={close} title="Overlay">
             <p>Content</p>
           </Modal>
+        )}
+      </WithButton>
+    ),
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog', 'Overlay');
+    },
+    isOpen: () => visible('dialog', 'Overlay'),
+  },
+  {
+    name: 'CommandPalette',
+    render: () => (
+      <WithButton>
+        {(open, close) => (
+          <CommandPalette
+            aria-label="Overlay"
+            isOpen={open}
+            onDismiss={close}
+            items={[{ id: 'home', label: 'Home' }]}
+          />
         )}
       </WithButton>
     ),
@@ -394,6 +415,7 @@ const variable = (popup: HTMLElement, name: string) => {
 test('every popup is checked', () => {
   expect(overlays.map((overlay) => overlay.name)).toEqual([
     'Modal',
+    'CommandPalette',
     'Dialog',
     'ImageLightbox',
     'Confirm',
@@ -548,6 +570,7 @@ describe.each(overlays)('$name', (overlay) => {
 // and a click on it does not close the popup.
 const modalOverlays = [
   'Modal',
+  'CommandPalette',
   'Dialog',
   'ImageLightbox',
   'Confirm',

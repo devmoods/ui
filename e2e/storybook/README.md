@@ -45,7 +45,9 @@ runs the tests. Arguments go to `playwright test`, like
   browser Back with no extra slide. With swipe-back enabled the profile
   stays off screen until the router renders the next location.
   Search and Cancel stay visible in an action sheet over a modal. Swiping
-  an action cancels the sheet, which can open again at once.
+  an action cancels the sheet, which can open again at once. A
+  CommandPalette moves down with the visible area when the keyboard pans
+  it, and goes back to the top when the keyboard closes.
 
 ## Known problems
 

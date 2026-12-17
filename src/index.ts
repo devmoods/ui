@@ -11,6 +11,7 @@ export * from './CircularProgress';
 export { adjustColor } from './color';
 export * from './ClientOnly';
 export * from './Combobox';
+export * from './CommandPalette';
 export * from './Confirm';
 export * from './Counter';
 export * from './Dialog';
