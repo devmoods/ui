@@ -630,9 +630,14 @@ test('<DatePicker /> keeps focus in the input and stays open after a swipe', asy
   expect(input).toHaveValue('2026-10-17');
 });
 
-test.each(['DatePicker', 'DateRangePicker'])(
-  '<%s /> ArrowDown after a swipe and the same typed value shows its month again',
-  async (picker) => {
+test.each([
+  ['DatePicker', ''],
+  ['DateRangePicker', ''],
+  ['DatePicker', ', also after Enter'],
+  ['DateRangePicker', ', also after Enter'],
+])(
+  '<%s /> ArrowDown after a swipe and the same typed value shows its month again%s',
+  async (picker, enterFirst) => {
     const onChange = vi.fn();
     function Controlled() {
       const [date, setDate] = useState<Date | null>(value);
@@ -679,6 +684,10 @@ test.each(['DatePicker', 'DateRangePicker'])(
     await user.keyboard(
       picker === 'DatePicker' ? '2026-10-17' : '2026-10-17 - 2026-10-17',
     );
+    if (enterFirst) {
+      await user.keyboard('{Enter}');
+      expect(input).toHaveFocus();
+    }
     await user.keyboard('{ArrowDown}');
 
     const day = screen.getByRole('gridcell', {
@@ -686,11 +695,15 @@ test.each(['DatePicker', 'DateRangePicker'])(
     });
     await waitFor(() => expect(day).toHaveFocus());
     expect(shownMonth()).toBe('October 2026');
-    // Enter picks the day that has focus, not the one in November.
+    onChange.mockClear();
+    // Enter picks the day that has focus, not the one in November. A
+    // range needs a second day.
     await user.keyboard('{Enter}');
-    expect(onChange).not.toHaveBeenCalledWith(new Date(2026, 10, 17));
-    expect(onChange).not.toHaveBeenCalledWith(
-      expect.objectContaining({ start: new Date(2026, 10, 17) }),
+    if (picker === 'DateRangePicker') {
+      await user.keyboard('{Enter}');
+    }
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(
+      picker === 'DatePicker' ? value : { start: value, end: value },
     );
   },
 );

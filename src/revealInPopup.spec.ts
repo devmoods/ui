@@ -80,3 +80,23 @@ test('does nothing when focus is outside the popup, or on it', () => {
 
   revealFocusInPopup(null);
 });
+
+test('scrolls a popup inside a shadow root', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  onTestFinished(() => host.remove());
+  const shadow = host.attachShadow({ mode: 'open' });
+  const popup = document.createElement('div');
+  const day = document.createElement('button');
+  popup.append(day);
+  shadow.append(popup);
+  setTop(popup, 100, 200);
+  setTop(day, 320, 40);
+  day.focus();
+  // The document only knows the host.
+  expect(document.activeElement).toBe(host);
+
+  revealFocusInPopup(popup);
+
+  expect(popup.scrollTop).toBe(60);
+});

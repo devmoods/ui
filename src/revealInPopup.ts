@@ -5,7 +5,10 @@
  * it is placed, it can be lower than the day. Not exported from the package.
  */
 export function revealFocusInPopup(popup: HTMLElement | null) {
-  const focused = document.activeElement;
+  // From the popup's own root: in a shadow root, the document only knows
+  // the host.
+  const root = popup?.getRootNode() as Document | ShadowRoot | undefined;
+  const focused = root?.activeElement;
   if (!popup || !focused || focused === popup || !popup.contains(focused)) {
     return;
   }

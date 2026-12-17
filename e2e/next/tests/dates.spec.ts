@@ -316,6 +316,50 @@ test.describe('layout', () => {
         // Only the popup scrolls, not the page.
         expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
       });
+
+      test(`a click on a day at the edge of the ${picker} popup picks it`, async ({
+        page,
+      }) => {
+        await page.goto('/dates');
+        await page.waitForFunction(
+          () => document.documentElement.dataset.hydrated === 'true',
+        );
+        const input = page.getByRole('combobox', { name, exact: true });
+        await input.evaluate((element) =>
+          element.scrollIntoView({ block: 'center' }),
+        );
+        await input.click();
+        const popup = page.locator(
+          `[id="${await input.getAttribute('aria-controls')}"]`,
+        );
+        await input.fill(
+          name === 'Date' ? '2026-11-30' : '2026-11-30 - 2026-11-30',
+        );
+        await page.keyboard.press('ArrowDown');
+        await expect(page.locator(':focus')).toHaveAccessibleName(
+          /30\. november/,
+        );
+        // The popup scrolls so the middle of the 25th is just above its
+        // bottom edge, inside its padding.
+        const target = popup.getByRole('gridcell', { name: / 25\. november / });
+        await popup.evaluate(
+          (element, day) => {
+            const box = element.getBoundingClientRect();
+            const rect = day!.getBoundingClientRect();
+            element.scrollTop += rect.top + rect.height / 2 - (box.bottom - 4);
+          },
+          await target.elementHandle(),
+        );
+        const day = (await target.boundingBox())!;
+        const box = (await popup.boundingBox())!;
+        await page.mouse.click(day.x + day.width / 2, box.y + box.height - 4);
+
+        if (name === 'Date') {
+          await expect(input).toHaveValue('25.11.2026');
+        } else {
+          await expect(target).toHaveAccessibleName(/range start/);
+        }
+      });
     }
   });
 
