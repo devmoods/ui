@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   HiOutlineCog6Tooth,
   HiOutlineDocumentPlus,
@@ -20,35 +20,19 @@ import { Stack } from './Layout';
 import { Modal } from './Modal';
 import { Intro } from './storybook/Playground';
 import { useDebounce } from './useDebounce';
+import { useHotkeys } from './useHotkeys';
 import { useQuery } from './useQuery';
 
 export const category = 'layout';
-
-/** Ctrl+K, or ⌘K on a Mac. The palette itself does not listen for keys. */
-function useOpenShortcut(setOpen: (open: boolean) => void) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key.toLowerCase() === 'k' &&
-        (event.metaKey || event.ctrlKey) &&
-        !event.altKey &&
-        !event.shiftKey
-      ) {
-        event.preventDefault();
-        setOpen(true);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [setOpen]);
-}
 
 export function Default() {
   const [open, setOpen] = useState(false);
   const [newProject, setNewProject] = useState(false);
   const [page, setPage] = useState('Dashboard');
   const [dark, setDark] = useState(false);
-  useOpenShortcut(setOpen);
+  // Ctrl+K, or ⌘K on a Mac, also from a text field. The palette itself
+  // does not listen for keys.
+  useHotkeys('mod+k', () => setOpen(true), { ignoreInputs: false });
 
   const go = (label: string, icon: CommandPaletteItem['icon']) => ({
     id: `go-${label}`,
