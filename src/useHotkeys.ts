@@ -18,7 +18,8 @@ export interface UseHotkeysOptions {
   target?: RefObject<HTMLElement | null>;
   /**
    * Skip keys pressed in an `<input>` (also a checkbox or radio),
-   * `<textarea>`, `<select>` or editable content. Default: `true`.
+   * `<textarea>`, `<select>`, editable content, or inside a shadow root,
+   * where a web component handles its own keys. Default: `true`.
    */
   ignoreInputs?: boolean;
   /** Also run while the key is held down. Default: `false`. */
@@ -103,9 +104,10 @@ function matches(hotkey: Hotkey, event: KeyboardEvent, apple: boolean) {
   const key = event.key?.toLowerCase() ?? '';
   const wanted = hotkey.key;
   const isAscii = (value: string) => /^[a-z0-9]$/.test(value);
-  // AltGr on Windows and Linux sets Ctrl and Alt too, to type a character.
-  const altGraph =
-    event.ctrlKey && event.altKey && event.getModifierState('AltGraph');
+  // AltGr types a character on Windows and Linux, and sets Ctrl and Alt
+  // too in most browsers. Firefox can also say AltGraph without them, and
+  // on a Mac for Option, which is Alt there.
+  const altGraph = !apple && event.getModifierState('AltGraph');
 
   // A character like `?`, `/` or `1`: the layout decides if it needs Shift,
   // or Option on a Mac, or AltGr. So those only count when the hotkey
@@ -119,8 +121,9 @@ function matches(hotkey: Hotkey, event: KeyboardEvent, apple: boolean) {
     );
   }
   // AltGr typed another character, like `@` on a German Q key. That is
-  // typing, not Ctrl+Alt+Q.
-  if (altGraph) {
+  // typing, not Ctrl+Alt+Q or Q. Some browsers also say AltGraph for a
+  // plain Ctrl+Alt, so the same letter still counts.
+  if (altGraph && key !== wanted) {
     return false;
   }
 
@@ -183,6 +186,69 @@ function isOpenModal(node: EventTarget) {
     : !element.closest('[hidden]');
 }
 
+/** `node` is `ancestor` or inside it, also through shadow roots. */
+function isWithin(node: Node, ancestor: Element) {
+  for (
+    let current: Node | null = node;
+    current;
+    current = current.parentNode ?? (current as ShadowRoot).host ?? null
+  ) {
+    if (current === ancestor) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The open modals that are not covered by another: in the event path,
+ * which sees shadow roots, and in the page, where focus can be outside the
+ * modal (a Picker sheet leaves it on the field). A modal behind a `Modal`
+ * is inert.
+ */
+function openModals(path: EventTarget[]) {
+  const found = new Set(path.filter(isOpenModal) as Element[]);
+  for (const element of document.querySelectorAll(MODAL)) {
+    if (isOpenModal(element)) {
+      found.add(element);
+    }
+  }
+  return [...found].filter((element) => !element.closest('[inert]'));
+}
+
+interface Listener {
+  /** The target of a scoped hook, or `undefined` for a page hook. */
+  target: () => Element | null | undefined;
+  handle: (event: KeyboardEvent, path: EventTarget[]) => void;
+}
+
+const listeners = new Set<Listener>();
+
+/**
+ * One listener on the window for every hook. The window is after React's
+ * onKeyDown on its root and after components that listen on the document,
+ * like a popup that closes on Escape. Then the hooks with a target run,
+ * the deepest target first, and last the hooks for the whole page.
+ */
+function dispatch(event: Event) {
+  const path = event.composedPath();
+  const ranked: [Listener, number][] = [];
+  for (const listener of listeners) {
+    const target = listener.target();
+    const place = target === undefined ? path.length : path.indexOf(target!);
+    if (place !== -1) {
+      ranked.push([listener, place]);
+    }
+  }
+  ranked.sort((a, b) => a[1] - b[1]);
+  for (const [listener] of ranked) {
+    // A callback can stop another hook.
+    if (listeners.has(listener)) {
+      listener.handle(event as KeyboardEvent, path);
+    }
+  }
+}
+
 /**
  * Runs `callback` when the user presses a keyboard shortcut, like
  * `mod+k` (⌘K on a Mac and iPad, Ctrl+K elsewhere), `shift+?`, `/` or
@@ -195,9 +261,10 @@ function isOpenModal(node: EventTarget) {
  * ```
  *
  * A key that a component already handled (`event.defaultPrevented`) or
- * that is part of an input method (IME) does not count. While a modal is
- * open, only hooks with a `target` inside it run. In a covered view of a
- * `MobileNavigationStack`, it waits.
+ * that is part of an input method (IME) does not count. Hooks with a
+ * `target` run before hooks for the whole page, the deepest target first.
+ * While a modal is open, only hooks with a `target` inside it run. In a
+ * covered view of a `MobileNavigationStack`, it waits.
  */
 export function useHotkeys(
   keys: string | readonly string[],
@@ -219,51 +286,53 @@ export function useHotkeys(
   const listening = enabled && viewActive !== false;
   const scoped = target != null;
 
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (
-      event.defaultPrevented ||
-      event.isComposing ||
-      // Safari ends a composition with a keydown that only has keyCode 229.
-      // oxlint-disable-next-line typescript/no-deprecated
-      event.keyCode === 229 ||
-      (event.repeat && !repeat)
-    ) {
-      return;
-    }
-    // Match first, so typing does not query the page at each key.
-    const apple = isApple();
-    const text = list.find((item) => {
-      const hotkey = parse(item);
-      return hotkey != null && matches(hotkey, event, apple);
-    });
-    if (text == null) {
-      return;
-    }
-    // Also through open shadow roots: the first one is the real element.
-    const path = event.composedPath();
-    const origin = path[0] as Element | undefined;
-    if (ignoreInputs && origin?.nodeType === 1 && isTextField(origin)) {
-      return;
-    }
-    const modal = path.findIndex(isOpenModal);
-    if (target) {
-      // Only inside the target, and the target inside the modal around
-      // the key, so a panel does not act behind its own dialog.
-      const place = target.current ? path.indexOf(target.current) : -1;
-      if (place === -1 || (modal !== -1 && place > modal)) {
+  const getTarget = useEffectEvent(() => target?.current ?? undefined);
+  const onKeyDown = useEffectEvent(
+    (event: KeyboardEvent, path: EventTarget[]) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        // Safari ends a composition with a keydown that only has keyCode
+        // 229.
+        // oxlint-disable-next-line typescript/no-deprecated
+        event.keyCode === 229 ||
+        (event.repeat && !repeat)
+      ) {
         return;
       }
-    } else if (
-      modal !== -1 ||
-      Array.from(document.querySelectorAll(MODAL)).some(isOpenModal)
-    ) {
-      return;
-    }
-    if (preventDefault) {
-      event.preventDefault();
-    }
-    callback(event, text);
-  });
+      // Match first, so typing does not query the page at each key.
+      const apple = isApple();
+      const text = list.find((item) => {
+        const hotkey = parse(item);
+        return hotkey != null && matches(hotkey, event, apple);
+      });
+      if (text == null) {
+        return;
+      }
+      // Also through open shadow roots: the first one is the real element.
+      const origin = path[0] as Element | undefined;
+      if (
+        ignoreInputs &&
+        origin?.nodeType === 1 &&
+        (isTextField(origin) ||
+          (origin.getRootNode() as Partial<ShadowRoot>).host != null)
+      ) {
+        return;
+      }
+      const modals = openModals(path);
+      // A target must be inside every open modal, so a panel does not act
+      // behind its own dialog or a sheet opened from it. A page hook waits
+      // for all of them.
+      const element = target?.current;
+      if (element ? modals.some((m) => !isWithin(element, m)) : modals.length) {
+        return;
+      }
+      if (preventDefault) {
+        event.preventDefault();
+      }
+      callback(event, text);
+    },
+  );
 
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') {
@@ -282,14 +351,20 @@ export function useHotkeys(
     if (!listening) {
       return;
     }
-    // React handles keys on its root, inside the document. A hook with a
-    // target listens on the document, so a child's onKeyDown that prevents
-    // the key goes first. Page hooks listen on the window, after the
-    // targets and after components that listen on the document, like a
-    // popup that closes on Escape.
-    const node: Document | Window = scoped ? document : window;
-    const listener = (event: Event) => onKeyDown(event as KeyboardEvent);
-    node.addEventListener('keydown', listener);
-    return () => node.removeEventListener('keydown', listener);
+    const listener: Listener = {
+      // `null` for a target that is not rendered: it hears nothing.
+      target: scoped ? () => getTarget() ?? null : () => undefined,
+      handle: (event, path) => onKeyDown(event, path),
+    };
+    if (listeners.size === 0) {
+      window.addEventListener('keydown', dispatch);
+    }
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+      if (listeners.size === 0) {
+        window.removeEventListener('keydown', dispatch);
+      }
+    };
   }, [listening, scoped]);
 }

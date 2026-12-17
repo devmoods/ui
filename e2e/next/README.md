@@ -94,7 +94,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   Ctrl like the platform, `/` focuses search without typing it, keys in
   fields, a checkbox and radios are left alone, and shortcuts wait behind
   a `Modal`, a modal `<dialog>` (also for a `target` around it) and a
-  modal in a shadow root, but not behind inert or hidden content.
+  modal in a shadow root, but not behind inert or hidden content. A
+  `Tooltip` closes on Escape before a panel's own Escape runs.
 - `tests/loader.spec.ts`: a `Loader` is a status from the start, and only
   its content waits for the delay.
 - `tests/in-view.spec.ts`: `useInView` with the real

@@ -78,7 +78,8 @@ test('useHotkeys waits while a modal is open', async ({ page }) => {
   await page.keyboard.press('g');
   await expect(log).toHaveText('modal n,g,dialog x,g');
 
-  // A modal in a shadow root, which the page can not query.
+  // A modal in a shadow root, which the page can not query. Ctrl+K also
+  // runs in fields and shadow roots, so only the modal stops it.
   await page.evaluate(() => {
     const host = document.createElement('div');
     document.body.append(host);
@@ -91,8 +92,23 @@ test('useHotkeys waits while a modal is open', async ({ page }) => {
     host.attachShadow({ mode: 'open' }).append(dialog);
     button.focus();
   });
-  await page.keyboard.press('g');
+  await page.keyboard.press('ControlOrMeta+k');
   await page.getByRole('button', { name: 'Open modal' }).focus();
   await page.keyboard.press('g');
   await expect(log).toHaveText('modal n,g,dialog x,g,g');
+});
+
+test('useHotkeys lets a Tooltip close on Escape first', async ({ page }) => {
+  await expectCleanHydration(page, '/hotkeys');
+  const log = page.locator('#log');
+  // Keyboard focus shows the tooltip of the button in the panel.
+  await page.getByRole('button', { name: 'Open modal' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toBeHidden();
+  await expect(log).toHaveText('');
+  // The next Escape is the panel's.
+  await page.keyboard.press('Escape');
+  await expect(log).toHaveText('panel escape');
 });

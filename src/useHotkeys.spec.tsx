@@ -1,10 +1,13 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, type RefObject, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MobileNavigationStack } from './MobileNavigationStack';
 import { Modal } from './Modal';
+import { Popover } from './Popover';
+import { Tooltip } from './Tooltip';
 import { useHotkeys, type UseHotkeysOptions } from './useHotkeys';
 
 function setPlatform(value: string) {
@@ -217,6 +220,47 @@ describe('useHotkeys', () => {
     rerender(<Shortcut keys={['ctrl+alt+q', '@']} callback={callback} />);
     press(altGrQ);
     expect(callback).toHaveBeenLastCalledWith(expect.any(KeyboardEvent), '@');
+  });
+
+  it('treats AltGr as typing also without Ctrl and Alt, as Firefox can', () => {
+    setPlatform('Win32');
+    const altGrQ = {
+      key: '@',
+      code: 'KeyQ',
+      modifierAltGraph: true,
+    } as KeyboardEventInit;
+    const { callback, rerender } = setup('q', { ignoreInputs: false });
+    expect(press(altGrQ).defaultPrevented).toBe(false);
+    expect(callback).not.toHaveBeenCalled();
+
+    rerender(<Shortcut keys={['q', '@']} callback={callback} />);
+    press(altGrQ);
+    expect(callback).toHaveBeenLastCalledWith(expect.any(KeyboardEvent), '@');
+  });
+
+  it('still runs Ctrl+Alt+K when the browser says AltGraph for it', () => {
+    setPlatform('Win32');
+    const { callback } = setup('ctrl+alt+k');
+    press({
+      key: 'k',
+      code: 'KeyK',
+      ctrlKey: true,
+      altKey: true,
+      modifierAltGraph: true,
+    } as KeyboardEventInit);
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps Option shortcuts on a Mac where Firefox says AltGraph', () => {
+    setPlatform('MacIntel');
+    const { callback } = setup('alt+k');
+    press({
+      key: '˚',
+      code: 'KeyK',
+      altKey: true,
+      modifierAltGraph: true,
+    } as KeyboardEventInit);
+    expect(callback).toHaveBeenCalledTimes(1);
   });
 
   it('needs the exact modifiers for letters in any alphabet', () => {
@@ -446,6 +490,31 @@ describe('useHotkeys', () => {
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves keys in a shadow root to the web component', () => {
+    const { callback, rerender } = setup(
+      'space',
+      undefined,
+      <div data-testid="host" />,
+    );
+    const root = screen.getByTestId('host').attachShadow({ mode: 'open' });
+    const button = document.createElement('button');
+    root.append(button);
+    expect(press({ key: ' ' }, button).defaultPrevented).toBe(false);
+    expect(callback).not.toHaveBeenCalled();
+
+    rerender(
+      <Shortcut
+        keys="space"
+        callback={callback}
+        options={{ ignoreInputs: false }}
+      >
+        <div data-testid="host" />
+      </Shortcut>,
+    );
+    press({ key: ' ' }, button);
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
   it('listens only inside the target', () => {
     const callback = vi.fn();
     function Panel() {
@@ -486,6 +555,60 @@ describe('useHotkeys', () => {
     render(<Page />);
     press({ key: 'Escape' }, screen.getByRole('button'));
     expect(order).toEqual(['panel']);
+  });
+
+  it('runs the hook with the deepest target first', () => {
+    const order: string[] = [];
+    function Page() {
+      const outer = useRef<HTMLDivElement>(null);
+      const inner = useRef<HTMLDivElement>(null);
+      // The outer one starts listening first.
+      useHotkeys('escape', () => order.push('outer'), { target: outer });
+      return (
+        <div ref={outer}>
+          <div ref={inner}>
+            <Scoped scope={inner} />
+            <button type="button">Inside</button>
+          </div>
+        </div>
+      );
+    }
+    function Scoped({ scope }: { scope: RefObject<HTMLDivElement | null> }) {
+      useHotkeys('escape', () => order.push('inner'), { target: scope });
+      return null;
+    }
+    const { rerender } = render(<Page key="first" />);
+    rerender(<Page key="second" />);
+    press({ key: 'Escape' }, screen.getByRole('button'));
+    expect(order).toEqual(['inner']);
+  });
+
+  it('lets a Tooltip close on Escape before a target hook', async () => {
+    const user = userEvent.setup();
+    const panel = vi.fn();
+    function Panel() {
+      const ref = useRef<HTMLDivElement>(null);
+      useHotkeys('escape', panel, { target: ref });
+      return (
+        <div ref={ref}>
+          <Tooltip title="Save the draft">
+            <button type="button">Save</button>
+          </Tooltip>
+        </div>
+      );
+    }
+    render(<Panel />);
+    await user.tab();
+    expect(await screen.findByRole('tooltip')).toBeVisible();
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('tooltip', { hidden: true })?.hidden ?? true,
+      ).toBe(true),
+    );
+    expect(panel).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(panel).toHaveBeenCalledTimes(1);
   });
 
   it('lets a React onKeyDown inside the target go first', () => {
@@ -597,6 +720,27 @@ describe('useHotkeys', () => {
     press({ key: 'j' });
     expect(callback).toHaveBeenCalledTimes(1);
     expect(remove).toHaveBeenCalledWith('keydown', expect.any(Function));
+  });
+
+  it('does not run a hook that an earlier callback stopped', () => {
+    const second = vi.fn();
+    function Page() {
+      const [shown, setShown] = useState(true);
+      // Siblings start listening in order, so the first one runs first.
+      return (
+        <>
+          <Shortcut
+            keys="j"
+            callback={() => flushSync(() => setShown(false))}
+            options={{ preventDefault: false }}
+          />
+          {shown && <Shortcut keys="j" callback={second} />}
+        </>
+      );
+    }
+    render(<Page />);
+    press({ key: 'j' });
+    expect(second).not.toHaveBeenCalled();
   });
 
   it('calls the latest callback without a new listener', () => {
@@ -741,8 +885,76 @@ describe('useHotkeys', () => {
       expect(inDialog).toHaveBeenCalledTimes(1);
     });
 
+    it('does not run a target while a modal outside it is open', () => {
+      const callback = vi.fn();
+      function Section({ sheet }: { sheet: boolean }) {
+        const ref = useRef<HTMLElement>(null);
+        useHotkeys('delete', callback, { target: ref });
+        return (
+          <>
+            <section ref={ref}>
+              <button type="button">Field</button>
+            </section>
+            {/* Like a Picker sheet: open, while focus stays on the field. */}
+            {sheet && <div data-dmk-modal="" data-open="true" role="dialog" />}
+          </>
+        );
+      }
+      const { rerender } = render(<Section sheet />);
+      const field = screen.getByRole('button', { name: 'Field' });
+      press({ key: 'Delete' }, field);
+      expect(callback).not.toHaveBeenCalled();
+      rerender(<Section sheet={false} />);
+      press({ key: 'Delete' }, field);
+      expect(callback).toHaveBeenCalledTimes(1);
+    });
+
+    it('runs a target in the top modal when the one below is covered', () => {
+      const callback = vi.fn();
+      function Stack() {
+        const ref = useRef<HTMLFormElement>(null);
+        useHotkeys('enter', callback, { target: ref });
+        return (
+          <>
+            {/* A Modal makes everything outside it inert, also a Modal
+                below it. */}
+            <div data-dmk-modal="" data-open="true" role="dialog" inert />
+            <div data-dmk-modal="" data-open="true" role="dialog">
+              <form ref={ref}>
+                <button type="button">Save</button>
+              </form>
+            </div>
+          </>
+        );
+      }
+      render(<Stack />);
+      press({ key: 'Enter' }, screen.getByRole('button', { hidden: true }));
+      expect(callback).toHaveBeenCalledTimes(1);
+    });
+
+    it('runs while a Popover is open, as it is not modal', async () => {
+      const user = userEvent.setup();
+      const { callback } = setup(
+        'mod+k',
+        { ignoreInputs: false },
+        <Popover content="Filters">
+          <button type="button">Filter</button>
+        </Popover>,
+      );
+      await user.click(screen.getByRole('button', { name: 'Filter' }));
+      expect(await screen.findByRole('dialog')).toHaveAttribute('data-open');
+      setPlatform('Win32');
+      press({ key: 'k', ctrlKey: true }, screen.getByRole('dialog'));
+      expect(callback).toHaveBeenCalledTimes(1);
+    });
+
     it('does not run for a key in a modal in a shadow root', () => {
-      const { callback } = setup('n', undefined, <div data-testid="host" />);
+      // ignoreInputs would skip a key in a shadow root anyway.
+      const { callback } = setup(
+        'n',
+        { ignoreInputs: false },
+        <div data-testid="host" />,
+      );
       const root = screen.getByTestId('host').attachShadow({ mode: 'open' });
       const dialog = document.createElement('div');
       dialog.setAttribute('role', 'dialog');

@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Input, Modal, useHotkeys } from '@devmoods/ui';
+import { Button, Input, Modal, Tooltip, useHotkeys } from '@devmoods/ui';
 import { useRef, useState } from 'react';
 
 // Shortcuts for the whole page, one inside a Modal with `target`, and a
@@ -18,7 +18,9 @@ export default function Page() {
   useHotkeys('mod+k', () => add('palette'), { ignoreInputs: false });
   useHotkeys('/', () => searchRef.current?.focus());
   useHotkeys(['?', 'g', 'space', 'arrowdown'], (_event, hotkey) => add(hotkey));
-  useHotkeys('delete', () => add('panel delete'), { target: panelRef });
+  useHotkeys(['delete', 'escape'], (_event, hotkey) => add(`panel ${hotkey}`), {
+    target: panelRef,
+  });
   useHotkeys('x', () => add('dialog x'), { target: formRef });
 
   return (
@@ -36,9 +38,11 @@ export default function Page() {
       </label>
       <Button onClick={() => setModalOpen(true)}>Open modal</Button>
       <div ref={panelRef}>
-        <Button onClick={() => dialogRef.current?.showModal()}>
-          Open dialog
-        </Button>
+        <Tooltip title="Opens a native dialog">
+          <Button onClick={() => dialogRef.current?.showModal()}>
+            Open dialog
+          </Button>
+        </Tooltip>
         <dialog ref={dialogRef} aria-label="Native">
           <form ref={formRef}>
             <button type="button" onClick={() => dialogRef.current?.close()}>
