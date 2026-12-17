@@ -8,12 +8,18 @@ class MockObserver {
   static instances: MockObserver[] = [];
   elements: Element[] = [];
   disconnected = false;
+  thresholds: number[];
 
   constructor(
     public callback: IntersectionObserverCallback,
     public options: IntersectionObserverInit,
   ) {
     MockObserver.instances.push(this);
+    // Like the browser: sorted, and stored as 32-bit floats.
+    this.thresholds = [options.threshold ?? 0]
+      .flat()
+      .map(Math.fround)
+      .sort((a, b) => a - b);
   }
 
   observe(element: Element) {
@@ -32,14 +38,26 @@ class MockObserver {
 
   // Calls the callback like the browser, also after a disconnect, to check
   // that the hook ignores late entries.
-  fire(isIntersecting: boolean, intersectionRatio = isIntersecting ? 1 : 0) {
-    const entry = {
-      isIntersecting,
-      intersectionRatio,
-      target: this.elements[0],
-    } as IntersectionObserverEntry;
+  fire(
+    isIntersecting: boolean,
+    intersectionRatio = isIntersecting ? 1 : 0,
+    extra: Partial<IntersectionObserverEntry> = {},
+  ) {
+    this.fireBatch([{ isIntersecting, intersectionRatio, ...extra }]);
+  }
+
+  fireBatch(entries: Partial<IntersectionObserverEntry>[]) {
     act(() => {
-      this.callback([entry], this as unknown as IntersectionObserver);
+      this.callback(
+        entries.map(
+          (entry) =>
+            ({
+              target: this.elements[0],
+              ...entry,
+            }) as IntersectionObserverEntry,
+        ),
+        this as unknown as IntersectionObserver,
+      );
     });
   }
 }
@@ -47,7 +65,7 @@ class MockObserver {
 const live = () => MockObserver.instances.filter((o) => !o.disconnected);
 const last = () => MockObserver.instances[MockObserver.instances.length - 1];
 
-let renders = 0;
+let latestEntry: IntersectionObserverEntry | null = null;
 
 function Probe({
   show = true,
@@ -55,7 +73,7 @@ function Probe({
   ...options
 }: UseInViewOptions & { show?: boolean; id?: string }) {
   const { ref, inView, entry } = useInView<HTMLDivElement>(options);
-  renders++;
+  latestEntry = entry;
   return (
     <>
       <output>{`${inView} ${entry?.intersectionRatio ?? 'none'}`}</output>
@@ -68,7 +86,7 @@ const state = () => screen.getByRole('status').textContent;
 
 beforeEach(() => {
   MockObserver.instances = [];
-  renders = 0;
+  latestEntry = null;
   vi.stubGlobal('IntersectionObserver', MockObserver);
 });
 
@@ -144,14 +162,66 @@ describe('useInView', () => {
     expect(last().options.rootMargin).toBe('100px');
   });
 
-  it('does not render again when nothing changed', () => {
+  it('compares with the threshold as the browser stores it', () => {
+    // Math.fround(0.7) is just under 0.7, and so is the browser's ratio.
+    render(<Probe threshold={0.7} />);
+    last().fire(true, Math.fround(0.7));
+    expect(state()).toBe(`true ${Math.fround(0.7)}`);
+  });
+
+  it('gives the new entry when rootMargin changes and the ratio does not', () => {
+    const { rerender } = render(<Probe rootMargin="0px" />);
+    const before = { top: 0 } as DOMRectReadOnly;
+    last().fire(true, 1, { rootBounds: before });
+    expect(latestEntry?.rootBounds).toBe(before);
+
+    rerender(<Probe rootMargin="100px" />);
+    const after = { top: -100 } as DOMRectReadOnly;
+    last().fire(true, 1, { rootBounds: after });
+    expect(latestEntry?.rootBounds).toBe(after);
+  });
+
+  it('takes the last entry of a batch', () => {
     render(<Probe />);
-    last().fire(false);
-    const count = renders;
-    last().fire(false);
-    expect(renders).toBe(count);
+    last().fireBatch([
+      { isIntersecting: true, intersectionRatio: 1 },
+      { isIntersecting: false, intersectionRatio: 0 },
+    ]);
+    expect(state()).toBe('false 0');
+    expect(live()).toHaveLength(1);
+  });
+
+  it('takes the first time in view of a batch with once', () => {
+    render(<Probe once />);
+    const observer = last();
+    observer.fireBatch([
+      { isIntersecting: false, intersectionRatio: 0 },
+      { isIntersecting: true, intersectionRatio: 1 },
+      { isIntersecting: false, intersectionRatio: 0.5 },
+    ]);
+    expect(state()).toBe('true 1');
+    expect(observer.disconnected).toBe(true);
+  });
+
+  it('ignores an empty batch', () => {
+    render(<Probe />);
+    last().fireBatch([]);
+    expect(state()).toBe('false none');
+  });
+
+  it('watches a new element when once is turned on with it', () => {
+    const { rerender } = render(<Probe />);
     last().fire(true);
-    expect(renders).toBe(count + 1);
+    expect(state()).toBe('true 1');
+
+    rerender(<Probe once id="b" />);
+    expect(state()).toBe('false none');
+    expect(live()).toHaveLength(1);
+    expect(last().elements).toEqual([screen.getByTestId('b')]);
+
+    last().fire(true);
+    expect(state()).toBe('true 1');
+    expect(live()).toHaveLength(0);
   });
 
   it('stops after the first time in view with once', () => {

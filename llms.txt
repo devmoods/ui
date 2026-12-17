@@ -2086,8 +2086,8 @@ export function ProductReviews() {
   `entry` is the last `IntersectionObserverEntry`, or `null`.
 - Options: `root` (default the viewport), `rootMargin`, `threshold` (how
   much must show, from 0 to 1, default 0), `enabled` (`false` stops and
-  keeps the last value), `once` (stop the first time it is in view) and
-  `initialInView`.
+  keeps the last value), `once` (stop the first time it is in view, and
+  stay `true`, also for a new element) and `initialInView`.
 - The server, the first render and a new element use `initialInView`
   (default `false`). So does a browser without `IntersectionObserver`,
   which also means tests in jsdom.

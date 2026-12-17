@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export interface UseInViewOptions {
   /** The element to measure against. Default: the viewport. */
@@ -12,7 +12,10 @@ export interface UseInViewOptions {
   threshold?: number | number[];
   /** `false` stops watching and keeps the last value. Default: `true`. */
   enabled?: boolean;
-  /** Stop watching the first time the element is in view. */
+  /**
+   * Stop watching the first time the element is in view, and stay `true`,
+   * also for a new element.
+   */
   once?: boolean;
   /**
    * The value before the first measure: on the server, during hydration,
@@ -33,6 +36,8 @@ export interface UseInViewResult<T extends Element> {
 interface Measure {
   inView: boolean;
   entry: IntersectionObserverEntry;
+  /** In view while `once` was on, so it stays in view. */
+  done: boolean;
 }
 
 /**
@@ -55,16 +60,13 @@ export function useInView<T extends Element = Element>({
 }: UseInViewOptions = {}): UseInViewResult<T> {
   const [element, setElement] = useState<T | null>(null);
   const [measure, setMeasure] = useState<Measure | null>(null);
-  // The last measure, read by the observer. React renders again even when
-  // an updater gives back the same state, so compare before setting it.
-  const lastMeasure = useRef<Measure | null>(null);
 
   // By content, so an inline array does not start a new observer each render.
   const thresholds = Array.isArray(threshold) ? threshold : [threshold ?? 0];
   const thresholdKey = thresholds.join(',');
 
-  // With `once`, the first time in view is the last.
-  const done = once && measure?.inView === true;
+  // With `once`, the first time in view is the last, also for a new element.
+  const done = once && measure?.done === true;
   const current =
     done || (measure && measure.entry.target === element) ? measure : null;
 
@@ -82,29 +84,27 @@ export function useInView<T extends Element = Element>({
     let active = true;
     const observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries[entries.length - 1];
-        if (!active || !entry) {
+        if (!active || entries.length === 0) {
           return;
         }
-        const inView =
-          entry.isIntersecting &&
-          steps.some((step) => entry.intersectionRatio >= step);
+        // The browser stores thresholds as floats, so 0.7 becomes about
+        // 0.6999999. Compare with its value, not ours, or a ratio right at
+        // the threshold does not count. The list is sorted.
+        const lowest = observer.thresholds[0];
+        const isInView = (entry: IntersectionObserverEntry) =>
+          entry.isIntersecting && entry.intersectionRatio >= lowest;
+        // Entries can come in a batch, like in and then out again. `once`
+        // takes the first time in view, so it is not missed.
+        const entry =
+          (once && entries.find(isInView)) || entries[entries.length - 1];
+        const inView = isInView(entry);
         if (once && inView) {
           active = false;
           observer.disconnect();
         }
-        // No new render when nothing the caller can see has changed.
-        const previous = lastMeasure.current;
-        if (
-          previous &&
-          previous.inView === inView &&
-          previous.entry.target === entry.target &&
-          previous.entry.intersectionRatio === entry.intersectionRatio
-        ) {
-          return;
-        }
-        lastMeasure.current = { inView, entry };
-        setMeasure(lastMeasure.current);
+        // The browser only calls at a threshold, or with the first entry of
+        // a new observer, so each entry is news for the caller.
+        setMeasure({ inView, entry, done: once && inView });
       },
       { root, rootMargin, threshold: steps },
     );
