@@ -1483,8 +1483,8 @@ export function OrderFilters() {
   focus is back on the button that opened it, so an item can move focus or
   open a `Modal`. A disabled item can not be chosen. Each open starts with
   the first item active, and with an empty search unless you pass
-  `search`. The palette does not listen for `Ctrl+K` itself: add the
-  listener in the app, as in the example below. With `search` and
+  `search`. The palette does not listen for `Ctrl+K` itself: open it
+  with `useHotkeys` in the app, as in the example below. With `search` and
   `onSearchChange` the search text is yours: empty it when you open the
   palette, or set a text to open it with. To search on a server, also
   give the results as `items` with `filter={false}`, and set `loading`
@@ -1682,23 +1682,15 @@ A command palette that opens with the button or with `Ctrl+K` (`⌘K` on a
 Mac).
 
 ```tsx
-import { Button, CommandPalette, Modal } from '@devmoods/ui';
-import { useEffect, useState } from 'react';
+import { Button, CommandPalette, Modal, useHotkeys } from '@devmoods/ui';
+import { useState } from 'react';
 
 export function Commands({ navigate }: { navigate: (path: string) => void }) {
   const [open, setOpen] = useState(false);
   const [newProject, setNewProject] = useState(false);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'k' && (event.metaKey || event.ctrlKey)) {
-        event.preventDefault();
-        setOpen(true);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
+  // Also from a text field, where a shortcut without Ctrl or ⌘ is typing.
+  useHotkeys('mod+k', () => setOpen(true), { ignoreInputs: false });
 
   return (
     <>
@@ -2196,6 +2188,92 @@ export function ProductReviews() {
 - A "load more" sentinel stays in view when the new rows are short. Load
   again when `inView` is still `true` after the rows render, or show a
   button.
+
+### Keyboard shortcuts
+
+`useHotkeys` runs a function when the user presses a shortcut. Use it for
+`Ctrl+K` to open a `CommandPalette`, `/` to go to search, or single keys
+in a list. Show the shortcut in the page too, like in a `Tooltip` or a
+menu, as nobody can guess it.
+
+```tsx
+import { Input, Stack, useHotkeys } from '@devmoods/ui';
+import { useRef, useState } from 'react';
+
+const messages = ['Welcome', 'Your invoice', 'Meeting notes'];
+
+export function Inbox({ onSave }: { onSave: () => void }) {
+  const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const [selected, setSelected] = useState(0);
+
+  // `/` goes to search. Not while the user types in a field.
+  useHotkeys('/', () => searchRef.current?.focus());
+  // ⌘S on a Mac, Ctrl+S elsewhere. Also in a field, and no save dialog.
+  useHotkeys('mod+s', onSave, { ignoreInputs: false });
+  // Only while focus is in the list, and also when the key is held.
+  useHotkeys(
+    ['j', 'k'],
+    (_event, hotkey) => {
+      const step = hotkey === 'j' ? 1 : -1;
+      setSelected((index) =>
+        Math.min(messages.length - 1, Math.max(0, index + step)),
+      );
+    },
+    { target: listRef, repeat: true },
+  );
+
+  return (
+    <Stack spacing="m">
+      <Input ref={searchRef} type="search" label="Search (/)" />
+      <ul ref={listRef} tabIndex={0} aria-label="Messages">
+        {messages.map((title, index) => (
+          <li key={title} aria-current={index === selected || undefined}>
+            {title}
+          </li>
+        ))}
+      </ul>
+    </Stack>
+  );
+}
+```
+
+- `useHotkeys(keys, callback, options)`. `keys` is one hotkey or an
+  array. `callback(event, hotkey)` gets the hotkey that matched, as you
+  wrote it.
+- Write a hotkey as modifiers and a key with `+`: `mod+k`,
+  `ctrl+shift+p`, `alt+enter`, `escape`, `?`. Case does not matter.
+  `mod` is ⌘ on a Mac, iPhone and iPad, and Ctrl elsewhere. Other
+  modifiers: `ctrl`, `meta` (or `cmd`), `alt` (or `option`) and `shift`.
+  Key names are the `event.key` names, like `arrowdown` or `f2`, and
+  `esc`, `space`, `up`, `down`, `left`, `right`, `del`, `return` and
+  `plus` (for `+`) also work.
+- Letters and named keys need the exact modifiers: `k` does not run for
+  Shift+K. For a character like `?`, `/` or `@`, the keyboard layout
+  decides if it needs Shift, Option or AltGr, so `?` runs however the
+  user types it. Write `shift+` or `alt+` only when you want them.
+- When a modifier or the layout changes a letter or digit (Option+K
+  types `˚` on a Mac, and a Russian layout types `л`), the place of the
+  key counts: `alt+k` still runs.
+- Options: `enabled` (default `true`), `preventDefault` (default
+  `true`, so `mod+s` does not open the save dialog and `/` is not typed
+  into the field it focuses), `ignoreInputs` (default `true`: skip keys
+  typed in text fields, `<select>` and editable content, also in a
+  shadow root), `repeat` (default `false`: a held key runs once) and
+  `target`.
+- Without `target` it listens on the whole page. With `target`, a ref,
+  only keys pressed while focus is inside that element count. The
+  element must be rendered when the hook starts listening.
+- It skips keys for an input method (IME) and keys a component already
+  handled with `preventDefault()`, like Escape in an open popup. So of
+  two hooks for one key, only the first runs (unless it has
+  `preventDefault: false`), and a hook with `target` runs before one for
+  the whole page.
+- While a modal is open (`Modal`, `CommandPalette`, a `<dialog>` opened
+  with `showModal()`, or an element with `aria-modal="true"`), hooks for
+  the whole page do not run. For shortcuts inside a modal, give a
+  `target` inside it.
+- It listens only in the browser, so it is safe in server rendering.
 
 ### Small hooks and helpers
 

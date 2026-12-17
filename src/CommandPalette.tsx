@@ -99,7 +99,7 @@ const isGroup = (
  * A search field with a list of commands, in a dialog near the top of the
  * screen. Arrow keys move in the list, Enter runs the command and Escape
  * closes it. The app opens it, for example from a button or with
- * `Ctrl+K`.
+ * `useHotkeys('mod+k', ...)`.
  */
 export function CommandPalette({
   isOpen,

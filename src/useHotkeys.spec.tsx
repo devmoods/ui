@@ -1,0 +1,640 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { type ReactNode, type RefObject, useRef, useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { Modal } from './Modal';
+import { useHotkeys, type UseHotkeysOptions } from './useHotkeys';
+
+function setPlatform(value: string) {
+  Object.defineProperty(navigator, 'platform', {
+    configurable: true,
+    get: () => value,
+  });
+}
+
+afterEach(() => {
+  // Back to jsdom's own value.
+  delete (navigator as { platform?: string }).platform;
+  vi.restoreAllMocks();
+});
+
+function Shortcut({
+  keys,
+  callback,
+  options,
+  children,
+}: {
+  keys: string | string[];
+  callback: (event: KeyboardEvent, hotkey: string) => void;
+  options?: UseHotkeysOptions;
+  children?: ReactNode;
+}) {
+  useHotkeys(keys, callback, options);
+  return <>{children}</>;
+}
+
+function setup(
+  keys: string | string[],
+  options?: UseHotkeysOptions,
+  children?: ReactNode,
+) {
+  const callback = vi.fn();
+  const view = render(
+    <Shortcut keys={keys} callback={callback} options={options}>
+      {children}
+    </Shortcut>,
+  );
+  return { callback, ...view };
+}
+
+function press(init: KeyboardEventInit, target: EventTarget = document.body) {
+  const event = new KeyboardEvent('keydown', {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    ...init,
+  });
+  act(() => {
+    target.dispatchEvent(event);
+  });
+  return event;
+}
+
+describe('useHotkeys', () => {
+  it('runs the callback for a key, with the event and the hotkey', async () => {
+    const user = userEvent.setup();
+    const { callback } = setup(['g', 'shift+?']);
+
+    await user.keyboard('g');
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback.mock.calls[0][1]).toBe('g');
+    expect(callback.mock.calls[0][0]).toBeInstanceOf(KeyboardEvent);
+
+    await user.keyboard('h');
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('maps mod to Meta on Apple platforms and Ctrl elsewhere', () => {
+    setPlatform('MacIntel');
+    const { callback } = setup('mod+k');
+    press({ key: 'k', ctrlKey: true });
+    expect(callback).not.toHaveBeenCalled();
+    press({ key: 'k', metaKey: true });
+    expect(callback).toHaveBeenCalledTimes(1);
+
+    setPlatform('iPhone');
+    press({ key: 'k', metaKey: true });
+    expect(callback).toHaveBeenCalledTimes(2);
+
+    setPlatform('Win32');
+    press({ key: 'k', metaKey: true });
+    expect(callback).toHaveBeenCalledTimes(2);
+    press({ key: 'k', ctrlKey: true });
+    expect(callback).toHaveBeenCalledTimes(3);
+    // Both modifiers is another shortcut.
+    press({ key: 'k', ctrlKey: true, metaKey: true });
+    expect(callback).toHaveBeenCalledTimes(3);
+  });
+
+  it('reads the platform from userAgentData when there is one', () => {
+    setPlatform('');
+    Object.defineProperty(navigator, 'userAgentData', {
+      configurable: true,
+      value: { platform: 'macOS' },
+    });
+    try {
+      const { callback } = setup('mod+s');
+      press({ key: 's', metaKey: true });
+      expect(callback).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (navigator as { userAgentData?: unknown }).userAgentData;
+    }
+  });
+
+  it('needs the exact modifiers for letters and named keys', () => {
+    const { callback } = setup(['ctrl+shift+p', 'alt+enter', 'a']);
+    press({ key: 'P', ctrlKey: true, shiftKey: true });
+    expect(callback).toHaveBeenLastCalledWith(
+      expect.any(KeyboardEvent),
+      'ctrl+shift+p',
+    );
+    press({ key: 'p', ctrlKey: true });
+    press({ key: 'Enter' });
+    press({ key: 'A', shiftKey: true });
+    press({ key: 'a', altKey: true });
+    expect(callback).toHaveBeenCalledTimes(1);
+    press({ key: 'Enter', altKey: true });
+    press({ key: 'a' });
+    expect(callback).toHaveBeenCalledTimes(3);
+  });
+
+  it('matches without case, and with names for keys', () => {
+    const { callback } = setup([
+      'Mod+K',
+      'esc',
+      'space',
+      'plus',
+      'up',
+      'del',
+      'return',
+    ]);
+    setPlatform('Win32');
+    press({ key: 'k', ctrlKey: true });
+    press({ key: 'Escape' });
+    press({ key: ' ' });
+    press({ key: '+', shiftKey: true });
+    press({ key: 'ArrowUp' });
+    press({ key: 'Delete' });
+    press({ key: 'Enter' });
+    expect(callback.mock.calls.map((call) => call[1])).toEqual([
+      'Mod+K',
+      'esc',
+      'space',
+      'plus',
+      'up',
+      'del',
+      'return',
+    ]);
+    // Space is a key, not a character: Shift+Space is another shortcut.
+    press({ key: ' ', shiftKey: true });
+    expect(callback).toHaveBeenCalledTimes(7);
+  });
+
+  it('lets the layout decide Shift, Option and AltGr for characters', () => {
+    const { callback } = setup(['?', '/', '@', 'ctrl+/']);
+    // US: Shift+/ types ?. Norwegian: Shift+7 types /.
+    press({ key: '?', shiftKey: true });
+    press({ key: '/', shiftKey: true, code: 'Digit7' });
+    // Norwegian Mac: Option+2. Norwegian Windows: AltGr+2 sets Ctrl and Alt.
+    press({ key: '@', altKey: true });
+    press({
+      key: '@',
+      ctrlKey: true,
+      altKey: true,
+      modifierAltGraph: true,
+    } as KeyboardEventInit);
+    expect(callback.mock.calls.map((call) => call[1])).toEqual([
+      '?',
+      '/',
+      '@',
+      '@',
+    ]);
+    // Ctrl and Meta still count.
+    press({ key: '@', ctrlKey: true, altKey: true });
+    press({ key: '/', metaKey: true });
+    press({ key: '/', ctrlKey: true });
+    expect(callback.mock.calls.map((call) => call[1])).toEqual([
+      '?',
+      '/',
+      '@',
+      '@',
+      'ctrl+/',
+    ]);
+  });
+
+  it('needs Shift and Alt for a character when the hotkey names them', () => {
+    const { callback } = setup(['shift+?', 'alt+-']);
+    press({ key: '?' });
+    press({ key: '-' });
+    expect(callback).not.toHaveBeenCalled();
+    press({ key: '?', shiftKey: true });
+    press({ key: '-', altKey: true });
+    expect(callback).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses the place of a letter or digit when the character changed', () => {
+    const { callback } = setup(['alt+k', 'shift+1', 'mod+1', 'ctrl+j']);
+    setPlatform('Win32');
+    // Option+K on a Mac.
+    press({ key: '˚', altKey: true, code: 'KeyK' });
+    // Shift+1 on a US layout.
+    press({ key: '!', shiftKey: true, code: 'Digit1' });
+    // A French layout types & on the 1 key.
+    press({ key: '&', ctrlKey: true, code: 'Digit1' });
+    // Russian layout.
+    press({ key: 'о', ctrlKey: true, code: 'KeyJ' });
+    expect(callback.mock.calls.map((call) => call[1])).toEqual([
+      'alt+k',
+      'shift+1',
+      'mod+1',
+      'ctrl+j',
+    ]);
+    // Dvorak types the letter on another key: the letter wins.
+    press({ key: 'p', ctrlKey: true, code: 'KeyJ' });
+    // A Dead key with the wrong place.
+    press({ key: 'Dead', altKey: true, code: 'KeyE' });
+    expect(callback).toHaveBeenCalledTimes(4);
+  });
+
+  it('prevents the default, unless told not to', () => {
+    const { callback, rerender } = setup('/');
+    expect(press({ key: '/' }).defaultPrevented).toBe(true);
+    rerender(
+      <Shortcut
+        keys="/"
+        callback={callback}
+        options={{ preventDefault: false }}
+      />,
+    );
+    expect(press({ key: '/' }).defaultPrevented).toBe(false);
+    expect(callback).toHaveBeenCalledTimes(2);
+    // A key that does not match is left alone.
+    expect(press({ key: 'x' }).defaultPrevented).toBe(false);
+  });
+
+  it('runs one hook for a key, as the first one prevents the default', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    render(
+      <>
+        <Shortcut keys="escape" callback={first} />
+        <Shortcut keys="escape" callback={second} />
+      </>,
+    );
+    press({ key: 'Escape' });
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it('skips a key a component already handled', () => {
+    const { callback } = setup(
+      'escape',
+      undefined,
+      <button type="button" onKeyDown={(event) => event.preventDefault()}>
+        Close
+      </button>,
+    );
+    press({ key: 'Escape' }, screen.getByRole('button'));
+    expect(callback).not.toHaveBeenCalled();
+  });
+
+  it('skips keys from an input method', () => {
+    const { callback } = setup('enter');
+    press({ key: 'Enter', isComposing: true });
+    // oxlint-disable-next-line typescript/no-deprecated
+    press({ key: 'Process', keyCode: 229 });
+    // Safari ends composition with keyCode 229 and the real key.
+    // oxlint-disable-next-line typescript/no-deprecated
+    press({ key: 'Enter', keyCode: 229 });
+    expect(callback).not.toHaveBeenCalled();
+    press({ key: 'Enter' });
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips a held key, unless repeat is on', () => {
+    const { callback, rerender } = setup('j');
+    press({ key: 'j' });
+    press({ key: 'j', repeat: true });
+    expect(callback).toHaveBeenCalledTimes(1);
+    rerender(
+      <Shortcut keys="j" callback={callback} options={{ repeat: true }} />,
+    );
+    press({ key: 'j', repeat: true });
+    expect(callback).toHaveBeenCalledTimes(2);
+  });
+
+  it('skips keys typed in fields, unless ignoreInputs is false', async () => {
+    const user = userEvent.setup();
+    const fields = (
+      <>
+        <input aria-label="Text" />
+        <input aria-label="Search" type="search" />
+        <textarea aria-label="Notes" />
+        <select aria-label="Size">
+          <option>S</option>
+        </select>
+        <div
+          contentEditable
+          suppressContentEditableWarning
+          aria-label="Editor"
+          role="textbox"
+        >
+          <b>bold</b>
+        </div>
+        <div
+          contentEditable="false"
+          suppressContentEditableWarning
+          aria-label="Locked"
+          role="note"
+        >
+          text
+        </div>
+        <input aria-label="Agree" type="checkbox" />
+        <button type="button">Save</button>
+      </>
+    );
+    const { callback, rerender } = setup('g', undefined, fields);
+
+    for (const name of ['Text', 'Search', 'Notes']) {
+      await user.type(screen.getByLabelText(name), 'g');
+    }
+    press({ key: 'g' }, screen.getByLabelText('Size'));
+    press({ key: 'g' }, screen.getByText('bold'));
+    expect(callback).not.toHaveBeenCalled();
+
+    press({ key: 'g' }, screen.getByText('text'));
+    press({ key: 'g' }, screen.getByLabelText('Agree'));
+    press({ key: 'g' }, screen.getByRole('button'));
+    expect(callback).toHaveBeenCalledTimes(3);
+
+    rerender(
+      <Shortcut keys="g" callback={callback} options={{ ignoreInputs: false }}>
+        {fields}
+      </Shortcut>,
+    );
+    await user.type(screen.getByLabelText('Text'), 'g');
+    expect(callback).toHaveBeenCalledTimes(4);
+  });
+
+  it('uses isContentEditable where the browser has it', () => {
+    const { callback } = setup('g', undefined, <span>Rich text</span>);
+    const span = screen.getByText('Rich text');
+    Object.defineProperty(span, 'isContentEditable', { value: true });
+    press({ key: 'g' }, span);
+    expect(callback).not.toHaveBeenCalled();
+  });
+
+  it('sees a field inside a shadow root', () => {
+    const { callback } = setup('g', undefined, <div data-testid="host" />);
+    const host = screen.getByTestId('host');
+    const root = host.attachShadow({ mode: 'open' });
+    const input = document.createElement('input');
+    root.append(input);
+    // The event target outside the shadow root is the host, not the input.
+    press({ key: 'g' }, input);
+    expect(callback).not.toHaveBeenCalled();
+    press({ key: 'g' }, host);
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('listens only inside the target', () => {
+    const callback = vi.fn();
+    function Panel() {
+      const ref = useRef<HTMLDivElement>(null);
+      useHotkeys('delete', callback, { target: ref });
+      return (
+        <>
+          <div ref={ref}>
+            <button type="button">Inside</button>
+          </div>
+          <button type="button">Outside</button>
+        </>
+      );
+    }
+    render(<Panel />);
+    press({ key: 'Delete' }, screen.getByRole('button', { name: 'Outside' }));
+    expect(callback).not.toHaveBeenCalled();
+    press({ key: 'Delete' }, screen.getByRole('button', { name: 'Inside' }));
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs a scoped hook first, so it wins over a page hook', () => {
+    const order: string[] = [];
+    function Page() {
+      const ref = useRef<HTMLDivElement>(null);
+      useHotkeys('escape', () => order.push('page'));
+      return (
+        <div ref={ref}>
+          <Scoped scope={ref} />
+          <button type="button">Inside</button>
+        </div>
+      );
+    }
+    function Scoped({ scope }: { scope: RefObject<HTMLDivElement | null> }) {
+      useHotkeys('escape', () => order.push('panel'), { target: scope });
+      return null;
+    }
+    render(<Page />);
+    press({ key: 'Escape' }, screen.getByRole('button'));
+    expect(order).toEqual(['panel']);
+  });
+
+  it('warns when the target is not rendered', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const callback = vi.fn();
+    function Panel() {
+      const ref = useRef<HTMLDivElement>(null);
+      useHotkeys('delete', callback, { target: ref });
+      return null;
+    }
+    render(<Panel />);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('`target.current` is null'),
+    );
+    press({ key: 'Delete' });
+    expect(callback).not.toHaveBeenCalled();
+  });
+
+  it('stops listening when disabled and on unmount', () => {
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const { callback, rerender, unmount } = setup('j');
+    rerender(
+      <Shortcut keys="j" callback={callback} options={{ enabled: false }} />,
+    );
+    press({ key: 'j' });
+    expect(callback).not.toHaveBeenCalled();
+    rerender(<Shortcut keys="j" callback={callback} />);
+    press({ key: 'j' });
+    expect(callback).toHaveBeenCalledTimes(1);
+    unmount();
+    press({ key: 'j' });
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(remove).toHaveBeenCalledWith('keydown', expect.any(Function));
+  });
+
+  it('calls the latest callback without a new listener', () => {
+    const add = vi.spyOn(window, 'addEventListener');
+    function Counter() {
+      const [count, setCount] = useState(0);
+      useHotkeys(['j'], () => setCount(count + 1));
+      return <output>{count}</output>;
+    }
+    render(<Counter />);
+    const listeners = add.mock.calls.filter(([type]) => type === 'keydown');
+    press({ key: 'j' });
+    press({ key: 'j' });
+    expect(screen.getByRole('status')).toHaveTextContent('2');
+    expect(add.mock.calls.filter(([type]) => type === 'keydown')).toEqual(
+      listeners,
+    );
+  });
+
+  it('warns about a hotkey it can not read', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { callback } = setup(['ctrl+', 'a+b', '', 'shift', 'x']);
+    expect(warn).toHaveBeenCalledTimes(4);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"a+b"'));
+    press({ key: 'x' });
+    press({ key: 'Shift', shiftKey: true });
+    expect(callback.mock.calls.map((call) => call[1])).toEqual(['x']);
+  });
+
+  it('skips a keydown without a key, like Chrome sends for autofill', () => {
+    const { callback } = setup('a');
+    const event = new KeyboardEvent('keydown', { bubbles: true });
+    Object.defineProperty(event, 'key', { value: undefined });
+    act(() => {
+      document.body.dispatchEvent(event);
+    });
+    expect(callback).not.toHaveBeenCalled();
+  });
+
+  it('runs for a key sent to the window itself', () => {
+    const { callback } = setup('a');
+    press({ key: 'a' }, window);
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not warn in production', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      function Panel() {
+        const ref = useRef<HTMLDivElement>(null);
+        useHotkeys('ctrl+', () => {}, { target: ref });
+        return null;
+      }
+      render(<Panel />);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  describe('modals', () => {
+    it('does not run while a Modal is open', async () => {
+      const user = userEvent.setup();
+      // jsdom has no inert, and Ariakit uses it when the browser has it.
+      Object.defineProperty(HTMLElement.prototype, 'inert', {
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.hasAttribute('inert');
+        },
+        set(this: HTMLElement, value: boolean) {
+          this.toggleAttribute('inert', value);
+        },
+      });
+      try {
+        const page = vi.fn();
+        const inModal = vi.fn();
+        function App() {
+          const [open, setOpen] = useState(false);
+          useHotkeys('n', page);
+          return (
+            <>
+              <button type="button" onClick={() => setOpen(true)}>
+                Open
+              </button>
+              <Modal
+                isOpen={open}
+                onDismiss={() => setOpen(false)}
+                title="Edit"
+              >
+                <ModalForm onKey={inModal} />
+              </Modal>
+            </>
+          );
+        }
+        function ModalForm({ onKey }: { onKey: () => void }) {
+          const ref = useRef<HTMLFormElement>(null);
+          useHotkeys('n', onKey, { target: ref });
+          return (
+            <form ref={ref}>
+              <button type="button">Save</button>
+            </form>
+          );
+        }
+        render(<App />);
+        await user.keyboard('n');
+        expect(page).toHaveBeenCalledTimes(1);
+
+        await user.click(screen.getByRole('button', { name: 'Open' }));
+        await screen.findByRole('dialog');
+        press({ key: 'n' }, screen.getByRole('button', { name: 'Save' }));
+        press({ key: 'n' });
+        expect(page).toHaveBeenCalledTimes(1);
+        expect(inModal).toHaveBeenCalledTimes(1);
+      } finally {
+        delete (HTMLElement.prototype as { inert?: boolean }).inert;
+      }
+    });
+
+    it('does not run while an aria-modal element shows', () => {
+      const { callback, rerender } = setup(
+        'n',
+        undefined,
+        <div role="dialog" aria-modal="true" aria-label="Menu" />,
+      );
+      press({ key: 'n' });
+      expect(callback).not.toHaveBeenCalled();
+
+      // A closed one that stays in the page does not count.
+      rerender(
+        <Shortcut keys="n" callback={callback}>
+          <div hidden>
+            <div role="dialog" aria-modal="true" aria-label="Menu" />
+          </div>
+        </Shortcut>,
+      );
+      press({ key: 'n' });
+      expect(callback).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not run while a native modal dialog is open', () => {
+      const { callback } = setup(
+        'n',
+        undefined,
+        <>
+          <dialog open data-testid="modal" />
+          <dialog open data-testid="plain" />
+        </>,
+      );
+      const modal = screen.getByTestId('modal');
+      const plain = screen.getByTestId('plain');
+      const matches = Element.prototype.matches;
+      vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+        this: Element,
+        selector: string,
+      ) {
+        if (selector === 'dialog:modal') {
+          return this === modal;
+        }
+        return matches.call(this, selector);
+      });
+      press({ key: 'n' });
+      expect(callback).not.toHaveBeenCalled();
+
+      modal.removeAttribute('open');
+      press({ key: 'n' });
+      expect(callback).toHaveBeenCalledTimes(1);
+      expect(plain).toBeInTheDocument();
+    });
+
+    it('ignores :modal in a browser that does not know it', () => {
+      const { callback } = setup('n', undefined, <dialog open />);
+      const matches = Element.prototype.matches;
+      vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+        this: Element,
+        selector: string,
+      ) {
+        if (selector === 'dialog:modal') {
+          throw new SyntaxError('unknown pseudo-class');
+        }
+        return matches.call(this, selector);
+      });
+      press({ key: 'n' });
+      expect(callback).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('works when rendered on the server', async () => {
+    const { renderToString } = await import('react-dom/server');
+    const html = renderToString(
+      <Shortcut keys="mod+k" callback={() => {}}>
+        <p>Page</p>
+      </Shortcut>,
+    );
+    expect(html).toBe('<p>Page</p>');
+  });
+});

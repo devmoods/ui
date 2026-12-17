@@ -82,6 +82,7 @@ export * from './useCounter';
 export * from './useCycle';
 export * from './useDebounce';
 export * from './useFormat';
+export * from './useHotkeys';
 export * from './useInterval';
 export * from './useInView';
 export * from './useIsStandalone';
