@@ -553,6 +553,23 @@ test.each([
   ]);
 });
 
+// Firefox before 121 drops a rule with :has() in it, also the other
+// selectors of that rule. A rich ListGroupItem is 44px high there too.
+test('a rich ListGroupItem is 44px high without :has()', () => {
+  const heights: Record<string, string> = {};
+  getSheet('ListGroup.module.scss').root.walkDecls('min-height', (decl) => {
+    const rule = decl.parent as Rule;
+    if (rule.selectors.length > 1 && rule.selector.includes(':has(')) {
+      heights[rule.selector] = 'shares a rule with :has()';
+    }
+    for (const selector of rule.selectors) {
+      heights[selector.replace(/\s+/g, ' ')] ??= decl.value;
+    }
+  });
+  expect(heights['.rich']).toBe('44px');
+  expect(Object.values(heights)).not.toContain('shares a rule with :has()');
+});
+
 // With viewport-fit=cover, a toast at the top must not go under the notch.
 test('the toast region keeps clear of the safe area', () => {
   const found: Record<string, string> = {};

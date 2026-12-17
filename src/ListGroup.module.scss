@@ -49,7 +49,6 @@
 .listGroupItem {
   --link-overlay-radius: 0;
   position: relative;
-  min-height: 44px;
   padding: var(--list-group-padding);
   border-top: var(--borders-width) var(--borders-style) var(--colors-border);
 
@@ -58,7 +57,15 @@
   }
 }
 
+// Rows that can be tapped are 44px high. A row with only text keeps its
+// own height, as a block row would get all the extra space below the text.
+.listGroupItem:has(a, button, [data-link-overlay]) {
+  min-height: 44px;
+}
+
+// On its own, as a browser without :has() drops a whole rule with it.
 .rich {
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: var(--spacing-s);
