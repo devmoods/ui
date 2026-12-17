@@ -168,6 +168,19 @@ describe('useDebounce', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('does not wait again when it renders with the same object', () => {
+    const first = { title: 'a' };
+    const draft = { title: 'ab' };
+    const { result, rerender } = renderDebounce(first);
+
+    rerender({ value: draft, delay: 100 });
+    advance(50);
+    rerender({ value: draft, delay: 100 });
+    advance(50);
+    expect(result.current).toBe(draft);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('keeps a function value without calling it', () => {
     const first = vi.fn(() => 'first result');
     const second = vi.fn(() => 'second result');

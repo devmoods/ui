@@ -2173,6 +2173,10 @@ export function PeopleSearch() {
   0 or less updates on the next timer. A `NaN` or infinite delay keeps the
   current value.
 - A function as `value` is kept as it is, not called.
+- A change is a value that is not `Object.is` the last one. An object or
+  function made during render, like `useDebounce({ title, body }, 500)`,
+  is new on each render, so the wait starts again and may never end.
+  Pass the object you keep in state, or make it with `useMemo`.
 
 ### Pull to refresh
 
