@@ -1494,10 +1494,14 @@ function SpreadsheetContent({
     startDrag('fill', event.pointerId);
   };
 
+  // The drag that resizes a column. `end` removes its listeners and, with
+  // `commitWidth`, tells the parent the width it showed.
   const resizePointerRef = useRef<{
-    id: number;
     handle: HTMLDivElement;
+    end: (commitWidth: boolean) => void;
   } | null>(null);
+
+  useEffect(() => () => resizePointerRef.current?.end(false), []);
 
   const onResizePointerDown = (
     event: PointerEvent<HTMLDivElement>,
@@ -1506,13 +1510,13 @@ function SpreadsheetContent({
     event.preventDefault();
     event.stopPropagation();
     // A handle that left the DOM mid-drag (virtualized header) never gets its
-    // pointerup, so its lock must not block new resizes.
+    // pointerup, so its lock must not block new resizes. End that drag first.
     if (resizePointerRef.current?.handle.isConnected) {
       return;
     }
+    resizePointerRef.current?.end(true);
     const handle = event.currentTarget;
     const doc = handle.ownerDocument;
-    resizePointerRef.current = { id: event.pointerId, handle };
     handle.setPointerCapture?.(event.pointerId);
     const startX = event.clientX;
     const before = offsets[col + 1] - offsets[col];
@@ -1529,23 +1533,22 @@ function SpreadsheetContent({
         current[col] === width ? current : { ...current, [col]: width },
       );
     };
-    const onUp = (upEvent: globalThis.PointerEvent) => {
-      if (
-        upEvent.pointerId !== event.pointerId ||
-        resizePointerRef.current?.id !== event.pointerId ||
-        resizePointerRef.current.handle !== handle
-      ) {
-        return;
-      }
+    const end = (commitWidth: boolean) => {
       resizePointerRef.current = null;
       handle.removeEventListener('pointermove', onMove);
       doc.removeEventListener('pointerup', onUp, true);
       doc.removeEventListener('pointercancel', onUp, true);
       doc.removeEventListener('lostpointercapture', onUp, true);
-      if (width !== before) {
+      if (commitWidth && width !== before) {
         onColumnResize?.(col, width);
       }
     };
+    const onUp = (upEvent: globalThis.PointerEvent) => {
+      if (upEvent.pointerId === event.pointerId) {
+        end(true);
+      }
+    };
+    resizePointerRef.current = { handle, end };
     handle.addEventListener('pointermove', onMove);
     // Listen on ownerDocument in capture phase so a virtualized header that
     // unmounts mid-drag still cleans up and commits the visible width.
