@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface ElementSize {
   width: number;
@@ -12,9 +12,13 @@ export interface UseElementSizeOptions {
    * - `'border-box'`: with padding and border, like `offsetWidth`.
    * - `'device-pixel-content-box'`: the content box in screen pixels, for
    *   the size of a `<canvas>` buffer. Browsers without it (Safari) get the
-   *   content box times `devicePixelRatio`, rounded.
+   *   content box times `devicePixelRatio`, rounded, also when the window
+   *   moves to another screen.
    *
    * Sizes are in CSS pixels and can have decimals, except screen pixels.
+   * The border box and screen pixels go along the text: when only the
+   * writing mode changes, the browser does not measure again. Give the
+   * element a `key` from the writing mode if it can change.
    */
   box?: ResizeObserverBoxOptions;
   /** `false` stops watching and keeps the last size. Default: `true`. */
@@ -87,46 +91,73 @@ export function useElementSize<T extends Element = Element>({
 }: UseElementSizeOptions = {}): UseElementSizeResult<T> {
   const [element, setElement] = useState<T | null>(null);
   const [measure, setMeasure] = useState<Measure | null>(null);
+  // The same as `measure`, for the observer. It lives longer than one
+  // observer, so a new box or `enabled` again does not render the same size.
+  const last = useRef<Measure | null>(null);
 
   useEffect(() => {
     // Do not keep an old or removed element in memory.
-    setMeasure((previous) =>
-      previous && previous.target !== element ? null : previous,
-    );
+    if (last.current && last.current.target !== element) {
+      last.current = null;
+      setMeasure(null);
+    }
     if (!element || !enabled || typeof ResizeObserver === 'undefined') {
       return;
     }
 
     let active = true;
-    let last: ElementSize | null = null;
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[entries.length - 1];
-      if (!active || !entry) {
+    let lastEntry: ResizeObserverEntry | null = null;
+    const update = () => {
+      if (!active || !lastEntry) {
         return;
       }
-      const next = sizeOf(entry, box);
+      const { width, height } = sizeOf(lastEntry, box);
+      const previous = last.current;
       // The same size does not set state, so React does not render again.
       if (
-        last &&
-        Object.is(last.width, next.width) &&
-        Object.is(last.height, next.height)
+        previous?.target === lastEntry.target &&
+        Object.is(previous.width, width) &&
+        Object.is(previous.height, height)
       ) {
         return;
       }
-      last = next;
-      setMeasure({ target: entry.target, ...next });
+      last.current = { target: lastEntry.target, width, height };
+      setMeasure(last.current);
+    };
+
+    const observer = new ResizeObserver((entries) => {
+      lastEntry = entries[entries.length - 1] ?? lastEntry;
+      update();
     });
+
+    // Safari has no device-pixel-content-box, and throws. sizeOf scales
+    // the content box then, so follow devicePixelRatio too: it changes
+    // when the window moves to another screen, and the box does not.
+    let ratioQuery: MediaQueryList | null = null;
+    const watchRatio = () => {
+      ratioQuery?.removeEventListener('change', onRatio);
+      ratioQuery = window.matchMedia?.(
+        `(resolution: ${window.devicePixelRatio || 1}dppx)`,
+      );
+      ratioQuery?.addEventListener('change', onRatio);
+    };
+    const onRatio = () => {
+      if (active) {
+        update();
+        watchRatio();
+      }
+    };
     try {
       observer.observe(element, { box });
     } catch {
-      // Safari has no device-pixel-content-box, and throws. sizeOf scales
-      // the content box instead.
       observer.observe(element, { box: 'content-box' });
+      watchRatio();
     }
 
     return () => {
       active = false;
       observer.disconnect();
+      ratioQuery?.removeEventListener('change', onRatio);
     };
   }, [element, box, enabled]);
 

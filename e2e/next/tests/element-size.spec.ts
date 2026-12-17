@@ -47,3 +47,18 @@ test('useElementSize keeps width and height in vertical text', async ({
   // 40x120 inside 10px padding, and no border.
   await expect(page.locator('#vertical-size')).toHaveText('60x140');
 });
+
+test('useElementSize measures again when the writing mode changes', async ({
+  page,
+}) => {
+  // Turning the text keeps the inline and block size, so the browser does
+  // not tell the observer. The page gives the box a key from the mode.
+  await expectCleanHydration(page, '/element-size');
+  const turning = page.locator('#turning-size');
+  // 100 along the text and 50 across it, inside 10px padding.
+  await expect(turning).toHaveText('120x70');
+  await page.getByRole('button', { name: 'Turn the text' }).click();
+  await expect(turning).toHaveText('70x120');
+  await page.getByRole('button', { name: 'Turn the text' }).click();
+  await expect(turning).toHaveText('120x70');
+});

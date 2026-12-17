@@ -51,6 +51,27 @@ class MockObserver {
   }
 }
 
+// A matchMedia that tells which queries are watched, and can say that
+// one changed, like when the window moves to another screen.
+class MockQuery {
+  static all: MockQuery[] = [];
+  listeners = new Set<() => void>();
+  constructor(public media: string) {
+    MockQuery.all.push(this);
+  }
+  addEventListener(_type: string, listener: () => void) {
+    this.listeners.add(listener);
+  }
+  removeEventListener(_type: string, listener: () => void) {
+    this.listeners.delete(listener);
+  }
+  change() {
+    act(() => this.listeners.forEach((listener) => listener()));
+  }
+}
+
+const watched = () => MockQuery.all.filter((q) => q.listeners.size > 0);
+
 const live = () => MockObserver.instances.filter((o) => !o.disconnected);
 const last = () => MockObserver.instances[MockObserver.instances.length - 1];
 
@@ -90,15 +111,22 @@ const boxSize = (inlineSize: number, blockSize: number) => [
   { inlineSize, blockSize },
 ];
 
+const setupMatchMedia = window.matchMedia;
+
 beforeEach(() => {
   MockObserver.instances = [];
   MockObserver.unknownBoxes = [];
+  MockQuery.all = [];
   renders = 0;
   vi.stubGlobal('ResizeObserver', MockObserver);
+  // setupTests.ts defines it so vi.stubGlobal can not replace it.
+  window.matchMedia = ((media: string) =>
+    new MockQuery(media)) as unknown as typeof window.matchMedia;
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.matchMedia = setupMatchMedia;
 });
 
 describe('useElementSize', () => {
@@ -207,9 +235,81 @@ describe('useElementSize', () => {
     expect(size()).toBe('151x75');
   });
 
+  it('follows a new devicePixelRatio where screen pixels are missing', () => {
+    vi.stubGlobal('devicePixelRatio', 2);
+    MockObserver.unknownBoxes = ['device-pixel-content-box'];
+    render(<Probe box="device-pixel-content-box" />);
+    // No entry yet: a change has nothing to scale.
+    watched()[0].change();
+    expect(size()).toBe('0x0');
+
+    last().fireSize(100, 50);
+    expect(size()).toBe('200x100');
+    expect(watched().map((q) => q.media)).toEqual(['(resolution: 2dppx)']);
+
+    // The window moves to another screen. The CSS box stays the same.
+    vi.stubGlobal('devicePixelRatio', 1);
+    watched()[0].change();
+    expect(size()).toBe('100x50');
+    expect(watched().map((q) => q.media)).toEqual(['(resolution: 1dppx)']);
+
+    vi.stubGlobal('devicePixelRatio', 3);
+    watched()[0].change();
+    expect(size()).toBe('300x150');
+  });
+
+  it('stops following devicePixelRatio when disabled or unmounted', () => {
+    vi.stubGlobal('devicePixelRatio', 2);
+    MockObserver.unknownBoxes = ['device-pixel-content-box'];
+    const { rerender, unmount } = render(
+      <Probe box="device-pixel-content-box" />,
+    );
+    last().fireSize(100, 50);
+    const query = watched()[0];
+
+    rerender(<Probe box="device-pixel-content-box" enabled={false} />);
+    expect(watched()).toHaveLength(0);
+    // A change that was already on its way when the hook stopped.
+    vi.stubGlobal('devicePixelRatio', 1);
+    query.listeners.add(() => {});
+    query.change();
+    expect(size()).toBe('200x100');
+
+    rerender(<Probe box="device-pixel-content-box" />);
+    expect(watched().filter((q) => q !== query)).toHaveLength(1);
+    unmount();
+    expect(watched().filter((q) => q !== query)).toHaveLength(0);
+  });
+
+  it('ignores a ratio change that comes after the cleanup', () => {
+    MockObserver.unknownBoxes = ['device-pixel-content-box'];
+    const { unmount } = render(<Probe box="device-pixel-content-box" />);
+    const query = watched()[0];
+    const [listener] = query.listeners;
+    unmount();
+    act(() => listener());
+    expect(watched()).toHaveLength(0);
+  });
+
+  it('does not watch devicePixelRatio when the browser has screen pixels', () => {
+    render(<Probe box="device-pixel-content-box" />);
+    expect(MockQuery.all).toHaveLength(0);
+  });
+
+  it('scales screen pixels without matchMedia', () => {
+    vi.stubGlobal('devicePixelRatio', 2);
+    window.matchMedia = undefined as unknown as typeof window.matchMedia;
+    MockObserver.unknownBoxes = ['device-pixel-content-box'];
+    render(<Probe box="device-pixel-content-box" />);
+    last().fireSize(100, 50);
+    expect(size()).toBe('200x100');
+  });
+
   it('uses 1 for a missing devicePixelRatio', () => {
     vi.stubGlobal('devicePixelRatio', 0);
+    MockObserver.unknownBoxes = ['device-pixel-content-box'];
     render(<Probe box="device-pixel-content-box" />);
+    expect(watched()[0].media).toBe('(resolution: 1dppx)');
     last().fireSize(100.4, 50);
     expect(size()).toBe('100x50');
   });
@@ -265,6 +365,28 @@ describe('useElementSize', () => {
     expect(size()).toBe('0x0');
     last().fireSize(200, 80);
     expect(size()).toBe('200x80');
+  });
+
+  it('does not render again for the same size after enabled again', () => {
+    const { rerender } = render(<Probe />);
+    last().fireSize(100, 50);
+    rerender(<Probe enabled={false} />);
+    rerender(<Probe />);
+    const before = renders;
+    last().fireSize(100, 50);
+    expect(renders).toBe(before);
+    last().fireSize(120, 50);
+    expect(renders).toBe(before + 1);
+    expect(size()).toBe('120x50');
+  });
+
+  it('does not render again for the same size in a new box', () => {
+    const { rerender } = render(<Probe />);
+    last().fireSize(100, 50);
+    rerender(<Probe box="border-box" />);
+    const before = renders;
+    last().fire({ borderBoxSize: boxSize(100, 50) });
+    expect(renders).toBe(before);
   });
 
   it('ignores entries after a disconnect', () => {

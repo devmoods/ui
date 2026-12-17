@@ -2259,6 +2259,13 @@ export function SalesChart() {
   element most often has.
 - An element with `display: none` measures `0` by `0`, and gets its size
   back when it shows again.
+- With `'device-pixel-content-box'`, the size follows the screen, also
+  when the window moves to a screen with other pixels.
+- The border box and screen pixels go along the text. When only the
+  writing mode changes (`writing-mode: vertical-rl`), the browser does
+  not measure again, and `width` and `height` stay swapped. If it can
+  change, give the element `key={writingMode}`, so it is measured as a
+  new element.
 - The size comes after the browser has laid out the page, so the first
   frame can show `initialSize`. Give the element its size with CSS, and
   do not make its own size depend on the measure, or it can change in
