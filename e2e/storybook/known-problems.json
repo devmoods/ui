@@ -5,6 +5,9 @@
   "phone tap-target Button": {
     "tap-target": 5
   },
+  "phone tap-target Calendar": {
+    "tap-target": 84
+  },
   "phone tap-target Combobox": {
     "tap-target": 5
   },
