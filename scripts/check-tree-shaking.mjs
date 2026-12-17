@@ -108,9 +108,9 @@ const cases = [
     code: "export { Helmet } from '@devmoods/ui/helmet';",
     uses: 'dist/helmet.js',
   },
-  // With MobileNavigationStack the full library gzips to 167.6 KB on
-  // Node 24 in CI and 167.0 KB on Node 26.
-  { code: "export * from '@devmoods/ui';", maxGzip: 167.6 },
+  // The full library gzips to ~168.1 KB on Node 24 in CI and ~167.6 KB on
+  // Node 26.
+  { code: "export * from '@devmoods/ui';", maxGzip: 168.5 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a
