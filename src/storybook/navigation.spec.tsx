@@ -14,7 +14,7 @@ import {
 
 import { ToastProvider } from '../Toast';
 
-async function renderApp(initialPath: string) {
+function renderApp(initialPath: string) {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <StrictMode>
@@ -37,10 +37,7 @@ async function renderApp(initialPath: string) {
     );
   }
 
-  // Initial render of a component page suspends while its story module loads.
-  await act(async () => {
-    render(<App />, { wrapper: Wrapper });
-  });
+  return render(<App />, { wrapper: Wrapper });
 }
 
 function isVisibleInContainer(element: Element | null, container: Element) {
@@ -93,7 +90,7 @@ afterEach(() => {
 
 test('navigating between component pages never flashes a blank loading state', async () => {
   const user = userEvent.setup();
-  await renderApp('/components/Badge');
+  renderApp('/components/Badge');
 
   expect(
     await screen.findByRole('heading', { level: 1, name: 'Badge' }),
@@ -124,7 +121,7 @@ test('navigating between component pages never flashes a blank loading state', a
 
 test('navigating from Home to a component page never flashes a blank loading state', async () => {
   const user = userEvent.setup();
-  await renderApp('/');
+  renderApp('/');
 
   expect(
     await screen.findByRole('heading', {
@@ -149,7 +146,7 @@ test('navigating from Home to a component page never flashes a blank loading sta
 
 test('unknown component routes show an error alert with a link back to Home', async () => {
   const user = userEvent.setup();
-  await renderApp('/components/DoesNotExist');
+  renderApp('/components/DoesNotExist');
 
   expect(screen.getByRole('alert')).toHaveTextContent('Unknown component');
 
@@ -162,4 +159,33 @@ test('unknown component routes show an error alert with a link back to Home', as
       name: 'A UI kit for React',
     }),
   ).toBeInTheDocument();
+});
+
+test('in-story URL changes after a direct visit keep story state and do not scroll to top again', async () => {
+  const user = userEvent.setup();
+  renderApp('/components/MobileNavigationStack');
+
+  expect(
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'MobileNavigationStack',
+    }),
+  ).toBeInTheDocument();
+
+  const scrollTo = vi.mocked(window.scrollTo);
+  scrollTo.mockClear();
+
+  const swipeBackSwitch = screen.getByRole('switch', {
+    name: 'Enable profile swipe-back',
+  });
+  expect(swipeBackSwitch).not.toBeChecked();
+  await user.click(swipeBackSwitch);
+  expect(swipeBackSwitch).toBeChecked();
+
+  await user.click(screen.getByRole('link', { name: 'Edit profile' }));
+  expect(
+    await screen.findByRole('textbox', { name: 'Display name' }),
+  ).toBeInTheDocument();
+  expect(swipeBackSwitch).toBeChecked();
+  expect(scrollTo).not.toHaveBeenCalled();
 });

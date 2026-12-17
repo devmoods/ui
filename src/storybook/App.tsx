@@ -658,26 +658,20 @@ interface StoryRouteViewProps {
   render: (result: StoryLoadResult) => ReactNode;
 }
 
-function SuspenseStoryView({
-  load,
-  loader,
-  attemptKey,
-  render,
-}: Omit<StoryRouteViewProps, 'suspend' | 'fallback'>) {
-  const result = use(loader.get(load, attemptKey));
-  return render(result);
-}
-
 // On a direct visit there is no previous route to hold, so subscribing with
 // ordinary state lets fast downloads paint immediately instead of hitting
-// React's ~300ms Suspense fallback throttle.
-function DirectStoryView({
+// React's ~300ms Suspense fallback throttle. Capture the strategy per mounted
+// story page so in-story URL changes (such as ?page=profile) never swap wrapper
+// types, remount stories, reset local state, or re-run ScrollToTop.
+export function StoryRouteView({
   load,
   loader,
   attemptKey,
+  suspend,
   fallback,
   render,
-}: Omit<StoryRouteViewProps, 'suspend'>) {
+}: StoryRouteViewProps) {
+  const [useSuspense] = useState(suspend);
   const promise = loader.get(load, attemptKey);
   const cached = loader.peek(load, attemptKey);
   const [settled, setSettled] = useState<{
@@ -686,7 +680,7 @@ function DirectStoryView({
   } | null>(null);
 
   useEffect(() => {
-    if (cached) {
+    if (useSuspense || cached) {
       return;
     }
     let active = true;
@@ -698,40 +692,12 @@ function DirectStoryView({
     return () => {
       active = false;
     };
-  }, [cached, promise]);
+  }, [useSuspense, cached, promise]);
 
-  const result =
-    cached ?? (settled?.promise === promise ? settled.result : null);
+  const result = useSuspense
+    ? use(promise)
+    : (cached ?? (settled?.promise === promise ? settled.result : null));
   return result ? render(result) : fallback;
-}
-
-export function StoryRouteView({
-  load,
-  loader,
-  attemptKey,
-  suspend,
-  fallback,
-  render,
-}: StoryRouteViewProps) {
-  if (suspend) {
-    return (
-      <SuspenseStoryView
-        load={load}
-        loader={loader}
-        attemptKey={attemptKey}
-        render={render}
-      />
-    );
-  }
-  return (
-    <DirectStoryView
-      load={load}
-      loader={loader}
-      attemptKey={attemptKey}
-      fallback={fallback}
-      render={render}
-    />
-  );
 }
 
 function ComponentStories({
