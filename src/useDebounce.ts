@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 
-// The longest delay setTimeout takes. A longer one fires after about 1ms.
-const MAX_DELAY = 2 ** 31 - 1;
+import { setLongTimeout } from './setLongTimeout';
 
 /**
  * Returns `value` once it has stayed the same for `delay` ms. Each change
@@ -19,24 +18,9 @@ export function useDebounce<T>(value: T, delay: number) {
       return;
     }
 
-    let remaining = Math.max(0, delay);
-    let timeoutId: ReturnType<typeof setTimeout>;
-    const schedule = () => {
-      const wait = Math.min(remaining, MAX_DELAY);
-      remaining -= wait;
-      timeoutId = setTimeout(() => {
-        if (remaining > 0) {
-          schedule();
-          return;
-        }
-        setDebouncedValue(() => value);
-      }, wait);
-    };
-    schedule();
-
-    return () => {
-      clearTimeout(timeoutId);
-    };
+    return setLongTimeout(() => {
+      setDebouncedValue(() => value);
+    }, delay);
   }, [value, debouncedValue, delay]);
 
   return debouncedValue;
