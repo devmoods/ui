@@ -18,6 +18,7 @@ import { ActionSheetProvider, useActionSheet } from './ActionSheet';
 import { Combobox } from './Combobox';
 import { ConfirmProvider, useConfirm } from './Confirm';
 import { DatePicker } from './DatePicker';
+import { DateRangePicker } from './DateRangePicker';
 import { Dialog } from './Dialog';
 import { DropdownMenu } from './DropdownMenu';
 import { ImageLightbox } from './ImageLightbox';
@@ -279,6 +280,21 @@ const overlays: Overlay[] = [
     isOpen: () => visible('dialog'),
   },
   {
+    name: 'DateRangePicker',
+    render: () => (
+      <DateRangePicker
+        label="Open"
+        value={{ start: new Date(2026, 9, 17), end: new Date(2026, 9, 20) }}
+        onChange={() => {}}
+      />
+    ),
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog');
+    },
+    isOpen: () => visible('dialog'),
+  },
+  {
     name: 'TimePicker',
     render: () => <TimePicker label="Open" value="10:00" onChange={() => {}} />,
     open: async (user) => {
@@ -386,6 +402,7 @@ test('every popup is checked', () => {
     'DropdownMenu',
     'Tooltip',
     'DatePicker',
+    'DateRangePicker',
     'TimePicker',
     'Picker',
     'Combobox',

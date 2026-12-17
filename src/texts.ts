@@ -52,6 +52,11 @@ export interface ComponentTexts {
 
   'datePicker.choose': string;
 
+  /** The button that opens the calendar of `DateRangePicker`. */
+  'dateRangePicker.choose': string;
+  /** The button that clears the range of a `clearable` `DateRangePicker`. */
+  'dateRangePicker.clear': string;
+
   'dialog.confirm': string;
   'dialog.cancel': string;
 
@@ -224,6 +229,9 @@ export const enTexts: Required<ComponentTexts> = {
 
   'datePicker.choose': 'Choose date',
 
+  'dateRangePicker.choose': 'Choose dates',
+  'dateRangePicker.clear': 'Clear dates',
+
   'dialog.confirm': 'Confirm',
   'dialog.cancel': 'Cancel',
 
@@ -336,6 +344,9 @@ export const nbTexts: Required<ComponentTexts> = {
 
   'datePicker.choose': 'Velg dato',
 
+  'dateRangePicker.choose': 'Velg datoer',
+  'dateRangePicker.clear': 'Tøm datoene',
+
   'dialog.confirm': 'Bekreft',
   'dialog.cancel': 'Avbryt',
 
@@ -447,6 +458,9 @@ export const nnTexts: Required<ComponentTexts> = {
   'darkMode.toDark': 'Byt til mørk modus',
 
   'datePicker.choose': 'Vel dato',
+
+  'dateRangePicker.choose': 'Vel datoar',
+  'dateRangePicker.clear': 'Tøm datoane',
 
   'dialog.confirm': 'Stadfest',
   'dialog.cancel': 'Avbryt',

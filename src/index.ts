@@ -70,6 +70,7 @@ export * from './Calendar';
 // Used by the `locale` and `weekStartsOn` props of Calendar and DatePicker.
 export type { DateLocale, WeekDay } from './dateLocale';
 export * from './DatePicker';
+export * from './DateRangePicker';
 export * from './TimePicker';
 export * from './theme';
 export * from './ThemePicker';

@@ -123,6 +123,40 @@ export function parseShortDate(text: string, locale: string | undefined) {
   return date;
 }
 
+/**
+ * Reads a typed range of two dates, like `1.10.2026 – 5.10.2026`. The first
+ * three numbers are the start and the next three the end, so any text can
+ * be between them, like `-` or `to`. One date is a range of one day. Dates
+ * in the wrong order are swapped. Gives `null` for text that is not a range.
+ */
+export function parseShortDateRange(text: string, locale: string | undefined) {
+  const numbers = [...text.matchAll(/\d+/g)];
+  if (numbers.length !== 3 && numbers.length !== 6) {
+    return null;
+  }
+  const third = numbers[2];
+  const first = parseShortDate(
+    text.slice(0, third.index + third[0].length),
+    locale,
+  );
+  if (!first) {
+    return null;
+  }
+  if (numbers.length === 3) {
+    // Text after the date, like a `–` left from the range before.
+    return /\p{L}/u.test(text.slice(third.index))
+      ? null
+      : { start: first, end: first };
+  }
+  const second = parseShortDate(text.slice(numbers[3].index), locale);
+  if (!second) {
+    return null;
+  }
+  return second < first
+    ? { start: second, end: first }
+    : { start: first, end: second };
+}
+
 // Where the week does not start on Monday, from CLDR. A fixed list, so the
 // server and every browser agree.
 const weekStartByRegion: Record<string, WeekDay> = {};
