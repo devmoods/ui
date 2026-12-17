@@ -1,9 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, type ReactNode, useRef, useState } from 'react';
 
-import { Calendar, DateRangeCalendar } from './Calendar';
+import { Calendar, type DateRange, DateRangeCalendar } from './Calendar';
 import { DatePicker } from './DatePicker';
+import { DateRangePicker } from './DateRangePicker';
 import { dayName } from './testDayName';
 import { useSwipeMonth } from './useSwipeMonth';
 import { useSwipeToClose } from './useSwipeToClose';
@@ -622,6 +629,71 @@ test('<DatePicker /> keeps focus in the input and stays open after a swipe', asy
   expect(input).toHaveFocus();
   expect(input).toHaveValue('2026-10-17');
 });
+
+test.each(['DatePicker', 'DateRangePicker'])(
+  '<%s /> ArrowDown after a swipe and the same typed value shows its month again',
+  async (picker) => {
+    const onChange = vi.fn();
+    function Controlled() {
+      const [date, setDate] = useState<Date | null>(value);
+      const [range, setRange] = useState<DateRange | null>({
+        start: value,
+        end: value,
+      });
+      return picker === 'DatePicker' ? (
+        <DatePicker
+          label="Date"
+          value={date}
+          onChange={(next) => {
+            setDate(next);
+            onChange(next);
+          }}
+        />
+      ) : (
+        <DateRangePicker
+          label="Dates"
+          value={range}
+          onChange={(next) => {
+            setRange(next);
+            onChange(next);
+          }}
+        />
+      );
+    }
+    render(<Controlled />);
+    const input = screen.getByRole('combobox');
+    // Ariakit opens the popover with real timers.
+    vi.useRealTimers();
+    const user = userEvent.setup();
+    await user.click(input);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+    drag(250, 100);
+    up();
+    settle();
+    expect(shownMonth()).toBe('November 2026');
+    expect(input).toHaveFocus();
+
+    vi.useRealTimers();
+    await user.clear(input);
+    await user.keyboard(
+      picker === 'DatePicker' ? '2026-10-17' : '2026-10-17 - 2026-10-17',
+    );
+    await user.keyboard('{ArrowDown}');
+
+    const day = screen.getByRole('gridcell', {
+      name: dayName('Saturday, October 17, 2026'),
+    });
+    await waitFor(() => expect(day).toHaveFocus());
+    expect(shownMonth()).toBe('October 2026');
+    // Enter picks the day that has focus, not the one in November.
+    await user.keyboard('{Enter}');
+    expect(onChange).not.toHaveBeenCalledWith(new Date(2026, 10, 17));
+    expect(onChange).not.toHaveBeenCalledWith(
+      expect.objectContaining({ start: new Date(2026, 10, 17) }),
+    );
+  },
+);
 
 test('<Calendar /> resets inline swipe styles and settling state when hidden by <Activity>', () => {
   const onChange = vi.fn();

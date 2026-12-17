@@ -281,6 +281,41 @@ test.describe('layout', () => {
         expect(box.y).toBeGreaterThanOrEqual(0);
         expect(box.y + box.height).toBeLessThanOrEqual(500);
       });
+
+      test(`ArrowDown shows the focused day in the ${picker} popup`, async ({
+        page,
+      }) => {
+        await page.goto('/dates');
+        await page.waitForFunction(
+          () => document.documentElement.dataset.hydrated === 'true',
+        );
+        const input = page.getByRole('combobox', { name, exact: true });
+        await input.evaluate((element) =>
+          element.scrollIntoView({ block: 'center' }),
+        );
+        await input.click();
+        const popup = page.locator(
+          `[id="${await input.getAttribute('aria-controls')}"]`,
+        );
+        // A day in the last week, below the room the popup has.
+        await input.fill(
+          name === 'Date' ? '2026-11-30' : '2026-11-30 - 2026-11-30',
+        );
+        const scrollY = await page.evaluate(() => window.scrollY);
+        await page.keyboard.press('ArrowDown');
+
+        const focused = page.locator(':focus');
+        await expect(focused).toHaveAccessibleName(/30\. november/);
+        await expect
+          .poll(async () => {
+            const day = (await focused.boundingBox())!;
+            const box = (await popup.boundingBox())!;
+            return day.y >= box.y && day.y + day.height <= box.y + box.height;
+          })
+          .toBe(true);
+        // Only the popup scrolls, not the page.
+        expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+      });
     }
   });
 

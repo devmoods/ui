@@ -27,6 +27,7 @@ import {
 import { Input } from './Input';
 import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
+import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useLocaleProp } from './useLocaleProp';
@@ -303,7 +304,12 @@ function DatePickerContent({
       event.preventDefault();
       // Typed text is saved first, or thrown away. Else the blur, when
       // focus moves to a day, saves it and moves the calendar away from
-      // the focused day.
+      // the focused day. The calendar starts again from the value, as one
+      // the user moved to another month, like with a swipe, stays there
+      // when the saved value is the same as before.
+      if (hasUserInput) {
+        setCalendarKey((key) => key + 1);
+      }
       finishTyping();
       openPicker(true);
     }
@@ -427,6 +433,13 @@ function DatePickerContent({
           // The width is set in DatePicker.module.scss.
           gutter={4}
           overflowPadding={4}
+          // Once placed, the popup can be lower than the day that got focus,
+          // and its days scroll. Show that day.
+          updatePosition={async ({ updatePosition }) => {
+            await updatePosition();
+            revealFocusInPopup(popover.getState().popoverElement);
+          }}
+          onFocus={(event) => revealFocusInPopup(event.currentTarget)}
           // No `overlap`: the calendar never covers the field, so a tap
           // there moves the caret and does not pick a day. When there is
           // little room, like on a phone with the keyboard open, it scrolls
