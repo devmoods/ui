@@ -467,7 +467,6 @@ function DateRangePickerContent({
                   }
                   const byTouch = clearByTouchRef.current;
                   clearByTouchRef.current = false;
-                  saveOnCloseRef.current = false;
                   closeCalendar(false);
                   setHasUserInput(false);
                   setTextValue(formatter(null));
