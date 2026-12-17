@@ -227,6 +227,7 @@ export function CommandPalette({
               <WhileMounted>
                 <Commands
                   key={opens}
+                  isOpen={isOpen}
                   items={items}
                   search={search}
                   setSearch={setSearch}
@@ -278,6 +279,7 @@ function WhileMounted({ children }: { children: ReactNode }) {
 }
 
 interface CommandsProps {
+  isOpen: boolean;
   items: CommandPaletteProps['items'];
   search: string;
   setSearch: (search: string) => void;
@@ -290,6 +292,7 @@ interface CommandsProps {
 }
 
 function Commands({
+  isOpen,
   items,
   search,
   setSearch,
@@ -412,7 +415,7 @@ function Commands({
           {t('close')}
         </Ariakit.DialogDismiss>
       </div>
-      <KeepActive inputRef={inputRef} />
+      <KeepActive isOpen={isOpen} inputRef={inputRef} />
       <Ariakit.ComboboxList
         alwaysVisible
         className={styles.list}
@@ -447,8 +450,10 @@ function Commands({
 // does this as the user types. An item the user moved to stays active.
 // Checked against the items Ariakit has in the list, in their order.
 function KeepActive({
+  isOpen,
   inputRef,
 }: {
+  isOpen: boolean;
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
   const store = Ariakit.useComboboxContext()!;
@@ -456,6 +461,9 @@ function KeepActive({
   const renderedItems = Ariakit.useStoreState(store, 'renderedItems');
   const activeId = Ariakit.useStoreState(store, 'activeId');
   useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
     const active = renderedItems.find((entry) => entry.id === activeId);
     if (!virtualFocus) {
       // On touch Safari Ariakit turns virtualFocus off and keeps activeId
@@ -476,7 +484,7 @@ function KeepActive({
     if (!active || active.disabled) {
       store.setActiveId(store.first());
     }
-  }, [store, virtualFocus, renderedItems, activeId, inputRef]);
+  }, [isOpen, store, virtualFocus, renderedItems, activeId, inputRef]);
   return null;
 }
 
