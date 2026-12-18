@@ -35,7 +35,6 @@ function seen(button: Locator) {
     const spinner = node.querySelector('[role="progressbar"]');
     return {
       behind: paint('white', behind),
-      background: paint('white', behind, style.backgroundColor),
       border: paint('white', behind, style.borderTopColor),
       text: paint('white', behind, style.color),
       spinner: spinner
@@ -68,10 +67,9 @@ for (const theme of ['default', 'clay']) {
     await page.goto('/components/Button');
     // The radios of the controls are hidden under their labels.
     const pick = async (name: string) => {
-      await page.getByText(name, { exact: true }).first().click();
-      await expect(
-        page.getByRole('radio', { name, exact: true }).first(),
-      ).toBeChecked();
+      const radio = page.getByRole('radio', { name, exact: true }).first();
+      await radio.locator('xpath=ancestor::label[1]').click();
+      await expect(radio).toBeChecked();
     };
     await pick('Outlined');
     await pick('Neutral');
@@ -97,12 +95,21 @@ for (const theme of ['default', 'clay']) {
     expect(contrast(onHeader.border, onHeader.behind)).toBeGreaterThanOrEqual(
       1.5,
     );
-    // The hover tint is of the header's text color too, so it is lighter.
+    // The hover tint is of the header's white text too: white at 2% for
+    // outlined and 4% for text buttons, in every theme.
     if (!isMobile) {
       await button.hover();
-      await expect
-        .poll(async () => luminance((await seen(button)).background))
-        .toBeGreaterThan(luminance(onHeader.behind));
+      await expect(button).toHaveCSS(
+        'background-color',
+        'color(srgb 1 1 1 / 0.02)',
+      );
+      await pick('Text');
+      await button.hover();
+      await expect(button).toHaveCSS(
+        'background-color',
+        'color(srgb 1 1 1 / 0.04)',
+      );
+      await pick('Outlined');
     }
     await button.evaluate((node) => {
       const bar = node.parentElement!;
