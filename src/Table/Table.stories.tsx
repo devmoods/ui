@@ -479,13 +479,20 @@ function makeOrders(count: number): Order[] {
   }));
 }
 
+// Made once and kept, as it takes a while. Coming back to the page is fast.
+// The table never changes the list: it sorts and filters a copy.
+let allOrders: Order[] | undefined;
+function getOrders() {
+  return (allOrders ??= makeOrders(100_000));
+}
+
 /**
  * 100 000 orders, sorted and paginated in the browser. Click a header to
  * sort, and type to search. The columns are written inline, as they often
  * are: the table only sorts again when the items or the sort change.
  */
 export function HundredThousandRows() {
-  const [orders] = useState(() => makeOrders(100_000));
+  const orders = getOrders();
   const search = useInputState('');
   const query = search.value.trim().toLowerCase();
   const items = useMemo(

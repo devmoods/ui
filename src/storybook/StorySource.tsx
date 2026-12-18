@@ -4,7 +4,7 @@ import * as Prism from 'prismjs';
 import 'prismjs/components/prism-jsx';
 import 'prismjs/components/prism-typescript';
 import 'prismjs/components/prism-tsx';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 
 import { cx } from '../utils';
 
@@ -13,11 +13,27 @@ export interface StorySourceProps {
   source: string;
 }
 
+// A story page has a closed source block under each story. Highlighted, they
+// are most of the elements on the page and make every navigation slow. So
+// the code is plain text until the summary is clicked (Enter and Space on it
+// click too). The click comes before the block paints open, so there is no
+// flash. Find in page and text fragment links open the block without a
+// click. The text stays plain then, as highlighting would replace the text
+// the browser just marked.
 export function StorySource({ source }: StorySourceProps) {
+  const [highlighted, setHighlighted] = useState(false);
   return (
     <details className={styles.root}>
-      <summary>View source</summary>
-      <CodeBlock code={source} />
+      <summary onClick={() => setHighlighted(true)}>View source</summary>
+      {highlighted ? (
+        <CodeBlock code={source} />
+      ) : (
+        // Scrollable code blocks must be keyboard focusable (WCAG 2.1.1).
+        // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
+        <pre tabIndex={0} className={styles.source}>
+          {source}
+        </pre>
+      )}
     </details>
   );
 }

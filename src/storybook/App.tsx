@@ -5,10 +5,12 @@ import styles from './storybook.module.scss';
 import {
   Suspense,
   useRef,
+  useEffect,
   type ComponentType,
   type SubmitEventHandler,
   type ChangeEventHandler,
   type HTMLProps,
+  type PointerEvent,
   type ReactNode,
   useReducer,
   useDeferredValue,
@@ -136,6 +138,55 @@ const storyPages = new Map(
       ] as const;
     }),
 );
+
+// Start to download a story when the pointer or focus stays on its link,
+// or the link is pressed with a mouse or pen. The click comes a moment later, and the page is
+// often ready by then. The browser keeps the module, so the page gets it
+// from there. A failed download is tried again when the page opens, and
+// shows the error there.
+function preloadStory(name: string) {
+  storyPages
+    .get(name)
+    ?.load()
+    .catch(() => {});
+}
+
+// How long the pointer or focus must stay on a link before its story loads.
+// Moving over the list or tabbing through it loads nothing on the way.
+// Tabbing is slower than moving the mouse, so focus waits longer.
+const PRELOAD_HOVER_DELAY = 100;
+const PRELOAD_FOCUS_DELAY = 300;
+
+// One timer for the whole list: a new link replaces the one before.
+function usePreloadStory() {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const cancel = () => clearTimeout(timer.current);
+  const later = (name: string, delay: number) => {
+    cancel();
+    timer.current = setTimeout(() => preloadStory(name), delay);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  return (name: string) => ({
+    onPointerEnter: (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') {
+        later(name, PRELOAD_HOVER_DELAY);
+      }
+    },
+    onPointerLeave: cancel,
+    onFocus: () => later(name, PRELOAD_FOCUS_DELAY),
+    onBlur: cancel,
+    // A mouse or pen press is sure: load at once. A finger on the list may
+    // start a scroll, and the browser only knows after pointerdown, so
+    // touch waits for the click.
+    onPointerDown: (e: PointerEvent) => {
+      cancel();
+      if (e.pointerType !== 'touch') {
+        preloadStory(name);
+      }
+    },
+  });
+}
 
 export function LoginForm() {
   const showPassword = useBoolean();
@@ -347,6 +398,7 @@ function SettingsPage() {
 function Sidebar() {
   const search = useInputState('');
   const searchValue = useDeferredValue(search.value);
+  const preloadProps = usePreloadStory();
 
   const groupByCategory = GroupByCategoryStore.useValue();
 
@@ -397,6 +449,7 @@ function Sidebar() {
                 <ResponsiveSidebarAppSidebarMenuItem
                   as={NavLink}
                   to={`/components/${name}`}
+                  {...preloadProps(name)}
                 >
                   {name}
                 </ResponsiveSidebarAppSidebarMenuItem>

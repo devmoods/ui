@@ -1236,3 +1236,42 @@ for (const story of storyPages) {
     ).toBeLessThanOrEqual(known);
   });
 }
+
+// A finger on a sidebar link may start a scroll, and the browser only knows
+// after pointerdown. So touch does not load a story early: only the tap
+// does (usePreloadStory in src/storybook/App.tsx).
+test('scrolling the sidebar with a finger loads no stories, and a tap opens one', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  const storyRequests: string[] = [];
+  page.on('request', (request) => {
+    const name = /\/assets\/(\w+)\.stories-/.exec(request.url())?.[1];
+    if (name) {
+      storyRequests.push(name);
+    }
+  });
+  await page.goto('/components/Badge');
+  await expect(page.locator('main h1').first()).toHaveText('Badge');
+  await finger.tap(
+    await centerOf(page.getByRole('button', { name: 'Menu', exact: true })),
+  );
+  const sidebar = page.locator('aside');
+  await expect(sidebar).toBeVisible();
+  storyRequests.length = 0;
+
+  const link = sidebar.getByRole('link', { name: 'Forms', exact: true });
+  const from = await centerOf(link);
+  await finger.drag(from, { x: from.x, y: from.y - 200 });
+
+  // The list moved, and no story was asked for.
+  await expect
+    .poll(async () => (await link.boundingBox())!.y)
+    .toBeLessThan(from.y - 100);
+  await page.waitForTimeout(500);
+  expect(storyRequests).toEqual([]);
+
+  await finger.tap(await centerOf(link));
+  await expect(page.locator('main h1').first()).toHaveText('Forms');
+  expect(storyRequests).toContain('Forms');
+});
