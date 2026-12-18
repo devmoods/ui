@@ -55,7 +55,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/images.spec.ts`: `Image` with a broken `src` (#31).
 - `tests/input.spec.ts` checks that a growing reply keeps the caret visible
   and the page or panel in place in all three browsers. It also checks that
-  an unlimited field starts at the requested number of rows.
+  an unlimited field starts at the requested number of rows, and that a
+  growing field has no resize handle (no field has one on a touch screen).
 - `tests/relative-time.spec.ts`: a prerendered `RelativeTime` is
   corrected after hydration, also in another time zone than the server.
 - `tests/times.spec.ts`: `TimePicker` in locales that write 12 hours in
@@ -77,7 +78,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   `DateRangeCalendar` days are 44px high, get narrower instead of being
   cut off, and take taps in the first and last column. A `LinkOverlay` in
   a plain `ListGroupItem` stays in its row, and a row with only text keeps
-  its own height.
+  its own height. Two small `SegmentedControl`s stacked in a dense theme
+  do not take each other's taps, and long counts stay in their segments.
 - `tests/hover-rtl.spec.ts`: only the header of an open `Accordion` row
   shows the hover, and a `Slider` fills its track from the right in a
   right-to-left page.

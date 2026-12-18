@@ -3257,7 +3257,9 @@ export const theme = createTheme({
   with `convertToDarkTheme`. A theme that is dark already stays as it is.
   It flips light colors to dark ones, but white turns dark gray
   (`#121212`), not black. Fields with the color of the light surface get
-  a bit lighter than the dark surface, so they stand out in a card.
+  a bit lighter than the dark surface, so they stand out in a card. The
+  primary color and its hover and pressed colors are made readable as
+  text on the dark surface, and placeholders on the fields.
   A dark theme (see `isDarkTheme`) gets `color-scheme: dark`, also
   without `allowDarkMode`, so scroll bars and native inputs match it.
   `data-mode="dark"` on `<body>` means dark mode is on.
