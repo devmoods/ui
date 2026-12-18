@@ -10,10 +10,12 @@ import { userEvent } from '@testing-library/user-event';
 import { useEffect } from 'react';
 
 import {
+  type ActionSheetAction,
   type ActionSheetOptions,
   ActionSheetProvider,
   useActionSheet,
 } from './ActionSheet';
+import { type ButtonIntent } from './Button';
 import { LocaleProvider, useLocale } from './LocaleProvider';
 import { Modal } from './Modal';
 
@@ -415,4 +417,11 @@ test('useActionSheet needs its provider', () => {
   expect(() => render(<More title="Project" actions={actions} />)).toThrow(
     '<ActionSheetProvider>',
   );
+});
+
+test('an action takes any ButtonIntent, so old factories still compile', () => {
+  function action(intent: ButtonIntent): ActionSheetAction {
+    return { id: 'save', label: 'Save', intent };
+  }
+  expect(action('neutral').intent).toBe('neutral');
 });

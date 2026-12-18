@@ -396,3 +396,26 @@ test.each(presetThemeKeys)(
     expect(failures).toEqual([]);
   },
 );
+
+// A contained button shows onPrimary on primary, primaryDark (hover) and
+// primaryLight (pressed). Outlined buttons show those colors as text on the
+// surface. In automatic dark mode the three are flipped one by one.
+test.each(Object.keys(themes) as ThemeKey[])(
+  'button colors at rest, hover and press are readable in %s in automatic dark mode',
+  (key) => {
+    const { colors } = convertToDarkTheme(themes[key]).tokens;
+    const hex = (color: string) => RGBAToHex(color);
+    const failures: string[] = [];
+    for (const name of ['primary', 'primaryDark', 'primaryLight'] as const) {
+      const state = hex(colors[name]);
+      const onState = compositedContrast(hex(colors.onPrimary), state);
+      const asText = compositedContrast(state, hex(colors.surface));
+      if (onState < 4.5 || asText < 4.5) {
+        failures.push(
+          `${name} ${state}: text on it ${onState.toFixed(2)}, on surface ${asText.toFixed(2)}`,
+        );
+      }
+    }
+    expect(failures).toEqual([]);
+  },
+);

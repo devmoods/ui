@@ -80,11 +80,12 @@ a.root:not(.text) {
   border: 0;
 }
 
-// A link can not be disabled, so it has aria-disabled instead.
+// A link can not be disabled, so it has aria-disabled instead. Faded
+// enough to tell apart from an enabled button, also on a strong color.
 .root:disabled,
 .root[aria-disabled='true'] {
-  cursor: not-allowed;
-  opacity: 0.8;
+  cursor: default;
+  opacity: 0.5;
 }
 
 .root[data-state='pending']:is(:disabled, [aria-disabled='true']) {
@@ -114,6 +115,29 @@ a.root:not(.text) {
   --color-active: var(--Button-activeColor, var(--colors-primary-light));
 }
 
+// For secondary actions that should not catch the eye, like Save draft:
+// in the color of the text around it, on a see-through tint of it or with
+// a thin border of it. So it works on the page and on a dark header.
+// `currentColor` in `color` is the color of the parent.
+.root.intent-neutral {
+  --on-color: currentColor;
+  --color-text: currentColor;
+  --CircularProgress-color: currentColor;
+  // The hover tint of text and outlined buttons, so it shows on a dark bar.
+  --hover-tint: currentColor;
+  --color: color-mix(in srgb, currentColor 8%, transparent);
+  --color-hover: color-mix(in srgb, currentColor 12%, transparent);
+  --color-active: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+// Not the field border, which is transparent in themes that draw fields
+// with a shadow.
+.outlined.intent-neutral {
+  --color: color-mix(in srgb, currentColor 30%, transparent);
+  --color-hover: color-mix(in srgb, currentColor 50%, transparent);
+  --color-active: var(--color-hover);
+}
+
 .contained {
   --CircularProgress-color: var(--Button-textColor, var(--on-color));
 }
@@ -136,13 +160,21 @@ a.root:not(.text) {
 
 @media (hover: hover) {
   .text:not(:disabled, [aria-disabled='true']):hover {
-    background: color-mix(in srgb, var(--colors-primary-text) 4%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--hover-tint, var(--colors-primary-text)) 4%,
+      transparent
+    );
   }
 }
 
 // Outside the hover query, so a tap shows it too.
 .text:not(:disabled, [aria-disabled='true']):active {
-  background: color-mix(in srgb, var(--colors-primary-text) 4%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--hover-tint, var(--colors-primary-text)) 4%,
+    transparent
+  );
 }
 
 .text.intent-none {
@@ -158,7 +190,11 @@ a.root:not(.text) {
 
 @media (hover: hover) {
   .outlined:not(:disabled, [aria-disabled='true']):hover {
-    background: color-mix(in srgb, var(--colors-primary-text) 2%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--hover-tint, var(--colors-primary-text)) 2%,
+      transparent
+    );
     color: var(--color-text, var(--color-hover));
     border-color: var(--color-hover);
   }

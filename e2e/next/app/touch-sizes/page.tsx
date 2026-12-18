@@ -15,6 +15,7 @@ import {
   ListGroupItem,
   NotificationBadge,
   Picker,
+  SegmentedControl,
   Select,
   Stack,
   ThemeScope,
@@ -156,6 +157,40 @@ export default function Page() {
           Settings
         </ListGroupItem>
       </ListGroup>
+      <ThemeScope theme={dense}>
+        <Stack spacing="s" id="stacked-segments">
+          <SegmentedControl
+            aria-label="Period"
+            size="s"
+            defaultValue="day"
+            options={[
+              { value: 'day', label: 'Day' },
+              { value: 'week', label: 'Week' },
+            ]}
+          />
+          <SegmentedControl
+            aria-label="Sort"
+            size="s"
+            defaultValue="new"
+            options={[
+              { value: 'new', label: 'New' },
+              { value: 'old', label: 'Old' },
+            ]}
+          />
+        </Stack>
+      </ThemeScope>
+      <div style={{ width: 310 }}>
+        <SegmentedControl
+          aria-label="Big counts"
+          fullWidth
+          defaultValue="a"
+          options={['a', 'b', 'c', 'd', 'e'].map((value) => ({
+            value,
+            label: value.toUpperCase(),
+            count: 12345678,
+          }))}
+        />
+      </div>
       {/* Last, so a click that adds text here moves nothing above it. */}
       <output id="clicks">{clicks}</output>
     </Stack>

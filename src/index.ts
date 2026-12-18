@@ -46,6 +46,13 @@ export * from './Panel';
 export * from './Picker';
 export * from './Popover';
 export * from './ProgressBar';
+export {
+  type HapticHandler,
+  type HapticKind,
+  HapticsProvider,
+  type HapticsProviderProps,
+  useHaptic,
+} from './haptics';
 export * from './PullToRefresh';
 export * from './RadioGroup';
 export * from './Rating';
@@ -53,6 +60,7 @@ export * from './RelativeTime';
 export * from './ResponsiveSidebarApp';
 export * from './ResponsiveMobileApp';
 export * from './SearchInput';
+export * from './SegmentedControl';
 export * from './Select';
 export * from './ShareButton';
 export * from './Skeleton';

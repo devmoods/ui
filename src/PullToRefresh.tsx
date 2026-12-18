@@ -2,6 +2,7 @@ import styles from './PullToRefresh.module.scss';
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
+import { useHaptic } from './haptics';
 import { isPromiseLike } from './isPromiseLike';
 import { cx, useForkedRef, withAs } from './utils';
 
@@ -59,11 +60,14 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
     const [minSpin, setMinSpin] = useState(false);
     const spinning = (refreshing ?? pending) || minSpin;
 
+    const haptic = useHaptic();
     const onRefreshRef = useRef(onRefresh);
     const spinningRef = useRef(spinning);
+    const hapticRef = useRef(haptic);
     useEffect(() => {
       onRefreshRef.current = onRefresh;
       spinningRef.current = spinning;
+      hapticRef.current = haptic;
     });
     // Set when a pull starts, so the click at the end of it can be stopped.
     const wasPulledRef = useRef(false);
@@ -164,10 +168,13 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
         }
         const progress = Math.min(1, Math.max(0, dy) / PULL_DISTANCE);
         setProgress(progress);
-        if (progress === 1 && !gesture.armed) {
-          haptic();
-        }
+        const wasArmed = gesture.armed;
         gesture.armed = progress === 1;
+        // A light tick when the pull is far enough. Armed first, so a
+        // haptic handler that throws does not stop the refresh.
+        if (gesture.armed && !wasArmed) {
+          hapticRef.current('impact');
+        }
       };
 
       const end = (shouldRefresh: boolean) => {
@@ -271,29 +278,4 @@ function isAtTop(target: Element, root: Element) {
     element = element.parentElement;
   }
   return window.scrollY <= 0;
-}
-
-// A light tick when the pull is far enough. iOS has no `vibrate`, but it
-// ticks when a switch is toggled.
-let iosSwitch: HTMLLabelElement | null = null;
-function haptic() {
-  if (typeof navigator.vibrate === 'function') {
-    // Chrome blocks it, with a warning, until the user has tapped the page.
-    if (navigator.userActivation?.hasBeenActive ?? true) {
-      navigator.vibrate(8);
-    }
-    return;
-  }
-  if (!iosSwitch?.isConnected) {
-    iosSwitch = document.createElement('label');
-    iosSwitch.hidden = true;
-    iosSwitch.innerHTML = '<input type="checkbox" switch tabindex="-1">';
-    // The app should not see these events, like a "click outside" that
-    // closes a popover.
-    for (const type of ['click', 'input', 'change']) {
-      iosSwitch.addEventListener(type, (e) => e.stopPropagation());
-    }
-    document.body.append(iosSwitch);
-  }
-  iosSwitch.click();
 }

@@ -846,7 +846,13 @@ Prefer `Stack` props over margin classes for space between elements.
 ### Actions
 
 - `Button`: `variant` `contained` (default), `outlined` or `text`.
-  `intent` `danger` or `none`. `size` `s`, `m`, `l`. `isPending` shows a
+  `intent` `danger`, `neutral` or `none`. `neutral` is in the color of the
+  text around it (contained: on a light see-through tint of it, outlined:
+  with a thin border of it), so it works on the page and on a dark
+  header, for secondary actions like Save draft or Back, so only
+  the main action has the primary color. `color` only changes a button
+  with `intent="none"`; danger and neutral keep their colors. A
+  disabled button is faded to half. `size` `s`, `m`, `l`. `isPending` shows a
   spinner, and the button can not be pressed or submit its form. It keeps
   focus, so it gets `aria-disabled` and not `disabled`. In the server
   HTML, before hydration, it is `disabled`. `startIcon` and `endIcon` put
@@ -1073,7 +1079,8 @@ export function PriceRange() {
 - `Switch` in a settings list: `labelPosition="start"` puts the toggle at
   the end of the row, and `description` adds a second line of muted text.
   Screen readers read the description after the label. A `Switch` has
-  the role `switch` (in tests: `getByRole('switch')`).
+  the role `switch` (in tests: `getByRole('switch')`). It ticks on iOS
+  when toggled, see Haptics.
   `<Switch labelPosition="start" description="Every Sunday">Weekly summary</Switch>`
 - `FieldSet` and `Legend`: group related fields (such as an address, or a
   `RadioGroup` or `CheckboxGroup`) under one heading. `Legend` renders a
@@ -1103,6 +1110,31 @@ export function PriceRange() {
   `aria-pressed`. Put a count in the label. A radio can not be turned off by
   pressing it again, so add an "All" chip with `value=""` to clear the
   choice. Name the group with `aria-label`.
+- `SegmentedControl`: a compact row of segments in one pill, for two to
+  five options that switch a view or filter a list, like "All", "Open" and
+  "Done" over a list on a phone. Use chips instead when the options must
+  wrap over several lines. Give `options` (`value`, `label`, and optional
+  `count` and `disabled`), and `value` with `onChange`, or `defaultValue`
+  for a control that keeps its own value. `onChange` gets the value first,
+  so `onChange={setFilter}` works, and with `SegmentedControl<Status>` the
+  value has your type. `value={null}` checks nothing. A `count` shows in a
+  small badge after the label. Name the control with `aria-label`. It
+  works like radio buttons: one tab stop, the arrow keys pick, and with
+  `name` the value is sent with a form, and a form reset goes back to
+  `defaultValue`. `disabled` on the control turns off all segments, and an
+  option's own `disabled` turns off one. `size="s"` is smaller, and
+  `fullWidth` fills the row with segments of the same width. It can be
+  responsive: `fullWidth={[true, false, false]}` only on phones. For icons,
+  or props on the radio itself, write `Segment` children instead of
+  `options`, like `<Segment value="map" aria-label="Map">`. An icon alone
+  needs the `aria-label`. A child can have any value, so with children
+  `onChange` gets a `string`: check it before you use it as your type. A
+  segment's own `onChange` runs first, then the control's, and
+  `e.preventDefault()` in either keeps the value.
+  On touch screens each segment takes taps 44px tall, and the control
+  keeps room for that around it, so stacked controls do not share taps.
+  A long count is cut with "…" when the segment is too narrow; screen
+  readers still read all of it.
 - `Slider`, `Rating` (`value` and `onChange`, or `defaultValue`; outside a
   `FieldSet` with a `Legend`, name the stars with `aria-label`),
   `FileInput` (drop area or file dialog, `accept`, `multiple`).
@@ -1398,6 +1430,50 @@ export function OrderFilters() {
         <Checkbox value="express">Express</Checkbox>
       </CheckboxGroup>
       <p>{shown.length} orders</p>
+    </Stack>
+  );
+}
+```
+
+A segmented control over a list:
+
+```tsx
+import { ListGroup, ListGroupItem, SegmentedControl, Stack } from '@devmoods/ui';
+import { useState } from 'react';
+
+type Show = 'all' | 'open' | 'done';
+
+const tasks = [
+  { id: 1, title: 'Order shelves', done: false },
+  { id: 2, title: 'Call the landlord', done: true },
+  { id: 3, title: 'Paint the back room', done: false },
+];
+
+export function TaskList() {
+  const [show, setShow] = useState<Show>('open');
+  const open = tasks.filter((task) => !task.done);
+  const shown = tasks.filter(
+    (task) => show === 'all' || task.done === (show === 'done'),
+  );
+
+  return (
+    <Stack>
+      <SegmentedControl<Show>
+        aria-label="Show"
+        fullWidth={[true, false, false]}
+        value={show}
+        onChange={setShow}
+        options={[
+          { value: 'all', label: 'All', count: tasks.length },
+          { value: 'open', label: 'Open', count: open.length },
+          { value: 'done', label: 'Done', count: tasks.length - open.length },
+        ]}
+      />
+      <ListGroup>
+        {shown.map((task) => (
+          <ListGroupItem key={task.id} title={task.title} />
+        ))}
+      </ListGroup>
     </Stack>
   );
 }
@@ -2676,6 +2752,41 @@ export function Inbox() {
   browser tabs too.
 - Pulling only works with touch. Also give mouse and keyboard users a
   refresh button.
+- It ticks (haptic feedback) when the pull is far enough. See Haptics.
+
+### Haptics
+
+`PullToRefresh` ticks when a pull is far enough, and `Switch` when the
+user toggles it. In the browser, Android vibrates for the pull, and iOS
+ticks for both. An app in a native shell, like a `WKWebView`, can give
+its own haptics with `HapticsProvider`. It gets `'impact'` (a gesture
+reached its goal) or `'selection'` (a value changed). With a provider,
+the components do not use the browser fallback, so nothing ticks twice.
+`useHaptic()` returns the same function for your own controls: call it
+from an event handler.
+
+```tsx
+'use client';
+
+import { type ReactNode } from 'react';
+import { type HapticKind, HapticsProvider } from '@devmoods/ui';
+
+declare global {
+  interface Window {
+    webkit?: {
+      messageHandlers: Record<string, { postMessage(message: unknown): void }>;
+    };
+  }
+}
+
+function nativeHaptic(kind: HapticKind) {
+  window.webkit?.messageHandlers.haptic?.postMessage(kind);
+}
+
+export function AppHaptics({ children }: { children: ReactNode }) {
+  return <HapticsProvider haptic={nativeHaptic}>{children}</HapticsProvider>;
+}
+```
 
 ## Tables
 
@@ -3219,6 +3330,11 @@ export const theme = createTheme({
   they are in dark mode.
 - Dark mode: `allowDarkMode` turns it on, and a dark theme is made for you
   with `convertToDarkTheme`. A theme that is dark already stays as it is.
+  It flips light colors to dark ones, but white turns dark gray
+  (`#121212`), not black. Fields with the color of the light surface get
+  a bit lighter than the dark surface, so they stand out in a card. The
+  primary color and its hover and pressed colors are made readable as
+  text on the dark surface, and placeholders on the fields.
   A dark theme (see `isDarkTheme`) gets `color-scheme: dark`, also
   without `allowDarkMode`, so scroll bars and native inputs match it.
   `data-mode="dark"` on `<body>` means dark mode is on.

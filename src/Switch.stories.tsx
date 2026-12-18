@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { Button } from './Button';
 import { Card } from './Card';
+import { HapticsProvider } from './haptics';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import {
@@ -225,5 +226,53 @@ export function Disabled() {
         />
       </ListGroup>
     </Card>
+  );
+}
+
+/**
+ * Haptics from a native shell. iOS ticks when a switch is toggled. An app
+ * in a `WKWebView` can give its own haptics with `HapticsProvider`
+ * instead, and then the browser does not tick too. Here the provider
+ * writes each tick in a log, where a real app would call the native code.
+ */
+export function NativeHaptics() {
+  const [ticks, setTicks] = useState<string[]>([]);
+  const [wifi, setWifi] = useState(true);
+  const [bluetooth, setBluetooth] = useState(false);
+
+  return (
+    <HapticsProvider
+      haptic={(kind) => setTicks((log) => [kind, ...log].slice(0, 5))}
+    >
+      <Card className={styles.narrow} title="Connections">
+        <ListGroup flush>
+          <ListGroupItem>
+            <Switch
+              className={styles.row}
+              checked={wifi}
+              onChange={(e) => setWifi(e.currentTarget.checked)}
+              labelPosition="start"
+            >
+              Wi-Fi
+            </Switch>
+          </ListGroupItem>
+          <ListGroupItem>
+            <Switch
+              className={styles.row}
+              checked={bluetooth}
+              onChange={(e) => setBluetooth(e.currentTarget.checked)}
+              labelPosition="start"
+            >
+              Bluetooth
+            </Switch>
+          </ListGroupItem>
+        </ListGroup>
+        <p role="log" className="dmk-text-muted dmk-margin-top-s">
+          {ticks.length === 0
+            ? 'Toggle a switch to see the ticks.'
+            : `Ticks: ${ticks.join(', ')}`}
+        </p>
+      </Card>
+    </HapticsProvider>
   );
 }

@@ -214,15 +214,27 @@ function replaceColors(
   );
 }
 
+// The lightness that white gets in dark mode (`#121212`). A pure black
+// surface makes cards and fields look like holes. Flipped colors darker
+// than `liftedUpTo` are squeezed into the range from the darkest to it, so
+// light tints stay apart, and mid tones and text keep their contrast.
+const darkestFlippedLightness = 7;
+const liftedUpTo = 20;
+
 /**
  * Flips the lightness of a color. With `keepLightAccents`, saturated colors
  * (except light tints) never get darker, and get lighter until they are
- * readable on a dark surface.
+ * readable on a dark surface. White turns dark gray, not black.
  */
 function invertColor(rgba: RGBA, keepLightAccents = true) {
   const [h, s, l, a] = RGBAToHSLA(...rgba);
   if (!keepLightAccents || s < 35 || l > 75) {
-    return RGBAArrayToHex([...HSLToRGB(h, s * 0.9, 100 - l), a]);
+    const flipped =
+      100 - l >= liftedUpTo
+        ? 100 - l
+        : darkestFlippedLightness +
+          ((100 - l) * (liftedUpTo - darkestFlippedLightness)) / liftedUpTo;
+    return RGBAArrayToHex([...HSLToRGB(h, s * 0.9, flipped), a]);
   }
 
   let lightness = Math.max(l, 100 - l);
@@ -296,6 +308,7 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   );
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
+  liftFieldsOffSurface(colors, lightColors);
 
   // The surfaces to measure other colors on. One that can not be read,
   // like `transparent`, keeps those colors as they are.
@@ -312,6 +325,22 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
       ? blendColorOver(rgba, surfaceRgba)
       : rgba;
   };
+  // The placeholder was flipped for a black field. White fields now turn
+  // dark gray, so it is made readable on the final field colors, as they
+  // are seen: a see-through field shows the surface.
+  if (typeof colors.formsTextPlaceholder === 'string') {
+    colors.formsTextPlaceholder = readableOn(
+      colors.formsTextPlaceholder,
+      [
+        colors.formsBackground,
+        colors.formsBackgroundHover,
+        colors.formsBackgroundFocus,
+      ]
+        .map(visibleOverSurface)
+        .filter((rgba) => rgba != null)
+        .map((rgba) => RGBAArrayToHex(rgba)),
+    );
+  }
   const isDark = (color: unknown) => {
     const rgba = parseCssColor(String(color));
     return rgba != null && relativeLuminance(rgba) < 0.179;
@@ -381,6 +410,13 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
     );
   }
 
+  // Outlined and text buttons show the primary color as text. Flipped
+  // accents are made readable on black, so on the lighter dark surface
+  // they may need to get lighter.
+  if (typeof colors.primary === 'string') {
+    colors.primary = contrastOnSurface(colors.primary, surface, 4.5);
+  }
+
   // Text on a colored background, such as `onPrimary`, is picked again for
   // the new background instead of being flipped with it.
   for (const key of Object.keys(colors)) {
@@ -398,6 +434,23 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
         surface,
       );
     }
+  }
+
+  // The hover and pressed colors of the primary color are flipped on their
+  // own. Outlined buttons show them as text on the surface, and contained
+  // buttons show `onPrimary` on them, so both are made readable. The second
+  // step only makes the color lighter. That keeps the first, as a primary
+  // with 4.5:1 on a dark surface always gets dark `onPrimary` text. The
+  // test of every Storybook theme in themes.spec.ts checks both.
+  for (const key of ['primaryDark', 'primaryLight']) {
+    if (typeof colors[key] !== 'string') {
+      continue;
+    }
+    const underText =
+      typeof colors.onPrimary === 'string'
+        ? readableOn(colors[key], [colors.onPrimary])
+        : colors[key];
+    colors[key] = contrastOnSurface(underText, surface, 4.5);
   }
 
   // Same for the status text colors, but a color set by the theme is only
@@ -473,6 +526,34 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   }
 
   return darkTheme;
+}
+
+/**
+ * Fields that have the color of the surface in the light theme get a bit
+ * lighter than the dark surface, like in a theme made with a dark surface.
+ * Otherwise a field inside a card looks like a hole.
+ */
+function liftFieldsOffSurface(
+  colors: Record<string, any>,
+  lightColors: Record<string, any>,
+) {
+  const lightSurface = parseCssColor(String(lightColors.surface));
+  const surface = parseCssColor(String(colors.surface));
+  if (lightSurface == null || surface == null || surface[3] < 1) {
+    return;
+  }
+  const surfaceHex = RGBAArrayToHex(surface);
+  const lift = {
+    formsBackground: 8,
+    formsBackgroundHover: 16,
+    formsBackgroundFocus: 16,
+  };
+  for (const [key, amount] of Object.entries(lift)) {
+    const light = parseCssColor(String(lightColors[key]));
+    if (light != null && light.every((part, i) => part === lightSurface[i])) {
+      colors[key] = adjustColor(surfaceHex, amount);
+    }
+  }
 }
 
 /**

@@ -48,7 +48,7 @@ export function Playground() {
     'Button',
     [
       variant !== 'contained' && `variant="${variant}"`,
-      danger && `intent="danger"`,
+      intent !== 'none' && `intent="${intent}"`,
       size !== 'm' && `size="${size}"`,
       iconPlace === 'start' && `startIcon={<${iconName} />}`,
       iconPlace === 'end' && `endIcon={<${iconName} />}`,
@@ -65,11 +65,14 @@ export function Playground() {
       <Intro>
         Use one <code>contained</code> button for the main action on a screen,{' '}
         <code>outlined</code> for other actions next to it, and{' '}
-        <code>text</code> for small actions like Cancel. <code>isPending</code>{' '}
-        shows a spinner and keeps the width, so the layout does not jump. A
-        button with only an icon needs an <code>aria-label</code>. Its tap area
-        is at least 44px, also at size <code>s</code>. To give filled buttons
-        depth, set <code>button.containedShadow</code> and{' '}
+        <code>text</code> for small actions like Cancel.{' '}
+        <code>intent="neutral"</code> draws a button in the color of the text
+        around it, for secondary actions like Save draft or Back.{' '}
+        <code>isPending</code> shows a spinner and keeps the width, so the
+        layout does not jump. A button with only an icon needs an{' '}
+        <code>aria-label</code>. Its tap area is at least 44px, also at size{' '}
+        <code>s</code>. To give filled buttons depth, set{' '}
+        <code>button.containedShadow</code> and{' '}
         <code>button.containedActiveShadow</code> in <code>createTheme</code>.
       </Intro>
       <PlaygroundLayout
@@ -95,6 +98,7 @@ export function Playground() {
                 onChange={setIntent}
                 options={[
                   ['none', 'None'],
+                  ['neutral', 'Neutral'],
                   ['danger', 'Danger'],
                 ]}
               />
@@ -278,7 +282,8 @@ export function InvoiceList() {
 /**
  * A step in a checkout flow. The size is responsive: `l` on a phone, where
  * the buttons are full width and Continue is last, close to the thumb, and
- * `m` from tablets up, where they sit in a row.
+ * `m` from tablets up, where they sit in a row. Back is `neutral`, so only
+ * Continue has the primary color.
  */
 export function CheckoutStep() {
   return (
@@ -296,7 +301,7 @@ export function CheckoutStep() {
           justifyContent="space-between"
           spacing="s"
         >
-          <Button size={['l', 'm', 'm']} variant="outlined">
+          <Button size={['l', 'm', 'm']} variant="outlined" intent="neutral">
             Back
           </Button>
           <Button size={['l', 'm', 'm']} endIcon={<HiArrowRight />}>

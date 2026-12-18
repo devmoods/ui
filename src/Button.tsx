@@ -17,12 +17,14 @@ import { cx, withAs } from './utils';
 import { VisuallyHidden } from './VisuallyHidden';
 
 export type ButtonVariant = 'contained' | 'outlined' | 'text';
-export type ButtonIntent = 'danger' | 'none';
+/** `neutral` is for secondary actions, in the color of the text around it. */
+export type ButtonIntent = 'danger' | 'neutral' | 'none';
 export type ButtonSize = 's' | 'm' | 'l';
 
 export interface ButtonProps {
   variant?: ButtonVariant;
   intent?: ButtonIntent;
+  /** The button color for `intent="none"`. Danger and neutral keep theirs. */
   color?: string;
   size?: ResponsiveValue<ButtonSize>;
   style?: CSSProperties;

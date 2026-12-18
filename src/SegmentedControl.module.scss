@@ -1,0 +1,177 @@
+// The pill track. The chosen segment sits raised on it.
+.track {
+  // The space between the edge of the track and the segments. Room for the
+  // inset bevel of themes like retro-os, which draw it with a box shadow.
+  --SegmentedControl-inset: 3px;
+  // The padding and line height of a segment. Input and Select next to it
+  // have the same height: the forms padding and border, less the inset.
+  --SegmentedControl-padding-block: calc(
+    var(--colors-forms-padding) + var(--colors-forms-border-width) -
+      var(--SegmentedControl-inset)
+  );
+  --SegmentedControl-line-height: calc(22px * var(--typography-scale, 1));
+
+  display: var(--SegmentedControl-display, inline-flex);
+  align-self: var(--SegmentedControl-align, flex-start);
+  width: var(--SegmentedControl-width, auto);
+  align-items: stretch;
+  gap: var(--SegmentedControl-inset);
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--SegmentedControl-inset);
+  // A pill, but square in themes with square fields.
+  border-radius: calc(var(--colors-forms-border-radius) * 100);
+  background: color-mix(
+    in srgb,
+    var(--colors-primary-text) 8%,
+    var(--colors-surface)
+  );
+  box-shadow: var(--colors-forms-shadow);
+  color: var(--colors-primary-text);
+  vertical-align: middle;
+}
+
+.track[data-size='s'] {
+  --SegmentedControl-padding-block: max(
+    0px,
+    calc(var(--colors-forms-padding) / 2 - var(--SegmentedControl-inset))
+  );
+  --SegmentedControl-line-height: calc(20px * var(--typography-scale, 1));
+}
+
+.segment {
+  display: flex;
+  // When there is too little room, the count goes under the label before
+  // the label is cut.
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  align-content: center;
+  column-gap: var(--spacing-xs);
+  flex: var(--SegmentedControl-flex, 0 1 auto);
+  box-sizing: border-box;
+  min-width: 44px;
+  padding: var(--SegmentedControl-padding-block) var(--spacing-s);
+  line-height: var(--SegmentedControl-line-height);
+  border-radius: calc(var(--colors-forms-border-radius) * 100);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: var(--cursor-pointer);
+  position: relative;
+  isolation: isolate;
+  transition-property: background, box-shadow, transform;
+  transition-duration: 0.15s;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.track[data-size='s'] .segment {
+  font-size: calc(14px * var(--typography-scale, 1));
+}
+
+// A 44px tap target on touch screens, without changing the look. Only up
+// and down: the segments touch each other, and the space beside a segment
+// belongs to its neighbor.
+@media (pointer: coarse) {
+  // Room above and below for the part of the tap target outside the track,
+  // so a control stacked on another does not take its taps.
+  .track {
+    margin-block: max(
+      0px,
+      calc(
+        (
+            44px - 2 * var(--SegmentedControl-padding-block) -
+              var(--SegmentedControl-line-height)
+          ) /
+          2 - var(--SegmentedControl-inset)
+      )
+    );
+  }
+
+  .segment::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: max(100%, 44px);
+    transform: translateY(-50%);
+  }
+}
+
+.segment[data-checked='true'] {
+  background: var(--colors-surface);
+  box-shadow: var(--shadows-elevation1);
+}
+
+@media (hover: hover) {
+  .segment:hover:not([data-checked='true'], [data-disabled='true']) {
+    background: color-mix(in srgb, var(--colors-primary-text) 8%, transparent);
+  }
+}
+
+.segment:active:not([data-checked='true'], [data-disabled='true']) {
+  background: color-mix(in srgb, var(--colors-primary-text) 14%, transparent);
+}
+
+.segment[data-checked='true']:active:not([data-disabled='true']) {
+  transform: scale(0.97);
+}
+
+// Browsers before Firefox 121 drop a whole rule with :has() in it, so it is
+// on its own.
+.segment:has(.input:focus-visible) {
+  outline: solid var(--focus-ring-width) var(--focus-ring-color);
+  outline-offset: 1px;
+}
+
+// The chosen option still shows when it is disabled.
+.segment[data-disabled='true'] {
+  color: var(--colors-forms-text-disabled);
+  cursor: not-allowed;
+
+  &[data-checked='true'] {
+    box-shadow: none;
+  }
+}
+
+// A long label is cut, so the control fits on a phone.
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Center icons, which otherwise sit on the text baseline.
+.label > svg {
+  vertical-align: middle;
+}
+
+// A long count is cut with "…" in a narrow segment, and is read in full.
+.count {
+  box-sizing: border-box;
+  min-width: min(1.75em, 100%);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 0.45em;
+  border-radius: calc(var(--colors-forms-border-radius) * 100);
+  background: color-mix(in srgb, var(--colors-primary-text) 10%, transparent);
+  font-size: 0.8em;
+  line-height: 1.6;
+  font-weight: 600;
+  text-align: center;
+  // Counts change without moving the segments.
+  font-variant-numeric: tabular-nums;
+}
+
+// Backgrounds and shadows are gone in Windows high contrast mode.
+@media (forced-colors: active) {
+  .segment[data-checked='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

@@ -878,7 +878,7 @@ describe('selection colors', () => {
     );
 
     expect(dark.tokens.colors.selection).toEqual({
-      background: 'color-mix(in srgb, #f1dc73, #000000 3.92%)',
+      background: 'color-mix(in srgb, #f1dc73, #121212 3.92%)',
       text: '#111827',
     });
   });
@@ -1113,12 +1113,153 @@ describe('convertToDarkTheme', () => {
   test('flips the lightness of hex colors', () => {
     const dark = convertToDarkTheme(createTheme({}));
 
-    expect(dark.tokens.colors.surface).toBe('#000000');
-    expect(dark.tokens.colors.white).toBe('#000000');
+    expect(dark.tokens.colors.surface).toBe('#121212');
+    expect(dark.tokens.colors.white).toBe('#121212');
     expect(dark.tokens.colors.black).toBe('#ffffff');
-    expect(dark.tokens.colors.gray['05']).toBe('#030507');
+    expect(dark.tokens.colors.gray['05']).toBe('#0e151d');
     expect(dark.tokens.fonts.base).toBe('Inter');
     expect(dark.breakpoints).toEqual(createTheme({}).breakpoints);
+  });
+
+  test('gives white a dark gray, not black, and lifts fields off the surface', () => {
+    const { colors } = convertToDarkTheme(createTheme({})).tokens;
+    const fields = [
+      colors.formsBackground,
+      colors.formsBackgroundHover,
+      colors.formsBackgroundFocus,
+    ];
+
+    expect(lightness(colors.surface)).toBeGreaterThan(5);
+    expect(fields).toEqual(['#1a1a1a', '#222222', '#222222']);
+    for (const field of fields) {
+      expect(lightness(field)).toBeGreaterThan(lightness(colors.surface));
+      expect(
+        contrast(colors.formsTextPlaceholder, field),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.formsText, field)).toBeGreaterThanOrEqual(4.5);
+    }
+    // Light tints keep their order.
+    expect(lightness(colors.gray[10])).toBeGreaterThan(
+      lightness(colors.gray['05']),
+    );
+  });
+
+  test('keeps fields that differ from the light surface', () => {
+    const light = createTheme({
+      colors: {
+        surface: '#e5e5e5',
+        formsBackground: '#ffffff',
+        formsBackgroundHover: '#e5e5e5',
+        formsTextPlaceholder: '#555555',
+      },
+    });
+    const { colors } = convertToDarkTheme(light).tokens;
+
+    expect(colors.surface).toBe('#232323');
+    // White fields on a gray surface stay darker than it, like in light.
+    expect(colors.formsBackground).toBe('#121212');
+    expect(colors.formsBackgroundHover).toBe(adjustColor('#232323', 16));
+    expect(
+      contrast(colors.formsTextPlaceholder, colors.formsBackgroundHover),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('keeps the placeholder readable on white fields on a tinted page', () => {
+    const { colors } = convertToDarkTheme(
+      createTheme({
+        colors: {
+          surface: '#fffbe8',
+          formsBackground: '#ffffff',
+          formsBackgroundHover: '#ffffff',
+          formsBackgroundFocus: '#ffffff',
+          formsTextPlaceholder: '#8a8a8a',
+        },
+      }),
+    ).tokens;
+
+    for (const field of [
+      colors.formsBackground,
+      colors.formsBackgroundHover,
+      colors.formsBackgroundFocus,
+    ]) {
+      expect(
+        contrast(colors.formsTextPlaceholder, field),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test('makes a blue primary readable as text on the dark gray surface', () => {
+    const { colors } = convertToDarkTheme(
+      createTheme({ colors: { primary: '#2563eb' } }),
+    ).tokens;
+
+    expect(contrast(colors.primary, colors.surface)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  test('measures the placeholder on a see-through field as it is seen', () => {
+    for (const field of ['#0000000d', 'transparent']) {
+      const { colors } = convertToDarkTheme(
+        createTheme({
+          colors: {
+            formsBackground: field,
+            formsBackgroundHover: field,
+            formsBackgroundFocus: field,
+            formsTextPlaceholder: '#666666',
+          },
+        }),
+      ).tokens;
+      const surface = hexToRGBA(colors.surface);
+      for (const background of [
+        colors.formsBackground,
+        colors.formsBackgroundHover,
+        colors.formsBackgroundFocus,
+      ]) {
+        const [r, g, b, a] = hexToRGBA(RGBAToHex(background));
+        const seen = RGBAToHex(
+          `rgb(${[r, g, b].map((channel, i) => Math.round(channel * a + surface[i] * (1 - a))).join(', ')})`,
+        );
+        expect(
+          contrast(colors.formsTextPlaceholder, seen),
+          `${field}: ${colors.formsTextPlaceholder} on ${seen}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  test.each([
+    ['a light gray primary', { primary: '#e0e0e0' }],
+    ['a blue primary', { primary: '#2563eb' }],
+  ])(
+    'keeps the hover and pressed button colors readable with %s',
+    (_name, themeColors) => {
+      const { colors } = convertToDarkTheme(
+        createTheme({ colors: themeColors }),
+      ).tokens;
+      for (const state of [
+        colors.primary,
+        colors.primaryDark,
+        colors.primaryLight,
+      ]) {
+        // Contained: onPrimary on the state color.
+        expect(contrast(colors.onPrimary, state)).toBeGreaterThanOrEqual(4.5);
+        // Outlined: the state color as text on the surface.
+        expect(contrast(state, colors.surface)).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
+  test('leaves fields alone on a surface it can not read', () => {
+    const { colors } = convertToDarkTheme(
+      createTheme({ colors: { surface: 'var(--page)' } }),
+    ).tokens;
+
+    expect(colors.surface).toBe('var(--page)');
+    expect(colors.formsBackground).toBe('#121212');
   });
 
   test('converts color names inside color-mix() and gradients', () => {
@@ -1141,15 +1282,15 @@ describe('convertToDarkTheme', () => {
     expect(colors.primaryLight).toBe(
       light.tokens.colors.primaryLight
         .replace('navy', colors.primary)
-        .replace('white', '#000000'),
+        .replace('white', '#121212'),
     );
-    expect(colors.fade).toBe('linear-gradient(to right, #000000, #060a0e)');
+    expect(colors.fade).toBe('linear-gradient(to right, #121212, #101821)');
     // Custom properties, keywords and transparent stay as they are.
     expect(colors.tint).toBe(
       'color-mix(in srgb, var(--white) 20%, transparent)',
     );
     expect(dark.tokens.shadows.glow).toBe(
-      'radial-gradient(#000000 10%, var(--colors-white))',
+      'radial-gradient(#121212 10%, var(--colors-white))',
     );
     // A word that is not in a mix or a gradient can be a font.
     expect(
@@ -1172,10 +1313,10 @@ describe('convertToDarkTheme', () => {
       custom: string;
     };
     expect(colors.math).toBe(
-      'linear-gradient(#000000, black calc(tan(30deg) * 100%))',
+      'linear-gradient(#121212, black calc(tan(30deg) * 100%))',
     );
     expect(colors.custom).toBe(
-      'linear-gradient(var(--blåwhite), var(--a\\ white), #000000)',
+      'linear-gradient(var(--blåwhite), var(--a\\ white), #121212)',
     );
     // `\31 ` is one escape, so `white` is part of the name.
     const escaped = convertToDarkTheme(
@@ -1183,7 +1324,7 @@ describe('convertToDarkTheme', () => {
         shadows: { line: 'linear-gradient(var(--a\\31 white), white)' },
       }),
     ).tokens.shadows.line;
-    expect(escaped).toBe('linear-gradient(var(--a\\31 white), #000000)');
+    expect(escaped).toBe('linear-gradient(var(--a\\31 white), #121212)');
   });
 
   test('makes dark accents lighter and keeps light accents', () => {
@@ -1215,11 +1356,11 @@ describe('convertToDarkTheme', () => {
     expect(dark.tokens.colors.primary).toBe('#a8a4d2');
     expect(dark.tokens.colors.secondary).toBe('#f20d0d80');
     expect(dark.tokens.colors.info).toBe('#b5d2e280');
-    expect(dark.tokens.colors.success).toBe('#000000');
+    expect(dark.tokens.colors.success).toBe('#121212');
     expect(dark.tokens.colors.warning).toBe('oklch(1 0)');
     expect(dark.tokens.colors.danger).toBe('rgb(a, b, c)');
     expect(dark.tokens.colors.base).toBe('var(--brand)');
-    expect(dark.tokens.colors.surface).toBe('#000000');
+    expect(dark.tokens.colors.surface).toBe('#121212');
     expect(dark.tokens.colors.formsBorder).toBe('#ffffff');
   });
 
@@ -1234,7 +1375,7 @@ describe('convertToDarkTheme', () => {
     );
 
     expect(dark.tokens.shadows.elevation1).toBe(
-      '0 1px 2px rgba(0, 0, 0, 0.1), 0 0 4px #000000',
+      '0 1px 2px rgba(0, 0, 0, 0.1), 0 0 4px #121212',
     );
     expect(dark.tokens.shadows.elevation2).toBe('0 0 1px #12345');
   });
@@ -1294,10 +1435,10 @@ describe('convertToDarkTheme', () => {
     );
 
     expect(dark.tokens.colors.primaryLight).toBe(
-      'color-mix(in srgb, #a8a4d2, #000000 7.84%)',
+      'color-mix(in srgb, #a8a4d2, #121212 7.84%)',
     );
     expect(dark.tokens.colors.info).toBe(
-      'color-mix(in srgb, rgb(1 2) 50%, #000000)',
+      'color-mix(in srgb, rgb(1 2) 50%, #121212)',
     );
   });
 
@@ -1313,8 +1454,8 @@ describe('convertToDarkTheme', () => {
     const dark = convertToDarkTheme(light);
 
     expect(dark.tokens.colors.onSuccess).toBe('#111827');
-    expect(dark.tokens.colors.onDanger).toBe('#000000');
-    expect(dark.tokens.colors.onBrand).toBe('#000000');
+    expect(dark.tokens.colors.onDanger).toBe('#121212');
+    expect(dark.tokens.colors.onBrand).toBe('#121212');
     expect(dark.tokens.colors.selection.text).toBe('#111827');
   });
 
@@ -1365,7 +1506,7 @@ describe('convertToDarkTheme', () => {
     const light = convertToDarkTheme(
       createTheme({ colors: { tooltipBackground: '#eeeeee' } }),
     );
-    expect(light.tokens.colors.tooltipBackground).toBe('#111111');
+    expect(light.tokens.colors.tooltipBackground).toBe('#1d1d1d');
   });
 
   test('keeps linkText and focusRing readable on a non-black dark surface', () => {
@@ -2319,7 +2460,7 @@ test('reads CSS color names, like other color formats', () => {
   const dark = convertToDarkTheme(
     createTheme({ colors: { surface: 'white' } }),
   );
-  expect(dark.tokens.colors.surface).toBe('#000000');
+  expect(dark.tokens.colors.surface).toBe('#121212');
   expect(
     contrast(dark.tokens.colors.primaryText, dark.tokens.colors.surface),
   ).toBeGreaterThanOrEqual(7);
@@ -2352,7 +2493,7 @@ describe('Hero backgrounds in automatic dark mode', () => {
     const hex = dark('linear-gradient(#fff, #f5f5f5)');
     expect(named.theme.heroBackground).toBe(hex.theme.heroBackground);
     expect(named.theme.heroBackground).toBe(
-      'linear-gradient(#000000, #0a0a0a)',
+      'linear-gradient(#121212, #181818)',
     );
   });
 
@@ -2364,21 +2505,21 @@ describe('Hero backgrounds in automatic dark mode', () => {
   ])('preserves %s while darkening the next layer', (url) => {
     const { theme } = dark(`${url}, linear-gradient(#fff, #eee)`);
     expect(theme.heroBackground).toBe(
-      `${url}, linear-gradient(#000000, #111111)`,
+      `${url}, linear-gradient(#121212, #1d1d1d)`,
     );
   });
 
   test('keeps custom property names and transparent gradient stops', () => {
     const { theme } = dark('radial-gradient(var(--white, white), transparent)');
     expect(theme.heroBackground).toBe(
-      'radial-gradient(var(--white, #000000), transparent)',
+      'radial-gradient(var(--white, #121212), transparent)',
     );
   });
 
   test('uses the same readable gold in a gradient and preserves the overlay opacity', () => {
     const { theme } = dark('linear-gradient(gold 25%, rgb(255 255 255 / 50%))');
     expect(theme.heroBackground).toBe(
-      `linear-gradient(${dark('gold').theme.heroBackground} 25%, #00000080)`,
+      `linear-gradient(${dark('gold').theme.heroBackground} 25%, #12121280)`,
     );
   });
 

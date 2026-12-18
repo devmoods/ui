@@ -32,7 +32,10 @@ export interface ActionSheetAction<Id extends string = string> {
   description?: ReactNode;
   icon?: ReactNode;
   disabled?: boolean;
-  /** Danger changes the color. The caller decides whether to ask for confirmation. */
+  /**
+   * Danger changes the color. Other intents look like a normal action. The
+   * caller decides whether to ask for confirmation.
+   */
   intent?: ButtonIntent;
 }
 
