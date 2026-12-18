@@ -711,6 +711,46 @@ describe('placement', () => {
     expect(inner.style.transform).toBe('translateX(100%)');
   });
 
+  test('a long drawer title takes focus with Tab only while it scrolls', async () => {
+    // An earlier vi.unstubAllGlobals can have removed it.
+    const original = globalThis.ResizeObserver;
+    const observed: Element[] = [];
+    globalThis.ResizeObserver = class {
+      observe(el: Element) {
+        observed.push(el);
+      }
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    onTestFinished(() => {
+      globalThis.ResizeObserver = original;
+    });
+    const drawer = (title: string, isOpen = true) => (
+      <Modal title={title} placement="right" isOpen={isOpen}>
+        Content
+      </Modal>
+    );
+    const { rerender } = render(drawer('Kari'));
+    const heading = await screen.findByRole('heading', { name: 'Kari' });
+    expect(observed).toContain(heading);
+    expect(heading).not.toHaveAttribute('tabindex');
+
+    // Longer than its box.
+    Object.defineProperty(heading, 'scrollHeight', {
+      configurable: true,
+      get: () => (heading.textContent!.length > 10 ? 300 : 30),
+    });
+    Object.defineProperty(heading, 'clientHeight', { value: 117 });
+    rerender(drawer('A very long row name'));
+    await waitFor(() => expect(heading).toHaveAttribute('tabindex', '0'));
+    rerender(drawer('Kari'));
+    await waitFor(() => expect(heading).not.toHaveAttribute('tabindex'));
+
+    rerender(drawer('A very long row name'));
+    await waitFor(() => expect(heading).toHaveAttribute('tabindex', '0'));
+    rerender(drawer('A very long row name', false));
+    expect(heading).not.toHaveAttribute('tabindex');
+  });
+
   test('a drawer without onDismiss can not be swiped', async () => {
     render(
       <Modal title="Filters" placement="right">

@@ -112,8 +112,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/drawer.spec.ts`: a `Modal` drawer (`placement="right"`) by
   touch on a phone on its side: a swipe in a drawer opened from a drawer
   closes only that one, the focused field stays clear of the header and
-  footer above a keyboard, wide content scrolls sideways and swipes close
-  only at its edge, and a long title leaves the form in reach.
+  footer above a keyboard, also with a long title at 150px, wide content
+  scrolls sideways and swipes close only at its edge, and a long title
+  leaves the form in reach. In WebKit too: a long title takes focus with
+  Tab and scrolls with End, and a short one is not in the tab order.
 - `tests/lightbox.spec.ts`: touch in `ImageLightbox`: the thumbnail strip
   scrolls with a swipe, a drag down closes it, and deleting photos while
   it is open shows the nearest one and gives focus back. With `zoom`, a

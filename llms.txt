@@ -1423,6 +1423,7 @@ export function OrderFilters() {
   should stay in view. `placement={['bottom', 'right', 'right']}` is a sheet
   on phones and a drawer from tablets up. `placement` wins over `sheet`.
   A long title in a drawer scrolls on its own, so the form stays in reach.
+  It then takes focus with Tab, so a keyboard can scroll it too.
   Put `Modal.Footer` last to keep buttons at the bottom while the form
   scrolls. In browsers with `visualViewport`, an open sheet or drawer follows the
   on-screen keyboard and scrolls the focused field into view. Below 320px

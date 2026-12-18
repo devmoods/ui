@@ -211,7 +211,10 @@ export function Modal({
                 <div className={styles.handle} aria-hidden="true" />
               )}
               {title && (
-                <Ariakit.DialogHeading className={styles.title}>
+                <Ariakit.DialogHeading
+                  ref={isDrawer && isOpen ? watchTitle : undefined}
+                  className={styles.title}
+                >
                   {title}
                 </Ariakit.DialogHeading>
               )}
@@ -268,6 +271,37 @@ function watchSheetContent(content: HTMLElement | null) {
   return () => {
     observer.disconnect();
     content.removeEventListener('focusin', reveal);
+  };
+}
+
+// A long title in a drawer scrolls. Then it takes focus with Tab, so a
+// keyboard can scroll it too. Safari does not focus scroll areas itself.
+function watchTitle(title: HTMLElement | null) {
+  const win = title?.ownerDocument.defaultView;
+  if (!title || !win?.ResizeObserver) {
+    return;
+  }
+  const update = () => {
+    if (title.scrollHeight > title.clientHeight) {
+      title.setAttribute('tabindex', '0');
+    } else {
+      title.removeAttribute('tabindex');
+    }
+  };
+  update();
+  // A capped title keeps its size when its text changes.
+  const resize = new win.ResizeObserver(update);
+  const mutations = new win.MutationObserver(update);
+  resize.observe(title);
+  mutations.observe(title, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+  return () => {
+    resize.disconnect();
+    mutations.disconnect();
+    title.removeAttribute('tabindex');
   };
 }
 

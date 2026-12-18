@@ -100,6 +100,8 @@
   top: 100%;
   content: ' ';
   z-index: 1;
+  // Only a shadow: a tap on a field under it goes to the field.
+  pointer-events: none;
 }
 
 [data-gray-scale='dark'] .dialog.sheet:not([data-mode='light'])::after,
@@ -127,6 +129,7 @@
   top: 0;
   content: ' ';
   z-index: var(--z-index-1);
+  pointer-events: none;
 }
 
 [data-gray-scale='dark']
@@ -372,6 +375,12 @@
     touch-action: pan-y;
   }
 
+  // It can take focus when it scrolls (watchTitle in Modal.tsx).
+  .title:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
   .footer {
     margin-top: var(--spacing-xs);
     padding-top: calc(var(--modal-padding) - var(--spacing-xs));
@@ -406,6 +415,12 @@
   &::after {
     right: 100%;
   }
+}
+
+// Above a keyboard there is room for one line of the title, or the
+// header and the footer leave too little for the focused field.
+.dialog.drawer.compact .title {
+  max-height: 1.2em;
 }
 
 // After the placements, which have the same specificity.
