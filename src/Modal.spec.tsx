@@ -534,6 +534,221 @@ describe('<Modal />', () => {
   });
 });
 
+describe('placement', () => {
+  const swipe = (
+    element: Element,
+    from: [number, number],
+    to: [number, number],
+    pointerType = 'touch',
+  ) => {
+    const pointer = { pointerId: 1, isPrimary: true, pointerType };
+    fireEvent.pointerDown(element, {
+      ...pointer,
+      clientX: from[0],
+      clientY: from[1],
+    });
+    fireEvent.pointerMove(element, {
+      ...pointer,
+      clientX: to[0],
+      clientY: to[1],
+    });
+  };
+
+  // A screen 400px wide.
+  const onPhone = () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: 400 >= Number(/min-width: (\d+)/.exec(query)?.[1] ?? Infinity),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    onTestFinished(() => {
+      window.matchMedia = original;
+    });
+  };
+
+  test('right is a drawer that is swiped right to close, also past a keyboard', async () => {
+    // Not vi.stubGlobal: vi.unstubAllGlobals also removes the
+    // ResizeObserver from the test setup.
+    Object.defineProperty(window, 'visualViewport', {
+      configurable: true,
+      value: Object.assign(new EventTarget(), {
+        height: window.innerHeight - 300,
+        offsetTop: 0,
+        scale: 1,
+      }),
+    });
+    // An earlier vi.unstubAllGlobals can have removed it.
+    const original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      observe() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    onTestFinished(() => {
+      delete (window as { visualViewport?: unknown }).visualViewport;
+      globalThis.ResizeObserver = original;
+    });
+    const onDismiss = vi.fn();
+    render(
+      <Modal title="Ingrid" placement="right" onDismiss={onDismiss}>
+        Content
+      </Modal>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveClass(styles.drawer, styles.right);
+    expect(dialog).not.toHaveClass(styles.sheet);
+    expect(document.querySelector('[data-backdrop]')).toHaveClass(
+      styles.drawer,
+    );
+    // It stays above the keyboard.
+    expect(dialog.style.getPropertyValue('--sheet-inset')).toBe('300px');
+    const header = screen.getByText('Ingrid').closest('header')!;
+    // The handle is for sheets.
+    expect(header.querySelector('[aria-hidden="true"]')).toBeNull();
+    await act(() => new Promise(requestAnimationFrame));
+
+    // Down is not a swipe.
+    swipe(header, [100, 100], [100, 250]);
+    fireEvent.pointerUp(header, { pointerId: 1 });
+    expect(dialog.style.transform).toBe('');
+
+    swipe(header, [100, 100], [250, 100]);
+    expect(dialog.style.transform).toBe('translateX(150px)');
+    expect(fireEvent.touchMove(header, { cancelable: true })).toBe(false);
+    fireEvent.pointerUp(header, { pointerId: 1 });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    // Sideways, the keyboard is not in the way.
+    expect(dialog.style.transform).toBe('translateX(100%)');
+  });
+
+  test('left is a drawer that is swiped left, and moves only a little right', async () => {
+    const onDismiss = vi.fn();
+    render(
+      <Modal title="Filters" placement="left" onDismiss={onDismiss}>
+        Content
+      </Modal>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveClass(styles.drawer, styles.left);
+    const content = screen.getByText('Content');
+
+    // A mouse selects text in the content.
+    swipe(content, [300, 100], [100, 100], 'mouse');
+    fireEvent.pointerUp(content, { pointerId: 1 });
+    expect(dialog.style.transform).toBe('');
+
+    swipe(content, [200, 100], [300, 100]);
+    expect(dialog.style.transform).toMatch(/^translateX\(28\./);
+    fireEvent.pointerUp(content, { pointerId: 1 });
+    expect(onDismiss).not.toHaveBeenCalled();
+    // It springs back, and the CSS takes over.
+    await waitFor(() => expect(dialog.style.transform).toBe(''));
+
+    swipe(content, [300, 100], [100, 100]);
+    expect(dialog.style.transform).toBe('translateX(-200px)');
+    fireEvent.pointerUp(content, { pointerId: 1 });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(dialog.style.transform).toBe('translateX(-100%)');
+  });
+
+  test('a drawer leaves a sideways swipe to a list that can scroll that way', async () => {
+    const onDismiss = vi.fn();
+    render(
+      <Modal title="Photos" placement="right" onDismiss={onDismiss}>
+        <div data-testid="strip" style={{ overflowX: 'auto' }}>
+          Photos
+        </div>
+      </Modal>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const strip = screen.getByTestId('strip');
+    Object.defineProperty(strip, 'scrollWidth', { value: 800 });
+    Object.defineProperty(strip, 'clientWidth', { value: 300 });
+    strip.scrollLeft = 100;
+
+    swipe(strip, [100, 100], [250, 100]);
+    fireEvent.pointerUp(strip, { pointerId: 1 });
+    expect(dialog.style.transform).toBe('');
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    strip.scrollLeft = 0;
+    swipe(strip, [100, 100], [250, 100]);
+    fireEvent.pointerUp(strip, { pointerId: 1 });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('a drawer without onDismiss can not be swiped', async () => {
+    render(
+      <Modal title="Filters" placement="right">
+        Content
+      </Modal>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    const header = screen.getByText('Filters').closest('header')!;
+    swipe(header, [100, 100], [250, 100]);
+    fireEvent.pointerUp(header, { pointerId: 1 });
+    expect(dialog.style.transform).toBe('');
+  });
+
+  test('is responsive: a sheet on phones and a drawer from tablets up', async () => {
+    const { unmount } = render(
+      <Modal
+        title="Ingrid"
+        placement={['bottom', 'right', 'right']}
+        onDismiss={vi.fn()}
+      >
+        Content
+      </Modal>,
+    );
+    expect(await screen.findByRole('dialog')).toHaveClass(styles.drawer);
+    unmount();
+
+    onPhone();
+    render(
+      <Modal
+        title="Ingrid"
+        placement={['bottom', 'right', 'right']}
+        onDismiss={vi.fn()}
+      >
+        Content
+      </Modal>,
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveClass(styles.sheet);
+    expect(dialog).not.toHaveClass(styles.drawer);
+  });
+
+  test('wins over sheet, and bottom is a sheet', async () => {
+    const { rerender } = render(
+      <Modal title="Edit" sheet placement="center">
+        Content
+      </Modal>,
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).not.toHaveClass(styles.sheet);
+    expect(dialog).not.toHaveClass(styles.drawer);
+
+    rerender(
+      <Modal title="Edit" placement="bottom">
+        Content
+      </Modal>,
+    );
+    expect(dialog).toHaveClass(styles.sheet);
+  });
+
+  test('old code that passes only sheet still compiles and works', async () => {
+    const sheet: boolean = true;
+    const props: ModalProps = { title: 'Edit', sheet };
+    render(<Modal {...props}>Content</Modal>);
+    expect(await screen.findByRole('dialog')).toHaveClass(styles.sheet);
+  });
+});
+
 describe('where it is in the page', () => {
   test('leaves no element there, open or closed', async () => {
     const { rerender } = render(

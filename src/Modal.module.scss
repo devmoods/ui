@@ -207,12 +207,15 @@
  * Bottom sheet
  */
 .dialog.sheet,
-.backdrop.sheet {
+.backdrop.sheet,
+.dialog.drawer,
+.backdrop.drawer {
   // Fast at first and slow at the end, like the sheets in iOS.
   --sheet-transition: 500ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.backdrop.sheet {
+.backdrop.sheet,
+.backdrop.drawer {
   opacity: 0;
   transition: opacity var(--sheet-transition);
 
@@ -309,4 +312,89 @@
   border-radius: 2px;
   transform: translateX(-50%);
   background: color-mix(in srgb, var(--colors-primary-text) 25%, transparent);
+}
+
+/**
+ * Drawer from the left or right edge
+ */
+.dialog.drawer {
+  --sheet-top: 0px;
+  --sheet-inset: 0px;
+  --sheet-safe-area: env(safe-area-inset-bottom, 0px);
+  // Above the keyboard on a phone, like the sheet. useKeyboardInset sets
+  // these while it is open.
+  top: var(--sheet-top);
+  bottom: var(--sheet-inset);
+  width: 400px;
+  // Leaves some backdrop to tap on a phone.
+  max-width: calc(100% - 48px);
+  height: auto;
+  margin: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: var(--sheet-safe-area);
+  transition: transform var(--sheet-transition);
+
+  // Fills the gap at the edge when it is pulled away from it.
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 100px;
+    background: inherit;
+  }
+
+  .header {
+    // The swipe to close starts here. It must not scroll the page.
+    touch-action: none;
+  }
+
+  .content {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    overscroll-behavior: contain;
+    // The browser scrolls up and down. Sideways is the swipe to close.
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .footer {
+    margin-top: var(--spacing-xs);
+    padding-top: calc(var(--modal-padding) - var(--spacing-xs));
+  }
+}
+
+.dialog.drawer.right {
+  left: auto;
+  right: 0;
+  padding-right: env(safe-area-inset-right, 0px);
+  border-radius: var(--border-radius-m) 0 0 var(--border-radius-m);
+  // The screen edges are its edges, so in dark mode only the inner side
+  // has a border. As specific as the dark mode border, and later.
+  border-width: 0 0 0 var(--borders-width);
+  // Ariakit sets data-enter while open, and waits for the transition
+  // before it hides the drawer. useSwipeToClose uses the same endpoint.
+  transform: translateX(100%);
+
+  &::after {
+    left: 100%;
+  }
+}
+
+.dialog.drawer.left {
+  left: 0;
+  right: auto;
+  padding-left: env(safe-area-inset-left, 0px);
+  border-radius: 0 var(--border-radius-m) var(--border-radius-m) 0;
+  border-width: 0 var(--borders-width) 0 0;
+  transform: translateX(-100%);
+
+  &::after {
+    right: 100%;
+  }
+}
+
+// After the placements, which have the same specificity.
+.dialog.drawer[data-enter] {
+  transform: translateX(0);
 }
