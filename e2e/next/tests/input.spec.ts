@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 
 import { expectCleanHydration } from './helpers';
 
@@ -20,6 +20,36 @@ test('an unlimited field starts at four rows and can grow past half the screen',
   expect(await notes.evaluate((el) => el.clientHeight)).toBeGreaterThan(
     page.viewportSize()!.height / 2,
   );
+});
+
+const resize = (page: Page, name: string) =>
+  page
+    .getByRole('textbox', { name })
+    .evaluate((el) => getComputedStyle(el).resize);
+
+test('a field that grows has no resize handle, a plain one does', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/kitchen');
+  expect(await resize(page, 'Full notes')).toBe('none');
+  expect(await resize(page, 'Reply')).toBe('none');
+  expect(await resize(page, 'Plain notes')).toBe('vertical');
+});
+
+test.describe('on a touch screen', () => {
+  test.skip(
+    ({ browserName }) => browserName === 'firefox',
+    'Firefox has no mobile emulation',
+  );
+  test.use({ hasTouch: true, isMobile: true });
+
+  test('no field has a resize handle', async ({ page }) => {
+    await expectCleanHydration(page, '/kitchen');
+    expect(
+      await page.evaluate(() => matchMedia('(pointer: coarse)').matches),
+    ).toBe(true);
+    expect(await resize(page, 'Plain notes')).toBe('none');
+  });
 });
 
 test('the fallback keeps the caret visible when editing either end of a long reply', async ({

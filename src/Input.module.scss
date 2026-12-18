@@ -82,6 +82,9 @@ $line-height: calc(22px * var(--typography-scale, 1));
 @media (pointer: coarse) {
   .input {
     font-size: max(16px, 16px * var(--typography-scale, 1));
+    // The resize handle is too small for a finger, and it is in the way of
+    // the text.
+    resize: none;
   }
 
   // A one-line field in a dense theme is at least 44px high, so a finger
@@ -114,6 +117,8 @@ textarea.autoGrow,
 
   box-sizing: border-box;
   field-sizing: content;
+  // The field follows its content, so a handle to resize it does nothing.
+  resize: none;
   --Input-min-height: calc(
     var(--Input-rows, 2) * var(--Input-row-height) + 2 *
       var(--input-padding, var(--colors-forms-padding, 12px))
@@ -154,7 +159,6 @@ textarea.autoGrow,
   > div.autoGrow {
     visibility: hidden;
     overflow: hidden;
-    resize: none;
     white-space: pre-wrap;
     overflow-wrap: break-word;
 

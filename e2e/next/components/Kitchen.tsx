@@ -195,6 +195,7 @@ export function Kitchen() {
             />
           </TableContainer>
           <PaginationControls {...pagination.props} />
+          <Input label="Plain notes" multiline rows={2} />
           <Input
             label="Full notes"
             multiline

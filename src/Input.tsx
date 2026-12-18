@@ -76,7 +76,7 @@ function mirrorText(field: HTMLTextAreaElement, controlled: boolean) {
   container.classList.add(styles.measuring);
   field.after(mirror);
 
-  // A manual resize sets an inline height. Keep it on both grid items.
+  // Keep an inline height, like one the app sets, on both grid items.
   const observer = new MutationObserver(syncStyle);
   observer.observe(field, {
     attributeFilter: ['class', 'style', 'rows', 'dir', 'wrap', 'placeholder'],
