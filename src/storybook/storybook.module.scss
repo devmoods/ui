@@ -90,3 +90,43 @@ div.localePicker {
   border-radius: 50%;
   border: 1px solid var(--colors-border);
 }
+
+// Shown at the top edge when a route transition takes longer than usual.
+.navigationProgress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: var(--z-index-8);
+  pointer-events: none;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--colors-primary) 20%, transparent);
+}
+
+.navigationProgressBar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: var(--colors-primary);
+  animation: navigationProgress 1.2s ease-in-out infinite;
+}
+
+@keyframes navigationProgress {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigationProgressBar {
+    width: 100%;
+    transform: none;
+  }
+}

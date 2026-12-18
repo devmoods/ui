@@ -109,3 +109,121 @@ test('an unavailable story does not block Home or other components', async ({
   await page.getByRole('button', { name: 'Reload page' }).click();
   await expect(page.locator('main h1').first()).toHaveText('Spreadsheet');
 });
+
+test('navigating between pages keeps the previous page until the next story is ready', async ({
+  page,
+}) => {
+  await page.goto('/components/Badge');
+  await expect(page.locator('main h1').first()).toHaveText('Badge');
+
+  let dividerRequested!: () => void;
+  const dividerStarted = new Promise<void>((resolve) => {
+    dividerRequested = resolve;
+  });
+  let releaseDivider!: () => void;
+  const dividerGate = new Promise<void>((resolve) => {
+    releaseDivider = resolve;
+  });
+
+  await page.route('**/Divider.stories-*.js', async (route) => {
+    dividerRequested();
+    await dividerGate;
+    await route.continue();
+  });
+
+  // Record heading visibility on every child and attribute mutation in main so
+  // any blank frame, hidden previous page, or loading fallback is caught
+  // regardless of rendering speed.
+  await page.evaluate(() => {
+    const main = document.querySelector('main')!;
+    const log: { visibleHeading: string | null; hasLoader: boolean }[] = [];
+    const record = () => {
+      const heading = main.querySelector('h1');
+      const isVisible =
+        heading !== null &&
+        heading.checkVisibility({
+          checkOpacity: true,
+          checkVisibilityCSS: true,
+        }) &&
+        heading.getBoundingClientRect().height > 0;
+      log.push({
+        visibleHeading: isVisible ? (heading.textContent ?? null) : null,
+        hasLoader:
+          main.querySelector('[role="status"][aria-label*="Loading"]') !== null,
+      });
+    };
+    const observer = new MutationObserver(record);
+    observer.observe(main, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style', 'hidden', 'class', 'aria-hidden'],
+    });
+    (window as any).__navLog = log;
+    (window as any).__navObserver = observer;
+  });
+
+  const clickSidebarLink = async (name: string) => {
+    if (test.info().project.name === 'phone') {
+      await expect(page.locator('aside')).toBeHidden();
+      const menu = page.getByRole('button', { name: 'Menu', exact: true });
+      const box = (await menu.boundingBox())!;
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Input.synthesizeTapGesture', {
+        x: box.x + box.width / 2,
+        y: box.y + box.height / 2,
+      });
+      await expect(page.locator('aside')).toBeVisible();
+    }
+    await page
+      .locator('aside')
+      .getByRole('link', { name, exact: true })
+      .click();
+  };
+
+  const heading = page.locator('main h1').first();
+
+  try {
+    await clickSidebarLink('Divider');
+    await dividerStarted;
+
+    // While the Divider chunk is still downloading, Badge remains visible and
+    // the delayed top progress bar appears once loading takes longer than usual.
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveText('Badge');
+    await expect(
+      page.locator('main [role="status"][aria-label*="Loading"]'),
+    ).toHaveCount(0);
+    const progress = page.getByRole('progressbar', { name: 'Loading' });
+    await expect(progress).toBeVisible();
+    const box = (await progress.boundingBox())!;
+    expect(box.y).toBe(0);
+    expect(box.height).toBeGreaterThan(0);
+
+    releaseDivider();
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveText('Divider');
+    await expect(progress).toHaveCount(0);
+
+    // Navigating back to the already-loaded Badge page also swaps cleanly.
+    await clickSidebarLink('Badge');
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveText('Badge');
+    await expect(progress).toHaveCount(0);
+
+    const log = await page.evaluate(() => {
+      (window as any).__navObserver.disconnect();
+      return (window as any).__navLog as {
+        visibleHeading: string | null;
+        hasLoader: boolean;
+      }[];
+    });
+    expect(log.length).toBeGreaterThan(0);
+    expect(
+      log.every((entry) => entry.visibleHeading !== null && !entry.hasLoader),
+    ).toBe(true);
+  } finally {
+    releaseDivider();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  }
+});
