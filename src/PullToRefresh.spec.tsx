@@ -497,3 +497,30 @@ test('ticks with the HapticsProvider instead of the web fallback', async () => {
   expect(next).toHaveBeenCalledExactlyOnceWith('impact');
   expect(haptic).toHaveBeenCalledTimes(1);
 });
+
+test('a haptic handler that throws does not stop the refresh', () => {
+  const errors: unknown[] = [];
+  const onError = (e: ErrorEvent) => {
+    errors.push(e.error);
+    e.preventDefault();
+  };
+  window.addEventListener('error', onError);
+  const haptic = vi.fn(() => {
+    throw new Error('No native haptics');
+  });
+  const onRefresh = vi.fn();
+  render(
+    <HapticsProvider haptic={haptic}>
+      <List onRefresh={onRefresh} />
+    </HapticsProvider>,
+  );
+
+  pull(screen.getByText('Item'), [20, 100, 110]);
+  window.removeEventListener('error', onError);
+
+  // One try when the pull got far enough, not one per move after it.
+  expect(haptic).toHaveBeenCalledTimes(1);
+  expect(errors).toEqual([new Error('No native haptics')]);
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+  expect(indicator()).not.toHaveAttribute('data-pulling');
+});

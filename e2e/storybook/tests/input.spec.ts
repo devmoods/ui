@@ -1,9 +1,23 @@
-import { expect, type Locator, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { storybookTheme } from './helpers';
 
 function height(field: Locator) {
   return field.evaluate((el) => el.clientHeight);
+}
+
+// Drags the bottom end corner of a field, where the resize handle is.
+async function dragCorner(
+  page: Page,
+  box: { x: number; y: number; width: number; height: number },
+  distance: number,
+) {
+  const x = box.x + box.width - 5;
+  const y = box.y + box.height - 5;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + distance, { steps: 6 });
+  await page.mouse.up();
 }
 
 for (const sizing of ['native', 'fallback']) {
@@ -204,7 +218,7 @@ for (const sizing of ['native', 'fallback']) {
       await expect.poll(() => height(reply)).toBe(initial);
     });
 
-    test('dragging the resize handle keeps the chosen height', async ({
+    test('a growing field has no resize handle to drag', async ({
       page,
       isMobile,
     }) => {
@@ -212,15 +226,24 @@ for (const sizing of ['native', 'fallback']) {
       const reply = page.getByRole('textbox', { name: 'Reply' });
       await reply.scrollIntoViewIfNeeded();
       const box = (await reply.boundingBox())!;
-      const x = box.x + box.width - 5;
-      const y = box.y + box.height - 5;
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x, y + 58, { steps: 6 });
-      await page.mouse.up();
-      // Wait for the element to settle after the drag.
+      await dragCorner(page, box, 58);
       await reply.scrollIntoViewIfNeeded();
-      expect(await height(reply)).toBeCloseTo(box.height + 58, 0);
+      expect(await height(reply)).toBeCloseTo(box.height, 0);
     });
   });
 }
+
+test('dragging the resize handle of a plain text area keeps the chosen height', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Touch screens have no resize handle');
+  await storybookTheme('default', 'light')(page);
+  await page.goto('/components/Input');
+  const message = page.getByRole('textbox', { name: 'Message' });
+  await message.scrollIntoViewIfNeeded();
+  const box = (await message.boundingBox())!;
+  await dragCorner(page, box, 58);
+  await message.scrollIntoViewIfNeeded();
+  expect(await height(message)).toBeCloseTo(box.height + 58, 0);
+});

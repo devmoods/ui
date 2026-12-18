@@ -1164,6 +1164,43 @@ describe('convertToDarkTheme', () => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
+  test('keeps the placeholder readable on white fields on a tinted page', () => {
+    const { colors } = convertToDarkTheme(
+      createTheme({
+        colors: {
+          surface: '#fffbe8',
+          formsBackground: '#ffffff',
+          formsBackgroundHover: '#ffffff',
+          formsBackgroundFocus: '#ffffff',
+          formsTextPlaceholder: '#8a8a8a',
+        },
+      }),
+    ).tokens;
+
+    for (const field of [
+      colors.formsBackground,
+      colors.formsBackgroundHover,
+      colors.formsBackgroundFocus,
+    ]) {
+      expect(
+        contrast(colors.formsTextPlaceholder, field),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test('makes a blue primary readable as text on the dark gray surface', () => {
+    const { colors } = convertToDarkTheme(
+      createTheme({ colors: { primary: '#2563eb' } }),
+    ).tokens;
+
+    expect(contrast(colors.primary, colors.surface)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
   test('leaves fields alone on a surface it can not read', () => {
     const { colors } = convertToDarkTheme(
       createTheme({ colors: { surface: 'var(--page)' } }),

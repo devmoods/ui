@@ -38,4 +38,5 @@ export const props = {
   DueDate: { date: '2026-10-20' },
   Commands: { navigate: noop },
   MessageList: { onSave: noop },
+  AppHaptics: { children: <p>Inside AppHaptics</p> },
 };

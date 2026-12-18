@@ -168,11 +168,13 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
         }
         const progress = Math.min(1, Math.max(0, dy) / PULL_DISTANCE);
         setProgress(progress);
-        // A light tick when the pull is far enough.
-        if (progress === 1 && !gesture.armed) {
+        const wasArmed = gesture.armed;
+        gesture.armed = progress === 1;
+        // A light tick when the pull is far enough. Armed first, so a
+        // haptic handler that throws does not stop the refresh.
+        if (gesture.armed && !wasArmed) {
           hapticRef.current('impact');
         }
-        gesture.armed = progress === 1;
       };
 
       const end = (shouldRefresh: boolean) => {

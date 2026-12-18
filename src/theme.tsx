@@ -309,6 +309,18 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
   liftFieldsOffSurface(colors, lightColors);
+  // The placeholder was flipped for a black field. White fields now turn
+  // dark gray, so it is made readable on the final field colors.
+  if (typeof colors.formsTextPlaceholder === 'string') {
+    colors.formsTextPlaceholder = readableOn(
+      colors.formsTextPlaceholder,
+      [
+        colors.formsBackground,
+        colors.formsBackgroundHover,
+        colors.formsBackgroundFocus,
+      ].filter((color): color is string => typeof color === 'string'),
+    );
+  }
 
   // The surfaces to measure other colors on. One that can not be read,
   // like `transparent`, keeps those colors as they are.
@@ -392,6 +404,13 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
       colors.baseText,
       surface,
     );
+  }
+
+  // Outlined and text buttons show the primary color as text. Flipped
+  // accents are made readable on black, so on the lighter dark surface
+  // they may need to get lighter.
+  if (typeof colors.primary === 'string') {
+    colors.primary = contrastOnSurface(colors.primary, surface, 4.5);
   }
 
   // Text on a colored background, such as `onPrimary`, is picked again for
@@ -508,22 +527,11 @@ function liftFieldsOffSurface(
     formsBackgroundHover: 16,
     formsBackgroundFocus: 16,
   };
-  let lifted = false;
   for (const [key, amount] of Object.entries(lift)) {
     const light = parseCssColor(String(lightColors[key]));
     if (light != null && light.every((part, i) => part === lightSurface[i])) {
       colors[key] = adjustColor(surfaceHex, amount);
-      lifted = true;
     }
-  }
-  // The placeholder was flipped for the darker field.
-  if (lifted && typeof colors.formsTextPlaceholder === 'string') {
-    colors.formsTextPlaceholder = readableOn(
-      colors.formsTextPlaceholder,
-      Object.keys(lift)
-        .map((key) => colors[key])
-        .filter((color): color is string => typeof color === 'string'),
-    );
   }
 }
 
