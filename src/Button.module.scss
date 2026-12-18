@@ -123,6 +123,8 @@ a.root:not(.text) {
   --on-color: currentColor;
   --color-text: currentColor;
   --CircularProgress-color: currentColor;
+  // The hover tint of text and outlined buttons, so it shows on a dark bar.
+  --hover-tint: currentColor;
   --color: color-mix(in srgb, currentColor 8%, transparent);
   --color-hover: color-mix(in srgb, currentColor 12%, transparent);
   --color-active: color-mix(in srgb, currentColor 16%, transparent);
@@ -158,13 +160,21 @@ a.root:not(.text) {
 
 @media (hover: hover) {
   .text:not(:disabled, [aria-disabled='true']):hover {
-    background: color-mix(in srgb, var(--colors-primary-text) 4%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--hover-tint, var(--colors-primary-text)) 4%,
+      transparent
+    );
   }
 }
 
 // Outside the hover query, so a tap shows it too.
 .text:not(:disabled, [aria-disabled='true']):active {
-  background: color-mix(in srgb, var(--colors-primary-text) 4%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--hover-tint, var(--colors-primary-text)) 4%,
+    transparent
+  );
 }
 
 .text.intent-none {
@@ -180,7 +190,11 @@ a.root:not(.text) {
 
 @media (hover: hover) {
   .outlined:not(:disabled, [aria-disabled='true']):hover {
-    background: color-mix(in srgb, var(--colors-primary-text) 2%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--hover-tint, var(--colors-primary-text)) 2%,
+      transparent
+    );
     color: var(--color-text, var(--color-hover));
     border-color: var(--color-hover);
   }

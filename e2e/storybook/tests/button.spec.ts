@@ -4,7 +4,7 @@ import { storybookTheme } from './helpers';
 
 // The colors of a button as seen in sRGB, also from color-mix() and
 // oklch(): its border, its text and spinner, and what is behind it (the
-// background of the nearest parent that has one). See-through colors are
+// background of the nearest parent that has one, up to <html>). See-through colors are
 // painted over what is behind them.
 function seen(button: Locator) {
   return button.evaluate((node) => {
@@ -16,6 +16,7 @@ function seen(button: Locator) {
       }
       return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
     };
+    // The page background is on <html>. Without one, the page is white.
     let parent = node.parentElement;
     let behind = 'white';
     while (parent) {
@@ -24,7 +25,7 @@ function seen(button: Locator) {
       context.fillStyle = color;
       context.fillRect(0, 0, 1, 1);
       const opaque = context.getImageData(0, 0, 1, 1).data[3] > 0;
-      if (opaque || parent === document.body) {
+      if (opaque) {
         behind = color;
         break;
       }
@@ -34,6 +35,7 @@ function seen(button: Locator) {
     const spinner = node.querySelector('[role="progressbar"]');
     return {
       behind: paint('white', behind),
+      background: paint('white', behind, style.backgroundColor),
       border: paint('white', behind, style.borderTopColor),
       text: paint('white', behind, style.color),
       spinner: spinner
@@ -60,6 +62,7 @@ function contrast(a: number[], b: number[]) {
 for (const theme of ['default', 'clay']) {
   test(`a neutral outlined button has a visible border and spinner in ${theme}`, async ({
     page,
+    isMobile,
   }) => {
     await storybookTheme(theme, 'light')(page);
     await page.goto('/components/Button');
@@ -94,6 +97,13 @@ for (const theme of ['default', 'clay']) {
     expect(contrast(onHeader.border, onHeader.behind)).toBeGreaterThanOrEqual(
       1.5,
     );
+    // The hover tint is of the header's text color too, so it is lighter.
+    if (!isMobile) {
+      await button.hover();
+      await expect
+        .poll(async () => luminance((await seen(button)).background))
+        .toBeGreaterThan(luminance(onHeader.behind));
+    }
     await button.evaluate((node) => {
       const bar = node.parentElement!;
       bar.before(node);
