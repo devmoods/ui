@@ -1,0 +1,21 @@
+// Styles for the SegmentedControl stories. Colors come from the theme only.
+
+.narrow {
+  max-width: 480px;
+}
+
+.muted {
+  margin: 0;
+  color: var(--colors-gray-50);
+}
+
+// The search and the control on one line, or stacked on a phone.
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-s);
+
+  > :first-child {
+    flex: 1 1 180px;
+  }
+}

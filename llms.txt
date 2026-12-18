@@ -1106,6 +1106,27 @@ export function PriceRange() {
   `aria-pressed`. Put a count in the label. A radio can not be turned off by
   pressing it again, so add an "All" chip with `value=""` to clear the
   choice. Name the group with `aria-label`.
+- `SegmentedControl`: a compact row of segments in one pill, for two to
+  five options that switch a view or filter a list, like "All", "Open" and
+  "Done" over a list on a phone. Use chips instead when the options must
+  wrap over several lines. Give `options` (`value`, `label`, and optional
+  `count` and `disabled`), and `value` with `onChange`, or `defaultValue`
+  for a control that keeps its own value. `onChange` gets the value first,
+  so `onChange={setFilter}` works, and with `SegmentedControl<Status>` the
+  value has your type. `value={null}` checks nothing. A `count` shows in a
+  small badge after the label. Name the control with `aria-label`. It
+  works like radio buttons: one tab stop, the arrow keys pick, and with
+  `name` the value is sent with a form, and a form reset goes back to
+  `defaultValue`. `disabled` on the control turns off all segments, and an
+  option's own `disabled` turns off one. `size="s"` is smaller, and
+  `fullWidth` fills the row with segments of the same width. It can be
+  responsive: `fullWidth={[true, false, false]}` only on phones. For icons,
+  or props on the radio itself, write `Segment` children instead of
+  `options`, like `<Segment value="map" aria-label="Map">`. An icon alone
+  needs the `aria-label`. A segment's own
+  `onChange` runs first, and `e.preventDefault()` in it keeps the value.
+  On touch screens each segment takes taps 44px tall, so keep the space of
+  the theme around it.
 - `Slider`, `Rating` (`value` and `onChange`, or `defaultValue`; outside a
   `FieldSet` with a `Legend`, name the stars with `aria-label`),
   `FileInput` (drop area or file dialog, `accept`, `multiple`).
@@ -1401,6 +1422,50 @@ export function OrderFilters() {
         <Checkbox value="express">Express</Checkbox>
       </CheckboxGroup>
       <p>{shown.length} orders</p>
+    </Stack>
+  );
+}
+```
+
+A segmented control over a list:
+
+```tsx
+import { ListGroup, ListGroupItem, SegmentedControl, Stack } from '@devmoods/ui';
+import { useState } from 'react';
+
+type Show = 'all' | 'open' | 'done';
+
+const tasks = [
+  { id: 1, title: 'Order shelves', done: false },
+  { id: 2, title: 'Call the landlord', done: true },
+  { id: 3, title: 'Paint the back room', done: false },
+];
+
+export function TaskList() {
+  const [show, setShow] = useState<Show>('open');
+  const open = tasks.filter((task) => !task.done);
+  const shown = tasks.filter(
+    (task) => show === 'all' || task.done === (show === 'done'),
+  );
+
+  return (
+    <Stack>
+      <SegmentedControl<Show>
+        aria-label="Show"
+        fullWidth={[true, false, false]}
+        value={show}
+        onChange={setShow}
+        options={[
+          { value: 'all', label: 'All', count: tasks.length },
+          { value: 'open', label: 'Open', count: open.length },
+          { value: 'done', label: 'Done', count: tasks.length - open.length },
+        ]}
+      />
+      <ListGroup>
+        {shown.map((task) => (
+          <ListGroupItem key={task.id} title={task.title} />
+        ))}
+      </ListGroup>
     </Stack>
   );
 }

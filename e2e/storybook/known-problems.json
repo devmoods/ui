@@ -86,6 +86,9 @@
   "phone tap-target SearchInput": {
     "tap-target": 3
   },
+  "phone tap-target SegmentedControl": {
+    "tap-target": 1
+  },
   "phone tap-target Select": {
     "tap-target": 3
   },

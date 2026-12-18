@@ -30,6 +30,7 @@ import { Picker } from './Picker';
 import { Radio, RadioGroup } from './RadioGroup';
 import { Rating } from './Rating';
 import { SearchInput } from './SearchInput';
+import { Segment, SegmentedControl } from './SegmentedControl';
 import { Select } from './Select';
 import { Slider } from './Slider';
 import { Switch } from './Switch';
@@ -432,6 +433,39 @@ const controls: FormControl[] = [
     },
   },
   {
+    name: 'SegmentedControl',
+    render: ({ onSegmentChange, ...props }) => (
+      <SegmentedControl aria-label="Show" {...props}>
+        <Segment value="a">A</Segment>
+        <Segment value="b" count={2} onChange={onSegmentChange}>
+          B
+        </Segment>
+      </SegmentedControl>
+    ),
+    shown: checkedRadio,
+    controlled: { value: 'a', onChange: () => {} },
+    uncontrolled: { defaultValue: 'a' },
+    change: (user) => user.click(screen.getByRole('radio', { name: 'B 2' })),
+    tries: async (user) => {
+      await user.click(screen.getByRole('radio', { name: 'B 2' }));
+      await user.click(screen.getByText('B'));
+      screen.getByRole('radio', { name: 'A' }).focus();
+      await user.keyboard('{ArrowRight}');
+    },
+    // A segment's own onChange runs first, and can keep the value.
+    prevented: {
+      prop: 'onSegmentChange',
+      action: (user, _field, arm) => {
+        arm();
+        return user.click(screen.getByRole('radio', { name: 'B 2' }));
+      },
+    },
+    notApplicable: {
+      readOnly: 'HTML has no read-only radio. Use disabled.',
+      error: 'It switches views and filters, so it has no error state.',
+    },
+  },
+  {
     name: 'ThemePicker',
     render: ({ value, onChange, ...props }) => (
       <ThemePicker
@@ -713,6 +747,7 @@ test('every form field is checked', () => {
     'CheckboxGroup',
     'Switch',
     'RadioGroup',
+    'SegmentedControl',
     'ThemePicker',
     'Slider',
     'Rating',
