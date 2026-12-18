@@ -3,13 +3,16 @@
   // The space between the edge of the track and the segments. Room for the
   // inset bevel of themes like retro-os, which draw it with a box shadow.
   --SegmentedControl-inset: 3px;
-  // The padding and line height of a segment. Input and Select next to it
-  // have the same height: the forms padding and border, less the inset.
+  // The same height as Input and Select next to it: the forms padding and
+  // border, less the inset of the track.
   --SegmentedControl-padding-block: calc(
     var(--colors-forms-padding) + var(--colors-forms-border-width) -
       var(--SegmentedControl-inset)
   );
   --SegmentedControl-line-height: calc(22px * var(--typography-scale, 1));
+  // Room above and below the pill for the tap area of the segments, on
+  // touch screens.
+  --SegmentedControl-room: 0px;
 
   display: var(--SegmentedControl-display, inline-flex);
   align-self: var(--SegmentedControl-align, flex-start);
@@ -19,25 +22,29 @@
   box-sizing: border-box;
   max-width: 100%;
   min-width: 0;
-  padding: var(--SegmentedControl-inset);
-  // A pill, but square in themes with square fields.
-  border-radius: calc(var(--colors-forms-border-radius) * 100);
-  background: color-mix(
-    in srgb,
-    var(--colors-primary-text) 8%,
-    var(--colors-surface)
-  );
-  box-shadow: var(--colors-forms-shadow);
+  padding: calc(var(--SegmentedControl-inset) + var(--SegmentedControl-room))
+    var(--SegmentedControl-inset);
+  position: relative;
+  isolation: isolate;
   color: var(--colors-primary-text);
   vertical-align: middle;
-}
 
-.track[data-size='s'] {
-  --SegmentedControl-padding-block: max(
-    0px,
-    calc(var(--colors-forms-padding) / 2 - var(--SegmentedControl-inset))
-  );
-  --SegmentedControl-line-height: calc(20px * var(--typography-scale, 1));
+  // The pill. Not the background of the track, as the track also holds the
+  // room for taps around it.
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: var(--SegmentedControl-room) 0;
+    // A pill, but square in themes with square fields.
+    border-radius: calc(var(--colors-forms-border-radius) * 100);
+    background: color-mix(
+      in srgb,
+      var(--colors-primary-text) 8%,
+      var(--colors-surface)
+    );
+    box-shadow: var(--colors-forms-shadow);
+  }
 }
 
 .segment {
@@ -67,23 +74,30 @@
   user-select: none;
 }
 
-.track[data-size='s'] .segment {
+.track[data-size='s'] {
+  --SegmentedControl-padding-block: max(
+    0px,
+    calc(var(--colors-forms-padding) / 2 - var(--SegmentedControl-inset))
+  );
+  --SegmentedControl-line-height: calc(20px * var(--typography-scale, 1));
+
   font-size: calc(14px * var(--typography-scale, 1));
 }
 
 // A 44px tap target on touch screens, without changing the look. Only up
 // and down: the segments touch each other, and the space beside a segment
-// belongs to its neighbor.
+// belongs to its neighbor. The track keeps room for the part outside the
+// pill, so it does not take taps meant for what is above or below, also
+// for a small control or in a dense theme. Padding, not margin, as margins
+// of blocks next to each other collapse into one.
 @media (pointer: coarse) {
-  // Room above and below for the part of the tap target outside the track,
-  // so a control stacked on another does not take its taps.
   .track {
-    margin-block: max(
+    --SegmentedControl-room: max(
       0px,
       calc(
         (
-            44px - 2 * var(--SegmentedControl-padding-block) -
-              var(--SegmentedControl-line-height)
+            44px - var(--SegmentedControl-line-height) - 2 *
+              var(--SegmentedControl-padding-block)
           ) /
           2 - var(--SegmentedControl-inset)
       )
@@ -122,20 +136,51 @@
 }
 
 // Browsers before Firefox 121 drop a whole rule with :has() in it, so it is
-// on its own.
+// on its own, and those browsers show the ring on focus, also after a click.
 .segment:has(.input:focus-visible) {
   outline: solid var(--focus-ring-width) var(--focus-ring-color);
   outline-offset: 1px;
 }
 
+@supports not selector(:has(a)) {
+  .segment:focus-within {
+    outline: solid var(--focus-ring-width) var(--focus-ring-color);
+    outline-offset: 1px;
+  }
+}
+
 // The chosen option still shows when it is disabled.
-.segment[data-disabled='true'] {
+@mixin disabled-segment {
   color: var(--colors-forms-text-disabled);
   cursor: not-allowed;
 
   &[data-checked='true'] {
     box-shadow: none;
   }
+}
+
+.segment[data-disabled='true'] {
+  @include disabled-segment;
+}
+
+// Also in a disabled <fieldset>, where only the radio knows. With no hover
+// or pressed look. Never put :has() in a selector list or in :not().
+.segment:has(.input:disabled) {
+  @include disabled-segment;
+}
+
+.segment:has(.input:disabled):active:not([data-checked='true']) {
+  background: none;
+}
+
+@media (hover: hover) {
+  .segment:has(.input:disabled):hover:not([data-checked='true']) {
+    background: none;
+  }
+}
+
+.segment:has(.input:disabled):active {
+  transform: none;
 }
 
 // A long label is cut, so the control fits on a phone.
@@ -150,10 +195,12 @@
   vertical-align: middle;
 }
 
-// A long count is cut with "…" in a narrow segment, and is read in full.
 .count {
   box-sizing: border-box;
-  min-width: min(1.75em, 100%);
+  // A long count is cut to the width of the segment. Screen readers still
+  // read all of it. Not min(…, 100%) here: a percentage counts as 0 when
+  // the width of the segment is measured, so a short count wrapped.
+  min-width: 1.75em;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
