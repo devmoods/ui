@@ -102,6 +102,16 @@ function observeBlankOrLoader(main: HTMLElement) {
   };
 }
 
+// A component page loads its stories file with a dynamic import, which Vite
+// transforms the first time. On a busy CI runner that took more than the
+// 1 second findBy waits by default, so wait longer for a page, and give
+// the tests in this file time for it.
+vi.setConfig({ testTimeout: 20_000 });
+
+function findPageHeading(name: string) {
+  return screen.findByRole('heading', { level: 1, name }, { timeout: 5000 });
+}
+
 let consoleError: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
@@ -123,23 +133,17 @@ test('navigating between component pages never flashes a blank loading state', a
   const user = userEvent.setup();
   renderApp('/components/Badge');
 
-  expect(
-    await screen.findByRole('heading', { level: 1, name: 'Badge' }),
-  ).toBeInTheDocument();
+  expect(await findPageHeading('Badge')).toBeInTheDocument();
 
   const tracker = observeBlankOrLoader(screen.getByRole('main'));
   try {
     await clickAndLoad(user, screen.getByRole('link', { name: 'Alert' }));
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Alert' }),
-    ).toBeInTheDocument();
+    expect(await findPageHeading('Alert')).toBeInTheDocument();
     expect(tracker.sawBlankOrLoader()).toBe(false);
 
     // Revisiting a loaded component also switches without blinking.
     await clickAndLoad(user, screen.getByRole('link', { name: 'Badge' }));
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Badge' }),
-    ).toBeInTheDocument();
+    expect(await findPageHeading('Badge')).toBeInTheDocument();
     expect(tracker.sawBlankOrLoader()).toBe(false);
   } finally {
     tracker.disconnect();
@@ -150,19 +154,12 @@ test('navigating from Home to a component page never flashes a blank loading sta
   const user = userEvent.setup();
   renderApp('/');
 
-  expect(
-    await screen.findByRole('heading', {
-      level: 1,
-      name: 'A UI kit for React',
-    }),
-  ).toBeInTheDocument();
+  expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
 
   const tracker = observeBlankOrLoader(screen.getByRole('main'));
   try {
     await clickAndLoad(user, screen.getByRole('link', { name: 'Divider' }));
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Divider' }),
-    ).toBeInTheDocument();
+    expect(await findPageHeading('Divider')).toBeInTheDocument();
     expect(tracker.sawBlankOrLoader()).toBe(false);
   } finally {
     tracker.disconnect();
@@ -176,24 +173,14 @@ test('unknown component routes show an error alert with a link back to Home', as
   expect(screen.getByRole('alert')).toHaveTextContent('Unknown component');
 
   await clickAndLoad(user, screen.getByRole('link', { name: 'Back to Home' }));
-  expect(
-    await screen.findByRole('heading', {
-      level: 1,
-      name: 'A UI kit for React',
-    }),
-  ).toBeInTheDocument();
+  expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
 });
 
 test('in-story URL changes after a direct visit keep story state and do not scroll to top again', async () => {
   const user = userEvent.setup();
   renderApp('/components/MobileNavigationStack');
 
-  expect(
-    await screen.findByRole('heading', {
-      level: 1,
-      name: 'MobileNavigationStack',
-    }),
-  ).toBeInTheDocument();
+  expect(await findPageHeading('MobileNavigationStack')).toBeInTheDocument();
 
   const scrollTo = vi.mocked(window.scrollTo);
   scrollTo.mockClear();
