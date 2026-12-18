@@ -214,15 +214,27 @@ function replaceColors(
   );
 }
 
+// The lightness that white gets in dark mode (`#121212`). A pure black
+// surface makes cards and fields look like holes. Flipped colors darker
+// than `liftedUpTo` are squeezed into the range from the darkest to it, so
+// light tints stay apart, and mid tones and text keep their contrast.
+const darkestFlippedLightness = 7;
+const liftedUpTo = 20;
+
 /**
  * Flips the lightness of a color. With `keepLightAccents`, saturated colors
  * (except light tints) never get darker, and get lighter until they are
- * readable on a dark surface.
+ * readable on a dark surface. White turns dark gray, not black.
  */
 function invertColor(rgba: RGBA, keepLightAccents = true) {
   const [h, s, l, a] = RGBAToHSLA(...rgba);
   if (!keepLightAccents || s < 35 || l > 75) {
-    return RGBAArrayToHex([...HSLToRGB(h, s * 0.9, 100 - l), a]);
+    const flipped =
+      100 - l >= liftedUpTo
+        ? 100 - l
+        : darkestFlippedLightness +
+          ((100 - l) * (liftedUpTo - darkestFlippedLightness)) / liftedUpTo;
+    return RGBAArrayToHex([...HSLToRGB(h, s * 0.9, flipped), a]);
   }
 
   let lightness = Math.max(l, 100 - l);
@@ -296,6 +308,7 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   );
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
+  liftFieldsOffSurface(colors, lightColors);
 
   // The surfaces to measure other colors on. One that can not be read,
   // like `transparent`, keeps those colors as they are.
@@ -473,6 +486,45 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   }
 
   return darkTheme;
+}
+
+/**
+ * Fields that have the color of the surface in the light theme get a bit
+ * lighter than the dark surface, like in a theme made with a dark surface.
+ * Otherwise a field inside a card looks like a hole.
+ */
+function liftFieldsOffSurface(
+  colors: Record<string, any>,
+  lightColors: Record<string, any>,
+) {
+  const lightSurface = parseCssColor(String(lightColors.surface));
+  const surface = parseCssColor(String(colors.surface));
+  if (lightSurface == null || surface == null || surface[3] < 1) {
+    return;
+  }
+  const surfaceHex = RGBAArrayToHex(surface);
+  const lift = {
+    formsBackground: 8,
+    formsBackgroundHover: 16,
+    formsBackgroundFocus: 16,
+  };
+  let lifted = false;
+  for (const [key, amount] of Object.entries(lift)) {
+    const light = parseCssColor(String(lightColors[key]));
+    if (light != null && light.every((part, i) => part === lightSurface[i])) {
+      colors[key] = adjustColor(surfaceHex, amount);
+      lifted = true;
+    }
+  }
+  // The placeholder was flipped for the darker field.
+  if (lifted && typeof colors.formsTextPlaceholder === 'string') {
+    colors.formsTextPlaceholder = readableOn(
+      colors.formsTextPlaceholder,
+      Object.keys(lift)
+        .map((key) => colors[key])
+        .filter((color): color is string => typeof color === 'string'),
+    );
+  }
 }
 
 /**
