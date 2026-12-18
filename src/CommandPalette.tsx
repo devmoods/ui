@@ -95,6 +95,41 @@ const isGroup = (
   entry: CommandPaletteItem | CommandPaletteGroup,
 ): entry is CommandPaletteGroup => 'items' in entry;
 
+// Safari ends an input-method composition with a keydown whose isComposing
+// is already false and only keyCode is 229.
+const isComposingKey = (event: KeyboardEvent) =>
+  // oxlint-disable-next-line typescript/no-deprecated
+  event.isComposing || event.keyCode === 229;
+
+function firstEnabled(
+  entries: readonly (CommandPaletteItem | CommandPaletteGroup)[],
+) {
+  for (const entry of entries) {
+    for (const item of isGroup(entry) ? entry.items : [entry]) {
+      if (!item.disabled) {
+        return item;
+      }
+    }
+  }
+  return undefined;
+}
+
+// Scrolls only the list so its default-active option is visible inside it,
+// leaving page scroll and focus untouched.
+function revealDefaultActive(list: HTMLElement) {
+  const target = list.querySelector<HTMLElement>('[data-default-active]')!;
+  const listRect = list.getBoundingClientRect();
+  const itemRect = target.getBoundingClientRect();
+  if (itemRect.top < listRect.top) {
+    list.scrollTop += itemRect.top - listRect.top;
+  } else if (itemRect.bottom > listRect.bottom) {
+    list.scrollTop += Math.min(
+      itemRect.bottom - listRect.bottom,
+      itemRect.top - listRect.top,
+    );
+  }
+}
+
 /**
  * A search field with a list of commands, in a dialog near the top of the
  * screen. Arrow keys move in the list, Enter runs the command and Escape
@@ -214,6 +249,7 @@ export function CommandPalette({
               <WhileMounted>
                 <Commands
                   key={opens}
+                  isOpen={isOpen}
                   items={items}
                   search={search}
                   setSearch={setSearch}
@@ -229,11 +265,6 @@ export function CommandPalette({
                   }}
                 />
               </WhileMounted>
-              {/* For screen readers, in place of Ariakit's own, which is in
-                  English. Shown when it gets focus from the keyboard. */}
-              <Ariakit.DialogDismiss className={styles.dismiss}>
-                {t('close')}
-              </Ariakit.DialogDismiss>
             </PortalPlaceContext>
           </Ariakit.Dialog>
         </OverlayPortal>
@@ -270,6 +301,7 @@ function WhileMounted({ children }: { children: ReactNode }) {
 }
 
 interface CommandsProps {
+  isOpen: boolean;
   items: CommandPaletteProps['items'];
   search: string;
   setSearch: (search: string) => void;
@@ -282,6 +314,7 @@ interface CommandsProps {
 }
 
 function Commands({
+  isOpen,
   items,
   search,
   setSearch,
@@ -338,6 +371,49 @@ function Commands({
 
   const status = loading ? t('loading') : shown.length === 0 ? emptyText : null;
 
+  const store = Ariakit.useComboboxStore({
+    open: true,
+    inputValue: search,
+    setInputValue: setSearch,
+    focusLoop: false,
+    compositeElementInFocusOrder: false,
+  });
+  // Narrowed to a boolean so moving between options with virtualFocus on
+  // does not re-render Commands or rerun the filter.
+  const usesDefaultActive = Ariakit.useStoreState(
+    store,
+    (state) => !state.virtualFocus && state.activeId == null,
+  );
+  const [inputFocused, setInputFocused] = useState(false);
+  // On touch Safari Ariakit turns virtualFocus off and keeps activeId empty
+  // while the search field has focus. Visually mark the first enabled result
+  // that Enter will run without setting activeId.
+  const defaultActiveItem =
+    usesDefaultActive && inputFocused ? firstEnabled(shown) : undefined;
+  const defaultActiveId = defaultActiveItem?.id;
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Keep the default-active option visible when the search field regains
+  // focus, filtering changes the top match, or the keyboard shrinks the
+  // list, without interfering with manual scrolling.
+  useEffect(() => {
+    if (!isOpen || defaultActiveId == null) {
+      return;
+    }
+    const list = listRef.current!;
+    revealDefaultActive(list);
+    let previousHeight = list.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const nextHeight = list.clientHeight;
+      if (nextHeight < previousHeight) {
+        revealDefaultActive(list);
+      }
+      previousHeight = nextHeight;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [isOpen, defaultActiveId]);
+
   // Ariakit passes Enter on to the active item as a new key press, which
   // no longer says that an input method is composing text. Enter that picks
   // a candidate must not also run the item.
@@ -347,19 +423,14 @@ function Commands({
       // Apart from the keys of groups, which are in the same list.
       key={`item-${item.id}`}
       item={item}
+      defaultActive={item === defaultActiveItem}
       onChoose={onChoose}
       isComposing={() => composing.current}
     />
   );
 
   return (
-    <Ariakit.ComboboxProvider
-      open
-      inputValue={search}
-      setInputValue={setSearch}
-      focusLoop={false}
-      compositeElementInFocusOrder={false}
-    >
+    <Ariakit.ComboboxProvider store={store}>
       <div className={styles.field}>
         <IoIosSearch className={styles.searchIcon} aria-hidden />
         <Ariakit.Combobox
@@ -372,14 +443,42 @@ function Commands({
           // Not part of a form the palette is rendered in.
           form=""
           autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
           spellCheck={false}
+          onFocus={() => setInputFocused(true)}
+          onBlur={() => setInputFocused(false)}
           onKeyDownCapture={(event) => {
-            composing.current = event.nativeEvent.isComposing;
+            composing.current = isComposingKey(event.nativeEvent);
+          }}
+          onKeyDown={(event) => {
+            // On touch Safari Ariakit turns virtualFocus off and leaves
+            // activeId empty while the search field has focus, so Enter
+            // would otherwise do nothing. Run the first enabled result.
+            if (
+              event.key === 'Enter' &&
+              !event.defaultPrevented &&
+              !isComposingKey(event.nativeEvent) &&
+              !store.getState().virtualFocus &&
+              store.getState().activeId == null
+            ) {
+              const first = firstEnabled(shown);
+              if (first) {
+                event.preventDefault();
+                onChoose(first);
+              }
+            }
           }}
         />
+        {/* Shown on phones and touch devices, and for screen readers in place
+            of Ariakit's own, which is in English. */}
+        <Ariakit.DialogDismiss className={styles.dismiss}>
+          {t('close')}
+        </Ariakit.DialogDismiss>
       </div>
-      <KeepActive />
+      <KeepActive isOpen={isOpen} inputRef={inputRef} />
       <Ariakit.ComboboxList
+        ref={listRef}
         alwaysVisible
         className={styles.list}
         aria-busy={loading || undefined}
@@ -412,28 +511,57 @@ function Commands({
 // server, the first enabled item is active, so Enter runs it. Ariakit only
 // does this as the user types. An item the user moved to stays active.
 // Checked against the items Ariakit has in the list, in their order.
-function KeepActive() {
+function KeepActive({
+  isOpen,
+  inputRef,
+}: {
+  isOpen: boolean;
+  inputRef: RefObject<HTMLInputElement | null>;
+}) {
   const store = Ariakit.useComboboxContext()!;
+  const virtualFocus = Ariakit.useStoreState(store, 'virtualFocus');
   const renderedItems = Ariakit.useStoreState(store, 'renderedItems');
   const activeId = Ariakit.useStoreState(store, 'activeId');
   useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
     const active = renderedItems.find((entry) => entry.id === activeId);
+    if (!virtualFocus) {
+      // On touch Safari Ariakit turns virtualFocus off and keeps activeId
+      // null while the search field has focus. Setting an active item here
+      // would make Composite's key proxy move DOM focus to that item on
+      // Backspace, closing the on-screen keyboard.
+      if (activeId != null && (!active || active.disabled)) {
+        store.setActiveId(null);
+        const input = inputRef.current!;
+        const doc = input.ownerDocument;
+        const focused = doc.activeElement;
+        if (focused === doc.body || focused === active?.element) {
+          input.focus({ preventScroll: true });
+        }
+      }
+      return;
+    }
     if (!active || active.disabled) {
       store.setActiveId(store.first());
     }
-  }, [store, renderedItems, activeId]);
+  }, [isOpen, store, virtualFocus, renderedItems, activeId, inputRef]);
   return null;
 }
 
 function Item({
   item,
+  defaultActive,
   onChoose,
   isComposing,
 }: {
   item: CommandPaletteItem;
+  defaultActive: boolean;
   onChoose: (item: CommandPaletteItem) => void;
   isComposing: () => boolean;
 }) {
+  const store = Ariakit.useComboboxContext()!;
   const id = useId();
   const describedBy = [
     item.description != null && `${id}-description`,
@@ -445,9 +573,20 @@ function Item({
     <Ariakit.ComboboxItem
       className={styles.item}
       disabled={item.disabled}
+      data-default-active={defaultActive || undefined}
       setValueOnClick={false}
       hideOnClick={false}
-      focusOnHover
+      // Only with virtualFocus and a pointer that can hover. On touch
+      // devices Safari sends mousemove before click, which would activate
+      // the item or pull focus when virtualFocus is off.
+      focusOnHover={(event) => {
+        if (!store.getState().virtualFocus) {
+          return false;
+        }
+        return event.currentTarget.ownerDocument.defaultView!.matchMedia(
+          '(hover: hover)',
+        ).matches;
+      }}
       onKeyDown={(event) => {
         if (event.key === 'Enter' && isComposing()) {
           event.preventDefault();

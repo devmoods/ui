@@ -2,6 +2,7 @@
   position: fixed;
   z-index: var(--z-index-8);
   background: rgba(0, 0, 0, 0.4);
+  touch-action: none;
   opacity: 0;
   transition: opacity 150ms ease-out;
 
@@ -24,7 +25,8 @@
   max-width: 640px;
   // And the height of the visible area above the keyboard.
   max-height: calc(
-    var(--sheet-height, 100dvh) - var(--palette-top) - var(--spacing-m)
+    var(--sheet-height, 100dvh) - var(--palette-top) - var(--spacing-m) -
+      var(--sheet-safe-area, env(safe-area-inset-bottom, 0px))
   );
   display: flex;
   flex-direction: column;
@@ -48,9 +50,9 @@
 
 @media (max-width: 599px) {
   .dialog {
-    --palette-top: var(--spacing-xs);
-    left: var(--spacing-xs);
-    right: var(--spacing-xs);
+    --palette-top: calc(env(safe-area-inset-top, 0px) + var(--spacing-xs));
+    left: max(var(--spacing-xs), env(safe-area-inset-left, 0px));
+    right: max(var(--spacing-xs), env(safe-area-inset-right, 0px));
   }
 }
 
@@ -140,7 +142,8 @@
   outline: none;
 
   // Where Enter goes. Follows the mouse too.
-  &[data-active-item] {
+  &[data-active-item],
+  &[data-default-active] {
     background: color-mix(in srgb, currentColor 10%, transparent);
     // Forced colors mode replaces the background, but draws this outline.
     outline: var(--focus-ring-width) solid transparent;
@@ -195,33 +198,48 @@
   color: var(--colors-gray-50);
 }
 
-// Visually hidden until it gets focus from the keyboard.
+// Shown on phones and touch devices, and on desktop when it gets focus from
+// the keyboard.
 .dismiss {
   flex: none;
+  min-width: 44px;
   min-height: 44px;
-  margin: 0 var(--spacing-xs) var(--spacing-xs);
+  margin-inline-end: calc(-1 * var(--spacing-xs));
   padding: var(--spacing-xs) var(--spacing-s);
   border: 0;
   border-radius: var(--border-radius-s);
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: start;
   cursor: var(--cursor-pointer);
+  user-select: none;
+  touch-action: manipulation;
+
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, currentColor 10%, transparent);
+    }
+  }
+
+  &:active {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
 
   &:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
-  &:not(:focus-visible) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
+  @media (min-width: 600px) and (hover: hover) and (pointer: fine) {
+    &:not(:focus-visible) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
   }
 }

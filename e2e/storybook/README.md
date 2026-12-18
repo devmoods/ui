@@ -47,7 +47,9 @@ runs the tests. Arguments go to `playwright test`, like
   Search and Cancel stay visible in an action sheet over a modal. Swiping
   an action cancels the sheet, which can open again at once. A
   CommandPalette moves down with the visible area when the keyboard pans
-  it, and goes back to the top when the keyboard closes.
+  it, goes back to the top when the keyboard closes, highlights the first
+  enabled match and keeps focus in the search field on Backspace in touch
+  Safari, and shows a 44px Close button on phones.
 
 ## Known problems
 

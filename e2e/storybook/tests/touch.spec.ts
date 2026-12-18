@@ -547,6 +547,127 @@ test('a command palette follows the visible area when the keyboard pans it', asy
   // With the keyboard closed, it is back at the top.
   await setVisualViewport(page, 844);
   await expect.poll(top).toBe(startTop);
+
+  // Backspace keeps focus in the search field, and the Close button is a
+  // visible 44px tap target on phones.
+  await page.keyboard.type('set');
+  await page.keyboard.press('Backspace');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('se');
+  const close = palette.getByRole('button', { name: 'Close' });
+  const closeBox = (await close.boundingBox())!;
+  expect(closeBox.width).toBeGreaterThanOrEqual(44);
+  expect(closeBox.height).toBeGreaterThanOrEqual(44);
+  await finger.tap(await centerOf(close));
+  await expect(palette).toBeHidden();
+});
+
+test('a command palette highlights the first enabled match and keeps focus on Backspace in touch Safari', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'platform', { get: () => 'iPhone' });
+    Object.defineProperty(navigator, 'vendor', {
+      get: () => 'Apple Computer, Inc.',
+    });
+    Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
+  });
+  const finger = await fingers(page);
+  await page.goto('/components/CommandPalette');
+  const open = page.getByRole('button', { name: 'Open command palette' });
+  await finger.tap(await centerOf(open));
+  const palette = page.getByRole('dialog', { name: 'Commands' });
+  const search = palette.getByRole('combobox');
+  const list = palette.getByRole('listbox');
+  const option = (name: string) => palette.getByRole('option', { name });
+  const transparent = 'rgba(0, 0, 0, 0)';
+  const expectInList = async (name: string) => {
+    await expect
+      .poll(async () => {
+        const listBox = await list.boundingBox();
+        const itemBox = await option(name).boundingBox();
+        return (
+          listBox != null &&
+          itemBox != null &&
+          itemBox.y >= listBox.y - 1 &&
+          itemBox.y + itemBox.height <= listBox.y + listBox.height + 1
+        );
+      })
+      .toBe(true);
+  };
+
+  await expect(search).toBeFocused();
+  // Ariakit turns virtualFocus off on touch Safari.
+  await expect(search).not.toHaveAttribute('aria-activedescendant');
+  // The first enabled result is visibly highlighted while the field has focus.
+  await expect(option('Dashboard')).not.toHaveCSS(
+    'background-color',
+    transparent,
+  );
+  await expect(option('Projects')).toHaveCSS('background-color', transparent);
+
+  // Filtering to a disabled item leaves nothing highlighted, and Backspace
+  // keeps focus in the search field.
+  await page.keyboard.type('delete');
+  await expect(option('Delete project')).toHaveCSS(
+    'background-color',
+    transparent,
+  );
+  await page.keyboard.press('Enter');
+  await expect(palette).toBeVisible();
+  for (let i = 0; i < 'delete'.length; i++) {
+    await page.keyboard.press('Backspace');
+    await expect(search).toBeFocused();
+  }
+  await expect(search).toHaveValue('');
+
+  // Filtering highlights the new first enabled match, and arrow navigation
+  // moves the highlight to the next option.
+  await page.keyboard.type('pro');
+  await expect(option('Projects')).not.toHaveCSS(
+    'background-color',
+    transparent,
+  );
+  await expect(option('New project')).toHaveCSS(
+    'background-color',
+    transparent,
+  );
+  await page.keyboard.press('ArrowDown');
+  await expect(option('Projects')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(palette).toBeHidden();
+  await expect(page.getByText('Page: Projects.')).toBeVisible();
+
+  // Reopen in a short viewport: scrolling down via arrow keys and refocusing
+  // the search field scrolls the default match back into view, and Enter runs
+  // it.
+  await finger.tap(await centerOf(open));
+  await expect(search).toBeFocused();
+  await setVisualViewport(page, 220);
+  await expect
+    .poll(() => list.evaluate((el) => el.clientHeight))
+    .toBeLessThan(200);
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press('ArrowDown');
+  }
+  await expect(option('Use dark colors')).toBeFocused();
+  await expect
+    .poll(() => list.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  await finger.tap(await centerOf(search));
+  await expect(search).toBeFocused();
+  await expect(option('Dashboard')).not.toHaveCSS(
+    'background-color',
+    transparent,
+  );
+  await expectInList('Dashboard');
+
+  // Shrinking the viewport further keeps the highlighted option in view.
+  await setVisualViewport(page, 180);
+  await expectInList('Dashboard');
+  await page.keyboard.press('Enter');
+  await expect(palette).toBeHidden();
+  await expect(page.getByText('Page: Dashboard.')).toBeVisible();
 });
 
 test('a long press on a link shows its tooltip, and does not follow the link', async ({

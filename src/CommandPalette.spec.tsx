@@ -258,6 +258,12 @@ test('keys of an input method do not run or close it', async () => {
   render(<App />);
   await openPalette(user);
   fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
+  // Safari ends composition with isComposing false and keyCode 229.
+  fireEvent.keyDown(input(), {
+    key: 'Enter',
+    keyCode: 229,
+    isComposing: false,
+  });
   fireEvent.keyDown(input(), { key: 'Escape', isComposing: true });
   // Ariakit handles Escape after the key press.
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
@@ -733,4 +739,65 @@ test('the item and group types compile', () => {
   const group: CommandPaletteGroup = { label: 'Pages', items: [item('Home')] };
   const list: CommandPaletteProps['items'] = [group, item('Search')];
   expect(list).toHaveLength(2);
+});
+
+test('the search field disables autocorrect and auto-capitalization', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await openPalette(user);
+  expect(input()).toHaveAttribute('autocorrect', 'off');
+  expect(input()).toHaveAttribute('autocapitalize', 'none');
+});
+
+test('hovering an item makes it active only on devices that can hover', async () => {
+  const user = userEvent.setup();
+  // Default jsdom matchMedia returns false (touch device, no hover).
+  const { unmount } = render(<App />);
+  await openPalette(user);
+  await waitFor(() =>
+    expect(option('Search')).toHaveAttribute('data-active-item', 'true'),
+  );
+  await user.hover(option('Home'));
+  expect(option('Search')).toHaveAttribute('data-active-item', 'true');
+  expect(option('Home')).not.toHaveAttribute('data-active-item');
+  unmount();
+
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: query === '(hover: hover)',
+        media: query,
+      }) as MediaQueryList,
+  );
+  render(<App />);
+  await openPalette(user);
+  await user.hover(option('Home'));
+  expect(option('Home')).toHaveAttribute('data-active-item', 'true');
+});
+
+test('moving between options with arrows and hover does not rerun the filter', async () => {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: query === '(hover: hover)',
+        media: query,
+      }) as MediaQueryList,
+  );
+  const user = userEvent.setup();
+  const filter = vi.fn((entry: CommandPaletteItem, query: string) =>
+    entry.label.toLowerCase().includes(query.toLowerCase()),
+  );
+  render(<App filter={filter} />);
+  await openPalette(user);
+  await user.keyboard('e');
+  expect(filter).toHaveBeenCalled();
+
+  filter.mockClear();
+  await user.keyboard('{ArrowDown}');
+  expect(input()).toHaveAttribute('aria-activedescendant', option('Home').id);
+  await user.keyboard('{ArrowUp}');
+  expect(input()).toHaveAttribute('aria-activedescendant', option('Search').id);
+  await user.hover(option('Settings'));
+  expect(option('Settings')).toHaveAttribute('data-active-item', 'true');
+  expect(filter).not.toHaveBeenCalled();
 });
