@@ -20,6 +20,34 @@ import {
 
 import { ToastProvider } from '../Toast';
 
+// These mocks record when a story module is downloaded. A download can
+// fail on purpose, like a dropped connection. Each test uses its own module,
+// as the module runner keeps a module once it has loaded.
+const downloads = vi.hoisted(() => {
+  const imports: Record<string, number> = {};
+  const failNext = new Set<string>();
+  return {
+    imports,
+    failNext,
+    load(name: string) {
+      imports[name] = (imports[name] ?? 0) + 1;
+      if (failNext.delete(name)) {
+        throw new Error('Network error');
+      }
+      return {
+        default: undefined,
+        category: undefined,
+        controls: undefined,
+        storySources: undefined,
+        Basic: () => <p>{name} story</p>,
+      };
+    },
+  };
+});
+vi.mock('../Counter.stories', () => downloads.load('Counter'));
+vi.mock('../Rating.stories', () => downloads.load('Rating'));
+vi.mock('../Sparkline.stories', () => downloads.load('Sparkline'));
+
 function renderApp(initialPath: string) {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
@@ -198,4 +226,52 @@ test('in-story URL changes after a direct visit keep story state and do not scro
   ).toBeInTheDocument();
   expect(swipeBackSwitch).toBeChecked();
   expect(scrollTo).not.toHaveBeenCalled();
+});
+
+test('a story starts to download when the pointer comes to its link', async () => {
+  const user = userEvent.setup();
+  renderApp('/');
+  expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
+  expect(downloads.imports.Counter).toBeUndefined();
+
+  await user.hover(screen.getByRole('link', { name: 'Counter' }));
+  await vi.waitFor(() => expect(downloads.imports.Counter).toBe(1));
+
+  await clickAndLoad(user, screen.getByRole('link', { name: 'Counter' }));
+  expect(await findPageHeading('Counter')).toBeInTheDocument();
+  expect(screen.getByText('Counter story')).toBeInTheDocument();
+  expect(downloads.imports.Counter).toBe(1);
+});
+
+test('a story starts to download when its link gets focus', async () => {
+  const user = userEvent.setup();
+  renderApp('/');
+  expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
+  expect(downloads.imports.Rating).toBeUndefined();
+
+  await user.tab();
+  while (document.activeElement?.textContent !== 'Rating') {
+    await user.tab();
+  }
+  await vi.waitFor(() => expect(downloads.imports.Rating).toBe(1));
+
+  await act(() => user.keyboard('{Enter}'));
+  expect(await findPageHeading('Rating')).toBeInTheDocument();
+  expect(screen.getByText('Rating story')).toBeInTheDocument();
+});
+
+test('a failed early download is tried again when the story opens', async () => {
+  const user = userEvent.setup();
+  renderApp('/');
+  expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
+  downloads.failNext.add('Sparkline');
+
+  // The failure is caught: an unhandled rejection fails the test run.
+  await user.hover(screen.getByRole('link', { name: 'Sparkline' }));
+  await vi.waitFor(() => expect(downloads.imports.Sparkline).toBe(1));
+
+  await clickAndLoad(user, screen.getByRole('link', { name: 'Sparkline' }));
+  expect(await findPageHeading('Sparkline')).toBeInTheDocument();
+  expect(screen.getByText('Sparkline story')).toBeInTheDocument();
+  expect(downloads.imports.Sparkline).toBe(2);
 });

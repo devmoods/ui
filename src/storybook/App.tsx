@@ -137,6 +137,17 @@ const storyPages = new Map(
     }),
 );
 
+// Start to download a story when the pointer or focus comes to its link.
+// The click comes a moment later, and the page is often ready by then. The
+// browser keeps the module, so the page gets it from there. A failed
+// download is tried again when the page opens, and shows the error there.
+function preloadStory(name: string) {
+  storyPages
+    .get(name)
+    ?.load()
+    .catch(() => {});
+}
+
 export function LoginForm() {
   const showPassword = useBoolean();
   const auth = useAuth();
@@ -397,6 +408,9 @@ function Sidebar() {
                 <ResponsiveSidebarAppSidebarMenuItem
                   as={NavLink}
                   to={`/components/${name}`}
+                  // Touch sends pointerenter too, just before pointerdown.
+                  onPointerEnter={() => preloadStory(name)}
+                  onFocus={() => preloadStory(name)}
                 >
                   {name}
                 </ResponsiveSidebarAppSidebarMenuItem>
