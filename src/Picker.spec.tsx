@@ -1355,6 +1355,100 @@ describe('as a sheet', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  describe('a tap on a list that still scrolls', () => {
+    // The time of the scroll events and the touches.
+    let now = 1000;
+    beforeEach(() => {
+      now = 1000;
+      const spy = vi.spyOn(performance, 'now').mockImplementation(() => now);
+      return () => spy.mockRestore();
+    });
+
+    async function openSheet() {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <Picker label="Fruit" sheet options={fruits} onChange={onChange} />,
+      );
+      await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+      const list = await listbox();
+      return { user, onChange, list };
+    }
+
+    // A tap makes a click with a pointer, so its detail is 1.
+    const tap = (element: HTMLElement) => {
+      fireEvent.pointerDown(element, { pointerType: 'touch', isPrimary: true });
+      fireEvent.pointerUp(element, { pointerType: 'touch', isPrimary: true });
+      fireEvent.click(element, { detail: 1 });
+    };
+
+    test('only stops the list when it starts while the list moves', async () => {
+      const { onChange, list } = await openSheet();
+      // Safari can send the click to the option that was under the finger
+      // when the list started to glide, far from the one the user sees.
+      fireEvent.scroll(list);
+      now += 50;
+      tap(option('Date'));
+      expect(onChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+      // The list has stopped, so the next tap chooses.
+      now += 500;
+      tap(option('Date'));
+      expect(onChange).toHaveBeenCalledWith('date');
+      await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    });
+
+    test('only stops the list when the list moves during the touch', async () => {
+      const { onChange, list } = await openSheet();
+      const date = option('Date');
+      fireEvent.pointerDown(date, { pointerType: 'touch', isPrimary: true });
+      now += 50;
+      fireEvent.scroll(list);
+      fireEvent.pointerUp(date, { pointerType: 'touch', isPrimary: true });
+      fireEvent.click(date, { detail: 1 });
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    test('chooses with a tap after the list has stopped', async () => {
+      const { onChange, list } = await openSheet();
+      fireEvent.scroll(list);
+      now += 500;
+      tap(option('Date'));
+      expect(onChange).toHaveBeenCalledWith('date');
+      await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    });
+
+    test('chooses with a mouse click right after a scroll', async () => {
+      const { user, onChange, list } = await openSheet();
+      fireEvent.scroll(list);
+      await user.click(option('Date'));
+      expect(onChange).toHaveBeenCalledWith('date');
+    });
+
+    test('chooses with the keyboard after a tap that only stopped the list', async () => {
+      const { user, onChange, list } = await openSheet();
+      fireEvent.scroll(list);
+      // A touch that only stops the list makes no click.
+      fireEvent.pointerDown(option('Apple'), {
+        pointerType: 'touch',
+        isPrimary: true,
+      });
+      fireEvent.pointerUp(option('Apple'), {
+        pointerType: 'touch',
+        isPrimary: true,
+      });
+      // Moving to an option scrolls the list too.
+      fireEvent.scroll(list);
+      await user.keyboard('{ArrowDown}');
+      await waitFor(() =>
+        expect(option('Apple')).toHaveAttribute('data-active-item'),
+      );
+      await user.keyboard('{Enter}');
+      expect(onChange).toHaveBeenCalledWith('apple');
+    });
+  });
+
   test('a tap does not move focus to the search field', async () => {
     const user = userEvent.setup();
     render(<Picker label="Fruit" sheet searchable options={fruits} />);

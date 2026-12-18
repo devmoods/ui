@@ -7,6 +7,7 @@ import {
   type CSSProperties,
   type FocusEventHandler,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
   type ReactNode,
   type Ref,
@@ -134,6 +135,9 @@ const WINDOW_SIZE = 150;
 const WINDOW_STEP = 50;
 // How close to an end of the list, in pixels, the window starts to move.
 const SCROLL_EDGE = 400;
+// A list that scrolled this recently, in milliseconds, still moves. A tap on
+// it only stops it.
+const SCROLL_SETTLE = 100;
 // Typing letters on the closed field chooses an option, like a native
 // select. A pause this long starts a new word.
 const TYPEAHEAD_TIMEOUT = 700;
@@ -424,7 +428,33 @@ export function Picker(props: PickerProps) {
     }
   }, [start, store]);
 
+  // A tap on a list that still glides after a swipe only stops it, like in
+  // a native list. Safari on iPhone can send the click to the option that
+  // was under the finger when the list started to glide, far from the one
+  // the user tapped. The time of the last scroll, and of the touch on the
+  // list, or null after a mouse or pen.
+  const lastListScroll = useRef(-Infinity);
+  const listTouchStart = useRef<number | null>(null);
+  const onListPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    listTouchStart.current =
+      e.pointerType === 'touch' ? performance.now() : null;
+  };
+  const onListClick = (e: MouseEvent<HTMLDivElement>) => {
+    const touchStart = listTouchStart.current;
+    listTouchStart.current = null;
+    // A click from the keyboard has no pointer, and its detail is 0.
+    if (
+      touchStart != null &&
+      e.detail > 0 &&
+      lastListScroll.current > touchStart - SCROLL_SETTLE
+    ) {
+      // Ariakit leaves an option alone when its click is prevented.
+      e.preventDefault();
+    }
+  };
+
   const onListScroll = (e: UIEvent<HTMLDivElement>) => {
+    lastListScroll.current = performance.now();
     const list = e.currentTarget;
     const nearEnd =
       end < total &&
@@ -962,6 +992,8 @@ export function Picker(props: PickerProps) {
             className={styles.list}
             aria-multiselectable={multiple || undefined}
             onScroll={onListScroll}
+            onPointerDownCapture={onListPointerDown}
+            onClickCapture={onListClick}
           >
             {sections.map((section) =>
               section.group == null ? (

@@ -1050,8 +1050,9 @@ export function PriceRange() {
   work. A value that is not in `options` is shown as it is, and sent too.
   Lists of 10 000 options are fine. On
   phones the options open in a sheet from the bottom (`sheet` changes it).
-  The sheet fits above the on-screen keyboard while you search.
-  Other props, like `title` or `onKeyDown`, go to the field, so a
+  The sheet fits above the on-screen keyboard while you search. A tap on
+  the list while it still moves after a swipe only stops it, like in a
+  native list. Other props, like `title` or `onKeyDown`, go to the field, so a
   `Tooltip` around a `Picker` sits on the field. `className` and `style`
   go on the outer element. The list and the sheet are in a portal, like
   `Popover`: a `Panel` with overflow hidden does not cut them off, inside a
