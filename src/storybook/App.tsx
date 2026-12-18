@@ -59,7 +59,11 @@ import {
   type StoryModule,
 } from './storyLoader';
 import { orderStories } from './storyOrder';
-import { StoryRouteView, useStoryNavigation } from './storyRoute';
+import {
+  StoryRouteView,
+  useStoryNavigation,
+  useStoryPending,
+} from './storyRoute';
 import {
   getStoryDescription,
   StoryDescription,
@@ -107,6 +111,7 @@ import { Tooltip } from '../Tooltip';
 import { useBoolean } from '../useBoolean';
 import { useResponsiveValue } from '../useResponsiveValue';
 import { ScrollToTop } from '../useScrollToTop';
+import { useText } from '../useText';
 import { cx, groupBy } from '../utils';
 
 export interface StoryProps {
@@ -794,37 +799,59 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   return children;
 };
 
+function NavigationPendingBar({ loader }: { loader: StoryLoader }) {
+  const isPending = useStoryPending(loader);
+  const t = useText();
+
+  if (!isPending) {
+    return null;
+  }
+
+  return (
+    <div
+      className={styles.navigationProgress}
+      role="progressbar"
+      aria-label={t('loading')}
+    >
+      <div className={styles.navigationProgressBar} />
+    </div>
+  );
+}
+
 export function App() {
   const layout = LayoutStore.useValue();
   const { loader, suspend } = useStoryNavigation();
 
   return (
-    <WithLayout layout={layout}>
-      {/* Keep the Suspense boundary above Routes so React Router's route
-          transitions hold the previous page on screen until the next story
-          chunk is ready instead of flashing a blank loading state. */}
-      <Suspense fallback={<Loader delay={300} />}>
-        <Routes>
-          <Route
-            path="/components/:component"
-            element={<ComponentStories loader={loader} suspend={suspend} />}
-          />
-          <Route
-            path="/settings"
-            element={
-              <ProtectedRoute>
-                <SettingsPage />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="profile" element={<AccountSettings />} />
-            <Route path="appearance" element={<AppearanceSettings />} />
-          </Route>
-          <Route path="/login" element={<LoginForm />} />
-          <Route path="/" element={<Home />} />
-        </Routes>
-      </Suspense>
-    </WithLayout>
+    <>
+      <NavigationPendingBar loader={loader} />
+      <WithLayout layout={layout}>
+        {/* Keep the Suspense boundary above Routes so React Router's route
+            transitions hold the previous page on screen until the next story
+            chunk is ready instead of flashing a blank loading state. */}
+        <Suspense fallback={<Loader delay={300} />}>
+          <Routes>
+            <Route
+              path="/components/:component"
+              element={<ComponentStories loader={loader} suspend={suspend} />}
+            />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <SettingsPage />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="profile" element={<AccountSettings />} />
+              <Route path="appearance" element={<AppearanceSettings />} />
+            </Route>
+            <Route path="/login" element={<LoginForm />} />
+            <Route path="/" element={<Home />} />
+          </Routes>
+        </Suspense>
+      </WithLayout>
+    </>
   );
 }
 

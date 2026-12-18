@@ -187,21 +187,29 @@ test('navigating between pages keeps the previous page until the next story is r
     await clickSidebarLink('Divider');
     await dividerStarted;
 
-    // While the Divider chunk is still downloading, Badge remains visible.
+    // While the Divider chunk is still downloading, Badge remains visible and
+    // the delayed top progress bar appears once loading takes longer than usual.
     await expect(heading).toBeVisible();
     await expect(heading).toHaveText('Badge');
     await expect(
       page.locator('main [role="status"][aria-label*="Loading"]'),
     ).toHaveCount(0);
+    const progress = page.getByRole('progressbar', { name: 'Loading' });
+    await expect(progress).toBeVisible();
+    const box = (await progress.boundingBox())!;
+    expect(box.y).toBe(0);
+    expect(box.height).toBeGreaterThan(0);
 
     releaseDivider();
     await expect(heading).toBeVisible();
     await expect(heading).toHaveText('Divider');
+    await expect(progress).toHaveCount(0);
 
     // Navigating back to the already-loaded Badge page also swaps cleanly.
     await clickSidebarLink('Badge');
     await expect(heading).toBeVisible();
     await expect(heading).toHaveText('Badge');
+    await expect(progress).toHaveCount(0);
 
     const log = await page.evaluate(() => {
       (window as any).__navObserver.disconnect();
@@ -216,6 +224,6 @@ test('navigating between pages keeps the previous page until the next story is r
     ).toBe(true);
   } finally {
     releaseDivider();
-    await page.unrouteAll();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   }
 });

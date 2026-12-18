@@ -1,4 +1,10 @@
-import { type ReactNode, use, useEffect, useState } from 'react';
+import {
+  type ReactNode,
+  use,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useLocation } from 'react-router';
 
 import {
@@ -7,6 +13,14 @@ import {
   type StoryLoadResult,
   type StoryModuleLoader,
 } from './storyLoader';
+
+export function useStoryPending(loader: StoryLoader) {
+  return useSyncExternalStore(
+    loader.subscribePending,
+    loader.isPending,
+    () => false,
+  );
+}
 
 export function useStoryNavigation() {
   const { key: locationKey } = useLocation();
@@ -48,7 +62,7 @@ export function StoryRouteView({
   render,
 }: StoryRouteViewProps) {
   const [useSuspense] = useState(suspend);
-  const promise = loader.get(load, attemptKey);
+  const promise = loader.get(load, attemptKey, { trackPending: useSuspense });
   const cached = loader.peek(load, attemptKey);
   const [settled, setSettled] = useState<{
     promise: Promise<StoryLoadResult>;

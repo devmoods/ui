@@ -15,7 +15,11 @@ import {
   type StoryModule,
   type StoryModuleLoader,
 } from './storyLoader';
-import { StoryRouteView, useStoryNavigation } from './storyRoute';
+import {
+  StoryRouteView,
+  useStoryNavigation,
+  useStoryPending,
+} from './storyRoute';
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -67,6 +71,11 @@ function TestStoryRoute({
   );
 }
 
+function PendingBar({ loader }: { loader: StoryLoader }) {
+  const isPending = useStoryPending(loader);
+  return isPending ? <div role="progressbar" aria-label="Loading…" /> : null;
+}
+
 function TestAppShell({
   pages,
   tick,
@@ -80,6 +89,7 @@ function TestAppShell({
 
   return (
     <>
+      <PendingBar loader={loader} />
       <nav>
         <Link to="/">Home</Link>
         {Object.keys(pages).map((name) => (
@@ -559,4 +569,149 @@ test('a synchronous throw during navigation is reported as a load failure and re
   expect(
     screen.getByRole('heading', { level: 1, name: 'Fixed Page' }),
   ).toBeInTheDocument();
+});
+
+test('shows a delayed pending indicator only when a route transition takes longer than usual', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  try {
+    const slow = createDeferred<StoryModule>();
+    const fast = createDeferred<StoryModule>();
+    const flaky = createDeferred<StoryModule>();
+    const loadSlow = vi.fn(() => slow.promise);
+    const loadFast = vi.fn(() => fast.promise);
+    const loadFlaky = vi.fn(() => flaky.promise);
+
+    await act(async () => {
+      render(
+        <TestApp
+          pages={{ Slow: loadSlow, Fast: loadFast, Flaky: loadFlaky }}
+          initialPath="/"
+        />,
+      );
+    });
+
+    // Fast transition finishes before the 300ms delay: no indicator appears.
+    await act(async () => {
+      await user.click(screen.getByRole('link', { name: 'Fast' }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(150);
+    });
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    await act(async () => {
+      fast.resolve({ title: 'Fast Page' });
+    });
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Fast Page' }),
+    ).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+
+    // Slow transition shows the indicator after 300ms while keeping Fast visible.
+    await act(async () => {
+      await user.click(screen.getByRole('link', { name: 'Slow' }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Fast Page' }),
+    ).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(150);
+    });
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Fast Page' }),
+    ).toBeInTheDocument();
+
+    // Abandoning the slow transition for Home clears the indicator immediately.
+    await act(async () => {
+      await user.click(screen.getByRole('link', { name: 'Home' }));
+    });
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Home' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+
+    // A slow failing transition also clears the indicator once it rejects.
+    await act(async () => {
+      await user.click(screen.getByRole('link', { name: 'Flaky' }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(350);
+    });
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    await act(async () => {
+      flaky.reject(new Error('Timeout'));
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load Flaky');
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+
+    // Resolving the abandoned slow load later does not bring the indicator back.
+    await act(async () => {
+      slow.resolve({ title: 'Slow Page' });
+    });
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('direct initial load does not show the transition progress bar, and leaving then returning tracks the in-flight load', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  try {
+    const slow = createDeferred<StoryModule>();
+    const loadSlow = vi.fn(() => slow.promise);
+
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(
+        <TestApp pages={{ Slow: loadSlow }} initialPath="/components/Slow" />,
+      );
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+
+    // Navigate to Home, then navigate back to the still-in-flight Slow load.
+    await act(async () => {
+      await user.click(screen.getByRole('link', { name: 'Home' }));
+    });
+    await act(async () => {
+      await user.click(screen.getByRole('link', { name: 'Slow' }));
+    });
+    expect(loadSlow).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(350);
+    });
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+
+    // Unmounting while a pending timer is active cleans up cleanly.
+    const slow2 = createDeferred<StoryModule>();
+    const loadSlow2 = vi.fn(() => slow2.promise);
+    view.unmount();
+    await act(async () => {
+      view = render(<TestApp pages={{ Slow2: loadSlow2 }} initialPath="/" />);
+    });
+    await act(async () => {
+      await user.click(screen.getByRole('link', { name: 'Slow2' }));
+    });
+    view.unmount();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+  } finally {
+    vi.useRealTimers();
+  }
 });
