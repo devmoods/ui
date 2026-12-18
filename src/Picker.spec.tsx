@@ -1399,12 +1399,37 @@ describe('as a sheet', () => {
       await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
     });
 
-    test('only stops the list when the list moves during the touch', async () => {
+    // A scrollend while the finger is down, or after it, does not make the
+    // touch a choice.
+    for (const scrollEnd of ['none', 'before release', 'before click']) {
+      test(`only stops the list when the list moves during the touch (scrollend: ${scrollEnd})`, async () => {
+        const { onChange, list } = await openSheet();
+        const date = option('Date');
+        fireEvent.pointerDown(date, {
+          pointerType: 'touch',
+          isPrimary: true,
+        });
+        now += 50;
+        fireEvent.scroll(list);
+        if (scrollEnd === 'before release') {
+          fireEvent(list, new Event('scrollend'));
+        }
+        fireEvent.pointerUp(date, { pointerType: 'touch', isPrimary: true });
+        if (scrollEnd === 'before click') {
+          fireEvent(list, new Event('scrollend'));
+        }
+        fireEvent.click(date, { detail: 1 });
+        expect(onChange).not.toHaveBeenCalled();
+      });
+    }
+
+    test('only stops the list when a scrollend comes during the touch', async () => {
       const { onChange, list } = await openSheet();
+      fireEvent.scroll(list);
+      now += 50;
       const date = option('Date');
       fireEvent.pointerDown(date, { pointerType: 'touch', isPrimary: true });
-      now += 50;
-      fireEvent.scroll(list);
+      fireEvent(list, new Event('scrollend'));
       fireEvent.pointerUp(date, { pointerType: 'touch', isPrimary: true });
       fireEvent.click(date, { detail: 1 });
       expect(onChange).not.toHaveBeenCalled();
@@ -1414,6 +1439,17 @@ describe('as a sheet', () => {
       const { onChange, list } = await openSheet();
       fireEvent.scroll(list);
       now += 500;
+      tap(option('Date'));
+      expect(onChange).toHaveBeenCalledWith('date');
+      await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    });
+
+    test('chooses with a quick tap after scrollend', async () => {
+      const { onChange, list } = await openSheet();
+      // Also the scroll that puts the chosen option in the middle on open.
+      fireEvent.scroll(list);
+      fireEvent(list, new Event('scrollend'));
+      now += 50;
       tap(option('Date'));
       expect(onChange).toHaveBeenCalledWith('date');
       await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
