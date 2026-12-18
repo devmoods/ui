@@ -39,6 +39,9 @@ for (const sizing of ['native', 'fallback']) {
         });
       }
       await page.goto('/components/Input');
+      // The web font changes the caret height. When it loads after the
+      // field has scrolled, Chromium keeps the old scroll position.
+      await page.evaluate(() => document.fonts.ready);
       const reply = page.getByRole('textbox', { name: 'Reply' });
       await expect(reply).toHaveCSS(
         'field-sizing',

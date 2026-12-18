@@ -167,6 +167,28 @@ const overlays: Overlay[] = [
     isOpen: () => visible('dialog', 'Overlay'),
   },
   {
+    name: 'Modal drawer',
+    render: () => (
+      <WithButton>
+        {(open, close) => (
+          <Modal
+            isOpen={open}
+            onDismiss={close}
+            title="Overlay"
+            placement="right"
+          >
+            <p>Content</p>
+          </Modal>
+        )}
+      </WithButton>
+    ),
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog', 'Overlay');
+    },
+    isOpen: () => visible('dialog', 'Overlay'),
+  },
+  {
     name: 'CommandPalette',
     render: () => (
       <WithButton>
@@ -415,6 +437,7 @@ const variable = (popup: HTMLElement, name: string) => {
 test('every popup is checked', () => {
   expect(overlays.map((overlay) => overlay.name)).toEqual([
     'Modal',
+    'Modal drawer',
     'CommandPalette',
     'Dialog',
     'ImageLightbox',
@@ -570,6 +593,7 @@ describe.each(overlays)('$name', (overlay) => {
 // and a click on it does not close the popup.
 const modalOverlays = [
   'Modal',
+  'Modal drawer',
   'CommandPalette',
   'Dialog',
   'ImageLightbox',

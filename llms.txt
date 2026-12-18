@@ -357,7 +357,8 @@ export function InvoicesApp() {
    tablets up. Breakpoints: phone from 0px, tablet from 600px, desktop from
    1200px. Responsive style props and `ResponsiveSidebarAppLayout` become
    CSS media queries, so server rendered HTML is right on every screen.
-   `useResponsiveValue` and `Modal`'s `sheet` run in JavaScript: the server
+   `useResponsiveValue` and `Modal`'s `sheet` and `placement` run in
+   JavaScript: the server
    renders the desktop value, and phones switch after hydration, so the
    page jumps. Use the hook only for behavior CSS can not do, like
    rendering another component. For anything you see, use responsive
@@ -1487,8 +1488,19 @@ export function TaskList() {
   the top or from the content when that is scrolled to the top.
   `sheet={[true, false, false]}` is a sheet on phones and a normal modal
   from tablets up. Good for filters, sorting and short forms on phones.
+  `placement` is `center` (the default), `bottom` (the same as `sheet`),
+  `left` or `right`. `left` and `right` are drawers: they slide in from
+  that edge of the screen, fill its height, and can be swiped toward that
+  edge to close. The sides are the same in right-to-left languages. A
+  drawer is 400px wide, and leaves some backdrop to tap on a phone. Change
+  the width with `style`. Use a drawer for a row's details or edit form
+  next to a `Table` or `ListGroup`, or for filters, when the page behind
+  should stay in view. `placement={['bottom', 'right', 'right']}` is a sheet
+  on phones and a drawer from tablets up. `placement` wins over `sheet`.
+  A long title in a drawer scrolls on its own, so the form stays in reach.
+  It then takes focus with Tab, so a keyboard can scroll it too.
   Put `Modal.Footer` last to keep buttons at the bottom while the form
-  scrolls. In browsers with `visualViewport`, an open sheet follows the
+  scrolls. In browsers with `visualViewport`, an open sheet or drawer follows the
   on-screen keyboard and scrolls the focused field into view. Below 320px
   of visible height it uses compact spacing. A short window still leaves
   room for the home indicator. The sheet drops that padding only when the
@@ -1691,6 +1703,66 @@ export function Overlays() {
         </Button>
       </Tooltip>
     </Stack>
+  );
+}
+```
+
+Show a row's details in a drawer, and keep the list in view. Keep the
+last row while the drawer slides out, so it does not go blank:
+
+```tsx
+import {
+  Button,
+  LinkOverlay,
+  ListGroup,
+  ListGroupItem,
+  Modal,
+} from '@devmoods/ui';
+import { useState } from 'react';
+
+const people = [
+  { id: 1, name: 'Kari Nordmann', role: 'Designer' },
+  { id: 2, name: 'Ola Nordmann', role: 'Developer' },
+];
+
+export function People() {
+  const [open, setOpen] = useState(false);
+  const [person, setPerson] = useState(people[0]);
+
+  return (
+    <>
+      <ListGroup aria-label="People">
+        {people.map((p) => (
+          <ListGroupItem
+            key={p.id}
+            title={
+              <LinkOverlay
+                as="button"
+                type="button"
+                onClick={() => {
+                  setPerson(p);
+                  setOpen(true);
+                }}
+              >
+                {p.name}
+              </LinkOverlay>
+            }
+            description={p.role}
+          />
+        ))}
+      </ListGroup>
+      <Modal
+        title={person.name}
+        placement={['bottom', 'right', 'right']}
+        isOpen={open}
+        onDismiss={() => setOpen(false)}
+      >
+        {person.role}
+        <Modal.Footer>
+          <Button onClick={() => setOpen(false)}>Done</Button>
+        </Modal.Footer>
+      </Modal>
+    </>
   );
 }
 ```
