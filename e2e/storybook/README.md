@@ -10,6 +10,9 @@ runs the tests. Arguments go to `playwright test`, like
   It also holds a story download during navigation and checks that the
   previous page stays visible, the delayed top loading bar appears while
   waiting, and no blank loading state flashes.
+- `tests/button.spec.ts` checks that a neutral outlined button has a
+  visible border and spinner in default and Clay, where the field border
+  is transparent, and the opacity of a pending and a disabled button.
 - `tests/input.spec.ts` checks how multiline fields grow, scroll and
   shrink with native `field-sizing` and the fallback, that a growing field
   has no resize handle, and that a plain one can be resized on desktop.

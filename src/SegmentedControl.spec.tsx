@@ -493,6 +493,43 @@ describe('in a form', () => {
     expect(checkedValue()).toEqual(['done']);
   });
 
+  test("the group's onChange can stop a change, and the shown, checked and sent values agree", async () => {
+    const user = userEvent.setup();
+    let allow = false;
+    const onChange = vi.fn((_value: string, e: { preventDefault(): void }) => {
+      if (!allow) {
+        e.preventDefault();
+      }
+    });
+    render(
+      <form data-testid="form">
+        <SegmentedControl
+          aria-label="Show"
+          name="show"
+          options={OPTIONS}
+          defaultValue="all"
+          onChange={onChange}
+        />
+      </form>,
+    );
+    const raised = () =>
+      [...document.querySelectorAll('label[data-checked="true"]')].map(
+        (label) => label.querySelector('input')!.value,
+      );
+
+    await user.click(screen.getByText('Open'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(checkedValue()).toEqual(['all']);
+    expect(raised()).toEqual(['all']);
+    expect(sent()).toEqual(['show=all']);
+
+    allow = true;
+    await user.click(screen.getByText('Open'));
+    expect(checkedValue()).toEqual(['open']);
+    expect(raised()).toEqual(['open']);
+    expect(sent()).toEqual(['show=open']);
+  });
+
   test('a stopped reset keeps the value', async () => {
     const user = userEvent.setup();
     render(
@@ -512,6 +549,45 @@ describe('in a form', () => {
 
     expect(checkedValue()).toEqual(['open']);
   });
+});
+
+test('with Segment children, onChange gets a string, as a child can have any value', () => {
+  type Status = 'open' | 'done';
+  const onStatus = (status: Status) => status;
+  const onText = (text: string) => text;
+  const children = (
+    <SegmentedControl<Status> aria-label="Show" onChange={onText}>
+      <Segment value="closed">Closed</Segment>
+    </SegmentedControl>
+  );
+  const typed = (
+    // @ts-expect-error A Segment child can give a value that is no Status.
+    <SegmentedControl<Status> aria-label="Show" onChange={onStatus}>
+      <Segment value="closed">Closed</Segment>
+    </SegmentedControl>
+  );
+  const mixed = (
+    <SegmentedControl<Status>
+      aria-label="Show"
+      options={[{ value: 'open', label: 'Open' }]}
+      // @ts-expect-error Options and children together also give a string.
+      onChange={onStatus}
+    >
+      <Segment value="closed">Closed</Segment>
+    </SegmentedControl>
+  );
+  // Without a type argument, the options give the type.
+  const inferred = (
+    <SegmentedControl
+      aria-label="Show"
+      options={[
+        { value: 'open', label: 'Open' },
+        { value: 'done', label: 'Done' },
+      ]}
+      onChange={(status) => onStatus(status)}
+    />
+  );
+  expect([children, typed, mixed, inferred]).toHaveLength(4);
 });
 
 test('the value is typed from the options', () => {

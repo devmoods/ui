@@ -1201,6 +1201,58 @@ describe('convertToDarkTheme', () => {
     );
   });
 
+  test('measures the placeholder on a see-through field as it is seen', () => {
+    for (const field of ['#0000000d', 'transparent']) {
+      const { colors } = convertToDarkTheme(
+        createTheme({
+          colors: {
+            formsBackground: field,
+            formsBackgroundHover: field,
+            formsBackgroundFocus: field,
+            formsTextPlaceholder: '#666666',
+          },
+        }),
+      ).tokens;
+      const surface = hexToRGBA(colors.surface);
+      for (const background of [
+        colors.formsBackground,
+        colors.formsBackgroundHover,
+        colors.formsBackgroundFocus,
+      ]) {
+        const [r, g, b, a] = hexToRGBA(RGBAToHex(background));
+        const seen = RGBAToHex(
+          `rgb(${[r, g, b].map((channel, i) => Math.round(channel * a + surface[i] * (1 - a))).join(', ')})`,
+        );
+        expect(
+          contrast(colors.formsTextPlaceholder, seen),
+          `${field}: ${colors.formsTextPlaceholder} on ${seen}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  test.each([
+    ['a light gray primary', { primary: '#e0e0e0' }],
+    ['a blue primary', { primary: '#2563eb' }],
+  ])(
+    'keeps the hover and pressed button colors readable with %s',
+    (_name, themeColors) => {
+      const { colors } = convertToDarkTheme(
+        createTheme({ colors: themeColors }),
+      ).tokens;
+      for (const state of [
+        colors.primary,
+        colors.primaryDark,
+        colors.primaryLight,
+      ]) {
+        // Contained: onPrimary on the state color.
+        expect(contrast(colors.onPrimary, state)).toBeGreaterThanOrEqual(4.5);
+        // Outlined: the state color as text on the surface.
+        expect(contrast(state, colors.surface)).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
   test('leaves fields alone on a surface it can not read', () => {
     const { colors } = convertToDarkTheme(
       createTheme({ colors: { surface: 'var(--page)' } }),

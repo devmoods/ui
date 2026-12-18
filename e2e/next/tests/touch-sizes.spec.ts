@@ -293,3 +293,60 @@ test('a ListGroupItem with a field, or that is a link, is 44px high', async ({
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
 });
+
+test('stacked small SegmentedControls in a dense theme do not share taps', async ({
+  page,
+}) => {
+  const groups = page.locator('#stacked-segments [role="radiogroup"]');
+  const hit = await groups.first().evaluate((first) => {
+    first.scrollIntoView({ block: 'center' });
+    const second = first.parentElement!.querySelectorAll(
+      '[role="radiogroup"]',
+    )[1];
+    const center = (el: Element) => {
+      const rect = el.querySelector('label')!.getBoundingClientRect();
+      return [rect.left + rect.width / 2, rect.top + rect.height / 2];
+    };
+    const owner = (x: number, y: number) =>
+      document
+        .elementFromPoint(x, y)
+        ?.closest('[role="radiogroup"]')
+        ?.getAttribute('aria-label');
+    const [x1, y1] = center(first);
+    const [x2, y2] = center(second);
+    // A finger 21px off the middle of a segment, toward the other control.
+    return { below: owner(x1, y1 + 21), above: owner(x2, y2 - 21) };
+  });
+  expect(hit).toEqual({ below: 'Period', above: 'Sort' });
+
+  // A tap in the gap changes only the control it is closest to.
+  const day = page.getByRole('radio', { name: 'Week' });
+  const box = (await day.locator('..').boundingBox())!;
+  await page.touchscreen.tap(
+    box.x + box.width / 2,
+    box.y + box.height / 2 + 20,
+  );
+  await expect(day).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'New' })).toBeChecked();
+});
+
+test('long counts stay inside their segments and are read in full', async ({
+  page,
+}) => {
+  const control = page.getByRole('radiogroup', { name: 'Big counts' });
+  await control.scrollIntoViewIfNeeded();
+  const overflow = await control.evaluate((group) =>
+    [...group.querySelectorAll('label')].flatMap((segment) => {
+      const outer = segment.getBoundingClientRect();
+      return [...segment.querySelectorAll('span')]
+        .map((part) => part.getBoundingClientRect())
+        .filter(
+          (inner) =>
+            inner.left < outer.left - 0.5 || inner.right > outer.right + 0.5,
+        )
+        .map(() => segment.textContent);
+    }),
+  );
+  expect(overflow).toEqual([]);
+  await expect(page.getByRole('radio', { name: 'C 12345678' })).toBeAttached();
+});

@@ -846,7 +846,7 @@ Prefer `Stack` props over margin classes for space between elements.
 
 - `Button`: `variant` `contained` (default), `outlined` or `text`.
   `intent` `danger`, `neutral` or `none`. `neutral` is in the text color
-  (outlined: with the field border), for secondary actions like Save
+  (contained: on a light tint, outlined: with a thin border mixed from it), for secondary actions like Save
   draft or Back, so only the main action has the primary color. A
   disabled button is faded to half. `size` `s`, `m`, `l`. `isPending` shows a
   spinner, and the button can not be pressed or submit its form. It keeps
@@ -1123,10 +1123,14 @@ export function PriceRange() {
   responsive: `fullWidth={[true, false, false]}` only on phones. For icons,
   or props on the radio itself, write `Segment` children instead of
   `options`, like `<Segment value="map" aria-label="Map">`. An icon alone
-  needs the `aria-label`. A segment's own
-  `onChange` runs first, and `e.preventDefault()` in it keeps the value.
-  On touch screens each segment takes taps 44px tall, so keep the space of
-  the theme around it.
+  needs the `aria-label`. A child can have any value, so with children
+  `onChange` gets a `string`: check it before you use it as your type. A
+  segment's own `onChange` runs first, then the control's, and
+  `e.preventDefault()` in either keeps the value.
+  On touch screens each segment takes taps 44px tall, and the control
+  keeps room for that around it, so stacked controls do not share taps.
+  A long count is cut with "…" when the segment is too narrow; screen
+  readers still read all of it.
 - `Slider`, `Rating` (`value` and `onChange`, or `defaultValue`; outside a
   `FieldSet` with a `Legend`, name the stars with `aria-label`),
   `FileInput` (drop area or file dialog, `accept`, `multiple`).

@@ -3,6 +3,13 @@
   // The space between the edge of the track and the segments. Room for the
   // inset bevel of themes like retro-os, which draw it with a box shadow.
   --SegmentedControl-inset: 3px;
+  // The padding and line height of a segment. Input and Select next to it
+  // have the same height: the forms padding and border, less the inset.
+  --SegmentedControl-padding-block: calc(
+    var(--colors-forms-padding) + var(--colors-forms-border-width) -
+      var(--SegmentedControl-inset)
+  );
+  --SegmentedControl-line-height: calc(22px * var(--typography-scale, 1));
 
   display: var(--SegmentedControl-display, inline-flex);
   align-self: var(--SegmentedControl-align, flex-start);
@@ -25,6 +32,14 @@
   vertical-align: middle;
 }
 
+.track[data-size='s'] {
+  --SegmentedControl-padding-block: max(
+    0px,
+    calc(var(--colors-forms-padding) / 2 - var(--SegmentedControl-inset))
+  );
+  --SegmentedControl-line-height: calc(20px * var(--typography-scale, 1));
+}
+
 .segment {
   display: flex;
   // When there is too little room, the count goes under the label before
@@ -37,14 +52,8 @@
   flex: var(--SegmentedControl-flex, 0 1 auto);
   box-sizing: border-box;
   min-width: 44px;
-  // The same height as Input and Select next to it: the forms padding and
-  // border, less the inset of the track.
-  padding: calc(
-      var(--colors-forms-padding) + var(--colors-forms-border-width) -
-        var(--SegmentedControl-inset)
-    )
-    var(--spacing-s);
-  line-height: calc(22px * var(--typography-scale, 1));
+  padding: var(--SegmentedControl-padding-block) var(--spacing-s);
+  line-height: var(--SegmentedControl-line-height);
   border-radius: calc(var(--colors-forms-border-radius) * 100);
   font-weight: 500;
   white-space: nowrap;
@@ -59,12 +68,6 @@
 }
 
 .track[data-size='s'] .segment {
-  padding: max(
-      0px,
-      calc(var(--colors-forms-padding) / 2 - var(--SegmentedControl-inset))
-    )
-    var(--spacing-s);
-  line-height: calc(20px * var(--typography-scale, 1));
   font-size: calc(14px * var(--typography-scale, 1));
 }
 
@@ -72,6 +75,21 @@
 // and down: the segments touch each other, and the space beside a segment
 // belongs to its neighbor.
 @media (pointer: coarse) {
+  // Room above and below for the part of the tap target outside the track,
+  // so a control stacked on another does not take its taps.
+  .track {
+    margin-block: max(
+      0px,
+      calc(
+        (
+            44px - 2 * var(--SegmentedControl-padding-block) -
+              var(--SegmentedControl-line-height)
+          ) /
+          2 - var(--SegmentedControl-inset)
+      )
+    );
+  }
+
   .segment::before {
     content: '';
     position: absolute;
@@ -132,10 +150,13 @@
   vertical-align: middle;
 }
 
+// A long count is cut with "…" in a narrow segment, and is read in full.
 .count {
-  flex-shrink: 0;
   box-sizing: border-box;
-  min-width: 1.75em;
+  min-width: min(1.75em, 100%);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 0 0.45em;
   border-radius: calc(var(--colors-forms-border-radius) * 100);
   background: color-mix(in srgb, var(--colors-primary-text) 10%, transparent);

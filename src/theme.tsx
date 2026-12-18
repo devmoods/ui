@@ -309,18 +309,6 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
   liftFieldsOffSurface(colors, lightColors);
-  // The placeholder was flipped for a black field. White fields now turn
-  // dark gray, so it is made readable on the final field colors.
-  if (typeof colors.formsTextPlaceholder === 'string') {
-    colors.formsTextPlaceholder = readableOn(
-      colors.formsTextPlaceholder,
-      [
-        colors.formsBackground,
-        colors.formsBackgroundHover,
-        colors.formsBackgroundFocus,
-      ].filter((color): color is string => typeof color === 'string'),
-    );
-  }
 
   // The surfaces to measure other colors on. One that can not be read,
   // like `transparent`, keeps those colors as they are.
@@ -337,6 +325,22 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
       ? blendColorOver(rgba, surfaceRgba)
       : rgba;
   };
+  // The placeholder was flipped for a black field. White fields now turn
+  // dark gray, so it is made readable on the final field colors, as they
+  // are seen: a see-through field shows the surface.
+  if (typeof colors.formsTextPlaceholder === 'string') {
+    colors.formsTextPlaceholder = readableOn(
+      colors.formsTextPlaceholder,
+      [
+        colors.formsBackground,
+        colors.formsBackgroundHover,
+        colors.formsBackgroundFocus,
+      ]
+        .map(visibleOverSurface)
+        .filter((rgba) => rgba != null)
+        .map((rgba) => RGBAArrayToHex(rgba)),
+    );
+  }
   const isDark = (color: unknown) => {
     const rgba = parseCssColor(String(color));
     return rgba != null && relativeLuminance(rgba) < 0.179;
@@ -430,6 +434,20 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
         surface,
       );
     }
+  }
+
+  // The hover and pressed colors of the primary color are flipped on their
+  // own. Outlined buttons show them as text on the surface, and contained
+  // buttons show `onPrimary` on them, so both are made readable.
+  for (const key of ['primaryDark', 'primaryLight']) {
+    if (typeof colors[key] !== 'string') {
+      continue;
+    }
+    const underText =
+      typeof colors.onPrimary === 'string'
+        ? readableOn(colors[key], [colors.onPrimary])
+        : colors[key];
+    colors[key] = contrastOnSurface(underText, surface, 4.5);
   }
 
   // Same for the status text colors, but a color set by the theme is only

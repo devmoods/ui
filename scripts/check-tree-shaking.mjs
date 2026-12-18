@@ -113,9 +113,9 @@ const cases = [
     code: "export { Helmet } from '@devmoods/ui/helmet';",
     uses: 'dist/helmet.js',
   },
-  // With useHotkeys and useElementSize, the full library gzips to
-  // ~174.1 KB on Node 26, and about 0.7 KB more on Node 24 in CI.
-  { code: "export * from '@devmoods/ui';", maxGzip: 175.5 },
+  // With SegmentedControl and HapticsProvider, the full library gzips to
+  // ~175.6 KB on Node 26, and about 0.7 KB more on Node 24 in CI.
+  { code: "export * from '@devmoods/ui';", maxGzip: 177 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

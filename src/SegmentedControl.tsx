@@ -4,6 +4,7 @@ import {
   type ChangeEvent,
   type ComponentPropsWithRef,
   type CSSProperties,
+  type ReactElement,
   type ReactNode,
   use,
   useId,
@@ -28,17 +29,14 @@ export interface SegmentedControlOption<T extends string = string> {
   'aria-label'?: string;
 }
 
-export interface SegmentedControlProps<T extends string = string> extends Omit<
+interface SegmentedControlBaseProps<T extends string> extends Omit<
   ComponentPropsWithRef<'div'>,
-  'onChange' | 'defaultValue'
+  'onChange' | 'defaultValue' | 'children'
 > {
-  /** The options. Or give `<Segment>` children instead. */
-  options?: readonly SegmentedControlOption<T>[];
   /** The chosen value. Makes the control controlled. `null` is none. */
   value?: T | null;
   /** The first value when `value` is not set. */
   defaultValue?: T;
-  onChange?: (value: T, event: ChangeEvent<HTMLInputElement>) => void;
   /** The name of the radio buttons, for a form. */
   name?: string;
   /** Turns off all options. An option's own `disabled` turns off one. */
@@ -50,6 +48,32 @@ export interface SegmentedControlProps<T extends string = string> extends Omit<
    */
   fullWidth?: ResponsiveValue<boolean>;
 }
+
+/** Only `options`: `onChange` gets a value of their type. */
+export interface SegmentedControlOptionsProps<
+  T extends string = string,
+> extends SegmentedControlBaseProps<T> {
+  /** The options. Or give `<Segment>` children instead. */
+  options: readonly SegmentedControlOption<T>[];
+  children?: never;
+  onChange?: (value: T, event: ChangeEvent<HTMLInputElement>) => void;
+}
+
+/**
+ * `<Segment>` children, maybe with `options` too. A child can have any
+ * value, so `onChange` gets a string.
+ */
+export interface SegmentedControlChildrenProps<
+  T extends string = string,
+> extends SegmentedControlBaseProps<T> {
+  options?: readonly SegmentedControlOption<T>[];
+  children: ReactNode;
+  onChange?: (value: string, event: ChangeEvent<HTMLInputElement>) => void;
+}
+
+export type SegmentedControlProps<T extends string = string> =
+  | SegmentedControlOptionsProps<T>
+  | SegmentedControlChildrenProps<T>;
 
 interface SegmentedControlContextValue {
   name: string;
@@ -88,6 +112,12 @@ const same = (a: unknown, b: unknown) => a != null && String(a) === String(b);
  * />
  * ```
  */
+export function SegmentedControl<T extends string = string>(
+  props: SegmentedControlOptionsProps<T>,
+): ReactElement;
+export function SegmentedControl<T extends string = string>(
+  props: SegmentedControlChildrenProps<T>,
+): ReactElement;
 export function SegmentedControl<T extends string = string>({
   options,
   children,
@@ -120,11 +150,13 @@ export function SegmentedControl<T extends string = string>({
       isDefault: (optionValue) => same(resetValue, optionValue),
       disabled,
       uncontrolled,
+      // The app's handler runs first. With preventDefault() the browser
+      // keeps the old radio checked, so the raised segment stays too.
       select: (optionValue, event) => {
-        if (uncontrolled) {
+        onChange?.(optionValue as T, event);
+        if (uncontrolled && !event.defaultPrevented) {
           setOwnValue(optionValue as T);
         }
-        onChange?.(optionValue as T, event);
       },
       reset: () => setOwnValue(defaultValue),
     }),
