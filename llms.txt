@@ -1118,23 +1118,26 @@ export function PriceRange() {
   for a control that keeps its own value. `onChange` gets the value first,
   so `onChange={setFilter}` works, and with `SegmentedControl<Status>` the
   value has your type. `value={null}` checks nothing. A `count` shows in a
-  small badge after the label. Name the control with `aria-label`. It
-  works like radio buttons: one tab stop, the arrow keys pick, and with
-  `name` the value is sent with a form, and a form reset goes back to
-  `defaultValue`. `disabled` on the control turns off all segments, and an
-  option's own `disabled` turns off one. `size="s"` is smaller, and
-  `fullWidth` fills the row with segments of the same width. It can be
-  responsive: `fullWidth={[true, false, false]}` only on phones. For icons,
-  or props on the radio itself, write `Segment` children instead of
-  `options`, like `<Segment value="map" aria-label="Map">`. An icon alone
-  needs the `aria-label`. A child can have any value, so with children
-  `onChange` gets a `string`: check it before you use it as your type. A
-  segment's own `onChange` runs first, then the control's, and
-  `e.preventDefault()` in either keeps the value.
-  On touch screens each segment takes taps 44px tall, and the control
-  keeps room for that around it, so stacked controls do not share taps.
-  A long count is cut with "…" when the segment is too narrow; screen
-  readers still read all of it.
+  small badge after the label. A long count is cut with "…" when the
+  segment is too narrow; screen readers still read all of it. Name the
+  control with `aria-label`. It works like radio buttons: one tab stop,
+  and the arrow keys pick. The value is sent with a form under `name`.
+  Without `name` it makes one up, so the value is still sent, under a
+  generated key. For a form that is not around the control, give its id
+  in `form`. A form reset goes back to `defaultValue`. `disabled` on the
+  control turns off all segments, and an option's own `disabled` turns off
+  one. `size="s"` is smaller, and `fullWidth` fills the row with segments
+  of the same width. It can be responsive: `fullWidth={[true, false,
+  false]}` only on phones. For icons, or props on the radio itself, write
+  `Segment` children instead of `options`, like `<Segment value="map"
+  aria-label="Map">`. An icon alone needs the `aria-label`. A child can
+  have any value, so with children `onChange` gets a `string`: check it
+  before you use it as your type. A segment's own `onChange` runs first,
+  then the control's, and `e.preventDefault()` in either keeps the value.
+  So does an `onClick` on a segment that prevents the default. On touch
+  screens each segment takes taps 44px tall, and the control keeps room
+  for that above and below, inside its own box, so stacked controls do not
+  share taps.
 - `Slider`, `Rating` (`value` and `onChange`, or `defaultValue`; outside a
   `FieldSet` with a `Legend`, name the stars with `aria-label`),
   `FileInput` (drop area or file dialog, `accept`, `multiple`).

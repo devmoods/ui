@@ -7,6 +7,7 @@ import {
   type ReactElement,
   type ReactNode,
   use,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -39,6 +40,8 @@ interface SegmentedControlBaseProps<T extends string> extends Omit<
   defaultValue?: T;
   /** The name of the radio buttons, for a form. */
   name?: string;
+  /** The id of a form the radio buttons belong to, when it is not around. */
+  form?: string;
   /** Turns off all options. An option's own `disabled` turns off one. */
   disabled?: boolean;
   size?: 's' | 'm';
@@ -56,6 +59,7 @@ export interface SegmentedControlOptionsProps<
   /** The options. Or give `<Segment>` children instead. */
   options: readonly SegmentedControlOption<T>[];
   children?: never;
+  /** Gets the new value. `event.preventDefault()` keeps the old one. */
   onChange?: (value: T, event: ChangeEvent<HTMLInputElement>) => void;
 }
 
@@ -68,6 +72,7 @@ export interface SegmentedControlChildrenProps<
 > extends SegmentedControlBaseProps<T> {
   options?: readonly SegmentedControlOption<T>[];
   children: ReactNode;
+  /** Gets the new value. `event.preventDefault()` keeps the old one. */
   onChange?: (value: string, event: ChangeEvent<HTMLInputElement>) => void;
 }
 
@@ -77,13 +82,12 @@ export type SegmentedControlProps<T extends string = string> =
 
 interface SegmentedControlContextValue {
   name: string;
+  form?: string;
   isChecked: (value: string) => boolean;
   /** What the radios go back to on a form reset. */
   isDefault: (value: string) => boolean;
   disabled?: boolean;
-  uncontrolled: boolean;
   select: (value: string, event: ChangeEvent<HTMLInputElement>) => void;
-  reset: () => void;
 }
 
 const SegmentedControlContext =
@@ -125,11 +129,13 @@ export function SegmentedControl<T extends string = string>({
   defaultValue,
   onChange,
   name,
+  form,
   disabled,
   size = 'm',
   fullWidth = false,
   className,
   style,
+  ref: userRef,
   ...props
 }: SegmentedControlProps<T>) {
   // Radios only form a group (one tab stop, arrow keys) when they share a
@@ -146,29 +152,50 @@ export function SegmentedControl<T extends string = string>({
   const contextValue = useMemo<SegmentedControlContextValue>(
     () => ({
       name: groupName,
+      form,
       isChecked: (optionValue) => same(selected, optionValue),
       isDefault: (optionValue) => same(resetValue, optionValue),
       disabled,
-      uncontrolled,
-      // The app's handler runs first. With preventDefault() the browser
-      // keeps the old radio checked, so the raised segment stays too.
       select: (optionValue, event) => {
+        // A Segment child can give any text, which onChange takes then.
         onChange?.(optionValue as T, event);
+        // `preventDefault()` in onChange keeps the value. The browser
+        // checks the radio that was checked again.
         if (uncontrolled && !event.defaultPrevented) {
+          chosenAfterReset.current = true;
           setOwnValue(optionValue as T);
         }
       },
-      reset: () => setOwnValue(defaultValue),
     }),
-    [
-      groupName,
-      selected,
-      resetValue,
-      disabled,
-      uncontrolled,
-      onChange,
-      defaultValue,
-    ],
+    [groupName, form, selected, resetValue, disabled, uncontrolled, onChange],
+  );
+
+  // Without `value`, a form reset goes back to `defaultValue`. The group
+  // listens, not each option, so it also works while there are no options.
+  // useFormReset calls back after the reset. A choice the user made after
+  // the reset started is kept. Not the radio that is checked then: React
+  // may have checked the old value again in a render in between.
+  const resetRef = useRef<HTMLInputElement>(null);
+  const chosenAfterReset = useRef(false);
+  useEffect(() => {
+    const input = resetRef.current!;
+    const root = input.getRootNode();
+    const onResetStart = (event: Event) => {
+      if (event.target === input.form) {
+        chosenAfterReset.current = false;
+      }
+    };
+    root.addEventListener('reset', onResetStart, true);
+    return () => root.removeEventListener('reset', onResetStart, true);
+  }, []);
+  useFormReset(
+    resetRef,
+    () => {
+      if (!chosenAfterReset.current) {
+        setOwnValue(defaultValue);
+      }
+    },
+    uncontrolled,
   );
 
   return (
@@ -177,6 +204,7 @@ export function SegmentedControl<T extends string = string>({
         role="radiogroup"
         aria-disabled={disabled || undefined}
         {...props}
+        ref={userRef}
         data-size={size}
         className={cx(styles.track, className)}
         style={
@@ -211,6 +239,9 @@ export function SegmentedControl<T extends string = string>({
           </Segment>
         ))}
         {children}
+        {/* Only to find the form on a reset. It has no name, so it sends
+        nothing. */}
+        <input ref={resetRef} type="hidden" form={form} />
       </div>
     </SegmentedControlContext>
   );
@@ -218,7 +249,14 @@ export function SegmentedControl<T extends string = string>({
 
 export interface SegmentProps extends Omit<
   ComponentPropsWithRef<'input'>,
-  'value' | 'type' | 'children' | 'checked' | 'defaultChecked' | 'name'
+  | 'value'
+  | 'type'
+  | 'children'
+  | 'checked'
+  | 'defaultChecked'
+  | 'name'
+  // The control's `form`, so all radios and its reset use the same form.
+  | 'form'
 > {
   value: string;
   /** A number shown in a small badge after the label, like 12. */
@@ -258,8 +296,6 @@ export function Segment({
   useSafeLayoutEffect(() => {
     inputRef.current!.defaultChecked = isDefault;
   }, [isDefault]);
-  // Without `value`, a form reset goes back to `defaultValue`.
-  useFormReset(inputRef, context.reset, context.uncontrolled);
 
   return (
     <label
@@ -274,12 +310,19 @@ export function Segment({
         className={cx('dmk-visually-hidden', styles.input)}
         type="radio"
         name={context.name}
+        form={context.form}
         value={value}
         checked={checked}
         disabled={disabled}
         // The option's own onChange runs first, and can keep the group as
         // it is with preventDefault().
         onChange={(event) => {
+          // An onClick that prevented the default stops the click, and the
+          // browser checks the old radio again. React still sends the
+          // change.
+          if (event.nativeEvent.defaultPrevented) {
+            return;
+          }
           onChange?.(event);
           if (!event.defaultPrevented) {
             context.select(value, event);

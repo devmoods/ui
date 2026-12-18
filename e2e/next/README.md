@@ -80,6 +80,12 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   a plain `ListGroupItem` stays in its row, and a row with only text keeps
   its own height. Two small `SegmentedControl`s stacked in a dense theme
   do not take each other's taps, and long counts stay in their segments.
+- `tests/segmented.spec.ts`: `SegmentedControl` on a phone: taps near the
+  gap between two small controls, in a `Stack` and in a plain block, go to
+  the control they are meant for, and long counts stay in their segments.
+  A short count stays on the line of its label. With a mouse and keyboard:
+  the focused segment has a ring, and in a disabled `fieldset` it looks
+  disabled, with no hover or pressed look.
 - `tests/hover-rtl.spec.ts`: only the header of an open `Accordion` row
   shows the hover, and a `Slider` fills its track from the right in a
   right-to-left page.

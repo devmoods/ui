@@ -192,6 +192,61 @@ test('Tab goes to the checked option, and the arrow keys pick another', async ()
   expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
 });
 
+test('preventDefault() in onChange keeps the value, and the next change goes through', async () => {
+  const user = userEvent.setup();
+  let cancel = true;
+  const onChange = vi.fn(
+    (_value: string, event: { preventDefault(): void }) => {
+      if (cancel) {
+        event.preventDefault();
+      }
+    },
+  );
+  const { rerender } = render(
+    <form data-testid="form">
+      <SegmentedControl
+        aria-label="Show"
+        name="show"
+        options={OPTIONS}
+        defaultValue="all"
+        onChange={onChange}
+      />
+    </form>,
+  );
+  const sent = () =>
+    new FormData(screen.getByTestId<HTMLFormElement>('form')).get('show');
+  const shown = () =>
+    screen
+      .getAllByRole('radio')
+      .map((input) => input.closest('label')!)
+      .filter((label) => label.dataset.checked === 'true')
+      .map((label) => label.textContent);
+
+  await user.click(screen.getByText('Open'));
+
+  expect(onChange).toHaveBeenCalledWith('open', expect.anything());
+  rerender(
+    <form data-testid="form">
+      <SegmentedControl
+        aria-label="Show"
+        name="show"
+        options={OPTIONS}
+        defaultValue="all"
+        onChange={onChange}
+      />
+    </form>,
+  );
+  expect(shown()).toEqual(['All 7']);
+  expect(checkedValue()).toEqual(['all']);
+  expect(sent()).toBe('all');
+
+  cancel = false;
+  await user.click(screen.getByText('Open'));
+
+  expect(shown()).toEqual(['Open 3']);
+  expect(sent()).toBe('open');
+});
+
 test('a disabled control can not be changed', async () => {
   const user = userEvent.setup({ pointerEventsCheck: 0 });
   const onChange = vi.fn();
@@ -324,6 +379,49 @@ test("a Segment's onChange runs first and can keep the value", async () => {
   expect(checkedValue()).toEqual(['a']);
 });
 
+test("a Segment's onClick that prevents the default keeps the value", async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  let cancel = true;
+  render(
+    <form data-testid="form">
+      <SegmentedControl
+        aria-label="Show"
+        name="show"
+        defaultValue="a"
+        onChange={onChange}
+      >
+        <Segment value="a">A</Segment>
+        <Segment
+          value="b"
+          onClick={(e) => {
+            if (cancel) {
+              e.preventDefault();
+            }
+          }}
+        >
+          B
+        </Segment>
+      </SegmentedControl>
+    </form>,
+  );
+  const sent = () =>
+    new FormData(screen.getByTestId<HTMLFormElement>('form')).get('show');
+
+  await user.click(screen.getByText('B'));
+
+  expect(onChange).not.toHaveBeenCalled();
+  expect(radio('A').closest('label')).toHaveAttribute('data-checked', 'true');
+  expect(radio('B').closest('label')).toHaveAttribute('data-checked', 'false');
+  expect(sent()).toBe('a');
+
+  cancel = false;
+  await user.click(screen.getByText('B'));
+
+  expect(onChange).toHaveBeenCalledWith('b', expect.anything());
+  expect(sent()).toBe('b');
+});
+
 test('a Segment outside a SegmentedControl says what is wrong', () => {
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
   expect(() => render(<Segment value="a">A</Segment>)).toThrow(
@@ -403,14 +501,14 @@ test('size and fullWidth go to the root, also responsive', () => {
 test('two controls without a name are separate groups', async () => {
   const user = userEvent.setup();
   render(
-    <>
+    <form data-testid="form">
       <div data-testid="first">
         <SegmentedControl aria-label="A" options={OPTIONS} defaultValue="all" />
       </div>
       <div data-testid="second">
         <SegmentedControl aria-label="B" options={OPTIONS} defaultValue="all" />
       </div>
-    </>,
+    </form>,
   );
   const first = within(screen.getByTestId('first'));
   const second = within(screen.getByTestId('second'));
@@ -422,6 +520,10 @@ test('two controls without a name are separate groups', async () => {
 
   expect(first.getByRole('radio', { name: 'All 7' })).toBeChecked();
   expect(second.getByRole('radio', { name: 'Done 0' })).toBeChecked();
+  // Both are sent with the form, each under a key of its own.
+  const sent = [...new FormData(screen.getByTestId<HTMLFormElement>('form'))];
+  expect(sent.map(([, value]) => value)).toEqual(['all', 'done']);
+  expect(new Set(sent.map(([key]) => key)).size).toBe(2);
 });
 
 describe('in a form', () => {
@@ -493,14 +595,33 @@ describe('in a form', () => {
     expect(checkedValue()).toEqual(['done']);
   });
 
-  test("the group's onChange can stop a change, and the shown, checked and sent values agree", async () => {
+  test('a reset while there are no options goes back to defaultValue', async () => {
     const user = userEvent.setup();
-    let allow = false;
-    const onChange = vi.fn((_value: string, e: { preventDefault(): void }) => {
-      if (!allow) {
-        e.preventDefault();
-      }
-    });
+    const form = (options: typeof OPTIONS) => (
+      <form data-testid="form">
+        <SegmentedControl
+          aria-label="Show"
+          name="show"
+          options={options}
+          defaultValue="all"
+        />
+      </form>
+    );
+    const { rerender } = render(form(OPTIONS));
+    await user.click(screen.getByText('Open'));
+    // The options load again.
+    rerender(form([]));
+
+    act(() => screen.getByTestId<HTMLFormElement>('form').reset());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    rerender(form(OPTIONS));
+
+    expect(checkedValue()).toEqual(['all']);
+    expect(sent()).toEqual(['show=all']);
+  });
+
+  test('a choice right after a reset is kept', async () => {
+    const onChange = vi.fn();
     render(
       <form data-testid="form">
         <SegmentedControl
@@ -512,22 +633,109 @@ describe('in a form', () => {
         />
       </form>,
     );
-    const raised = () =>
-      [...document.querySelectorAll('label[data-checked="true"]')].map(
-        (label) => label.querySelector('input')!.value,
+
+    // In the same task, before the reset is handled.
+    act(() => {
+      screen.getByTestId<HTMLFormElement>('form').reset();
+      radio('Done 0').click();
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+    expect(onChange).toHaveBeenLastCalledWith('done', expect.anything());
+    expect(checkedValue()).toEqual(['done']);
+    expect(sent()).toEqual(['show=done']);
+  });
+
+  // A render between the reset and its handling writes the old choice
+  // back to the radios. The default must still win.
+  test('a reset goes back to defaultValue when the form renders in onReset', async () => {
+    const user = userEvent.setup();
+    function Form() {
+      const [resets, setResets] = useState(0);
+      return (
+        <form data-testid="form" onReset={() => setResets((n) => n + 1)}>
+          <output>{resets}</output>
+          <SegmentedControl
+            aria-label="Show"
+            name="show"
+            options={OPTIONS}
+            defaultValue="all"
+          />
+        </form>
       );
-
+    }
+    render(<Form />);
     await user.click(screen.getByText('Open'));
-    expect(onChange).toHaveBeenCalledTimes(1);
+
+    act(() => screen.getByTestId<HTMLFormElement>('form').reset());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+    expect(screen.getByRole('status')).toHaveTextContent('1');
     expect(checkedValue()).toEqual(['all']);
-    expect(raised()).toEqual(['all']);
     expect(sent()).toEqual(['show=all']);
+    expect(radio('All 7').closest('label')).toHaveAttribute(
+      'data-checked',
+      'true',
+    );
+  });
 
-    allow = true;
+  test('belongs to the form in `form`, also for a reset', async () => {
+    const user = userEvent.setup();
+    const ui = (count: number) => (
+      <>
+        <form id="outside" data-testid="form" />
+        <SegmentedControl
+          aria-label="Show"
+          name="show"
+          form="outside"
+          defaultValue="a"
+        >
+          <Segment value="a">A</Segment>
+          <Segment value="b" count={count}>
+            B
+          </Segment>
+        </SegmentedControl>
+      </>
+    );
+    const { rerender } = render(ui(1));
+    await user.click(screen.getByText('B'));
+    expect(sent()).toEqual(['show=b']);
+
+    act(() => screen.getByTestId<HTMLFormElement>('form').reset());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    rerender(ui(2));
+
+    expect(sent()).toEqual(['show=a']);
+    expect(checkedValue()).toEqual(['a']);
+    expect(radio('A').closest('label')).toHaveAttribute('data-checked', 'true');
+  });
+
+  test('a reset of another form does not count as a reset', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <form data-testid="form">
+          <SegmentedControl
+            aria-label="Show"
+            name="show"
+            options={OPTIONS}
+            defaultValue="all"
+          />
+        </form>
+        <form data-testid="other" />
+      </>,
+    );
     await user.click(screen.getByText('Open'));
-    expect(checkedValue()).toEqual(['open']);
-    expect(raised()).toEqual(['open']);
-    expect(sent()).toEqual(['show=open']);
+
+    act(() => {
+      screen.getByTestId<HTMLFormElement>('form').reset();
+      radio('Done 0').click();
+      // After the choice, so the choice must still win.
+      screen.getByTestId<HTMLFormElement>('other').reset();
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+    expect(checkedValue()).toEqual(['done']);
   });
 
   test('a stopped reset keeps the value', async () => {
@@ -549,6 +757,61 @@ describe('in a form', () => {
 
     expect(checkedValue()).toEqual(['open']);
   });
+});
+
+test('the value is typed from the options', () => {
+  type Status = 'open' | 'done';
+  const onChange = (status: Status) => status;
+  render(
+    <SegmentedControl<Status>
+      aria-label="Show"
+      value="open"
+      onChange={onChange}
+      options={[
+        { value: 'open', label: 'Open' },
+        { value: 'done', label: 'Done' },
+      ]}
+    />,
+  );
+  const wrong = (
+    <SegmentedControl<Status>
+      // @ts-expect-error A value that is no Status.
+      value="closed"
+      options={[{ value: 'open', label: 'Open' }]}
+    />
+  );
+  expect(wrong).toBeTruthy();
+});
+
+// A child can have any value, so the value is text then, also with options.
+test('with children the value is text', () => {
+  const onlyOpen = (value: 'open') => value;
+  const children = (
+    <SegmentedControl
+      defaultValue="open"
+      onChange={(next) => {
+        // @ts-expect-error The value can be any text.
+        onlyOpen(next);
+        const text: string = next;
+        return text;
+      }}
+    >
+      <Segment value="open">Open</Segment>
+      <Segment value="closed">Closed</Segment>
+    </SegmentedControl>
+  );
+  const mixed = (
+    <SegmentedControl
+      options={[{ value: 'open', label: 'Open' }]}
+      onChange={(next) => {
+        // @ts-expect-error The value can be any text.
+        onlyOpen(next);
+      }}
+    >
+      <Segment value="closed">Closed</Segment>
+    </SegmentedControl>
+  );
+  expect([children, mixed]).toHaveLength(2);
 });
 
 test('with Segment children, onChange gets a string, as a child can have any value', () => {
@@ -588,25 +851,6 @@ test('with Segment children, onChange gets a string, as a child can have any val
     />
   );
   expect([children, typed, mixed, inferred]).toHaveLength(4);
-});
-
-test('the value is typed from the options', () => {
-  type Status = 'open' | 'done';
-  const onChange = (status: Status) => status;
-  render(
-    <SegmentedControl<Status>
-      aria-label="Show"
-      value="open"
-      onChange={onChange}
-      options={[
-        { value: 'open', label: 'Open' },
-        { value: 'done', label: 'Done' },
-      ]}
-    />,
-  );
-  // @ts-expect-error A value that is no Status.
-  const wrong = <SegmentedControl<Status> value="closed" />;
-  expect(wrong).toBeTruthy();
 });
 
 describe('stories', () => {
