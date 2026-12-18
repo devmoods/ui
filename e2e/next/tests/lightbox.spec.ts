@@ -189,13 +189,14 @@ test.describe('zoom', () => {
     // The same spot of the image is still between the fingers.
     expect(zoomed.x + zoomed.width * ratio.x).toBeCloseTo(spot.x, -1);
     expect(zoomed.y + zoomed.height * ratio.y).toBeCloseTo(spot.y, -1);
-    expect(await visualScale(page)).toBe(1);
     await expect(
       dialog.getByRole('button', { name: /^Reset zoom \(\d+\s?%\)$/ }),
     ).not.toHaveText(/^100\s?%$/);
     // The caption and the buttons are still there.
     await expect(dialog.getByText('A tall screenshot')).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible();
+    // Last, so a page zoom that comes late has time to show.
+    expect(await visualScale(page)).toBe(1);
   });
 
   test('the finger left after a pinch moves the image, and does not change it', async ({
