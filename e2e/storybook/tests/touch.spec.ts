@@ -995,10 +995,10 @@ test('the filter panel has the padding of the theme', async ({ page }) => {
 // visible box (the `_inputContainer_` of Input, 44px with its border), not
 // the `<input>` inside. A checkbox, radio or file input (FileInput) that
 // is hidden or smaller than 44px is tapped on its labels, and a tap on any
-// of them counts. Elements
-// that are visually hidden (clipped to 1px, like `dmk-visually-hidden`, or
-// moved off the page) are left out, as a finger can not tap them. Links in
-// running text are left out too, as WCAG allows.
+// of them counts. Elements that are visually hidden (clipped to 1px, like
+// `dmk-visually-hidden`, or moved off the page) are left out, as a finger
+// can not tap them. Links in running text are left out too, as WCAG
+// allows.
 function smallTapTargets(): string[] {
   const size = 44;
   const selector = [
