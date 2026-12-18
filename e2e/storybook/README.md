@@ -25,8 +25,9 @@ runs the tests. Arguments go to `playwright test`, like
   and for category labels in Enterprise and Solarized.
 - `tests/storySource.spec.ts` checks that a text fragment link opens a
   "View source" block and its marked text stays (the code stays plain),
-  also when the story chunk comes late, and that Enter on the summary
-  shows highlighted code.
+  and that Enter on the summary shows highlighted code. The test holds the
+  page load until the story chunk is there: Chromium looks for the text at
+  load, so a chunk that comes after load is not searched.
 - `tests/shop.spec.ts` captures the shop's Copy code action and compiles
   the app against the freshly packed library, which has its own CSS types.
   It also compiles and runs the app with the published release pinned in
