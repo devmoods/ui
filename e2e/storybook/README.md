@@ -49,7 +49,8 @@ runs the tests. Arguments go to `playwright test`, like
   Saving in Modal and swiping down in Picker keep the sheet's
   layout and slide it off screen even if the keyboard closes mid-slide.
   Scrolling the sidebar with a finger downloads no story, and a tap opens
-  one.
+  one. A tap on the theme list while it moves only stops it, and the next
+  tap picks the theme under the finger.
   A sheet closes when swiped down and
   opens again at once, a long press on a link shows its tooltip without
   following the link, pull to refresh loads new items, and everything that
