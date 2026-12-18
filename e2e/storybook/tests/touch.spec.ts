@@ -987,85 +987,231 @@ test('the filter panel has the padding of the theme', async ({ page }) => {
   });
 });
 
+// Everything that can be tapped in the story frames of a page that is
+// smaller than 44px, as `<tag> "<name>" <width>x<height>`. It runs in the
+// page, so it must not use anything from outside.
+//
+// What is measured is the box the finger hits. A text field is its
+// visible box (the `_inputContainer_` of Input, 44px with its border), not
+// the `<input>` inside. A checkbox or radio that is hidden or smaller than
+// 44px is tapped on its labels, and a tap on any of them counts. Elements
+// that are visually hidden (clipped to 1px, like `dmk-visually-hidden`, or
+// moved off the page) are left out, as a finger can not tap them. Links in
+// running text are left out too, as WCAG allows.
+function smallTapTargets(): string[] {
+  const size = 44;
+  const selector = [
+    'button',
+    'a[href]',
+    'select',
+    'input:not([type="hidden"])',
+    'textarea',
+    'summary',
+    '[role="button"]',
+    '[role="tab"]',
+    '[role="menuitem"]',
+    '[role="option"]',
+  ].join(',');
+
+  // Clipped to nothing, like `dmk-visually-hidden` and VisuallyHidden, or
+  // squeezed into 1px with the rest cut off.
+  const visuallyHidden = (element: Element) => {
+    for (let e: Element | null = element; e; e = e.parentElement) {
+      const style = getComputedStyle(e);
+      const rect = e.getBoundingClientRect();
+      // `clip` is old, but it is what the library uses.
+      const clip = style.getPropertyValue('clip').replace(/[\s,]/g, '');
+      if (
+        (style.position === 'absolute' || style.position === 'fixed') &&
+        clip === 'rect(0px0px0px0px)'
+      ) {
+        return true;
+      }
+      if (style.clipPath === 'inset(50%)') {
+        return true;
+      }
+      if (style.overflow !== 'visible' && rect.width <= 1 && rect.height <= 1) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  // The elements a tap on the control can land on. The first one is
+  // measured. Null when there is nothing a finger can tap.
+  const tapped = (control: Element): Element[] | null => {
+    const hidden = visuallyHidden(control);
+    if (
+      control instanceof HTMLInputElement &&
+      (control.type === 'checkbox' || control.type === 'radio')
+    ) {
+      const rect = control.getBoundingClientRect();
+      const labels = [...(control.labels ?? [])].filter(
+        (label) => !visuallyHidden(label),
+      );
+      if (
+        labels.length > 0 &&
+        (hidden || rect.width < size || rect.height < size)
+      ) {
+        return [labels[0], control, ...labels.slice(1)];
+      }
+      return hidden ? null : [control, ...labels];
+    }
+    if (hidden) {
+      return null;
+    }
+    const field =
+      control.matches('input, textarea, select') &&
+      control.closest('[class*="_inputContainer_"]');
+    return [field || control];
+  };
+
+  const nameOf = (control: Element) =>
+    (
+      control.getAttribute('aria-label') ??
+      (control instanceof HTMLInputElement ? control.labels?.[0] : null)
+        ?.textContent ??
+      control.textContent ??
+      ''
+    )
+      .trim()
+      .slice(0, 30);
+
+  const found: string[] = [];
+  for (const viewport of document.querySelectorAll(
+    'main [class*="_viewport_"]',
+  )) {
+    for (const control of viewport.querySelectorAll(selector)) {
+      if (control.closest('[inert], [aria-hidden="true"]')) {
+        continue;
+      }
+      const targets = tapped(control);
+      if (!targets) {
+        continue;
+      }
+      const element = targets[0];
+      // Points off the screen hit nothing.
+      element.scrollIntoView({ block: 'center', inline: 'center' });
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      if (
+        rect.width === 0 ||
+        rect.height === 0 ||
+        style.visibility === 'hidden' ||
+        // Still off the screen: moved off the page, like the radios of
+        // Rating (left: -9999px), where no scrolling can reach it.
+        rect.right <= 0 ||
+        rect.bottom <= 0 ||
+        rect.left >= innerWidth ||
+        rect.top >= innerHeight
+      ) {
+        continue;
+      }
+      // A link in a line of text.
+      if (control.matches('a') && style.display === 'inline') {
+        continue;
+      }
+      // Probe around the middle: a finger 22px away still hits it.
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const half = size / 2 - 1;
+      const hits = [
+        [x, y - half],
+        [x, y + half],
+        [x - half, y],
+        [x + half, y],
+      ].every(([px, py]) => {
+        const hit = document.elementFromPoint(px, py);
+        return hit != null && targets.some((target) => target.contains(hit));
+      });
+      if (!hits) {
+        found.push(
+          `${control.tagName.toLowerCase()} "${nameOf(control)}" ${Math.round(rect.width)}x${Math.round(rect.height)}`,
+        );
+      }
+    }
+  }
+  return found;
+}
+
+// The check itself, on a page made for it: it finds the small ones and
+// leaves out what only looks small to a test.
+test('the tap targets check finds small ones and nothing else', async ({
+  page,
+}) => {
+  await page.setContent(`
+    <style>
+      body { margin: 0; font: 16px sans-serif; }
+      main div { margin-bottom: 16px; }
+      .hidden {
+        position: absolute; width: 1px; height: 1px; margin: -1px;
+        padding: 0; border: 0; overflow: hidden; clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+      }
+      ._inputContainer_x {
+        display: flex; height: 44px; box-sizing: border-box;
+        border: 1px solid gray;
+      }
+      ._inputContainer_x input { flex: 1; border: 0; min-width: 0; }
+    </style>
+    <main><section class="_viewport_x">
+      <div><button style="width: 32px; height: 32px">Small</button></div>
+      <div><button style="width: 44px; height: 44px">Big</button></div>
+      <div>
+        <label for="name">Name</label>
+        <div class="_inputContainer_x"><input id="name" /></div>
+      </div>
+      <div><input aria-label="Search" style="height: 32px" /></div>
+      <div>
+        <label style="display: flex; height: 44px; align-items: center">
+          <input type="checkbox" class="hidden" />Big label
+        </label>
+      </div>
+      <div>
+        <label style="display: inline-block; height: 24px">
+          <input type="checkbox" class="hidden" />Small label
+        </label>
+      </div>
+      <div><input type="radio" aria-label="No rating" class="hidden" /></div>
+      <div><a href="#main" class="hidden">Skip to content</a></div>
+      <div>
+        <input type="radio" aria-label="Off screen"
+          style="position: absolute; left: -9999px" />
+      </div>
+      <div id="scroller" style="width: 200px; overflow-x: auto">
+        <div style="width: 600px">
+          <button style="width: 32px; height: 32px">Scrolled away</button>
+        </div>
+      </div>
+    </section></main>
+  `);
+  // Scrolled sideways, so the button starts off screen. Scrolling to it
+  // must bring it back, and then it is too small.
+  await page.locator('#scroller').evaluate((scroller) => {
+    scroller.scrollLeft = 400;
+  });
+
+  const found = await page.evaluate(smallTapTargets);
+  expect(found.map((target) => target.replace(/ \d+x\d+$/, ''))).toEqual([
+    'button "Small"',
+    'input "Search"',
+    'input "Small label"',
+    'button "Scrolled away"',
+  ]);
+});
+
 // Everything that can be tapped in a story is at least 44px tall and
 // wide, also when the box is smaller and a larger area around it takes the
-// tap. Links in running text are left out, as WCAG allows. Stacked menu
-// links in a sidebar are allowed to be smaller (AGENTS.md). Known ones are
-// in known-problems.json, like the problems in themes.spec.ts.
+// tap. Stacked menu links in a sidebar are allowed to be smaller
+// (AGENTS.md). Known ones are in known-problems.json, like the problems in
+// themes.spec.ts.
 for (const story of storyPages) {
   test(`tap targets in ${story} are 44px`, async ({ page }) => {
     await page.goto(`/components/${story}`);
     await expect(page.locator('main h1').first()).toHaveText(story);
     await page.waitForLoadState('networkidle');
 
-    const small = await page.evaluate(() => {
-      const size = 44;
-      const selector = [
-        'button',
-        'a[href]',
-        'select',
-        'input:not([type="hidden"])',
-        'textarea',
-        'summary',
-        '[role="button"]',
-        '[role="tab"]',
-        '[role="menuitem"]',
-        '[role="option"]',
-      ].join(',');
-      // What the finger hits: a visually hidden checkbox is tapped on its
-      // label.
-      const tapped = (element: Element) =>
-        element instanceof HTMLInputElement && element.labels?.[0]
-          ? element.labels[0]
-          : element;
-      const found: string[] = [];
-      for (const viewport of document.querySelectorAll(
-        'main [class*="_viewport_"]',
-      )) {
-        for (const control of viewport.querySelectorAll(selector)) {
-          const element = tapped(control);
-          // Points off the screen hit nothing.
-          element.scrollIntoView({ block: 'center', inline: 'center' });
-          const rect = element.getBoundingClientRect();
-          const style = getComputedStyle(element);
-          if (
-            rect.width === 0 ||
-            rect.height === 0 ||
-            style.visibility === 'hidden' ||
-            (control as HTMLElement).closest('[inert], [aria-hidden="true"]')
-          ) {
-            continue;
-          }
-          // A link in a line of text.
-          if (control.matches('a') && style.display === 'inline') {
-            continue;
-          }
-          // Probe around the middle: a finger 22px away still hits it.
-          const x = rect.left + rect.width / 2;
-          const y = rect.top + rect.height / 2;
-          const half = size / 2 - 1;
-          const hits = [
-            [x, y - half],
-            [x, y + half],
-            [x - half, y],
-            [x + half, y],
-          ].every(([px, py]) => {
-            const hit = document.elementFromPoint(px, py);
-            return hit != null && (element === hit || element.contains(hit));
-          });
-          if (!hits) {
-            const name =
-              control.getAttribute('aria-label') ??
-              control.textContent?.trim().slice(0, 30) ??
-              '';
-            found.push(
-              `${control.tagName.toLowerCase()} "${name}" ${Math.round(rect.width)}x${Math.round(rect.height)}`,
-            );
-          }
-        }
-      }
-      return found;
-    });
+    const small = await page.evaluate(smallTapTargets);
 
     const key = `phone tap-target ${story}`;
     const problems: Problems =

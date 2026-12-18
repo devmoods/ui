@@ -1,116 +1,59 @@
 {
-  "phone tap-target Alert": {
-    "tap-target": 1
-  },
   "phone tap-target Button": {
-    "tap-target": 5
+    "tap-target": 3
   },
   "phone tap-target Calendar": {
     "tap-target": 84
   },
-  "phone tap-target Combobox": {
-    "tap-target": 5
-  },
   "phone tap-target Counter": {
-    "tap-target": 12
+    "tap-target": 9
   },
   "phone tap-target DarkModeSwitch": {
     "tap-target": 1
   },
-  "phone tap-target DatePicker": {
-    "tap-target": 6
-  },
-  "phone tap-target DateRangePicker": {
-    "tap-target": 3
-  },
-  "phone tap-target Dialog": {
-    "tap-target": 1
-  },
   "phone tap-target Divider": {
-    "tap-target": 4
-  },
-  "phone tap-target EmptyState": {
-    "tap-target": 1
-  },
-  "phone tap-target FileInput": {
-    "tap-target": 2
+    "tap-target": 3
   },
   "phone tap-target Footer": {
     "tap-target": 1
   },
   "phone tap-target Forms": {
-    "tap-target": 16
+    "tap-target": 2
   },
   "phone tap-target HamburgerButton": {
     "tap-target": 1
   },
   "phone tap-target Input": {
-    "tap-target": 13
-  },
-  "phone tap-target Layout": {
-    "tap-target": 25
-  },
-  "phone tap-target LinkOverlay": {
-    "tap-target": 8
-  },
-  "phone tap-target ListGroup": {
-    "tap-target": 7
-  },
-  "phone tap-target Loader": {
     "tap-target": 1
   },
+  "phone tap-target Layout": {
+    "tap-target": 24
+  },
+  "phone tap-target LinkOverlay": {
+    "tap-target": 4
+  },
+  "phone tap-target ListGroup": {
+    "tap-target": 4
+  },
   "phone tap-target LocaleProvider": {
-    "tap-target": 13
+    "tap-target": 6
   },
   "phone tap-target Modal": {
     "tap-target": 3
   },
-  "phone tap-target NumberInput": {
-    "tap-target": 3
-  },
-  "phone tap-target OtpInput": {
-    "tap-target": 1
-  },
   "phone tap-target PaginationControls": {
     "tap-target": 9
   },
-  "phone tap-target Panel": {
-    "tap-target": 4
-  },
-  "phone tap-target Picker": {
-    "tap-target": 1
-  },
   "phone tap-target Popover": {
-    "tap-target": 4
-  },
-  "phone tap-target Rating": {
-    "tap-target": 2
-  },
-  "phone tap-target SearchInput": {
-    "tap-target": 3
-  },
-  "phone tap-target Select": {
-    "tap-target": 3
-  },
-  "phone tap-target Slider": {
-    "tap-target": 6
+    "tap-target": 1
   },
   "phone tap-target Spreadsheet": {
     "tap-target": 6
   },
   "phone tap-target Table": {
-    "tap-target": 26
-  },
-  "phone tap-target Tabs": {
-    "tap-target": 3
-  },
-  "phone tap-target ThemeScope": {
-    "tap-target": 1
-  },
-  "phone tap-target TimePicker": {
-    "tap-target": 25
+    "tap-target": 24
   },
   "phone tap-target VisuallyHidden": {
-    "tap-target": 3
+    "tap-target": 2
   }
 }
