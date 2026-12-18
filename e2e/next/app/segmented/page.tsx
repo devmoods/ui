@@ -21,33 +21,14 @@ const options = [
   { value: 'c', label: 'C' },
 ];
 
-const longCounts = ['One', 'Two', 'Three', 'Four', 'Five'].map((label) => ({
-  value: label.toLowerCase(),
-  label,
-  count: '1234567',
-}));
-
 // SegmentedControl in a real browser. jsdom has no layout, so
 // tests/segmented.spec.ts checks taps, sizes, focus and the disabled look.
+// Stacked controls in a Stack and long counts are on /touch-sizes.
 export default function Page() {
   const [disabled, setDisabled] = useState(false);
   return (
     <Stack padding="m" spacing="l">
       <ThemeScope theme={dense}>
-        <Stack>
-          <SegmentedControl
-            id="top"
-            aria-label="Top"
-            size="s"
-            options={options}
-          />
-          <SegmentedControl
-            id="bottom"
-            aria-label="Bottom"
-            size="s"
-            options={options}
-          />
-        </Stack>
         {/* Blocks next to each other, where margins would collapse. */}
         <div>
           <SegmentedControl
@@ -66,13 +47,6 @@ export default function Page() {
           />
         </div>
       </ThemeScope>
-      <SegmentedControl
-        id="long"
-        aria-label="Long counts"
-        fullWidth
-        options={longCounts}
-        defaultValue="one"
-      />
       <SegmentedControl
         id="short"
         aria-label="Short counts"

@@ -25,55 +25,27 @@ test.describe('on a phone', () => {
     await expectCleanHydration(page, '/segmented');
   });
 
-  // Two small controls in a dense theme, stacked with the gap of Stack. A
-  // finger 21px from the middle of a segment hits that segment, also on
-  // the side that faces the other control.
-  // Also for full width controls in a plain block, where margins of the
-  // two would collapse into one.
-  for (const [top, bottom] of [
-    ['top', 'bottom'],
-    ['block-top', 'block-bottom'],
-  ]) {
-    test(`a tap near the gap goes to the control it is meant for (#${top})`, async ({
-      page,
-    }) => {
-      const middle = async (locator: Locator) => {
-        await locator.scrollIntoViewIfNeeded();
-        const box = (await locator.boundingBox())!;
-        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      };
-      const above = await middle(segment(page, top, 'B'));
-      const below = await middle(segment(page, bottom, 'B'));
-
-      await page.touchscreen.tap(above.x, above.y + 21);
-      await expect.poll(() => checked(page, top)).toEqual(['b']);
-      expect(await checked(page, bottom)).toEqual([]);
-
-      await page.touchscreen.tap(below.x, below.y - 21);
-      await expect.poll(() => checked(page, bottom)).toEqual(['b']);
-    });
-  }
-
-  test('long counts stay in their segment and the page does not scroll sideways', async ({
+  // Two small full width controls in a dense theme, in a plain block,
+  // where margins of the two would collapse into one. A finger 21px from
+  // the middle of a segment hits that segment, also on the side that faces
+  // the other control. The same in a Stack is in tests/touch-sizes.spec.ts.
+  test('a tap near the gap goes to the control it is meant for', async ({
     page,
   }) => {
-    const outside = await page.locator('#long label').evaluateAll((labels) =>
-      labels.filter((label) => {
-        const box = label.getBoundingClientRect();
-        const count = label.lastElementChild!.getBoundingClientRect();
-        return count.left < box.left - 0.5 || count.right > box.right + 0.5;
-      }),
-    );
-    expect(outside).toHaveLength(0);
-    // The whole count is still in the name.
-    await expect(
-      page.getByRole('radio', { name: 'Three 1234567' }),
-    ).toBeAttached();
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
+    const middle = async (locator: Locator) => {
+      await locator.scrollIntoViewIfNeeded();
+      const box = (await locator.boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const above = await middle(segment(page, 'block-top', 'B'));
+    const below = await middle(segment(page, 'block-bottom', 'B'));
+
+    await page.touchscreen.tap(above.x, above.y + 21);
+    await expect.poll(() => checked(page, 'block-top')).toEqual(['b']);
+    expect(await checked(page, 'block-bottom')).toEqual([]);
+
+    await page.touchscreen.tap(below.x, below.y - 21);
+    await expect.poll(() => checked(page, 'block-bottom')).toEqual(['b']);
   });
 });
 
