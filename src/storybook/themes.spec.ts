@@ -400,7 +400,7 @@ test.each(presetThemeKeys)(
 // A contained button shows onPrimary on primary, primaryDark (hover) and
 // primaryLight (pressed). Outlined buttons show those colors as text on the
 // surface. In automatic dark mode the three are flipped one by one.
-test.each(['default', 'comic', 'enterprise'] as ThemeKey[])(
+test.each(Object.keys(themes) as ThemeKey[])(
   'button colors at rest, hover and press are readable in %s in automatic dark mode',
   (key) => {
     const { colors } = convertToDarkTheme(themes[key]).tokens;

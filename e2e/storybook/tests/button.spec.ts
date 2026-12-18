@@ -2,10 +2,15 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { storybookTheme } from './helpers';
 
-// Paints a CSS color, also color-mix() and oklch(), to sRGB.
+// Paints a CSS color, also color-mix() and oklch(), to sRGB. A see-through
+// color is painted over the page surface, as it is seen.
 function rgb(page: Page, color: string) {
   return page.evaluate((value) => {
     const context = document.createElement('canvas').getContext('2d')!;
+    context.fillStyle = getComputedStyle(
+      document.documentElement,
+    ).getPropertyValue('--colors-surface');
+    context.fillRect(0, 0, 1, 1);
     context.fillStyle = value;
     context.fillRect(0, 0, 1, 1);
     return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];

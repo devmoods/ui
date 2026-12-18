@@ -24,6 +24,7 @@ export type ButtonSize = 's' | 'm' | 'l';
 export interface ButtonProps {
   variant?: ButtonVariant;
   intent?: ButtonIntent;
+  /** The button color for `intent="none"`. Danger and neutral keep theirs. */
   color?: string;
   size?: ResponsiveValue<ButtonSize>;
   style?: CSSProperties;

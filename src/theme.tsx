@@ -438,7 +438,10 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
 
   // The hover and pressed colors of the primary color are flipped on their
   // own. Outlined buttons show them as text on the surface, and contained
-  // buttons show `onPrimary` on them, so both are made readable.
+  // buttons show `onPrimary` on them, so both are made readable. The second
+  // step only makes the color lighter. That keeps the first, as a primary
+  // with 4.5:1 on a dark surface always gets dark `onPrimary` text. The
+  // test of every Storybook theme in themes.spec.ts checks both.
   for (const key of ['primaryDark', 'primaryLight']) {
     if (typeof colors[key] !== 'string') {
       continue;
