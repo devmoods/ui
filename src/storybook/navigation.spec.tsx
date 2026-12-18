@@ -57,6 +57,7 @@ vi.mock('../Table/PaginationControls.stories', () =>
   downloads.load('PaginationControls'),
 );
 vi.mock('../Text.stories', () => downloads.load('Text'));
+vi.mock('../Tooltip.stories', () => downloads.load('Tooltip'));
 
 function renderApp(initialPath: string) {
   function Wrapper({ children }: { children: ReactNode }) {
@@ -337,6 +338,32 @@ test('a story starts to download at once when its link is pressed', async () => 
   expect(await findPageHeading('Counter')).toBeInTheDocument();
   expect(screen.getByText('Counter story')).toBeInTheDocument();
   expect(downloads.imports.Counter).toBe(1);
+});
+
+test('a finger on a link does not download its story before the tap', async () => {
+  renderApp('/');
+  expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
+
+  // A finger down may start a scroll, so nothing loads, also after a while.
+  await withFakeTimers(async (user) => {
+    await act(() =>
+      user.pointer({ keys: '[TouchA>]', target: sidebarLink('Tooltip') }),
+    );
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+  });
+  // Real time, in act: the app is still on the page.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+  expect(downloads.imports.Tooltip).toBeUndefined();
+
+  // The tap's click loads and opens the story.
+  const user = userEvent.setup();
+  await actUser(() =>
+    user.pointer({ keys: '[TouchA]', target: sidebarLink('Tooltip') }),
+  );
+  expect(await findPageHeading('Tooltip')).toBeInTheDocument();
+  expect(screen.getByText('Tooltip story')).toBeInTheDocument();
 });
 
 test('a story does not download when the sidebar is gone before the wait ends', async () => {

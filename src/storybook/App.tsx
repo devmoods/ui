@@ -10,6 +10,7 @@ import {
   type SubmitEventHandler,
   type ChangeEventHandler,
   type HTMLProps,
+  type PointerEvent,
   type ReactNode,
   useReducer,
   useDeferredValue,
@@ -139,7 +140,7 @@ const storyPages = new Map(
 );
 
 // Start to download a story when the pointer or focus stays on its link,
-// or the link is pressed. The click comes a moment later, and the page is
+// or the link is pressed with a mouse or pen. The click comes a moment later, and the page is
 // often ready by then. The browser keeps the module, so the page gets it
 // from there. A failed download is tried again when the page opens, and
 // shows the error there.
@@ -167,15 +168,22 @@ function usePreloadStory() {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   return (name: string) => ({
-    onPointerEnter: () => later(name, PRELOAD_HOVER_DELAY),
+    onPointerEnter: (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') {
+        later(name, PRELOAD_HOVER_DELAY);
+      }
+    },
     onPointerLeave: cancel,
     onFocus: () => later(name, PRELOAD_FOCUS_DELAY),
     onBlur: cancel,
-    // A press is sure: load at once. Touch sends pointerenter just before
-    // pointerdown, so a tap loads at once too.
-    onPointerDown: () => {
+    // A mouse or pen press is sure: load at once. A finger on the list may
+    // start a scroll, and the browser only knows after pointerdown, so
+    // touch waits for the click.
+    onPointerDown: (e: PointerEvent) => {
       cancel();
-      preloadStory(name);
+      if (e.pointerType !== 'touch') {
+        preloadStory(name);
+      }
     },
   });
 }
