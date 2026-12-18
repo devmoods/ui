@@ -80,11 +80,12 @@ a.root:not(.text) {
   border: 0;
 }
 
-// A link can not be disabled, so it has aria-disabled instead.
+// A link can not be disabled, so it has aria-disabled instead. Faded
+// enough to tell apart from an enabled button, also on a strong color.
 .root:disabled,
 .root[aria-disabled='true'] {
-  cursor: not-allowed;
-  opacity: 0.8;
+  cursor: default;
+  opacity: 0.5;
 }
 
 .root[data-state='pending']:is(:disabled, [aria-disabled='true']) {
@@ -112,6 +113,34 @@ a.root:not(.text) {
   --color: var(--Button-color, var(--colors-primary));
   --color-hover: var(--Button-hoverColor, var(--colors-primary-dark));
   --color-active: var(--Button-activeColor, var(--colors-primary-light));
+}
+
+// For secondary actions that should not catch the eye, like Save draft:
+// text in the text color, a light tint or the field border.
+.root.intent-neutral {
+  --on-color: var(--colors-primary-text);
+  --color-text: var(--colors-primary-text);
+  --color: color-mix(
+    in srgb,
+    var(--colors-primary-text) 8%,
+    var(--colors-surface)
+  );
+  --color-hover: color-mix(
+    in srgb,
+    var(--colors-primary-text) 12%,
+    var(--colors-surface)
+  );
+  --color-active: color-mix(
+    in srgb,
+    var(--colors-primary-text) 16%,
+    var(--colors-surface)
+  );
+}
+
+.outlined.intent-neutral {
+  --color: var(--colors-forms-border);
+  --color-hover: var(--colors-forms-border-hover);
+  --color-active: var(--colors-forms-border-hover);
 }
 
 .contained {

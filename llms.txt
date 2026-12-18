@@ -845,7 +845,10 @@ Prefer `Stack` props over margin classes for space between elements.
 ### Actions
 
 - `Button`: `variant` `contained` (default), `outlined` or `text`.
-  `intent` `danger` or `none`. `size` `s`, `m`, `l`. `isPending` shows a
+  `intent` `danger`, `neutral` or `none`. `neutral` is in the text color
+  (outlined: with the field border), for secondary actions like Save
+  draft or Back, so only the main action has the primary color. A
+  disabled button is faded to half. `size` `s`, `m`, `l`. `isPending` shows a
   spinner, and the button can not be pressed or submit its form. It keeps
   focus, so it gets `aria-disabled` and not `disabled`. In the server
   HTML, before hydration, it is `disabled`. `startIcon` and `endIcon` put

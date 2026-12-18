@@ -33,7 +33,7 @@ export interface ActionSheetAction<Id extends string = string> {
   icon?: ReactNode;
   disabled?: boolean;
   /** Danger changes the color. The caller decides whether to ask for confirmation. */
-  intent?: ButtonIntent;
+  intent?: Exclude<ButtonIntent, 'neutral'>;
 }
 
 export interface ActionSheetOptions<Id extends string = string> {
