@@ -4,6 +4,7 @@ import {
   getConfig,
   render,
   screen,
+  waitFor,
 } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { StrictMode, type ReactNode } from 'react';
@@ -47,6 +48,15 @@ const downloads = vi.hoisted(() => {
 vi.mock('../Counter.stories', () => downloads.load('Counter'));
 vi.mock('../Rating.stories', () => downloads.load('Rating'));
 vi.mock('../Sparkline.stories', () => downloads.load('Sparkline'));
+vi.mock('../Skeleton.stories', () => downloads.load('Skeleton'));
+vi.mock('../Slider.stories', () => downloads.load('Slider'));
+vi.mock('../Stack.stories', () => downloads.load('Stack'));
+vi.mock('../Stat.stories', () => downloads.load('Stat'));
+vi.mock('../Switch.stories', () => downloads.load('Switch'));
+vi.mock('../Table/PaginationControls.stories', () =>
+  downloads.load('PaginationControls'),
+);
+vi.mock('../Text.stories', () => downloads.load('Text'));
 
 function renderApp(initialPath: string) {
   function Wrapper({ children }: { children: ReactNode }) {
@@ -74,21 +84,26 @@ function renderApp(initialPath: string) {
   return render(<App />, { wrapper: Wrapper });
 }
 
-// Clicks a link to another page. A story page that is not loaded yet
-// suspends, so the click must be in an awaited `act`, or React never shows
-// the page. user-event turns the act environment off while it waits
-// between events, and an update in that time (like the Share dialog's
-// animation frame) logs "The current testing environment is not configured
-// to support act(...)". So user-event does not wrap the click here, and the
-// act environment stays on.
-async function clickAndLoad(user: UserEvent, element: Element) {
+// Runs user-event calls that open another page. A story page that is not
+// loaded yet suspends, so the events must be in an awaited `act`, or React
+// never shows the page. user-event turns the act environment off while it
+// waits between events, and an update in that time (like the Share
+// dialog's animation frame) logs "The current testing environment is not
+// configured to support act(...)". So user-event does not wrap the events
+// here, and the act environment stays on.
+async function actUser(run: () => Promise<void>) {
   const { asyncWrapper } = getConfig();
   configure({ asyncWrapper: (callback) => callback() });
   try {
-    await act(() => user.click(element));
+    await act(run);
   } finally {
     configure({ asyncWrapper });
   }
+}
+
+// Clicks a link to another page.
+function clickAndLoad(user: UserEvent, element: Element) {
+  return actUser(() => user.click(element));
 }
 
 function isVisibleInContainer(element: Element | null, container: Element) {
@@ -228,34 +243,138 @@ test('in-story URL changes after a direct visit keep story state and do not scro
   expect(scrollTo).not.toHaveBeenCalled();
 });
 
-test('a story starts to download when the pointer comes to its link', async () => {
-  const user = userEvent.setup();
+function sidebarLink(name: string) {
+  return screen.getByRole('link', { name });
+}
+
+// The early download waits until the pointer or focus stays on a link.
+// These tests set the time themselves with fake timers. Two things wait
+// with a timer and hang when the timers do not move by themselves: the
+// pause user-event makes between events (`delay: null` turns it off), and
+// the `setTimeout` Testing Library's asyncWrapper waits for after each
+// user-event call (it only moves Jest's fake timers).
+async function withFakeTimers(
+  run: (user: UserEvent) => Promise<void>,
+): Promise<void> {
+  const { asyncWrapper } = getConfig();
+  configure({ asyncWrapper: (callback) => callback() });
+  // Only timeouts: the preload waits with one, and animation frames stay
+  // real, like in the other tests.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    await run(userEvent.setup({ delay: null }));
+  } finally {
+    vi.useRealTimers();
+    configure({ asyncWrapper });
+  }
+}
+
+test('a story starts to download when the pointer stays on its link', async () => {
+  renderApp('/');
+  expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
+
+  await withFakeTimers(async (user) => {
+    // Moving over the list downloads nothing on the way.
+    await act(() => user.hover(sidebarLink('Skeleton')));
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    await act(() => user.hover(sidebarLink('Slider')));
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    await act(() => user.hover(sidebarLink('Stack')));
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+  });
+
+  await waitFor(() => expect(downloads.imports.Stack).toBe(1));
+  expect(downloads.imports.Skeleton).toBeUndefined();
+  expect(downloads.imports.Slider).toBeUndefined();
+});
+
+test('a story starts to download when focus stays on its link', async () => {
+  renderApp('/');
+  expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
+
+  await withFakeTimers(async (user) => {
+    act(() => sidebarLink('Stat').focus());
+    // Tabbing through the list downloads nothing on the way.
+    await act(() => user.tab());
+    expect(sidebarLink('Switch')).toHaveFocus();
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    await act(() => user.tab());
+    expect(sidebarLink('PaginationControls')).toHaveFocus();
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+  });
+
+  await waitFor(() => expect(downloads.imports.PaginationControls).toBe(1));
+  expect(downloads.imports.Stat).toBeUndefined();
+  expect(downloads.imports.Switch).toBeUndefined();
+});
+
+test('a story starts to download at once when its link is pressed', async () => {
   renderApp('/');
   expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
   expect(downloads.imports.Counter).toBeUndefined();
 
-  await user.hover(screen.getByRole('link', { name: 'Counter' }));
-  await vi.waitFor(() => expect(downloads.imports.Counter).toBe(1));
+  // No time passes while the button is down. The waiting timeout from the
+  // pointer coming to the link is dropped with the fake timers, so only
+  // the press can start the download.
+  await withFakeTimers(async (user) => {
+    await act(() =>
+      user.pointer({ keys: '[MouseLeft>]', target: sidebarLink('Counter') }),
+    );
+  });
+  await waitFor(() => expect(downloads.imports.Counter).toBe(1));
 
-  await clickAndLoad(user, screen.getByRole('link', { name: 'Counter' }));
+  await clickAndLoad(userEvent.setup(), sidebarLink('Counter'));
   expect(await findPageHeading('Counter')).toBeInTheDocument();
   expect(screen.getByText('Counter story')).toBeInTheDocument();
   expect(downloads.imports.Counter).toBe(1);
 });
 
-test('a story starts to download when its link gets focus', async () => {
+test('a story does not download when the sidebar is gone before the wait ends', async () => {
+  const { unmount } = renderApp('/');
+  expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
+
+  await withFakeTimers(async (user) => {
+    await act(() => user.hover(sidebarLink('Text')));
+    unmount();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+  });
+
+  // A download would have started by now. The wait can only make a broken
+  // version pass on a very slow machine, never make this one fail.
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  expect(downloads.imports.Text).toBeUndefined();
+});
+
+test('keyboard users can open a story they tabbed to', async () => {
   const user = userEvent.setup();
   renderApp('/');
   expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
-  expect(downloads.imports.Rating).toBeUndefined();
 
-  await user.tab();
-  while (document.activeElement?.textContent !== 'Rating') {
+  // Filter first, so tabbing does not pass other stories on the way.
+  await user.type(screen.getByPlaceholderText('Filter'), 'Rating');
+  for (
+    let i = 0;
+    i < 5 && document.activeElement?.textContent !== 'Rating';
+    i++
+  ) {
     await user.tab();
   }
-  await vi.waitFor(() => expect(downloads.imports.Rating).toBe(1));
+  expect(sidebarLink('Rating')).toHaveFocus();
+  await waitFor(() => expect(downloads.imports.Rating).toBe(1));
 
-  await act(() => user.keyboard('{Enter}'));
+  await actUser(() => user.keyboard('{Enter}'));
   expect(await findPageHeading('Rating')).toBeInTheDocument();
   expect(screen.getByText('Rating story')).toBeInTheDocument();
 });
@@ -268,7 +387,7 @@ test('a failed early download is tried again when the story opens', async () => 
 
   // The failure is caught: an unhandled rejection fails the test run.
   await user.hover(screen.getByRole('link', { name: 'Sparkline' }));
-  await vi.waitFor(() => expect(downloads.imports.Sparkline).toBe(1));
+  await waitFor(() => expect(downloads.imports.Sparkline).toBe(1));
 
   await clickAndLoad(user, screen.getByRole('link', { name: 'Sparkline' }));
   expect(await findPageHeading('Sparkline')).toBeInTheDocument();
