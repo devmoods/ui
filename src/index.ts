@@ -53,6 +53,7 @@ export * from './RelativeTime';
 export * from './ResponsiveSidebarApp';
 export * from './ResponsiveMobileApp';
 export * from './SearchInput';
+export * from './SegmentedControl';
 export * from './Select';
 export * from './ShareButton';
 export * from './Skeleton';
