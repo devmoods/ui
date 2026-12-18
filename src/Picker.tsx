@@ -7,6 +7,7 @@ import {
   type CSSProperties,
   type FocusEventHandler,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
   type ReactNode,
   type Ref,
@@ -134,6 +135,10 @@ const WINDOW_SIZE = 150;
 const WINDOW_STEP = 50;
 // How close to an end of the list, in pixels, the window starts to move.
 const SCROLL_EDGE = 400;
+// A list that scrolled this recently, in milliseconds, and has had no
+// `scrollend` since, still moves. A tap on it only stops it. Browsers
+// without `scrollend` rely on this time alone.
+const SCROLL_SETTLE = 100;
 // Typing letters on the closed field chooses an option, like a native
 // select. A pause this long starts a new word.
 const TYPEAHEAD_TIMEOUT = 700;
@@ -424,7 +429,51 @@ export function Picker(props: PickerProps) {
     }
   }, [start, store]);
 
+  // A tap on a list that still glides after a swipe only stops it, like in
+  // a native list. Safari on iPhone can send the click to the option that
+  // was under the finger when the list started to glide, far from the one
+  // the user tapped. The list moves until `scrollend`, or until it has not
+  // scrolled for a moment.
+  const listScroll = useRef({ time: -Infinity, ended: true });
+  // The touch on the list, and if it stops the list: the list moved when it
+  // started or while the finger was down. Its scroll position is kept too,
+  // as WebKit can send the click before the scroll event. Null after a
+  // mouse or pen.
+  const listTouch = useRef<{ stopsList: boolean; scrollTop: number } | null>(
+    null,
+  );
+  const onListPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    const { time, ended } = listScroll.current;
+    listTouch.current =
+      e.pointerType === 'touch'
+        ? {
+            stopsList: !ended && performance.now() - time < SCROLL_SETTLE,
+            scrollTop: e.currentTarget.scrollTop,
+          }
+        : null;
+  };
+  const onListScrollEnd = () => {
+    listScroll.current.ended = true;
+  };
+  const onListClick = (e: MouseEvent<HTMLDivElement>) => {
+    const touch = listTouch.current;
+    listTouch.current = null;
+    // A click from the keyboard has no pointer, and its detail is 0.
+    const moved =
+      touch != null &&
+      (touch.stopsList ||
+        Math.abs(e.currentTarget.scrollTop - touch.scrollTop) >= 1);
+    if (moved && e.detail > 0) {
+      // Ariakit leaves an option alone when its click is prevented.
+      e.preventDefault();
+    }
+  };
+
   const onListScroll = (e: UIEvent<HTMLDivElement>) => {
+    listScroll.current = { time: performance.now(), ended: false };
+    if (listTouch.current) {
+      listTouch.current.stopsList = true;
+    }
     const list = e.currentTarget;
     const nearEnd =
       end < total &&
@@ -962,6 +1011,9 @@ export function Picker(props: PickerProps) {
             className={styles.list}
             aria-multiselectable={multiple || undefined}
             onScroll={onListScroll}
+            onScrollEnd={onListScrollEnd}
+            onPointerDownCapture={onListPointerDown}
+            onClickCapture={onListClick}
           >
             {sections.map((section) =>
               section.group == null ? (

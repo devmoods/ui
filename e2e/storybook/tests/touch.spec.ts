@@ -1275,3 +1275,56 @@ test('scrolling the sidebar with a finger loads no stories, and a tap opens one'
   await expect(page.locator('main h1').first()).toHaveText('Forms');
   expect(storyRequests).toContain('Forms');
 });
+
+test('a tap on a moving theme list only stops it, and the next tap picks the theme under the finger', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.goto('/');
+  await finger.tap(
+    await centerOf(page.getByRole('button', { name: 'Settings', exact: true })),
+  );
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  const field = settings.getByRole('combobox', { name: 'Theme' });
+  await finger.tap(await centerOf(field));
+  const sheet = page.getByRole('dialog', { name: 'Theme', exact: true });
+  const list = sheet.getByRole('listbox');
+  await expect(list).toBeVisible();
+  const storedTheme = () => page.evaluate(() => localStorage.getItem('theme'));
+  const before = await storedTheme();
+
+  // On an iPhone the list can still glide when the finger lands, and Safari
+  // may click an option far from the one under the finger. The page moves
+  // the list itself when the finger lands, so the test does not depend on
+  // the speed of a fling.
+  await list.evaluate((element) => {
+    element.addEventListener(
+      'pointerdown',
+      () => {
+        element.scrollTop += 300;
+      },
+      { capture: true, once: true },
+    );
+  });
+  const box = (await list.boundingBox())!;
+  await finger.tap({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  await page.waitForTimeout(500);
+  await expect(sheet).toBeVisible();
+  expect(await storedTheme()).toBe(before);
+
+  // Once the list stands still, a tap picks the row the user sees.
+  const melonSoda = list.getByRole('option', { name: 'Melon Soda' });
+  await melonSoda.evaluate(
+    (option) =>
+      new Promise((resolve) => {
+        option
+          .closest('[role="listbox"]')!
+          .addEventListener('scrollend', resolve, { once: true });
+        option.scrollIntoView({ block: 'center' });
+      }),
+  );
+  await finger.tap(await centerOf(melonSoda));
+  await expect(sheet).toBeHidden();
+  await expect(field).toHaveText('Melon Soda');
+  expect(await storedTheme()).toBe('"melon-soda"');
+});
