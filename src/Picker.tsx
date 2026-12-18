@@ -135,8 +135,9 @@ const WINDOW_SIZE = 150;
 const WINDOW_STEP = 50;
 // How close to an end of the list, in pixels, the window starts to move.
 const SCROLL_EDGE = 400;
-// In a browser without `scrollend`, a list that scrolled this recently, in
-// milliseconds, still moves. A tap on it only stops it.
+// A list that scrolled this recently, in milliseconds, and has had no
+// `scrollend` since, still moves. A tap on it only stops it. Browsers
+// without `scrollend` rely on this time alone.
 const SCROLL_SETTLE = 100;
 // Typing letters on the closed field chooses an option, like a native
 // select. A pause this long starts a new word.
@@ -431,8 +432,8 @@ export function Picker(props: PickerProps) {
   // A tap on a list that still glides after a swipe only stops it, like in
   // a native list. Safari on iPhone can send the click to the option that
   // was under the finger when the list started to glide, far from the one
-  // the user tapped. The list moves until `scrollend`, or, in browsers
-  // without it, until it has not scrolled for a moment.
+  // the user tapped. The list moves until `scrollend`, or until it has not
+  // scrolled for a moment.
   const listScroll = useRef({ time: -Infinity, ended: true });
   // The touch on the list, and if it stops the list: the list moved when it
   // started or while the finger was down. Its scroll position is kept too,
