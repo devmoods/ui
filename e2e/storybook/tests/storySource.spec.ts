@@ -28,6 +28,23 @@ test('a text fragment link keeps its match marked in a source block', async ({
     }).observe(document, { childList: true, subtree: true });
   });
 
+  // Chromium looks for the text when the document has loaded. The story
+  // comes in a chunk after that, maybe late. So the deferred analytics
+  // script, which the load waits for, is held until the source is on the
+  // page. The story chunk is slowed down, to show that this holds.
+  await page.route('**/assets/Accordion.stories-*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
+  await page.route('**/analytics.js', async (route) => {
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('details pre')].some((pre) =>
+        pre.textContent?.includes('HiOutlineTruck'),
+      ),
+    );
+    await route.fulfill({ contentType: 'text/javascript', body: '' });
+  });
+
   await page.goto('/components/Accordion#:~:text=HiOutlineTruck');
 
   await expect(page.locator('details[open]')).toHaveCount(1);
