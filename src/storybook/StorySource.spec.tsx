@@ -33,20 +33,22 @@ test('<StorySource /> highlights the code when it is opened', async () => {
   );
 });
 
-test('<StorySource /> highlights the code when find in page opens it', () => {
+test('<StorySource /> keeps the plain text when find in page opens it', () => {
   const { container } = render(<StorySource source={source} />);
   const details = container.querySelector('details')!;
+  const pre = container.querySelector('pre')!;
+  const text = pre.firstChild;
 
-  // A toggle event that closes the block does not highlight it.
-  fireEvent(details, new Event('toggle'));
-  expect(container.querySelector('pre .token')).toBeNull();
-
-  // Find in page opens the block without a click on the summary.
+  // Find in page and text fragment links open the block without a click.
+  // The text node the browser marked must stay, so the mark stays visible.
   details.open = true;
   fireEvent(details, new Event('toggle'));
-  expect(container.querySelector('pre .token.keyword')).toHaveTextContent(
-    'export',
-  );
+
+  expect(container.querySelector('pre')).toBe(pre);
+  expect(pre.firstChild).toBe(text);
+  expect(pre.querySelector('.token')).toBeNull();
+  // A scrollable code block can be reached with the keyboard.
+  expect(pre).toHaveAttribute('tabindex', '0');
 });
 
 test('getStoryDescription reads the JSDoc comment at the start', () => {
