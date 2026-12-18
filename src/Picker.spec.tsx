@@ -1423,6 +1423,40 @@ describe('as a sheet', () => {
       });
     }
 
+    test('only stops the list when it moved before the scroll event comes', async () => {
+      const { onChange, list } = await openSheet();
+      // jsdom does not keep a scroll position.
+      let scrollTop = 0;
+      Object.defineProperty(list, 'scrollTop', {
+        configurable: true,
+        get: () => scrollTop,
+        set: (value: number) => {
+          scrollTop = value;
+        },
+      });
+      // WebKit can move the list and send the click to another option
+      // before it sends the scroll event.
+      fireEvent.pointerDown(option('Apple'), {
+        pointerType: 'touch',
+        isPrimary: true,
+      });
+      scrollTop = 300;
+      fireEvent.pointerUp(option('Date'), {
+        pointerType: 'touch',
+        isPrimary: true,
+      });
+      fireEvent.click(option('Date'), { detail: 1 });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      fireEvent.scroll(list);
+      fireEvent(list, new Event('scrollend'));
+
+      // A tap on the list that stands still chooses.
+      tap(option('Date'));
+      expect(onChange).toHaveBeenCalledWith('date');
+      await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    });
+
     test('only stops the list when a scrollend comes during the touch', async () => {
       const { onChange, list } = await openSheet();
       fireEvent.scroll(list);

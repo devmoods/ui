@@ -435,13 +435,20 @@ export function Picker(props: PickerProps) {
   // without it, until it has not scrolled for a moment.
   const listScroll = useRef({ time: -Infinity, ended: true });
   // The touch on the list, and if it stops the list: the list moved when it
-  // started or while the finger was down. Null after a mouse or pen.
-  const listTouch = useRef<{ stopsList: boolean } | null>(null);
+  // started or while the finger was down. Its scroll position is kept too,
+  // as WebKit can send the click before the scroll event. Null after a
+  // mouse or pen.
+  const listTouch = useRef<{ stopsList: boolean; scrollTop: number } | null>(
+    null,
+  );
   const onListPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     const { time, ended } = listScroll.current;
     listTouch.current =
       e.pointerType === 'touch'
-        ? { stopsList: !ended && performance.now() - time < SCROLL_SETTLE }
+        ? {
+            stopsList: !ended && performance.now() - time < SCROLL_SETTLE,
+            scrollTop: e.currentTarget.scrollTop,
+          }
         : null;
   };
   const onListScrollEnd = () => {
@@ -451,7 +458,11 @@ export function Picker(props: PickerProps) {
     const touch = listTouch.current;
     listTouch.current = null;
     // A click from the keyboard has no pointer, and its detail is 0.
-    if (touch?.stopsList && e.detail > 0) {
+    const moved =
+      touch != null &&
+      (touch.stopsList ||
+        Math.abs(e.currentTarget.scrollTop - touch.scrollTop) >= 1);
+    if (moved && e.detail > 0) {
       // Ariakit leaves an option alone when its click is prevented.
       e.preventDefault();
     }
