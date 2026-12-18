@@ -39,6 +39,7 @@ const pages = [
   '/hover-rtl',
   '/in-view',
   '/element-size',
+  '/drawer',
 ];
 
 export default function Home() {

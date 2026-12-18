@@ -681,6 +681,36 @@ describe('placement', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
+  test('a swipe in a drawer opened from a drawer closes only that one', async () => {
+    const closeOuter = vi.fn();
+    const closeInner = vi.fn();
+    render(
+      <Modal title="Ingrid" placement="right" onDismiss={closeOuter}>
+        Outer
+        <Modal title="Team" placement="right" onDismiss={closeInner}>
+          Inner
+        </Modal>
+      </Modal>,
+    );
+
+    const inner = await screen.findByRole('dialog', { name: 'Team' });
+    // Under the open one, and so hidden from screen readers.
+    const outer = screen
+      .getByText('Outer')
+      .closest<HTMLElement>('[role="dialog"]')!;
+    for (const target of [
+      screen.getByText('Inner'),
+      screen.getByText('Team').closest('header')!,
+    ]) {
+      swipe(target, [100, 100], [250, 100]);
+      fireEvent.pointerUp(target, { pointerId: 1 });
+    }
+    expect(closeInner).toHaveBeenCalledTimes(2);
+    expect(closeOuter).not.toHaveBeenCalled();
+    expect(outer.style.transform).toBe('');
+    expect(inner.style.transform).toBe('translateX(100%)');
+  });
+
   test('a drawer without onDismiss can not be swiped', async () => {
     render(
       <Modal title="Filters" placement="right">

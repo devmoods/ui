@@ -123,13 +123,25 @@ export function Modal({
     closeInset: isSheet ? keyboardInset.bottom : 0,
     rubberBand: true,
   });
+  // The content takes only touch, so a mouse can select text in it.
+  // React also sends events from a modal opened inside this one through
+  // this one, though it is in another place in the DOM. A swipe there is
+  // for that modal only.
+  const startSwipe = (e: PointerEvent<HTMLElement>, touchOnly: boolean) => {
+    if (
+      (!touchOnly || e.pointerType === 'touch') &&
+      e.currentTarget.contains(e.target as Node)
+    ) {
+      swipe.onPointerDown(e);
+    }
+  };
+  const headerSwipe = {
+    ...swipe,
+    onPointerDown: (e: PointerEvent<HTMLElement>) => startSwipe(e, false),
+  };
   const contentSwipe = {
     ...swipe,
-    onPointerDown: (e: PointerEvent<HTMLElement>) => {
-      if (e.pointerType === 'touch') {
-        swipe.onPointerDown(e);
-      }
-    },
+    onPointerDown: (e: PointerEvent<HTMLElement>) => startSwipe(e, true),
   };
 
   return (
@@ -176,7 +188,7 @@ export function Modal({
               isSheet && styles.sheet,
               isDrawer && styles.drawer,
               isDrawer && styles[placement],
-              isSheet && keyboardInset.compact && styles.compact,
+              keyboardInset.compact && styles.compact,
               themeScope?.className,
               className,
             )}
@@ -193,7 +205,7 @@ export function Modal({
                 styles.withTitle,
                 hasCloseButton && styles.hasCloseButton,
               )}
-              {...(isSwipeable ? swipe : {})}
+              {...(isSwipeable ? headerSwipe : {})}
             >
               {isSwipeable && isSheet && (
                 <div className={styles.handle} aria-hidden="true" />

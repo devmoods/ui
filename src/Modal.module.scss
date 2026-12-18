@@ -285,9 +285,15 @@
 // A short window alone does not tell us whether a keyboard covers the
 // home indicator. Make room for the safe area by trimming the gaps.
 .dialog.sheet.compact {
+  max-height: calc(var(--sheet-height) - var(--sheet-gap));
+}
+
+// Little room above a keyboard: smaller gaps, so the focused field is
+// not under the header or the footer. A drawer keeps its full height.
+.dialog.sheet.compact,
+.dialog.drawer.compact {
   --modal-header-height: 44px;
   --sheet-gap: max(0px, var(--spacing-s) - var(--sheet-safe-area));
-  max-height: calc(var(--sheet-height) - var(--sheet-gap));
 
   .header {
     padding-block: var(--spacing-m) var(--spacing-xs);
@@ -318,6 +324,7 @@
  * Drawer from the left or right edge
  */
 .dialog.drawer {
+  --sheet-height: 100dvh;
   --sheet-top: 0px;
   --sheet-inset: 0px;
   --sheet-safe-area: env(safe-area-inset-bottom, 0px);
@@ -354,8 +361,15 @@
     min-height: 0;
     max-height: none;
     overscroll-behavior: contain;
-    // The browser scrolls up and down. Sideways is the swipe to close.
-    touch-action: pan-y pinch-zoom;
+  }
+
+  // A long title leaves room for the form. It scrolls on its own, also by
+  // touch: sideways is still the swipe to close.
+  .title {
+    max-height: calc(var(--sheet-height) * 0.3);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
   }
 
   .footer {

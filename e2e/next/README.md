@@ -109,6 +109,11 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   writing mode measures a turned box again, and screen pixels are the content box times the
   device pixel ratio (2 in WebKit, which has no screen-pixel box, so the
   hook scales it).
+- `tests/drawer.spec.ts`: a `Modal` drawer (`placement="right"`) by
+  touch on a phone on its side: a swipe in a drawer opened from a drawer
+  closes only that one, the focused field stays clear of the header and
+  footer above a keyboard, wide content scrolls sideways and swipes close
+  only at its edge, and a long title leaves the form in reach.
 - `tests/lightbox.spec.ts`: touch in `ImageLightbox`: the thumbnail strip
   scrolls with a swipe, a drag down closes it, and deleting photos while
   it is open shows the nearest one and gives focus back. With `zoom`, a
