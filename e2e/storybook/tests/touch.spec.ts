@@ -993,8 +993,9 @@ test('the filter panel has the padding of the theme', async ({ page }) => {
 //
 // What is measured is the box the finger hits. A text field is its
 // visible box (the `_inputContainer_` of Input, 44px with its border), not
-// the `<input>` inside. A checkbox or radio that is hidden or smaller than
-// 44px is tapped on its labels, and a tap on any of them counts. Elements
+// the `<input>` inside. A checkbox, radio or file input (FileInput) that
+// is hidden or smaller than 44px is tapped on its labels, and a tap on any
+// of them counts. Elements
 // that are visually hidden (clipped to 1px, like `dmk-visually-hidden`, or
 // moved off the page) are left out, as a finger can not tap them. Links in
 // running text are left out too, as WCAG allows.
@@ -1043,7 +1044,9 @@ function smallTapTargets(): string[] {
     const hidden = visuallyHidden(control);
     if (
       control instanceof HTMLInputElement &&
-      (control.type === 'checkbox' || control.type === 'radio')
+      (control.type === 'checkbox' ||
+        control.type === 'radio' ||
+        control.type === 'file')
     ) {
       const rect = control.getBoundingClientRect();
       const labels = [...(control.labels ?? [])].filter(
@@ -1172,6 +1175,11 @@ test('the tap targets check finds small ones and nothing else', async ({
           <input type="checkbox" class="hidden" />Small label
         </label>
       </div>
+      <div>
+        <label style="display: inline-block; height: 24px">
+          <input type="file" class="hidden" />Change photo
+        </label>
+      </div>
       <div><input type="radio" aria-label="No rating" class="hidden" /></div>
       <div><a href="#main" class="hidden">Skip to content</a></div>
       <div>
@@ -1196,6 +1204,7 @@ test('the tap targets check finds small ones and nothing else', async ({
     'button "Small"',
     'input "Search"',
     'input "Small label"',
+    'input "Change photo"',
     'button "Scrolled away"',
   ]);
 });
