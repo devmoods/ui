@@ -1075,7 +1075,8 @@ export function PriceRange() {
 - `Switch` in a settings list: `labelPosition="start"` puts the toggle at
   the end of the row, and `description` adds a second line of muted text.
   Screen readers read the description after the label. A `Switch` has
-  the role `switch` (in tests: `getByRole('switch')`).
+  the role `switch` (in tests: `getByRole('switch')`). It ticks on iOS
+  when toggled, see Haptics.
   `<Switch labelPosition="start" description="Every Sunday">Weekly summary</Switch>`
 - `FieldSet` and `Legend`: group related fields (such as an address, or a
   `RadioGroup` or `CheckboxGroup`) under one heading. `Legend` renders a
@@ -2607,6 +2608,41 @@ export function Inbox() {
   browser tabs too.
 - Pulling only works with touch. Also give mouse and keyboard users a
   refresh button.
+- It ticks (haptic feedback) when the pull is far enough. See Haptics.
+
+### Haptics
+
+`PullToRefresh` ticks when a pull is far enough, and `Switch` when the
+user toggles it. In the browser, Android vibrates for the pull, and iOS
+ticks for both. An app in a native shell, like a `WKWebView`, can give
+its own haptics with `HapticsProvider`. It gets `'impact'` (a gesture
+reached its goal) or `'selection'` (a value changed). With a provider,
+the components do not use the browser fallback, so nothing ticks twice.
+`useHaptic()` returns the same function for your own controls: call it
+from an event handler.
+
+```tsx
+'use client';
+
+import { type ReactNode } from 'react';
+import { type HapticKind, HapticsProvider } from '@devmoods/ui';
+
+declare global {
+  interface Window {
+    webkit?: {
+      messageHandlers: Record<string, { postMessage(message: unknown): void }>;
+    };
+  }
+}
+
+function nativeHaptic(kind: HapticKind) {
+  window.webkit?.messageHandlers.haptic?.postMessage(kind);
+}
+
+export function AppHaptics({ children }: { children: ReactNode }) {
+  return <HapticsProvider haptic={nativeHaptic}>{children}</HapticsProvider>;
+}
+```
 
 ## Tables
 

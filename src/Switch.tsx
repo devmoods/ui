@@ -1,9 +1,17 @@
 import styles from './Switch.module.scss';
 
-import { type HTMLProps, type ReactNode, use, useId, useRef } from 'react';
+import {
+  type ChangeEvent,
+  type HTMLProps,
+  type ReactNode,
+  use,
+  useId,
+  useRef,
+} from 'react';
 
 import { useCheckboxGroupContext, useCheckboxState } from './Checkbox';
 import { CheckboxGroupContext } from './CheckboxGroup';
+import { useHapticsProvider } from './haptics';
 import { useResetChecked } from './useFormReset';
 import { cx, useForkedRef } from './utils';
 import { VisuallyHidden } from './VisuallyHidden';
@@ -30,6 +38,7 @@ export function Switch({
   ...props
 }: SwitchProps) {
   const inputProps = useSwitchContext(props);
+  const haptic = useHapticsProvider();
   const inputRef = useRef<HTMLInputElement>(null);
   const ref = useForkedRef(userRef, inputRef);
   useResetChecked(inputRef, inputProps.checked);
@@ -70,6 +79,15 @@ export function Switch({
         aria-checked={inputProps.checked}
         aria-invalid={isInvalid ? 'true' : (props['aria-invalid'] ?? 'false')}
         {...inputProps}
+        // A tick when the user toggles it: from the app's HapticsProvider,
+        // or else from iOS, which ticks for a native switch.
+        {...(haptic == null && { switch: '' })}
+        onChange={(e: ChangeEvent<HTMLInputElement>) => {
+          inputProps.onChange?.(e);
+          if (haptic != null && !e.defaultPrevented) {
+            haptic('selection');
+          }
+        }}
         {...describedProps}
         ref={ref}
       />

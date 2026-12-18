@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
 import { CheckboxGroup } from './CheckboxGroup';
+import { HapticsProvider } from './haptics';
 import { Switch, useSwitchState } from './Switch';
 
 function StatefulSwitch() {
@@ -135,4 +136,53 @@ test('<Switch /> in a CheckboxGroup is marked, and a Switch alone is not', () =>
   expect(screen.getByText('Dark mode').closest('label')).not.toHaveClass(
     styles.inGroup,
   );
+});
+
+test('<Switch /> is a native switch, so iOS ticks when it is toggled', () => {
+  render(<Switch>Wi-Fi</Switch>);
+  expect(screen.getByRole('switch')).toHaveAttribute('switch', '');
+});
+
+test('<Switch /> ticks with the HapticsProvider when the user toggles it', async () => {
+  const user = userEvent.setup();
+  const haptic = vi.fn();
+  const onChange = vi.fn();
+  render(
+    <HapticsProvider haptic={haptic}>
+      <Switch onChange={onChange}>Wi-Fi</Switch>
+    </HapticsProvider>,
+  );
+  const input = screen.getByRole('switch', { name: 'Wi-Fi' });
+  // Not the native switch too, or iOS ticks twice.
+  expect(input).not.toHaveAttribute('switch');
+
+  await user.click(input);
+
+  expect(input).toBeChecked();
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(haptic).toHaveBeenCalledExactlyOnceWith('selection');
+});
+
+test('<Switch /> does not tick when its onChange stops the change in a group', async () => {
+  const user = userEvent.setup();
+  const haptic = vi.fn();
+  const onGroupChange = vi.fn();
+  render(
+    <HapticsProvider haptic={haptic}>
+      <CheckboxGroup name="radios" value={[]} onChange={onGroupChange}>
+        <Switch value="wifi" onChange={(e) => e.preventDefault()}>
+          Wi-Fi
+        </Switch>
+        <Switch value="bluetooth">Bluetooth</Switch>
+      </CheckboxGroup>
+    </HapticsProvider>,
+  );
+
+  await user.click(screen.getByRole('switch', { name: 'Wi-Fi' }));
+  expect(onGroupChange).not.toHaveBeenCalled();
+  expect(haptic).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole('switch', { name: 'Bluetooth' }));
+  expect(onGroupChange).toHaveBeenCalledTimes(1);
+  expect(haptic).toHaveBeenCalledExactlyOnceWith('selection');
 });

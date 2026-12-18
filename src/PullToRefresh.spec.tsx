@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 
+import { HapticsProvider } from './haptics';
 import { PullToRefresh } from './PullToRefresh';
 
 function List(props: Partial<Parameters<typeof PullToRefresh>[0]>) {
@@ -470,4 +471,29 @@ test('still pulls when the browser does not let the move be cancelled', () => {
   fireEvent.touchEnd(item, { touches: [] });
 
   expect(onRefresh).toHaveBeenCalledTimes(1);
+});
+
+test('ticks with the HapticsProvider instead of the web fallback', async () => {
+  const haptic = vi.fn();
+  const { rerender } = render(
+    <HapticsProvider haptic={haptic}>
+      <List />
+    </HapticsProvider>,
+  );
+
+  pull(screen.getByText('Item'), [20, 100]);
+  expect(haptic).toHaveBeenCalledExactlyOnceWith('impact');
+  expect(navigator.vibrate).not.toHaveBeenCalled();
+
+  // A new handler is used for the next pull.
+  const next = vi.fn();
+  rerender(
+    <HapticsProvider haptic={next}>
+      <List />
+    </HapticsProvider>,
+  );
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  pull(screen.getByText('Item'), [20, 100]);
+  expect(next).toHaveBeenCalledExactlyOnceWith('impact');
+  expect(haptic).toHaveBeenCalledTimes(1);
 });
