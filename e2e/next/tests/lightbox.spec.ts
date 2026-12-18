@@ -139,6 +139,34 @@ test.describe('zoom', () => {
     return { cdp, send };
   }
 
+  /**
+   * Two fingers on each side of `at` that move from `from` to `to` px apart.
+   * Input.synthesizePinchGesture does not zoom the page in Chromium on
+   * Linux, so these are plain touch events, which the browser zooms with.
+   * The browser zooms less than the fingers spread, as it waits for them to
+   * move a bit first.
+   */
+  async function pinch(
+    page: Page,
+    at: { x: number; y: number },
+    from: number,
+    to: number,
+  ) {
+    const { cdp, send } = await fingers(page);
+    const points = (gap: number): [number, number, number][] => [
+      [at.x - gap / 2, at.y, 1],
+      [at.x + gap / 2, at.y, 2],
+    ];
+    await send('touchStart', points(from).slice(0, 1));
+    await send('touchStart', points(from));
+    const steps = 10;
+    for (let step = 1; step <= steps; step++) {
+      await send('touchMove', points(from + ((to - from) * step) / steps));
+    }
+    await send('touchEnd', []);
+    await cdp.detach();
+  }
+
   const visualScale = (page: Page) =>
     page.evaluate(() => window.visualViewport!.scale);
 
@@ -154,14 +182,7 @@ test.describe('zoom', () => {
       y: (spot.y - fit.y) / fit.height,
     };
 
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.synthesizePinchGesture', {
-      x: spot.x,
-      y: spot.y,
-      scaleFactor: 3,
-      gestureSourceType: 'touch',
-    });
-    await cdp.detach();
+    await pinch(page, spot, 50, 150);
 
     const zoomed = (await image.boundingBox())!;
     expect(zoomed.width).toBeGreaterThan(fit.width * 2.5);
@@ -294,14 +315,7 @@ test.describe('zoom', () => {
     page,
   }) => {
     await expectCleanHydration(page, '/lightbox-zoom');
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.synthesizePinchGesture', {
-      x: 195,
-      y: 200,
-      scaleFactor: 2,
-      gestureSourceType: 'touch',
-    });
-    await cdp.detach();
-    expect(await visualScale(page)).toBeGreaterThan(1.5);
+    await pinch(page, { x: 195, y: 200 }, 50, 200);
+    await expect.poll(() => visualScale(page)).toBeGreaterThan(1.5);
   });
 });
