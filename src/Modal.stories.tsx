@@ -14,6 +14,7 @@ import { DropdownMenu } from './DropdownMenu';
 import { FieldSet, Legend } from './Form';
 import { Input } from './Input';
 import { Stack } from './Layout';
+import { LinkOverlay } from './LinkOverlay';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { Modal, useModal, useModalState } from './Modal';
 import { Money } from './Money';
@@ -597,6 +598,101 @@ export function BottomSheet() {
         </Stack>
         <Modal.Footer>
           <Button onClick={modalProps.onDismiss}>Show 24 results</Button>
+        </Modal.Footer>
+      </Modal>
+    </Stack>
+  );
+}
+
+const TEAM = [
+  {
+    id: 1,
+    name: 'Ingrid Berg',
+    role: 'Designer',
+    email: 'ingrid@example.com',
+    office: 'Oslo',
+  },
+  {
+    id: 2,
+    name: 'Ola Nordmann',
+    role: 'Developer',
+    email: 'ola@example.com',
+    office: 'Bergen',
+  },
+  {
+    id: 3,
+    name: 'Kari Hansen',
+    role: 'Product manager',
+    email: 'kari@example.com',
+    office: 'Trondheim',
+  },
+];
+
+/**
+ * `placement="left"` or `"right"` makes a drawer that slides in from that
+ * edge and fills the height of the screen. The list behind it stays in
+ * view. Swipe it toward the edge to close it. Here it is a sheet on phones,
+ * with `placement={['bottom', side, side]}`. Pick a row to open it.
+ */
+export function Drawer() {
+  const [side, setSide] = useState<'left' | 'right'>('right');
+  const [open, setOpen] = useState(false);
+  // Kept while the drawer slides out.
+  const [person, setPerson] = useState(TEAM[0]);
+
+  return (
+    <Stack spacing="l" style={{ maxWidth: 480 }}>
+      <RadioGroup
+        variant="toggleGroup"
+        aria-label="Side"
+        value={side}
+        onChange={(e: ChangeEvent<HTMLInputElement>) =>
+          setSide(e.target.value as 'left' | 'right')
+        }
+      >
+        <Radio value="left">Left</Radio>
+        <Radio value="right">Right</Radio>
+      </RadioGroup>
+      <ListGroup aria-label="Team">
+        {TEAM.map((member) => (
+          <ListGroupItem
+            key={member.id}
+            title={
+              <LinkOverlay
+                as="button"
+                type="button"
+                onClick={() => {
+                  setPerson(member);
+                  setOpen(true);
+                }}
+              >
+                {member.name}
+              </LinkOverlay>
+            }
+            description={member.role}
+          />
+        ))}
+      </ListGroup>
+      <Modal
+        title={person.name}
+        placement={['bottom', side, side]}
+        isOpen={open}
+        onDismiss={() => setOpen(false)}
+      >
+        <Stack spacing="l">
+          <DescriptionList divided>
+            <DescriptionItem label="Role">{person.role}</DescriptionItem>
+            <DescriptionItem label="Office">{person.office}</DescriptionItem>
+          </DescriptionList>
+          <Input
+            key={person.id}
+            label="Email"
+            type="email"
+            defaultValue={person.email}
+          />
+        </Stack>
+        <Modal.Footer>
+          <Button onClick={() => setOpen(false)}>Save</Button>
         </Modal.Footer>
       </Modal>
     </Stack>

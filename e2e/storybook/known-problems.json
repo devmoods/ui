@@ -62,6 +62,9 @@
   "phone tap-target LocaleProvider": {
     "tap-target": 13
   },
+  "phone tap-target Modal": {
+    "tap-target": 3
+  },
   "phone tap-target NumberInput": {
     "tap-target": 3
   },

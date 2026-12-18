@@ -55,8 +55,18 @@ export interface ModalProps extends Omit<ComponentProps<'div'>, 'title'> {
    * Slide up from the bottom of the screen, as a bottom sheet. It can be
    * swiped down to close when `onDismiss` is set. Responsive, so
    * `[true, false, false]` is a sheet on phones and centered from tablets up.
+   * The same as `placement="bottom"`. `placement` wins when both are set.
    */
   sheet?: ResponsiveValue<boolean>;
+  /**
+   * Where the modal is on the screen. `center` is the default. `bottom` is
+   * a bottom sheet, like `sheet`. `left` and `right` are drawers that slide
+   * in from that edge of the screen and fill its height. With `onDismiss`
+   * they can be swiped toward that edge to close. Responsive, so
+   * `['bottom', 'right', 'right']` is a sheet on phones and a drawer from
+   * tablets up.
+   */
+  placement?: ResponsiveValue<'center' | 'bottom' | 'left' | 'right'>;
 }
 
 export function Modal({
@@ -70,11 +80,20 @@ export function Modal({
   hideOnInteractOutside: hideOnInteractOutsideProp,
   hideCloseButton = false,
   sheet = false,
+  placement: placementProp,
   ref,
   ...props
 }: ModalProps) {
   const hideOnInteractOutside = hideOnInteractOutsideProp ?? !!onDismiss;
-  const isSheet = useResponsiveValue(sheet);
+  const sheetValue = useResponsiveValue(sheet);
+  const placementValue = useResponsiveValue(placementProp ?? 'center');
+  const placement =
+    placementProp != null ? placementValue : sheetValue ? 'bottom' : 'center';
+  const isSheet = placement === 'bottom';
+  const isDrawer = placement === 'left' || placement === 'right';
+  // Sheets and drawers are at the edge of the screen. They stay above the
+  // keyboard on a phone, and slide in and out.
+  const isEdge = isSheet || isDrawer;
   const hasCloseButton = !!onDismiss && !hideCloseButton;
   const t = useText();
   // In a portal, the modal is not inside a ThemeScope in the DOM.
@@ -87,28 +106,42 @@ export function Modal({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
-  const keyboardInset = useKeyboardInset(isSheet, isOpen);
+  const keyboardInset = useKeyboardInset(isEdge, isOpen);
   const forkedRef = useForkedRef(dialogRef, ref, keyboardInset.ref);
-  // Swipe the sheet down to close it. The content takes the swipe only when
-  // it is scrolled to the top, and only by touch, so a mouse can still
-  // select text in it.
-  const isSwipeable = isSheet && !!onDismiss;
+  // Swipe the sheet down, or a drawer toward its edge, to close it. The
+  // content takes the swipe only when it can not scroll that way, and only
+  // by touch, so a mouse can still select text in it.
+  const isSwipeable = isEdge && !!onDismiss;
   const swipe = useSwipeToClose({
     enabled: isSwipeable && isOpen && use(ViewActiveContext) !== false,
     onClose: () => onDismiss?.(),
     panelRef: dialogRef,
     overlayRef: backdropRef,
-    directions: ['down'],
-    closeInset: keyboardInset.bottom,
+    directions:
+      placement === 'left' || placement === 'right' ? [placement] : ['down'],
+    // A sheet slides out past the keyboard. A drawer slides out sideways.
+    closeInset: isSheet ? keyboardInset.bottom : 0,
     rubberBand: true,
   });
+  // The content takes only touch, so a mouse can select text in it.
+  // React also sends events from a modal opened inside this one through
+  // this one, though it is in another place in the DOM. A swipe there is
+  // for that modal only.
+  const startSwipe = (e: PointerEvent<HTMLElement>, touchOnly: boolean) => {
+    if (
+      (!touchOnly || e.pointerType === 'touch') &&
+      e.currentTarget.contains(e.target as Node)
+    ) {
+      swipe.onPointerDown(e);
+    }
+  };
+  const headerSwipe = {
+    ...swipe,
+    onPointerDown: (e: PointerEvent<HTMLElement>) => startSwipe(e, false),
+  };
   const contentSwipe = {
     ...swipe,
-    onPointerDown: (e: PointerEvent<HTMLElement>) => {
-      if (e.pointerType === 'touch') {
-        swipe.onPointerDown(e);
-      }
-    },
+    onPointerDown: (e: PointerEvent<HTMLElement>) => startSwipe(e, true),
   };
 
   return (
@@ -135,7 +168,11 @@ export function Modal({
             backdrop={
               <div
                 ref={backdropRef}
-                className={cx(styles.backdrop, isSheet && styles.sheet)}
+                className={cx(
+                  styles.backdrop,
+                  isSheet && styles.sheet,
+                  isDrawer && styles.drawer,
+                )}
               />
             }
             modal
@@ -149,6 +186,8 @@ export function Modal({
               styles.dialog,
               styles.withTitle,
               isSheet && styles.sheet,
+              isDrawer && styles.drawer,
+              isDrawer && styles[placement],
               keyboardInset.compact && styles.compact,
               themeScope?.className,
               className,
@@ -166,13 +205,16 @@ export function Modal({
                 styles.withTitle,
                 hasCloseButton && styles.hasCloseButton,
               )}
-              {...(isSwipeable ? swipe : {})}
+              {...(isSwipeable ? headerSwipe : {})}
             >
-              {isSwipeable && (
+              {isSwipeable && isSheet && (
                 <div className={styles.handle} aria-hidden="true" />
               )}
               {title && (
-                <Ariakit.DialogHeading className={styles.title}>
+                <Ariakit.DialogHeading
+                  ref={isDrawer && isOpen ? watchTitle : undefined}
+                  className={styles.title}
+                >
                   {title}
                 </Ariakit.DialogHeading>
               )}
@@ -186,7 +228,7 @@ export function Modal({
               </Ariakit.DialogDismiss>
             </header>
             <section
-              ref={isSheet && isOpen ? watchSheetContent : undefined}
+              ref={isEdge && isOpen ? watchSheetContent : undefined}
               className={cx(styles.content, styles.withTitle)}
               {...(isSwipeable ? contentSwipe : {})}
             >
@@ -229,6 +271,37 @@ function watchSheetContent(content: HTMLElement | null) {
   return () => {
     observer.disconnect();
     content.removeEventListener('focusin', reveal);
+  };
+}
+
+// A long title in a drawer scrolls. Then it takes focus with Tab, so a
+// keyboard can scroll it too. Safari does not focus scroll areas itself.
+function watchTitle(title: HTMLElement | null) {
+  const win = title?.ownerDocument.defaultView;
+  if (!title || !win?.ResizeObserver) {
+    return;
+  }
+  const update = () => {
+    if (title.scrollHeight > title.clientHeight) {
+      title.setAttribute('tabindex', '0');
+    } else {
+      title.removeAttribute('tabindex');
+    }
+  };
+  update();
+  // A capped title keeps its size when its text changes.
+  const resize = new win.ResizeObserver(update);
+  const mutations = new win.MutationObserver(update);
+  resize.observe(title);
+  mutations.observe(title, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+  return () => {
+    resize.disconnect();
+    mutations.disconnect();
+    title.removeAttribute('tabindex');
   };
 }
 

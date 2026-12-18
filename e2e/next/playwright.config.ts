@@ -32,8 +32,9 @@ export default defineConfig({
     // bars for iOS Safari under the sidebar menu are checked in WebKit,
     // which picks them by hit-testing. Browsers give ResizeObserver's box
     // sizes in different ways (WebKit has no screen-pixel box), so
-    // useElementSize runs in all three. The other tests run in Chromium
-    // only.
+    // useElementSize runs in all three. Safari does not focus scroll
+    // areas with Tab, so the drawer tests run in WebKit too (the touch
+    // ones skip there). The other tests run in Chromium only.
     {
       name: 'firefox',
       testMatch: [
@@ -58,6 +59,7 @@ export default defineConfig({
         'top-layer.spec.ts',
         'sidebar-safari-bars.spec.ts',
         'element-size.spec.ts',
+        'drawer.spec.ts',
       ],
       use: { ...devices['Desktop Safari'] },
     },
