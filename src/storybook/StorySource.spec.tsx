@@ -1,4 +1,5 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import {
   getStoryDescription,
@@ -6,19 +7,43 @@ import {
   StorySource,
 } from './StorySource';
 
-test('<StorySource />', () => {
-  const source = `export function Basic() {
+const source = `export function Basic() {
   const [count, setCount] = useState<number>(0);
   return <button type="button">{count}</button>;
 }`;
 
+test('<StorySource /> highlights the code when it is opened', async () => {
+  const user = userEvent.setup();
   const { container } = render(<StorySource source={source} />);
 
+  // Closed: plain text, so a page with many stories stays small and fast.
   expect(container.querySelector('summary')).toHaveTextContent('View source');
+  expect(container.querySelector('pre')?.textContent).toBe(source);
+  expect(container.querySelector('pre .token')).toBeNull();
+
+  await user.click(container.querySelector('summary')!);
+
+  expect(container.querySelector('details')).toHaveProperty('open', true);
   expect(container.querySelector('pre')?.textContent).toBe(source);
   expect(container.querySelector('pre .token.attr-name')).toHaveTextContent(
     'type',
   );
+  expect(container.querySelector('pre .token.keyword')).toHaveTextContent(
+    'export',
+  );
+});
+
+test('<StorySource /> highlights the code when find in page opens it', () => {
+  const { container } = render(<StorySource source={source} />);
+  const details = container.querySelector('details')!;
+
+  // A toggle event that closes the block does not highlight it.
+  fireEvent(details, new Event('toggle'));
+  expect(container.querySelector('pre .token')).toBeNull();
+
+  // Find in page opens the block without a click on the summary.
+  details.open = true;
+  fireEvent(details, new Event('toggle'));
   expect(container.querySelector('pre .token.keyword')).toHaveTextContent(
     'export',
   );

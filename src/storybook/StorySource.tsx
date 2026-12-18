@@ -4,7 +4,7 @@ import * as Prism from 'prismjs';
 import 'prismjs/components/prism-jsx';
 import 'prismjs/components/prism-typescript';
 import 'prismjs/components/prism-tsx';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 
 import { cx } from '../utils';
 
@@ -13,11 +13,29 @@ export interface StorySourceProps {
   source: string;
 }
 
+// A story page has a closed source block under each story. Highlighted, they
+// are most of the elements on the page and make every navigation slow. So
+// the code is plain text until it is opened. The text keeps find in page
+// working: the browser opens the block when it finds a match there.
 export function StorySource({ source }: StorySourceProps) {
+  const [opened, setOpened] = useState(false);
   return (
-    <details className={styles.root}>
-      <summary>View source</summary>
-      <CodeBlock code={source} />
+    <details
+      className={styles.root}
+      onToggle={(e) => {
+        if (e.currentTarget.open) {
+          setOpened(true);
+        }
+      }}
+    >
+      {/* Highlight on click as well, before the block paints open. The
+          toggle event comes later, and covers find in page. */}
+      <summary onClick={() => setOpened(true)}>View source</summary>
+      {opened ? (
+        <CodeBlock code={source} />
+      ) : (
+        <pre className={styles.source}>{source}</pre>
+      )}
     </details>
   );
 }
