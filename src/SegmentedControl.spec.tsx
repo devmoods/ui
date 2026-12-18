@@ -783,37 +783,6 @@ test('the value is typed from the options', () => {
   expect(wrong).toBeTruthy();
 });
 
-// A child can have any value, so the value is text then, also with options.
-test('with children the value is text', () => {
-  const onlyOpen = (value: 'open') => value;
-  const children = (
-    <SegmentedControl
-      defaultValue="open"
-      onChange={(next) => {
-        // @ts-expect-error The value can be any text.
-        onlyOpen(next);
-        const text: string = next;
-        return text;
-      }}
-    >
-      <Segment value="open">Open</Segment>
-      <Segment value="closed">Closed</Segment>
-    </SegmentedControl>
-  );
-  const mixed = (
-    <SegmentedControl
-      options={[{ value: 'open', label: 'Open' }]}
-      onChange={(next) => {
-        // @ts-expect-error The value can be any text.
-        onlyOpen(next);
-      }}
-    >
-      <Segment value="closed">Closed</Segment>
-    </SegmentedControl>
-  );
-  expect([children, mixed]).toHaveLength(2);
-});
-
 test('with Segment children, onChange gets a string, as a child can have any value', () => {
   type Status = 'open' | 'done';
   const onStatus = (status: Status) => status;
@@ -839,6 +808,17 @@ test('with Segment children, onChange gets a string, as a child can have any val
       <Segment value="closed">Closed</Segment>
     </SegmentedControl>
   );
+  // Also when `defaultValue` looks like it gives the type.
+  const fromDefault = (
+    <SegmentedControl
+      aria-label="Show"
+      defaultValue="open"
+      // @ts-expect-error A Segment child can give a value that is no Status.
+      onChange={onStatus}
+    >
+      <Segment value="closed">Closed</Segment>
+    </SegmentedControl>
+  );
   // Without a type argument, the options give the type.
   const inferred = (
     <SegmentedControl
@@ -850,7 +830,7 @@ test('with Segment children, onChange gets a string, as a child can have any val
       onChange={(status) => onStatus(status)}
     />
   );
-  expect([children, typed, mixed, inferred]).toHaveLength(4);
+  expect([children, typed, mixed, fromDefault, inferred]).toHaveLength(5);
 });
 
 describe('stories', () => {

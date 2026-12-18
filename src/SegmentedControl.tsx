@@ -149,6 +149,11 @@ export function SegmentedControl<T extends string = string>({
   // controlled value, or `defaultValue`.
   const resetValue = uncontrolled ? defaultValue : value;
 
+  // The input the group finds its form by, for a reset, and whether the
+  // user chose a segment after the last reset started.
+  const resetRef = useRef<HTMLInputElement>(null);
+  const chosenAfterReset = useRef(false);
+
   const contextValue = useMemo<SegmentedControlContextValue>(
     () => ({
       name: groupName,
@@ -175,8 +180,6 @@ export function SegmentedControl<T extends string = string>({
   // useFormReset calls back after the reset. A choice the user made after
   // the reset started is kept. Not the radio that is checked then: React
   // may have checked the old value again in a render in between.
-  const resetRef = useRef<HTMLInputElement>(null);
-  const chosenAfterReset = useRef(false);
   useEffect(() => {
     const input = resetRef.current!;
     const root = input.getRootNode();
