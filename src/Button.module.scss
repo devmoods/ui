@@ -116,34 +116,23 @@ a.root:not(.text) {
 }
 
 // For secondary actions that should not catch the eye, like Save draft:
-// text in the text color, on a light tint or with a thin border of it. The
-// tints are see-through, so they also work on a colored header.
+// in the color of the text around it, on a see-through tint of it or with
+// a thin border of it. So it works on the page and on a dark header.
+// `currentColor` in `color` is the color of the parent.
 .root.intent-neutral {
-  --on-color: var(--colors-primary-text);
-  --color-text: var(--colors-primary-text);
-  --CircularProgress-color: var(--colors-primary-text);
-  --color: color-mix(in srgb, var(--colors-primary-text) 8%, transparent);
-  --color-hover: color-mix(
-    in srgb,
-    var(--colors-primary-text) 12%,
-    transparent
-  );
-  --color-active: color-mix(
-    in srgb,
-    var(--colors-primary-text) 16%,
-    transparent
-  );
+  --on-color: currentColor;
+  --color-text: currentColor;
+  --CircularProgress-color: currentColor;
+  --color: color-mix(in srgb, currentColor 8%, transparent);
+  --color-hover: color-mix(in srgb, currentColor 12%, transparent);
+  --color-active: color-mix(in srgb, currentColor 16%, transparent);
 }
 
 // Not the field border, which is transparent in themes that draw fields
 // with a shadow.
 .outlined.intent-neutral {
-  --color: color-mix(in srgb, var(--colors-primary-text) 30%, transparent);
-  --color-hover: color-mix(
-    in srgb,
-    var(--colors-primary-text) 50%,
-    transparent
-  );
+  --color: color-mix(in srgb, currentColor 30%, transparent);
+  --color-hover: color-mix(in srgb, currentColor 50%, transparent);
   --color-active: var(--color-hover);
 }
 

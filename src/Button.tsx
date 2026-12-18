@@ -17,7 +17,7 @@ import { cx, withAs } from './utils';
 import { VisuallyHidden } from './VisuallyHidden';
 
 export type ButtonVariant = 'contained' | 'outlined' | 'text';
-/** `neutral` is for secondary actions, in the text color. */
+/** `neutral` is for secondary actions, in the color of the text around it. */
 export type ButtonIntent = 'danger' | 'neutral' | 'none';
 export type ButtonSize = 's' | 'm' | 'l';
 

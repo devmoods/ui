@@ -846,9 +846,10 @@ Prefer `Stack` props over margin classes for space between elements.
 ### Actions
 
 - `Button`: `variant` `contained` (default), `outlined` or `text`.
-  `intent` `danger`, `neutral` or `none`. `neutral` is in the text color
-  (contained: on a light see-through tint, outlined: with a thin border
-  mixed from it), for secondary actions like Save draft or Back, so only
+  `intent` `danger`, `neutral` or `none`. `neutral` is in the color of the
+  text around it (contained: on a light see-through tint of it, outlined:
+  with a thin border of it), so it works on the page and on a dark
+  header, for secondary actions like Save draft or Back, so only
   the main action has the primary color. `color` only changes a button
   with `intent="none"`; danger and neutral keep their colors. A
   disabled button is faded to half. `size` `s`, `m`, `l`. `isPending` shows a

@@ -1,20 +1,46 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 import { storybookTheme } from './helpers';
 
-// Paints a CSS color, also color-mix() and oklch(), to sRGB. A see-through
-// color is painted over the page surface, as it is seen.
-function rgb(page: Page, color: string) {
-  return page.evaluate((value) => {
+// The colors of a button as seen in sRGB, also from color-mix() and
+// oklch(): its border, its text and spinner, and what is behind it (the
+// background of the nearest parent that has one). See-through colors are
+// painted over what is behind them.
+function seen(button: Locator) {
+  return button.evaluate((node) => {
     const context = document.createElement('canvas').getContext('2d')!;
-    context.fillStyle = getComputedStyle(
-      document.documentElement,
-    ).getPropertyValue('--colors-surface');
-    context.fillRect(0, 0, 1, 1);
-    context.fillStyle = value;
-    context.fillRect(0, 0, 1, 1);
-    return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
-  }, color);
+    const paint = (...layers: string[]) => {
+      for (const layer of layers) {
+        context.fillStyle = layer;
+        context.fillRect(0, 0, 1, 1);
+      }
+      return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    };
+    let parent = node.parentElement;
+    let behind = 'white';
+    while (parent) {
+      const color = getComputedStyle(parent).backgroundColor;
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const opaque = context.getImageData(0, 0, 1, 1).data[3] > 0;
+      if (opaque || parent === document.body) {
+        behind = color;
+        break;
+      }
+      parent = parent.parentElement;
+    }
+    const style = getComputedStyle(node);
+    const spinner = node.querySelector('[role="progressbar"]');
+    return {
+      behind: paint('white', behind),
+      border: paint('white', behind, style.borderTopColor),
+      text: paint('white', behind, style.color),
+      spinner: spinner
+        ? paint('white', behind, getComputedStyle(spinner).color)
+        : null,
+    };
+  });
 }
 
 function luminance(color: number[]) {
@@ -29,12 +55,6 @@ function contrast(a: number[], b: number[]) {
   const [x, y] = [luminance(a), luminance(b)];
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
-
-const css = (element: Locator, property: string) =>
-  element.evaluate(
-    (node, name) => getComputedStyle(node).getPropertyValue(name),
-    property,
-  );
 
 // Clay draws fields with a shadow, and its field border is transparent.
 for (const theme of ['default', 'clay']) {
@@ -53,23 +73,41 @@ for (const theme of ['default', 'clay']) {
     await pick('Outlined');
     await pick('Neutral');
     const button = page.getByRole('button', { name: 'New invoice' }).first();
-    const surface = await rgb(
-      page,
-      await page.evaluate(() =>
-        getComputedStyle(document.documentElement).getPropertyValue(
-          '--colors-surface',
-        ),
-      ),
-    );
 
-    const border = await rgb(page, await css(button, 'border-top-color'));
-    expect(contrast(border, surface)).toBeGreaterThanOrEqual(1.5);
+    const atRest = await seen(button);
+    expect(contrast(atRest.border, atRest.behind)).toBeGreaterThanOrEqual(1.5);
+    expect(contrast(atRest.text, atRest.behind)).toBeGreaterThanOrEqual(4.5);
+
+    // On a dark header it takes the header's text color. The stage of
+    // the story animates its colors, so the button goes in a plain bar.
+    await button.evaluate((node) => {
+      const bar = document.createElement('div');
+      bar.id = 'dark-bar';
+      bar.style.background = '#0b1d3a';
+      bar.style.color = '#ffffff';
+      node.before(bar);
+      bar.append(node);
+    });
+    const onHeader = await seen(button);
+    expect(onHeader.behind).toEqual([11, 29, 58]);
+    expect(onHeader.text).toEqual([255, 255, 255]);
+    expect(contrast(onHeader.border, onHeader.behind)).toBeGreaterThanOrEqual(
+      1.5,
+    );
+    await button.evaluate((node) => {
+      const bar = node.parentElement!;
+      bar.before(node);
+      bar.remove();
+    });
 
     await pick('Pending');
-    const spinner = button.getByRole('progressbar', { includeHidden: true });
-    await expect(spinner).toBeAttached();
-    const stroke = await rgb(page, await css(spinner, 'color'));
-    expect(contrast(stroke, surface)).toBeGreaterThanOrEqual(4.5);
+    await expect(
+      button.getByRole('progressbar', { includeHidden: true }),
+    ).toBeAttached();
+    const pending = await seen(button);
+    expect(contrast(pending.spinner!, pending.behind)).toBeGreaterThanOrEqual(
+      4.5,
+    );
     await expect(button).toHaveCSS('opacity', '0.95');
     await expect(button).toHaveCSS('cursor', 'default');
 

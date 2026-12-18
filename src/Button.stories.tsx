@@ -66,12 +66,13 @@ export function Playground() {
         Use one <code>contained</code> button for the main action on a screen,{' '}
         <code>outlined</code> for other actions next to it, and{' '}
         <code>text</code> for small actions like Cancel.{' '}
-        <code>intent="neutral"</code> draws a button in the text color, for
-        secondary actions like Save draft or Back. <code>isPending</code> shows
-        a spinner and keeps the width, so the layout does not jump. A button
-        with only an icon needs an <code>aria-label</code>. Its tap area is at
-        least 44px, also at size <code>s</code>. To give filled buttons depth,
-        set <code>button.containedShadow</code> and{' '}
+        <code>intent="neutral"</code> draws a button in the color of the text
+        around it, for secondary actions like Save draft or Back.{' '}
+        <code>isPending</code> shows a spinner and keeps the width, so the
+        layout does not jump. A button with only an icon needs an{' '}
+        <code>aria-label</code>. Its tap area is at least 44px, also at size{' '}
+        <code>s</code>. To give filled buttons depth, set{' '}
+        <code>button.containedShadow</code> and{' '}
         <code>button.containedActiveShadow</code> in <code>createTheme</code>.
       </Intro>
       <PlaygroundLayout
