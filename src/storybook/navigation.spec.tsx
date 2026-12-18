@@ -1,5 +1,11 @@
-import { act, render, screen } from '@testing-library/react';
-import { userEvent } from '@testing-library/user-event';
+import {
+  act,
+  configure,
+  getConfig,
+  render,
+  screen,
+} from '@testing-library/react';
+import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { StrictMode, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 
@@ -38,6 +44,23 @@ function renderApp(initialPath: string) {
   }
 
   return render(<App />, { wrapper: Wrapper });
+}
+
+// Clicks a link to another page. A story page that is not loaded yet
+// suspends, so the click must be in an awaited `act`, or React never shows
+// the page. user-event turns the act environment off while it waits
+// between events, and an update in that time (like the Share dialog's
+// animation frame) logs "The current testing environment is not configured
+// to support act(...)". So user-event does not wrap the click here, and the
+// act environment stays on.
+async function clickAndLoad(user: UserEvent, element: Element) {
+  const { asyncWrapper } = getConfig();
+  configure({ asyncWrapper: (callback) => callback() });
+  try {
+    await act(() => user.click(element));
+  } finally {
+    configure({ asyncWrapper });
+  }
 }
 
 function isVisibleInContainer(element: Element | null, container: Element) {
@@ -79,13 +102,21 @@ function observeBlankOrLoader(main: HTMLElement) {
   };
 }
 
+let consoleError: ReturnType<typeof vi.spyOn>;
+
 beforeEach(() => {
   window.scrollTo = vi.fn();
+  consoleError = vi.spyOn(console, 'error');
 });
 
 afterEach(() => {
-  vi.restoreAllMocks();
-  localStorage.clear();
+  try {
+    // No act(...) warnings or other errors from React.
+    expect(consoleError).not.toHaveBeenCalled();
+  } finally {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  }
 });
 
 test('navigating between component pages never flashes a blank loading state', async () => {
@@ -98,18 +129,14 @@ test('navigating between component pages never flashes a blank loading state', a
 
   const tracker = observeBlankOrLoader(screen.getByRole('main'));
   try {
-    await act(async () => {
-      await user.click(screen.getByRole('link', { name: 'Alert' }));
-    });
+    await clickAndLoad(user, screen.getByRole('link', { name: 'Alert' }));
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Alert' }),
     ).toBeInTheDocument();
     expect(tracker.sawBlankOrLoader()).toBe(false);
 
     // Revisiting a loaded component also switches without blinking.
-    await act(async () => {
-      await user.click(screen.getByRole('link', { name: 'Badge' }));
-    });
+    await clickAndLoad(user, screen.getByRole('link', { name: 'Badge' }));
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Badge' }),
     ).toBeInTheDocument();
@@ -132,9 +159,7 @@ test('navigating from Home to a component page never flashes a blank loading sta
 
   const tracker = observeBlankOrLoader(screen.getByRole('main'));
   try {
-    await act(async () => {
-      await user.click(screen.getByRole('link', { name: 'Divider' }));
-    });
+    await clickAndLoad(user, screen.getByRole('link', { name: 'Divider' }));
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Divider' }),
     ).toBeInTheDocument();
@@ -150,9 +175,7 @@ test('unknown component routes show an error alert with a link back to Home', as
 
   expect(screen.getByRole('alert')).toHaveTextContent('Unknown component');
 
-  await act(async () => {
-    await user.click(screen.getByRole('link', { name: 'Back to Home' }));
-  });
+  await clickAndLoad(user, screen.getByRole('link', { name: 'Back to Home' }));
   expect(
     await screen.findByRole('heading', {
       level: 1,

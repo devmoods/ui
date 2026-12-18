@@ -42,7 +42,11 @@ runs the tests. Arguments go to `playwright test`, like
   A sheet closes when swiped down and
   opens again at once, a long press on a link shows its tooltip without
   following the link, pull to refresh loads new items, and everything that
-  can be tapped in a story is at least 44px.
+  can be tapped in a story is at least 44px. The check measures what the
+  finger hits: the visible box of a text field, and the labels of a small
+  or hidden checkbox, radio or file input. It leaves out what can not be tapped:
+  visually hidden elements, like a skip link, and elements off the page.
+  A test page with a 32px button checks the check itself.
   MobileNavigationStack restores focus, drafts and list scrolling. A touch
   at the edge can peek, cancel or go back one view. React Router handles
   browser Back with no extra slide. With swipe-back enabled the profile
