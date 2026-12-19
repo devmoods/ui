@@ -336,7 +336,8 @@ In a Hagos worktree:
   or needs the user to decide, say so instead of changing code.
 
 CI (`.github/workflows/main.yml`) runs lint, test, check:docs and build on
-every push, and `pnpm test:e2e:next` in a separate job, also on every push.
+every push, and `pnpm test:e2e:next` in a separate job on every push and
+on pull requests from forks.
 `postbuild.sh` checks the package types with `attw`. Never edit `dist/`.
 
 When you change public behavior, say so in the commit message, and update

@@ -1,8 +1,11 @@
 name: CI
-on: [push]
+# Pull requests from forks push to the fork, so this repo gets only the
+# pull_request event for them. Pull requests from branches here run on push.
+on: [push, pull_request]
 
 jobs:
   test:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     env:
       CI: true
@@ -26,8 +29,9 @@ jobs:
       - run: pnpm run build
 
   # The library in real apps, with Playwright. See e2e/README.md.
-  # Runs on every push, so pull requests show it too. It takes many minutes.
+  # Runs on every push and on pull requests from forks. It takes many minutes.
   e2e-next:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     env:
       CI: true
