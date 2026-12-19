@@ -29,6 +29,12 @@ export const props = {
       { id: 2, customer: 'Bolt', amount: 50 },
     ],
   },
+  MemberList: {
+    members: [
+      { id: 1, name: 'Åse', email: 'ase@example.com', role: 'admin' as const },
+      { id: 2, name: 'Bo', email: 'bo@example.com', role: 'member' as const },
+    ],
+  },
   Language: { language: 'nb' as const, children: <p>Innhold</p> },
   App: { children: <p>Inside App</p> },
   LinkButton: { href: '/server', children: 'Link button' },

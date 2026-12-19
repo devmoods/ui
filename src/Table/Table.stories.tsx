@@ -133,7 +133,10 @@ export function ProductList() {
       ),
     [sorted, inStockOnly, category, query],
   );
-  const pagination = usePaginationControls(items.length);
+  // A new search or filter starts on page 1.
+  const pagination = usePaginationControls(items.length, {
+    resetPageOn: [query, inStockOnly, category],
+  });
   const filterCount = [inStockOnly, category].filter(Boolean).length;
 
   return (
@@ -487,34 +490,33 @@ function getOrders() {
 }
 
 /**
- * 100 000 orders, sorted and paginated in the browser. Click a header to
- * sort, and type to search. The columns are written inline, as they often
- * are: the table only sorts again when the items or the sort change.
+ * 100 000 orders, sorted, searched and paginated in the browser. Click a
+ * header to sort, and type to search. `search` ignores case and accents,
+ * and goes back to page 1. The columns are written inline, as they often are:
+ * the table only sorts again when the items or the sort change. Here this
+ * component renders again only when the search changes, and then the table
+ * searches anyway. When the parent renders again for other reasons, like a
+ * `page` it holds or a filter next to the table, inline columns make the
+ * table read the search values of all rows again. With very many rows,
+ * make the columns once then, outside or with `useMemo`.
  */
 export function HundredThousandRows() {
   const orders = getOrders();
   const search = useInputState('');
-  const query = search.value.trim().toLowerCase();
-  const items = useMemo(
-    () =>
-      query
-        ? orders.filter((order) => order.customer.toLowerCase().includes(query))
-        : orders,
-    [orders, query],
-  );
 
   return (
     <Stack spacing="s">
       <SearchInput
         {...search}
-        aria-label="Search customers"
-        placeholder="Search customers"
+        aria-label="Search orders"
+        placeholder="Search customer, order or status"
         style={{ maxWidth: 360 }}
       />
       <TableContainer>
         <SmartTable
           caption="Orders"
-          items={items}
+          items={orders}
+          search={search.value}
           limits={[10, 50, 100]}
           columns={[
             {
@@ -530,6 +532,8 @@ export function HundredThousandRows() {
             {
               id: 'status',
               header: 'Status',
+              // Search the text people see, not the key.
+              search: (order) => ORDER_STATUS[order.status].label,
               renderCell: (order) => (
                 <Badge intent={ORDER_STATUS[order.status].intent}>
                   {ORDER_STATUS[order.status].label}
@@ -540,6 +544,8 @@ export function HundredThousandRows() {
               id: 'amount',
               header: 'Amount',
               renderCell: (order) => formatCurrency(order.amount),
+              // The digits of the number are not the text people see.
+              search: false,
               align: 'right',
             },
             {

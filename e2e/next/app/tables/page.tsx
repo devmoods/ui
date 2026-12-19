@@ -80,6 +80,19 @@ export default function TablesPage() {
         defaultSortColumns={['name']}
       />
       <PlainTable />
+      {/* A search from the start, like from the URL. The browser's own
+          language must not change which rows match: in Turkish, `I` in
+          lower case is `ı`, not `i`. */}
+      <SmartTable
+        id="search"
+        caption="Search"
+        items={[
+          { id: 1, name: 'Ira' },
+          { id: 2, name: 'Bo' },
+          { id: 3, name: 'Liv' },
+        ]}
+        search="i"
+      />
     </main>
   );
 }

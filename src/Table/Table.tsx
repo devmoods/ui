@@ -17,7 +17,10 @@ import {
 import { createTableSorting, type SortKey, useSorting } from './sorting';
 
 import { CircularProgress } from '../CircularProgress';
+import { intlLocales } from '../languageTag';
 import { Stack } from '../Layout';
+import { useLocale } from '../LocaleProvider';
+import { searchText } from '../searchText';
 import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
 import { cx, useForkedRef } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
@@ -191,6 +194,14 @@ export interface SmartTableDefinition<T extends object> {
    * the same name as `id`. `false` makes the column not sortable.
    */
   sort?: ((obj: T) => unknown) | false;
+  /**
+   * The text `search` looks for in this column. Without it, the field with
+   * the same name as `id`, when it is a text or a number. A number is
+   * matched as plain digits, not as the cell shows it, so give a column
+   * with a timestamp, an amount or a code its own text, or `false`, which
+   * leaves the column out of the search.
+   */
+  search?: ((obj: T) => string | number | null | undefined) | false;
   /** Width in percent of the table. */
   width?: number;
   /** Text alignment of the header and the cells. Use `right` for numbers. */
@@ -236,6 +247,13 @@ export interface SmartTableProps<T extends object> extends Omit<
   /** The sort columns to start with, when the table holds the state. */
   defaultSortColumns?: string[];
   onSortChange?: (sortColumns: string[]) => void;
+  /**
+   * Shows only the rows where a column holds this text, for example the
+   * value of a `SearchInput`. Case and accents are ignored, so `cafe`
+   * finds `Café`. A change goes back to page 1. With `manual`, the table
+   * shows the items as they are: send the text to the server.
+   */
+  search?: string;
 }
 
 function useColumns<T extends object>(
@@ -278,6 +296,79 @@ const defaultGetRowId = <T extends object>(row: T) => {
   return id;
 };
 
+// The search values of a row: the value of each column that is searched.
+function rowSearchValues<T extends object>(
+  row: T,
+  columns: SmartTableDefinition<T>[],
+) {
+  const values: string[] = [];
+  for (const column of columns) {
+    if (column.search === false) {
+      continue;
+    }
+    const value =
+      typeof column.search === 'function'
+        ? column.search(row)
+        : (row as Record<string, unknown>)[column.id];
+    if (typeof value === 'string' || typeof value === 'number') {
+      values.push(String(value));
+    }
+  }
+  return values;
+}
+
+// The rows where one column holds the search text. The values of a row are
+// searched as one text, on lines of their own, made ready for search once
+// and kept as long as the values are the same, so typing stays fast with
+// many rows. Lower case follows `locale`, not the machine, so the server
+// and the browser find the same rows.
+function useSearchedItems<T extends object>(
+  items: T[],
+  columns: SmartTableDefinition<T>[],
+  search: string,
+  locale: string | undefined,
+) {
+  const [cache] = useState(
+    () =>
+      new WeakMap<object, { value: string; locale: string; text: string }>(),
+  );
+  // One tag that Intl knows, not a list, as a list makes lower case much
+  // slower. A tag Intl does not know, like `sma`, gives `en`, not the
+  // language of the machine.
+  const caseLocale = useMemo(
+    () => new Intl.Collator(intlLocales(locale)).resolvedOptions().locale,
+    [locale],
+  );
+  return useMemo(() => {
+    const query = searchText(search, caseLocale);
+    if (query === '') {
+      return items;
+    }
+    // A text on more than one line could match across two columns in the
+    // text of the row, so each value is searched on its own.
+    const multiline = query.includes('\n');
+    return items.filter((row) => {
+      const values = rowSearchValues(row, columns);
+      if (multiline) {
+        return values.some((value) =>
+          searchText(value, caseLocale).includes(query),
+        );
+      }
+      const value = values.join('\n');
+      let entry = cache.get(row);
+      if (entry?.value !== value || entry.locale !== caseLocale) {
+        entry = {
+          value,
+          locale: caseLocale,
+          text: searchText(value, caseLocale),
+        };
+        cache.set(row, entry);
+      }
+      return entry.text.includes(query);
+    });
+  }, [items, columns, search, caseLocale, cache]);
+}
+
 const columnWidth = (column: SmartTableDefinition<any>) =>
   column.width != null ? `${column.width}%` : undefined;
 
@@ -295,6 +386,7 @@ export function SmartTable<T extends object>({
   sortColumns,
   defaultSortColumns,
   onSortChange,
+  search,
   renderFooter,
   isPending,
   ...tableProps
@@ -336,11 +428,17 @@ export function SmartTable<T extends object>({
     () => (isSorting ? sorted(items ?? []) : (items ?? [])),
     [isSorting, sorted, items],
   );
+  // Search after sorting, so the sorted rows are kept while the user types.
+  // Space before and after is not part of the search, so it is not a new
+  // search either.
+  const query = manual ? '' : (search ?? '').trim();
+  const locale = useLocale();
+  const shownItems = useSearchedItems(sortedItems, columns, query, locale);
 
   // Without a `total`, the count is not known while the items load
   // (`items={null}`, or `isPending` with the last rows still shown). Then
   // the page the user picked is kept.
-  const itemCount = items == null ? null : items.length;
+  const itemCount = items == null ? null : shownItems.length;
   let knownTotal = itemCount;
   if (manual) {
     knownTotal = total ?? (isPending ? null : itemCount);
@@ -351,8 +449,11 @@ export function SmartTable<T extends object>({
     limit,
     onLimitChange,
     defaultLimit: limits?.[0],
+    // With `manual` the app searches, and goes back to page 1 itself. The
+    // table must not ask for page 1 when it turns on `manual`.
+    resetPageOn: manual ? undefined : [query],
   });
-  const pageItems = manual ? sortedItems : pagination.paginate(sortedItems);
+  const pageItems = manual ? shownItems : pagination.paginate(shownItems);
 
   return (
     <Table

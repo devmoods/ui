@@ -38,6 +38,23 @@ test('sorted tables hydrate with the same order as the server', async ({
   expect(await names(page, 'nb')).toEqual(['Zoe', 'Åse']);
 });
 
+test.describe('in a Turkish browser', () => {
+  test.use({ locale: 'tr-TR' });
+
+  test('a search from the start finds the same rows as on the server', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/tables');
+
+    // In Turkish, `I` in lower case is `ı`, so the browser's own language
+    // would leave out Ira. The table uses the language of LocaleProvider.
+    expect(
+      await page.locator('#search tbody tr td:nth-child(2)').allTextContents(),
+    ).toEqual(['Ira', 'Liv']);
+    await expect(page.locator('#search tfoot')).toContainText('1 to 2 of 2');
+  });
+});
+
 async function clickCenter(page: Page, locator: Locator) {
   const box = (await locator.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

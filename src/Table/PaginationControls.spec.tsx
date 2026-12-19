@@ -123,6 +123,174 @@ test('follows a controlled page and limit', () => {
   expect(onPageChange).not.toHaveBeenCalled();
 });
 
+test('goes back to page 1 in the same render when resetPageOn changes', () => {
+  const onPageChange = vi.fn();
+  const pages: number[] = [];
+  const { result, rerender } = renderHook(
+    ({ query, total }) => {
+      const pagination = usePaginationControls(total, {
+        onPageChange,
+        resetPageOn: [query],
+      });
+      pages.push(pagination.props.page);
+      return pagination;
+    },
+    { initialProps: { query: '', total: 100 } },
+  );
+  act(() => result.current.props.onPageChange(5));
+  onPageChange.mockClear();
+  pages.length = 0;
+
+  // Fewer rows would move it to page 2, but the new search goes to page 1.
+  rerender({ query: 'a', total: 15 });
+
+  expect(result.current.props.page).toBe(1);
+  expect(pages).not.toContain(5);
+  expect(pages).not.toContain(2);
+  expect(onPageChange.mock.calls).toEqual([[1]]);
+});
+
+test('does not go back to page 1 when the resetPageOn values stay the same', () => {
+  const onPageChange = vi.fn();
+  const { result, rerender } = renderHook(
+    ({ query }) =>
+      usePaginationControls(100, { onPageChange, resetPageOn: [query, 2] }),
+    { initialProps: { query: 'a' } },
+  );
+  act(() => result.current.props.onPageChange(3));
+  onPageChange.mockClear();
+
+  // A new list with the same values, as from `resetPageOn={[query, 2]}`.
+  rerender({ query: 'a' });
+
+  expect(result.current.props.page).toBe(3);
+  expect(onPageChange).not.toHaveBeenCalled();
+});
+
+test('asks the app to go to page 1 when it holds the page and resetPageOn changes', () => {
+  const onPageChange = vi.fn();
+  const { result, rerender } = renderHook(
+    ({ page, query }) =>
+      usePaginationControls(100, { page, onPageChange, resetPageOn: [query] }),
+    { initialProps: { page: 4, query: '' } },
+  );
+
+  rerender({ page: 4, query: 'a' });
+  expect(onPageChange.mock.calls).toEqual([[1]]);
+  // The app owns the page, so it stays until the app moves it.
+  expect(result.current.props.page).toBe(4);
+
+  // Once, not on every render.
+  rerender({ page: 4, query: 'a' });
+  expect(onPageChange).toHaveBeenCalledTimes(1);
+
+  // Nothing to ask on page 1.
+  rerender({ page: 1, query: 'a' });
+  rerender({ page: 1, query: 'ab' });
+  expect(onPageChange).toHaveBeenCalledTimes(1);
+});
+
+test('a resetPageOn with more or fewer values counts as a change', () => {
+  const { result, rerender } = renderHook(
+    ({ resetPageOn }) => usePaginationControls(100, { resetPageOn }),
+    { initialProps: { resetPageOn: ['a'] as unknown[] } },
+  );
+  act(() => result.current.props.onPageChange(3));
+  rerender({ resetPageOn: ['a', 'b'] });
+  expect(result.current.props.page).toBe(1);
+
+  act(() => result.current.props.onPageChange(3));
+  rerender({ resetPageOn: ['a'] });
+  expect(result.current.props.page).toBe(1);
+});
+
+function renderWithReset(controlled: boolean) {
+  const onPageChange = vi.fn();
+  const view = renderHook(
+    ({ resetPageOn }: { resetPageOn: unknown[] | undefined }) =>
+      usePaginationControls(100, {
+        onPageChange,
+        page: controlled ? 3 : undefined,
+        resetPageOn,
+      }),
+    { initialProps: { resetPageOn: undefined as unknown[] | undefined } },
+  );
+  if (!controlled) {
+    act(() => view.result.current.props.onPageChange(3));
+  }
+  onPageChange.mockClear();
+  return { ...view, onPageChange };
+}
+
+test.each([false, true])(
+  'turning resetPageOn on, or off and on with the same values, keeps the page (controlled: %s)',
+  (controlled) => {
+    const { result, rerender, onPageChange } = renderWithReset(controlled);
+
+    // Turned on, with no values before.
+    rerender({ resetPageOn: ['a'] });
+    // Turned off, and on again with the same values.
+    rerender({ resetPageOn: undefined });
+    rerender({ resetPageOn: ['a'] });
+
+    expect(result.current.props.page).toBe(3);
+    expect(onPageChange).not.toHaveBeenCalled();
+  },
+);
+
+test.each([false, true])(
+  'turning resetPageOn on with other values than before it was off goes to page 1 (controlled: %s)',
+  (controlled) => {
+    const { result, rerender, onPageChange } = renderWithReset(controlled);
+    rerender({ resetPageOn: ['a'] });
+
+    // A page picked while it is off still counts against the values from
+    // before it was off.
+    rerender({ resetPageOn: undefined });
+    if (!controlled) {
+      act(() => result.current.props.onPageChange(4));
+      onPageChange.mockClear();
+    }
+    rerender({ resetPageOn: ['b'] });
+
+    expect(onPageChange.mock.calls).toEqual([[1]]);
+    // The app holds the page, so it stays until the app moves it.
+    expect(result.current.props.page).toBe(controlled ? 3 : 1);
+  },
+);
+
+test.each([false, true])(
+  'an object made during render in resetPageOn does not loop (controlled: %s)',
+  (controlled) => {
+    const onPageChange = vi.fn();
+    let renders = 0;
+    const { result, rerender } = renderHook(
+      ({ page }: { page: number | undefined }) => {
+        renders++;
+        return usePaginationControls(100, {
+          page,
+          onPageChange,
+          resetPageOn: [{ category: 'fruit' }],
+        });
+      },
+      { initialProps: { page: controlled ? 3 : undefined } },
+    );
+    if (!controlled) {
+      act(() => result.current.props.onPageChange(3));
+    }
+
+    renders = 0;
+    rerender({ page: controlled ? 3 : undefined });
+    rerender({ page: controlled ? 1 : undefined });
+    rerender({ page: controlled ? 1 : undefined });
+
+    // A new object is a change, so it goes to page 1, and then stays.
+    expect(result.current.props.page).toBe(1);
+    expect(onPageChange).toHaveBeenLastCalledWith(1);
+    expect(renders).toBeLessThan(10);
+  },
+);
+
 test.each([
   { page: 0, limit: 10, rows: items(25).slice(0, 10), range: '1 to 10 of 25' },
   { page: -1, limit: 10, rows: items(25).slice(0, 10), range: '1 to 10 of 25' },

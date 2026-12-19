@@ -2874,6 +2874,96 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
   readers. Shift and click sorts by more columns. Keep the header text
   plain: no `Tooltip`, links or buttons inside it.
 
+### Search in a table
+
+Pass the text of a `SearchInput` as `search`. The table shows only the
+rows where a column holds the text.
+
+```tsx
+import { SearchInput, SmartTable, Stack, TableContainer } from '@devmoods/ui';
+import { useState } from 'react';
+
+interface Member {
+  id: number;
+  name: string;
+  email: string;
+  role: 'admin' | 'member';
+}
+
+const roleLabels = { admin: 'Admin', member: 'Member' };
+
+export function MemberList({ members }: { members: Member[] }) {
+  const [query, setQuery] = useState('');
+
+  return (
+    <Stack spacing="s">
+      <SearchInput
+        label="Search members"
+        value={query}
+        onChange={(e) => setQuery(e.currentTarget.value)}
+      />
+      <TableContainer>
+        <SmartTable
+          caption="Members"
+          items={members}
+          search={query}
+          renderEmpty={({ numColumns }) => (
+            <tr>
+              <td colSpan={numColumns}>No members match the search.</td>
+            </tr>
+          )}
+          columns={[
+            {
+              id: 'name',
+              header: 'Name',
+              renderCell: (member) => member.name,
+            },
+            {
+              id: 'email',
+              header: 'Email',
+              renderCell: (member) => member.email,
+            },
+            {
+              id: 'role',
+              header: 'Role',
+              renderCell: (member) => roleLabels[member.role],
+              search: (member) => roleLabels[member.role],
+            },
+          ]}
+        />
+      </TableContainer>
+    </Stack>
+  );
+}
+```
+
+- Case and accents are ignored, so `cafe` finds `Café` and `ase` finds
+  `Åse`. Letters of their own, like `ø` and `æ`, are not changed. Space
+  before and after the text is ignored. Lower case follows the language
+  from `LocaleProvider` (English without one), so the server and the
+  browser find the same rows.
+- By default a column is searched by the field named `id`, when it is a
+  text or a number. A number is matched as plain digits, like `1234.5`,
+  not as the cell shows it. So give a column with a timestamp, an amount
+  in øre or a code `search: (row) => text` (the text people see) or
+  `search: false`, or a short search like `20` finds almost every row. A
+  date, a list or an object is not searched. A label for a status key
+  needs `search` too.
+- A row matches when one column holds the whole text. The text is not
+  split into words.
+- A new search goes back to page 1. When you hold `page`, the table calls
+  `onPageChange(1)`.
+- The rows keep the sort order while the user types. With 100 000 rows,
+  each key takes a few hundredths of a second on a laptop. While a search
+  is on, the table also reads the search values of all rows again when the
+  component that renders it renders again with new `columns`, like on a
+  page click when you hold `page`. Columns written inline are new on every
+  render, so for very many rows make them once: outside the component, or
+  with `useMemo`.
+- With `manual`, `search` does nothing. Send the text to the server, and
+  go back to page 1 yourself. "Search as the user types" shows how to
+  wait until the user stops typing.
+
 ### Tables with data from an API
 
 When the server sorts and paginates, pass `manual`. The table shows
@@ -2998,6 +3088,13 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   onLimitChange })` gives `props` for `PaginationControls` and `paginate`
   for items in the browser. Leave out the options to let the hook hold
   the state.
+  `resetPageOn: [query, category]` goes back to page 1 when one of the
+  values changes, like the search text or a filter. Values are compared
+  with `Object.is`, so pass texts, numbers and booleans. An object made
+  during render is new on every render, so the page could never leave 1.
+  `resetPageOn: undefined` turns it off. Turned on again, the values are
+  compared with the ones from before it was off: the page stays when they
+  are the same, or when there were none.
 - `PaginationControlsRowLimitSelect` is the "rows per page" field of
   `PaginationControls`, for your own layout: `value`, `onChange` and
   `options`, a list of numbers.
