@@ -1534,6 +1534,113 @@ describe('as a sheet', () => {
     expect(field).toHaveFocus();
   });
 
+  // A tap like Safari's on iPhone: the mouse events come after the touch,
+  // and the option takes focus unless the mousedown is prevented. The mouse
+  // moves to the finger, so Ariakit sees it move.
+  let mouseX = 0;
+  const safariTap = (element: HTMLElement) => {
+    fireEvent.pointerDown(element, { pointerType: 'touch', isPrimary: true });
+    fireEvent.pointerUp(element, { pointerType: 'touch', isPrimary: true });
+    mouseX += 10;
+    fireEvent.mouseMove(element, { screenX: mouseX, screenY: 100 });
+    if (fireEvent.mouseDown(element, { detail: 1 })) {
+      act(() => element.focus());
+    }
+    fireEvent.mouseUp(element, { detail: 1 });
+    fireEvent.click(element, { detail: 1 });
+  };
+
+  // Ariakit moved focus from an option on to the search field. Done in a tap
+  // on an iPhone, that opened the keyboard. The sheet moved up over it, the
+  // list moved, and the tap only stopped the list. Safari does not focus a
+  // button on a tap, so the field may not have focus.
+  for (const multiple of [false, true]) {
+    for (const fieldFocus of [true, false]) {
+      test(`a tap on an option does not move focus to the search field (multiple: ${multiple}, field focused: ${fieldFocus})`, async () => {
+        const onChange = vi.fn();
+        render(
+          <Picker
+            label="Fruit"
+            sheet
+            searchable
+            multiple={multiple as false}
+            options={fruits}
+            // Ariakit focuses the chosen option when the list opens.
+            defaultValue={(multiple ? ['apple'] : 'apple') as string}
+            onChange={onChange}
+          />,
+        );
+        const field = screen.getByRole('combobox', { name: 'Fruit' });
+        const focused: Element[] = [];
+        const onFocusIn = (e: Event) => focused.push(e.target as Element);
+        document.addEventListener('focusin', onFocusIn);
+        if (fieldFocus) {
+          act(() => field.focus());
+        }
+        fireEvent.pointerDown(field, { pointerType: 'touch' });
+        fireEvent.click(field);
+        const search = await screen.findByRole('combobox', { name: 'Search' });
+        await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+        safariTap(option('Date'));
+        expect(onChange).toHaveBeenLastCalledWith(
+          multiple ? ['apple', 'date'] : 'date',
+        );
+        if (multiple) {
+          safariTap(option('Banana'));
+          expect(onChange).toHaveBeenLastCalledWith([
+            'apple',
+            'date',
+            'banana',
+          ]);
+          expect(screen.getByRole('listbox')).toBeInTheDocument();
+        } else {
+          await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+        }
+        document.removeEventListener('focusin', onFocusIn);
+        expect(focused).not.toContain(search);
+        if (fieldFocus) {
+          expect(field).toHaveFocus();
+        }
+      });
+    }
+  }
+
+  test('a tap on an option keeps focus in the search field after the user tapped it', async () => {
+    const onChange = vi.fn();
+    render(
+      <Picker
+        label="Fruit"
+        sheet
+        searchable
+        multiple
+        options={fruits}
+        onChange={onChange}
+      />,
+    );
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+    fireEvent.pointerDown(field, { pointerType: 'touch' });
+    fireEvent.click(field);
+    const search = await screen.findByRole('combobox', { name: 'Search' });
+    // The user taps the search field to type, and the keyboard opens.
+    fireEvent.pointerDown(search, { pointerType: 'touch' });
+    act(() => search.focus());
+
+    safariTap(option('Date'));
+    expect(onChange).toHaveBeenLastCalledWith(['date']);
+    expect(search).toHaveFocus();
+  });
+
+  test('a click with the mouse on an option still moves focus to the search field', async () => {
+    const user = userEvent.setup();
+    render(<Picker label="Fruit" sheet searchable multiple options={fruits} />);
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    const search = await screen.findByRole('combobox', { name: 'Search' });
+    act(() => screen.getByRole('combobox', { name: 'Fruit' }).focus());
+    await user.click(option('Date'));
+    expect(search).toHaveFocus();
+  });
+
   test('is named by the label, and has its own close button', async () => {
     const user = userEvent.setup();
     render(<Picker label="Fruit" sheet options={fruits} />);

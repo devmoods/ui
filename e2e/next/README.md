@@ -123,6 +123,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   scrolls sideways and swipes close only at its edge, and a long title
   leaves the form in reach. In WebKit too: a long title takes focus with
   Tab and scrolls with End, and a short one is not in the tab order.
+- `tests/picker.spec.ts`: a tap on an option in a scrolled `Picker` sheet
+  on a phone chooses it, and does not move focus to the search field,
+  which would open the keyboard on an iPhone. Runs in Chromium and
+  WebKit, as Safari focuses the tapped option.
 - `tests/lightbox.spec.ts`: touch in `ImageLightbox`: the thumbnail strip
   scrolls with a swipe, a drag down closes it, and deleting photos while
   it is open shows the nearest one and gives focus back. With `zoom`, a

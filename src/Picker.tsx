@@ -5,6 +5,7 @@ import * as Ariakit from '@ariakit/react';
 import {
   type ButtonHTMLAttributes,
   type CSSProperties,
+  type FocusEvent,
   type FocusEventHandler,
   type KeyboardEvent,
   type MouseEvent,
@@ -318,9 +319,12 @@ export function Picker(props: PickerProps) {
     rubberBand: true,
   });
   const forkedPopoverRef = useForkedRef(popoverRef, keyboardInset.ref);
-  // A tap opens the sheet without the keyboard. The keyboard would cover
-  // most of the options. The user taps the search field to type.
-  const openedByTouch = useRef(false);
+  // The user works the Picker with a finger: from a touch on the field or
+  // the list until a key is pressed. A tap opens the sheet without the
+  // keyboard, as it would cover most of the options. The user taps the search
+  // field to type. Focus on an option does not open it either
+  // (onOptionFocus).
+  const byTouch = useRef(false);
 
   // Search
   const [search, setSearch] = useState('');
@@ -442,7 +446,31 @@ export function Picker(props: PickerProps) {
   const listTouch = useRef<{ stopsList: boolean; scrollTop: number } | null>(
     null,
   );
+  // After a touch, focus does not go to the search field. Ariakit moved it
+  // there from an option it focused: on the mouse events a tap sends (focus
+  // on hover), on Safari's focus of a tapped option, and on its own focus of
+  // the chosen option when the list opens or after a choice. Done in a tap
+  // on an iPhone, that opened the keyboard: the sheet moved up over it, the
+  // list moved, and the tap only stopped the list.
+  // A mouse moves the pointer before its mouse events.
+  const onListPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    byTouch.current = e.pointerType === 'touch';
+  };
+  const focusOnHover = () => !byTouch.current;
+  // Focus that comes to an option goes back to where it was.
+  const onOptionFocus = (e: FocusEvent<HTMLDivElement>) => {
+    if (!byTouch.current) {
+      return;
+    }
+    // Ariakit leaves focus on the option when its focus is prevented.
+    e.preventDefault();
+    const from = e.relatedTarget as HTMLElement | null;
+    if (from?.isConnected && !listRef.current?.contains(from)) {
+      from.focus({ preventScroll: true });
+    }
+  };
   const onListPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    byTouch.current = e.pointerType === 'touch';
     const { time, ended } = listScroll.current;
     listTouch.current =
       e.pointerType === 'touch'
@@ -514,6 +542,7 @@ export function Picker(props: PickerProps) {
   };
 
   const onListKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    byTouch.current = false;
     // Escape in the search field closes the list, which empties the search.
     // Stopped here, so the field does not use it to clear the text first.
     // Ariakit then closes the list.
@@ -592,7 +621,7 @@ export function Picker(props: PickerProps) {
   // them off with preventDefault.
   const onFieldKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     onKeyDown?.(e);
-    openedByTouch.current = false;
+    byTouch.current = false;
     if (
       e.defaultPrevented ||
       open ||
@@ -770,6 +799,8 @@ export function Picker(props: PickerProps) {
         className={styles.item}
         aria-setsize={total}
         aria-posinset={index + 1}
+        onFocus={onOptionFocus}
+        focusOnHover={focusOnHover}
         // Keeps what the user typed when choosing more than one.
         resetValueOnSelect={false}
       >
@@ -828,7 +859,7 @@ export function Picker(props: PickerProps) {
           onBlur={onBlur}
           onPointerDown={(e: PointerEvent<HTMLButtonElement>) => {
             onPointerDown?.(e);
-            openedByTouch.current = e.pointerType === 'touch';
+            byTouch.current = e.pointerType === 'touch';
           }}
           onKeyDown={onFieldKeyDown}
           // Picker has its own typing on the closed field. Ariakit's would
@@ -927,7 +958,7 @@ export function Picker(props: PickerProps) {
           // After a tap, focus stays on the field, so the keyboard stays
           // closed. Ariakit keeps the field in reach of screen readers while
           // the sheet is open, as a persistent element of the modal.
-          autoFocusOnShow={() => !(isSheet && openedByTouch.current)}
+          autoFocusOnShow={() => !(isSheet && byTouch.current)}
           aria-labelledby={
             isSheet ? (label ? sheetTitleId : ariaLabelledBy) : undefined
           }
@@ -1013,6 +1044,7 @@ export function Picker(props: PickerProps) {
             onScroll={onListScroll}
             onScrollEnd={onListScrollEnd}
             onPointerDownCapture={onListPointerDown}
+            onPointerMoveCapture={onListPointerMove}
             onClickCapture={onListClick}
           >
             {sections.map((section) =>
