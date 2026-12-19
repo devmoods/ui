@@ -1638,13 +1638,17 @@ describe('as a sheet', () => {
         const search = screen.queryByRole('combobox', { name: 'Search' });
         if (search) {
           expect(focused).not.toContain(search);
-          // The user taps the search field and uses a keyboard.
-          act(() => search.focus());
         }
 
+        // A keyboard key right after the tap. Focus is on the field, behind
+        // the sheet, so the key goes on in the search field.
         await user.keyboard(`{${key}}`);
+        expect(screen.getByRole('listbox')).toBeInTheDocument();
+        if (search) {
+          expect(search).toHaveFocus();
+        }
         if (key === 'Enter') {
-          // Enter toggles Banana, not Apple.
+          // Enter toggles Banana, not Apple, and the sheet stays open.
           expect(onChange).toHaveBeenLastCalledWith(['apple']);
         } else {
           // Cherry is disabled, so the next option is Date.
@@ -1655,6 +1659,60 @@ describe('as a sheet', () => {
       });
     }
   }
+
+  test('typing right after a tap on an option searches with every letter', async () => {
+    const user = userEvent.setup();
+    render(<Picker label="Fruit" sheet searchable multiple options={fruits} />);
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+    act(() => field.focus());
+    fireEvent.pointerDown(field, { pointerType: 'touch' });
+    fireEvent.click(field);
+    await listbox();
+    safariTap(option('Banana'));
+
+    await user.keyboard('da');
+    const search = screen.getByRole('combobox', { name: 'Search' });
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue('da');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Date',
+    ]);
+  });
+
+  test('Tab and keys with Ctrl after a tap stay on the field', async () => {
+    const user = userEvent.setup();
+    const onKeyDownCapture = vi.fn();
+    render(
+      <Picker
+        label="Fruit"
+        sheet
+        searchable
+        multiple
+        options={fruits}
+        onKeyDownCapture={onKeyDownCapture}
+      />,
+    );
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+    act(() => field.focus());
+    fireEvent.pointerDown(field, { pointerType: 'touch' });
+    fireEvent.click(field);
+    await listbox();
+    const search = screen.getByRole('combobox', { name: 'Search' });
+
+    safariTap(option('Banana'));
+    await user.keyboard('{Control>}a{/Control}');
+    expect(search).not.toHaveFocus();
+    expect(search).toHaveValue('');
+
+    // A key the user's onKeyDownCapture prevents is left alone too.
+    safariTap(option('Date'));
+    onKeyDownCapture.mockImplementationOnce(
+      (e: { preventDefault: () => void }) => e.preventDefault(),
+    );
+    await user.keyboard('x');
+    expect(search).toHaveValue('');
+    expect(search).not.toHaveFocus();
+  });
 
   test('a tap that only stops the list, or on a disabled option, leaves the active option alone', async () => {
     const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
@@ -1712,8 +1770,17 @@ describe('as a sheet', () => {
     // The user taps the search field to type, and the keyboard opens.
     fireEvent.pointerDown(search, { pointerType: 'touch' });
     act(() => search.focus());
+    // A blur before the click could close the keyboard, move the sheet, and
+    // make the tap only stop the list.
+    let blurs = 0;
+    let blursBeforeClick = -1;
+    search.addEventListener('blur', () => (blurs += 1));
+    const onClick = () => (blursBeforeClick = blurs);
+    document.addEventListener('click', onClick, true);
 
     safariTap(option('Date'));
+    document.removeEventListener('click', onClick, true);
+    expect(blursBeforeClick).toBe(0);
     expect(onChange).toHaveBeenLastCalledWith(['date']);
     expect(search).toHaveFocus();
   });

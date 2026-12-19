@@ -9,10 +9,11 @@ const options = Array.from({ length: 40 }, (_, index) => ({
   label: `Option ${index + 1}`,
 }));
 
-// A Picker in a real browser. tests/picker.spec.ts taps options in the sheet
+// Pickers in a real browser. tests/picker.spec.ts taps options in the sheet
 // on a phone, also in WebKit, which moves focus in its own way on a tap.
 export default function Page() {
   const [value, setValue] = useState<string | null>('option-2');
+  const [values, setValues] = useState<string[]>(['option-1']);
   return (
     <Stack padding="m" spacing="m">
       <Picker
@@ -22,6 +23,14 @@ export default function Page() {
         onChange={setValue}
       />
       <output aria-label="Chosen">{value}</output>
+      <Picker
+        label="Options"
+        multiple
+        options={options}
+        value={values}
+        onChange={setValues}
+      />
+      <output aria-label="Chosen options">{values.join(',')}</output>
     </Stack>
   );
 }

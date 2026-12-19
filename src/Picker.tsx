@@ -352,6 +352,7 @@ export function Picker(props: PickerProps) {
   const sections = toSections(shownOptions.slice(start, end), start);
 
   const listRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   // The list opens with the first chosen option in the middle, before it is
   // painted. Ariakit may still be placing the popover, so it is done again
   // on the next frame.
@@ -479,6 +480,15 @@ export function Picker(props: PickerProps) {
             scrollTop: e.currentTarget.scrollTop,
           }
         : null;
+  };
+  // A tap leaves focus where it is, also in the search field. Safari would
+  // focus the option, and onOptionFocus would give focus back to the search
+  // field. That blur and focus could move the sheet with the keyboard, and
+  // the tap would only stop the list.
+  const onListMouseDown = (e: MouseEvent<HTMLDivElement>) => {
+    if (listTouch.current) {
+      e.preventDefault();
+    }
   };
   const onListScrollEnd = () => {
     listScroll.current.ended = true;
@@ -626,6 +636,50 @@ export function Picker(props: PickerProps) {
 
   // Typing on the closed field
   const typeahead = useRef({ text: '', time: 0 });
+  // After a tap in the sheet, focus is on the field behind it. Keys from a
+  // keyboard then go on in the search field, as if it had focus: letters
+  // are typed in it, and Enter and the arrow keys work on the options. On
+  // the field, Enter would close the sheet. Done before Ariakit's own keys,
+  // as its typeahead takes the letters first.
+  const onFieldKeyDownCapture = (e: KeyboardEvent<HTMLButtonElement>) => {
+    fieldProps.onKeyDownCapture?.(e);
+    const searchField = searchRef.current;
+    if (
+      open &&
+      byTouch.current &&
+      searchField &&
+      !e.defaultPrevented &&
+      e.key !== 'Tab' &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey
+    ) {
+      e.preventDefault();
+      // The focus moves on purpose, so onOptionFocus leaves it.
+      byTouch.current = false;
+      if (e.key.length === 1) {
+        searchField.focus({ preventScroll: true });
+        store.setInputValue((text) => text + e.key);
+      } else {
+        // Without virtual focus (Ariakit's choice in Safari on a touch
+        // screen), the focused option handles Enter, not the search field.
+        const { virtualFocus, activeId } = store.getState();
+        const activeItem = store.item(activeId)?.element;
+        const target = virtualFocus || !activeItem ? searchField : activeItem;
+        target.focus({ preventScroll: true });
+        target.dispatchEvent(
+          new searchField.ownerDocument.defaultView!.KeyboardEvent('keydown', {
+            key: e.key,
+            code: e.code,
+            shiftKey: e.shiftKey,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      }
+    }
+  };
+
   // Ariakit calls this before its own keys, so the user's onKeyDown can turn
   // them off with preventDefault.
   const onFieldKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
@@ -871,6 +925,7 @@ export function Picker(props: PickerProps) {
             byTouch.current = e.pointerType === 'touch';
           }}
           onKeyDown={onFieldKeyDown}
+          onKeyDownCapture={onFieldKeyDownCapture}
           // Picker has its own typing on the closed field. Ariakit's would
           // prevent the default of letter keys first, and then a prevented
           // key from the user's onKeyDown could not be told apart.
@@ -1034,6 +1089,7 @@ export function Picker(props: PickerProps) {
             <div className={styles.search}>
               <Ariakit.Combobox
                 store={store}
+                ref={searchRef}
                 autoSelect
                 render={(inputProps) => (
                   <SearchInput
@@ -1054,6 +1110,7 @@ export function Picker(props: PickerProps) {
             onScrollEnd={onListScrollEnd}
             onPointerDownCapture={onListPointerDown}
             onPointerMoveCapture={onListPointerMove}
+            onMouseDownCapture={onListMouseDown}
             onClickCapture={onListClick}
           >
             {sections.map((section) =>
