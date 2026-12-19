@@ -18,6 +18,8 @@ jobs:
     env:
       CI: true
 
+    # Keep the matrix: it names the required check `test (24.x)`. A branch
+    # PR's pull_request run skips this job as `test`, which can not meet it.
     strategy:
       matrix:
         node-version: [24.x]
@@ -38,6 +40,9 @@ jobs:
 
   # The library in real apps, with Playwright. See e2e/README.md.
   # Runs on every push and on pull requests from forks. It takes many minutes.
+  # Before you make it a required check, give it a matrix like `test`: a
+  # branch PR's pull_request run skips it under the same name, and a skipped
+  # check counts as passed.
   e2e-next:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
