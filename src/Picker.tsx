@@ -140,6 +140,19 @@ const SCROLL_EDGE = 400;
 // `scrollend` since, still moves. A tap on it only stops it. Browsers
 // without `scrollend` rely on this time alone.
 const SCROLL_SETTLE = 100;
+// Keys on the field that go on to the search field or the active option
+// after a tap in the sheet (onFieldKeyDownCapture). Other keys keep their
+// own default action. Letters and Backspace edit the search.
+const FORWARDED_KEYS = new Set([
+  'Enter',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+]);
+const MODIFIER_KEYS = new Set(['Shift', 'CapsLock', 'Control', 'Alt', 'Meta']);
 // Typing letters on the closed field chooses an option, like a native
 // select. A pause this long starts a new word.
 const TYPEAHEAD_TIMEOUT = 700;
@@ -638,53 +651,61 @@ export function Picker(props: PickerProps) {
   const typeahead = useRef({ text: '', time: 0 });
   // After a tap in the sheet, focus is on the field behind it. Keys from a
   // keyboard then go on in the search field, as if it had focus: letters
-  // are typed in it, and Enter and the arrow keys work on the options. On
-  // the field, Enter would close the sheet. Done before Ariakit's own keys,
+  // and Backspace edit the search, and Enter and the keys that move work on
+  // the options. On the field, Enter would close the sheet. Done before Ariakit's own keys,
   // as its typeahead takes the letters first.
   const onFieldKeyDownCapture = (e: KeyboardEvent<HTMLButtonElement>) => {
     fieldProps.onKeyDownCapture?.(e);
     const searchField = searchRef.current;
+    const typed = e.key.length === 1 || e.key === 'Backspace';
     if (
-      open &&
-      byTouch.current &&
-      searchField &&
-      !e.defaultPrevented &&
-      e.key !== 'Tab' &&
-      !e.altKey &&
-      !e.ctrlKey &&
-      !e.metaKey
+      !open ||
+      !byTouch.current ||
+      !searchField ||
+      e.defaultPrevented ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      (!typed && !FORWARDED_KEYS.has(e.key))
     ) {
-      e.preventDefault();
-      // The focus moves on purpose, so onOptionFocus leaves it.
-      byTouch.current = false;
-      if (e.key.length === 1) {
-        searchField.focus({ preventScroll: true });
-        store.setInputValue((text) => text + e.key);
-      } else {
-        // Without virtual focus (Ariakit's choice in Safari on a touch
-        // screen), the focused option handles Enter, not the search field.
-        const { virtualFocus, activeId } = store.getState();
-        const activeItem = store.item(activeId)?.element;
-        const target = virtualFocus || !activeItem ? searchField : activeItem;
-        target.focus({ preventScroll: true });
-        target.dispatchEvent(
-          new searchField.ownerDocument.defaultView!.KeyboardEvent('keydown', {
-            key: e.key,
-            code: e.code,
-            shiftKey: e.shiftKey,
-            bubbles: true,
-            cancelable: true,
-          }),
-        );
-      }
+      return;
     }
+    e.preventDefault();
+    // The focus moves on purpose, so onOptionFocus leaves it.
+    byTouch.current = false;
+    if (typed) {
+      searchField.focus({ preventScroll: true });
+      store.setInputValue((text) =>
+        e.key === 'Backspace' ? text.slice(0, -1) : text + e.key,
+      );
+      return;
+    }
+    // Without virtual focus (Ariakit's choice in Safari on a touch screen),
+    // the focused option handles Enter, not the search field.
+    const { virtualFocus, activeId } = store.getState();
+    const activeItem = store.item(activeId)?.element;
+    const target = virtualFocus || !activeItem ? searchField : activeItem;
+    target.focus({ preventScroll: true });
+    target.dispatchEvent(
+      new searchField.ownerDocument.defaultView!.KeyboardEvent('keydown', {
+        key: e.key,
+        code: e.code,
+        shiftKey: e.shiftKey,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
   };
 
   // Ariakit calls this before its own keys, so the user's onKeyDown can turn
   // them off with preventDefault.
   const onFieldKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     onKeyDown?.(e);
-    byTouch.current = false;
+    // A modifier comes before the key it changes, like Shift before a
+    // capital letter. That key is the one that ends touch mode.
+    if (!MODIFIER_KEYS.has(e.key)) {
+      byTouch.current = false;
+    }
     if (
       e.defaultPrevented ||
       open ||

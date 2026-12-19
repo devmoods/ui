@@ -1679,6 +1679,59 @@ describe('as a sheet', () => {
     ]);
   });
 
+  async function openAndTap() {
+    const user = userEvent.setup();
+    render(<Picker label="Fruit" sheet searchable multiple options={fruits} />);
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+    act(() => field.focus());
+    fireEvent.pointerDown(field, { pointerType: 'touch' });
+    fireEvent.click(field);
+    await listbox();
+    safariTap(option('Banana'));
+    const search = screen.getByRole('combobox', { name: 'Search' });
+    return { user, field, search };
+  }
+
+  test('a capital letter right after a tap searches with it', async () => {
+    const { user, search } = await openAndTap();
+    // Shift comes first, and must not take the letter's place.
+    await user.keyboard('{Shift>}D{/Shift}');
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue('D');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Date',
+    ]);
+  });
+
+  test('Backspace right after a tap edits the search', async () => {
+    const { user, field, search } = await openAndTap();
+    await user.keyboard('ba');
+    expect(search).toHaveValue('ba');
+    // Focus back on the field, as after a tap without a keyboard.
+    act(() => field.focus());
+    safariTap(option('Banana'));
+    expect(field).toHaveFocus();
+
+    await user.keyboard('{Backspace}');
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue('b');
+  });
+
+  test('keys the search does not use keep their own action after a tap', async () => {
+    const { field, search } = await openAndTap();
+    // A modifier alone keeps touch mode, so the next key still goes on.
+    for (const key of ['Shift', 'CapsLock']) {
+      expect(fireEvent.keyDown(field, { key })).toBe(true);
+      expect(field).toHaveFocus();
+    }
+    for (const key of ['F5', 'ArrowLeft', 'Delete']) {
+      act(() => field.focus());
+      safariTap(option('Banana'));
+      expect(fireEvent.keyDown(field, { key })).toBe(true);
+    }
+    expect(search).toHaveValue('');
+  });
+
   test('Tab and keys with Ctrl after a tap stay on the field', async () => {
     const user = userEvent.setup();
     const onKeyDownCapture = vi.fn();

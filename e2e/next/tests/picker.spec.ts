@@ -219,9 +219,14 @@ for (const { name, touchPoints } of cases) {
     const { sheet, list, search } = await openSheet(page, 'Options');
 
     await tapInList(page, list, 'Option 2');
-    await page.keyboard.type('n 33');
+    // A capital letter comes after a Shift keydown, which must not take its
+    // place. Backspace edits the search like a letter.
+    await page.keyboard.press('Shift+O');
+    await page.keyboard.type('ption 3x');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type('3');
     await expect(search).toBeFocused();
-    await expect(search).toHaveValue('n 33');
+    await expect(search).toHaveValue('Option 33');
     await expect(sheet.getByRole('option')).toHaveText(['Option 33']);
   });
 }

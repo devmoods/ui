@@ -131,7 +131,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   Safari on a touch screen, and Playwright's WebKit reports no touch
   points. With and without reduced motion. A tap on a search result does
   not blur the search field first, and a hardware keyboard right after a
-  tap types in the search field, and Enter toggles the tapped option.
+  tap types in the search field (also a capital letter after Shift, and
+  Backspace), and Enter toggles the tapped option.
 - `tests/lightbox.spec.ts`: touch in `ImageLightbox`: the thumbnail strip
   scrolls with a swipe, a drag down closes it, and deleting photos while
   it is open shows the nearest one and gives focus back. With `zoom`, a
