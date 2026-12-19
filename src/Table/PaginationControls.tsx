@@ -22,6 +22,12 @@ export interface UsePaginationControlsOptions {
   onLimitChange?: (limit: number) => void;
   /** Rows per page to start with, when the hook holds the state. */
   defaultLimit?: number;
+  /**
+   * Go back to page 1 when one of these values changes, like the search
+   * text or a filter: `[query, category]`. Values are compared with
+   * `Object.is`, like the dependencies of `useEffect`.
+   */
+  resetPageOn?: readonly unknown[];
 }
 
 /**
@@ -34,6 +40,16 @@ const atLeastOne = (value: number) =>
 
 const pageCount = (total: number, limit: number) =>
   Math.max(1, Math.ceil(total / Math.max(1, limit)));
+
+const sameValues = (
+  a: readonly unknown[] | undefined,
+  b: readonly unknown[] | undefined,
+) =>
+  a === b ||
+  (a != null &&
+    b != null &&
+    a.length === b.length &&
+    a.every((value, i) => Object.is(value, b[i])));
 
 /**
  * State for `PaginationControls`. `total` is the number of rows on all
@@ -50,6 +66,20 @@ export function usePaginationControls(
   const limit = atLeastOne(options.limit ?? ownLimit);
   const isPageControlled = options.page !== undefined;
   const isLimitControlled = options.limit !== undefined;
+
+  // A new `resetPageOn` moves the hook's own page to 1 in this render, so
+  // the rows of the old page never show. An app that holds the page is
+  // told after render, by the effect for `resetPageOn` further down.
+  const { resetPageOn } = options;
+  const [lastResetPageOn, setLastResetPageOn] = useState(resetPageOn);
+  let currentOwnPage = ownPage;
+  if (!sameValues(resetPageOn, lastResetPageOn)) {
+    setLastResetPageOn(resetPageOn);
+    if (!isPageControlled && ownPage !== 1) {
+      currentOwnPage = 1;
+      setOwnPage(1);
+    }
+  }
 
   // A total that is not a finite number, like `NaN` from a missing header,
   // counts as not known. Comparing `NaN` with itself would also set state
@@ -75,12 +105,12 @@ export function usePaginationControls(
     page = atLeastOne(options.page!);
   } else if (!isTotalKnown) {
     // Keep the page the user picked until the total is known.
-    page = Math.max(1, ownPage);
+    page = Math.max(1, currentOwnPage);
   } else {
     // When there are fewer items, for example after filtering, stay within
     // the pages that exist instead of showing an empty page.
-    page = Math.min(Math.max(1, ownPage), maxPage);
-    if (page !== ownPage) {
+    page = Math.min(Math.max(1, currentOwnPage), maxPage);
+    if (page !== currentOwnPage) {
       setOwnPage(page);
     }
   }
@@ -98,6 +128,19 @@ export function usePaginationControls(
       onPageChangeProp?.(page);
     }
   }, [isPageControlled, page, onPageChangeProp]);
+
+  // The app holds the page: ask it to go back to page 1.
+  const reportedResetPageOn = useRef(resetPageOn);
+  useEffect(() => {
+    if (sameValues(resetPageOn, reportedResetPageOn.current)) {
+      return;
+    }
+    reportedResetPageOn.current = resetPageOn;
+    if (isPageControlled && page !== 1) {
+      reportedPage.current = 1;
+      onPageChangeProp?.(1);
+    }
+  });
 
   const onPageChange = useCallback(
     (nextPage: number) => {

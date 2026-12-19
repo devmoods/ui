@@ -18,6 +18,7 @@ import { createTableSorting, type SortKey, useSorting } from './sorting';
 
 import { CircularProgress } from '../CircularProgress';
 import { Stack } from '../Layout';
+import { searchText } from '../searchText';
 import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
 import { cx, useForkedRef } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
@@ -191,6 +192,12 @@ export interface SmartTableDefinition<T extends object> {
    * the same name as `id`. `false` makes the column not sortable.
    */
   sort?: ((obj: T) => unknown) | false;
+  /**
+   * The text `search` looks for in this column. Without it, the field with
+   * the same name as `id`, when it is a text or a number. `false` leaves
+   * the column out of the search.
+   */
+  search?: ((obj: T) => string | number | null | undefined) | false;
   /** Width in percent of the table. */
   width?: number;
   /** Text alignment of the header and the cells. Use `right` for numbers. */
@@ -236,6 +243,13 @@ export interface SmartTableProps<T extends object> extends Omit<
   /** The sort columns to start with, when the table holds the state. */
   defaultSortColumns?: string[];
   onSortChange?: (sortColumns: string[]) => void;
+  /**
+   * Shows only the rows where a column holds this text, for example the
+   * value of a `SearchInput`. Case and accents are ignored, so `cafe`
+   * finds `Café`. A change goes back to page 1. With `manual`, the table
+   * shows the items as they are: send the text to the server.
+   */
+  search?: string;
 }
 
 function useColumns<T extends object>(
@@ -278,6 +292,55 @@ const defaultGetRowId = <T extends object>(row: T) => {
   return id;
 };
 
+// The text of a row that `search` looks in: the search value of each
+// column, on lines of their own.
+function rowSearchValue<T extends object>(
+  row: T,
+  columns: SmartTableDefinition<T>[],
+) {
+  let text = '';
+  for (const column of columns) {
+    if (column.search === false) {
+      continue;
+    }
+    const value =
+      typeof column.search === 'function'
+        ? column.search(row)
+        : (row as Record<string, unknown>)[column.id];
+    if (typeof value === 'string' || typeof value === 'number') {
+      text += `${value}\n`;
+    }
+  }
+  return text;
+}
+
+// The rows where a column holds the search text. The text of each row is
+// made ready for search once and kept, as long as its values are the same,
+// so typing stays fast with many rows.
+function useSearchedItems<T extends object>(
+  items: T[],
+  columns: SmartTableDefinition<T>[],
+  query: string,
+) {
+  const [cache] = useState(
+    () => new WeakMap<object, { value: string; text: string }>(),
+  );
+  return useMemo(() => {
+    if (query === '') {
+      return items;
+    }
+    return items.filter((row) => {
+      const value = rowSearchValue(row, columns);
+      let entry = cache.get(row);
+      if (entry?.value !== value) {
+        entry = { value, text: searchText(value) };
+        cache.set(row, entry);
+      }
+      return entry.text.includes(query);
+    });
+  }, [items, columns, query, cache]);
+}
+
 const columnWidth = (column: SmartTableDefinition<any>) =>
   column.width != null ? `${column.width}%` : undefined;
 
@@ -295,6 +358,7 @@ export function SmartTable<T extends object>({
   sortColumns,
   defaultSortColumns,
   onSortChange,
+  search,
   renderFooter,
   isPending,
   ...tableProps
@@ -336,11 +400,14 @@ export function SmartTable<T extends object>({
     () => (isSorting ? sorted(items ?? []) : (items ?? [])),
     [isSorting, sorted, items],
   );
+  // Search after sorting, so the sorted rows are kept while the user types.
+  const query = manual || !search ? '' : searchText(search.trim());
+  const shownItems = useSearchedItems(sortedItems, columns, query);
 
   // Without a `total`, the count is not known while the items load
   // (`items={null}`, or `isPending` with the last rows still shown). Then
   // the page the user picked is kept.
-  const itemCount = items == null ? null : items.length;
+  const itemCount = items == null ? null : shownItems.length;
   let knownTotal = itemCount;
   if (manual) {
     knownTotal = total ?? (isPending ? null : itemCount);
@@ -351,8 +418,9 @@ export function SmartTable<T extends object>({
     limit,
     onLimitChange,
     defaultLimit: limits?.[0],
+    resetPageOn: [query],
   });
-  const pageItems = manual ? sortedItems : pagination.paginate(sortedItems);
+  const pageItems = manual ? shownItems : pagination.paginate(shownItems);
 
   return (
     <Table
