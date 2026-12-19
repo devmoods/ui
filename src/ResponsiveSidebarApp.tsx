@@ -4,9 +4,13 @@ import {
   createContext,
   type ReactNode,
   type CSSProperties,
+  type MouseEvent,
+  startTransition,
   use,
+  useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -25,6 +29,13 @@ import { cx, toCssLength, withAs } from './utils';
 import { ViewActiveContext } from './viewActiveContext';
 
 const GlobalMenuContext = createContext<UseBoolean | null>(null);
+
+// For the menu items: which item waits for its page, and how to close the
+// menu from an item.
+const MenuItemContext = createContext<{
+  closingItem: string | null;
+  closeFromItem: (item: string, waitForPage: boolean) => void;
+} | null>(null);
 
 // Phones get the menu that slides in. The CSS picks the layout with the
 // `sidebar-mobile` toggle, so the server HTML is right on every screen.
@@ -119,7 +130,22 @@ export function ResponsiveSidebarAppLayout({
   // Before hydration the screen size is not known. The menu state is left
   // out, and the CSS shows the sidebar on large screens only.
   const isClient = useClientOnly();
-  const menu = useBoolean(!isMobile);
+  const menuState = useBoolean(!isMobile);
+  // `toggle` opens or closes what the user sees. A menu link may still
+  // close the menu in a transition (see `closeFromItem`). React runs that
+  // update first, then the clicks after it again, so a toggle of the state
+  // would turn the menu the user closed open again. The same function on
+  // each render, so a saved one, like for a keyboard shortcut, still works.
+  const shownRef = useRef(menuState.value);
+  useSafeLayoutEffect(() => {
+    shownRef.current = menuState.value;
+  });
+  const { enable, disable } = menuState;
+  const toggle = useCallback(
+    () => (shownRef.current ? disable() : enable()),
+    [enable, disable],
+  );
+  const menu = useMemo(() => ({ ...menuState, toggle }), [menuState, toggle]);
 
   // Closed on phones when the screen size changes, also after hydration.
   // Always open on larger screens: only phones have a menu button, so it
@@ -147,6 +173,34 @@ export function ResponsiveSidebarAppLayout({
   const safariBarBottomRef = useRef<HTMLDivElement>(null);
   const isMobileMenuOpen = isMobile && menu.value;
   const closeMenu = menu.disable;
+
+  // Routers like React Router and Next.js show the new page in a
+  // transition. A tap on a menu link closes the menu in a transition too.
+  // Transitions started in the same tap show together, so when the new
+  // page waits for its code or data, the menu slides away over the new
+  // page, not over the old one. Until then the tapped item looks pressed.
+  // Only the last tapped item, so two waiting links do not both look
+  // pressed. Other items, like a button that saves, close the menu at once,
+  // so a slow action does not hold the menu open.
+  const [closingItem, setClosingItem] = useState<string | null>(null);
+  const closeFromItem = useCallback(
+    (item: string, waitForPage: boolean) => {
+      if (!waitForPage) {
+        closeMenu();
+        return;
+      }
+      setClosingItem(item);
+      startTransition(() => {
+        setClosingItem(null);
+        closeMenu();
+      });
+    },
+    [closeMenu],
+  );
+  const menuItemContext = useMemo(
+    () => ({ closingItem, closeFromItem }),
+    [closingItem, closeFromItem],
+  );
   const swipeHandlers = useSwipeToClose({
     enabled: isMobileMenuOpen,
     onClose: closeMenu,
@@ -289,88 +343,90 @@ export function ResponsiveSidebarAppLayout({
 
   return (
     <GlobalMenuContext value={menu}>
-      <div
-        className={cx(styles.root, className)}
-        style={{
-          ...MOBILE_TOGGLE,
-          ['--max-width' as any]: toCssLength(maxWidth),
-          ['--header-height' as any]:
-            headerHeight == null
-              ? undefined
-              : responsiveCss(headerHeight, (height) => height),
-          ...style,
-        }}
-      >
-        {/* The open mobile menu covers the header and the page. Keep them
-            out of reach of the keyboard and screen readers. */}
+      <MenuItemContext value={menuItemContext}>
         <div
-          ref={headerSlotRef}
-          className={styles.headerSlot}
-          inert={isMobileMenuOpen}
+          className={cx(styles.root, className)}
+          style={{
+            ...MOBILE_TOGGLE,
+            ['--max-width' as any]: toCssLength(maxWidth),
+            ['--header-height' as any]:
+              headerHeight == null
+                ? undefined
+                : responsiveCss(headerHeight, (height) => height),
+            ...style,
+          }}
         >
-          {header}
-        </div>
-        {isMobile && (
-          // Stays in the page while closed, so it can fade in and out with
-          // the menu.
-          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+          {/* The open mobile menu covers the header and the page. Keep them
+            out of reach of the keyboard and screen readers. */}
           <div
-            ref={overlayRef}
-            className={styles.overlay}
-            data-open={menu.value}
-            onClick={menu.disable}
+            ref={headerSlotRef}
+            className={styles.headerSlot}
+            inert={isMobileMenuOpen}
+          >
+            {header}
+          </div>
+          {isMobile && (
+            // Stays in the page while closed, so it can fade in and out with
+            // the menu.
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+            <div
+              ref={overlayRef}
+              className={styles.overlay}
+              data-open={menu.value}
+              onClick={menu.disable}
+              {...swipeHandlers}
+            />
+          )}
+          <aside
+            ref={sidebarRef}
+            className={styles.sidebar}
+            role={isMobileMenuOpen ? 'dialog' : undefined}
+            aria-modal={isMobileMenuOpen ? true : undefined}
+            aria-label={isMobileMenuOpen ? t('sidebar.menu') : undefined}
+            data-open={isClient ? menu.value : undefined}
+            // A closed menu is off screen. Keep it out of the tab order.
+            inert={isClient && !menu.value}
+            tabIndex={-1}
             {...swipeHandlers}
-          />
-        )}
-        <aside
-          ref={sidebarRef}
-          className={styles.sidebar}
-          role={isMobileMenuOpen ? 'dialog' : undefined}
-          aria-modal={isMobileMenuOpen ? true : undefined}
-          aria-label={isMobileMenuOpen ? t('sidebar.menu') : undefined}
-          data-open={isClient ? menu.value : undefined}
-          // A closed menu is off screen. Keep it out of the tab order.
-          inert={isClient && !menu.value}
-          tabIndex={-1}
-          {...swipeHandlers}
-        >
-          {(isMobile || !isClient) && (
-            <Stack
-              horizontal
-              justifyContent="flex-end"
-              className={cx(styles.mobileOnly, 'dmk-margin-bottom-l')}
-            >
-              <MenuButton />
-            </Stack>
+          >
+            {(isMobile || !isClient) && (
+              <Stack
+                horizontal
+                justifyContent="flex-end"
+                className={cx(styles.mobileOnly, 'dmk-margin-bottom-l')}
+              >
+                <MenuButton />
+              </Stack>
+            )}
+
+            {sidebar}
+          </aside>
+          {isMobile && (
+            // Give iOS Safari the colors for its bars at the top and bottom
+            // of the screen while the menu is open: the menu behind the
+            // notch, and the dimmed page behind the toolbar. They paint
+            // nothing. See the CSS.
+            <>
+              <div
+                ref={safariBarTopRef}
+                className={cx(styles.safariBar, styles.safariBarTop)}
+                data-safari-bar="top"
+                aria-hidden="true"
+              />
+              <div
+                ref={safariBarBottomRef}
+                className={cx(styles.safariBar, styles.safariBarBottom)}
+                data-safari-bar="bottom"
+                aria-hidden="true"
+              />
+            </>
           )}
 
-          {sidebar}
-        </aside>
-        {isMobile && (
-          // Give iOS Safari the colors for its bars at the top and bottom
-          // of the screen while the menu is open: the menu behind the
-          // notch, and the dimmed page behind the toolbar. They paint
-          // nothing. See the CSS.
-          <>
-            <div
-              ref={safariBarTopRef}
-              className={cx(styles.safariBar, styles.safariBarTop)}
-              data-safari-bar="top"
-              aria-hidden="true"
-            />
-            <div
-              ref={safariBarBottomRef}
-              className={cx(styles.safariBar, styles.safariBarBottom)}
-              data-safari-bar="bottom"
-              aria-hidden="true"
-            />
-          </>
-        )}
-
-        <main className={styles.contentContainer} inert={isMobileMenuOpen}>
-          <div className={styles.content}>{children}</div>
-        </main>
-      </div>
+          <main className={styles.contentContainer} inert={isMobileMenuOpen}>
+            <div className={styles.content}>{children}</div>
+          </main>
+        </div>
+      </MenuItemContext>
     </GlobalMenuContext>
   );
 }
@@ -468,6 +524,24 @@ export function ResponsiveSidebarAppHeader({
 
 interface ResponsiveSidebarAppSidebarMenuItemProps {}
 
+// A link that opens in this tab. See `closeFromItem`. A new tab, a
+// download or a click with a modifier key leaves this page as it is.
+function changesThisPage(e: MouseEvent<HTMLElement>) {
+  const element = e.currentTarget;
+  const target = element.getAttribute('target');
+  return (
+    element.tagName === 'A' &&
+    element.hasAttribute('href') &&
+    !element.hasAttribute('download') &&
+    (!target || target === '_self') &&
+    e.button === 0 &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.shiftKey &&
+    !e.altKey
+  );
+}
+
 export const ResponsiveSidebarAppSidebarMenuItem = withAs<
   ResponsiveSidebarAppSidebarMenuItemProps,
   'a'
@@ -478,12 +552,16 @@ export const ResponsiveSidebarAppSidebarMenuItem = withAs<
   children,
   ...props
 }) {
-  const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
+  // Throws outside the layout, so the item context below is there.
+  useResponsiveSidebarAppLayoutGlobalSidebar();
+  const { closingItem, closeFromItem } = use(MenuItemContext)!;
   const isMobile = useResponsiveValue(MOBILE);
+  const id = useId();
   return (
     <Component
       {...props}
       className={cx(styles.sidebarMenuItem, className)}
+      data-closing={closingItem === id || undefined}
       draggable={false}
       onClick={(e) => {
         onClick?.(e);
@@ -493,7 +571,7 @@ export const ResponsiveSidebarAppSidebarMenuItem = withAs<
         }
 
         if (isMobile) {
-          menu.disable();
+          closeFromItem(id, changesThisPage(e));
         }
       }}
     >

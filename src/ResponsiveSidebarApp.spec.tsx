@@ -2,9 +2,18 @@ import path from 'node:path';
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Activity, type ReactNode, useState } from 'react';
+import {
+  Activity,
+  type ReactNode,
+  startTransition,
+  Suspense,
+  use,
+  useEffect,
+  useState,
+} from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+import { BrowserRouter, NavLink, Route, Routes } from 'react-router';
 import { compile } from 'sass';
 import { onTestFinished } from 'vitest';
 
@@ -580,6 +589,255 @@ describe('on a phone', () => {
     await user.click(screen.getByRole('link', { name: 'Home' }));
 
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
+  });
+
+  // A real router: a tap on a NavLink shows the next page in a transition,
+  // and each page waits for its data.
+  function RouterApp({
+    pages,
+    sidebarExtra,
+  }: {
+    pages: Record<string, Promise<string>>;
+    sidebarExtra?: ReactNode;
+  }) {
+    return (
+      <BrowserRouter>
+        <ThemeProvider injectCssCustomProperties={false}>
+          <ResponsiveSidebarAppLayout
+            header={<ResponsiveSidebarAppHeader logo="Logo" />}
+            sidebar={
+              <nav>
+                {Object.keys(pages).map((name) => (
+                  <ResponsiveSidebarAppSidebarMenuItem
+                    key={name}
+                    as={NavLink}
+                    to={`/${name}`}
+                  >
+                    {name}
+                  </ResponsiveSidebarAppSidebarMenuItem>
+                ))}
+                {sidebarExtra}
+              </nav>
+            }
+          >
+            <Suspense fallback="Loading">
+              <Routes>
+                <Route path="/" element="Home page" />
+                {Object.entries(pages).map(([name, page]) => (
+                  <Route
+                    key={name}
+                    path={`/${name}`}
+                    element={<WaitingPage page={page} />}
+                  />
+                ))}
+              </Routes>
+            </Suspense>
+          </ResponsiveSidebarAppLayout>
+        </ThemeProvider>
+      </BrowserRouter>
+    );
+  }
+
+  function WaitingPage({ page }: { page: Promise<string> }) {
+    return use(page);
+  }
+
+  // The page waits, so React must try it again later. That needs an async
+  // act, which userEvent does not work in.
+  async function clickAndWait(element: HTMLElement) {
+    await act(async () => {
+      fireEvent.click(element);
+    });
+  }
+
+  function deferred() {
+    let resolve!: (value: string) => void;
+    const promise = new Promise<string>((r) => (resolve = r));
+    return { promise, resolve };
+  }
+
+  function getMain() {
+    return screen.getByRole('main', { hidden: true });
+  }
+
+  function pressedItems() {
+    return Array.from(document.querySelectorAll('[data-closing]')).map(
+      (element) => element.textContent,
+    );
+  }
+
+  beforeEach(() => window.history.replaceState(null, '', '/'));
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  test('<ResponsiveSidebarAppSidebarMenuItem /> closes the menu when the new page shows, not before', async () => {
+    const invoices = deferred();
+    render(<RouterApp pages={{ Invoices: invoices.promise }} />);
+    await clickAndWait(getMenuButtons()[0]);
+    const item = screen.getByRole('link', { name: 'Invoices' });
+
+    await clickAndWait(item);
+
+    // The old page waits behind the open menu. The item looks pressed.
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
+    expect(pressedItems()).toEqual(['Invoices']);
+    expect(getMain()).toHaveTextContent('Home page');
+
+    await act(async () => invoices.resolve('Invoices page'));
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    expect(pressedItems()).toEqual([]);
+    expect(getMain()).toHaveTextContent('Invoices page');
+    expect(getMain()).not.toHaveAttribute('inert');
+  });
+
+  test('<ResponsiveSidebarAppSidebarMenuItem /> leaves the menu open when it was opened again while the page loaded', async () => {
+    const invoices = deferred();
+    render(<RouterApp pages={{ Invoices: invoices.promise }} />);
+    await clickAndWait(getMenuButtons()[0]);
+    await clickAndWait(screen.getByRole('link', { name: 'Invoices' }));
+
+    // Closed and opened again before the page is ready.
+    await clickAndWait(getMenuButtons()[1]);
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    await clickAndWait(getMenuButtons()[0]);
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
+    await act(async () => invoices.resolve('Invoices page'));
+
+    expect(getMain()).toHaveTextContent('Invoices page');
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
+  });
+
+  test('<ResponsiveSidebarAppSidebarMenuItem /> leaves the menu closed when a toggle from the hook closed it while the page loaded', async () => {
+    function CloseButton() {
+      const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
+      return (
+        <button type="button" onClick={menu.toggle}>
+          Close
+        </button>
+      );
+    }
+    const invoices = deferred();
+    render(
+      <RouterApp
+        pages={{ Invoices: invoices.promise }}
+        sidebarExtra={<CloseButton />}
+      />,
+    );
+    await clickAndWait(getMenuButtons()[0]);
+    await clickAndWait(screen.getByRole('link', { name: 'Invoices' }));
+
+    await clickAndWait(screen.getByRole('button', { name: 'Close' }));
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    await act(async () => invoices.resolve('Invoices page'));
+
+    expect(getMain()).toHaveTextContent('Invoices page');
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    expect(getMain()).not.toHaveAttribute('inert');
+  });
+
+  test('<ResponsiveSidebarAppSidebarMenuItem /> that is not a link closes the menu at once, also while its action waits', async () => {
+    const saved = deferred();
+    // A save left waiting would hold the transitions of the next tests.
+    onTestFinished(() => saved.resolve('done'));
+    render(
+      <RouterApp
+        pages={{}}
+        sidebarExtra={
+          <ResponsiveSidebarAppSidebarMenuItem
+            as="button"
+            type="button"
+            onClick={() =>
+              startTransition(async () => {
+                await saved.promise;
+              })
+            }
+          >
+            Save
+          </ResponsiveSidebarAppSidebarMenuItem>
+        }
+      />,
+    );
+    await clickAndWait(getMenuButtons()[0]);
+
+    await clickAndWait(screen.getByRole('button', { name: 'Save' }));
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    expect(getMain()).not.toHaveAttribute('inert');
+    expect(pressedItems()).toEqual([]);
+  });
+
+  test.each([
+    ['opens in a new tab', { target: '_blank' }, {}],
+    ['is a download', { download: true }, {}],
+    ['is clicked with a modifier key', {}, { metaKey: true }],
+  ])(
+    '<ResponsiveSidebarAppSidebarMenuItem /> closes the menu at once when the link %s, also while an action waits',
+    async (_, linkProps, clickProps) => {
+      const saved = deferred();
+      // A save left waiting would hold the transitions of the next tests.
+      onTestFinished(() => saved.resolve('done'));
+      render(
+        <RouterApp
+          pages={{}}
+          sidebarExtra={
+            <>
+              <ResponsiveSidebarAppSidebarMenuItem
+                as="button"
+                type="button"
+                onClick={() =>
+                  startTransition(async () => {
+                    await saved.promise;
+                  })
+                }
+              >
+                Save
+              </ResponsiveSidebarAppSidebarMenuItem>
+              <ResponsiveSidebarAppSidebarMenuItem href="#docs" {...linkProps}>
+                Docs
+              </ResponsiveSidebarAppSidebarMenuItem>
+            </>
+          }
+        />,
+      );
+      // The save holds every transition until it is done.
+      await clickAndWait(getMenuButtons()[0]);
+      await clickAndWait(screen.getByRole('button', { name: 'Save' }));
+      await clickAndWait(getMenuButtons()[0]);
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('link', { name: 'Docs' }), clickProps);
+      });
+
+      expect(getSidebar()).toHaveAttribute('data-open', 'false');
+      expect(getMain()).not.toHaveAttribute('inert');
+      expect(pressedItems()).toEqual([]);
+    },
+  );
+
+  test('<ResponsiveSidebarAppSidebarMenuItem /> shows only the last tapped link as pressed', async () => {
+    const invoices = deferred();
+    const customers = deferred();
+    render(
+      <RouterApp
+        pages={{ Invoices: invoices.promise, Customers: customers.promise }}
+      />,
+    );
+    await clickAndWait(getMenuButtons()[0]);
+
+    await clickAndWait(screen.getByRole('link', { name: 'Invoices' }));
+    await clickAndWait(screen.getByRole('link', { name: 'Customers' }));
+
+    expect(pressedItems()).toEqual(['Customers']);
+
+    // The last page comes first. The first one can not press its link again.
+    await act(async () => customers.resolve('Customers page'));
+    expect(getMain()).toHaveTextContent('Customers page');
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    expect(pressedItems()).toEqual([]);
+
+    await act(async () => invoices.resolve('Invoices page'));
+    expect(getMain()).toHaveTextContent('Customers page');
+    expect(pressedItems()).toEqual([]);
   });
 
   test('<ResponsiveSidebarAppSidebarMenuItem /> keeps the menu open when the click is prevented', async () => {
@@ -1337,6 +1595,38 @@ test('useResponsiveSidebarAppLayoutGlobalSidebar() lets content open and close t
   await user.click(screen.getByRole('button', { name: 'Toggle' }));
 
   expect(getSidebar()).toHaveAttribute('data-open', 'true');
+});
+
+test('useResponsiveSidebarAppLayoutGlobalSidebar() gives a toggle that keeps working when it is saved', async () => {
+  const user = userEvent.setup();
+  mockScreenWidth(400);
+  // A keyboard shortcut that keeps the toggle from the first render.
+  function Shortcut() {
+    const { toggle } = useResponsiveSidebarAppLayoutGlobalSidebar();
+    const [savedToggle] = useState(() => toggle);
+    useEffect(() => {
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'm') {
+          savedToggle();
+        }
+      };
+      window.addEventListener('keydown', onKeyDown);
+      return () => window.removeEventListener('keydown', onKeyDown);
+    }, [savedToggle]);
+    return null;
+  }
+  render(
+    <App>
+      <Shortcut />
+    </App>,
+  );
+
+  await user.keyboard('m');
+  expect(getSidebar()).toHaveAttribute('data-open', 'true');
+
+  await user.keyboard('m');
+  expect(getSidebar()).toHaveAttribute('data-open', 'false');
+  expect(screen.getByRole('main')).not.toHaveAttribute('inert');
 });
 
 test('useResponsiveSidebarAppLayoutGlobalSidebar() can not hide the sidebar on desktop', async () => {

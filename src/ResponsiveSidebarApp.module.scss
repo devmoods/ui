@@ -381,8 +381,10 @@ $overlay-dim: 50%;
     }
   }
 
-  // Feedback while pressed, also on touch where there is no hover.
-  &:active {
+  // Feedback while pressed, also on touch where there is no hover. Stays
+  // while the menu waits for the new page.
+  &:active,
+  &[data-closing] {
     background: var(--sidebar-menu-active-background);
   }
 
