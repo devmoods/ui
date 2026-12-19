@@ -274,8 +274,8 @@ Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
   `useMedia`, storage, dates, images, the theme `<style>`, exports or the
   build). It packs the library, builds a Next.js app with it and checks
   hydration in Chromium. Tests for open bugs are marked with `knownBug(…)`.
-  When your fix makes one pass, remove the mark. CI runs it only on pushes
-  to `main`, so run it yourself on a branch.
+  When your fix makes one pass, remove the mark. CI runs it on every push,
+  but it takes many minutes, so run it yourself before you push.
 
 ## Check it in a real browser
 
@@ -313,10 +313,10 @@ Before each commit:
 
 Before you push or open a PR, run `pnpm test:e2e:next` when the change
 touches components, hooks, styles, exports, the build or the examples in
-`llms.txt`. CI does not run it on pull requests, as it takes many minutes.
-It runs only after the merge to `main`, when a failure is harder to fix.
-Run `pnpm test:e2e:storybook` too when the change touches components,
-styles, themes or stories. CI does not run it.
+`llms.txt`. CI runs it on every push too, but a run takes many minutes, so
+you find a failure faster on your own machine. Run `pnpm test:e2e:storybook`
+too when the change touches components, styles, themes or stories. CI does
+not run it.
 
 Commits:
 
@@ -335,8 +335,9 @@ In a Hagos worktree:
 - When a PR comment is handled, resolve it inline. When a comment is wrong
   or needs the user to decide, say so instead of changing code.
 
-CI (`.github/workflows/main.yml`) runs lint, test, check:docs and build on
-every push, and `pnpm test:e2e:next` in a separate job on pushes to `main`.
+CI (`.github/workflows/main.yml`) runs lint, test, check:docs and build,
+and `pnpm test:e2e:next` in a separate job. Both run on every push and on
+pull requests from forks.
 `postbuild.sh` checks the package types with `attw`. Never edit `dist/`.
 
 When you change public behavior, say so in the commit message, and update
@@ -422,7 +423,7 @@ so they are part of the product:
   layout that renders `<html>` (`src/llmsLanguage.spec.tsx` renders the
   one in the guide). An example that
   fetches on mount needs a route in `e2e/next/app/api/`, or the 404 fails
-  the test. CI runs it only on `main`, so run it yourself.
+  the test. CI runs it on every push, but run it yourself first.
 - Write the guide for a reader who has never seen the library: what to
   use, when, and the one way to do it. Keep the language plain.
 - A value from a theme token is not fixed. Write "the theme's medium

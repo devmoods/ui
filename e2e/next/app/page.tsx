@@ -8,6 +8,7 @@ const pages = [
   '/images',
   '/chips',
   '/segmented',
+  '/toggle-group',
   '/hotkeys',
   '/error-styles',
   '/header-actions',

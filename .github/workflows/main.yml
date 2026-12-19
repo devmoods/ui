@@ -1,12 +1,25 @@
 name: CI
-on: [push]
+# Pull requests from forks push to the fork, so this repo gets only the
+# pull_request event for them. Pull requests from branches here run on push.
+on: [push, pull_request]
+
+# A new push cancels the older run on the same branch or pull request.
+# Each run on main gets its own group, so every commit there is tested.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  # On every push and on pull requests from forks, so they get the
+  # required test check too.
   test:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     env:
       CI: true
 
+    # Keep the matrix: it names the required check `test (24.x)`. A branch
+    # PR's pull_request run skips this job as `test`, which can not meet it.
     strategy:
       matrix:
         node-version: [24.x]
@@ -26,10 +39,12 @@ jobs:
       - run: pnpm run build
 
   # The library in real apps, with Playwright. See e2e/README.md.
-  # Only on pushes to main: it takes many minutes, so pull requests do not
-  # run it. Run `pnpm test:e2e:next` locally before you push (AGENTS.md).
+  # Runs on every push and on pull requests from forks. It takes many minutes.
+  # Before you make it a required check, give it a matrix like `test`: a
+  # branch PR's pull_request run skips it under the same name, and a skipped
+  # check counts as passed.
   e2e-next:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     env:
       CI: true
