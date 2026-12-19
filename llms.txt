@@ -623,7 +623,10 @@ Router's `BrowserRouter` with `NavLink`, and `Link` in Next.js, work like
 this. A router that changes the page later, like after its data loaded,
 closes the menu before the page shows. A menu item that does not change
 this page, like a button, a link to a new tab or a download, closes the
-menu at once.
+menu at once. While an async action, like a save in
+`startTransition(async () => …)`, still runs, a tap on a menu link also
+waits for it, with the page out of reach. React shows the transitions
+together.
 
 Put buttons like a dark mode switch or a user menu in `actions`. They sit
 at the right end of the header, and on phones they stay on one row with the
