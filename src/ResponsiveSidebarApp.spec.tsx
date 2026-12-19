@@ -8,6 +8,7 @@ import {
   startTransition,
   Suspense,
   use,
+  useEffect,
   useState,
 } from 'react';
 import { hydrateRoot } from 'react-dom/client';
@@ -736,6 +737,8 @@ describe('on a phone', () => {
 
   test('<ResponsiveSidebarAppSidebarMenuItem /> that is not a link closes the menu at once, also while its action waits', async () => {
     const saved = deferred();
+    // A save left waiting would hold the transitions of the next tests.
+    onTestFinished(() => saved.resolve('done'));
     render(
       <RouterApp
         pages={{}}
@@ -761,8 +764,55 @@ describe('on a phone', () => {
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
     expect(getMain()).not.toHaveAttribute('inert');
     expect(pressedItems()).toEqual([]);
-    await act(async () => saved.resolve('done'));
   });
+
+  test.each([
+    ['opens in a new tab', { target: '_blank' }, {}],
+    ['is a download', { download: true }, {}],
+    ['is clicked with a modifier key', {}, { metaKey: true }],
+  ])(
+    '<ResponsiveSidebarAppSidebarMenuItem /> closes the menu at once when the link %s, also while an action waits',
+    async (_, linkProps, clickProps) => {
+      const saved = deferred();
+      // A save left waiting would hold the transitions of the next tests.
+      onTestFinished(() => saved.resolve('done'));
+      render(
+        <RouterApp
+          pages={{}}
+          sidebarExtra={
+            <>
+              <ResponsiveSidebarAppSidebarMenuItem
+                as="button"
+                type="button"
+                onClick={() =>
+                  startTransition(async () => {
+                    await saved.promise;
+                  })
+                }
+              >
+                Save
+              </ResponsiveSidebarAppSidebarMenuItem>
+              <ResponsiveSidebarAppSidebarMenuItem href="#docs" {...linkProps}>
+                Docs
+              </ResponsiveSidebarAppSidebarMenuItem>
+            </>
+          }
+        />,
+      );
+      // The save holds every transition until it is done.
+      await clickAndWait(getMenuButtons()[0]);
+      await clickAndWait(screen.getByRole('button', { name: 'Save' }));
+      await clickAndWait(getMenuButtons()[0]);
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('link', { name: 'Docs' }), clickProps);
+      });
+
+      expect(getSidebar()).toHaveAttribute('data-open', 'false');
+      expect(getMain()).not.toHaveAttribute('inert');
+      expect(pressedItems()).toEqual([]);
+    },
+  );
 
   test('<ResponsiveSidebarAppSidebarMenuItem /> shows only the last tapped link as pressed', async () => {
     const invoices = deferred();
@@ -1545,6 +1595,38 @@ test('useResponsiveSidebarAppLayoutGlobalSidebar() lets content open and close t
   await user.click(screen.getByRole('button', { name: 'Toggle' }));
 
   expect(getSidebar()).toHaveAttribute('data-open', 'true');
+});
+
+test('useResponsiveSidebarAppLayoutGlobalSidebar() gives a toggle that keeps working when it is saved', async () => {
+  const user = userEvent.setup();
+  mockScreenWidth(400);
+  // A keyboard shortcut that keeps the toggle from the first render.
+  function Shortcut() {
+    const { toggle } = useResponsiveSidebarAppLayoutGlobalSidebar();
+    const [savedToggle] = useState(() => toggle);
+    useEffect(() => {
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'm') {
+          savedToggle();
+        }
+      };
+      window.addEventListener('keydown', onKeyDown);
+      return () => window.removeEventListener('keydown', onKeyDown);
+    }, [savedToggle]);
+    return null;
+  }
+  render(
+    <App>
+      <Shortcut />
+    </App>,
+  );
+
+  await user.keyboard('m');
+  expect(getSidebar()).toHaveAttribute('data-open', 'true');
+
+  await user.keyboard('m');
+  expect(getSidebar()).toHaveAttribute('data-open', 'false');
+  expect(screen.getByRole('main')).not.toHaveAttribute('inert');
 });
 
 test('useResponsiveSidebarAppLayoutGlobalSidebar() can not hide the sidebar on desktop', async () => {

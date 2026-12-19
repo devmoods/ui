@@ -4,6 +4,7 @@ import {
   createContext,
   type ReactNode,
   type CSSProperties,
+  type MouseEvent,
   startTransition,
   use,
   useCallback,
@@ -132,15 +133,19 @@ export function ResponsiveSidebarAppLayout({
   const menuState = useBoolean(!isMobile);
   // `toggle` opens or closes what the user sees. A menu link may still
   // close the menu in a transition (see `closeFromItem`). React runs that
-  // update first, then the clicks after it again, so a real toggle would
-  // turn the menu the user closed open again.
-  const menu = useMemo(
-    () => ({
-      ...menuState,
-      toggle: menuState.value ? menuState.disable : menuState.enable,
-    }),
-    [menuState],
+  // update first, then the clicks after it again, so a toggle of the state
+  // would turn the menu the user closed open again. The same function on
+  // each render, so a saved one, like for a keyboard shortcut, still works.
+  const shownRef = useRef(menuState.value);
+  useSafeLayoutEffect(() => {
+    shownRef.current = menuState.value;
+  });
+  const { enable, disable } = menuState;
+  const toggle = useCallback(
+    () => (shownRef.current ? disable() : enable()),
+    [enable, disable],
   );
+  const menu = useMemo(() => ({ ...menuState, toggle }), [menuState, toggle]);
 
   // Closed on phones when the screen size changes, also after hydration.
   // Always open on larger screens: only phones have a menu button, so it
@@ -519,6 +524,24 @@ export function ResponsiveSidebarAppHeader({
 
 interface ResponsiveSidebarAppSidebarMenuItemProps {}
 
+// A link that opens in this tab. See `closeFromItem`. A new tab, a
+// download or a click with a modifier key leaves this page as it is.
+function changesThisPage(e: MouseEvent<HTMLElement>) {
+  const element = e.currentTarget;
+  const target = element.getAttribute('target');
+  return (
+    element.tagName === 'A' &&
+    element.hasAttribute('href') &&
+    !element.hasAttribute('download') &&
+    (!target || target === '_self') &&
+    e.button === 0 &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.shiftKey &&
+    !e.altKey
+  );
+}
+
 export const ResponsiveSidebarAppSidebarMenuItem = withAs<
   ResponsiveSidebarAppSidebarMenuItemProps,
   'a'
@@ -548,12 +571,7 @@ export const ResponsiveSidebarAppSidebarMenuItem = withAs<
         }
 
         if (isMobile) {
-          // A link changes the page. See `closeFromItem`.
-          const element = e.currentTarget as HTMLElement;
-          closeFromItem(
-            id,
-            element.tagName === 'A' && element.hasAttribute('href'),
-          );
+          closeFromItem(id, changesThisPage(e));
         }
       }}
     >

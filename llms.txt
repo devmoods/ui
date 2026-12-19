@@ -621,8 +621,9 @@ that page suspends while it loads, the menu waits for it: it stays open
 with the link pressed, and then slides away over the new page. React
 Router's `BrowserRouter` with `NavLink`, and `Link` in Next.js, work like
 this. A router that changes the page later, like after its data loaded,
-closes the menu before the page shows. A menu item that is not a link,
-like a button, closes the menu at once.
+closes the menu before the page shows. A menu item that does not change
+this page, like a button, a link to a new tab or a download, closes the
+menu at once.
 
 Put buttons like a dark mode switch or a user menu in `actions`. They sit
 at the right end of the header, and on phones they stay on one row with the
