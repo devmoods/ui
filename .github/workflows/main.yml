@@ -3,6 +3,12 @@ name: CI
 # pull_request event for them. Pull requests from branches here run on push.
 on: [push, pull_request]
 
+# A new push cancels the older run on the same branch or pull request.
+# Runs on main are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   test:
     if: github.event_name == 'push'
