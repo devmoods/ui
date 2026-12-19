@@ -2955,10 +2955,11 @@ export function MemberList({ members }: { members: Member[] }) {
   `onPageChange(1)`.
 - The rows keep the sort order while the user types. With 100 000 rows,
   each key takes a few hundredths of a second on a laptop. While a search
-  is on, the table reads the search values of all rows again on every
-  render where `columns` is new, a page click too. Columns written inline
-  are new on every render, so for very many rows make them once: outside
-  the component, or with `useMemo`.
+  is on, the table also reads the search values of all rows again when the
+  component that renders it renders again with new `columns`, like on a
+  page click when you hold `page`. Columns written inline are new on every
+  render, so for very many rows make them once: outside the component, or
+  with `useMemo`.
 - With `manual`, `search` does nothing. Send the text to the server, and
   go back to page 1 yourself. "Search as the user types" shows how to
   wait until the user stops typing.

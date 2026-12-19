@@ -493,10 +493,12 @@ function getOrders() {
  * 100 000 orders, sorted, searched and paginated in the browser. Click a
  * header to sort, and type to search. `search` ignores case and accents,
  * and goes back to page 1. The columns are written inline, as they often are:
- * the table only sorts again when the items or the sort change. While a
- * search is on, it reads the search values of all rows again on each render
- * (a few hundredths of a second here), as inline columns are new each time.
- * With very many rows, make the columns once, outside or with `useMemo`.
+ * the table only sorts again when the items or the sort change. Here this
+ * component renders again only when the search changes, and then the table
+ * searches anyway. When the parent renders again for other reasons, like a
+ * `page` it holds or a filter next to the table, inline columns make the
+ * table read the search values of all rows again. With very many rows,
+ * make the columns once then, outside or with `useMemo`.
  */
 export function HundredThousandRows() {
   const orders = getOrders();
@@ -542,6 +544,8 @@ export function HundredThousandRows() {
               id: 'amount',
               header: 'Amount',
               renderCell: (order) => formatCurrency(order.amount),
+              // The digits of the number are not the text people see.
+              search: false,
               align: 'right',
             },
             {
