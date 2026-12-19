@@ -9,6 +9,7 @@ import {
   useId,
   useRef,
   useState,
+  useTransition,
 } from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
 
@@ -402,8 +403,16 @@ function MenuButton({ className }: { className?: string }) {
   // The server does not know the screen. The menu is closed on phones.
   const isClient = useClientOnly();
   const open = isClient && menu.value;
+  // Opens or closes what the user sees, not a toggle. A menu item may still
+  // close the menu in a transition, and React runs that update first, then
+  // the clicks after it again. A toggle would close the menu the user
+  // opened again.
   return (
-    <HamburgerButton open={open} onClick={menu.toggle} className={className} />
+    <HamburgerButton
+      open={open}
+      onClick={open ? menu.disable : menu.enable}
+      className={className}
+    />
   );
 }
 
@@ -480,10 +489,16 @@ export const ResponsiveSidebarAppSidebarMenuItem = withAs<
 }) {
   const menu = useResponsiveSidebarAppLayoutGlobalSidebar();
   const isMobile = useResponsiveValue(MOBILE);
+  // Routers like React Router and Next.js show the new page in a
+  // transition. The menu closes in a transition too. Transitions started
+  // in the same click show together, so the menu slides away over the new
+  // page, not over the old one. Until then the item looks pressed.
+  const [isClosing, startClosing] = useTransition();
   return (
     <Component
       {...props}
       className={cx(styles.sidebarMenuItem, className)}
+      data-closing={isClosing || undefined}
       draggable={false}
       onClick={(e) => {
         onClick?.(e);
@@ -493,7 +508,7 @@ export const ResponsiveSidebarAppSidebarMenuItem = withAs<
         }
 
         if (isMobile) {
-          menu.disable();
+          startClosing(menu.disable);
         }
       }}
     >

@@ -2,7 +2,14 @@ import path from 'node:path';
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Activity, type ReactNode, useState } from 'react';
+import {
+  Activity,
+  type ReactNode,
+  startTransition,
+  Suspense,
+  use,
+  useState,
+} from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { compile } from 'sass';
@@ -580,6 +587,94 @@ describe('on a phone', () => {
     await user.click(screen.getByRole('link', { name: 'Home' }));
 
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
+  });
+
+  // Like a router: the click shows the next page in a transition, and the
+  // page waits for its data.
+  function NavigatingApp({ next }: { next: Promise<string> }) {
+    const [page, setPage] = useState<Promise<string> | null>(null);
+    return (
+      <ThemeProvider injectCssCustomProperties={false}>
+        <ResponsiveSidebarAppLayout
+          header={<ResponsiveSidebarAppHeader logo="Logo" />}
+          sidebar={
+            <ResponsiveSidebarAppSidebarMenuItem
+              as="button"
+              type="button"
+              onClick={() => startTransition(() => setPage(next))}
+            >
+              Invoices
+            </ResponsiveSidebarAppSidebarMenuItem>
+          }
+        >
+          <Suspense fallback="Loading">
+            {page ? <WaitingPage page={page} /> : 'Home page'}
+          </Suspense>
+        </ResponsiveSidebarAppLayout>
+      </ThemeProvider>
+    );
+  }
+
+  function WaitingPage({ page }: { page: Promise<string> }) {
+    return use(page);
+  }
+
+  // The page waits, so React must try it again later. That needs an async
+  // act, which userEvent does not work in.
+  async function clickAndWait(element: HTMLElement) {
+    await act(async () => {
+      fireEvent.click(element);
+    });
+  }
+
+  function deferred() {
+    let resolve!: (value: string) => void;
+    const promise = new Promise<string>((r) => (resolve = r));
+    return { promise, resolve };
+  }
+
+  test('<ResponsiveSidebarAppSidebarMenuItem /> closes the menu when the new page shows, not before', async () => {
+    const user = userEvent.setup();
+    const next = deferred();
+    render(<NavigatingApp next={next.promise} />);
+    await openMobileMenu(user);
+    const item = screen.getByRole('button', { name: 'Invoices' });
+
+    await clickAndWait(item);
+
+    // The old page waits behind the open menu. The item looks pressed.
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
+    expect(item).toHaveAttribute('data-closing');
+    expect(screen.getByRole('main', { hidden: true })).toHaveTextContent(
+      'Home page',
+    );
+
+    await act(async () => next.resolve('Invoices page'));
+
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    expect(item).not.toHaveAttribute('data-closing');
+    expect(screen.getByRole('main', { hidden: true })).toHaveTextContent(
+      'Invoices page',
+    );
+  });
+
+  test('<ResponsiveSidebarAppSidebarMenuItem /> leaves the menu open when it was opened again while the page loaded', async () => {
+    const next = deferred();
+    render(<NavigatingApp next={next.promise} />);
+    await clickAndWait(getMenuButtons()[0]);
+    await clickAndWait(screen.getByRole('button', { name: 'Invoices' }));
+
+    // Closed and opened again before the page is ready.
+    await clickAndWait(getMenuButtons()[1]);
+    expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    await clickAndWait(getMenuButtons()[0]);
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
+    await act(async () => next.resolve('Invoices page'));
+
+    expect(screen.getByRole('main', { hidden: true })).toHaveTextContent(
+      'Invoices page',
+    );
+    expect(getSidebar()).toHaveAttribute('data-open', 'true');
   });
 
   test('<ResponsiveSidebarAppSidebarMenuItem /> keeps the menu open when the click is prevented', async () => {

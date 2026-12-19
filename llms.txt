@@ -615,7 +615,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 With a router, pass its link component:
 `<ResponsiveSidebarAppSidebarMenuItem as={NavLink} to="/">`. In a Next.js
 Server Component, put it in a `'use client'` file first (see "Next.js and
-Server Components").
+Server Components"). On phones a tap on a menu item closes the menu in a
+transition. React Router and Next.js show the new page in a transition
+too, so the menu stays open, with the item pressed, until the new page is
+ready, and then slides away over it.
 
 Put buttons like a dark mode switch or a user menu in `actions`. They sit
 at the right end of the header, and on phones they stay on one row with the
