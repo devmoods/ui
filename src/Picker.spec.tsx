@@ -1606,6 +1606,93 @@ describe('as a sheet', () => {
     }
   }
 
+  // The tapped option is the active one, so the keys go on from it.
+  for (const searchable of [false, true]) {
+    for (const key of ['Enter', 'ArrowDown']) {
+      test(`after a tap on an option, ${key} starts from it (searchable: ${searchable})`, async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+        render(
+          <Picker
+            label="Fruit"
+            sheet
+            searchable={searchable}
+            multiple
+            options={fruits}
+            defaultValue={['apple']}
+            onChange={onChange}
+          />,
+        );
+        const field = screen.getByRole('combobox', { name: 'Fruit' });
+        act(() => field.focus());
+        fireEvent.pointerDown(field, { pointerType: 'touch' });
+        fireEvent.click(field);
+        await listbox();
+        const focused: Element[] = [];
+        const onFocusIn = (e: Event) => focused.push(e.target as Element);
+        document.addEventListener('focusin', onFocusIn);
+
+        safariTap(option('Banana'));
+        expect(onChange).toHaveBeenLastCalledWith(['apple', 'banana']);
+        document.removeEventListener('focusin', onFocusIn);
+        const search = screen.queryByRole('combobox', { name: 'Search' });
+        if (search) {
+          expect(focused).not.toContain(search);
+          // The user taps the search field and uses a keyboard.
+          act(() => search.focus());
+        }
+
+        await user.keyboard(`{${key}}`);
+        if (key === 'Enter') {
+          // Enter toggles Banana, not Apple.
+          expect(onChange).toHaveBeenLastCalledWith(['apple']);
+        } else {
+          // Cherry is disabled, so the next option is Date.
+          await waitFor(() =>
+            expect(option('Date')).toHaveAttribute('data-active-item'),
+          );
+        }
+      });
+    }
+  }
+
+  test('a tap that only stops the list, or on a disabled option, leaves the active option alone', async () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const onChange = vi.fn();
+    render(
+      <Picker
+        label="Fruit"
+        sheet
+        multiple
+        options={fruits}
+        defaultValue={['apple']}
+        onChange={onChange}
+      />,
+    );
+    const field = screen.getByRole('combobox', { name: 'Fruit' });
+    act(() => field.focus());
+    fireEvent.pointerDown(field, { pointerType: 'touch' });
+    fireEvent.click(field);
+    const list = await listbox();
+    safariTap(option('Banana'));
+    await waitFor(() =>
+      expect(option('Banana')).toHaveAttribute('data-active-item'),
+    );
+
+    // A tap on the moving list only stops it.
+    fireEvent.scroll(list);
+    safariTap(option('Date'));
+    // Once it stands still, a tap on a disabled option does nothing.
+    now.mockReturnValue(2000);
+    fireEvent(list, new Event('scrollend'));
+    safariTap(option('Cherry'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(option('Date')).not.toHaveAttribute('data-active-item');
+    expect(option('Cherry')).not.toHaveAttribute('data-active-item');
+    expect(option('Banana')).toHaveAttribute('data-active-item');
+    now.mockRestore();
+  });
+
   test('a tap on an option keeps focus in the search field after the user tapped it', async () => {
     const onChange = vi.fn();
     render(

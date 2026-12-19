@@ -494,6 +494,15 @@ export function Picker(props: PickerProps) {
     if (moved && e.detail > 0) {
       // Ariakit leaves an option alone when its click is prevented.
       e.preventDefault();
+      return;
+    }
+    // Ariakit makes an option active when it gets focus or the mouse moves
+    // over it. After a touch it gets neither (onOptionFocus), so the tapped
+    // option is made active here. Arrow keys and Enter then start from it.
+    const option =
+      touch && e.detail > 0 && (e.target as Element).closest('[role="option"]');
+    if (option && option.getAttribute('aria-disabled') !== 'true') {
+      store.setActiveId(option.id);
     }
   };
 
