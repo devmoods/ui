@@ -1256,6 +1256,43 @@ test('<SmartTable /> lower-cases the search in the language of LocaleProvider', 
     </LocaleProvider>,
   );
   expect(names()).toEqual(['1']);
+
+  // A tag that Intl does not know lower-cases as English, not in the
+  // language of the machine.
+  vi.mocked(searchText).mockClear();
+  rerender(
+    <LocaleProvider locale="sma">
+      <SmartTable items={items} search="i" />
+    </LocaleProvider>,
+  );
+  expect(names()).toEqual(['1']);
+  expect(searchText).toHaveBeenCalledWith('i', 'en');
+});
+
+test('<SmartTable /> finds İstanbul with istanbul in Turkish', () => {
+  const items = [
+    { id: 1, name: 'İstanbul' },
+    // The same name with the dot as a mark of its own.
+    { id: 2, name: 'I\u0307stanbul' },
+    { id: 3, name: 'Izmir' },
+  ];
+  const { rerender } = render(
+    <LocaleProvider locale="tr">
+      <SmartTable items={items} search="istanbul" />
+    </LocaleProvider>,
+  );
+  expect(names()).toEqual(['1', '2']);
+
+  rerender(
+    <LocaleProvider locale="tr">
+      <SmartTable items={items} search="ıstanbul" />
+    </LocaleProvider>,
+  );
+  expect(names()).toEqual([]);
+
+  // In English too.
+  rerender(<SmartTable items={items} search="istanbul" />);
+  expect(names()).toEqual(['1', '2']);
 });
 
 test('<SmartTable /> does not ask for page 1 when it turns on manual', () => {

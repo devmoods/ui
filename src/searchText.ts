@@ -10,12 +10,15 @@ const accents = /[̀-ͯ]/g;
  *
  * Lower case follows `locale`, or the language of the machine without one.
  * Pass a locale for text that the server renders too: in Turkish, `I` in
- * lower case is `ı`, so the server and the browser could disagree.
+ * lower case is `ı`, so the server and the browser could disagree. One tag
+ * as a string is much faster than a list, so resolve a list once.
  */
 export function searchText(text: string, locale?: string | string[]) {
+  // Lower case first: in Turkish, `İ` is `i`, but without its dot it
+  // would be `I`, which is `ı`.
   return text
+    .toLocaleLowerCase(locale)
     .normalize('NFD')
     .replace(accents, '')
-    .normalize('NFC')
-    .toLocaleLowerCase(locale);
+    .normalize('NFC');
 }

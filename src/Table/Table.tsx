@@ -328,14 +328,17 @@ function useSearchedItems<T extends object>(
 ) {
   const [cache] = useState(
     () =>
-      new WeakMap<
-        object,
-        { value: string; locale: string | undefined; text: string }
-      >(),
+      new WeakMap<object, { value: string; locale: string; text: string }>(),
+  );
+  // One tag that Intl knows, not a list, as a list makes lower case much
+  // slower. A tag Intl does not know, like `sma`, gives `en`, not the
+  // language of the machine.
+  const caseLocale = useMemo(
+    () => new Intl.Collator(intlLocales(locale)).resolvedOptions().locale,
+    [locale],
   );
   return useMemo(() => {
-    const locales = intlLocales(locale);
-    const query = searchText(search, locales);
+    const query = searchText(search, caseLocale);
     if (query === '') {
       return items;
     }
@@ -346,18 +349,22 @@ function useSearchedItems<T extends object>(
       const values = rowSearchValues(row, columns);
       if (multiline) {
         return values.some((value) =>
-          searchText(value, locales).includes(query),
+          searchText(value, caseLocale).includes(query),
         );
       }
       const value = values.join('\n');
       let entry = cache.get(row);
-      if (entry?.value !== value || entry.locale !== locale) {
-        entry = { value, locale, text: searchText(value, locales) };
+      if (entry?.value !== value || entry.locale !== caseLocale) {
+        entry = {
+          value,
+          locale: caseLocale,
+          text: searchText(value, caseLocale),
+        };
         cache.set(row, entry);
       }
       return entry.text.includes(query);
     });
-  }, [items, columns, search, locale, cache]);
+  }, [items, columns, search, caseLocale, cache]);
 }
 
 const columnWidth = (column: SmartTableDefinition<any>) =>

@@ -3084,8 +3084,9 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   values changes, like the search text or a filter. Values are compared
   with `Object.is`, so pass texts, numbers and booleans. An object made
   during render is new on every render, so the page could never leave 1.
-  `resetPageOn: undefined` turns it off, and turning it on again does not
-  move the page.
+  `resetPageOn: undefined` turns it off. Turned on again, the values are
+  compared with the ones from before it was off: the page stays when they
+  are the same, or when there were none.
 - `PaginationControlsRowLimitSelect` is the "rows per page" field of
   `PaginationControls`, for your own layout: `value`, `onChange` and
   `options`, a list of numbers.

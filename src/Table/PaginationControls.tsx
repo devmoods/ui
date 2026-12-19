@@ -28,7 +28,9 @@ export interface UsePaginationControlsOptions {
    * text or a filter: `[query, category]`. Values are compared with
    * `Object.is`, like the dependencies of `useEffect`, so an object made
    * during render counts as a change on every render. `undefined` turns
-   * it off: turning it off or on again does not move the page.
+   * it off. Turned on again, the values are compared with the ones from
+   * before it was off: the page stays when they are the same, or when
+   * there were none.
    */
   resetPageOn?: readonly unknown[];
 }
@@ -78,8 +80,8 @@ export function usePaginationControls(
   // so the rows of the old page never show. State is set only when the page
   // moves, so values that are new on every render can not loop. An app that
   // holds the page is told after render, by the effect for `resetPageOn`
-  // further down. `undefined` turns it off, so turning it off or on is not
-  // a change.
+  // further down. `undefined` turns it off, and the values from before stay
+  // to compare with when it is turned on again.
   const { resetPageOn } = options;
   let currentOwnPage = own.page;
   if (!isPageControlled && resetPageOn !== undefined && own.page !== 1) {

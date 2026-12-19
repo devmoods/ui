@@ -204,40 +204,57 @@ test('a resetPageOn with more or fewer values counts as a change', () => {
   expect(result.current.props.page).toBe(1);
 });
 
-test.each([false, true])(
-  'turning resetPageOn off and on again does not move the page (controlled: %s)',
-  (controlled) => {
-    const onPageChange = vi.fn();
-    const { result, rerender } = renderHook(
-      ({ resetPageOn }: { resetPageOn: unknown[] | undefined }) =>
-        usePaginationControls(100, {
-          onPageChange,
-          page: controlled ? 3 : undefined,
-          resetPageOn,
-        }),
-      { initialProps: { resetPageOn: undefined as unknown[] | undefined } },
-    );
-    if (!controlled) {
-      act(() => result.current.props.onPageChange(3));
-    }
-    onPageChange.mockClear();
+function renderWithReset(controlled: boolean) {
+  const onPageChange = vi.fn();
+  const view = renderHook(
+    ({ resetPageOn }: { resetPageOn: unknown[] | undefined }) =>
+      usePaginationControls(100, {
+        onPageChange,
+        page: controlled ? 3 : undefined,
+        resetPageOn,
+      }),
+    { initialProps: { resetPageOn: undefined as unknown[] | undefined } },
+  );
+  if (!controlled) {
+    act(() => view.result.current.props.onPageChange(3));
+  }
+  onPageChange.mockClear();
+  return { ...view, onPageChange };
+}
 
-    // Turned on.
+test.each([false, true])(
+  'turning resetPageOn on, or off and on with the same values, keeps the page (controlled: %s)',
+  (controlled) => {
+    const { result, rerender, onPageChange } = renderWithReset(controlled);
+
+    // Turned on, with no values before.
     rerender({ resetPageOn: ['a'] });
     // Turned off, and on again with the same values.
     rerender({ resetPageOn: undefined });
     rerender({ resetPageOn: ['a'] });
+
     expect(result.current.props.page).toBe(3);
     expect(onPageChange).not.toHaveBeenCalled();
+  },
+);
 
-    // A page picked while it is off keeps the last values.
+test.each([false, true])(
+  'turning resetPageOn on with other values than before it was off goes to page 1 (controlled: %s)',
+  (controlled) => {
+    const { result, rerender, onPageChange } = renderWithReset(controlled);
+    rerender({ resetPageOn: ['a'] });
+
+    // A page picked while it is off still counts against the values from
+    // before it was off.
     rerender({ resetPageOn: undefined });
     if (!controlled) {
       act(() => result.current.props.onPageChange(4));
       onPageChange.mockClear();
     }
     rerender({ resetPageOn: ['b'] });
+
     expect(onPageChange.mock.calls).toEqual([[1]]);
+    // The app holds the page, so it stays until the app moves it.
     expect(result.current.props.page).toBe(controlled ? 3 : 1);
   },
 );
