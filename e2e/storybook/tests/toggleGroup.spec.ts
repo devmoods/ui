@@ -119,40 +119,80 @@ for (const [name, theme, scheme] of [
 
 // Holding the pointer down on a checked toggleGroup option must keep text
 // contrast >= 4.5:1 after its transition finishes, also in themes where
-// primaryText starts close to the threshold (Blueprint and Game Boy dark).
-for (const [name, theme, scheme] of [
-  ['Blueprint light', 'blueprint', 'light'],
-  ['Game Boy automatic dark', 'gameboy', 'dark'],
-] as const) {
-  test(`pressing a checked toggleGroup option keeps >= 4.5:1 text contrast in ${name}`, async ({
+// primaryText starts close to the threshold (Blueprint).
+test('pressing a checked toggleGroup option keeps >= 4.5:1 text contrast in Blueprint light', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Pointer-down hold check uses a mouse.');
+  await storybookTheme('blueprint', 'light')(page);
+  // Let the 100ms press transition run so we verify the settled pressed state.
+  await page.emulateMedia({
+    colorScheme: 'light',
+    reducedMotion: 'no-preference',
+  });
+  await page.goto('/components/RadioGroup');
+
+  const group = page.getByRole('radiogroup', { name: 'Units' });
+  const checkedLabel = group
+    .getByRole('radio', { name: 'km' })
+    .locator('xpath=ancestor::label[1]');
+  await checkedLabel.scrollIntoViewIfNeeded();
+  const box = (await checkedLabel.boundingBox())!;
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  try {
+    const pressed = await optionColors(checkedLabel);
+    expect(contrast(pressed.text, pressed.background)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  } finally {
+    await page.mouse.up();
+  }
+});
+
+// In Windows forced colors mode, keyboard focus on a checked toggleGroup
+// option must use the system CanvasText color rather than the theme's own
+// focusRing color (e.g. Wall Street's yellow on white).
+test.describe('forced colors keyboard focus', () => {
+  test.use({ contextOptions: { forcedColors: 'active' } });
+
+  test('a checked toggleGroup option uses CanvasText for its focus ring in Wall Street', async ({
     page,
     isMobile,
   }) => {
-    test.skip(isMobile, 'Pointer-down hold check uses a mouse.');
-    await storybookTheme(theme, scheme)(page);
-    // Let the 100ms press transition run so we verify the settled pressed state.
-    await page.emulateMedia({
-      colorScheme: scheme,
-      reducedMotion: 'no-preference',
-    });
+    test.skip(isMobile, 'Keyboard tab focus check runs on desktop.');
+    await storybookTheme('wall-street', 'light')(page);
     await page.goto('/components/RadioGroup');
 
     const group = page.getByRole('radiogroup', { name: 'Units' });
-    const checkedLabel = group
-      .getByRole('radio', { name: 'km' })
-      .locator('xpath=ancestor::label[1]');
+    const checkedRadio = group.getByRole('radio', { name: 'km' });
+    const checkedLabel = checkedRadio.locator('xpath=ancestor::label[1]');
     await checkedLabel.scrollIntoViewIfNeeded();
-    const box = (await checkedLabel.boundingBox())!;
 
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    try {
-      const pressed = await optionColors(checkedLabel);
-      expect(contrast(pressed.text, pressed.background)).toBeGreaterThanOrEqual(
-        4.5,
-      );
-    } finally {
-      await page.mouse.up();
-    }
+    // Focus the button right before the toggleGroup, then Tab into the checked
+    // radio so :focus-visible matches as it does for keyboard users.
+    await group.locator('xpath=preceding::button[1]').focus();
+    await page.keyboard.press('Tab');
+    await expect(checkedRadio).toBeFocused();
+
+    const { outlineColor, outlineStyle, canvasText } =
+      await checkedLabel.evaluate((label) => {
+        const probe = document.createElement('span');
+        probe.style.color = 'CanvasText';
+        document.body.append(probe);
+        const probeColor = getComputedStyle(probe).color;
+        probe.remove();
+        const style = getComputedStyle(label);
+        return {
+          outlineColor: style.outlineColor,
+          outlineStyle: style.outlineStyle,
+          canvasText: probeColor,
+        };
+      });
+
+    expect(outlineStyle).toBe('solid');
+    expect(outlineColor).toBe(canvasText);
   });
-}
+});

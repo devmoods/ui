@@ -39,6 +39,11 @@ runs the tests. Arguments go to `playwright test`, like
   on a first visit before axe-core checks accessibility and color
   contrast (WCAG 2.1 A and AA), and on a phone the page must not scroll
   sideways. On the Forms page, the fields in a row have the same height.
+- `tests/toggleGroup.spec.ts` checks that the icon-only `LayoutPicker` keeps
+  a selection stroke of at least 3:1 with hover and focus elsewhere (Default
+  light and GitHub dark), that pressed text stays at least 4.5:1 in Blueprint
+  light, and that keyboard focus on a checked option uses `CanvasText` in
+  Windows forced colors mode (Wall Street).
 - `tests/touch.spec.ts` checks that the shop sheets keep their height while
   closing on a phone. The price sheet focuses the field on each open and
   shows USD to the right of the amount. The tests resize and pan the visual

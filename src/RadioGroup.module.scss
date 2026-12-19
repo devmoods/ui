@@ -161,6 +161,8 @@
 }
 
 .radioGroup[data-variant='toggleGroup'] {
+  box-sizing: border-box;
+  max-width: 100%;
   background: var(--colors-surface);
   border-radius: var(--border-radius-s);
   border: 1px solid var(--colors-forms-border);
@@ -170,11 +172,14 @@
 
   .root {
     position: relative;
+    box-sizing: border-box;
+    max-width: 100%;
     border: 0;
     border-radius: max(0px, calc(var(--border-radius-s) - 2px));
     // Same height as the other form fields, such as Select and Input. The
     // group has a 1px border and 2px padding of its own (3px each side). On
-    // touch screens each option is still at least 44px tall (see .root above).
+    // touch screens each option is still at least 44px tall (see .root above),
+    // so there the group can be 6px taller than an Input next to it.
     padding: max(
         0px,
         calc(
@@ -186,10 +191,11 @@
     // taller than the fields next to it.
     line-height: calc(22px * var(--typography-scale, 1));
     justify-content: center;
+    text-align: center;
     background: var(--colors-surface);
     color: var(--colors-primary-text);
     flex: 1;
-    white-space: nowrap;
+    overflow-wrap: break-word;
     user-select: none;
     transition-property: background-color, box-shadow, color, transform;
     transition-duration: 0.1s;
@@ -278,11 +284,18 @@
       display: none;
     }
 
-    // Center icons, which otherwise sit on the text baseline.
+    // Center icons, which otherwise sit on the text baseline, while letting
+    // long text and unbroken words wrap inside the option width.
     .content {
-      display: inline-flex;
-      align-items: center;
+      display: block;
+      max-width: 100%;
+      min-width: 0;
+      overflow-wrap: break-word;
       min-height: calc(22px * var(--typography-scale, 1));
+
+      > svg {
+        vertical-align: middle;
+      }
     }
   }
 }
@@ -297,6 +310,9 @@
       background: Highlight;
       color: HighlightText;
       box-shadow: none;
+    }
+
+    &[data-checked='true']:has(.input:focus-visible) {
       outline-color: CanvasText;
     }
 

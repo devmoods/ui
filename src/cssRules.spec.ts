@@ -438,9 +438,11 @@ test('RadioGroup toggleGroup shows the checked option with a tinted fill and ins
     'HighlightText',
   );
   expect(forced[`${option}[data-checked=true] { box-shadow }`]).toBe('none');
-  expect(forced[`${option}[data-checked=true] { outline-color }`]).toBe(
-    'CanvasText',
-  );
+  expect(
+    forced[
+      `${option}[data-checked=true]:has(.input:focus-visible) { outline-color }`
+    ],
+  ).toBe('CanvasText');
   expect(
     forced[
       `${option}[data-checked=true]:not([data-disabled=true]):active { background }`
