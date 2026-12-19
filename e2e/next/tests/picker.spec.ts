@@ -14,10 +14,12 @@ test.use({
 // keyboard. The sheet moved up over it, the list moved, and the tap only
 // stopped the list. The theme picker in the storybook had this bug.
 //
-// Ariakit turns off virtual focus in Safari on a touch screen, which it
-// knows by `navigator.maxTouchPoints`. Playwright's WebKit reports 0 even
-// with touch, so the touch Safari case sets it. Chromium has touch points,
-// but is not Safari, so it always uses virtual focus.
+// Ariakit turns off virtual focus in Safari on a touch screen. It knows
+// Safari by `navigator.vendor` and an Apple `navigator.platform`, and touch
+// by `navigator.maxTouchPoints`. Playwright's WebKit reports 0 touch points
+// even with touch, and on Linux (CI) its platform is Linux, so the touch
+// Safari case sets both, like an iPhone. Chromium is not Safari, so it
+// always uses virtual focus.
 const cases = [
   { name: 'virtual focus', touchPoints: 0 },
   { name: 'touch Safari', touchPoints: 5 },
@@ -44,6 +46,9 @@ async function setUp(
     await page.addInitScript((points) => {
       Object.defineProperty(Navigator.prototype, 'maxTouchPoints', {
         get: () => points,
+      });
+      Object.defineProperty(Navigator.prototype, 'platform', {
+        get: () => 'iPhone',
       });
     }, touchPoints);
   }
