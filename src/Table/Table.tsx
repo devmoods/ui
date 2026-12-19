@@ -196,8 +196,10 @@ export interface SmartTableDefinition<T extends object> {
   sort?: ((obj: T) => unknown) | false;
   /**
    * The text `search` looks for in this column. Without it, the field with
-   * the same name as `id`, when it is a text or a number. `false` leaves
-   * the column out of the search.
+   * the same name as `id`, when it is a text or a number. A number is
+   * matched as plain digits, not as the cell shows it, so give a column
+   * with a timestamp, an amount or a code its own text, or `false`, which
+   * leaves the column out of the search.
    */
   search?: ((obj: T) => string | number | null | undefined) | false;
   /** Width in percent of the table. */

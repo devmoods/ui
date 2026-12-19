@@ -62,8 +62,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/times.spec.ts`: `TimePicker` in locales that write 12 hours in
   different ways. The server text is the same as in the browser (#165).
 - `tests/tables.spec.ts`: the `Orders` example in `llms.txt` with data and
-  with an API error, sorted tables hydrate in the server's order, and
-  sort buttons in forced colors and in a plain table.
+  with an API error, sorted tables hydrate in the server's order, a
+  `SmartTable` with a search from the start finds the same rows in a
+  Turkish browser as on the server, and sort buttons in forced colors and
+  in a plain table.
 - `tests/chips.spec.ts`: the colors of chips with an error and in forced
   colors, and of partly checked chips, which jsdom can not see.
 - `tests/error-styles.spec.ts`: styles that win by the order of their CSS
