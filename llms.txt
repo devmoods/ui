@@ -2939,7 +2939,9 @@ export function MemberList({ members }: { members: Member[] }) {
 
 - Case and accents are ignored, so `cafe` finds `Café` and `ase` finds
   `Åse`. Letters of their own, like `ø` and `æ`, are not changed. Space
-  before and after the text is ignored.
+  before and after the text is ignored. Lower case follows the language
+  from `LocaleProvider` (English without one), so the server and the
+  browser find the same rows.
 - By default a column is searched by the field named `id`, when it is a
   text or a number. A date, a list or an object is not searched. Give
   the column `search: (row) => text` to search the text people see, like
@@ -3080,8 +3082,10 @@ With `Table`, combine `useSorting`, `usePaginationControls` with
   the state.
   `resetPageOn: [query, category]` goes back to page 1 when one of the
   values changes, like the search text or a filter. Values are compared
-  with `Object.is`, so pass texts, numbers and booleans, not objects made
-  during render.
+  with `Object.is`, so pass texts, numbers and booleans. An object made
+  during render is new on every render, so the page could never leave 1.
+  `resetPageOn: undefined` turns it off, and turning it on again does not
+  move the page.
 - `PaginationControlsRowLimitSelect` is the "rows per page" field of
   `PaginationControls`, for your own layout: `value`, `onChange` and
   `options`, a list of numbers.

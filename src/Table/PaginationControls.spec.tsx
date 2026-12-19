@@ -192,22 +192,87 @@ test('asks the app to go to page 1 when it holds the page and resetPageOn change
 
 test('a resetPageOn with more or fewer values counts as a change', () => {
   const { result, rerender } = renderHook(
-    ({ resetPageOn }: { resetPageOn?: unknown[] }) =>
-      usePaginationControls(100, { resetPageOn }),
-    { initialProps: { resetPageOn: ['a'] as unknown[] | undefined } },
+    ({ resetPageOn }) => usePaginationControls(100, { resetPageOn }),
+    { initialProps: { resetPageOn: ['a'] as unknown[] } },
   );
   act(() => result.current.props.onPageChange(3));
   rerender({ resetPageOn: ['a', 'b'] });
   expect(result.current.props.page).toBe(1);
 
   act(() => result.current.props.onPageChange(3));
-  rerender({ resetPageOn: undefined });
+  rerender({ resetPageOn: ['a'] });
   expect(result.current.props.page).toBe(1);
-
-  act(() => result.current.props.onPageChange(3));
-  rerender({ resetPageOn: undefined });
-  expect(result.current.props.page).toBe(3);
 });
+
+test.each([false, true])(
+  'turning resetPageOn off and on again does not move the page (controlled: %s)',
+  (controlled) => {
+    const onPageChange = vi.fn();
+    const { result, rerender } = renderHook(
+      ({ resetPageOn }: { resetPageOn: unknown[] | undefined }) =>
+        usePaginationControls(100, {
+          onPageChange,
+          page: controlled ? 3 : undefined,
+          resetPageOn,
+        }),
+      { initialProps: { resetPageOn: undefined as unknown[] | undefined } },
+    );
+    if (!controlled) {
+      act(() => result.current.props.onPageChange(3));
+    }
+    onPageChange.mockClear();
+
+    // Turned on.
+    rerender({ resetPageOn: ['a'] });
+    // Turned off, and on again with the same values.
+    rerender({ resetPageOn: undefined });
+    rerender({ resetPageOn: ['a'] });
+    expect(result.current.props.page).toBe(3);
+    expect(onPageChange).not.toHaveBeenCalled();
+
+    // A page picked while it is off keeps the last values.
+    rerender({ resetPageOn: undefined });
+    if (!controlled) {
+      act(() => result.current.props.onPageChange(4));
+      onPageChange.mockClear();
+    }
+    rerender({ resetPageOn: ['b'] });
+    expect(onPageChange.mock.calls).toEqual([[1]]);
+    expect(result.current.props.page).toBe(controlled ? 3 : 1);
+  },
+);
+
+test.each([false, true])(
+  'an object made during render in resetPageOn does not loop (controlled: %s)',
+  (controlled) => {
+    const onPageChange = vi.fn();
+    let renders = 0;
+    const { result, rerender } = renderHook(
+      ({ page }: { page: number | undefined }) => {
+        renders++;
+        return usePaginationControls(100, {
+          page,
+          onPageChange,
+          resetPageOn: [{ category: 'fruit' }],
+        });
+      },
+      { initialProps: { page: controlled ? 3 : undefined } },
+    );
+    if (!controlled) {
+      act(() => result.current.props.onPageChange(3));
+    }
+
+    renders = 0;
+    rerender({ page: controlled ? 3 : undefined });
+    rerender({ page: controlled ? 1 : undefined });
+    rerender({ page: controlled ? 1 : undefined });
+
+    // A new object is a change, so it goes to page 1, and then stays.
+    expect(result.current.props.page).toBe(1);
+    expect(onPageChange).toHaveBeenLastCalledWith(1);
+    expect(renders).toBeLessThan(10);
+  },
+);
 
 test.each([
   { page: 0, limit: 10, rows: items(25).slice(0, 10), range: '1 to 10 of 25' },

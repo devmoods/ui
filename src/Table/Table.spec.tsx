@@ -9,6 +9,16 @@ import {
   TableContainer,
 } from './Table';
 
+import { LocaleProvider } from '../LocaleProvider';
+import { searchText } from '../searchText';
+
+// The real searchText, so the tests can count how often a text is made
+// ready for search.
+vi.mock('../searchText', async (importOriginal) => {
+  const actual = await importOriginal<{ searchText: typeof searchText }>();
+  return { searchText: vi.fn(actual.searchText) };
+});
+
 interface Fruit {
   id: number;
   name: string;
@@ -1183,20 +1193,94 @@ test('<SmartTable /> finds a row again after its values change', () => {
 });
 
 test('<SmartTable /> makes the search text of a row once while the user types', () => {
-  const search = vi.fn((p: Person) => p.name);
   const columns: SmartTableDefinition<Person>[] = [
-    { id: 'name', header: 'Name', renderCell: (p) => p.name, search },
+    { id: 'name', header: 'Name', renderCell: (p) => p.name },
   ];
+  const queries = ['a', 'as', 'ase'];
+  // The rows made ready for search, without the search text itself.
+  const rowTexts = () =>
+    vi
+      .mocked(searchText)
+      .mock.calls.map(([text]) => text)
+      .filter((text) => !queries.includes(text));
+
   const { rerender } = render(
     <SmartTable items={people} columns={columns} search="" />,
   );
-  // Nothing to search for, so nothing is read.
-  expect(search).not.toHaveBeenCalled();
-
+  vi.mocked(searchText).mockClear();
   rerender(<SmartTable items={people} columns={columns} search="a" />);
+  expect(rowTexts()).toEqual(['Zoë', 'Åse', 'Bjørn']);
+
+  // The next key uses the texts it has.
+  vi.mocked(searchText).mockClear();
   rerender(<SmartTable items={people} columns={columns} search="as" />);
-  expect(search).toHaveBeenCalledTimes(6);
+  expect(rowTexts()).toEqual([]);
   expect(names()).toEqual(['Åse']);
+
+  // Only a row with a new value is made ready again.
+  vi.mocked(searchText).mockClear();
+  const changed = [people[0], { ...people[1], name: 'Åsa' }, people[2]];
+  rerender(<SmartTable items={changed} columns={columns} search="ase" />);
+  expect(rowTexts()).toEqual(['Åsa']);
+  expect(names()).toEqual([]);
+});
+
+test('<SmartTable /> only matches a text on two lines inside one column', () => {
+  const items = [
+    { id: 1, name: 'Iris', city: 'Oslo' },
+    { id: 2, name: 'Iris\nOslo', city: 'Bergen' },
+  ];
+  render(<SmartTable items={items} search={'iris\noslo'} />);
+  expect(names()).toEqual(['2']);
+});
+
+test('<SmartTable /> lower-cases the search in the language of LocaleProvider', () => {
+  const items = [
+    { id: 1, name: 'IRA' },
+    { id: 2, name: 'Bo' },
+  ];
+  const { rerender } = render(<SmartTable items={items} search="i" />);
+  // English without a LocaleProvider, also on a Turkish machine.
+  expect(names()).toEqual(['1']);
+
+  // In Turkish, `I` in lower case is `ı`.
+  rerender(
+    <LocaleProvider locale="tr">
+      <SmartTable items={items} search="i" />
+    </LocaleProvider>,
+  );
+  expect(names()).toEqual([]);
+  rerender(
+    <LocaleProvider locale="tr">
+      <SmartTable items={items} search="ı" />
+    </LocaleProvider>,
+  );
+  expect(names()).toEqual(['1']);
+});
+
+test('<SmartTable /> does not ask for page 1 when it turns on manual', () => {
+  const onPageChange = vi.fn();
+  const many = Array.from({ length: 100 }, (_, i) => ({ id: i, n: i }));
+  const { rerender } = render(
+    <SmartTable items={many} page={3} onPageChange={onPageChange} search="1" />,
+  );
+
+  rerender(
+    <SmartTable
+      manual
+      items={many.slice(20, 30)}
+      total={100}
+      page={3}
+      onPageChange={onPageChange}
+      search="1"
+    />,
+  );
+  // And back, with the same search.
+  rerender(
+    <SmartTable items={many} page={3} onPageChange={onPageChange} search="1" />,
+  );
+
+  expect(onPageChange).not.toHaveBeenCalled();
 });
 
 test('<SmartTable manual /> leaves search to the server', () => {

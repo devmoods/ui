@@ -17,7 +17,9 @@ import {
 import { createTableSorting, type SortKey, useSorting } from './sorting';
 
 import { CircularProgress } from '../CircularProgress';
+import { intlLocales } from '../languageTag';
 import { Stack } from '../Layout';
+import { useLocale } from '../LocaleProvider';
 import { searchText } from '../searchText';
 import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
 import { cx, useForkedRef } from '../utils';
@@ -292,13 +294,12 @@ const defaultGetRowId = <T extends object>(row: T) => {
   return id;
 };
 
-// The text of a row that `search` looks in: the search value of each
-// column, on lines of their own.
-function rowSearchValue<T extends object>(
+// The search values of a row: the value of each column that is searched.
+function rowSearchValues<T extends object>(
   row: T,
   columns: SmartTableDefinition<T>[],
 ) {
-  let text = '';
+  const values: string[] = [];
   for (const column of columns) {
     if (column.search === false) {
       continue;
@@ -308,37 +309,55 @@ function rowSearchValue<T extends object>(
         ? column.search(row)
         : (row as Record<string, unknown>)[column.id];
     if (typeof value === 'string' || typeof value === 'number') {
-      text += `${value}\n`;
+      values.push(String(value));
     }
   }
-  return text;
+  return values;
 }
 
-// The rows where a column holds the search text. The text of each row is
-// made ready for search once and kept, as long as its values are the same,
-// so typing stays fast with many rows.
+// The rows where one column holds the search text. The values of a row are
+// searched as one text, on lines of their own, made ready for search once
+// and kept as long as the values are the same, so typing stays fast with
+// many rows. Lower case follows `locale`, not the machine, so the server
+// and the browser find the same rows.
 function useSearchedItems<T extends object>(
   items: T[],
   columns: SmartTableDefinition<T>[],
-  query: string,
+  search: string,
+  locale: string | undefined,
 ) {
   const [cache] = useState(
-    () => new WeakMap<object, { value: string; text: string }>(),
+    () =>
+      new WeakMap<
+        object,
+        { value: string; locale: string | undefined; text: string }
+      >(),
   );
   return useMemo(() => {
+    const locales = intlLocales(locale);
+    const query = searchText(search, locales);
     if (query === '') {
       return items;
     }
+    // A text on more than one line could match across two columns in the
+    // text of the row, so each value is searched on its own.
+    const multiline = query.includes('\n');
     return items.filter((row) => {
-      const value = rowSearchValue(row, columns);
+      const values = rowSearchValues(row, columns);
+      if (multiline) {
+        return values.some((value) =>
+          searchText(value, locales).includes(query),
+        );
+      }
+      const value = values.join('\n');
       let entry = cache.get(row);
-      if (entry?.value !== value) {
-        entry = { value, text: searchText(value) };
+      if (entry?.value !== value || entry.locale !== locale) {
+        entry = { value, locale, text: searchText(value, locales) };
         cache.set(row, entry);
       }
       return entry.text.includes(query);
     });
-  }, [items, columns, query, cache]);
+  }, [items, columns, search, locale, cache]);
 }
 
 const columnWidth = (column: SmartTableDefinition<any>) =>
@@ -401,8 +420,11 @@ export function SmartTable<T extends object>({
     [isSorting, sorted, items],
   );
   // Search after sorting, so the sorted rows are kept while the user types.
-  const query = manual || !search ? '' : searchText(search.trim());
-  const shownItems = useSearchedItems(sortedItems, columns, query);
+  // Space before and after is not part of the search, so it is not a new
+  // search either.
+  const query = manual ? '' : (search ?? '').trim();
+  const locale = useLocale();
+  const shownItems = useSearchedItems(sortedItems, columns, query, locale);
 
   // Without a `total`, the count is not known while the items load
   // (`items={null}`, or `isPending` with the last rows still shown). Then
@@ -418,7 +440,9 @@ export function SmartTable<T extends object>({
     limit,
     onLimitChange,
     defaultLimit: limits?.[0],
-    resetPageOn: [query],
+    // With `manual` the app searches, and goes back to page 1 itself. The
+    // table must not ask for page 1 when it turns on `manual`.
+    resetPageOn: manual ? undefined : [query],
   });
   const pageItems = manual ? shownItems : pagination.paginate(shownItems);
 
