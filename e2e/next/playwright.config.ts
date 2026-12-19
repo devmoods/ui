@@ -34,7 +34,8 @@ export default defineConfig({
     // sizes in different ways (WebKit has no screen-pixel box), so
     // useElementSize runs in all three. Safari does not focus scroll
     // areas with Tab, so the drawer tests run in WebKit too (the touch
-    // ones skip there). The other tests run in Chromium only.
+    // ones skip there). Safari focuses a Picker option on a tap, so the
+    // Picker test runs in WebKit too. The other tests run in Chromium only.
     {
       name: 'firefox',
       testMatch: [
@@ -60,6 +61,7 @@ export default defineConfig({
         'sidebar-safari-bars.spec.ts',
         'element-size.spec.ts',
         'drawer.spec.ts',
+        'picker.spec.ts',
       ],
       use: { ...devices['Desktop Safari'] },
     },

@@ -42,6 +42,7 @@ const pages = [
   '/in-view',
   '/element-size',
   '/drawer',
+  '/picker',
 ];
 
 export default function Home() {

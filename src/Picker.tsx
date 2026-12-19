@@ -5,6 +5,7 @@ import * as Ariakit from '@ariakit/react';
 import {
   type ButtonHTMLAttributes,
   type CSSProperties,
+  type FocusEvent,
   type FocusEventHandler,
   type KeyboardEvent,
   type MouseEvent,
@@ -139,6 +140,19 @@ const SCROLL_EDGE = 400;
 // `scrollend` since, still moves. A tap on it only stops it. Browsers
 // without `scrollend` rely on this time alone.
 const SCROLL_SETTLE = 100;
+// Keys on the field that go on to the search field or the active option
+// after a tap in the sheet (onFieldKeyDownCapture). Other keys keep their
+// own default action. Letters and Backspace edit the search.
+const FORWARDED_KEYS = new Set([
+  'Enter',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+]);
+const MODIFIER_KEYS = new Set(['Shift', 'CapsLock', 'Control', 'Alt', 'Meta']);
 // Typing letters on the closed field chooses an option, like a native
 // select. A pause this long starts a new word.
 const TYPEAHEAD_TIMEOUT = 700;
@@ -318,9 +332,12 @@ export function Picker(props: PickerProps) {
     rubberBand: true,
   });
   const forkedPopoverRef = useForkedRef(popoverRef, keyboardInset.ref);
-  // A tap opens the sheet without the keyboard. The keyboard would cover
-  // most of the options. The user taps the search field to type.
-  const openedByTouch = useRef(false);
+  // The user works the Picker with a finger: from a touch on the field or
+  // the list until a key is pressed or a mouse is used. A tap opens the
+  // sheet without the keyboard, as it would cover most of the options. The
+  // user taps the search field to type. Focus on an option does not open it
+  // either (onOptionFocus).
+  const byTouch = useRef(false);
 
   // Search
   const [search, setSearch] = useState('');
@@ -348,6 +365,7 @@ export function Picker(props: PickerProps) {
   const sections = toSections(shownOptions.slice(start, end), start);
 
   const listRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   // The list opens with the first chosen option in the middle, before it is
   // painted. Ariakit may still be placing the popover, so it is done again
   // on the next frame.
@@ -442,7 +460,31 @@ export function Picker(props: PickerProps) {
   const listTouch = useRef<{ stopsList: boolean; scrollTop: number } | null>(
     null,
   );
+  // After a touch, focus does not go to the search field. Ariakit moved it
+  // there from an option it focused: on the mouse events a tap sends (focus
+  // on hover), on Safari's focus of a tapped option, and on its own focus of
+  // the chosen option when the list opens or after a choice. Done in a tap
+  // on an iPhone, that opened the keyboard: the sheet moved up over it, the
+  // list moved, and the tap only stopped the list.
+  // A mouse moves the pointer before its mouse events.
+  const onListPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    byTouch.current = e.pointerType === 'touch';
+  };
+  const focusOnHover = () => !byTouch.current;
+  // Focus that comes to an option goes back to where it was.
+  const onOptionFocus = (e: FocusEvent<HTMLDivElement>) => {
+    if (!byTouch.current) {
+      return;
+    }
+    // Ariakit leaves focus on the option when its focus is prevented.
+    e.preventDefault();
+    const from = e.relatedTarget as HTMLElement | null;
+    if (from?.isConnected && !listRef.current?.contains(from)) {
+      from.focus({ preventScroll: true });
+    }
+  };
   const onListPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    byTouch.current = e.pointerType === 'touch';
     const { time, ended } = listScroll.current;
     listTouch.current =
       e.pointerType === 'touch'
@@ -451,6 +493,15 @@ export function Picker(props: PickerProps) {
             scrollTop: e.currentTarget.scrollTop,
           }
         : null;
+  };
+  // A tap leaves focus where it is, also in the search field. Safari would
+  // focus the option, and onOptionFocus would give focus back to the search
+  // field. That blur and focus could move the sheet with the keyboard, and
+  // the tap would only stop the list.
+  const onListMouseDown = (e: MouseEvent<HTMLDivElement>) => {
+    if (listTouch.current) {
+      e.preventDefault();
+    }
   };
   const onListScrollEnd = () => {
     listScroll.current.ended = true;
@@ -466,6 +517,15 @@ export function Picker(props: PickerProps) {
     if (moved && e.detail > 0) {
       // Ariakit leaves an option alone when its click is prevented.
       e.preventDefault();
+      return;
+    }
+    // Ariakit makes an option active when it gets focus or the mouse moves
+    // over it. After a touch it gets neither (onOptionFocus), so the tapped
+    // option is made active here. Arrow keys and Enter then start from it.
+    const option =
+      touch && e.detail > 0 && (e.target as Element).closest('[role="option"]');
+    if (option && option.getAttribute('aria-disabled') !== 'true') {
+      store.setActiveId(option.id);
     }
   };
 
@@ -514,6 +574,7 @@ export function Picker(props: PickerProps) {
   };
 
   const onListKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    byTouch.current = false;
     // Escape in the search field closes the list, which empties the search.
     // Stopped here, so the field does not use it to clear the text first.
     // Ariakit then closes the list.
@@ -588,11 +649,63 @@ export function Picker(props: PickerProps) {
 
   // Typing on the closed field
   const typeahead = useRef({ text: '', time: 0 });
+  // After a tap in the sheet, focus is on the field behind it. Keys from a
+  // keyboard then go on in the search field, as if it had focus: letters
+  // and Backspace edit the search, and Enter and the keys that move work on
+  // the options. On the field, Enter would close the sheet. Done before Ariakit's own keys,
+  // as its typeahead takes the letters first.
+  const onFieldKeyDownCapture = (e: KeyboardEvent<HTMLButtonElement>) => {
+    fieldProps.onKeyDownCapture?.(e);
+    const searchField = searchRef.current;
+    const typed = e.key.length === 1 || e.key === 'Backspace';
+    if (
+      !open ||
+      !byTouch.current ||
+      !searchField ||
+      e.defaultPrevented ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      (!typed && !FORWARDED_KEYS.has(e.key))
+    ) {
+      return;
+    }
+    e.preventDefault();
+    // The focus moves on purpose, so onOptionFocus leaves it.
+    byTouch.current = false;
+    if (typed) {
+      searchField.focus({ preventScroll: true });
+      store.setInputValue((text) =>
+        e.key === 'Backspace' ? text.slice(0, -1) : text + e.key,
+      );
+      return;
+    }
+    // Without virtual focus (Ariakit's choice in Safari on a touch screen),
+    // the focused option handles Enter, not the search field.
+    const { virtualFocus, activeId } = store.getState();
+    const activeItem = store.item(activeId)?.element;
+    const target = virtualFocus || !activeItem ? searchField : activeItem;
+    target.focus({ preventScroll: true });
+    target.dispatchEvent(
+      new searchField.ownerDocument.defaultView!.KeyboardEvent('keydown', {
+        key: e.key,
+        code: e.code,
+        shiftKey: e.shiftKey,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  };
+
   // Ariakit calls this before its own keys, so the user's onKeyDown can turn
   // them off with preventDefault.
   const onFieldKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     onKeyDown?.(e);
-    openedByTouch.current = false;
+    // A modifier comes before the key it changes, like Shift before a
+    // capital letter. That key is the one that ends touch mode.
+    if (!MODIFIER_KEYS.has(e.key)) {
+      byTouch.current = false;
+    }
     if (
       e.defaultPrevented ||
       open ||
@@ -770,6 +883,8 @@ export function Picker(props: PickerProps) {
         className={styles.item}
         aria-setsize={total}
         aria-posinset={index + 1}
+        onFocus={onOptionFocus}
+        focusOnHover={focusOnHover}
         // Keeps what the user typed when choosing more than one.
         resetValueOnSelect={false}
       >
@@ -828,9 +943,10 @@ export function Picker(props: PickerProps) {
           onBlur={onBlur}
           onPointerDown={(e: PointerEvent<HTMLButtonElement>) => {
             onPointerDown?.(e);
-            openedByTouch.current = e.pointerType === 'touch';
+            byTouch.current = e.pointerType === 'touch';
           }}
           onKeyDown={onFieldKeyDown}
+          onKeyDownCapture={onFieldKeyDownCapture}
           // Picker has its own typing on the closed field. Ariakit's would
           // prevent the default of letter keys first, and then a prevented
           // key from the user's onKeyDown could not be told apart.
@@ -927,7 +1043,7 @@ export function Picker(props: PickerProps) {
           // After a tap, focus stays on the field, so the keyboard stays
           // closed. Ariakit keeps the field in reach of screen readers while
           // the sheet is open, as a persistent element of the modal.
-          autoFocusOnShow={() => !(isSheet && openedByTouch.current)}
+          autoFocusOnShow={() => !(isSheet && byTouch.current)}
           aria-labelledby={
             isSheet ? (label ? sheetTitleId : ariaLabelledBy) : undefined
           }
@@ -994,6 +1110,7 @@ export function Picker(props: PickerProps) {
             <div className={styles.search}>
               <Ariakit.Combobox
                 store={store}
+                ref={searchRef}
                 autoSelect
                 render={(inputProps) => (
                   <SearchInput
@@ -1013,6 +1130,8 @@ export function Picker(props: PickerProps) {
             onScroll={onListScroll}
             onScrollEnd={onListScrollEnd}
             onPointerDownCapture={onListPointerDown}
+            onPointerMoveCapture={onListPointerMove}
+            onMouseDownCapture={onListMouseDown}
             onClickCapture={onListClick}
           >
             {sections.map((section) =>
