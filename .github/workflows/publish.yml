@@ -44,8 +44,6 @@ jobs:
         dist/index.d.ts
         dist/format.js
         dist/format.d.ts
-        dist/helmet.js
-        dist/helmet.d.ts
         dist/styles.css
         dist/styles.css.d.ts
         dist/global.css

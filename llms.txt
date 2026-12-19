@@ -245,8 +245,8 @@ export default function Page() {
 - In a Server Component, pass only data as props: strings, numbers, plain
   objects and elements. Event handlers like `onClick` need a `'use client'`
   file.
-- Functions and hooks from `@devmoods/ui` and `@devmoods/ui/helmet` only
-  work in `'use client'` files. This includes
+- Functions and hooks from `@devmoods/ui` only work in `'use client'`
+  files. This includes
   `createTheme`, `convertToDarkTheme`, `isDarkTheme` and `getThemeStyle`.
   That is why the `Providers` file in Setup starts with `'use client'`.
   Wrap the app in it in `app/layout.tsx`.
@@ -294,47 +294,7 @@ export function LinkButton({
   `next.config.ts` for the same, and faster dev builds.
 - Page title and meta tags: use what Next.js has, the `metadata` export in
   the App Router and `next/head` in the Pages Router. They are in the HTML
-  from the server, so search engines and link previews see them. Do not use
-  `@devmoods/ui/helmet` in Next.js (see "Page title and head tags").
-
-### Page title and head tags
-
-`@devmoods/ui/helmet` sets the page title and meta tags from any component.
-It is [`@dr.pogodin/react-helmet`](https://www.npmjs.com/package/@dr.pogodin/react-helmet).
-Put `HelmetProvider` once at the root of the app. Without it, `Helmet`
-crashes ("must be within a <HelmetProvider> children tree").
-
-```tsx
-import { Stack, Text } from '@devmoods/ui';
-import { Helmet, HelmetProvider } from '@devmoods/ui/helmet';
-
-function InvoicesPage() {
-  return (
-    <Stack spacing="m" padding="l">
-      <Helmet>
-        <title>Invoices | Acme</title>
-        <meta name="description" content="All invoices for Acme" />
-      </Helmet>
-      <Text as="h1" variant="title1">
-        Invoices
-      </Text>
-    </Stack>
-  );
-}
-
-export function InvoicesApp() {
-  return (
-    <HelmetProvider>
-      <InvoicesPage />
-    </HelmetProvider>
-  );
-}
-```
-
-- The tags are set in the browser, after the page has loaded. With server
-  rendering they are not in the HTML from the server. To get them there,
-  pass a `context` object to `HelmetProvider` and write the tags into the
-  HTML yourself. In Next.js, use `metadata` or `next/head` instead.
+  from the server, so search engines and link previews see them.
 
 ## Rules
 
@@ -3326,6 +3286,16 @@ app, for example in your own React context.
 `createAuth`, `parseJwt`, `AuthContextValue` and `AuthOptions` were
 removed. If your app imports them, copy the code you use into your app
 from the version you have now, before you upgrade.
+
+## Page title and head tags
+
+This package has nothing for the page title or head tags. In Next.js, use
+the `metadata` export or `next/head` (see "Next.js and Server Components").
+
+`@devmoods/ui/helmet` was removed. It was a copy of the exports of
+[`@dr.pogodin/react-helmet`](https://www.npmjs.com/package/@dr.pogodin/react-helmet).
+If your app imports it, add `@dr.pogodin/react-helmet` to your app and
+import `Helmet` and `HelmetProvider` from there instead.
 
 ## Theming
 

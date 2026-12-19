@@ -87,9 +87,7 @@ Load those fonts yourself to match it, or use your own fonts in the theme.
 | Theme    | `ThemeProvider`, `createTheme`, `ThemePicker`, `ThemeScope`, `LocaleProvider`                                                                                                                                                               |
 | Other    | `ErrorBoundary`, `ClientOnly`, `VisuallyHidden`, `useQuery`, `useMutation`, `useStorageState`, `useMedia`, `useIsStandalone`, `useResponsiveValue`, `useCopyableText`, `useHotkeys`                                                         |
 
-Subpaths: `@devmoods/ui/format` for date and currency helpers,
-and `@devmoods/ui/helmet` for document head tags (needs a `HelmetProvider`
-at the root).
+Subpath: `@devmoods/ui/format` for date and currency helpers.
 
 Schema-driven forms moved to `@devmoods/forms` and `@devmoods/forms-ui`.
 "Schema forms" in the [guide](llms.txt) says how to move an app to them.

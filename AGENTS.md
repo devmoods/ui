@@ -39,7 +39,6 @@ worktree's own port. Components are at `/components/<Name>`, for example
   classes. Published as `global.css`.
 - `src/Table/`: Table, sorting, pagination, row selection, filter panel.
 - `src/format/`: date and currency helpers.
-- `src/helmet/`: re-export of `@dr.pogodin/react-helmet`.
 - `src/storybook/`: the Storybook and demo app. Not published.
 - `src/storybook/themes.tsx`: the example themes (about 30).
 - `vite.config.ts`: Vite and Vitest config.
@@ -62,8 +61,8 @@ worktree's own port. Components are at `/components/<Name>`, for example
   per framework, each its own pnpm project. `e2e/next/` tests server
   rendering in Next.js. Not published. See `e2e/README.md`.
 
-Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`,
-`/helmet`. Check all of them when you change exports or the build.
+Package subpaths: `@devmoods/ui`, `/styles.css`, `/global.css`, `/format`.
+Check all of them when you change exports or the build.
 
 ## Building a component well
 

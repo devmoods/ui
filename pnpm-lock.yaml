@@ -188,9 +188,6 @@ importers:
       '@ariakit/react':
         specifier: ^0.4.44
         version: 0.4.44(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@dr.pogodin/react-helmet':
-        specifier: 3.3.3
-        version: 3.3.3(react@19.3.1)
       classnames:
         specifier: ^2.5.1
         version: 2.5.1
@@ -777,11 +774,6 @@ packages:
       oxfmt: '>=0.68.0'
       oxlint: '>=1.83.0'
       oxlint-tsgolint: '>=7.0.2003'
-
-  '@dr.pogodin/react-helmet@3.3.3':
-    resolution: {integrity: sha512-7OD14TzgrZ9q+xk+6L6Uq8sqS4EKu/Pw5dzaQxQCgd07rhg7eMO/AJouahosQjoz+EOsd+6yRFL3gU/7a/J3lg==}
-    peerDependencies:
-      react: '19'
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -3783,10 +3775,6 @@ snapshots:
       oxfmt: 0.82.0
       oxlint: 1.97.0(oxlint-tsgolint@7.0.2009)
       oxlint-tsgolint: 7.0.2009
-
-  '@dr.pogodin/react-helmet@3.3.3(react@19.3.1)':
-    dependencies:
-      react: 19.3.1
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true

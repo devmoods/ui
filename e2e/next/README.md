@@ -40,7 +40,7 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   server, a page with most components (`/kitchen`), a Suspense
   streaming page and a Pages Router page. `/links` is a Server Component
   that uses the `LinkButton` example (`as={Link}` in a `'use client'`
-  file), and the Helmet example sets the title in the browser (#23).
+  file). The Pages Router page sets its title with `next/head`.
 - `tests/no-js.spec.ts`: what the user sees before JavaScript, with
   JavaScript turned off: the theme in light and dark mode (#18), images
   (#30) and the phone layout at 390px (#22).

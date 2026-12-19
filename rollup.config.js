@@ -111,7 +111,6 @@ const bundle = (config) => ({
   input: {
     index: './src/index.ts',
     format: './src/format/index.ts',
-    helmet: './src/helmet/index.ts',
   },
   external,
   ...config,

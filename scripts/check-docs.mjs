@@ -149,7 +149,6 @@ for (const file of files) {
     const source = code
       .replace(/^import '@devmoods\/ui\/[^']*\.css';.*\n/gm, '')
       .replaceAll("'@devmoods/ui/format'", "'../format'")
-      .replaceAll("'@devmoods/ui/helmet'", "'../helmet'")
       .replaceAll("'next/link'", "'./next-link'")
       .replaceAll("'@devmoods/ui'", "'../index'");
     const name = `${path.basename(file).replace(/\W/g, '_')}_${count}.tsx`;
