@@ -4,14 +4,16 @@ name: CI
 on: [push, pull_request]
 
 # A new push cancels the older run on the same branch or pull request.
-# Runs on main are never cancelled.
+# Each run on main gets its own group, so every commit there is tested.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  # On every push and on pull requests from forks, so they get the
+  # required test check too.
   test:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     env:
       CI: true
