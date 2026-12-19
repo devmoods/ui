@@ -139,9 +139,9 @@ test.each(Object.keys(themes) as ThemeKey[])(
   },
 );
 
-// Checked toggleGroup options: primaryText on a 15% tint of primary over the
-// surface must stay readable (>= 4.5:1) and visibly different from unchecked
-// options on the surface (>= 1.1:1) in every theme, light and dark.
+// Checked toggleGroup options: primaryText stays readable (>= 4.5:1) on both
+// the 12% resting tint and the 15% pressed tint, and the 2px primary inset
+// stroke has >= 3:1 contrast against the surface in every theme, light and dark.
 test.each(Object.keys(themes) as ThemeKey[])(
   'checked toggleGroup options are readable and distinct in %s, light and dark',
   (key) => {
@@ -156,17 +156,28 @@ test.each(Object.keys(themes) as ThemeKey[])(
       const surfaceRgb = compositeOver(RGBAToHex(surface), '#ffffff');
       const primaryRgb = compositeOver(RGBAToHex(primary), RGBAToHex(surface));
       const textRgb = compositeOver(RGBAToHex(primaryText), RGBAToHex(surface));
-      const tintRgb = primaryRgb.map(
+      const restingTint = primaryRgb.map(
+        (channel, i) => channel * 0.12 + surfaceRgb[i] * 0.88,
+      ) as unknown as RGB;
+      const pressedTint = primaryRgb.map(
         (channel, i) => channel * 0.15 + surfaceRgb[i] * 0.85,
       ) as unknown as RGB;
-      const textContrast = rgbContrast(textRgb, tintRgb);
-      const bgContrast = rgbContrast(tintRgb, surfaceRgb);
-      if (textContrast < 4.5) {
-        failures.push(`${mode}: text contrast = ${textContrast.toFixed(2)}`);
-      }
-      if (bgContrast < 1.1) {
+      const restingTextContrast = rgbContrast(textRgb, restingTint);
+      const pressedTextContrast = rgbContrast(textRgb, pressedTint);
+      const strokeContrast = rgbContrast(primaryRgb, surfaceRgb);
+      if (restingTextContrast < 4.5) {
         failures.push(
-          `${mode}: background separation = ${bgContrast.toFixed(2)}`,
+          `${mode}: resting text contrast = ${restingTextContrast.toFixed(2)}`,
+        );
+      }
+      if (pressedTextContrast < 4.5) {
+        failures.push(
+          `${mode}: pressed text contrast = ${pressedTextContrast.toFixed(2)}`,
+        );
+      }
+      if (strokeContrast < 3) {
+        failures.push(
+          `${mode}: stroke contrast = ${strokeContrast.toFixed(2)}`,
         );
       }
     }

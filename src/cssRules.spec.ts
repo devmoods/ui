@@ -374,6 +374,9 @@ test('RadioGroup toggleGroup has a disabled style, also when checked', () => {
     expect(checked).not.toContain('linear-gradient');
     expect(checked).toContain('var(--colors-forms-text-disabled)');
     expect(checked).toContain('var(--colors-forms-background-disabled)');
+    expect(declarations[`${disabled}[data-checked=true] { box-shadow }`]).toBe(
+      'inset 0 0 0 2px var(--colors-forms-text-disabled)',
+    );
   }
   expect(declarations['.root[data-disabled=true] { cursor }']).toBe(
     'not-allowed',
@@ -383,9 +386,10 @@ test('RadioGroup toggleGroup has a disabled style, also when checked', () => {
   );
 });
 
-// A checked toggle group option uses a tinted fill instead of a bottom line,
-// and keeps a system highlight in Windows forced colors mode.
-test('RadioGroup toggleGroup shows the checked option with a tinted fill, also in forced colors', () => {
+// A checked toggle group option uses a tinted fill plus a 2px inset stroke
+// instead of a bottom line, keeps the stroke alongside error styles, and
+// uses system highlight colors in Windows forced colors mode.
+test('RadioGroup toggleGroup shows the checked option with a tinted fill and inset stroke, also in forced colors', () => {
   const { root } = getSheet('RadioGroup.module.scss');
   const declarations: Record<string, string> = {};
   const forced: Record<string, string> = {};
@@ -407,6 +411,19 @@ test('RadioGroup toggleGroup shows the checked option with a tinted fill, also i
   expect(checkedBg).toContain('var(--colors-primary)');
   expect(checkedBg).toContain('var(--colors-surface)');
   expect(checkedBg).not.toContain('linear-gradient');
+  expect(declarations[`${option}[data-checked=true] { box-shadow }`]).toContain(
+    'inset 0 0 0 2px',
+  );
+  expect(
+    declarations[
+      `${option}[data-error=true]:not([data-disabled=true])[data-checked=true] { box-shadow }`
+    ],
+  ).toContain('var(--colors-forms-error)');
+  expect(
+    declarations[
+      `${option}[data-error=true]:not([data-disabled=true])[data-checked=true] { box-shadow }`
+    ],
+  ).toContain('var(--colors-primary)');
   expect(declarations[`${option} { color }`]).toBe(
     'var(--colors-primary-text)',
   );
@@ -419,6 +436,10 @@ test('RadioGroup toggleGroup shows the checked option with a tinted fill, also i
   );
   expect(forced[`${option}[data-checked=true] { color }`]).toBe(
     'HighlightText',
+  );
+  expect(forced[`${option}[data-checked=true] { box-shadow }`]).toBe('none');
+  expect(forced[`${option}[data-checked=true] { outline-color }`]).toBe(
+    'CanvasText',
   );
   expect(
     forced[

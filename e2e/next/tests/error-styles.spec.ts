@@ -103,18 +103,24 @@ for (const prefix of ['', 'no-border-']) {
   });
 }
 
-// A toggle group hides the radio circle, so the option shows checked and error states.
+// A toggle group hides the radio circle, so the option shows checked and error
+// states. Waits for CSS transitions to finish before reading computed styles.
 const optionLook = (page: Page, id: string) =>
-  page.locator(`#${id} label`).evaluateAll((labels) =>
-    labels.map((label) => {
+  page.locator(`#${id} label`).evaluateAll(async (labels) => {
+    await Promise.allSettled(
+      labels.flatMap((label) =>
+        label.getAnimations().map((animation) => animation.finished),
+      ),
+    );
+    return labels.map((label) => {
       const css = getComputedStyle(label);
       return {
         shadow: css.boxShadow,
         background: css.backgroundColor,
         backgroundImage: css.backgroundImage,
       };
-    }),
-  );
+    });
+  });
 
 for (const prefix of ['', 'no-border-']) {
   test(`a toggle group Radio with an error shows it (${prefix || 'border'})`, async ({
@@ -125,8 +131,10 @@ for (const prefix of ['', 'no-border-']) {
       page,
       `${prefix}toggle-error`,
     );
-    // Checked uses a tinted background fill, not a bottom-border gradient.
+    // Checked uses a tinted fill and inset stroke, not a bottom-border gradient.
     expect(checked.background).not.toBe(unchecked.background);
+    expect(checked.shadow).not.toBe('none');
+    expect(unchecked.shadow).toBe('none');
     expect(checked.backgroundImage).toBe('none');
     expect(checkedError.shadow).not.toBe(checked.shadow);
     expect(uncheckedError.shadow).not.toBe(unchecked.shadow);
@@ -136,12 +144,15 @@ for (const prefix of ['', 'no-border-']) {
   });
 }
 
-test('a checked toggle group option stays distinct in forced colors', async ({
-  page,
-}) => {
-  await page.emulateMedia({ forcedColors: 'active' });
-  const [checked, unchecked] = await optionLook(page, 'toggle');
-  expect(checked.background).not.toBe(unchecked.background);
+test.describe('forced colors', () => {
+  test.use({ contextOptions: { forcedColors: 'active' } });
+
+  test('a checked toggle group option stays distinct in forced colors', async ({
+    page,
+  }) => {
+    const [checked, unchecked] = await optionLook(page, 'toggle');
+    expect(checked.background).not.toBe(unchecked.background);
+  });
 });
 
 // A Select and a Picker: the field itself, not the box after an input.

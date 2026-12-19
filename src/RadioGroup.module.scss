@@ -152,28 +152,34 @@
   &[data-checked='true'] {
     background: color-mix(
       in srgb,
-      var(--colors-forms-text-disabled) 18%,
+      var(--colors-forms-text-disabled) 12%,
       var(--colors-forms-background-disabled)
     );
+    box-shadow: inset 0 0 0 2px var(--colors-forms-text-disabled);
+    transform: none;
   }
 }
 
 .radioGroup[data-variant='toggleGroup'] {
-  background: var(--colors-forms-border);
+  background: var(--colors-surface);
   border-radius: var(--border-radius-s);
   border: 1px solid var(--colors-forms-border);
-  overflow: hidden;
-  gap: 1px !important;
+  padding: 2px;
+  gap: 2px !important;
   flex-wrap: wrap;
 
   .root {
+    position: relative;
     border: 0;
+    border-radius: max(0px, calc(var(--border-radius-s) - 2px));
     // Same height as the other form fields, such as Select and Input. The
-    // group has a 1px border of its own. On touch screens each option is
-    // still at least 44px tall (see .root above), so there the group can be
-    // 2px taller than an Input next to it.
-    padding: calc(
-        var(--colors-forms-padding) + var(--colors-forms-border-width) - 1px
+    // group has a 1px border and 2px padding of its own (3px each side). On
+    // touch screens each option is still at least 44px tall (see .root above).
+    padding: max(
+        0px,
+        calc(
+          var(--colors-forms-padding) + var(--colors-forms-border-width) - 3px
+        )
       )
       var(--spacing-s);
     // The line height of Input, not the 1.5 of the page, or the group is
@@ -185,19 +191,21 @@
     flex: 1;
     white-space: nowrap;
     user-select: none;
-    transition-property: background-color, color;
+    transition-property: background-color, box-shadow, color, transform;
     transition-duration: 0.1s;
 
-    // A tinted fill shows the checked option, also when the primary color
-    // is like the text color, for icon-only options, and in stacked or
-    // wrapped groups. Uses `primary-text` so contrast stays >= 4.5:1 on the
-    // tint in every theme, light and dark.
+    // A primary tint plus a 2px inset stroke shows the checked option with
+    // >= 3:1 contrast against the surface, including for icon-only options
+    // when focus is elsewhere or another option is hovered, and in stacked
+    // or wrapped groups. Uses `primary-text` so contrast stays >= 4.5:1 on
+    // the tint in every theme, light and dark.
     &[data-checked='true'] {
       background: color-mix(
         in srgb,
-        var(--Radio-color, var(--colors-primary)) 15%,
+        var(--Radio-color, var(--colors-primary)) 12%,
         var(--colors-surface)
       );
+      box-shadow: inset 0 0 0 2px var(--Radio-color, var(--colors-primary));
       font-weight: 600;
     }
 
@@ -219,28 +227,37 @@
       );
     }
 
+    // Keep the pressed tint at 15% so text contrast stays >= 4.5:1 in every
+    // theme (including Blueprint and Game Boy in automatic dark mode).
     &[data-checked='true']:not([data-disabled='true']):active {
       background: color-mix(
         in srgb,
-        var(--Radio-color, var(--colors-primary)) 22%,
+        var(--Radio-color, var(--colors-primary)) 15%,
         var(--colors-surface)
       );
+      transform: scale(0.98);
     }
 
     // The radio circle is hidden, so the option shows the error: a 1px
     // line inside its edge, and the error background when not checked.
-    // The focus ring below is wider and drawn over it.
+    // A checked option keeps its selection stroke inside the error line.
     &[data-error='true']:not([data-disabled='true']) {
       box-shadow: inset 0 0 0 1px var(--colors-forms-error);
 
       &:not([data-checked='true']) {
         background: var(--colors-forms-background-error);
       }
+
+      &[data-checked='true'] {
+        box-shadow:
+          inset 0 0 0 1px var(--colors-forms-error),
+          inset 0 0 0 3px var(--Radio-color, var(--colors-primary));
+      }
     }
 
     // A disabled option looks disabled, like a disabled Chip, without the
     // hover, pressed and error styles above. A checked one keeps a muted
-    // fill and bold text, so the choice still shows.
+    // fill, inset stroke and bold text, so the choice still shows.
     &[data-disabled='true'] {
       @include disabled-option;
     }
@@ -249,10 +266,12 @@
       @include disabled-option;
     }
 
-    // The group clips what is outside, so the ring is drawn inside.
+    // Drawn outside the option so it stays distinct from the inset selection
+    // stroke and error ring.
     &:has(.input:focus-visible) {
+      z-index: 1;
       outline: solid var(--focus-ring-width) var(--focus-ring-color);
-      outline-offset: calc(-1 * var(--focus-ring-width));
+      outline-offset: 2px;
     }
 
     .radio {
@@ -277,15 +296,16 @@
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
+      box-shadow: none;
+      outline-color: CanvasText;
     }
 
     &[data-checked='true']:not([data-disabled='true']):active {
       background: Highlight;
     }
 
-    &[data-checked='true']:has(.input:focus-visible) {
-      outline-color: HighlightText;
-      outline-offset: calc(-1 * var(--focus-ring-width) - 2px);
+    &[data-error='true']:not([data-disabled='true'])[data-checked='true'] {
+      box-shadow: none;
     }
 
     &[data-disabled='true'] {
@@ -294,6 +314,7 @@
       &[data-checked='true'] {
         background: GrayText;
         color: Canvas;
+        box-shadow: none;
       }
     }
 
@@ -303,6 +324,7 @@
       &[data-checked='true'] {
         background: GrayText;
         color: Canvas;
+        box-shadow: none;
       }
     }
   }
