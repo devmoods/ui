@@ -139,6 +139,41 @@ test.each(Object.keys(themes) as ThemeKey[])(
   },
 );
 
+// Checked toggleGroup options: primaryText on a 15% tint of primary over the
+// surface must stay readable (>= 4.5:1) and visibly different from unchecked
+// options on the surface (>= 1.1:1) in every theme, light and dark.
+test.each(Object.keys(themes) as ThemeKey[])(
+  'checked toggleGroup options are readable and distinct in %s, light and dark',
+  (key) => {
+    const light: Theme = themes[key];
+    const failures: string[] = [];
+    for (const [mode, { tokens }] of [
+      ['light', light],
+      ['dark', getDarkTheme(key) ?? convertToDarkTheme(light)],
+      ['automatic dark', convertToDarkTheme(light)],
+    ] as const) {
+      const { primary, primaryText, surface } = tokens.colors;
+      const surfaceRgb = compositeOver(RGBAToHex(surface), '#ffffff');
+      const primaryRgb = compositeOver(RGBAToHex(primary), RGBAToHex(surface));
+      const textRgb = compositeOver(RGBAToHex(primaryText), RGBAToHex(surface));
+      const tintRgb = primaryRgb.map(
+        (channel, i) => channel * 0.15 + surfaceRgb[i] * 0.85,
+      ) as unknown as RGB;
+      const textContrast = rgbContrast(textRgb, tintRgb);
+      const bgContrast = rgbContrast(tintRgb, surfaceRgb);
+      if (textContrast < 4.5) {
+        failures.push(`${mode}: text contrast = ${textContrast.toFixed(2)}`);
+      }
+      if (bgContrast < 1.1) {
+        failures.push(
+          `${mode}: background separation = ${bgContrast.toFixed(2)}`,
+        );
+      }
+    }
+    expect(failures).toEqual([]);
+  },
+);
+
 // The themes the Storybook tests check, light and in dark mode.
 const CANARY_THEMES = [
   'default',

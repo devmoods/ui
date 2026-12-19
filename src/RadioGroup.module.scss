@@ -150,13 +150,11 @@
   }
 
   &[data-checked='true'] {
-    background:
-      linear-gradient(
-          var(--colors-forms-text-disabled),
-          var(--colors-forms-text-disabled)
-        )
-        bottom / 100% 3px no-repeat,
-      var(--colors-forms-background-disabled);
+    background: color-mix(
+      in srgb,
+      var(--colors-forms-text-disabled) 18%,
+      var(--colors-forms-background-disabled)
+    );
   }
 }
 
@@ -183,28 +181,50 @@
     line-height: calc(22px * var(--typography-scale, 1));
     justify-content: center;
     background: var(--colors-surface);
+    color: var(--colors-primary-text);
     flex: 1;
     white-space: nowrap;
     user-select: none;
+    transition-property: background-color, color;
+    transition-duration: 0.1s;
 
-    // A line at the bottom shows the checked option, also when the primary
-    // color is like the text color, and for options with only an icon. A
-    // background image, so it does not replace the error line or the
-    // focus ring.
+    // A tinted fill shows the checked option, also when the primary color
+    // is like the text color, for icon-only options, and in stacked or
+    // wrapped groups. Uses `primary-text` so contrast stays >= 4.5:1 on the
+    // tint in every theme, light and dark.
     &[data-checked='true'] {
-      background:
-        linear-gradient(
-            var(--Radio-color, var(--colors-primary)),
-            var(--Radio-color, var(--colors-primary))
-          )
-          bottom / 100% 3px no-repeat,
-        var(--colors-forms-background);
+      background: color-mix(
+        in srgb,
+        var(--Radio-color, var(--colors-primary)) 15%,
+        var(--colors-surface)
+      );
       font-weight: 600;
-      color: var(--Radio-color, var(--colors-primary));
+    }
+
+    @media (hover: hover) {
+      &:hover:not([data-checked='true'], [data-disabled='true']) {
+        background: color-mix(
+          in srgb,
+          var(--colors-primary-text) 6%,
+          var(--colors-surface)
+        );
+      }
     }
 
     &:not([data-disabled='true']):active {
-      background: var(--colors-forms-background-hover);
+      background: color-mix(
+        in srgb,
+        var(--colors-primary-text) 10%,
+        var(--colors-surface)
+      );
+    }
+
+    &[data-checked='true']:not([data-disabled='true']):active {
+      background: color-mix(
+        in srgb,
+        var(--Radio-color, var(--colors-primary)) 22%,
+        var(--colors-surface)
+      );
     }
 
     // The radio circle is hidden, so the option shows the error: a 1px
@@ -219,8 +239,8 @@
     }
 
     // A disabled option looks disabled, like a disabled Chip, without the
-    // pressed and error styles above. A checked one keeps its line and
-    // bold text in the disabled color, so the choice still shows.
+    // hover, pressed and error styles above. A checked one keeps a muted
+    // fill and bold text, so the choice still shows.
     &[data-disabled='true'] {
       @include disabled-option;
     }
@@ -244,6 +264,46 @@
       display: inline-flex;
       align-items: center;
       min-height: calc(22px * var(--typography-scale, 1));
+    }
+  }
+}
+
+// Backgrounds are replaced in Windows high contrast mode, so checked
+// options use system highlight colors. Separate `:has()` rules, as
+// browsers before Firefox 121 drop a whole selector list with `:has()`.
+@media (forced-colors: active) {
+  .radioGroup[data-variant='toggleGroup'] .root {
+    &[data-checked='true'] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    &[data-checked='true']:not([data-disabled='true']):active {
+      background: Highlight;
+    }
+
+    &[data-checked='true']:has(.input:focus-visible) {
+      outline-color: HighlightText;
+      outline-offset: calc(-1 * var(--focus-ring-width) - 2px);
+    }
+
+    &[data-disabled='true'] {
+      color: GrayText;
+
+      &[data-checked='true'] {
+        background: GrayText;
+        color: Canvas;
+      }
+    }
+
+    &:has(.input:disabled) {
+      color: GrayText;
+
+      &[data-checked='true'] {
+        background: GrayText;
+        color: Canvas;
+      }
     }
   }
 }

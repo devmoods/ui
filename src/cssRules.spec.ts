@@ -347,6 +347,9 @@ test('RadioGroup toggleGroup has a disabled style, also when checked', () => {
   const { root } = getSheet('RadioGroup.module.scss');
   const declarations: Record<string, string> = {};
   root.walkDecls((decl) => {
+    if (decl.parent?.parent?.type !== 'root') {
+      return;
+    }
     // Sass leaves out the quotes.
     const selector = selectorOf(decl.parent).replace(/\s+/g, ' ');
     declarations[`${selector} { ${decl.prop} }`] = decl.value.replace(
@@ -367,6 +370,8 @@ test('RadioGroup toggleGroup has a disabled style, also when checked', () => {
     ).toBe('var(--colors-forms-background-disabled)');
     const checked =
       declarations[`${disabled}[data-checked=true] { background }`];
+    expect(checked).toContain('color-mix(');
+    expect(checked).not.toContain('linear-gradient');
     expect(checked).toContain('var(--colors-forms-text-disabled)');
     expect(checked).toContain('var(--colors-forms-background-disabled)');
   }
@@ -376,6 +381,60 @@ test('RadioGroup toggleGroup has a disabled style, also when checked', () => {
   expect(declarations['.root:has(.input:disabled) { cursor }']).toBe(
     'not-allowed',
   );
+});
+
+// A checked toggle group option uses a tinted fill instead of a bottom line,
+// and keeps a system highlight in Windows forced colors mode.
+test('RadioGroup toggleGroup shows the checked option with a tinted fill, also in forced colors', () => {
+  const { root } = getSheet('RadioGroup.module.scss');
+  const declarations: Record<string, string> = {};
+  const forced: Record<string, string> = {};
+  root.walkDecls((decl) => {
+    const selector = selectorOf(decl.parent).replace(/\s+/g, ' ');
+    const value = decl.value.replace(/\s+/g, ' ');
+    if (decl.parent?.parent?.type === 'root') {
+      declarations[`${selector} { ${decl.prop} }`] = value;
+    } else if (
+      decl.parent?.parent?.type === 'atrule' &&
+      decl.parent.parent.params.includes('forced-colors')
+    ) {
+      forced[`${selector} { ${decl.prop} }`] = value;
+    }
+  });
+  const option = '.radioGroup[data-variant=toggleGroup] .root';
+  const checkedBg = declarations[`${option}[data-checked=true] { background }`];
+  expect(checkedBg).toContain('color-mix(');
+  expect(checkedBg).toContain('var(--colors-primary)');
+  expect(checkedBg).toContain('var(--colors-surface)');
+  expect(checkedBg).not.toContain('linear-gradient');
+  expect(declarations[`${option} { color }`]).toBe(
+    'var(--colors-primary-text)',
+  );
+
+  expect(forced[`${option}[data-checked=true] { forced-color-adjust }`]).toBe(
+    'none',
+  );
+  expect(forced[`${option}[data-checked=true] { background }`]).toBe(
+    'Highlight',
+  );
+  expect(forced[`${option}[data-checked=true] { color }`]).toBe(
+    'HighlightText',
+  );
+  expect(
+    forced[
+      `${option}[data-checked=true]:not([data-disabled=true]):active { background }`
+    ],
+  ).toBe('Highlight');
+  for (const disabled of [
+    `${option}[data-disabled=true]`,
+    `${option}:has(.input:disabled)`,
+  ]) {
+    expect(forced[`${disabled} { color }`]).toBe('GrayText');
+    expect(forced[`${disabled}[data-checked=true] { background }`]).toBe(
+      'GrayText',
+    );
+    expect(forced[`${disabled}[data-checked=true] { color }`]).toBe('Canvas');
+  }
 });
 
 // Browsers before Firefox 121 drop a whole rule with :has() in it. So the
