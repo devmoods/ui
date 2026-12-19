@@ -139,6 +139,52 @@ test.each(Object.keys(themes) as ThemeKey[])(
   },
 );
 
+// Checked toggleGroup options: primaryText stays readable (>= 4.5:1) on both
+// the 12% resting tint and the 15% pressed tint, and the 2px primary inset
+// stroke has >= 3:1 contrast against the surface in every theme, light and dark.
+test.each(Object.keys(themes) as ThemeKey[])(
+  'checked toggleGroup options are readable and distinct in %s, light and dark',
+  (key) => {
+    const light: Theme = themes[key];
+    const failures: string[] = [];
+    for (const [mode, { tokens }] of [
+      ['light', light],
+      ['dark', getDarkTheme(key) ?? convertToDarkTheme(light)],
+      ['automatic dark', convertToDarkTheme(light)],
+    ] as const) {
+      const { primary, primaryText, surface } = tokens.colors;
+      const surfaceRgb = compositeOver(RGBAToHex(surface), '#ffffff');
+      const primaryRgb = compositeOver(RGBAToHex(primary), RGBAToHex(surface));
+      const textRgb = compositeOver(RGBAToHex(primaryText), RGBAToHex(surface));
+      const restingTint = primaryRgb.map(
+        (channel, i) => channel * 0.12 + surfaceRgb[i] * 0.88,
+      ) as unknown as RGB;
+      const pressedTint = primaryRgb.map(
+        (channel, i) => channel * 0.15 + surfaceRgb[i] * 0.85,
+      ) as unknown as RGB;
+      const restingTextContrast = rgbContrast(textRgb, restingTint);
+      const pressedTextContrast = rgbContrast(textRgb, pressedTint);
+      const strokeContrast = rgbContrast(primaryRgb, surfaceRgb);
+      if (restingTextContrast < 4.5) {
+        failures.push(
+          `${mode}: resting text contrast = ${restingTextContrast.toFixed(2)}`,
+        );
+      }
+      if (pressedTextContrast < 4.5) {
+        failures.push(
+          `${mode}: pressed text contrast = ${pressedTextContrast.toFixed(2)}`,
+        );
+      }
+      if (strokeContrast < 3) {
+        failures.push(
+          `${mode}: stroke contrast = ${strokeContrast.toFixed(2)}`,
+        );
+      }
+    }
+    expect(failures).toEqual([]);
+  },
+);
+
 // The themes the Storybook tests check, light and in dark mode.
 const CANARY_THEMES = [
   'default',

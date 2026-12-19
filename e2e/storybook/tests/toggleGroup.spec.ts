@@ -1,0 +1,198 @@
+import { expect, type Locator, test } from '@playwright/test';
+
+import { storybookTheme } from './helpers';
+
+function luminance(color: number[]) {
+  const [r, g, b] = color.map((channel) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: number[], b: number[]) {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+// Reads the rendered sRGB colors of a toggleGroup label (background, text,
+// inset stroke if any, and the surface behind it) after its CSS transitions
+// have finished.
+function optionColors(label: Locator) {
+  return label.evaluate(async (node) => {
+    await Promise.allSettled(
+      node.getAnimations().map((animation) => animation.finished),
+    );
+    const context = document.createElement('canvas').getContext('2d', {
+      willReadFrequently: true,
+    })!;
+    const paint = (...layers: string[]) => {
+      context.clearRect(0, 0, 1, 1);
+      for (const layer of layers) {
+        context.fillStyle = layer;
+        context.fillRect(0, 0, 1, 1);
+      }
+      return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    };
+    let parent = node.parentElement;
+    let behind = 'white';
+    while (parent) {
+      const color = getComputedStyle(parent).backgroundColor;
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      if (context.getImageData(0, 0, 1, 1).data[3] > 0) {
+        behind = color;
+        break;
+      }
+      parent = parent.parentElement;
+    }
+    const style = getComputedStyle(node);
+    const hasShadow = style.boxShadow !== 'none';
+    const strokeColor = hasShadow
+      ? style.boxShadow.replace(/\s+-?\d+(?:\.\d+)?px\b.*$/, '').trim()
+      : null;
+    return {
+      behind: paint('white', behind),
+      background: paint('white', behind, style.backgroundColor),
+      text: paint('white', behind, style.backgroundColor, style.color),
+      stroke: strokeColor ? paint('white', behind, strokeColor) : null,
+      boxShadow: style.boxShadow,
+    };
+  });
+}
+
+// Icon-only toggle groups (such as LayoutPicker in the Storybook header) ignore
+// font-weight and share the same icon color. The inset stroke must keep >= 3:1
+// contrast against the surroundings even when focus is elsewhere and the other
+// option is hovered, and must follow the selection.
+for (const [name, theme, scheme] of [
+  ['default light', 'default', 'light'],
+  ['GitHub dark', 'github', 'dark'],
+] as const) {
+  test(`icon-only toggleGroup keeps a >= 3:1 selection marker with hover in ${name}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'Desktop header shows the icon-only LayoutPicker.');
+    await storybookTheme(theme, scheme)(page);
+    await page.goto('/components/Button');
+
+    const group = page.getByRole('radiogroup', { name: 'Layout' });
+    await expect(group).toBeVisible();
+    const phoneLabel = group
+      .getByRole('radio', { name: 'Phone layout' })
+      .locator('xpath=ancestor::label[1]');
+    const desktopLabel = group
+      .getByRole('radio', { name: 'Desktop layout' })
+      .locator('xpath=ancestor::label[1]');
+
+    // Move focus away from the picker and hover the unchecked option.
+    await page.locator('main h1').first().click();
+    await phoneLabel.hover();
+
+    const desktopChecked = await optionColors(desktopLabel);
+    const phoneUnchecked = await optionColors(phoneLabel);
+    expect(desktopChecked.stroke).not.toBeNull();
+    expect(phoneUnchecked.stroke).toBeNull();
+    expect(
+      contrast(desktopChecked.stroke!, desktopChecked.behind),
+    ).toBeGreaterThanOrEqual(3);
+
+    // Switch selection to Phone layout, move focus away, and hover Desktop.
+    await phoneLabel.click();
+    await expect(
+      group.getByRole('radio', { name: 'Phone layout' }),
+    ).toBeChecked();
+    await page.locator('main h1').first().click();
+    await desktopLabel.hover();
+
+    const phoneChecked = await optionColors(phoneLabel);
+    const desktopUnchecked = await optionColors(desktopLabel);
+    expect(phoneChecked.stroke).not.toBeNull();
+    expect(desktopUnchecked.stroke).toBeNull();
+    expect(
+      contrast(phoneChecked.stroke!, phoneChecked.behind),
+    ).toBeGreaterThanOrEqual(3);
+  });
+}
+
+// Holding the pointer down on a checked toggleGroup option must keep text
+// contrast >= 4.5:1 after its transition finishes, also in themes where
+// primaryText starts close to the threshold (Blueprint).
+test('pressing a checked toggleGroup option keeps >= 4.5:1 text contrast in Blueprint light', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Pointer-down hold check uses a mouse.');
+  await storybookTheme('blueprint', 'light')(page);
+  // Let the 100ms press transition run so we verify the settled pressed state.
+  await page.emulateMedia({
+    colorScheme: 'light',
+    reducedMotion: 'no-preference',
+  });
+  await page.goto('/components/RadioGroup');
+
+  const group = page.getByRole('radiogroup', { name: 'Units' });
+  const checkedLabel = group
+    .getByRole('radio', { name: 'km' })
+    .locator('xpath=ancestor::label[1]');
+  await checkedLabel.scrollIntoViewIfNeeded();
+  const box = (await checkedLabel.boundingBox())!;
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  try {
+    const pressed = await optionColors(checkedLabel);
+    expect(contrast(pressed.text, pressed.background)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  } finally {
+    await page.mouse.up();
+  }
+});
+
+// In Windows forced colors mode, keyboard focus on a checked toggleGroup
+// option must use the system CanvasText color rather than the theme's own
+// focusRing color (e.g. Wall Street's yellow on white).
+test.describe('forced colors keyboard focus', () => {
+  test.use({ contextOptions: { forcedColors: 'active' } });
+
+  test('a checked toggleGroup option uses CanvasText for its focus ring in Wall Street', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'Keyboard tab focus check runs on desktop.');
+    await storybookTheme('wall-street', 'light')(page);
+    await page.goto('/components/RadioGroup');
+
+    const group = page.getByRole('radiogroup', { name: 'Units' });
+    const checkedRadio = group.getByRole('radio', { name: 'km' });
+    const checkedLabel = checkedRadio.locator('xpath=ancestor::label[1]');
+    await checkedLabel.scrollIntoViewIfNeeded();
+
+    // Focus the button right before the toggleGroup, then Tab into the checked
+    // radio so :focus-visible matches as it does for keyboard users.
+    await group.locator('xpath=preceding::button[1]').focus();
+    await page.keyboard.press('Tab');
+    await expect(checkedRadio).toBeFocused();
+
+    const { outlineColor, outlineStyle, canvasText } =
+      await checkedLabel.evaluate((label) => {
+        const probe = document.createElement('span');
+        probe.style.color = 'CanvasText';
+        document.body.append(probe);
+        const probeColor = getComputedStyle(probe).color;
+        probe.remove();
+        const style = getComputedStyle(label);
+        return {
+          outlineColor: style.outlineColor,
+          outlineStyle: style.outlineStyle,
+          canvasText: probeColor,
+        };
+      });
+
+    expect(outlineStyle).toBe('solid');
+    expect(outlineColor).toBe(canvasText);
+  });
+});
