@@ -320,10 +320,10 @@ export function Picker(props: PickerProps) {
   });
   const forkedPopoverRef = useForkedRef(popoverRef, keyboardInset.ref);
   // The user works the Picker with a finger: from a touch on the field or
-  // the list until a key is pressed. A tap opens the sheet without the
-  // keyboard, as it would cover most of the options. The user taps the search
-  // field to type. Focus on an option does not open it either
-  // (onOptionFocus).
+  // the list until a key is pressed or a mouse is used. A tap opens the
+  // sheet without the keyboard, as it would cover most of the options. The
+  // user taps the search field to type. Focus on an option does not open it
+  // either (onOptionFocus).
   const byTouch = useRef(false);
 
   // Search
