@@ -188,6 +188,27 @@ test('<SmartTable selectedIds /> selects a range with Shift and click', async ()
   expect(onChange).toHaveBeenLastCalledWith([2, 5]);
 });
 
+test('<SmartTable selectedIds /> selects a range with Shift and a click on the label', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<Selectable onChange={onChange} />);
+  const label = (name: string) => row(name).closest('label')!;
+
+  await user.click(label('Apple'));
+  expect(onChange).toHaveBeenLastCalledWith([2]);
+  await user.keyboard('{Shift>}');
+  await user.click(label('Date'));
+  await user.keyboard('{/Shift}');
+  // Once, not again from the click the label sends to the checkbox.
+  expect(onChange).toHaveBeenCalledTimes(2);
+  expect(onChange).toHaveBeenLastCalledWith([2, 3, 4]);
+
+  await user.keyboard('{Shift>}');
+  await user.click(label('Cherry'));
+  await user.keyboard('{/Shift}');
+  expect(onChange).toHaveBeenLastCalledWith([2]);
+});
+
 test('<SmartTable selectedIds /> selects one row with Shift when the last click was on another page', async () => {
   const user = userEvent.setup();
   const onChange = vi.fn();

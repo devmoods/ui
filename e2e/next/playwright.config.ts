@@ -35,7 +35,9 @@ export default defineConfig({
     // useElementSize runs in all three. Safari does not focus scroll
     // areas with Tab, so the drawer tests run in WebKit too (the touch
     // ones skip there). Safari focuses a Picker option on a tap, so the
-    // Picker test runs in WebKit too. The other tests run in Chromium only.
+    // Picker test runs in WebKit too. Firefox skips the label of a checkbox
+    // on a click with Shift held, so row selection runs in all three. The
+    // other tests run in Chromium only.
     {
       name: 'firefox',
       testMatch: [
@@ -46,6 +48,7 @@ export default defineConfig({
         'toast-overlays.spec.ts',
         'top-layer.spec.ts',
         'element-size.spec.ts',
+        'table-selection.spec.ts',
       ],
       use: { ...devices['Desktop Firefox'] },
     },
@@ -62,6 +65,7 @@ export default defineConfig({
         'element-size.spec.ts',
         'drawer.spec.ts',
         'picker.spec.ts',
+        'table-selection.spec.ts',
       ],
       use: { ...devices['Desktop Safari'] },
     },

@@ -86,6 +86,32 @@ function NestedSelection() {
   );
 }
 
+// Row selection with enough rows for a Shift click range.
+function Selection() {
+  const [selected, setSelected] = useState<number[]>([]);
+  return (
+    <SmartTable
+      id="selection"
+      caption="Selection"
+      items={[
+        { id: 1, name: 'Anna' },
+        { id: 2, name: 'Bo' },
+        { id: 3, name: 'Cato' },
+        { id: 4, name: 'Dina' },
+      ]}
+      columns={[
+        {
+          id: 'name',
+          header: 'Name',
+          renderCell: (person: { name: string }) => person.name,
+        },
+      ]}
+      selectedIds={selected}
+      onSelectionChange={setSelected}
+    />
+  );
+}
+
 export default function TablesPage() {
   return (
     <main>
@@ -123,6 +149,7 @@ export default function TablesPage() {
         search="i"
       />
       <NestedSelection />
+      <Selection />
     </main>
   );
 }
