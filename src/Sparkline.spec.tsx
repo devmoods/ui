@@ -496,3 +496,17 @@ test('<Sparkline /> portals its tooltip into a native <dialog> and keeps ThemeSc
   expect(tooltip).toHaveAttribute('lang', 'nb');
   expect(tooltip.style.getPropertyValue('--colors-surface')).toBe('#06131c');
 });
+
+test('emptying the chart dismisses the active point until the next interaction', async () => {
+  const user = userEvent.setup();
+  const chart = (data: number[]) => (
+    <Sparkline data={data} aria-label="Scores" />
+  );
+  const { rerender } = render(chart([1, 2]));
+  await user.tab();
+  await user.keyboard('{Home}');
+  expect(screen.getByRole('img')).toHaveAccessibleDescription('1');
+  rerender(chart([]));
+  rerender(chart([3, 4]));
+  expect(screen.getByRole('img')).toHaveAccessibleDescription('4');
+});
