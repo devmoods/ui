@@ -1233,6 +1233,7 @@ import {
   useInputState,
   useRadioGroupState,
   useSelectState,
+  useSwitchState,
 } from '@devmoods/ui';
 import { useState } from 'react';
 
@@ -1241,7 +1242,7 @@ export function Settings() {
   const country = useSelectState('no');
   const plan = useRadioGroupState('free');
   const newsletter = useCheckboxState(true);
-  const notifications = useCheckboxState(false);
+  const notifications = useSwitchState(false);
   const [birthday, setBirthday] = useState<Date | null>(null);
 
   return (
@@ -1734,9 +1735,11 @@ export function Overlays() {
       </Popover>
 
       <Tooltip title="Prices include tax">
-        <Button variant="text" aria-label="About prices">
-          <HiOutlineInformationCircle />
-        </Button>
+        <Button
+          variant="text"
+          aria-label="About prices"
+          icon={<HiOutlineInformationCircle aria-hidden />}
+        />
       </Tooltip>
     </Stack>
   );

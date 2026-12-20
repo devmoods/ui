@@ -61,6 +61,20 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   corrected after hydration, also in another time zone than the server.
 - `tests/times.spec.ts`: `TimePicker` in locales that write 12 hours in
   different ways. The server text is the same as in the browser (#165).
+  It also checks picker widths, room for sheet controls and a time
+  popup in a short visual viewport.
+- `tests/field-layout.spec.ts` checks touch targets, slider feedback,
+  disabled checkmarks, RTL ratings and fields without `:has()`.
+- `tests/content-layout.spec.ts` checks footer buttons, nested lists and
+  tables, dense alerts, long hero text and bars in forced colors.
+- `tests/header-actions.spec.ts` keeps header actions on one row on a phone.
+- `tests/mobile-menu.spec.ts` checks keyboard focus, nested toasts and theme
+  styles in the mobile drawer. It also checks disabled commands and resizing
+  the command list as the highlighted option disappears.
+- `tests/sidebar-safari-bars.spec.ts` checks the colors behind Safari's bars
+  during a menu slide and swipe.
+- `tests/toggle-group.spec.ts` checks wrapping on phones and the contrast of
+  a pressed option in automatic dark mode.
 - `tests/tables.spec.ts`: the `Orders` example in `llms.txt` with data and
   with an API error, sorted tables hydrate in the server's order, a
   `SmartTable` with a search from the start finds the same rows in a
