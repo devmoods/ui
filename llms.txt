@@ -2817,6 +2817,8 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
   sort by. Without it, the column sorts by the field named `id`.
   `sort: false` turns sorting off, for example for a column of buttons.
   `align: 'right'` is for numbers and amounts. `width` is in percent.
+  `hideable` and `label` are for `TableColumnMenu` (see "Show and hide
+  columns").
 - `SmartTable` takes the `Table` props too: `caption` (read by screen
   readers), `isPending` (shows a spinner), `renderEmpty`, `renderFooter`,
   `className` and `style`. `items={null}` means not loaded yet, so the

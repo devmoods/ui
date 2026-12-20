@@ -352,14 +352,13 @@ function useColumns<T extends object>(
   }, [columns, item]);
 }
 
-// The columns that show (see `visibleColumns`).
+// The columns that show (see `visibleColumns`). The hidden ids come as
+// one JSON text, so a new array with the same ids each render does not
+// make a new list of columns, and search the rows again.
 function useVisibleColumns<T extends object>(
   columns: SmartTableDefinition<T>[],
-  hidden: string[] | undefined,
+  hiddenKey: string,
 ): SmartTableDefinition<T>[] {
-  // The ids as one text, so a new array with the same ids each render does
-  // not make a new list of columns, and search the rows again.
-  const hiddenKey = JSON.stringify(hidden ?? []);
   return useMemo(
     () => visibleColumns(columns, JSON.parse(hiddenKey) as string[]),
     [columns, hiddenKey],
@@ -523,7 +522,9 @@ export function SmartTable<T extends object>({
   const baseId = useId();
   const getKey = getRowId ?? defaultGetRowId;
   const allColumns = useColumns(columnsProp, items?.[0]);
-  const columns = useVisibleColumns(allColumns, hiddenColumns);
+  // The hidden ids as one text, compared by value.
+  const hiddenIds = JSON.stringify(hiddenColumns ?? []);
+  const columns = useVisibleColumns(allColumns, hiddenIds);
   // Hidden columns sort too, so a sort the user picked is kept when its
   // column is hidden.
   const tableSorting = useMemo(
@@ -566,9 +567,6 @@ export function SmartTable<T extends object>({
   // Space before and after is not part of the search, so it is not a new
   // search either.
   const query = manual ? '' : (search ?? '').trim();
-  // The hidden ids, not the columns that show: columns made from the
-  // items come and go while they load, and that is not a new search.
-  const hiddenIds = JSON.stringify(hiddenColumns ?? []);
   const locale = useLocale();
   const shownItems = useSearchedItems(sortedItems, columns, query, locale);
 
@@ -589,7 +587,9 @@ export function SmartTable<T extends object>({
     // With `manual` the app searches, and goes back to page 1 itself. The
     // table must not ask for page 1 when it turns on `manual`. Hiding or
     // showing a column changes what a search finds, so it is a new search
-    // too, but only while one is on.
+    // too, but only while one is on. The hidden ids, not the columns that
+    // show: columns made from the items come and go while they load, and
+    // that is not a new search.
     resetPageOn: manual ? undefined : [query, query === '' ? '' : hiddenIds],
   });
   const pageItems = manual ? shownItems : pagination.paginate(shownItems);
