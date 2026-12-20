@@ -3072,6 +3072,9 @@ export function OrderList({ orders }: { orders: Order[] }) {
   tap. Put it on a button.
 - A `Card` or `ListGroupItem` with a `LinkOverlay` in a cell keeps its
   own link, and does not make the rest of its row clickable.
+- In a table inside a `Card` or `ListGroupItem` that sits in a cell of
+  another table, the link works from its text, but the rest of the row
+  may not open it.
 - On touch screens, rows with a link are at least 44px high.
 - Text in the row can not be selected with the mouse, as the link covers
   it. Leave rows plain when users copy from them.

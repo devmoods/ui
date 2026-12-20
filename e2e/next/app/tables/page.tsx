@@ -402,6 +402,52 @@ function TableInCard() {
   );
 }
 
+// A table with row links inside a Card in a cell of another table, like
+// an expanded detail row. Each overlay stays in its own row.
+function TableInCardInCell() {
+  return (
+    <SmartTable
+      id="outer"
+      caption="Outer"
+      items={[{ id: 1, name: 'Detail' }]}
+      columns={[
+        {
+          id: 'detail',
+          header: 'Detail',
+          renderCell: () => (
+            <Card title="Orders" description="Card text">
+              <SmartTable
+                id="inner-links"
+                caption="Inner links"
+                items={[
+                  { id: 1, name: 'Mia', city: 'Hamar' },
+                  { id: 2, name: 'Nils', city: 'Lillehammer' },
+                ]}
+                columns={[
+                  {
+                    id: 'name',
+                    header: 'Name',
+                    renderCell: (person) => (
+                      <LinkOverlay href={`#inner-${person.id}`}>
+                        {person.name}
+                      </LinkOverlay>
+                    ),
+                  },
+                  {
+                    id: 'city',
+                    header: 'City',
+                    renderCell: (person) => person.city,
+                  },
+                ]}
+              />
+            </Card>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
 export default function TablesPage() {
   return (
     <main>
@@ -445,6 +491,7 @@ export default function TablesPage() {
       <TextRows />
       <OwnMarkup />
       <TableInCard />
+      <TableInCardInCell />
     </main>
   );
 }

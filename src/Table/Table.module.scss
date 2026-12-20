@@ -76,16 +76,26 @@
 // A LinkOverlay in a cell makes the whole row clickable, like a Card. The
 // row holds the overlay, and is a stacking context of its own, so the
 // overlay can sit below the content of the row without going below the
-// table. Only rows with an overlay are positioned, as a positioned row is
-// drawn over a sticky header without a z-index.
-//
+// table. Every row with a link holds it, so an overlay never covers more
+// than its row. Only rows with an overlay are positioned, as a positioned
+// row is drawn over a sticky header without a z-index.
+.root > tbody > tr:has([data-link-overlay]) {
+  --link-overlay-z-index: -1;
+  position: relative;
+  isolation: isolate;
+}
+
 // The cells pass clicks and taps through to the overlay, also on sticky
 // cells and on positioned content like an Avatar. Links, buttons and
 // fields take them as usual. So nothing in the row needs to be lifted
 // above the overlay, and fields that stack their own parts, like Picker,
 // Select and SegmentedControl, keep their own order.
-// Not a row whose only link is in a Card or ListGroupItem in a cell: that
-// one holds its own link, and the rest of the row works as usual.
+//
+// Not when the link is in a Card or ListGroupItem in a cell: that one holds
+// its own link, and the rest of the row works as usual. A selector can not
+// tell which cell is nearest, so the rows of a table inside a Card in a
+// cell of another table are left out too. There the cells keep their
+// clicks, and the link opens from its text.
 .root
   > tbody
   > tr:has(
@@ -94,10 +104,6 @@
       th [data-link-overlay-holder] *
     )
   ) {
-  --link-overlay-z-index: -1;
-  position: relative;
-  isolation: isolate;
-
   // Row headers too, like `<th scope="row">`.
   > :is(td, th) {
     pointer-events: none;
@@ -156,8 +162,8 @@
 }
 
 // Firefox before 121 drops rules with :has(). Then every row holds the
-// overlay, or it would cover the page. The cells keep their clicks, so only
-// the link itself opens it, and the rest of the row works as without a
+// overlay, or it would cover the page. The cells keep their clicks, so the
+// link opens from its text, and the rest of the row works as without a
 // link.
 @supports not selector(:has(a)) {
   .root > tbody > tr {

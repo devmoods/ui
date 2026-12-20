@@ -197,6 +197,26 @@ test('a row whose only link is in a Card keeps its own clicks', async ({
   expect(hitsCell).toBe(true);
 });
 
+test('row links in a table inside a Card in a cell stay in their rows', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/tables');
+
+  // A selector can not tell these rows from a row with a linked Card, so
+  // the cells keep their clicks. A click opens no link of another row, and
+  // no link from the text of the Card.
+  const inner = page.locator('#inner-links');
+  await clickCenter(page.getByText('Card text'));
+  expect(hash(page)).toBe('');
+  await clickCenter(inner.getByRole('cell', { name: 'Lillehammer' }));
+  // Firefox and WebKit let an empty part of a cell reach the overlay below
+  // it, so the row's own link may open.
+  expect(['', '#inner-2']).toContain(hash(page));
+
+  await inner.getByRole('link', { name: 'Mia' }).click();
+  await expect(page).toHaveURL(/#inner-1$/);
+});
+
 test('a row selects in a table inside a plain Card', async ({ page }) => {
   await expectCleanHydration(page, '/tables');
 
