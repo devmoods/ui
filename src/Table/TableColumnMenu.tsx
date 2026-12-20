@@ -87,6 +87,9 @@ export function TableColumnMenu({
 
   return (
     <DropdownMenu
+      // A new menu when the choices run out or come back, so a menu that
+      // was open closes, and does not stay open and empty.
+      key={items.length === 0 ? 'empty' : 'choices'}
       items={items}
       label={label === undefined ? t('tableColumns.label') : label}
       buttonProps={{

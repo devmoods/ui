@@ -225,6 +225,28 @@ test('<SmartTable hiddenColumns /> keeps the page when a column is hidden withou
   expect(names()).toEqual(['Cherry']);
 });
 
+test('<SmartTable search /> keeps the page when the rows load or refresh', () => {
+  const onPageChange = vi.fn();
+  const rows = [
+    { id: 1, name: 'Apple' },
+    { id: 2, name: 'Apricot' },
+  ];
+  // Columns made from the items, so there are none while they load.
+  const props = { search: 'ap', limits: [1], page: 2, onPageChange };
+  const { rerender } = render(<SmartTable items={null} {...props} />);
+
+  rerender(<SmartTable items={rows} {...props} />);
+  expect(names()).toEqual(['2']);
+  rerender(<SmartTable items={null} {...props} />);
+  rerender(<SmartTable items={[...rows]} {...props} />);
+  expect(names()).toEqual(['2']);
+  expect(onPageChange).not.toHaveBeenCalled();
+
+  // Hiding a searched column is still a new search.
+  rerender(<SmartTable items={rows} {...props} hiddenColumns={['id']} />);
+  expect(onPageChange).toHaveBeenCalledWith(1);
+});
+
 test('<SmartTable manual hiddenColumns /> keeps the page', () => {
   const onPageChange = vi.fn();
   const props = {
@@ -401,6 +423,29 @@ test('<TableColumnMenu /> is disabled with no column to hide', () => {
     />,
   );
   expect(button()).toBeDisabled();
+});
+
+test('<TableColumnMenu /> closes when its choices run out', async () => {
+  const user = userEvent.setup();
+  const props = { hiddenColumns: [], onHiddenColumnsChange: () => {} };
+  const { rerender } = render(<TableColumnMenu {...props} columns={columns} />);
+  const button = () => screen.getByRole('button', { name: 'Columns' });
+
+  await user.click(button());
+  await screen.findByRole('menu');
+  await user.keyboard('{ArrowDown}');
+
+  rerender(<TableColumnMenu {...props} columns={[]} />);
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(button()).toBeDisabled();
+  expect(button()).not.toHaveAttribute('aria-expanded', 'true');
+
+  // It stays closed when the choices come back, and opens again.
+  rerender(<TableColumnMenu {...props} columns={columns} />);
+  expect(screen.queryByRole('menu')).toBeNull();
+  button().focus();
+  await user.keyboard('{Enter}');
+  expect(await screen.findByRole('menu')).toBeVisible();
 });
 
 test('<TableColumnMenu /> takes a label, button props and the language', () => {

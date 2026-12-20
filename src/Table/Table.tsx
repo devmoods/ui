@@ -566,7 +566,9 @@ export function SmartTable<T extends object>({
   // Space before and after is not part of the search, so it is not a new
   // search either.
   const query = manual ? '' : (search ?? '').trim();
-  const columnIds = JSON.stringify(columns.map((column) => column.id));
+  // The hidden ids, not the columns that show: columns made from the
+  // items come and go while they load, and that is not a new search.
+  const hiddenIds = JSON.stringify(hiddenColumns ?? []);
   const locale = useLocale();
   const shownItems = useSearchedItems(sortedItems, columns, query, locale);
 
@@ -588,7 +590,7 @@ export function SmartTable<T extends object>({
     // table must not ask for page 1 when it turns on `manual`. Hiding or
     // showing a column changes what a search finds, so it is a new search
     // too, but only while one is on.
-    resetPageOn: manual ? undefined : [query, query === '' ? '' : columnIds],
+    resetPageOn: manual ? undefined : [query, query === '' ? '' : hiddenIds],
   });
   const pageItems = manual ? shownItems : pagination.paginate(shownItems);
 
