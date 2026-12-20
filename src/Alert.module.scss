@@ -31,7 +31,9 @@
 }
 
 /* Room for the close button, so a long title does not go under it. */
-.dismissible .title {
+.dismissible:not(.noTitle) .title {
+  // Even in dense themes the next line starts below the close target.
+  min-height: max(0px, calc(44px - var(--spacing-m) - var(--spacing-s)));
   padding-right: max(0px, calc(44px - var(--spacing-m)));
 }
 
@@ -111,10 +113,6 @@
 }
 
 // The room for the close button goes on the text instead.
-.noTitle.dismissible .title {
-  padding-right: 0;
-}
-
 .noTitle.dismissible .content {
   padding-right: max(0px, calc(44px - var(--spacing-m)));
 }

@@ -29,6 +29,17 @@ test('inner descriptions have their own alignment and dividers', async ({
   await expect(value).toHaveCSS('border-top-width', '0px');
   await expect(value).toHaveCSS('text-align', /^(left|start)$/);
 });
+test('the close target leaves dense alert content visible', async ({
+  page,
+}) => {
+  const message = (await page.getByText('Message').boundingBox())!;
+  const close = (await page
+    .getByRole('button', { name: 'Close' })
+    .boundingBox())!;
+  expect(
+    message.y >= close.y + close.height || message.x + message.width <= close.x,
+  ).toBe(true);
+});
 test('bars remain visible in forced colors', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   const track = page.getByRole('progressbar');
