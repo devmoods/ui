@@ -10,6 +10,19 @@ test('compact counter stays small with a mouse', async ({ page }) => {
   await expect(page.getByRole('spinbutton')).toHaveCSS('height', '32px');
 });
 
+test('the disabled mixed mark contrasts with its box', async ({ page }) => {
+  const colors = await page
+    .getByRole('checkbox', { name: 'Some' })
+    .evaluate((input) => {
+      const box = input.nextElementSibling!;
+      return [
+        getComputedStyle(box).backgroundColor,
+        getComputedStyle(box, '::after').borderBottomColor,
+      ];
+    });
+  expect(colors[0]).not.toBe(colors[1]);
+});
+
 test.describe('touch', () => {
   test.use({
     hasTouch: true,

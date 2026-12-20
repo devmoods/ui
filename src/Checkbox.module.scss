@@ -130,6 +130,7 @@
 }
 
 .hiddenCheckbox:is(:checked, [data-indeterminate='true']):disabled ~ .checkbox {
+  --Checkbox-checkColor: var(--colors-on-primary);
   background: var(--Checkbox-color, var(--colors-primary));
   border-color: var(--Checkbox-color, var(--colors-primary));
   opacity: 0.3;
