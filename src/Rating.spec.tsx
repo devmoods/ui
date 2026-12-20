@@ -208,3 +208,13 @@ test('<Rating /> is named with aria-label', () => {
     'aria-disabled',
   );
 });
+
+test('decorative stars do not repeat the radio names', () => {
+  render(<Rating aria-label="Quality" />);
+  for (const star of screen.getAllByText('★')) {
+    expect(star.closest('[aria-hidden=true]')).not.toBeNull();
+  }
+  for (const radio of screen.getAllByRole('radio')) {
+    expect(radio).toHaveAccessibleName();
+  }
+});

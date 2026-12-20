@@ -23,6 +23,14 @@ test('the disabled mixed mark contrasts with its box', async ({ page }) => {
   expect(colors[0]).not.toBe(colors[1]);
 });
 
+test('rating inputs do not extend the scroll area in RTL', async ({ page }) => {
+  const row = page.locator('[dir=rtl]');
+  await row.evaluate((e) => {
+    e.style.position = 'relative';
+  });
+  expect(await row.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+});
+
 test.describe('touch', () => {
   test.use({
     hasTouch: true,
