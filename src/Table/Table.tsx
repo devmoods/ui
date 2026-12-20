@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
+  useId,
   useRef,
   useState,
   useMemo,
@@ -16,12 +17,14 @@ import {
 } from './PaginationControls';
 import { createTableSorting, type SortKey, useSorting } from './sorting';
 
+import { Checkbox } from '../Checkbox';
 import { CircularProgress } from '../CircularProgress';
 import { intlLocales } from '../languageTag';
 import { Stack } from '../Layout';
 import { useLocale } from '../LocaleProvider';
 import { searchText } from '../searchText';
 import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
+import { useText } from '../useText';
 import { cx, useForkedRef } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 
@@ -208,15 +211,16 @@ export interface SmartTableDefinition<T extends object> {
   align?: 'left' | 'center' | 'right';
 }
 
-export interface SmartTableProps<T extends object> extends Omit<
-  TableProps<T>,
-  'renderHeaderRow' | 'renderRow' | 'numColumns'
-> {
+export interface SmartTableProps<
+  T extends object,
+  Id extends string | number = string | number,
+> extends Omit<TableProps<T>, 'renderHeaderRow' | 'renderRow' | 'numColumns'> {
   /**
-   * The React key of a row. By default the row's `id`. Rows without one,
-   * or with a `null` or `undefined` id, get a key that follows the object.
+   * The React key of a row, and its id in `selectedIds`. By default the
+   * row's `id`. Rows without one, or with a `null` or `undefined` id, get a
+   * key that follows the object, and can not be selected.
    */
-  getRowId?: (row: T) => number | string;
+  getRowId?: (row: T) => Id;
   columns?: SmartTableDefinition<T>[];
   /**
    * The items are sorted and paginated already, for example by an API.
@@ -254,6 +258,44 @@ export interface SmartTableProps<T extends object> extends Omit<
    * shows the items as they are: send the text to the server.
    */
   search?: string;
+  /**
+   * The ids of the selected rows, from `getRowId` or the row's `id`. Turns
+   * on a column of checkboxes, with one in the header for all rows on the
+   * page. Shift and click selects the rows between the last click and
+   * this one. The table only adds and removes the ids of rows the user
+   * clicks, so ids are kept when the user goes to another page, sorts or
+   * searches, also with `manual`. Take ids out yourself when rows are
+   * deleted.
+   */
+  selectedIds?: Id[];
+  /** Gets the new selected ids when the user clicks a checkbox. */
+  onSelectionChange?: (selectedIds: Id[]) => void;
+}
+
+// The id of a row in `selectedIds`, or `undefined` when it has none.
+function selectionId<T extends object, Id extends string | number>(
+  row: T,
+  getRowId: ((row: T) => Id) | undefined,
+): Id | undefined {
+  const id = getRowId ? getRowId(row) : (row as { id?: unknown }).id;
+  return typeof id === 'string' || typeof id === 'number'
+    ? (id as Id)
+    : undefined;
+}
+
+// Selects or unselects `ids`. Ids are compared as text, so `'1'` from the
+// URL is the same row as `1`. The order of the ids already selected is kept.
+function changeSelection<Id extends string | number>(
+  selected: Id[],
+  ids: Id[],
+  select: boolean,
+): Id[] {
+  const changed = new Set(ids.map(String));
+  if (!select) {
+    return selected.filter((id) => !changed.has(String(id)));
+  }
+  const had = new Set(selected.map(String));
+  return [...selected, ...ids.filter((id) => !had.has(String(id)))];
 }
 
 function useColumns<T extends object>(
@@ -372,10 +414,13 @@ function useSearchedItems<T extends object>(
 const columnWidth = (column: SmartTableDefinition<any>) =>
   column.width != null ? `${column.width}%` : undefined;
 
-export function SmartTable<T extends object>({
+export function SmartTable<
+  T extends object,
+  Id extends string | number = string | number,
+>({
   items,
   columns: columnsProp,
-  getRowId = defaultGetRowId,
+  getRowId,
   manual = false,
   total,
   page,
@@ -387,10 +432,15 @@ export function SmartTable<T extends object>({
   defaultSortColumns,
   onSortChange,
   search,
+  selectedIds,
+  onSelectionChange,
   renderFooter,
   isPending,
   ...tableProps
-}: SmartTableProps<T>) {
+}: SmartTableProps<T, Id>) {
+  const t = useText();
+  const baseId = useId();
+  const getKey = getRowId ?? defaultGetRowId;
   const columns = useColumns(columnsProp, items?.[0]);
   const tableSorting = useMemo(
     () =>
@@ -455,14 +505,73 @@ export function SmartTable<T extends object>({
   });
   const pageItems = manual ? shownItems : pagination.paginate(shownItems);
 
+  const selectable = selectedIds != null;
+  const selectedKeys = useMemo(
+    () => new Set((selectedIds ?? []).map(String)),
+    [selectedIds],
+  );
+  // The ids of the rows on the page that can be selected, in the order
+  // shown.
+  const pageIds: Id[] = [];
+  if (selectable) {
+    for (const row of pageItems) {
+      const id = selectionId(row, getRowId);
+      if (id != null) {
+        pageIds.push(id);
+      }
+    }
+  }
+  const selectedOnPage = pageIds.filter((id) =>
+    selectedKeys.has(String(id)),
+  ).length;
+  const allOnPageSelected =
+    pageIds.length > 0 && selectedOnPage === pageIds.length;
+  // The last row the user clicked, where a Shift click starts from.
+  const anchorRef = useRef<string | null>(null);
+  const shiftRef = useRef(false);
+
+  const toggleRow = (id: Id, select: boolean) => {
+    const anchor = anchorRef.current;
+    anchorRef.current = String(id);
+    const shift = shiftRef.current;
+    shiftRef.current = false;
+    let ids = [id];
+    if (shift && anchor != null) {
+      const from = pageIds.findIndex((pageId) => String(pageId) === anchor);
+      // A row on another page, or gone, is not a start.
+      if (from !== -1) {
+        const to = pageIds.findIndex((pageId) => String(pageId) === String(id));
+        ids = pageIds.slice(Math.min(from, to), Math.max(from, to) + 1);
+      }
+    }
+    onSelectionChange?.(changeSelection(selectedIds!, ids, select));
+  };
+
   return (
     <Table
       {...tableProps}
       isPending={isPending}
       items={items == null ? null : pageItems}
-      numColumns={columns.length}
+      numColumns={columns.length + (selectable ? 1 : 0)}
       renderHeaderRow={() => (
         <tr>
+          {selectable && (
+            <th className={styles.selectCell}>
+              <Checkbox
+                className={styles.selectCheckbox}
+                aria-label={t('tableSelection.selectPage')}
+                checked={allOnPageSelected}
+                indeterminate={selectedOnPage > 0 && !allOnPageSelected}
+                disabled={pageIds.length === 0}
+                onChange={() => {
+                  anchorRef.current = null;
+                  onSelectionChange?.(
+                    changeSelection(selectedIds!, pageIds, !allOnPageSelected),
+                  );
+                }}
+              />
+            </th>
+          )}
           {columns.map((column) => {
             const thProps = {
               'data-align': column.align,
@@ -485,19 +594,57 @@ export function SmartTable<T extends object>({
           })}
         </tr>
       )}
-      renderRow={(row) => (
-        <tr key={getRowId(row)}>
-          {columns.map((column) => (
-            <td
-              key={column.id}
-              data-align={column.align}
-              style={{ width: columnWidth(column) }}
-            >
-              {column.renderCell(row)}
-            </td>
-          ))}
-        </tr>
-      )}
+      renderRow={(row, index) => {
+        const id = selectable ? selectionId(row, getRowId) : undefined;
+        const selected = id != null && selectedKeys.has(String(id));
+        const checkboxId = `${baseId}-select-${index}`;
+        const firstCellId = `${baseId}-cell-${index}`;
+        return (
+          <tr key={getKey(row)} data-selected={selected || undefined}>
+            {selectable && (
+              <td
+                className={styles.selectCell}
+                // Shift and click would also select the text between the
+                // last click and this one.
+                onMouseDown={(e) => {
+                  if (e.shiftKey) {
+                    e.preventDefault();
+                  }
+                }}
+              >
+                {id != null && (
+                  <Checkbox
+                    id={checkboxId}
+                    className={styles.selectCheckbox}
+                    aria-label={t('tableSelection.selectRow')}
+                    // "Select" and the text in the first column.
+                    aria-labelledby={
+                      columns.length > 0
+                        ? `${checkboxId} ${firstCellId}`
+                        : undefined
+                    }
+                    checked={selected}
+                    onClick={(e) => {
+                      shiftRef.current = e.shiftKey;
+                    }}
+                    onChange={(e) => toggleRow(id, e.currentTarget.checked)}
+                  />
+                )}
+              </td>
+            )}
+            {columns.map((column, columnIndex) => (
+              <td
+                key={column.id}
+                id={selectable && columnIndex === 0 ? firstCellId : undefined}
+                data-align={column.align}
+                style={{ width: columnWidth(column) }}
+              >
+                {column.renderCell(row)}
+              </td>
+            ))}
+          </tr>
+        );
+      }}
       renderFooter={({ numColumns }) => (
         <>
           {renderFooter?.({ numColumns })}

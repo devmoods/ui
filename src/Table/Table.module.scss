@@ -53,6 +53,55 @@
   white-space: nowrap;
 }
 
+// Selected rows are tinted, also while hovered.
+.root tbody tr[data-selected='true'] td {
+  background: color-mix(
+    in srgb,
+    var(--colors-primary) 10%,
+    var(--colors-surface)
+  );
+}
+
+@media (hover: hover) {
+  .root tbody tr[data-selected='true']:hover td {
+    background: color-mix(
+      in srgb,
+      var(--colors-primary) 15%,
+      var(--colors-surface)
+    );
+  }
+}
+
+// The checkbox column of SmartTable. The label fills the cell, so the whole
+// cell takes the click, and on touch screens it is at least 44px.
+.root .selectCell {
+  width: 1px;
+  padding: 0;
+}
+
+.selectCheckbox {
+  box-sizing: border-box;
+  justify-content: center;
+  min-width: 44px;
+  min-height: var(--table-tbody-row-height);
+  padding-inline: var(--spacing-s);
+
+  > span:first-of-type {
+    margin-right: 0;
+  }
+}
+
+thead .selectCheckbox {
+  min-height: var(--table-thead-row-height);
+}
+
+@media (pointer: coarse) {
+  .selectCheckbox.selectCheckbox {
+    min-height: 44px;
+    padding-block: 0;
+  }
+}
+
 .root tfoot tr:last-child td {
   box-shadow: none;
 }

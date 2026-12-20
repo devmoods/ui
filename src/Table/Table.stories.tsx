@@ -386,6 +386,67 @@ export const DataTable = () => {
   );
 };
 
+/**
+ * Pass `selectedIds` to pick rows, and show your own buttons for them. The
+ * checkbox in the header picks the rows on the page. Shift and click picks
+ * every row between the last click and this one. The ids are kept when you
+ * go to another page, sort or search, so "3 selected" counts them all.
+ * Take the ids out of the selection when the rows are gone.
+ */
+export function BulkActions() {
+  const [archived, setArchived] = useState<number[]>([]);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [query, setQuery] = useState('');
+  const items = products.filter((product) => !archived.includes(product.id));
+
+  return (
+    <Stack spacing="s">
+      <SearchInput
+        label="Search products"
+        value={query}
+        onChange={(e) => setQuery(e.currentTarget.value)}
+      />
+      <Stack horizontal wrap spacing="s" alignItems="center">
+        <Button
+          variant="outlined"
+          disabled={selected.length === 0}
+          onClick={() => {
+            setArchived((ids) => [...ids, ...selected]);
+            setSelected([]);
+          }}
+        >
+          Archive
+        </Button>
+        <Button
+          variant="text"
+          disabled={selected.length === 0}
+          onClick={() => setSelected([])}
+        >
+          Clear selection
+        </Button>
+        {archived.length > 0 && (
+          <Button variant="text" onClick={() => setArchived([])}>
+            Undo archive
+          </Button>
+        )}
+        <span className="dmk-text-muted" aria-live="polite">
+          {selected.length} selected
+        </span>
+      </Stack>
+      <TableContainer>
+        <SmartTable
+          caption="Products"
+          columns={columns.slice(0, 4)}
+          items={items}
+          search={query}
+          selectedIds={selected}
+          onSelectionChange={setSelected}
+        />
+      </TableContainer>
+    </Stack>
+  );
+}
+
 function paginated<T>(items: T[], limit: number, page: number) {
   return {
     results: items.slice((page - 1) * limit, page * limit),

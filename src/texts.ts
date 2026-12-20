@@ -186,6 +186,17 @@ export interface ComponentTexts {
   'tableFilter.title': string;
 
   /**
+   * The checkbox in the header of `SmartTable` that selects all rows on
+   * the page.
+   */
+  'tableSelection.selectPage': string;
+  /**
+   * The checkbox on a row of `SmartTable`. Screen readers read it before
+   * the text in the first column, like "Select Anna".
+   */
+  'tableSelection.selectRow': string;
+
+  /**
    * Read by screen readers on a sort column after the first. Takes
    * `{priority}`.
    */
@@ -311,6 +322,8 @@ export const enTexts: Required<ComponentTexts> = {
   'spreadsheet.count': 'Count: {value}',
 
   'tableFilter.title': 'Filters',
+  'tableSelection.selectPage': 'Select all rows on this page',
+  'tableSelection.selectRow': 'Select',
 
   'tableSort.ascending': 'sorted ascending, priority {priority}',
   'tableSort.descending': 'sorted descending, priority {priority}',
@@ -430,6 +443,8 @@ export const nbTexts: Required<ComponentTexts> = {
   'spreadsheet.count': 'Antall: {value}',
 
   'tableFilter.title': 'Filtre',
+  'tableSelection.selectPage': 'Velg alle rader på denne siden',
+  'tableSelection.selectRow': 'Velg',
 
   'tableSort.ascending': 'sortert stigende, prioritet {priority}',
   'tableSort.descending': 'sortert synkende, prioritet {priority}',
@@ -549,6 +564,8 @@ export const nnTexts: Required<ComponentTexts> = {
   'spreadsheet.count': 'Tal: {value}',
 
   'tableFilter.title': 'Filter',
+  'tableSelection.selectPage': 'Vel alle radene på denne sida',
+  'tableSelection.selectRow': 'Vel',
 
   'tableSort.ascending': 'sortert stigande, prioritet {priority}',
   'tableSort.descending': 'sortert synkande, prioritet {priority}',
