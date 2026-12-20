@@ -32,4 +32,10 @@
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: calc(-1 * var(--focus-ring-width));
   }
+
+  // Focused by script after a tap or a swipe. Browsers that do not move
+  // focus on a tap would show the ring around the whole page.
+  &[data-pointer-focus]:focus-visible {
+    outline: none;
+  }
 }

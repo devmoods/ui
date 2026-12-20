@@ -623,8 +623,9 @@ Use `MobileNavigationStack` for a flow where going back should restore the
 previous screen. Give it the `views` to keep, oldest first. Each view has
 a stable, unique `key` and its `content`. Only the last view is interactive.
 Covered views keep their fields, scroll positions and effects. Going back
-restores focus to the last control in that view. Remove a view from the
-array to discard its state.
+restores focus to the last control in that view. A view that gets focus
+after a tap or a swipe shows no focus ring; after a key it does. Remove a
+view from the array to discard its state.
 
 Library popups in a covered view close or pause. An open `Modal` resumes
 when you return, including its draft. For a custom portal or a dialog

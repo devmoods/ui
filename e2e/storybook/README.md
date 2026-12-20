@@ -84,7 +84,9 @@ runs the tests. Arguments go to `playwright test`, like
   or hidden checkbox, radio or file input. It leaves out what can not be tapped:
   visually hidden elements, like a skip link, and elements off the page.
   A test page with a 32px button checks the check itself.
-  MobileNavigationStack restores focus, drafts and list scrolling. A touch
+  MobileNavigationStack restores focus, drafts and list scrolling. A view
+  focused after a tap or a swipe has no focus ring, like in Safari on iOS
+  where a tap does not focus the button, but after a key it has. A touch
   at the edge can peek, cancel or go back one view. React Router handles
   browser Back with no extra slide. With swipe-back enabled the profile
   stays off screen until the router renders the next location.
