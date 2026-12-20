@@ -11,8 +11,13 @@
   color: var(--colors-primary-text);
 }
 
+.message,
 .search {
   flex-shrink: 0;
+}
+
+.message {
+  overflow-wrap: anywhere;
 }
 
 .list {
