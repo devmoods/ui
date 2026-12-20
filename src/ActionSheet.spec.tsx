@@ -792,24 +792,74 @@ test.each([
   },
 );
 
-test('a grouped popover is centered when its button is hidden', async () => {
+test('a grouped popover follows its button without an event', async () => {
   withLayout();
-  const original = window.ResizeObserver;
-  const observers: { callback: () => void; elements: Element[] }[] = [];
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      entry: { callback: () => void; elements: Element[] };
-      constructor(callback: () => void) {
-        this.entry = { callback, elements: [] };
-        observers.push(this.entry);
-      }
-      observe(element: Element) {
-        this.entry.elements.push(element);
-      }
-      disconnect() {}
-    },
+  const user = userEvent.setup();
+  render(
+    <ActionSheetProvider>
+      <More title="Project" appearance="grouped" actions={actions} />
+    </ActionSheetProvider>,
   );
+  const trigger = button('More');
+  let anchor = new DOMRect(500, 100, 80, 44);
+  vi.spyOn(trigger, 'getBoundingClientRect').mockImplementation(() => anchor);
+  await user.click(trigger);
+  const dialog = await screen.findByRole('dialog', { name: 'Project' });
+  expect(dialog.style.left).toBe(`${540 - 160}px`);
+  // Content that loads moves the button, with no resize or scroll.
+  anchor = new DOMRect(300, 100, 80, 44);
+  await waitFor(() => expect(dialog.style.left).toBe(`${340 - 160}px`));
+  // Hidden, the button has no size.
+  anchor = new DOMRect(0, 0, 0, 0);
+  await waitFor(() => expect(dialog.style.left).toBe(`${(1000 - 320) / 2}px`));
+});
+
+test('a grouped popover stays by its button when the click replaces the pressed icon', async () => {
+  withLayout();
+  function Busy() {
+    const choose = useActionSheet();
+    const [busy, setBusy] = useState(false);
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setBusy(true);
+          void choose({ title: 'Project', appearance: 'grouped', actions });
+        }}
+      >
+        {busy ? <span key="busy">Wait</span> : <span key="idle">More</span>}
+      </button>
+    );
+  }
+  const user = userEvent.setup();
+  render(
+    <ActionSheetProvider>
+      <Busy />
+    </ActionSheetProvider>,
+  );
+  const trigger = button('More');
+  vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(500, 100, 80, 44),
+  );
+  await user.click(screen.getByText('More'));
+  const dialog = await screen.findByRole('dialog', { name: 'Project' });
+  expect(screen.queryByText('More')).toBeNull();
+  await waitFor(() => expect(button('Share')).toHaveFocus());
+  expect(dialog.style.left).toBe(`${540 - 160}px`);
+});
+
+test('a grouped popover stays in the part of the window the keyboard leaves', async () => {
+  withLayout();
+  // The keyboard leaves 380px, 120px down the page.
+  const visual = Object.assign(new EventTarget(), {
+    scale: 1,
+    offsetTop: 120,
+    offsetLeft: 0,
+    width: 1000,
+    height: 380,
+  });
+  const original = window.visualViewport;
+  vi.stubGlobal('visualViewport', visual);
   try {
     const user = userEvent.setup();
     render(
@@ -818,20 +868,110 @@ test('a grouped popover is centered when its button is hidden', async () => {
       </ActionSheetProvider>,
     );
     const trigger = button('More');
-    let anchor = new DOMRect(500, 100, 80, 44);
-    vi.spyOn(trigger, 'getBoundingClientRect').mockImplementation(() => anchor);
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(500, 400, 80, 44),
+    );
     await user.click(trigger);
     const dialog = await screen.findByRole('dialog', { name: 'Project' });
-    expect(dialog.style.left).toBe(`${540 - 160}px`);
-    // Hidden, the button has no size. The observer of the button says so,
-    // without a resize of the window.
-    anchor = new DOMRect(0, 0, 0, 0);
-    const watcher = observers.find(
-      (o) => o.elements.includes(dialog) && o.elements.includes(trigger),
-    )!;
-    act(() => watcher.callback());
-    expect(dialog.style.left).toBe(`${(1000 - 320) / 2}px`);
+    // Above the button, as there is no room below it over the keyboard.
+    expect(dialog.style.top).toBe(`${400 - 8 - 200}px`);
+    expect(dialog.style.maxHeight).toBe(`${380 - 32}px`);
+    // Zoomed in, the visual viewport is only a part: the window counts.
+    visual.scale = 2;
+    await waitFor(() => expect(dialog.style.maxHeight).toBe(`${800 - 32}px`));
   } finally {
-    vi.stubGlobal('ResizeObserver', original);
+    vi.stubGlobal('visualViewport', original);
   }
 });
+
+test('focus stays in a grouped sheet when the window gets wider or narrower', async () => {
+  const { resize, restore } = switchableBreakpoints();
+  try {
+    const user = userEvent.setup();
+    render(
+      <ActionSheetProvider>
+        <More title="Project" appearance="grouped" actions={actions} />
+      </ActionSheetProvider>,
+    );
+    const trigger = button('More');
+    await user.click(trigger);
+    await screen.findByRole('dialog', { name: 'Project' });
+    // Cancel is only on phones. It goes, and the first action takes focus.
+    button('Cancel').focus();
+    resize(false);
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    expect(button('Share')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(button('Move')).toHaveFocus();
+    // An action that is still there keeps focus.
+    resize(true);
+    expect(button('Move')).toHaveFocus();
+    resize(false);
+    expect(button('Move')).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    // The closed sheet leaves focus alone.
+    resize(true);
+    expect(trigger).toHaveFocus();
+  } finally {
+    restore();
+  }
+});
+
+test('the dialog takes focus when a wider window removes Cancel and no action is enabled', async () => {
+  const { resize, restore } = switchableBreakpoints();
+  try {
+    const user = userEvent.setup();
+    render(
+      <ActionSheetProvider>
+        <More
+          title="Project"
+          appearance="grouped"
+          actions={[{ id: 'locked', label: 'Copy', disabled: true }]}
+        />
+      </ActionSheetProvider>,
+    );
+    await user.click(button('More'));
+    const dialog = await screen.findByRole('dialog', { name: 'Project' });
+    await waitFor(() => expect(button('Cancel')).toHaveFocus());
+    resize(false);
+    expect(dialog).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(button('More')).toHaveFocus());
+  } finally {
+    restore();
+  }
+});
+
+// The breakpoints of a phone at first. `resize(false)` makes it a tablet,
+// and tells the components.
+function switchableBreakpoints() {
+  let phone = true;
+  const handlers = new Set<() => void>();
+  const original = window.matchMedia;
+  window.matchMedia = (query) =>
+    ({
+      media: query,
+      // A phone, or a tablet: every breakpoint up to 600px matches.
+      matches: phone
+        ? query.includes('min-width: 0px')
+        : !query.includes('1200px'),
+      addEventListener: (_: string, handler: () => void) => {
+        handlers.add(handler);
+      },
+      removeEventListener: (_: string, handler: () => void) => {
+        handlers.delete(handler);
+      },
+    }) as unknown as MediaQueryList;
+  return {
+    resize: (toPhone: boolean) =>
+      act(() => {
+        phone = toPhone;
+        handlers.forEach((handler) => handler());
+      }),
+    restore: () => {
+      window.matchMedia = original;
+    },
+  };
+}

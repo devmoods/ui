@@ -55,7 +55,8 @@ runs the tests. Arguments go to `playwright test`, like
   Windows forced colors mode (Wall Street).
 - `tests/actionSheet.spec.ts` checks that the grouped action sheet on a
   laptop is a popover centered next to its button, also after a late font
-  moves the button, and centered when the button is hidden. The page is
+  moves the button or content moves it, and centered when the button is
+  hidden. The page is
   not dimmed, and a click outside cancels and gives focus back to the
   button. In a window too short for its title and Search, the wheel
   scrolls the card until a pointer can pick the last action.
@@ -87,7 +88,9 @@ runs the tests. Arguments go to `playwright test`, like
   an action cancels the sheet, which can open again at once. The grouped
   action sheet has two cards on a see-through panel, above a 34px safe
   area, and a swipe cancels it. In a short window its list scrolls and
-  keeps Search and Cancel in view, also with the keyboard open. A
+  keeps Search and Cancel in view, also with the keyboard open. On a
+  tablet the grouped popover stays above the keyboard, and the last
+  action can be picked. A
   CommandPalette moves down with the visible area when the keyboard pans
   it, goes back to the top when the keyboard closes, highlights the first
   enabled match and keeps focus in the search field on Backspace in touch

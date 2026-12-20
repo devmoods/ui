@@ -530,6 +530,51 @@ test('a grouped sheet in a short window keeps Search and Cancel in view', async 
   await expect(sheet).toBeHidden();
 });
 
+test('a grouped popover on a tablet stays above the keyboard', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/components/ActionSheet');
+  await finger.tap(
+    await centerOf(page.getByRole('switch', { name: 'Show search' }).nth(1)),
+  );
+  const more = page.getByRole('button', { name: 'More', exact: true }).nth(1);
+  await finger.tap(await centerOf(more));
+  const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+  const search = sheet.getByRole('searchbox');
+  await finger.tap(await centerOf(search));
+  // The keyboard leaves 380px, and pans the visible area 120px down.
+  await setVisualViewport(page, 380, 120);
+  await expect
+    .poll(async () => {
+      const box = (await sheet.boundingBox())!;
+      return box.y >= 120 && box.y + box.height <= 500;
+    })
+    .toBe(true);
+  // The last action can be reached and picked with the keyboard open.
+  const remove = sheet.getByRole('button', { name: 'Delete' });
+  await remove.scrollIntoViewIfNeeded();
+  const target = (await remove.boundingBox())!;
+  expect(target.y).toBeGreaterThanOrEqual(120);
+  expect(target.y + target.height).toBeLessThanOrEqual(500);
+  // With the keyboard closed it is next to More again.
+  await setVisualViewport(page, 768, 0);
+  await expect
+    .poll(async () => {
+      const button = (await more.boundingBox())!;
+      const box = (await sheet.boundingBox())!;
+      return (
+        box.y >= button.y + button.height || box.y + box.height <= button.y
+      );
+    })
+    .toBe(true);
+  await finger.tap(await centerOf(remove));
+  await expect(
+    page.getByRole('dialog', { name: 'Delete Summer trip?' }),
+  ).toBeVisible();
+});
+
 test('a confirmation after an action returns focus to the original trigger', async ({
   page,
 }) => {

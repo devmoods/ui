@@ -110,7 +110,7 @@ const cases = [
     has: ['needs a name'],
   },
   // With the card layout of Table, the grouped look of ActionSheet and the
-  // SegmentedControl theme, the full library gzips to ~179.9 KB on Node 26,
+  // SegmentedControl theme, the full library gzips to ~180.0 KB on Node 26,
   // and about 0.6 KB more on Node 24 in CI.
   { code: "export * from '@devmoods/ui';", maxGzip: 181 },
 ];

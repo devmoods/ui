@@ -152,16 +152,15 @@ function ActionSheet({
   const grouped = appearance === 'grouped';
   const isPopover = grouped && !isSheet;
   // What the sheet was opened from. A press on an icon in a button counts
-  // as the button. Not `finalFocus`, which is empty while the open modal
-  // makes the page inert.
+  // as the button. Found while the sheet renders, before the click can
+  // replace the icon. Not `finalFocus`, which is empty while the open
+  // modal makes the page inert.
   const field = use(PortalPlaceContext)?.field;
-  const [placeNextToAnchor] = useState(() =>
-    placeNextTo(() =>
-      field?.isConnected
-        ? (field.closest('button, a[href], [role="button"]') ?? field)
-        : null,
-    ),
-  );
+  const [placeNextToAnchor] = useState(() => {
+    const anchor =
+      field?.closest('button, a[href], [role="button"]') ?? field ?? null;
+    return placeNextTo(() => (anchor?.isConnected ? anchor : null));
+  });
   const dialogRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -181,6 +180,20 @@ function ActionSheet({
       (preferredFocus.current ?? dialogRef.current)?.focus();
     }
   }, [revision, preferredFocus]);
+
+  // On a phone the grouped look has Cancel, and the popover does not. A
+  // window that gets wider removes a focused Cancel, so focus goes where
+  // the popover would put it. Focus that is still in the sheet stays.
+  const focusedLook = useRef(isPopover);
+  useSafeLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (isPopover !== focusedLook.current) {
+      focusedLook.current = isPopover;
+      if (isOpen && !dialog?.contains(document.activeElement)) {
+        (preferredFocus.current ?? dialog)?.focus();
+      }
+    }
+  }, [isPopover, isOpen, preferredFocus]);
 
   // A closed panel stays in the DOM, hidden. It has no leave animation,
   // so it stops following the button at once.
@@ -381,67 +394,72 @@ const gap = 8;
 // A ref for the popover of the grouped look on larger screens. It is placed
 // below the button it was opened from, or above when there is no room
 // below, like on an iPad. Without that button, or when it is hidden, like
-// an item of a menu that closed, it is centered. The position is written
-// straight to the element, at most once per frame.
+// an item of a menu that closed, it is centered. It stays in the visible
+// part of the window, above an on-screen keyboard too.
+//
+// The button can move without an event: a font or other content loads, or
+// it is hidden. So the place is checked once per frame while the popover
+// is open, and written only when it changes.
 function placeNextTo(getAnchor: () => Element | null) {
   return (element: HTMLElement | null) => {
     // React 19 calls a ref with a cleanup function only with the element.
     const panel = element!;
     const win = panel.ownerDocument.defaultView!;
-    let frame: number | null = null;
+    let placed = '';
     const update = () => {
-      frame = null;
       const { clientWidth, clientHeight } = panel.ownerDocument.documentElement;
+      // The keyboard shrinks and pans the visual viewport. A zoomed page
+      // keeps the layout viewport, as the visual one is then only a part.
+      const visual = win.visualViewport;
+      const area =
+        visual && Math.abs(visual.scale - 1) < 0.01
+          ? {
+              top: visual.offsetTop,
+              left: visual.offsetLeft,
+              width: visual.width,
+              height: visual.height,
+            }
+          : { top: 0, left: 0, width: clientWidth, height: clientHeight };
+      const maxHeight = area.height - 2 * margin;
       const width = panel.offsetWidth;
-      const height = panel.offsetHeight;
+      const height = Math.min(panel.offsetHeight, maxHeight);
       const anchor = getAnchor()?.getBoundingClientRect();
-      let left = (clientWidth - width) / 2;
-      let top = (clientHeight - height) / 2;
+      let left = area.left + (area.width - width) / 2;
+      let top = area.top + (area.height - height) / 2;
       if (anchor && (anchor.width > 0 || anchor.height > 0)) {
         left = anchor.left + anchor.width / 2 - width / 2;
-        const below = clientHeight - margin - anchor.bottom - gap;
-        const above = anchor.top - gap - margin;
+        const below = area.top + area.height - margin - anchor.bottom - gap;
+        const above = anchor.top - gap - margin - area.top;
         top =
           height <= below || below >= above
             ? anchor.bottom + gap
             : anchor.top - gap - height;
       }
-      const clamp = (value: number, max: number) =>
-        Math.max(margin, Math.min(value, max - margin));
-      panel.style.left = `${clamp(left, clientWidth - width)}px`;
-      panel.style.top = `${clamp(top, clientHeight - height)}px`;
+      const clamp = (value: number, start: number, size: number) =>
+        Math.max(start + margin, Math.min(value, start + size - margin));
+      const x = clamp(left, area.left, area.width - width);
+      const y = clamp(top, area.top, area.height - height);
+      const next = `${x} ${y} ${maxHeight}`;
+      if (next !== placed) {
+        placed = next;
+        panel.style.left = `${x}px`;
+        panel.style.top = `${y}px`;
+        panel.style.maxHeight = `${maxHeight}px`;
+      }
     };
-    const schedule = () => {
-      frame ??= win.requestAnimationFrame(update);
+    let frame = 0;
+    const loop = () => {
+      update();
+      frame = win.requestAnimationFrame(loop);
     };
-    update();
-    // A new request, a search or the panel showing changes its size. The
-    // button changes its size when it is hidden, removed or moved by a
-    // late font.
-    const resize = win.ResizeObserver && new win.ResizeObserver(update);
-    resize?.observe(panel);
-    const anchor = getAnchor();
-    if (anchor) {
-      resize?.observe(anchor);
-    }
-    // A font that loads late moves the button, with the text around it.
-    const fonts = panel.ownerDocument.fonts;
-    fonts?.addEventListener('loadingdone', schedule);
-    win.addEventListener('resize', schedule);
-    // Capture, so scrolling inside any container moves it too.
-    win.addEventListener('scroll', schedule, { capture: true, passive: true });
+    loop();
     return () => {
+      win.cancelAnimationFrame(frame);
       // A new request with another look, or a phone-sized window, uses the
       // same panel, placed by Modal.
       panel.style.removeProperty('left');
       panel.style.removeProperty('top');
-      resize?.disconnect();
-      fonts?.removeEventListener('loadingdone', schedule);
-      win.removeEventListener('resize', schedule);
-      win.removeEventListener('scroll', schedule, { capture: true });
-      if (frame != null) {
-        win.cancelAnimationFrame(frame);
-      }
+      panel.style.removeProperty('max-height');
     };
   };
 }

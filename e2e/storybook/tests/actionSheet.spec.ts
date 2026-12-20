@@ -68,6 +68,32 @@ test('a grouped popover is centered when its button is hidden', async ({
     .toBe(640);
 });
 
+test('a grouped popover follows its button when content moves it', async ({
+  page,
+}) => {
+  await page.goto('/components/ActionSheet');
+  const more = page.getByRole('button', { name: 'More', exact: true }).nth(1);
+  await more.scrollIntoViewIfNeeded();
+  await more.click();
+  const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+  await expect(sheet).toBeVisible();
+  // Like content that loads next to it: no resize, scroll, size change or
+  // font load.
+  await page.evaluate(() => document.fonts.ready);
+  await more.evaluate((el) => {
+    el.style.marginLeft = '200px';
+  });
+  await expect
+    .poll(async () => {
+      const button = (await more.boundingBox())!;
+      const box = (await sheet.boundingBox())!;
+      return Math.round(
+        Math.abs(box.x + box.width / 2 - (button.x + button.width / 2)),
+      );
+    })
+    .toBe(0);
+});
+
 test('a grouped popover in a short window lets a pointer reach every action', async ({
   page,
 }) => {
