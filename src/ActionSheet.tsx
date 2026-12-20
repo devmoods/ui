@@ -415,6 +415,10 @@ function placeNextTo(getAnchor: () => Element | null) {
     // Capture, so scrolling inside any container moves it too.
     win.addEventListener('scroll', schedule, { capture: true, passive: true });
     return () => {
+      // A new request with another look, or a phone-sized window, uses the
+      // same panel, placed by Modal.
+      panel.style.removeProperty('left');
+      panel.style.removeProperty('top');
       resize?.disconnect();
       fonts?.removeEventListener('loadingdone', schedule);
       win.removeEventListener('resize', schedule);

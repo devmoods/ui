@@ -608,6 +608,41 @@ test('grouped on larger screens is a popover by its button, without Cancel', asy
   await waitFor(() => expect(trigger).toHaveFocus());
 });
 
+test('a new request with the list look in the same panel is placed by Modal again', async () => {
+  withLayout();
+  let choose: ReturnType<typeof useActionSheet>;
+  function Ask() {
+    choose = useActionSheet();
+    return (
+      <button
+        type="button"
+        onClick={() =>
+          choose({ title: 'Grouped', appearance: 'grouped', actions })
+        }
+      >
+        Ask
+      </button>
+    );
+  }
+  const user = userEvent.setup();
+  render(
+    <ActionSheetProvider>
+      <Ask />
+    </ActionSheetProvider>,
+  );
+  await user.click(button('Ask'));
+  const dialog = await screen.findByRole('dialog', { name: 'Grouped' });
+  expect(dialog.style.top).not.toBe('');
+  await waitFor(() => expect(button('Share')).toHaveFocus());
+  await act(async () => {
+    void choose({ title: 'List', appearance: 'list', actions });
+  });
+  const list = await screen.findByRole('dialog', { name: 'List' });
+  expect(list).toBe(dialog);
+  expect(list.style.left).toBe('');
+  expect(list.style.top).toBe('');
+});
+
 test('grouped without a button to show it by is centered', async () => {
   withLayout();
   const cancelFrame = vi.spyOn(window, 'cancelAnimationFrame');
