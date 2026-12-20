@@ -581,3 +581,27 @@ test('hides the focus ring after a tap when `as` drops the ref', async () => {
   expect(view).toHaveFocus();
   expect(view).toHaveAttribute('data-pointer-focus');
 });
+
+test('a keyboard return shows the ring even if an old mark was left', async () => {
+  const user = userEvent.setup();
+  const stack = (depth: number) => (
+    <MobileNavigationStack
+      views={[
+        { key: 'list', content: 'List' },
+        { key: 'detail', content: 'Detail' },
+      ].slice(0, depth)}
+      onBack={vi.fn()}
+    />
+  );
+  const { rerender } = render(stack(1));
+  const listView = screen.getByText('List');
+  act(() => listView.focus());
+  await user.keyboard('{Shift}');
+  rerender(stack(2));
+  expect(screen.getByText('Detail')).toHaveFocus();
+  // Like focus that left an inert view without a blur event.
+  listView.setAttribute('data-pointer-focus', '');
+  rerender(stack(1));
+  expect(listView).toHaveFocus();
+  expect(listView).not.toHaveAttribute('data-pointer-focus');
+});

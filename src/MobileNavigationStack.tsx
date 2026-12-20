@@ -136,9 +136,8 @@ function View({
       preventScroll: true,
       ...(byPointer && { focusVisible: false }),
     } as FocusOptions;
-    if (byPointer) {
-      panel.setAttribute('data-pointer-focus', '');
-    }
+    // Also clear a mark left by focus that went away without a blur.
+    panel.toggleAttribute('data-pointer-focus', byPointer);
     const target = lastFocus.current;
     if (target && panel.contains(target)) {
       target.focus(options);
