@@ -62,14 +62,17 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/times.spec.ts`: `TimePicker` in locales that write 12 hours in
   different ways. The server text is the same as in the browser (#165).
   It also checks picker widths, room for sheet controls and a time
-  popup in a short visual viewport.
+  popup in a short visual viewport. The phone tests in `tests/picker.spec.ts`
+  also resize the window with the time field focused in Chromium and WebKit.
 - `tests/field-layout.spec.ts` checks touch targets, slider feedback,
-  disabled checkmarks, RTL ratings and fields without `:has()`.
+  multi-touch release, native scroll handling, disabled checkmarks, RTL
+  ratings and fields without `:has()`.
 - `tests/content-layout.spec.ts` checks footer buttons, nested lists and
   tables, dense alerts, long hero text and bars in forced colors.
 - `tests/header-actions.spec.ts` keeps header actions on one row on a phone.
 - `tests/mobile-menu.spec.ts` checks keyboard focus, nested toasts and theme
-  styles in the mobile drawer. It also checks disabled commands and resizing
+  styles in the mobile drawer, including a mounted dialog and changes to
+  the page behind the menu. It also checks disabled commands and resizing
   the command list as the highlighted option disappears.
 - `tests/sidebar-safari-bars.spec.ts` checks the colors behind Safari's bars
   during a menu slide and swipe.
@@ -188,7 +191,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   Runs in Chromium, Firefox and WebKit, as pointer events differ.
 - `tests/top-layer.spec.ts`: a `Modal` opened from a native `<dialog>`
   or `[popover]` is on top and can be clicked, and Escape closes only the
-  `Modal`. An action sheet opens in the caller's native dialog, even
+  `Modal`. A fixed modal protects its native parent even when the parent
+  opens later. Escape still closes a second native dialog on top.
+  An action sheet opens in the caller's native dialog, even
   when a new dialog replaces the first one. Dismissal returns focus to
   the trigger, including a button inside a shadow root. Search keeps
   focus across a resize and Enter leaves the surrounding form alone.

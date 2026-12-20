@@ -235,3 +235,24 @@ for (const { name, touchPoints } of cases) {
     await expect(sheet.getByRole('option')).toHaveText(['Option 33']);
   });
 }
+
+test('TimePicker follows a viewport resize with the field focused', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/times');
+  const field = page.getByRole('combobox', { name: 'Seconds' });
+  await field.tap();
+  await expect(field).toBeFocused();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 260 });
+  await expect
+    .poll(async () => {
+      const popup = (await dialog.boundingBox())!;
+      const input = (await field.boundingBox())!;
+      return popup.y >= input.y + input.height && popup.y + popup.height <= 260;
+    })
+    .toBe(true);
+  await dialog.getByRole('button', { name: 'OK' }).tap();
+  await expect(dialog).toBeHidden();
+});
