@@ -23,6 +23,7 @@ import {
   starChart,
   starChartDark,
 } from './illustrated';
+import { ios, iosDark } from './ios';
 import {
   arcade,
   frutigerAero,
@@ -53,6 +54,7 @@ import {
 import { type Theme } from '../../theme';
 
 export const presetThemes = {
+  ios,
   'pit-lane': pitLane,
   porcelain,
   'melon-soda': melonSoda,
@@ -85,6 +87,7 @@ export type PresetThemeKey = keyof typeof presetThemes;
 export const presetThemeKeys = Object.keys(presetThemes) as PresetThemeKey[];
 
 export const presetDarkThemes: Partial<Record<PresetThemeKey, Theme>> = {
+  ios: iosDark,
   'pit-lane': pitLaneDark,
   porcelain: porcelainDark,
   'melon-soda': melonSodaDark,

@@ -2358,6 +2358,7 @@ export function getDarkTheme(themeKey: ThemeKey): Theme | undefined {
  * Names that are not just the key with a capital letter.
  */
 const themeLabels: Partial<Record<ThemeKey, string>> = {
+  ios: 'iOS',
   github: 'GitHub',
   openai: 'OpenAI',
   'retro-os': 'Retro OS',
@@ -2407,6 +2408,7 @@ export const themeTaglines: Partial<Record<ThemeKey, string>> = {
   anthropic: 'Warm cream paper and serif headings.',
   openai: 'Black, white and soft round corners.',
   'wall-street': 'Amber numbers on black. Markets never sleep.',
+  ios: 'Blue actions, inset cards and grouped sheets.',
   'pit-lane': 'Racing stripes and a checkered flag in red, yellow and ink.',
   porcelain: 'Cobalt flowers and a fine gold rim on glazed tiles.',
   'melon-soda': 'Mint fizz, glossy buttons and a cherry on top.',

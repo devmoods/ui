@@ -5,11 +5,12 @@ and on a phone (390px, with touch). `pnpm test:e2e:storybook` builds it and
 runs the tests. Arguments go to `playwright test`, like
 `pnpm test:e2e:storybook -g Button`. A full run takes about 8 minutes.
 
-- `tests/home.spec.ts` blocks a story download and checks that the demo
-  and other components still work and the failed page can be reloaded.
-  It also holds a story download during navigation and checks that the
-  previous page stays visible, the delayed top loading bar appears while
-  waiting, and no blank loading state flashes.
+- `tests/home.spec.ts` picks iOS in the gallery and checks that action sheets
+  follow the theme until the caller chooses a list. It blocks a story
+  download and checks that the demo and other components still work and
+  the failed page can be reloaded. During a slow navigation it checks that
+  the previous page stays visible, the delayed top loading bar appears
+  and no blank loading state flashes.
 - `tests/button.spec.ts` checks that a neutral outlined button has a
   visible border and spinner in default and Clay, where the field border
   is transparent, and the opacity of a pending and a disabled button.
@@ -22,7 +23,9 @@ runs the tests. Arguments go to `playwright test`, like
   with the system in Brutalist, Comic and Aurora. It checks contrast for
   the current page's focus outline and the pressed TimePicker Clear button,
   which share a background color, for the Steps progress ring in Brutalist,
-  and for category labels in Enterprise and Solarized.
+  and for category labels in Enterprise and Solarized. It also checks that
+  the selected rating star has at least 3:1 contrast against the review
+  card in both iOS modes.
 - `tests/storySource.spec.ts` checks that a text fragment link opens a
   "View source" block and its marked text stays (the code stays plain),
   and that Enter on the summary shows highlighted code. The test holds the
@@ -31,8 +34,9 @@ runs the tests. Arguments go to `playwright test`, like
 - `tests/segmentedControl.spec.ts` checks the `segmentedControl` theme
   tokens in the browser: the look they set, and that a control without
   them keeps the default look. It checks 4.5:1 contrast for counts with an
-  intent, chosen or not, in the `Intents` story (default light and dark,
-  and with a see-through `danger`) and in the themed `ThemedLook` controls.
+  intent, chosen or not, in the `Intents` story (default and iOS in light
+  and dark mode, and with a see-through `danger`) and in the themed
+  `ThemedLook` controls.
   It checks that `height` can make a control smaller with a 44px tap area
   on a phone, that large text and large counts are not cut, and that taps
   on two stacked controls with a `12px`, `0.75em` or `75%` font size land
