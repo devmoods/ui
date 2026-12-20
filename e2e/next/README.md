@@ -65,15 +65,17 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   popup in a short visual viewport. The phone tests in `tests/picker.spec.ts`
   also resize the window with the time field focused in Chromium and WebKit.
 - `tests/field-layout.spec.ts` checks touch targets, slider feedback,
-  multi-touch release, native scroll handling, disabled checkmarks, RTL
+  multi-touch release, slow and fast pulls, native scroll handling, taps
+  and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL
   ratings and fields without `:has()`.
 - `tests/content-layout.spec.ts` checks footer buttons, nested lists and
   tables, dense alerts, long hero text and bars in forced colors.
 - `tests/header-actions.spec.ts` keeps header actions on one row on a phone.
-- `tests/mobile-menu.spec.ts` checks keyboard focus, nested toasts and theme
-  styles in the mobile drawer, including a mounted dialog and changes to
-  the page behind the menu. It also checks disabled commands and resizing
-  the command list as the highlighted option disappears.
+- `tests/mobile-menu.spec.ts` checks focus and theme styles in the mobile
+  drawer in Chromium and WebKit. It covers mounted dialogs, confirmations,
+  action sheets, late toast providers and changes to inert controls. It
+  also checks disabled commands in Chromium and resizing the command list
+  as the highlighted option disappears.
 - `tests/sidebar-safari-bars.spec.ts` checks the colors behind Safari's bars
   during a menu slide and swipe.
 - `tests/toggle-group.spec.ts` checks wrapping on phones and the contrast of
@@ -192,7 +194,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/top-layer.spec.ts`: a `Modal` opened from a native `<dialog>`
   or `[popover]` is on top and can be clicked, and Escape closes only the
   `Modal`. A fixed modal protects its native parent even when the parent
-  opens later. Escape still closes a second native dialog on top.
+  opens later or the focused button disappears. Escape still closes a
+  second native dialog on top.
   An action sheet opens in the caller's native dialog, even
   when a new dialog replaces the first one. Dismissal returns focus to
   the trigger, including a button inside a shadow root. Search keeps

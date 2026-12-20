@@ -109,8 +109,8 @@ const cases = [
     development: true,
     has: ['needs a name'],
   },
-  // With the mobile menu focus and portal guards, the full library gzips
-  // to ~182.1 KB on Node 26 and ~182.7 KB on Node 24 in CI.
+  // With the drawer and reset guards the full library gzips to
+  // ~182.3 KB on Node 26 and ~183.0 KB on Node 24 in CI.
   { code: "export * from '@devmoods/ui';", maxGzip: 183 },
 ];
 

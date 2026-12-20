@@ -190,6 +190,30 @@ test.describe('touch', () => {
     await expect.poll(() => slider.screenshot()).toEqual(before);
   });
 
+  for (const step of [2, 12]) {
+    test(`a pull in ${step}px steps refreshes once`, async ({ page }) => {
+      const list = page.getByTestId('pull');
+      const box = (await list.boundingBox())!;
+      const session = await page.context().newCDPSession(page);
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x, y }],
+      });
+      for (let dy = step; dy <= 120; dy += step) {
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x, y: y + dy }],
+        });
+      }
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      });
+      await expect(list).toHaveText('Refreshes 1');
+    });
+  }
   test('a pull leaves a scroll already claimed by the browser alone', async ({
     page,
   }) => {
