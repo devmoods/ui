@@ -16,6 +16,7 @@ import {
   usePaginationControls,
 } from './PaginationControls';
 import { createTableSorting, type SortKey, useSorting } from './sorting';
+import { visibleColumns } from './visibleColumns';
 
 import { Checkbox, type CheckboxProps } from '../Checkbox';
 import { CheckboxGroupContext } from '../CheckboxGroup';
@@ -211,6 +212,12 @@ export interface SmartTableDefinition<T extends object> {
   /** Text alignment of the header and the cells. Use `right` for numbers. */
   align?: 'left' | 'center' | 'right';
   /**
+   * The name of the column in `TableColumnMenu`. By default the header,
+   * when it is a text or a number, or else the `id`. Set it when the
+   * header is an element, like an icon or a visually hidden text.
+   */
+  label?: string;
+  /**
    * `false` keeps the column on screen: `hiddenColumns` does not hide it,
    * and `TableColumnMenu` leaves it out. Use it for the column that names
    * the row, and for a column without a header.
@@ -345,8 +352,7 @@ function useColumns<T extends object>(
   }, [columns, item]);
 }
 
-// The columns that are not in `hidden`. Columns with `hideable: false` are
-// always shown.
+// The columns that show (see `visibleColumns`).
 function useVisibleColumns<T extends object>(
   columns: SmartTableDefinition<T>[],
   hidden: string[] | undefined,
@@ -354,15 +360,10 @@ function useVisibleColumns<T extends object>(
   // The ids as one text, so a new array with the same ids each render does
   // not make a new list of columns, and search the rows again.
   const hiddenKey = JSON.stringify(hidden ?? []);
-  return useMemo(() => {
-    const ids = new Set<string>(JSON.parse(hiddenKey));
-    if (ids.size === 0) {
-      return columns;
-    }
-    return columns.filter(
-      (column) => column.hideable === false || !ids.has(column.id),
-    );
-  }, [columns, hiddenKey]);
+  return useMemo(
+    () => visibleColumns(columns, JSON.parse(hiddenKey) as string[]),
+    [columns, hiddenKey],
+  );
 }
 
 // Rows without an id, or with a null or undefined id (like a draft row that
@@ -565,6 +566,7 @@ export function SmartTable<T extends object>({
   // Space before and after is not part of the search, so it is not a new
   // search either.
   const query = manual ? '' : (search ?? '').trim();
+  const columnIds = JSON.stringify(columns.map((column) => column.id));
   const locale = useLocale();
   const shownItems = useSearchedItems(sortedItems, columns, query, locale);
 
@@ -583,8 +585,10 @@ export function SmartTable<T extends object>({
     onLimitChange,
     defaultLimit: limits?.[0],
     // With `manual` the app searches, and goes back to page 1 itself. The
-    // table must not ask for page 1 when it turns on `manual`.
-    resetPageOn: manual ? undefined : [query],
+    // table must not ask for page 1 when it turns on `manual`. Hiding or
+    // showing a column changes what a search finds, so it is a new search
+    // too, but only while one is on.
+    resetPageOn: manual ? undefined : [query, query === '' ? '' : columnIds],
   });
   const pageItems = manual ? shownItems : pagination.paginate(shownItems);
 

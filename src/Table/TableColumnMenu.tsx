@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 
 import { type SmartTableDefinition } from './Table';
+import { visibleColumns } from './visibleColumns';
 
 import {
   DropdownMenu,
@@ -9,10 +10,15 @@ import {
 } from '../DropdownMenu';
 import { useText } from '../useText';
 
+type MenuColumn = Pick<
+  SmartTableDefinition<any>,
+  'id' | 'header' | 'label' | 'hideable'
+>;
+
 export interface TableColumnMenuProps {
   /** The columns of the `SmartTable`. Columns with `hideable: false` are
    * left out of the menu. */
-  columns: Pick<SmartTableDefinition<any>, 'id' | 'header' | 'hideable'>[];
+  columns: MenuColumn[];
   /** The ids of the hidden columns. Pass the same to `SmartTable`. */
   hiddenColumns: string[];
   /** Gets the new hidden ids when the user shows or hides a column. */
@@ -23,10 +29,27 @@ export interface TableColumnMenuProps {
   buttonProps?: DropdownMenuProps['buttonProps'];
 }
 
+// The name of a column in the menu, as plain text. The header is shown
+// again only when it is a text or a number: an element could be hidden
+// text, an icon or a control, which must not be in the menu twice.
+function columnLabel(column: MenuColumn) {
+  const { label, header } = column;
+  if (label != null && label.trim() !== '') {
+    return label;
+  }
+  if (
+    (typeof header === 'string' && header.trim() !== '') ||
+    typeof header === 'number'
+  ) {
+    return String(header);
+  }
+  return column.id;
+}
+
 /**
  * A menu where the user shows and hides the columns of a `SmartTable`. The
  * menu stays open while the user picks, and the last column on screen can
- * not be hidden.
+ * not be hidden. With no column to hide, the button is disabled.
  */
 export function TableColumnMenu({
   columns,
@@ -36,30 +59,28 @@ export function TableColumnMenu({
   buttonProps,
 }: TableColumnMenuProps) {
   const t = useText();
-  const hidden = new Set(hiddenColumns);
-  const isShown = (column: TableColumnMenuProps['columns'][number]) =>
-    column.hideable === false || !hidden.has(column.id);
-  const shownCount = columns.filter(isShown).length;
+  // The same columns as the table shows, also when it shows one the
+  // hidden ids leave out, so it is never empty.
+  const shown = visibleColumns(columns, hiddenColumns);
+  const shownIds = new Set(shown.map((column) => column.id));
+  // The hidden ids, without the columns that show anyway. Ids that are not
+  // a column are kept.
+  const hidden = hiddenColumns.filter((id) => !shownIds.has(id));
 
   const items: DropdownMenuItem[] = columns
     .filter((column) => column.hideable !== false)
     .map((column) => {
-      const shown = isShown(column);
-      const header = column.header;
+      const isShown = shownIds.has(column.id);
       return {
-        // A column without a header still needs a name in the menu.
-        label:
-          header == null || header === '' || typeof header === 'boolean'
-            ? column.id
-            : header,
-        selected: shown,
+        label: columnLabel(column),
+        selected: isShown,
         keepOpen: true,
-        disabled: shown && shownCount <= 1,
+        disabled: isShown && shown.length <= 1,
         action: () =>
           onHiddenColumnsChange(
-            shown
-              ? [...hiddenColumns, column.id]
-              : hiddenColumns.filter((id) => id !== column.id),
+            isShown
+              ? [...hidden, column.id]
+              : hidden.filter((id) => id !== column.id),
           ),
       };
     });
@@ -68,7 +89,10 @@ export function TableColumnMenu({
     <DropdownMenu
       items={items}
       label={label === undefined ? t('tableColumns.label') : label}
-      buttonProps={buttonProps}
+      buttonProps={{
+        ...buttonProps,
+        disabled: items.length === 0 || buttonProps?.disabled,
+      }}
     />
   );
 }

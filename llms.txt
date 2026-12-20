@@ -3084,13 +3084,16 @@ export function OrderTable({ orders }: { orders: Order[] }) {
 - `hideable: false` keeps a column on screen, and out of the menu. Use it
   for the column that names the row, like the order number, and for a
   column of buttons. Other columns are named in the menu by their
-  `header`, or by their `id` when the header is empty.
+  `header` when it is a text or a number, or else by their `id`. Give a
+  column with an element as header, like an icon, a plain `label`.
 - The menu stays open while the user picks. The last column on screen
-  can not be hidden.
+  can not be hidden. With no column to hide, the button is disabled.
 - A hidden column is not searched, so `search` only finds what the user
   sees. The rows stay sorted by a hidden column.
 - `SmartTable` ignores ids that are not a column, so saved choices still
-  work after you remove a column. The menu keeps them as they are.
+  work after you remove a column. The menu keeps them as they are. When
+  the saved ids hide every column, the first column shows, in the table
+  and in the menu.
 - The button says "Columns" in the language of the `LocaleProvider`.
   Change it with `label`, and the look with `buttonProps`.
 
