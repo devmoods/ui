@@ -127,6 +127,48 @@ test.describe('touch', () => {
       await checkTarget(page.getByRole('textbox', { name }));
     }
   });
+  test('a tap near the fill handle selects or edits a narrow cell and a drag fills', async ({
+    page,
+  }) => {
+    const handle = page.getByTestId('spreadsheet-fill-handle');
+    await handle.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    const session = await page.context().newCDPSession(page);
+    const cell = (row: number) =>
+      page.locator(`[role=grid] [data-row="${row}"] [data-col="1"]`);
+    const center = async (target: Locator) => {
+      const box = (await target.boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const tap = async () =>
+      session.send('Input.synthesizeTapGesture', {
+        ...(await center(cell(0))),
+        gestureSourceType: 'touch',
+      });
+    await tap();
+    await expect(
+      page.getByRole('textbox', { name: 'Cell address' }),
+    ).toHaveValue('B1');
+    await tap();
+    const editor = page.locator('[role=grid] textarea');
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue('B');
+    await page.keyboard.press('Escape');
+    const start = await center(handle);
+    const target = await center(cell(2));
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [start],
+    });
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [target],
+    });
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    await expect(cell(2)).toHaveText('B');
+  });
   test('pressing a slider gives visual feedback', async ({ page }) => {
     const slider = page.getByRole('slider');
     await slider.evaluate((e) => e.scrollIntoView({ block: 'center' }));

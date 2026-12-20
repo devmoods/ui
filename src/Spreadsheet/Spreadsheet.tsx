@@ -1316,7 +1316,18 @@ function SpreadsheetContent({
   // Follows the pointer while the user drags, also outside the grid. The
   // element under the pointer is looked up, because touch keeps sending
   // events to the element the drag started on.
-  const startDrag = (mode: DragMode, pointerId: number) => {
+  const startDrag = (mode: DragMode, down: PointerEvent<HTMLDivElement>) => {
+    const { pointerId, pointerType, clientX, clientY } = down;
+    // The finger-sized fill area can cover the middle of a narrow cell.
+    // Allow a little movement on a tap before turning it into a fill.
+    const handle = mode === 'fill' ? down.currentTarget : null;
+    let tap = handle && pointerType === 'touch';
+    const cellUnder = (event: globalThis.PointerEvent) =>
+      positionAt(
+        document
+          .elementsFromPoint?.(event.clientX, event.clientY)
+          .find((el) => el !== handle) ?? event.target,
+      );
     drag.current?.stop();
     const lastRow = rowCount - 1;
     const lastCol = colCount - 1;
@@ -1324,10 +1335,13 @@ function SpreadsheetContent({
       if (event.pointerId !== pointerId) {
         return;
       }
-      const under =
-        document.elementFromPoint?.(event.clientX, event.clientY) ??
-        event.target;
-      const position = positionAt(under);
+      if (tap) {
+        if (Math.hypot(event.clientX - clientX, event.clientY - clientY) < 8) {
+          return;
+        }
+        tap = false;
+      }
+      const position = cellUnder(event);
       if (!position) {
         return;
       }
@@ -1376,6 +1390,13 @@ function SpreadsheetContent({
       }
       const target = fillTargetRef.current;
       stop();
+      if (tap) {
+        const position = cellUnder(event);
+        if (position) {
+          tapCell(position);
+        }
+        return;
+      }
       if (target) {
         const cells = readRange(data, range);
         commitRef.current(
@@ -1472,7 +1493,7 @@ function SpreadsheetContent({
     }
     event.preventDefault();
     focusGrid();
-    startDrag(selectAt(position, event.shiftKey), event.pointerId);
+    startDrag(selectAt(position, event.shiftKey), event);
   };
 
   const onGridClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -1483,6 +1504,10 @@ function SpreadsheetContent({
     if (!position || editorRef.current?.contains(event.target as Node)) {
       return;
     }
+    tapCell(position);
+  };
+
+  const tapCell = (position: CellPosition) => {
     // A tap on the active cell edits it. flushSync shows the editor while
     // the tap is still going on, so phones open the keyboard.
     if (
@@ -1514,7 +1539,7 @@ function SpreadsheetContent({
     event.preventDefault();
     event.stopPropagation();
     lastPointerType.current = event.pointerType;
-    startDrag('fill', event.pointerId);
+    startDrag('fill', event);
   };
 
   // The drag that resizes a column. `end` removes its listeners and, with

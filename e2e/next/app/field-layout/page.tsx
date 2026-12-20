@@ -73,7 +73,11 @@ export default function Page() {
       >
         <Checkbox value="other">Other</Checkbox>
       </CheckboxGroup>
-      <Spreadsheet aria-label="Sheet" />
+      <Spreadsheet
+        aria-label="Sheet"
+        columnWidth={40}
+        defaultValue={[['A', 'B']]}
+      />
     </Stack>
   );
 }

@@ -3639,7 +3639,9 @@ export function Budget() {
   cancels. Delete clears. Ctrl+Z and Ctrl+Y undo and redo, Ctrl+D fills
   down, Ctrl+A selects all. Alt+Shift and Left or Right makes the column
   of the active cell narrower or wider, and Alt+Shift+0 resets it. On a
-  phone, tap a cell to select it, and tap it again to edit.
+  phone, tap a cell to select it, and tap it again to edit. This also
+  works near the fill handle in narrow columns. Drag the handle to fill
+  the cells beside the selection.
 - Screen readers get a `grid` where the active cell is named by its
   value and address, like "12000 B2". A hidden live region says the
   selected range and a new column width. Change the words with the

@@ -1570,7 +1570,11 @@ describe('Spreadsheet', () => {
       fireEvent.pointerCancel(document.body, { pointerId: 2 });
       fireEvent.pointerUp(document.body, { pointerId: 2 });
       expect(document.querySelector('[class*=fillPreview]')).toBeNull();
-      fireEvent.pointerMove(cell(2, 0), { pointerType: 'touch', pointerId: 1 });
+      fireEvent.pointerMove(cell(2, 0), {
+        pointerType: 'touch',
+        pointerId: 1,
+        clientY: 64,
+      });
       expect(document.querySelector('[class*=fillPreview]')).not.toBeNull();
       fireEvent.pointerUp(document.body, { pointerId: 1 });
       expect(lastData(onChange)).toEqual([['a'], ['a'], ['a']]);
