@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, type HTMLProps } from 'react';
 
 import { Counter, useCounterState } from './Counter';
 import { LocaleProvider } from './LocaleProvider';
@@ -544,4 +544,15 @@ test('the default counter icons are decorative', () => {
   for (const button of screen.getAllByRole('button')) {
     expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   }
+});
+
+test('accepts the input props used by existing counter wrappers', () => {
+  function WrappedCounter(
+    props: Omit<HTMLProps<HTMLInputElement>, 'onChange'>,
+  ) {
+    return <Counter {...props} />;
+  }
+  render(<WrappedCounter label="Count" defaultValue={3} />);
+  expect(input()).toHaveAccessibleName('Count');
+  expect(input()).toHaveValue('3');
 });
