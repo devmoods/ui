@@ -88,6 +88,7 @@ export function ThemePicker({
               />
               <span className={styles.card}>
                 <ThemeScope
+                  as="span"
                   theme={theme}
                   className={styles.preview}
                   aria-hidden="true"
