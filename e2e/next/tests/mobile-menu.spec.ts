@@ -168,3 +168,26 @@ test('updates behind the drawer cannot take focus or lose their own inert state'
   await page.locator('#outside').focus();
   await expect(added).toBeFocused();
 });
+
+for (const [trigger, action, result] of [
+  ['Confirm', 'Delete', 'Deleted'],
+  ['Choose', 'Copy', 'Copied'],
+]) {
+  test(`the root provider answers ${trigger} in the open drawer`, async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Menu' }).first().press('Enter');
+    const menu = page.getByRole('dialog', { name: 'Menu' });
+    const ask = menu.getByRole('button', { name: trigger });
+    await ask.press('Enter');
+    const answer = page.getByRole('button', { name: action, exact: true });
+    await answer.tap();
+    await expect(ask).toBeFocused();
+    await expect(menu.getByLabel('Answer')).toHaveText(result);
+    await ask.press('Enter');
+    await expect(answer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(ask).toBeFocused();
+    await expect(menu.getByLabel('Answer')).toHaveText('Cancelled');
+  });
+}

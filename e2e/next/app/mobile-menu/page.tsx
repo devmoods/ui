@@ -8,6 +8,8 @@ import {
   ResponsiveSidebarAppSidebarSection,
   ToastProvider,
   useToast,
+  useConfirm,
+  useActionSheet,
   ThemeScope,
   createTheme,
 } from '@devmoods/ui';
@@ -67,6 +69,41 @@ function MenuModal() {
   );
 }
 
+function MenuRequests() {
+  const confirm = useConfirm();
+  const choose = useActionSheet();
+  const [answer, setAnswer] = useState('');
+  return (
+    <>
+      <button
+        type="button"
+        onClick={async () => {
+          const ok = await confirm({
+            title: 'Delete file?',
+            confirmLabel: 'Delete',
+          });
+          setAnswer(ok ? 'Deleted' : 'Cancelled');
+        }}
+      >
+        Confirm
+      </button>
+      <button
+        type="button"
+        onClick={async () => {
+          const result = await choose({
+            title: 'File actions',
+            actions: [{ id: 'Copied', label: 'Copy' }],
+          });
+          setAnswer(result ?? 'Cancelled');
+        }}
+      >
+        Choose
+      </button>
+      <output aria-label="Answer">{answer}</output>
+    </>
+  );
+}
+
 export default function Page() {
   const [updated, setUpdated] = useState(false);
   return (
@@ -85,6 +122,7 @@ export default function Page() {
               </ResponsiveSidebarAppSidebarMenuItem>
             </ResponsiveSidebarAppSidebarSection>
             <MenuModal />
+            <MenuRequests />
             <button type="button" onClick={() => setUpdated(true)}>
               Update page
             </button>
