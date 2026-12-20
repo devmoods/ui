@@ -264,7 +264,7 @@ function DatePickerContent({
     if (
       (minDate && day < startOfDay(minDate)) ||
       (maxDate && day > startOfDay(maxDate)) ||
-      isDateDisabled?.(nextDate)
+      isDateDisabled?.(day)
     ) {
       return false;
     }

@@ -1540,3 +1540,18 @@ test('names the calendar dialog from the field label', async () => {
   await user.click(screen.getByRole('combobox'));
   expect(await screen.findByRole('dialog')).toHaveAccessibleName('Arrival');
 });
+
+test('checks the parsed day at midnight even when the parser includes a time', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <DatePicker
+      label="Arrival"
+      parseInput={() => new Date(2026, 1, 4, 12)}
+      isDateDisabled={(date) => date.getHours() === 0}
+      onChange={onChange}
+    />,
+  );
+  await user.type(screen.getByRole('combobox'), '4{Enter}');
+  expect(onChange).not.toHaveBeenCalled();
+});
