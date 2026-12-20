@@ -5,6 +5,8 @@ import manifest from '../examples/manifest.json';
 const pages = [
   '/server',
   '/kitchen',
+  '/field-layout',
+  '/content-layout',
   '/images',
   '/chips',
   '/segmented',
@@ -29,6 +31,7 @@ const pages = [
   '/loader',
   '/mobile-layout',
   '/mobile-layout/long',
+  '/mobile-menu',
   '/navigation-stack',
   '/popup-styles',
   '/relative-time-static',
