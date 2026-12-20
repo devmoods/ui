@@ -147,4 +147,29 @@ test.describe('touch', () => {
     }
     await expect.poll(() => slider.screenshot()).toEqual(before);
   });
+
+  test('a pull leaves a scroll already claimed by the browser alone', async ({
+    page,
+  }) => {
+    const list = page.getByTestId('pull');
+    const cancelled = await list.evaluate((el) => {
+      const touch = (y: number) =>
+        new Touch({ target: el, identifier: 1, clientX: 100, clientY: y });
+      const send = (type: string, y: number, cancelable = true) =>
+        el.dispatchEvent(
+          new TouchEvent(type, {
+            bubbles: true,
+            cancelable,
+            touches: type === 'touchend' ? [] : [touch(y)],
+          }),
+        );
+      send('touchstart', 20);
+      const first = send('touchmove', 25);
+      send('touchmove', 130, false);
+      send('touchend', 130);
+      return !first;
+    });
+    expect(cancelled).toBe(false);
+    await expect(list).toHaveText('Refreshes 0');
+  });
 });

@@ -61,16 +61,15 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
     const spinning = (refreshing ?? pending) || minSpin;
 
     const haptic = useHaptic();
-    const onRefreshRef = useRef(onRefresh);
     const spinningRef = useRef(spinning);
     const hapticRef = useRef(haptic);
     useEffect(() => {
-      onRefreshRef.current = onRefresh;
       spinningRef.current = spinning;
       hapticRef.current = haptic;
     });
     // Set when a pull starts, so the click at the end of it can be stopped.
     const wasPulledRef = useRef(false);
+    const release = useRef<TouchEvent | null>(null);
 
     useEffect(() => {
       if (!minSpin) {
@@ -101,24 +100,12 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
         }
       };
 
-      const refresh = () => {
-        spinningRef.current = true;
-        setMinSpin(true);
-        const result = onRefreshRef.current();
-        if (isPromiseLike(result)) {
-          setPending(true);
-          const done = () => setPending(false);
-          Promise.resolve(result).then(done, done);
-        }
-      };
-
       const onTouchStart = (e: TouchEvent) => {
         wasPulledRef.current = false;
-        end(false);
+        release.current = null;
+        end();
         gesture =
-          !e.defaultPrevented &&
-          e.touches.length === 1 &&
-          isAtTop(e.target as Element, root)
+          !e.defaultPrevented && e.touches.length === 1
             ? {
                 startX: e.touches[0].clientX,
                 startY: e.touches[0].clientY,
@@ -132,8 +119,9 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
         if (gesture == null) {
           return;
         }
-        if (e.defaultPrevented || e.touches.length !== 1) {
-          end(false);
+        // Once the browser claims a scroll, our pull must not refresh too.
+        if (e.defaultPrevented || !e.cancelable || e.touches.length !== 1) {
+          end();
           return;
         }
         const dx = e.touches[0].clientX - gesture.startX;
@@ -150,13 +138,17 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
           if (dy < START_DISTANCE) {
             return;
           }
+          // A touch move keeps its original target. Only inspect layout
+          // for a downward drag, never for a tap or a sideways scroll.
+          if (!isAtTop(e.target as Element, root)) {
+            gesture = null;
+            return;
+          }
           gesture.pulling = true;
           wasPulledRef.current = true;
         }
 
-        if (e.cancelable) {
-          e.preventDefault();
-        }
+        e.preventDefault();
         // While refreshing, a new pull only stops the browser from taking
         // it, so it does not reload the page.
         if (spinningRef.current) {
@@ -175,32 +167,32 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
         }
       };
 
-      const end = (shouldRefresh: boolean) => {
-        const current = gesture;
+      const end = () => {
+        if (gesture?.pulling) {
+          setProgress(null);
+        }
         gesture = null;
-        if (!current?.pulling) {
-          return;
-        }
-        setProgress(null);
-        if (shouldRefresh && current.armed) {
-          refresh();
-        }
       };
 
-      const onTouchEnd = (e: TouchEvent) => end(!e.defaultPrevented);
-      const onTouchCancel = () => end(false);
+      // Clear the indicator even if a child stops React propagation. Wait
+      // for the child's bubbling onTouchEnd before starting the refresh.
+      const onTouchEnd = (event: TouchEvent) => {
+        release.current = gesture?.armed ? event : null;
+        end();
+      };
 
       root.addEventListener('touchstart', onTouchStart, { passive: true });
       // Not passive, so it can stop the browser from scrolling.
       root.addEventListener('touchmove', onTouchMove, { passive: false });
       root.addEventListener('touchend', onTouchEnd);
-      root.addEventListener('touchcancel', onTouchCancel);
+      root.addEventListener('touchcancel', end);
       return () => {
+        release.current = null;
         setProgress(null);
         root.removeEventListener('touchstart', onTouchStart);
         root.removeEventListener('touchmove', onTouchMove);
         root.removeEventListener('touchend', onTouchEnd);
-        root.removeEventListener('touchcancel', onTouchCancel);
+        root.removeEventListener('touchcancel', end);
       };
     }, [disabled, Component]);
 
@@ -234,6 +226,21 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
       <Component
         aria-busy={spinning || undefined}
         {...props}
+        onTouchEnd={(event) => {
+          const pull = release.current;
+          release.current = null;
+          props.onTouchEnd?.(event);
+          if (pull === event.nativeEvent && !event.defaultPrevented) {
+            spinningRef.current = true;
+            setMinSpin(true);
+            const result = onRefresh();
+            if (isPromiseLike(result)) {
+              setPending(true);
+              const done = () => setPending(false);
+              Promise.resolve(result).then(done, done);
+            }
+          }
+        }}
         ref={forkedRef}
         className={cx(styles.root, className)}
       >

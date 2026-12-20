@@ -460,7 +460,7 @@ test('keeps the user ref, className and style', () => {
   expect(ref.current?.style.color).toBe('red');
 });
 
-test('still pulls when the browser does not let the move be cancelled', () => {
+test('does not compete with a scroll the browser has claimed', () => {
   const onRefresh = vi.fn();
   render(<List onRefresh={onRefresh} />);
   const item = screen.getByText('Item');
@@ -470,7 +470,7 @@ test('still pulls when the browser does not let the move be cancelled', () => {
   fireEvent.touchMove(item, { ...touch(100, 200), cancelable: false });
   fireEvent.touchEnd(item, { touches: [] });
 
-  expect(onRefresh).toHaveBeenCalledTimes(1);
+  expect(onRefresh).not.toHaveBeenCalled();
 });
 
 test('ticks with the HapticsProvider instead of the web fallback', async () => {
@@ -562,3 +562,28 @@ test.each(['touchstart', 'touchmove', 'touchend'])(
     expect(onRefresh).not.toHaveBeenCalled();
   },
 );
+
+test('a React child can cancel release without blocking the next pull', () => {
+  const onRefresh = vi.fn();
+  let cancel = true;
+  render(
+    <PullToRefresh data-testid="root" onRefresh={onRefresh}>
+      <div
+        onTouchEnd={(event) => {
+          if (cancel) {
+            event.preventDefault();
+          }
+        }}
+      >
+        Child
+      </div>
+    </PullToRefresh>,
+  );
+  const child = screen.getByText('Child');
+  pull(child, [20, 100]);
+  expect(indicator()).not.toHaveAttribute('data-pulling');
+  expect(onRefresh).not.toHaveBeenCalled();
+  cancel = false;
+  pull(child, [20, 100]);
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+});

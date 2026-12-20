@@ -8,14 +8,27 @@ import {
   SearchInput,
   Rating,
   Slider,
+  PullToRefresh,
   Stack,
   Spreadsheet,
   FileInput,
   CheckboxGroup,
 } from '@devmoods/ui';
+import { useState } from 'react';
+
+function PullList() {
+  const [count, setCount] = useState(0);
+  return (
+    <PullToRefresh onRefresh={() => setCount((n) => n + 1)}>
+      <div data-testid="pull">Refreshes {count}</div>
+    </PullToRefresh>
+  );
+}
+
 export default function Page() {
   return (
     <Stack padding="m" spacing="m">
+      <PullList />
       <Checkbox indeterminate disabled>
         Some
       </Checkbox>
