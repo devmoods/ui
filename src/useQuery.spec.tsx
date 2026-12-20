@@ -184,10 +184,12 @@ test('useQuery runs again when the search params change', async () => {
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((r) => {
+  let reject!: (reason: Error) => void;
+  const promise = new Promise<T>((r, fail) => {
     resolve = r;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 test('useQuery returns the data from the latest request', async () => {
@@ -522,3 +524,53 @@ test('useMutation invokes the callback without binding the internal ref as this'
 
   expect(receivers).toEqual([undefined]);
 });
+
+test.each(['newer pending', 'newer resolved', 'reset'] as const)(
+  'useMutation ignores a stale result with %s',
+  async (state) => {
+    const { result } = renderHook(() =>
+      useMutation((work: Promise<string>) => work),
+    );
+    const old = deferred<string>();
+    const next = deferred<string>();
+    let first!: Promise<string>;
+    let second!: Promise<string>;
+    act(() => {
+      first = result.current.mutate(old.promise);
+    });
+    if (state === 'reset') {
+      act(() => result.current.reset());
+    } else {
+      act(() => {
+        second = result.current.mutate(next.promise);
+      });
+    }
+    if (state === 'newer resolved') {
+      await act(async () => {
+        next.resolve('new');
+        await second;
+      });
+    }
+    await act(async () => {
+      if (state === 'reset') {
+        old.reject(new Error('stale'));
+        await expect(first).rejects.toThrow('stale');
+      } else {
+        old.resolve('old');
+        await expect(first).resolves.toBe('old');
+      }
+    });
+    expect(result.current).toMatchObject({
+      isPending: state === 'newer pending',
+      error: null,
+      data: state === 'newer resolved' ? 'new' : null,
+      resolvedCount: state === 'newer resolved' ? 1 : 0,
+    });
+    if (state === 'newer pending') {
+      await act(async () => {
+        next.resolve('new');
+        await second;
+      });
+    }
+  },
+);
