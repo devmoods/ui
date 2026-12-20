@@ -624,8 +624,7 @@ previous screen. Give it the `views` to keep, oldest first. Each view has
 a stable, unique `key` and its `content`. Only the last view is interactive.
 Covered views keep their fields, scroll positions and effects. Going back
 restores focus to the last control in that view. A view that gets focus
-after a tap or a swipe shows no focus ring; after a key it does. Remove a
-view from the array to discard its state.
+after a tap or a swipe shows no focus ring; after a key it does.
 
 Library popups in a covered view close or pause. An open `Modal` resumes
 when you return, including its draft. For a custom portal or a dialog
@@ -636,7 +635,28 @@ The stack fills the screen (`100dvh`). Set its height with `style` or
 `className` to fit it under a header. Each view scrolls inside the stack,
 so a header that follows window scrolling won't collapse as you scroll it.
 
-Your app owns navigation. Give each detail view a Back button.
+Adding one view slides it in from the trailing edge. Removing one view
+slides it out over its parent. You can tap exposed controls on the parent
+as it returns. A tap that starts on an inactive view cannot activate a
+control that slides under your finger. If you enable swipe-back, it
+waits for the push or pop to finish.
+
+The first render (including a deep link), replacements and changes of
+several levels are instant. The stack respects reduced motion
+and right-to-left layouts. Set `animate={false}` for browser-managed
+navigation, E Ink displays or any update you want to show immediately.
+
+The outgoing view stays mounted and inert until the slide ends. It can
+still re-render when a context or store changes. If you delete a note and
+pop its editor, handle a missing note in the editor or skip that slide.
+The view loses its state when it unmounts. Pushing the same key before
+then reverses the slide and keeps the draft. Use a fresh key per visit
+when you want a new draft.
+
+Your app owns navigation. Give each detail view a Back button. A Back
+button or Escape handler can pop a view by updating `views`. Changing
+`views` never calls `onBack`.
+
 Only turn on `swipeBack` in a host where you know there is no native back
 gesture. Dragging from the leading edge reveals the previous view. Charts,
 horizontal scrollers and nested swipe-enabled stacks keep their own drags.
@@ -653,8 +673,8 @@ With a router, derive `views` from the current location. A call such as
 `navigate(-1)` can return before the location changes. Keep the swiped
 view off screen by returning a promise that resolves when the router
 renders the next location. If navigation is blocked, settle it then too.
-See the React Router story for an example. Changing `views` never calls
-`onBack` or starts an animation.
+The pop then skips the slide the swipe already played. See the React
+Router story for an example.
 
 ```tsx
 'use client';

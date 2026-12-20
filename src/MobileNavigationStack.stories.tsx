@@ -18,6 +18,7 @@ export const category = 'layout';
 export function TripNotes() {
   const [city, setCity] = useState<string>();
   const [preview, setPreview] = useState<string>();
+  const [animate, setAnimate] = useState(true);
   const [swipeBack, setSwipeBack] = useState(false);
 
   function back() {
@@ -114,13 +115,21 @@ export function TripNotes() {
   return (
     <>
       <Intro>
-        Scroll down, pick a trip and write a note. Preview it, then go back
-        twice. The draft and the list keep their place. In a host without a
-        native back gesture, enable swipe-back and drag from the leading edge.
-        Drag back to cancel. Finish the swipe to call <code>onBack</code>. If
-        your app needs to wait for a decision, return a promise from it.
+        Scroll down, pick a trip and write a note. Preview it, then use Back or
+        press Escape twice. Back from the preview keeps your draft. While you
+        type, Escape leaves the editor open. Turn off animations to try instant
+        navigation. In a host without a native back gesture, enable swipe-back
+        and drag from the leading edge. Drag back to cancel. Finish the swipe to
+        call <code>onBack</code>. If your app needs to wait for a decision,
+        return a promise from it.
       </Intro>
       <Stack spacing="m">
+        <Switch
+          checked={animate}
+          onChange={(event) => setAnimate(event.currentTarget.checked)}
+        >
+          Animate navigation
+        </Switch>
         <Switch
           checked={swipeBack}
           onChange={(event) => setSwipeBack(event.currentTarget.checked)}
@@ -132,8 +141,22 @@ export function TripNotes() {
           aria-label="Trip notes"
           className={styles.phone}
           views={views}
+          animate={animate}
           onBack={back}
           swipeBack={swipeBack}
+          onKeyDown={(event) => {
+            if (
+              event.key === 'Escape' &&
+              !event.defaultPrevented &&
+              city &&
+              !(event.target as HTMLElement).closest(
+                'input, textarea, [contenteditable]',
+              )
+            ) {
+              event.preventDefault();
+              back();
+            }
+          }}
         />
       </Stack>
     </>
@@ -195,8 +218,10 @@ export function WithReactRouter() {
     <>
       <Intro>
         React Router chooses the views from the URL. Open the profile, then use
-        the browser’s Back and Forward buttons. In a host without a native back
-        gesture, try swiping back. The profile waits for the URL to change.
+        the browser’s Back and Forward buttons. Here{' '}
+        <code>animate={'{false}'}</code> leaves transitions to the browser. In a
+        host without a native back gesture, try swiping back. The profile waits
+        for the URL to change.
       </Intro>
       <Switch
         checked={swipeBack}
@@ -210,6 +235,7 @@ export function WithReactRouter() {
         className={styles.phone}
         style={{ height: 240 }}
         views={views}
+        animate={false}
         swipeBack={swipeBack}
         onBack={swipeToSettings}
       />

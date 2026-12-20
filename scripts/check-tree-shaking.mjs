@@ -109,10 +109,9 @@ const cases = [
     development: true,
     has: ['needs a name'],
   },
-  // With the card layout of Table, the grouped look of ActionSheet and the
-  // SegmentedControl theme, the full library gzips to ~180.0 KB on Node 26,
-  // and about 0.6 KB more on Node 24 in CI.
-  { code: "export * from '@devmoods/ui';", maxGzip: 181 },
+  // With MobileNavigationStack slides, the full library gzips to
+  // ~180.7 KB on Node 26 and ~181.3 KB on Node 24 in CI.
+  { code: "export * from '@devmoods/ui';", maxGzip: 182 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

@@ -820,13 +820,326 @@ async function openNavigationStack(page: Page, name: string) {
   return stack;
 }
 
+// Pause each slide before the first paint, including a reversal. The test
+// can then check the two surfaces without racing the transition duration.
+async function holdNavigationSlides(stack: Locator) {
+  await stack.evaluate((el) => {
+    new MutationObserver(() => {
+      for (const panel of el.children) {
+        for (const slide of panel.getAnimations()) {
+          if (
+            slide instanceof CSSTransition &&
+            slide.transitionProperty === 'transform' &&
+            slide.playState === 'running'
+          ) {
+            slide.pause();
+            slide.currentTime = Number(slide.effect!.getTiming().duration) / 5;
+          }
+        }
+      }
+    }).observe(el, {
+      childList: true,
+      attributes: true,
+      attributeFilter: ['inert'],
+      subtree: true,
+    });
+  });
+}
+
+for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
+  test(`navigation slides over the stationary list and reverses on Escape in ${dir}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const finger = await fingers(page);
+    const trips = await openNavigationStack(page, 'Trip notes');
+    await trips.evaluate((el, direction) => {
+      if (direction === 'CSS rtl') {
+        el.style.direction = 'rtl';
+      } else {
+        el.dir = direction;
+      }
+    }, dir);
+    await holdNavigationSlides(trips);
+    const panels = trips.locator(':scope > div');
+    const list = panels.first();
+    const editor = panels.nth(1);
+    const city = trips.getByRole('button', { name: 'Rome' });
+    const point = await centerOf(city);
+    const origin = (await list.boundingBox())!;
+    const offset = async () => {
+      const box = (await editor.boundingBox())!;
+      return ((box.x - origin.x) / box.width) * (dir === 'ltr' ? 1 : -1);
+    };
+    await finger.tap(point);
+    await expect(editor).toBeVisible();
+    const entering = await offset();
+    expect(entering).toBeGreaterThan(0);
+    expect(entering).toBeLessThan(1);
+    expect(await list.boundingBox()).toEqual(origin);
+    await expect(list.locator(':scope > [tabindex]')).toHaveJSProperty(
+      'inert',
+      true,
+    );
+
+    const draft = trips.getByRole('textbox');
+    await draft.fill('Visit the Pantheon');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Escape');
+    await expect(city).toBeFocused();
+    await expect(editor.locator(':scope > [tabindex]')).toHaveJSProperty(
+      'inert',
+      true,
+    );
+    expect(await offset()).toBeGreaterThan(entering);
+    expect(await offset()).toBeLessThan(1);
+    expect(await list.boundingBox()).toEqual(origin);
+
+    // Reopen before the old pop finishes, then cancel a fresh pop.
+    await page.keyboard.press('Enter');
+    await expect(editor.locator(':scope > [tabindex]')).toHaveJSProperty(
+      'inert',
+      false,
+    );
+    await expect(draft).toHaveValue('Visit the Pantheon');
+    await editor.evaluate((el) => el.getAnimations()[0].finish());
+    await expect.poll(offset).toBeCloseTo(0);
+    const back = trips.getByRole('button', { name: 'All trips' });
+    await finger.tap(await centerOf(back));
+    await expect(city).toBeFocused();
+    expect(await offset()).toBeGreaterThan(0);
+    await editor.evaluate((el) => el.getAnimations()[0].cancel());
+    await expect(panels).toHaveCount(1);
+    await expect(city).toBeInViewport();
+  });
+}
+
+async function countClicks(button: Locator) {
+  const clicks = await button.evaluateHandle((el) => {
+    const taps = { count: 0 };
+    el.addEventListener('click', () => taps.count++);
+    return taps;
+  });
+  return () => clicks.evaluate((taps) => taps.count);
+}
+
+test('a departing editor blocks taps only where it still covers the list', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const finger = await fingers(page);
+  const trips = await openNavigationStack(page, 'Trip notes');
+  await trips.evaluate((el) =>
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  await holdNavigationSlides(trips);
+  const city = trips.getByRole('button', { name: 'Amsterdam' });
+  const { y } = await centerOf(city);
+  const panels = trips.locator(':scope > div');
+  const editor = panels.nth(1);
+  const finish = () => editor.evaluate((el) => el.getAnimations()[0].finish());
+  const box = (await panels.first().boundingBox())!;
+  const covered = { x: box.x + box.width - 24, y };
+  const exposed = { x: box.x + 24, y };
+  const draft = trips.getByRole('textbox');
+  await finger.tap(covered);
+  await finish();
+  await draft.fill('Canal walk');
+  const back = trips.getByRole('button', { name: 'All trips' });
+  await finger.tap(await centerOf(back));
+  await expect(city).toBeFocused();
+  const edge = (await editor.boundingBox())!.x;
+  expect(edge).toBeGreaterThan(exposed.x);
+  expect(edge).toBeLessThan(covered.x);
+  const clicks = await countClicks(city);
+  await finger.tap(covered);
+  expect(await clicks()).toBe(0);
+  await expect(city).toBeFocused();
+  await finger.tap(exposed);
+  expect(await clicks()).toBe(1);
+  await expect(draft).toHaveValue('Canal walk');
+  await finish();
+
+  await finger.tap(await centerOf(back));
+  await expect(city).toBeFocused();
+  await finish();
+  await expect(panels).toHaveCount(1);
+  await finger.tap(covered);
+  expect(await clicks()).toBe(2);
+  await expect(draft).toHaveValue('');
+});
+
+for (const direction of ['push', 'pop']) {
+  test(`a tap starting on an inactive view cannot click through a moving ${direction}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const finger = await fingers(page);
+    const trips = await openNavigationStack(page, 'Trip notes');
+    await trips.evaluate((el) =>
+      el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+    await holdNavigationSlides(trips);
+    const city = trips.getByRole('button', { name: 'Amsterdam' });
+    await finger.tap(await centerOf(city));
+    const panels = trips.locator(':scope > div');
+    const editor = panels.nth(1);
+    const finish = () =>
+      editor.evaluate((el) => el.getAnimations()[0].finish());
+    if (direction === 'pop') {
+      await finish();
+      await finger.tap(
+        await centerOf(trips.getByRole('button', { name: 'All trips' })),
+      );
+    }
+    const button =
+      direction === 'push'
+        ? trips.getByRole('button', { name: 'Preview' })
+        : city;
+    const box = (await trips.boundingBox())!;
+    const target = (await button.boundingBox())!;
+    const point = { x: box.x + box.width / 2, y: target.y + target.height / 2 };
+    // Move the slide across the tap while the finger is down, leaving it
+    // paused so the browser has to hit test the newly exposed control.
+    await editor.evaluate((el) => {
+      const slide = el.getAnimations()[0];
+      const duration = Number(slide.effect!.getTiming().duration);
+      slide.currentTime = duration / 10;
+      document.addEventListener(
+        'touchstart',
+        () => {
+          slide.currentTime = duration * 0.9;
+        },
+        { once: true },
+      );
+    });
+    const inactive = direction === 'push' ? panels.first() : editor;
+    expect(
+      await inactive.evaluate(
+        (el, { x, y }) => document.elementFromPoint(x, y) === el,
+        point,
+      ),
+    ).toBe(true);
+    const clicks = await countClicks(button);
+    await finger.tap(point);
+    expect(await clicks()).toBe(0);
+    expect(
+      await button.evaluate(
+        (el, { x, y }) => el.contains(document.elementFromPoint(x, y)),
+        point,
+      ),
+    ).toBe(true);
+    await finish();
+    await finger.tap(point);
+    expect(await clicks()).toBe(1);
+  });
+
+  test(`edge swipe waits for a ${direction} to settle`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const finger = await fingers(page);
+    const trips = await openNavigationStack(page, 'Trip notes');
+    await finger.tap(
+      await centerOf(page.getByText('Enable swipe-back', { exact: true })),
+    );
+    await trips.evaluate((el) =>
+      el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+    await holdNavigationSlides(trips);
+    await finger.tap(
+      await centerOf(trips.getByRole('button', { name: 'Amsterdam' })),
+    );
+    const panels = trips.locator(':scope > div');
+    const editor = panels.nth(1);
+    const moving = panels.last();
+    const finish = () =>
+      moving.evaluate((el) => el.getAnimations()[0].finish());
+    if (direction === 'pop') {
+      await finish();
+      await finger.tap(
+        await centerOf(trips.getByRole('button', { name: 'Preview' })),
+      );
+      await expect(panels).toHaveCount(3);
+      await finish();
+      await finger.tap(
+        await centerOf(trips.getByRole('button', { name: 'Back to notes' })),
+      );
+      await expect(
+        trips.getByRole('button', { name: 'Preview' }),
+      ).toBeFocused();
+    }
+    const box = (await editor.boundingBox())!;
+    const y = box.y + box.height - 28;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: box.x + 8, y }],
+    });
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: box.x + 32, y }],
+    });
+    expect((await editor.boundingBox())!.x).toBeCloseTo(box.x);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchCancel',
+      touchPoints: [],
+    });
+    await finish();
+    await expect(panels).toHaveCount(2);
+    await expect(editor).toHaveCSS('transform', 'none');
+    const x = (await editor.boundingBox())!.x + 8;
+    await finger.drag({ x, y }, { x: x + 180, y });
+    await expect(editor).toHaveCount(0);
+    await expect(
+      trips.getByRole('button', { name: 'Amsterdam' }),
+    ).toBeFocused();
+  });
+}
+
+test('Escape keeps a draft while typing in Trip Notes', async ({ page }) => {
+  const trips = await openNavigationStack(page, 'Trip notes');
+  const city = trips.getByRole('button', { name: 'Bergen' });
+  await city.click();
+  const draft = trips.getByRole('textbox');
+  await draft.fill('Walk up Mount Fløyen');
+  await page.keyboard.press('Escape');
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue('Walk up Mount Fløyen');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Escape');
+  await expect(city).toBeFocused();
+});
+
+for (const mode of ['reduced motion', 'opt out', 'no CSS transition']) {
+  test(`navigation is instant with ${mode}`, async ({ page }) => {
+    const trips = await openNavigationStack(page, 'Trip notes');
+    if (mode !== 'reduced motion') {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+    }
+    if (mode === 'opt out') {
+      const finger = await fingers(page);
+      await finger.tap(
+        await centerOf(page.getByText('Animate navigation', { exact: true })),
+      );
+    } else if (mode === 'no CSS transition') {
+      await page.addStyleTag({ content: '* { transition: none !important }' });
+    }
+    await holdNavigationSlides(trips);
+    const panels = trips.locator(':scope > div');
+    await trips.getByRole('button', { name: 'Rome' }).click();
+    await expect(panels).toHaveCount(2);
+    await expect(panels.last()).toHaveCSS('transform', 'none');
+    await page.keyboard.press('Escape');
+    await expect(panels).toHaveCount(1);
+  });
+}
+
 test('Back restores the draft, focus and list scroll position', async ({
   page,
 }) => {
   const finger = await fingers(page);
   const trips = await openNavigationStack(page, 'Trip notes');
   const city = trips.getByRole('button', { name: 'Rome' });
-  const list = trips.locator(':scope > div').first();
+  const list = trips.locator(':scope > div > [tabindex]').first();
   const point = await centerOf(city);
   const scrollTop = await list.evaluate((el) => el.scrollTop);
   expect(scrollTop).toBeGreaterThan(0);
@@ -920,6 +1233,10 @@ test('edge swipe previews, cancels and goes back just one view', async ({
     await centerOf(trips.getByRole('button', { name: 'Bergen' })),
   );
   const draft = trips.getByRole('textbox');
+  await expect(trips.locator(':scope > div').nth(1)).toHaveCSS(
+    'transform',
+    'none',
+  );
   const note = 'Visit the fish market. '.repeat(60).trim();
   await draft.fill(note);
   await finger.tap(
@@ -927,12 +1244,13 @@ test('edge swipe previews, cancels and goes back just one view', async ({
   );
   const back = trips.getByRole('button', { name: 'Back to notes' });
   await expect(back).toBeVisible();
+  const top = trips.locator(':scope > div').nth(2);
+  await expect(top).toHaveCSS('transform', 'none');
   await trips.evaluate((el) =>
     el.scrollIntoView({ block: 'center', behavior: 'instant' }),
   );
   const box = (await trips.boundingBox())!;
   const from = { x: box.x + 10, y: box.y + box.height * 0.7 };
-  const top = trips.locator(':scope > div').nth(2);
   const left = await top.evaluate((el) => el.getBoundingClientRect().left);
   const cdp = await page.context().newCDPSession(page);
   const move = (dx: number) =>
@@ -968,9 +1286,12 @@ test('edge swipe previews, cancels and goes back just one view', async ({
 
   await finger.tap(await centerOf(preview));
   await expect(back).toBeVisible();
+  await expect(top).toHaveCSS('transform', 'none');
   await finger.drag(from, { x: from.x + 2, y: from.y - 130 });
   await expect
-    .poll(() => top.evaluate((el) => el.scrollTop))
+    .poll(() =>
+      top.locator(':scope > [tabindex]').evaluate((el) => el.scrollTop),
+    )
     .toBeGreaterThan(0);
   await expect(back).toBeAttached();
 });
@@ -1055,7 +1376,10 @@ test('React Router keeps a swiped profile off screen until browser Back updates 
       el.getAnimations().map((animation) => animation.finished),
     ),
   );
-  await expect(profile).toHaveJSProperty('inert', true);
+  await expect(profile.locator(':scope > [tabindex]')).toHaveJSProperty(
+    'inert',
+    true,
+  );
   const edge = await account
     .locator(':scope > :first-child')
     .evaluate((el) => el.getBoundingClientRect().right);
