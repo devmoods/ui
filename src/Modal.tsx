@@ -115,14 +115,12 @@ export function Modal({
   const dialogRef = useRef<HTMLDivElement>(null);
   // `description={cond && 'Text'}` gives false. It must not leave an empty
   // description and a gap.
-  const hasDescription =
-    description != null &&
-    typeof description !== 'boolean' &&
-    description !== '';
+  const hasDescription = !isEmptyNode(description);
   const descriptionId = useId();
   // Ariakit names the description in `aria-describedby`, but the caller's
-  // value replaces it. Keep both. Without `description`, leave Ariakit's
-  // value alone: ActionSheet has a description of its own.
+  // value replaces it, also an empty one. Keep both. Without
+  // `description`, leave Ariakit's value alone: ActionSheet has a
+  // description of its own.
   const describedBy = props['aria-describedby'];
   const backdropRef = useRef<HTMLDivElement>(null);
   const keyboardInset = useKeyboardInset(isEdge, isOpen);
@@ -172,8 +170,8 @@ export function Modal({
             lang={place.lang}
             data-mode={themeScope?.mode}
             {...props}
-            {...(hasDescription && describedBy
-              ? { 'aria-describedby': `${descriptionId} ${describedBy}` }
+            {...(hasDescription
+              ? { 'aria-describedby': cx(descriptionId, describedBy) }
               : {})}
             ref={forkedRef}
             initialFocus={initialFocusRef}
@@ -260,7 +258,12 @@ export function Modal({
                   <Ariakit.DialogDescription
                     id={descriptionId}
                     render={<div />}
-                    className={styles.description}
+                    // A gap only when content follows. CSS can not tell:
+                    // `:last-child` does not see text.
+                    className={cx(
+                      styles.description,
+                      !isEmptyNode(children) && styles.beforeContent,
+                    )}
                   >
                     {description}
                   </Ariakit.DialogDescription>
@@ -273,6 +276,10 @@ export function Modal({
       )}
     </>
   );
+}
+
+function isEmptyNode(node: ReactNode) {
+  return node == null || typeof node === 'boolean' || node === '';
 }
 
 // A keyboard can shorten the scroll area after the browser has already

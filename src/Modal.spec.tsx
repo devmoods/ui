@@ -104,6 +104,21 @@ describe('<Modal />', () => {
       ),
     );
 
+    // An empty list of ids keeps the description.
+    const ids: string[] = [];
+    rerender(
+      <Modal
+        title="Delete the file"
+        description="It can not be brought back."
+        aria-describedby={ids.join(' ')}
+      >
+        <p id="note">Shared with 4 people.</p>
+      </Modal>,
+    );
+    await waitFor(() =>
+      expect(dialog).toHaveAccessibleDescription('It can not be brought back.'),
+    );
+
     rerender(
       <Modal title="Delete the file" aria-describedby="note">
         <p id="note">Shared with 4 people.</p>
