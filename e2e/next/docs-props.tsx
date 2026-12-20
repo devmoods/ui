@@ -42,6 +42,12 @@ export const props = {
     ],
     onArchive: noop,
   },
+  OrderList: {
+    orders: [
+      { id: 1, customer: 'Åse', status: 'Paid' },
+      { id: 2, customer: 'Bo', status: 'Open' },
+    ],
+  },
   Language: { language: 'nb' as const, children: <p>Innhold</p> },
   App: { children: <p>Inside App</p> },
   LinkButton: { href: '/server', children: 'Link button' },

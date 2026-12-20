@@ -611,28 +611,56 @@ test.each([
 });
 
 // Firefox before 121 drops a rule with :has() in it. Then the controls in a
-// Card or ListGroupItem with a LinkOverlay must still sit above the overlay.
+// Card, ListGroupItem or table row with a LinkOverlay must still sit above
+// the overlay. A table row lifts no hidden Checkbox input, as `clip` hides
+// it only while it is absolute.
 test.each([
-  ['Card.module.scss', '.card'],
-  ['ListGroup.module.scss', '.listGroupItem'],
-])('%s lifts controls above a LinkOverlay without :has()', (file, root) => {
-  const lifted: string[] = [];
-  getSheet(file).root.walkRules((rule) => {
+  ['Card.module.scss', '.card', '[data-link-overlay]'],
+  ['ListGroup.module.scss', '.listGroupItem', '[data-link-overlay]'],
+  [
+    'Table/Table.module.scss',
+    '.root > tbody > tr',
+    '[data-link-overlay], :global(.dmk-visually-hidden)',
+  ],
+])(
+  '%s lifts controls above a LinkOverlay without :has()',
+  (file, root, not) => {
+    const lifted: string[] = [];
+    getSheet(file).root.walkRules((rule) => {
+      const parent = rule.parent as AtRule | undefined;
+      if (
+        parent?.type === 'atrule' &&
+        parent.name === 'supports' &&
+        /not\s+selector\(:has\(/.test(parent.params) &&
+        rule.selector.startsWith(root) &&
+        !rule.selector.includes(':has(') &&
+        rule.some((decl) => decl.type === 'decl' && decl.prop === 'z-index')
+      ) {
+        lifted.push(rule.selector.replace(/\s+/g, ' '));
+      }
+    });
+    expect(lifted).toEqual([
+      `${root} :is(a, button, input, select, textarea, label, [tabindex]):not(${not})`,
+    ]);
+  },
+);
+
+// The table row holds the overlay of a LinkOverlay in a cell. Without
+// :has(), every row must, or the overlay covers the page.
+test('every table row holds a LinkOverlay without :has()', () => {
+  const positioned: string[] = [];
+  getSheet('Table/Table.module.scss').root.walkDecls('position', (decl) => {
+    const rule = decl.parent as Rule;
     const parent = rule.parent as AtRule | undefined;
     if (
       parent?.type === 'atrule' &&
       parent.name === 'supports' &&
-      /not\s+selector\(:has\(/.test(parent.params) &&
-      rule.selector.startsWith(root) &&
-      !rule.selector.includes(':has(') &&
-      rule.some((decl) => decl.type === 'decl' && decl.prop === 'z-index')
+      /not\s+selector\(:has\(/.test(parent.params)
     ) {
-      lifted.push(rule.selector.replace(/\s+/g, ' '));
+      positioned.push(`${rule.selector.replace(/\s+/g, ' ')}: ${decl.value}`);
     }
   });
-  expect(lifted).toEqual([
-    `${root} :is(a, button, input, select, textarea, label, [tabindex]):not([data-link-overlay])`,
-  ]);
+  expect(positioned).toContain('.root > tbody > tr: relative');
 });
 
 // Firefox before 121 drops a rule with :has() in it, also the other

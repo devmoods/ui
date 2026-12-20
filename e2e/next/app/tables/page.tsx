@@ -2,6 +2,7 @@
 
 import {
   createTableSorting,
+  LinkOverlay,
   LocaleProvider,
   SmartTable,
   useSorting,
@@ -112,6 +113,55 @@ function Selection() {
   );
 }
 
+// A LinkOverlay in the name cell makes the whole row a link. The checkbox
+// and the button in the row keep working.
+function RowLinks() {
+  const [selected, setSelected] = useState<number[]>([]);
+  const [removed, setRemoved] = useState<string[]>([]);
+  return (
+    <>
+      <SmartTable
+        id="row-links"
+        caption="Row links"
+        items={[
+          { id: 1, name: 'Eva', city: 'Oslo' },
+          { id: 2, name: 'Finn', city: 'Bergen' },
+        ]}
+        selectedIds={selected}
+        onSelectionChange={setSelected}
+        columns={[
+          {
+            id: 'name',
+            header: 'Name',
+            renderCell: (person) => (
+              <LinkOverlay href={`#person-${person.id}`}>
+                {person.name}
+              </LinkOverlay>
+            ),
+          },
+          { id: 'city', header: 'City', renderCell: (person) => person.city },
+          {
+            id: 'actions',
+            header: 'Actions',
+            sort: false,
+            renderCell: (person) => (
+              <button
+                type="button"
+                onClick={() => setRemoved((names) => [...names, person.name])}
+              >
+                Remove {person.name}
+              </button>
+            ),
+          },
+        ]}
+      />
+      <p>
+        Removed: <output id="row-links-removed">{removed.join(',')}</output>
+      </p>
+    </>
+  );
+}
+
 export default function TablesPage() {
   return (
     <main>
@@ -150,6 +200,7 @@ export default function TablesPage() {
       />
       <NestedSelection />
       <Selection />
+      <RowLinks />
     </main>
   );
 }
