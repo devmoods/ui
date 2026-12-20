@@ -2733,7 +2733,8 @@ export function PeopleSearch() {
 `PullToRefresh` lets the user pull down at the top of a list and let go to
 load it again, like in phone apps. Wrap the content that scrolls. It works
 when the page scrolls, and when the `PullToRefresh` itself, or a box around
-it, is the scroll area. This inbox enables the gesture only in standalone
+it, is the scroll area. Pulls leave sliders, canvases and controls with
+`touch-action: none` alone. This inbox enables the gesture only in standalone
 mode so the browser can handle pulling in a tab.
 
 ```tsx

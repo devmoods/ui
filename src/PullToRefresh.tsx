@@ -114,8 +114,11 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
 
       const onTouchStart = (e: TouchEvent) => {
         wasPulledRef.current = false;
+        end(false);
         gesture =
-          e.touches.length === 1 && isAtTop(e.target as Element, root)
+          !e.defaultPrevented &&
+          e.touches.length === 1 &&
+          isAtTop(e.target as Element, root)
             ? {
                 startX: e.touches[0].clientX,
                 startY: e.touches[0].clientY,
@@ -129,7 +132,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
         if (gesture == null) {
           return;
         }
-        if (e.touches.length !== 1) {
+        if (e.defaultPrevented || e.touches.length !== 1) {
           end(false);
           return;
         }
@@ -143,11 +146,6 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
               gesture = null;
             }
             return;
-          }
-          // Stop the browser from scrolling, bouncing or reloading the page
-          // while we are not yet sure, or it takes the touch.
-          if (e.cancelable) {
-            e.preventDefault();
           }
           if (dy < START_DISTANCE) {
             return;
@@ -189,7 +187,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
         }
       };
 
-      const onTouchEnd = () => end(true);
+      const onTouchEnd = (e: TouchEvent) => end(!e.defaultPrevented);
       const onTouchCancel = () => end(false);
 
       root.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -262,6 +260,13 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
 function isAtTop(target: Element, root: Element) {
   let insideRoot = true;
   for (let element: Element | null = target; element;) {
+    if (
+      insideRoot &&
+      (element.matches('input[type="range"], [role="slider"], canvas') ||
+        getComputedStyle(element).touchAction === 'none')
+    ) {
+      return false;
+    }
     if (element.scrollTop > 0) {
       return false;
     }
