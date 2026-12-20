@@ -65,11 +65,8 @@
 }
 
 @media (hover: hover) {
-  .chip:hover:not(
-      [data-disabled='true'],
-      [data-error='true'],
-      :has(input:checked)
-    ) {
+  // The checked rules use .group and take precedence over this one.
+  .chip:hover:where(:not([data-disabled='true'], [data-error='true'])) {
     border-color: var(--colors-forms-border-hover);
     background: var(--colors-forms-background-hover);
   }

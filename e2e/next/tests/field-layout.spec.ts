@@ -31,6 +31,36 @@ test('rating inputs do not extend the scroll area in RTL', async ({ page }) => {
   expect(await row.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
 });
 
+test('disabled uploads and chip hover survive browsers dropping :has rules', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    function dropUnsupported(group: CSSStyleSheet | CSSGroupingRule) {
+      for (let i = group.cssRules.length - 1; i >= 0; i--) {
+        const rule = group.cssRules[i];
+        if (
+          rule instanceof CSSStyleRule &&
+          rule.selectorText.includes(':has(')
+        ) {
+          group.deleteRule(i);
+        } else if (rule instanceof CSSGroupingRule) {
+          dropUnsupported(rule);
+        }
+      }
+    }
+    for (const sheet of document.styleSheets) {
+      dropUnsupported(sheet);
+    }
+  });
+  await expect
+    .soft(page.getByText('Upload'))
+    .toHaveCSS('cursor', 'not-allowed');
+  const chip = page.locator('label').filter({ hasText: 'Other' });
+  const before = await chip.evaluate((e) => getComputedStyle(e).borderColor);
+  await chip.hover();
+  await expect(chip).not.toHaveCSS('border-color', before);
+});
+
 test.describe('touch', () => {
   test.use({
     hasTouch: true,

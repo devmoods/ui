@@ -35,8 +35,7 @@
 }
 
 // Also when a `<fieldset disabled>` around it disables the input.
-.dropArea[data-disabled='true'],
-.dropArea:has(input:disabled) {
+@mixin disabledDropArea {
   border-color: var(--colors-forms-border-disabled);
   background: var(--colors-forms-background-disabled);
   color: var(--colors-forms-text-disabled);
@@ -50,6 +49,15 @@
   > :not(input) {
     opacity: 0.6;
   }
+}
+
+.dropArea[data-disabled='true'] {
+  @include disabledDropArea;
+}
+
+// Separate so browsers without :has keep the disabled prop styles.
+.dropArea:has(input:disabled) {
+  @include disabledDropArea;
 }
 
 // The border width stays the theme's, so the area does not change size.
