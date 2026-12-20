@@ -186,6 +186,8 @@ export interface ComponentTexts {
   'tableFilter.title': string;
 
   // Added after 2.27, so optional (see the zoom texts of ImageLightbox).
+  /** The button of `TableColumnMenu`, which shows and hides columns. */
+  'tableColumns.label'?: string;
   /**
    * The checkbox in the header of `SmartTable` that selects all rows on
    * the page.
@@ -323,6 +325,8 @@ export const enTexts: Required<ComponentTexts> = {
   'spreadsheet.count': 'Count: {value}',
 
   'tableFilter.title': 'Filters',
+
+  'tableColumns.label': 'Columns',
   'tableSelection.selectPage': 'Select all rows on this page',
   'tableSelection.selectRow': 'Select',
 
@@ -444,6 +448,8 @@ export const nbTexts: Required<ComponentTexts> = {
   'spreadsheet.count': 'Antall: {value}',
 
   'tableFilter.title': 'Filtre',
+
+  'tableColumns.label': 'Kolonner',
   'tableSelection.selectPage': 'Velg alle rader på denne siden',
   'tableSelection.selectRow': 'Velg',
 
@@ -565,6 +571,8 @@ export const nnTexts: Required<ComponentTexts> = {
   'spreadsheet.count': 'Tal: {value}',
 
   'tableFilter.title': 'Filter',
+
+  'tableColumns.label': 'Kolonnar',
   'tableSelection.selectPage': 'Vel alle radene på denne sida',
   'tableSelection.selectRow': 'Vel',
 

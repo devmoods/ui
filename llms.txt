@@ -838,7 +838,7 @@ Prefer `Stack` props over margin classes for space between elements.
   `isPending` gets `aria-disabled` and no `href`, so it can not be
   followed.
 - `DropdownMenu`: `label`, and `items` with `{ label, action, separator,
-  selected, type, icon, intent, disabled }`. `icon` goes in front of the label,
+  selected, type, keepOpen, icon, intent, disabled }`. `icon` goes in front of the label,
   `intent: 'danger'` is for Delete and the like, and an item without
   `action` or with `disabled` can not be chosen. `{ label: null,
   separator: true }` is a line between groups. For a choice, set
@@ -846,6 +846,8 @@ Prefer `Stack` props over margin classes for space between elements.
   the rest. They get a check mark, and screen readers say "checked" or
   "not checked". When only one can be chosen, like a sort order, also set
   `type: 'radio'` on each, so screen readers read them as radio items.
+  `keepOpen: true` keeps the menu open when the item is chosen, so the
+  user can turn on and off more choices in a row.
   `buttonProps` go to the button, which is a
   `Button`: `variant`, `size`, `startIcon`, `isPending` and any button
   prop. A pending button does not open the menu. A button with only an
@@ -3010,6 +3012,87 @@ export function ArchiveTasks({
   first column, like "Select Write report". So put a text that names the
   row in the first column.
 - Selected rows get a light tint of the theme's primary color.
+
+### Show and hide columns
+
+`TableColumnMenu` is a menu where the user shows and hides columns. Hold
+the ids of the hidden columns, and pass them to both the menu and
+`SmartTable`. To keep the choice for the next visit, hold them with
+`useStorageState`, or save them on your server in
+`onHiddenColumnsChange`.
+
+```tsx
+import {
+  SmartTable,
+  type SmartTableDefinition,
+  TableColumnMenu,
+  TableContainer,
+  useStorageState,
+} from '@devmoods/ui';
+
+interface Order {
+  id: number;
+  number: string;
+  customer: string;
+  email: string;
+  status: string;
+}
+
+const columns: SmartTableDefinition<Order>[] = [
+  {
+    id: 'number',
+    header: 'Order',
+    hideable: false,
+    renderCell: (order) => order.number,
+  },
+  {
+    id: 'customer',
+    header: 'Customer',
+    renderCell: (order) => order.customer,
+  },
+  { id: 'email', header: 'Email', renderCell: (order) => order.email },
+  { id: 'status', header: 'Status', renderCell: (order) => order.status },
+];
+
+export function OrderTable({ orders }: { orders: Order[] }) {
+  const [hidden, setHidden] = useStorageState<string[]>(
+    'orders.hiddenColumns',
+    ['email'],
+  );
+
+  return (
+    <>
+      <TableColumnMenu
+        columns={columns}
+        hiddenColumns={hidden}
+        onHiddenColumnsChange={setHidden}
+        buttonProps={{ variant: 'outlined' }}
+      />
+      <TableContainer>
+        <SmartTable
+          caption="Orders"
+          items={orders}
+          columns={columns}
+          hiddenColumns={hidden}
+        />
+      </TableContainer>
+    </>
+  );
+}
+```
+
+- `hideable: false` keeps a column on screen, and out of the menu. Use it
+  for the column that names the row, like the order number, and for a
+  column of buttons. Other columns are named in the menu by their
+  `header`, or by their `id` when the header is empty.
+- The menu stays open while the user picks. The last column on screen
+  can not be hidden.
+- A hidden column is not searched, so `search` only finds what the user
+  sees. The rows stay sorted by a hidden column.
+- `SmartTable` ignores ids that are not a column, so saved choices still
+  work after you remove a column. The menu keeps them as they are.
+- The button says "Columns" in the language of the `LocaleProvider`.
+  Change it with `label`, and the look with `buttonProps`.
 
 ### Tables with data from an API
 

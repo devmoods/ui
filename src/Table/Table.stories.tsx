@@ -16,6 +16,7 @@ import {
   TableContainer,
   type SmartTableDefinition,
 } from './Table';
+import { TableColumnMenu } from './TableColumnMenu';
 import { TableFilterPanel } from './TableFilterPanel';
 import { useTableRowSelection } from './useTableRowSelection';
 
@@ -29,6 +30,7 @@ import { SearchInput } from '../SearchInput';
 import { Select } from '../Select';
 import { Switch } from '../Switch';
 import { useQuery } from '../useQuery';
+import { useStorageState } from '../useStorageState';
 
 interface Product {
   id: number;
@@ -385,6 +387,79 @@ export const DataTable = () => {
     </TableContainer>
   );
 };
+
+const productColumns: SmartTableDefinition<Product>[] = [
+  {
+    id: 'name',
+    header: 'Name',
+    hideable: false,
+    renderCell: (row) => row.name,
+  },
+  { id: 'sku', header: 'SKU', renderCell: (row) => row.sku },
+  { id: 'category', header: 'Category', renderCell: (row) => row.category },
+  {
+    id: 'stock',
+    header: 'Stock',
+    renderCell: (row) => row.stock,
+    align: 'right',
+  },
+  {
+    id: 'price',
+    header: 'Price',
+    renderCell: (row) => formatCurrency(row.price, { fractionDigits: 0 }),
+    search: false,
+    align: 'right',
+  },
+  {
+    id: 'updatedAt',
+    header: 'Updated',
+    renderCell: (row) => formatDate(row.updatedAt, { format: 'd MMM' }),
+    align: 'right',
+  },
+];
+
+/**
+ * `TableColumnMenu` lets the user show and hide columns. Pass the same
+ * hidden ids to `SmartTable`. Here they are saved in the browser with
+ * `useStorageState`, so the choice is kept after a reload. The name column
+ * has `hideable: false`, so it is always there. A hidden column is not
+ * searched.
+ */
+export function ColumnMenu() {
+  const [hidden, setHidden] = useStorageState<string[]>(
+    'storybook.table.hiddenColumns',
+    ['sku', 'updatedAt'],
+  );
+  const [query, setQuery] = useState('');
+
+  return (
+    <Stack spacing="s">
+      <Stack horizontal wrap spacing="s" alignItems="flex-end">
+        <SearchInput
+          label="Search products"
+          value={query}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+          style={{ flex: 1, maxWidth: 360 }}
+        />
+        <TableColumnMenu
+          columns={productColumns}
+          hiddenColumns={hidden}
+          onHiddenColumnsChange={setHidden}
+          buttonProps={{ variant: 'outlined' }}
+        />
+      </Stack>
+      <TableContainer>
+        <SmartTable
+          caption="Products"
+          columns={productColumns}
+          hiddenColumns={hidden}
+          items={products}
+          search={query}
+        />
+      </TableContainer>
+    </Stack>
+  );
+}
 
 /**
  * Pass `selectedIds` to pick rows, and show your own buttons for them. The
