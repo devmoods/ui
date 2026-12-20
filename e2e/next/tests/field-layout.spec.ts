@@ -114,4 +114,12 @@ test.describe('touch', () => {
     await checkTarget(clear);
     await checkTarget(go);
   });
+  test('the formula bar and fill handle have room for fingers', async ({
+    page,
+  }) => {
+    await checkTarget(page.getByTestId('spreadsheet-fill-handle'));
+    for (const name of ['Cell address', 'Cell content']) {
+      await checkTarget(page.getByRole('textbox', { name }));
+    }
+  });
 });

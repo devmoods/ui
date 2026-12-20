@@ -354,6 +354,16 @@
 // the focus. Like Input and Select.
 @media (pointer: coarse) {
   .nameBox,
+  .formulaInput {
+    min-height: 44px;
+  }
+
+  .fillHandle::before {
+    // The containing block is the 6px padding box inside the border.
+    inset: -19px;
+  }
+
+  .nameBox,
   .formulaInput,
   .editor {
     font-size: max(16px, 16px * var(--typography-scale, 1));

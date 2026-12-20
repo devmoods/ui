@@ -272,8 +272,8 @@ interface RowProps {
   activeId: string;
   /** The name of the active cell for screen readers, with its address. */
   activeLabel?: string;
-  /** Cells it returns `true` for can not be changed. */
-  locked?: (row: number, col: number) => boolean;
+  /** One flag per visible cell, starting at firstCol. */
+  locked?: string;
   /** The number format of each column, by index. */
   formats: NumberFormats;
 }
@@ -324,7 +324,7 @@ const SpreadsheetRow = memo(function SpreadsheetRow({
   for (let col = firstCol; col <= lastCol; col++) {
     const value = engine.getValue(row, col);
     const selected = col >= selectedFrom && col <= selectedTo;
-    const readOnly = locked?.(row, col) || undefined;
+    const readOnly = locked?.[col - firstCol] === '1' || undefined;
     cells.push(
       <div
         key={col}
@@ -465,16 +465,22 @@ function SpreadsheetContent({
   // The width a column starts with, and gets back on a reset.
   const startWidth = (col: number) =>
     Math.max(MIN_COLUMN_WIDTH, columns?.[col]?.width ?? columnWidth);
+  // Only the widths supplied by the caller go in the key. Rebuilding the
+  // offsets walks every column, including thousands of implicit ones.
+  const widthsKey = useMemo(
+    () => JSON.stringify(columns?.map((column) => column?.width) ?? []),
+    [columns],
+  );
   const offsets = useMemo(() => {
+    const widths = JSON.parse(widthsKey) as (number | null)[];
     const result = [0];
     for (let col = 0; col < colCount; col++) {
       const width =
-        resized[col] ??
-        Math.max(MIN_COLUMN_WIDTH, columns?.[col]?.width ?? columnWidth);
+        resized[col] ?? Math.max(MIN_COLUMN_WIDTH, widths[col] ?? columnWidth);
       result.push(result[col] + width);
     }
     return result;
-  }, [colCount, resized, columns, columnWidth]);
+  }, [colCount, resized, widthsKey, columnWidth]);
   const totalWidth = rowHeaderWidth + offsets[colCount];
   const totalHeight = headerHeight + rowCount * rowHeight;
 
@@ -538,6 +544,23 @@ function SpreadsheetContent({
     };
   };
   const visible = computeWindow(viewport);
+  // An inline predicate can capture new state. Compare its visible results
+  // by row so equivalent closures do not redraw the whole viewport.
+  const { firstRow, lastRow: endRow, firstCol, lastCol: endCol } = visible;
+  const locks = useMemo(() => {
+    if (!lockedCell) {
+      return;
+    }
+    const rows: string[] = [];
+    for (let row = firstRow; row <= endRow; row++) {
+      let flags = '';
+      for (let col = firstCol; col <= endCol; col++) {
+        flags += lockedCell(row, col) ? '1' : '0';
+      }
+      rows.push(flags);
+    }
+    return rows;
+  }, [lockedCell, firstRow, endRow, firstCol, endCol]);
 
   // The part of the grid the user can see. Never more than the window can
   // show: without the CSS, like while it loads, the grid is as tall as all
@@ -1083,7 +1106,7 @@ function SpreadsheetContent({
 
   const onGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // Keys in the cell editor bubble up here. It handles them itself.
-    if (event.target !== event.currentTarget) {
+    if (event.defaultPrevented || event.target !== event.currentTarget) {
       return;
     }
     const ctrl = event.ctrlKey || event.metaKey;
@@ -1705,7 +1728,7 @@ function SpreadsheetContent({
         activeCol={row === active.row ? active.col : -1}
         activeId={activeId}
         activeLabel={row === active.row ? activeLabel : undefined}
-        locked={lockedCell}
+        locked={locks?.[row - firstRow]}
         formats={formats}
       />,
     );
