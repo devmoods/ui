@@ -340,3 +340,29 @@ export function ThemedLook() {
     </Stack>
   );
 }
+
+type Build = 'all' | 'failing' | 'warnings' | 'passing';
+
+/**
+ * `intent` marks a segment that needs attention, or one that is fine. The
+ * count gets the color of the intent, and the chosen segment is filled
+ * with it. Here failing builds are `danger`, builds with warnings are
+ * `warning`, and passing builds are `success`.
+ */
+export function Intents() {
+  const [build, setBuild] = useState<Build>('failing');
+
+  return (
+    <SegmentedControl<Build>
+      aria-label="Builds"
+      value={build}
+      onChange={setBuild}
+      options={[
+        { value: 'all', label: 'All', count: 19 },
+        { value: 'failing', label: 'Failing', count: 2, intent: 'danger' },
+        { value: 'warnings', label: 'Warnings', count: 5, intent: 'warning' },
+        { value: 'passing', label: 'Passing', count: 12, intent: 'success' },
+      ]}
+    />
+  );
+}

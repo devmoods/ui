@@ -3681,8 +3681,10 @@ export const theme = createTheme({
   row with `fullWidth`: `1 1 0` (the default) gives them the same width,
   and `auto` sizes them by their labels. Each value is CSS, and a token
   you leave out keeps the default look: a gray pill, a raised chosen
-  segment and counts in small badges. CSS-wide keywords like `inherit` do
-  not work as values. Automatic dark mode adjusts the colors, but a look
+  segment and counts in small badges. `height` makes the control taller
+  or smaller than a field, and on touch screens taps still get 44px. The
+  line height follows `fontSize`, so large text is not cut. CSS-wide
+  keywords like `inherit` do not work as values. Automatic dark mode adjusts the colors, but a look
   with its own colors is best made with a `darkTheme` of its own:
 
 ```tsx

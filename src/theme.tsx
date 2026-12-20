@@ -80,9 +80,15 @@ export interface SegmentedControlTokens {
   radius?: string;
   /** The space around and between segments. Default: `3px`. */
   inset?: string;
-  /** The height of the control. Default: as tall as an `Input`. */
+  /**
+   * The height of the control, also smaller than the default. On touch
+   * screens taps still get 44px. Default: as tall as an `Input`.
+   */
   height?: { s?: string; m?: string };
-  /** Default: `14px` for `s`, and the size of the text around for `m`. */
+  /**
+   * The line height follows it. Default: `14px` for `s`, and the size of
+   * the text around for `m`.
+   */
   fontSize?: { s?: string; m?: string };
   /** Default: `500`. */
   fontWeight?: string | number;
@@ -367,6 +373,14 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
     JSON.stringify(theme.tokens.colors),
     convert(true),
   );
+  // The SegmentedControl tokens are colors too, or words like `auto` and
+  // `none` that are no color names.
+  const segmentedControl = (theme.tokens as { segmentedControl?: unknown })
+    .segmentedControl;
+  if (segmentedControl != null) {
+    (darkTheme.tokens as { segmentedControl?: unknown }).segmentedControl =
+      JSON.parse(JSON.stringify(segmentedControl), convert(true));
+  }
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
   liftFieldsOffSurface(colors, lightColors);
@@ -841,8 +855,28 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     borders,
     typography,
     button,
-    ...customTokens
+    ...tokensWithSegmentedControl
   } = theme;
+  // SegmentedControl does math with these, like `inset`, so a zero gets a
+  // unit, like the radius and spacing tokens.
+  const segmentedControl = theme.segmentedControl as
+    | SegmentedControlTokens
+    | undefined;
+  const customTokens =
+    segmentedControl == null
+      ? tokensWithSegmentedControl
+      : {
+          ...tokensWithSegmentedControl,
+          segmentedControl: withZeroUnitKeys(
+            {
+              ...segmentedControl,
+              ...(segmentedControl.height != null && {
+                height: withZeroUnitKeys(segmentedControl.height, ['s', 'm']),
+              }),
+            },
+            ['inset', 'radius'],
+          ),
+        };
 
   const {
     primary: primaryOverride,

@@ -18,6 +18,7 @@ import {
   ThemeProvider,
   classicTheme,
   convertToDarkTheme,
+  type SegmentedControlTokens,
   createTheme,
   hexToHSLA,
   hexToRGBA,
@@ -3327,5 +3328,48 @@ describe('derived text colors are readable', () => {
       </ThemeProvider>,
     );
     expect(screen.getByText('Scoped')).toBeInTheDocument();
+  });
+});
+
+describe('segmentedControl tokens', () => {
+  // SegmentedControl does math with these, and `calc(0 - 3px)` is invalid.
+  test('a zero in the tokens it computes with gets a unit', () => {
+    const tokens = createTheme({
+      segmentedControl: {
+        inset: '0',
+        radius: '0',
+        height: { s: '0', m: '44px' },
+        paddingInline: '0',
+      },
+    }).tokens.segmentedControl;
+
+    expect(tokens).toEqual({
+      inset: '0px',
+      radius: '0px',
+      height: { s: '0px', m: '44px' },
+      // Not computed with, so it stays as it is.
+      paddingInline: '0',
+    });
+  });
+
+  test('automatic dark mode converts color names like the same hex colors', () => {
+    const dark = (color: string) =>
+      convertToDarkTheme(
+        createTheme({
+          segmentedControl: {
+            background: color,
+            text: color,
+            flex: 'auto',
+            checked: { background: color, text: color },
+            count: { background: color, text: color },
+          },
+        }),
+      ).tokens.segmentedControl as SegmentedControlTokens;
+
+    const named = dark('white');
+    expect(named).toEqual(dark('#ffffff'));
+    expect(named.checked?.background).not.toBe('white');
+    // Words that are no colors stay.
+    expect(named.flex).toBe('auto');
   });
 });

@@ -13,19 +13,35 @@
     --segmented-control-radius,
     calc(var(--colors-forms-border-radius) * 100)
   );
-  // The same height as Input and Select next to it: the forms padding and
-  // border, less the inset of the track.
-  --SegmentedControl-padding-block: calc(
-    var(--colors-forms-padding) + var(--colors-forms-border-width) -
-      var(--SegmentedControl-inset)
+  // 22px for 16px text, like Input. It grows with the theme's font size,
+  // so large letters are not cut.
+  --SegmentedControl-line-height: calc(
+    var(
+        --segmented-control-font-size-m,
+        calc(16px * var(--typography-scale, 1))
+      ) *
+      1.375
   );
-  --SegmentedControl-line-height: calc(22px * var(--typography-scale, 1));
-  // The height a theme gives the control. A segment is at least that,
-  // less the inset above and below.
-  --SegmentedControl-height: var(--segmented-control-height-m, 0px);
-  --SegmentedControl-min-height: max(
+  // The height of the control. By default the same as Input and Select
+  // next to it: the line, and the forms padding and border.
+  --SegmentedControl-height: var(
+    --segmented-control-height-m,
+    calc(
+      var(--SegmentedControl-line-height) + 2 *
+        (var(--colors-forms-padding) + var(--colors-forms-border-width))
+    )
+  );
+  // The padding that gives a one-line segment that height, with the inset
+  // above and below it. A label that wraps makes the segment taller.
+  --SegmentedControl-padding-block: max(
     0px,
-    calc(var(--SegmentedControl-height) - 2 * var(--SegmentedControl-inset))
+    calc(
+      (
+          var(--SegmentedControl-height) - 2 * var(--SegmentedControl-inset) -
+            var(--SegmentedControl-line-height)
+        ) /
+        2
+    )
   );
   // Room above and below the pill for the tap area of the segments, on
   // touch screens.
@@ -77,7 +93,6 @@
   flex: var(--SegmentedControl-flex, 0 1 auto);
   box-sizing: border-box;
   min-width: 44px;
-  min-height: var(--SegmentedControl-min-height);
   padding: var(--SegmentedControl-padding-block)
     var(--segmented-control-padding-inline, var(--spacing-s));
   line-height: var(--SegmentedControl-line-height);
@@ -100,12 +115,22 @@
 }
 
 .track[data-size='s'] {
-  --SegmentedControl-padding-block: max(
-    0px,
-    calc(var(--colors-forms-padding) / 2 - var(--SegmentedControl-inset))
+  // 20px for 14px text.
+  --SegmentedControl-line-height: calc(
+    var(
+        --segmented-control-font-size-s,
+        calc(14px * var(--typography-scale, 1))
+      ) *
+      20 / 14
   );
-  --SegmentedControl-line-height: calc(20px * var(--typography-scale, 1));
-  --SegmentedControl-height: var(--segmented-control-height-s, 0px);
+  // Half the forms padding, but at least the inset, above and below.
+  --SegmentedControl-height: var(
+    --segmented-control-height-s,
+    calc(
+      var(--SegmentedControl-line-height) + 2 *
+        max(var(--SegmentedControl-inset), var(--colors-forms-padding) / 2)
+    )
+  );
 
   font-size: var(
     --segmented-control-font-size-s,
@@ -125,12 +150,8 @@
       0px,
       calc(
         (
-            44px -
-              max(
-                var(--SegmentedControl-min-height),
-                var(--SegmentedControl-line-height) + 2 *
-                  var(--SegmentedControl-padding-block)
-              )
+            44px - var(--SegmentedControl-line-height) - 2 *
+              var(--SegmentedControl-padding-block)
           ) /
           2 - var(--SegmentedControl-inset)
       )
@@ -188,14 +209,27 @@
 
 .segment[data-intent] .count {
   color: var(--SegmentedControl-intent-text);
+  // An opaque tint of the intent over the surface. The intent's text color
+  // is readable on the surface and on a stronger tint (see statusTextColor
+  // in theme.tsx). A tint of the text over the gray track is not.
+  background: var(
+    --segmented-control-count-background,
+    color-mix(
+      in srgb,
+      var(--SegmentedControl-intent) 15%,
+      var(--colors-surface)
+    )
+  );
 }
 
 .segment[data-intent][data-checked='true'] {
   background: var(--SegmentedControl-intent);
   color: var(--SegmentedControl-on-intent);
 
+  // On the intent fill, as readable as the label.
   .count {
     color: inherit;
+    background: var(--segmented-control-count-background, transparent);
   }
 }
 
@@ -294,15 +328,16 @@
   text-overflow: ellipsis;
   padding: var(--segmented-control-count-padding, 0 0.45em);
   border-radius: calc(var(--colors-forms-border-radius) * 100);
-  // A tint of its own text color, so a count with an intent gets a tint of
-  // the intent.
+  // A tint of its own text color.
   background: var(
     --segmented-control-count-background,
     color-mix(in srgb, currentColor 10%, transparent)
   );
   color: var(--segmented-control-count-text);
   font-size: var(--segmented-control-count-font-size, 0.8em);
-  line-height: 1.6;
+  // Never taller than the line of the label, or a large count makes the
+  // segment taller than its height.
+  line-height: min(1.6em, var(--SegmentedControl-line-height));
   font-weight: var(--segmented-control-count-font-weight, 600);
   text-align: center;
   // Counts change without moving the segments.

@@ -6,6 +6,7 @@ import { Segment, SegmentedControl } from './SegmentedControl';
 import {
   FilterBar,
   InAForm,
+  Intents,
   Playground,
   ThemedLook,
 } from './SegmentedControl.stories';
@@ -929,6 +930,19 @@ describe('stories', () => {
         within(group).getByRole('radio', { name: 'Working 5' }),
       ).toBeChecked();
     }
+  });
+
+  test('Intents marks each build segment with its intent', async () => {
+    const user = userEvent.setup();
+    render(<Intents />);
+
+    expect(radio('Failing 2')).toBeChecked();
+    expect(radio('Warnings 5').closest('label')).toHaveAttribute(
+      'data-intent',
+      'warning',
+    );
+    await user.click(screen.getByText('Passing'));
+    expect(radio('Passing 12')).toBeChecked();
   });
 
   test('InAForm sends the view and resets it', async () => {
