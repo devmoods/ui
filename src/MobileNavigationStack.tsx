@@ -33,22 +33,44 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
     onBack,
     swipeBack = false,
     className,
+    ref,
     ...props
   }) {
     const mounted = useRef(false);
+    const rootRef = useRef<HTMLElement>(null);
+    const forkedRef = useForkedRef(ref, rootRef);
+    const lastInput = useRef<'pointer' | 'keyboard' | null>(null);
     useSafeLayoutEffect(() => {
       mounted.current = true;
+      // A tap does not focus a button in Safari on iOS, so a view focused
+      // after it would get a focus ring around the whole page.
+      const doc = rootRef.current?.ownerDocument ?? document;
+      const onPointerDown = () => {
+        lastInput.current = 'pointer';
+      };
+      const onKeyDown = () => {
+        lastInput.current = 'keyboard';
+      };
+      doc.addEventListener('pointerdown', onPointerDown, true);
+      doc.addEventListener('keydown', onKeyDown, true);
       return () => {
         mounted.current = false;
+        doc.removeEventListener('pointerdown', onPointerDown, true);
+        doc.removeEventListener('keydown', onKeyDown, true);
       };
     }, []);
 
     return (
-      <Component {...props} className={cx(styles.root, className)}>
+      <Component
+        {...props}
+        ref={forkedRef}
+        className={cx(styles.root, className)}
+      >
         {views.map(({ key, content }, index) => (
           <View
             key={key}
             mounted={mounted}
+            lastInput={lastInput}
             active={index === views.length - 1}
             swipeBack={swipeBack && index > 0}
             onBack={onBack}
@@ -64,12 +86,14 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
 function View({
   active,
   mounted,
+  lastInput,
   swipeBack,
   onBack,
   children,
 }: {
   active: boolean;
   mounted: RefObject<boolean>;
+  lastInput: RefObject<'pointer' | 'keyboard' | null>;
   swipeBack: boolean;
   onBack: MobileNavigationStackProps['onBack'];
   children: ReactNode;
@@ -106,15 +130,26 @@ function View({
     ) {
       return;
     }
+    // After a tap or a swipe, hide the focus ring. A key brings it back.
+    const byPointer = lastInput.current === 'pointer';
+    const options = {
+      preventScroll: true,
+      ...(byPointer && { focusVisible: false }),
+    } as FocusOptions;
+    // Also clear a mark left by focus that went away without a blur.
+    panel.toggleAttribute('data-pointer-focus', byPointer);
     const target = lastFocus.current;
     if (target && panel.contains(target)) {
-      target.focus({ preventScroll: true });
+      target.focus(options);
     }
     // A new view, or the control we came from is gone or disabled.
     if (!panel.contains(doc.activeElement)) {
-      panel.focus({ preventScroll: true });
+      panel.focus(options);
     }
-  }, [active, mounted, parked]);
+    if (doc.activeElement !== panel) {
+      panel.removeAttribute('data-pointer-focus');
+    }
+  }, [active, mounted, lastInput, parked]);
 
   const visible = use(ViewActiveContext) !== false && active;
   const enabled = visible && swipeBack;
@@ -127,6 +162,8 @@ function View({
   });
 
   return (
+    // The handlers only show or hide the view's own focus ring.
+    // oxlint-disable-next-line jsx_a11y/no-static-element-interactions
     <div
       ref={panelRef}
       className={styles.view}
@@ -139,6 +176,14 @@ function View({
         if (event.currentTarget.contains(event.target)) {
           lastFocus.current = event.target;
         }
+      }}
+      onBlur={(event) => {
+        if (event.target === event.currentTarget) {
+          event.currentTarget.removeAttribute('data-pointer-focus');
+        }
+      }}
+      onKeyDown={(event) => {
+        event.currentTarget.removeAttribute('data-pointer-focus');
       }}
       {...(enabled && swipe)}
     >

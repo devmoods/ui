@@ -851,6 +851,62 @@ test('Back restores the draft, focus and list scroll position', async ({
   expect(await list.evaluate((el) => el.scrollTop)).toBe(scrollTop);
 });
 
+test('a view focused after a tap or a swipe has no focus ring, after a key it has', async ({
+  page,
+}) => {
+  // Safari on iOS does not focus a button on a tap. Do the same here, so the
+  // view is focused from the page body.
+  await page.addInitScript(() =>
+    document.addEventListener('mousedown', (e) => e.preventDefault(), true),
+  );
+  const finger = await fingers(page);
+  const trips = await openNavigationStack(page, 'Trip notes');
+  // Chrome focuses a switch from its label, and the browser remembers
+  // that focus. Turn it on without focus, like a tap in Safari on iOS.
+  await page
+    .getByRole('switch', { name: 'Enable swipe-back' })
+    .evaluate((el) => el.click());
+  const focusedView = () =>
+    page.evaluate(() => {
+      const view = document.activeElement!;
+      return {
+        view: view.matches('[tabindex="0"]:has(> *)'),
+        text: view.textContent!.slice(0, 9),
+        outline: getComputedStyle(view).outlineStyle,
+      };
+    });
+  const rome = trips.getByRole('button', { name: 'Rome' });
+  const draft = trips.getByRole('textbox', { name: 'Notes for Rome' });
+  await finger.tap(await centerOf(rome));
+  await expect(draft).toBeVisible();
+  expect(await focusedView()).toEqual({
+    view: true,
+    text: 'All trips',
+    outline: 'none',
+  });
+
+  await trips.evaluate((el) =>
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  );
+  const box = (await trips.boundingBox())!;
+  const from = { x: box.x + 10, y: box.y + box.height * 0.7 };
+  await finger.drag(from, { x: from.x + 180, y: from.y });
+  await expect(draft).toHaveCount(0);
+  await expect.poll(focusedView).toEqual({
+    view: true,
+    text: 'Amsterdam',
+    outline: 'none',
+  });
+
+  await rome.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(focusedView).toEqual({
+    view: true,
+    text: 'All trips',
+    outline: 'solid',
+  });
+});
+
 test('edge swipe previews, cancels and goes back just one view', async ({
   page,
 }) => {

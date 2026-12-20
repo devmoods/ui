@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { createRef, type ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { MobileNavigationStack } from './MobileNavigationStack';
@@ -485,3 +485,123 @@ test.each(['cancel', 'decline', 'reject', 'throw', 'unmount'])(
     }
   },
 );
+
+test('a view focused after a tap hides its focus ring until a key', async () => {
+  const user = userEvent.setup();
+  function App() {
+    const [depth, setDepth] = useState(1);
+    const views = [
+      {
+        key: 'list',
+        content: (
+          <button type="button" onClick={() => setDepth(2)}>
+            Open
+          </button>
+        ),
+      },
+      {
+        key: 'detail',
+        content: (
+          <button type="button" onClick={() => setDepth(1)}>
+            Back
+          </button>
+        ),
+      },
+    ];
+    return (
+      <>
+        <button type="button">Outside</button>
+        <MobileNavigationStack views={views.slice(0, depth)} onBack={vi.fn()} />
+      </>
+    );
+  }
+  render(<App />);
+  const open = screen.getByRole('button', { name: 'Open' });
+  const listView = open.parentElement!;
+  // A new detail view each time it opens.
+  const detailView = () =>
+    screen.getByRole('button', { name: 'Back' }).parentElement!;
+  await user.click(open);
+  let shown = detailView();
+  expect(shown).toHaveFocus();
+  expect(shown).toHaveAttribute('data-pointer-focus');
+  await user.keyboard('{ArrowDown}');
+  expect(shown).not.toHaveAttribute('data-pointer-focus');
+
+  // Back to the control the user came from: the view is not focused.
+  await user.click(screen.getByRole('button', { name: 'Back' }));
+  expect(open).toHaveFocus();
+  expect(listView).not.toHaveAttribute('data-pointer-focus');
+
+  await user.click(open);
+  shown = detailView();
+  expect(shown).toHaveAttribute('data-pointer-focus');
+  act(() => screen.getByRole('button', { name: 'Outside' }).focus());
+  expect(shown).not.toHaveAttribute('data-pointer-focus');
+
+  // With the keyboard, the browser decides as usual.
+  act(() => screen.getByRole('button', { name: 'Back' }).focus());
+  await user.keyboard('{Enter}');
+  expect(open).toHaveFocus();
+  await user.keyboard('{Enter}');
+  shown = detailView();
+  expect(shown).toHaveFocus();
+  expect(shown).not.toHaveAttribute('data-pointer-focus');
+});
+
+test('hides the focus ring after a tap when `as` drops the ref', async () => {
+  const user = userEvent.setup();
+  function Section({ children }: { children?: ReactNode }) {
+    return <section>{children}</section>;
+  }
+  function App() {
+    const [open, setOpen] = useState(false);
+    const views = [
+      {
+        key: 'list',
+        content: (
+          <button type="button" onClick={() => setOpen(true)}>
+            Open
+          </button>
+        ),
+      },
+      { key: 'detail', content: 'Detail' },
+    ];
+    return (
+      <MobileNavigationStack
+        as={Section}
+        views={views.slice(0, open ? 2 : 1)}
+        onBack={vi.fn()}
+      />
+    );
+  }
+  render(<App />);
+  await user.click(screen.getByRole('button', { name: 'Open' }));
+  const view = screen.getByText('Detail');
+  expect(view).toHaveFocus();
+  expect(view).toHaveAttribute('data-pointer-focus');
+});
+
+test('a keyboard return shows the ring even if an old mark was left', async () => {
+  const user = userEvent.setup();
+  const stack = (depth: number) => (
+    <MobileNavigationStack
+      views={[
+        { key: 'list', content: 'List' },
+        { key: 'detail', content: 'Detail' },
+      ].slice(0, depth)}
+      onBack={vi.fn()}
+    />
+  );
+  const { rerender } = render(stack(1));
+  const listView = screen.getByText('List');
+  act(() => listView.focus());
+  await user.keyboard('{Shift}');
+  rerender(stack(2));
+  expect(screen.getByText('Detail')).toHaveFocus();
+  // Like focus that left an inert view without a blur event.
+  listView.setAttribute('data-pointer-focus', '');
+  rerender(stack(1));
+  expect(listView).toHaveFocus();
+  expect(listView).not.toHaveAttribute('data-pointer-focus');
+});
