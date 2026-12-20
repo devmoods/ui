@@ -104,4 +104,14 @@ test.describe('touch', () => {
   test('short toggle options keep a full tap area', async ({ page }) => {
     await checkTarget(page.locator('label').filter({ hasText: /^S$/ }));
   });
+  test('search clear leaves the custom button its taps', async ({ page }) => {
+    const clear = page.getByRole('button', { name: 'Clear search' });
+    const go = page.getByRole('button', { name: 'Go', exact: true });
+    const box = (await clear.boundingBox())!;
+    expect((await go.boundingBox())!.x).toBeGreaterThanOrEqual(
+      box.x + box.width / 2 + 22,
+    );
+    await checkTarget(clear);
+    await checkTarget(go);
+  });
 });

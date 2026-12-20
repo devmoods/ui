@@ -2,7 +2,8 @@
 .end {
   display: flex;
   align-items: center;
-  gap: var(--spacing-xs);
+  // Allow 10px for the clear target and the same for a 24px icon button.
+  gap: max(20px, var(--spacing-xs));
 }
 
 // Takes 24px in the layout like the search icon, so it does not make dense
