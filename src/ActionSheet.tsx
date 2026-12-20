@@ -408,11 +408,15 @@ function placeNextTo(getAnchor: () => Element | null) {
     // A new request, a search or the panel showing changes its size.
     const resize = win.ResizeObserver && new win.ResizeObserver(update);
     resize?.observe(panel);
+    // A font that loads late moves the button, with the text around it.
+    const fonts = panel.ownerDocument.fonts;
+    fonts?.addEventListener('loadingdone', schedule);
     win.addEventListener('resize', schedule);
     // Capture, so scrolling inside any container moves it too.
     win.addEventListener('scroll', schedule, { capture: true, passive: true });
     return () => {
       resize?.disconnect();
+      fonts?.removeEventListener('loadingdone', schedule);
       win.removeEventListener('resize', schedule);
       win.removeEventListener('scroll', schedule, { capture: true });
       if (frame != null) {

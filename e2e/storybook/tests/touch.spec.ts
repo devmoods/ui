@@ -458,6 +458,44 @@ test('swiping from an action cancels the sheet without choosing it', async ({
   await expect(page.getByText('Selected “duplicate”')).toBeVisible();
 });
 
+test('the grouped look floats its cards above the safe area and swipes away', async ({
+  page,
+}) => {
+  const finger = await fingers(page, 34);
+  await page.goto('/components/ActionSheet');
+  const more = page.getByRole('button', { name: 'More', exact: true }).nth(1);
+  await finger.tap(await centerOf(more));
+  const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+  await expect(sheet).toHaveAttribute('data-enter');
+  await sheet.evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((a) => a.finished));
+  });
+  // The panel is see-through. The rows and Cancel are separate cards, with
+  // a gap between them and at the sides, above the home indicator.
+  expect(
+    await sheet.evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).toBe('rgba(0, 0, 0, 0)');
+  const group = (await sheet
+    .getByRole('button', { name: 'Delete' })
+    .evaluate((el) => {
+      const { x, y, width, height } =
+        el.parentElement!.parentElement!.getBoundingClientRect();
+      return { x, y, width, height };
+    }))!;
+  const cancel = (await sheet
+    .getByRole('button', { name: 'Cancel' })
+    .boundingBox())!;
+  expect(cancel.y).toBeGreaterThan(group.y + group.height);
+  expect(group.x).toBeGreaterThan(0);
+  expect(cancel.y + cancel.height).toBeLessThanOrEqual(844 - 34);
+
+  const start = await centerOf(sheet.getByRole('button', { name: 'Archive' }));
+  await finger.drag(start, { x: start.x, y: start.y + 150 });
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
+  await expect(more).toBeFocused();
+});
+
 test('a confirmation after an action returns focus to the original trigger', async ({
   page,
 }) => {
