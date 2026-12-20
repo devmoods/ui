@@ -1019,7 +1019,9 @@ export function PriceRange() {
   and on Enter, before a form is sent. Text without a number, like "-",
   is cleared then.
   It is as tall as the other fields, so it lines up with them in a form.
-  `compact` makes it 32px tall, for rows in a list or a toolbar.
+  `compact` makes it 32px tall in a list or a toolbar and 44px on touch
+  screens. `label` names the input for screen readers. An explicit
+  `aria-label` takes precedence.
   With `name`, a form gets the text in the field, like `2,5` in `nb`. Use
   `onChange` for the number: `e.target.value` is a number, or text such
   as `''` or `-` while the user types.

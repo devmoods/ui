@@ -531,3 +531,17 @@ test('<Counter /> does not call onChange when a key at a limit keeps the number'
   expect(onChange).toHaveBeenCalledTimes(1);
   expect(input()).toHaveValue('0');
 });
+
+test('the label names the input unless an accessible name was supplied', () => {
+  const { rerender } = render(<Counter label="Count" />);
+  expect(input()).toHaveAccessibleName('Count');
+  expect(input()).not.toHaveAttribute('label');
+  rerender(<Counter label="Count" aria-label="Guests" />);
+  expect(input()).toHaveAccessibleName('Guests');
+});
+test('the default counter icons are decorative', () => {
+  render(<Counter aria-label="People" />);
+  for (const button of screen.getAllByRole('button')) {
+    expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  }
+});

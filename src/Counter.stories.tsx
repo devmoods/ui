@@ -49,7 +49,8 @@ ${jsx('Counter', [
         guests. The user can also type, and use Arrow Up and Down. The buttons
         are disabled at <code>min</code> and <code>max</code>. Give it a name
         with <code>Label</code> and <code>htmlFor</code>. It is as tall as the
-        other fields. <code>compact</code> makes it small, for rows in a list.
+        other fields. <code>compact</code> keeps it small in a list, with 44px
+        for taps on touch screens.
       </Intro>
       <PlaygroundLayout
         code={code}

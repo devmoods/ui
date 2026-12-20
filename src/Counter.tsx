@@ -2,7 +2,7 @@ import styles from './Counter.module.scss';
 
 import {
   useRef,
-  type HTMLProps,
+  type ComponentPropsWithRef,
   useState,
   useCallback,
   type ReactNode,
@@ -17,15 +17,17 @@ import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
 
 export interface CounterProps extends Omit<
-  HTMLProps<HTMLInputElement>,
+  ComponentPropsWithRef<'input'>,
   'onChange'
 > {
+  /** Accessible name for the field. An explicit aria-label wins. */
+  label?: string;
   onChange?: (event: CounterChangeEvent) => void;
   error?: boolean;
   decreaseIcon?: ReactNode;
   increaseIcon?: ReactNode;
   /**
-   * A small Counter, 32px tall, for rows in a list or a toolbar. By default
+   * A small Counter, 32px tall (44px on touch screens), for rows in a list or a toolbar. By default
    * it is as tall as the other fields, like `Input`.
    */
   compact?: boolean;
@@ -55,6 +57,7 @@ interface CounterChangeEvent extends Omit<
 export function Counter({
   id,
   name,
+  label,
   value,
   defaultValue,
   onChange,
@@ -240,9 +243,10 @@ export function Counter({
         aria-label={t('counter.decrease')}
         tabIndex={-1}
       >
-        {decreaseIcon ?? <IoIosRemove />}
+        {decreaseIcon ?? <IoIosRemove aria-hidden />}
       </button>
       <input
+        aria-label={label}
         {...props}
         ref={forkedRef}
         id={id}
@@ -284,7 +288,7 @@ export function Counter({
         aria-label={t('counter.increase')}
         tabIndex={-1}
       >
-        {increaseIcon ?? <IoIosAdd />}
+        {increaseIcon ?? <IoIosAdd aria-hidden />}
       </button>
     </div>
   );
