@@ -28,6 +28,24 @@
     box-shadow: var(--shadows-elevation2);
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-slide] {
+      transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    &[data-slide='push'][data-edge] {
+      transition: none;
+    }
+
+    &[data-edge='left'] {
+      transform: translateX(-100%);
+    }
+
+    &[data-edge='right'] {
+      transform: translateX(100%);
+    }
+  }
+
   &:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: calc(-1 * var(--focus-ring-width));

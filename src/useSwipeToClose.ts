@@ -650,7 +650,7 @@ export function useSwipeToClose({
   };
 }
 
-function transformTransition(panel: HTMLElement | null) {
+export function transformTransition(panel: HTMLElement | null) {
   return panel
     ?.getAnimations?.()
     .find(

@@ -32,6 +32,146 @@ const preview = {
   content: <button type="button">Back</button>,
 };
 
+function holdSlide(panel: HTMLElement) {
+  let finish!: () => void;
+  let cancel!: () => void;
+  const finished = new Promise<void>((resolve, reject) => {
+    finish = resolve;
+    cancel = () => reject(new DOMException('Cancelled', 'AbortError'));
+  });
+  Object.defineProperty(panel, 'getAnimations', {
+    configurable: true,
+    value: () => [{ transitionProperty: 'transform', finished }],
+  });
+  return { finish, cancel };
+}
+
+test.each(['finish', 'cancel'] as const)(
+  'keeps the outgoing panel mounted and inert until the slide ends (%s)',
+  async (outcome) => {
+    const user = userEvent.setup();
+    const onBack = vi.fn();
+    const stack = (open: boolean) => (
+      <MobileNavigationStack
+        views={open ? [list, detail] : [{ ...list }]}
+        onBack={onBack}
+      />
+    );
+    const { rerender } = render(stack(false));
+    const open = screen.getByText('Open');
+    await user.click(open);
+    rerender(stack(true));
+    const draft = screen.getByRole('textbox');
+    await user.click(draft);
+    const panel = draft.parentElement!;
+    const slide = holdSlide(panel);
+    rerender(stack(false));
+    expect(open).toHaveFocus();
+    expect(panel).toBeInTheDocument();
+    expect(panel).toHaveAttribute('inert');
+    expect(draft).toBeInTheDocument();
+    rerender(stack(false));
+    expect(panel).toBeInTheDocument();
+    await act(async () => slide[outcome]());
+    expect(panel).not.toBeInTheDocument();
+    expect(onBack).not.toHaveBeenCalled();
+  },
+);
+
+test('turning off animation ends a pop immediately and skips future slides', async () => {
+  const views = [list];
+  const stack = (items: typeof views, animate = true) => (
+    <MobileNavigationStack views={items} animate={animate} onBack={vi.fn()} />
+  );
+  const { rerender } = render(stack([list, preview]));
+  const panel = screen.getByText('Back').parentElement!;
+  const slide = holdSlide(panel);
+  rerender(stack(views));
+  expect(panel).toBeInTheDocument();
+  rerender(stack(views, false));
+  expect(panel).not.toBeInTheDocument();
+  rerender(stack([list, preview], false));
+  const next = screen.getByText('Back').parentElement!;
+  holdSlide(next);
+  rerender(stack(views, false));
+  expect(next).not.toBeInTheDocument();
+  await act(async () => slide.cancel());
+});
+
+test('replacing the parent or resetting the stack skips the pop', () => {
+  const stack = (views: (typeof list)[]) => (
+    <MobileNavigationStack views={views} onBack={vi.fn()} />
+  );
+  const { rerender } = render(stack([list, detail, preview]));
+  const panel = screen.getByText('Back').parentElement!;
+  holdSlide(panel);
+  rerender(stack([list, { ...detail, key: 'other' }]));
+  expect(panel).not.toBeInTheDocument();
+  rerender(stack([list, detail, preview]));
+  const next = screen.getByText('Back').parentElement!;
+  holdSlide(next);
+  rerender(stack([list]));
+  expect(next).not.toBeInTheDocument();
+});
+
+test('a delayed pop after a completed swipe does not start another slide', async () => {
+  let resolve!: () => void;
+  const onBack = vi.fn(
+    () =>
+      new Promise<void>((done) => {
+        resolve = done;
+      }),
+  );
+  const stack = (open: boolean) => (
+    <MobileNavigationStack
+      swipeBack
+      views={open ? [list, preview] : [list]}
+      onBack={onBack}
+    />
+  );
+  const { rerender } = render(stack(true));
+  const panel = screen.getByText('Back').parentElement!;
+  const slide = holdSlide(panel);
+  drag(panel);
+  await act(async () => slide.finish());
+  expect(onBack).toHaveBeenCalledOnce();
+  rerender(stack(true));
+  expect(panel).toHaveAttribute('inert');
+  holdSlide(panel);
+  rerender(stack(false));
+  expect(panel).not.toBeInTheDocument();
+  await act(async () => resolve());
+  expect(onBack).toHaveBeenCalledOnce();
+});
+
+test('a late slide cannot remove a reopened view or finish a later pop', async () => {
+  const onBack = vi.fn();
+  const stack = (open: boolean) => (
+    <MobileNavigationStack
+      views={open ? [list, detail] : [list]}
+      onBack={onBack}
+    />
+  );
+  const { rerender } = render(stack(true));
+  const panel = screen.getByRole('textbox').parentElement!;
+  panel.style.direction = 'rtl';
+  const first = holdSlide(panel);
+  rerender(stack(false));
+  const push = holdSlide(panel);
+  rerender(stack(true));
+  expect(panel).not.toHaveAttribute('inert');
+  const second = holdSlide(panel);
+  rerender(stack(false));
+  await act(async () => {
+    first.finish();
+    push.cancel();
+  });
+  expect(panel).toBeInTheDocument();
+  await act(async () => second.finish());
+  expect(panel).not.toBeInTheDocument();
+  expect(onBack).not.toHaveBeenCalled();
+});
+
 test('keeps state and focus by key until the app removes a view', async () => {
   const user = userEvent.setup();
   const onBack = vi.fn();

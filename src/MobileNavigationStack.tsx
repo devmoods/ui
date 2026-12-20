@@ -11,7 +11,11 @@ import {
 } from 'react';
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
-import { type SwipeDirection, useSwipeToClose } from './useSwipeToClose';
+import {
+  type SwipeDirection,
+  transformTransition,
+  useSwipeToClose,
+} from './useSwipeToClose';
 import { cx, useForkedRef, withAs } from './utils';
 import { ViewActiveContext, ViewPortalContext } from './viewActiveContext';
 
@@ -20,22 +24,63 @@ export interface MobileNavigationStackProps {
   views: readonly { key: string; content: ReactNode }[];
   /** A completed swipe requests one pop. Return a promise for a deferred decision. */
   onBack: () => unknown;
+  /** Slide a single view on push or pop. Defaults to true. */
+  animate?: boolean;
   /** Only enable in hosts without a native back gesture. */
   swipeBack?: boolean;
 }
 
-// The app owns history. In particular, changing the views for browser Back
-// should neither request another pop nor start an animation.
+type Views = MobileNavigationStackProps['views'];
+type Slide = { direction: 'push' } | { direction: 'pop'; view: Views[number] };
+
+// Only one step along the same path is a push or pop. A new array with
+// the same keys can update the content while a slide is still running.
+function nextSlide(
+  previous: Views,
+  views: Views,
+  current?: Slide,
+): Slide | undefined {
+  const [shorter, longer] =
+    previous.length < views.length ? [previous, views] : [views, previous];
+  if (
+    !shorter.length ||
+    !shorter.every(({ key }, i) => longer[i].key === key)
+  ) {
+    return;
+  }
+  switch (views.length - previous.length) {
+    case 0:
+      return current;
+    case 1:
+      return { direction: 'push' };
+    case -1:
+      return { direction: 'pop', view: previous[previous.length - 1] };
+  }
+}
+
 export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
   function MobileNavigationStack({
     as: Component = 'div',
     views,
     onBack,
+    animate = true,
     swipeBack = false,
     className,
     ref,
     ...props
   }) {
+    const [previous, setPrevious] = useState(views);
+    const [slide, setSlide] = useState<Slide>();
+    if (views !== previous) {
+      setPrevious(views);
+      setSlide(animate ? nextSlide(previous, views, slide) : undefined);
+    } else if (!animate && slide) {
+      setSlide(undefined);
+    }
+    const finishSlide = useCallback(() => setSlide(undefined), []);
+    // Keep the outgoing panel under its original key. Only the app's
+    // current view can take focus, handle gestures or show a popup.
+    const panels = slide?.direction === 'pop' ? [...views, slide.view] : views;
     const mounted = useRef(false);
     const rootRef = useRef<HTMLElement>(null);
     const forkedRef = useForkedRef(ref, rootRef);
@@ -66,12 +111,14 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
         ref={forkedRef}
         className={cx(styles.root, className)}
       >
-        {views.map(({ key, content }, index) => (
+        {panels.map(({ key, content }, index) => (
           <View
             key={key}
             mounted={mounted}
             lastInput={lastInput}
             active={index === views.length - 1}
+            slide={index === panels.length - 1 ? slide?.direction : undefined}
+            onSlideEnd={finishSlide}
             swipeBack={swipeBack && index > 0}
             onBack={onBack}
           >
@@ -85,6 +132,8 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
 
 function View({
   active,
+  slide,
+  onSlideEnd,
   mounted,
   lastInput,
   swipeBack,
@@ -92,6 +141,8 @@ function View({
   children,
 }: {
   active: boolean;
+  slide?: Slide['direction'];
+  onSlideEnd: () => void;
   mounted: RefObject<boolean>;
   lastInput: RefObject<'pointer' | 'keyboard' | null>;
   swipeBack: boolean;
@@ -161,6 +212,50 @@ function View({
     onClose: onBack,
   });
 
+  // An interrupted pop can turn back into a push of the same panel.
+  // Only a newly mounted panel needs a starting position.
+  const startOffscreen = useRef(slide === 'push');
+  useSafeLayoutEffect(() => {
+    if (!slide) {
+      return;
+    }
+    // A completed swipe already moved this panel off screen, even if
+    // the app took time to update its views. No second slide is needed.
+    if (parked) {
+      onSlideEnd();
+      return;
+    }
+    const panel = panelRef.current!;
+    if (startOffscreen.current || slide === 'pop') {
+      panel.dataset.edge =
+        getComputedStyle(panel).direction === 'rtl' ? 'left' : 'right';
+    }
+    if (startOffscreen.current) {
+      startOffscreen.current = false;
+      // Apply the starting transform before transitioning to the center.
+      panel.getBoundingClientRect();
+      delete panel.dataset.edge;
+    }
+    const transition = transformTransition(panel);
+    if (!transition) {
+      delete panel.dataset.edge;
+      onSlideEnd();
+      return;
+    }
+    let current = true;
+    const finish = () => {
+      if (current) {
+        onSlideEnd();
+      }
+    };
+    // Cancellation also ends this slide unless navigation superseded it.
+    void transition.finished.then(finish, finish);
+    return () => {
+      current = false;
+      delete panel.dataset.edge;
+    };
+  }, [slide, parked, onSlideEnd]);
+
   return (
     // The handlers only show or hide the view's own focus ring.
     // oxlint-disable-next-line jsx_a11y/no-static-element-interactions
@@ -168,6 +263,7 @@ function View({
       ref={panelRef}
       className={styles.view}
       inert={!active || parked}
+      data-slide={slide}
       data-swipe-back={enabled || undefined}
       // A view can scroll even when it contains no controls.
       // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex

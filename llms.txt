@@ -636,7 +636,17 @@ The stack fills the screen (`100dvh`). Set its height with `style` or
 `className` to fit it under a header. Each view scrolls inside the stack,
 so a header that follows window scrolling won't collapse as you scroll it.
 
-Your app owns navigation. Give each detail view a Back button.
+Adding one view slides it in from the trailing edge. Removing one slides it
+out over its parent. The outgoing view stays mounted and inert until the
+slide ends. The first render (including a deep link), replacements and
+changes of several levels are instant. The stack respects reduced motion
+and right-to-left layouts. Set `animate={false}` for browser-managed
+navigation, E Ink displays or any update you want to show immediately.
+
+Your app owns navigation. Give each detail view a Back button. A Back
+button or Escape handler can pop a view by updating `views`. Changing
+`views` never calls `onBack`.
+
 Only turn on `swipeBack` in a host where you know there is no native back
 gesture. Dragging from the leading edge reveals the previous view. Charts,
 horizontal scrollers and nested swipe-enabled stacks keep their own drags.
@@ -653,8 +663,8 @@ With a router, derive `views` from the current location. A call such as
 `navigate(-1)` can return before the location changes. Keep the swiped
 view off screen by returning a promise that resolves when the router
 renders the next location. If navigation is blocked, settle it then too.
-See the React Router story for an example. Changing `views` never calls
-`onBack` or starts an animation.
+The pop then skips the slide the swipe already played. See the React
+Router story for an example.
 
 ```tsx
 'use client';
