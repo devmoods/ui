@@ -27,6 +27,7 @@ function look(group: Locator) {
             label.querySelector('input')!.value,
             {
               background: style.backgroundColor,
+              backgroundImage: style.backgroundImage,
               color: style.color,
               fontWeight: style.fontWeight,
               radius: style.borderTopLeftRadius,
@@ -66,7 +67,9 @@ test('a theme sets the look of SegmentedControl, and intent fills the chosen seg
     radius: '15px',
     shadow: 'none',
   });
-  expect(segments.blocked.background).toBe('rgb(255, 182, 30)');
+  // The intent, over the surface.
+  expect(segments.blocked.backgroundImage).toContain('rgb(255, 182, 30)');
+  expect(segments.blocked.background).toBe('rgb(255, 255, 255)');
   // The corners of the track, less the 3px inset.
   expect(segments.all.radius).toBe('12px');
   // The control is 44px: the segment and 3px above and below. On a phone
@@ -90,6 +93,7 @@ test('a theme sets the look of SegmentedControl, and intent fills the chosen seg
   });
   // Not chosen, the warning segment keeps its color in the count only.
   expect(segments.blocked.background).toBe('rgba(0, 0, 0, 0)');
+  expect(segments.blocked.backgroundImage).toBe('none');
   expect(segments.blocked.count!.color).not.toBe(segments.blocked.color);
 });
 
@@ -167,19 +171,25 @@ function intentCountContrasts(group: Locator) {
       }
     }
     const track = getComputedStyle(node, '::before').backgroundColor;
+    // The color and the one-color gradient over it, like the intent fill.
+    const fill = (style: CSSStyleDeclaration) => [
+      style.backgroundColor,
+      ...(style.backgroundImage
+        .match(/^linear-gradient\((rgba?\([^)]*\)|[^,()]+)/)
+        ?.slice(1) ?? []),
+    ];
     return Object.fromEntries(
       [...node.querySelectorAll('label[data-intent]')].map((label) => {
+        const segment = getComputedStyle(label);
         const count = getComputedStyle(label.querySelector('span + span')!);
-        const behind = [
-          'white',
-          page,
-          track,
-          getComputedStyle(label).backgroundColor,
-          count.backgroundColor,
-        ];
+        const under = ['white', page, track, ...fill(segment)];
+        const behind = [...under, count.backgroundColor];
         return [
           label.getAttribute('data-intent'),
-          contrast(paint(...behind), paint(...behind, count.color)),
+          {
+            count: contrast(paint(...behind), paint(...behind, count.color)),
+            label: contrast(paint(...under), paint(...under, segment.color)),
+          },
         ];
       }),
     );
@@ -200,14 +210,34 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(group.getByRole('radio', { name })).toBeChecked();
       const contrasts = await intentCountContrasts(group);
       expect(Object.keys(contrasts)).toHaveLength(3);
-      for (const [intent, ratio] of Object.entries(contrasts)) {
-        expect(ratio, `${intent} with ${name} chosen`).toBeGreaterThanOrEqual(
+      for (const [intent, { count }] of Object.entries(contrasts)) {
+        expect(count, `${intent} with ${name} chosen`).toBeGreaterThanOrEqual(
           4.5,
         );
       }
     }
   });
 }
+
+// createTheme picks `onDanger` for a see-through danger over the surface,
+// so the fill must be seen over the surface too, not over the gray track.
+test('a see-through intent fill keeps its text readable over the track', async ({
+  page,
+}) => {
+  await open(page);
+  const group = page.getByRole('radiogroup', { name: 'Builds' });
+  await group.scrollIntoViewIfNeeded();
+  // What createTheme({ colors: { danger: '#99000099' } }) gives.
+  await group.evaluate((node) => {
+    node.style.setProperty('--colors-danger', '#99000099');
+    node.style.setProperty('--colors-on-danger', '#111827');
+  });
+  await group.getByRole('radio', { name: 'Failing 2' }).check({ force: true });
+
+  const { danger } = await intentCountContrasts(group);
+  expect(danger.label).toBeGreaterThanOrEqual(4.5);
+  expect(danger.count).toBeGreaterThanOrEqual(4.5);
+});
 
 test('the height token can make a control smaller, and keeps a 44px tap area on touch', async ({
   page,
@@ -253,6 +283,36 @@ test('the height token can make a control smaller, and keeps a 44px tap area on 
   }
 });
 
+test('large count digits are not cut', async ({ page, isMobile }) => {
+  await open(page);
+  const group = page.getByRole('radiogroup', { name: 'Builds' });
+  await group.scrollIntoViewIfNeeded();
+
+  const { box, ink, segment } = await group.evaluate(async (node) => {
+    node.style.setProperty('--segmented-control-count-font-size', '32px');
+    node.style.setProperty('--segmented-control-height-m', '56px');
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+    const count = node.querySelector('label span + span')!;
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.font = getComputedStyle(count).font;
+    const metrics = context.measureText(count.textContent!);
+    return {
+      box: count.getBoundingClientRect().height,
+      ink: metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent,
+      segment: node.querySelector('label')!.getBoundingClientRect().height,
+    };
+  });
+  expect(box).toBeGreaterThanOrEqual(ink);
+  // The count's line (1.6 × 32px) is taller than 56px less the inset, so
+  // the padding is 0 and the segment is just as tall as the count. On a
+  // phone the count goes under the label.
+  if (!isMobile) {
+    expect(segment).toBeCloseTo(51.2, 1);
+  }
+});
+
 test('large text from the font size token is not cut', async ({ page }) => {
   await open(page);
   const group = page.getByRole('radiogroup', { name: 'Period' });
@@ -276,4 +336,95 @@ test('large text from the font size token is not cut', async ({ page }) => {
     };
   });
   expect(box).toBeGreaterThanOrEqual(ink);
+});
+
+// A relative font size counts once, from the font size around the
+// control, so it gives the same control as the same size in px. On touch
+// screens each control keeps its own 44px tap area.
+test('stacked controls with a relative font size keep their own taps', async ({
+  page,
+  isMobile,
+}) => {
+  await open(page);
+  const layer = page.getByRole('radiogroup', { name: 'Layer' });
+  const places = page.getByRole('radiogroup', { name: 'Places' });
+  await layer.scrollIntoViewIfNeeded();
+
+  const tap = async (x: number, y: number) => {
+    if (isMobile) {
+      // Separate taps, as a person makes them. Chrome takes two taps close
+      // together within its double tap time as one gesture, and drops one.
+      await page.waitForTimeout(500);
+      await page.touchscreen.tap(x, y);
+    } else {
+      await page.mouse.click(x, y);
+    }
+  };
+  const middle = async (group: typeof layer, label: string) => {
+    const box = (await group
+      .getByRole('radio', { name: label })
+      .locator('xpath=ancestor::label[1]')
+      .boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const checked = (group: typeof layer, label: string) =>
+    expect(group.getByRole('radio', { name: label })).toBeChecked();
+
+  const heights: Record<string, number[]> = {};
+  for (const fontSize of ['12px', '0.75em', '75%']) {
+    await layer.evaluate(async (node, value) => {
+      const wrapper = node.parentElement!;
+      wrapper.style.fontSize = '16px';
+      for (const size of ['s', 'm']) {
+        wrapper.style.setProperty(
+          `--segmented-control-font-size-${size}`,
+          value,
+        );
+        wrapper.style.setProperty(`--segmented-control-height-${size}`, '32px');
+      }
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+    }, fontSize);
+    heights[fontSize] = [
+      (await layer.boundingBox())!.height,
+      (await places.boundingBox())!.height,
+    ];
+
+    // The middle of a segment picks it, and not in the other control.
+    const satellite = await middle(layer, 'Satellite');
+    await tap(satellite.x, satellite.y);
+    await checked(layer, 'Satellite');
+    await checked(places, 'Cafés');
+    const parks = await middle(places, 'Parks');
+    await tap(parks.x, parks.y);
+    await checked(places, 'Parks');
+    await checked(layer, 'Satellite');
+
+    if (isMobile) {
+      // 20px from the middle, toward the other control, is still inside
+      // the 44px tap area of the segment.
+      const map = await middle(layer, 'Map');
+      await tap(map.x, map.y + 20);
+      await checked(layer, 'Map');
+      await checked(places, 'Parks');
+      const shops = await middle(places, 'Shops');
+      await tap(shops.x, shops.y - 20);
+      await checked(places, 'Shops');
+      await checked(layer, 'Map');
+    }
+
+    await layer.getByRole('radio', { name: 'Map' }).check({ force: true });
+    await places.getByRole('radio', { name: 'Cafés' }).check({ force: true });
+  }
+
+  expect(heights['0.75em']).toEqual(heights['12px']);
+  expect(heights['75%']).toEqual(heights['12px']);
+  if (isMobile) {
+    for (const height of heights['12px']) {
+      expect(height).toBeGreaterThanOrEqual(44);
+    }
+  } else {
+    expect(heights['12px'][0]).toBeCloseTo(32, 1);
+  }
 });

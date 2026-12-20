@@ -3058,7 +3058,26 @@ test('the theme type says 0px for a zero length', () => {
     borders: { width: '0', style: 'dashed' },
     focusRing: { width: '0' },
     colors: { formsBorderWidth: '0', formsPadding: '0', primary: '#000' },
+    segmentedControl: {
+      inset: '0',
+      radius: '15px',
+      height: { s: '0', m: '44px' },
+      paddingInline: '0',
+    },
   } as const);
+  const segmented = theme.tokens.segmentedControl!;
+  expectTypeOf(segmented.inset).toEqualTypeOf<'0px'>();
+  expectTypeOf(segmented.radius).toEqualTypeOf<'15px'>();
+  expectTypeOf(segmented.height.s).toEqualTypeOf<'0px'>();
+  expectTypeOf(segmented.height.m).toEqualTypeOf<'44px'>();
+  // Not computed with, so it stays as it is.
+  expectTypeOf(segmented.paddingInline).toEqualTypeOf<'0'>();
+  expect(segmented).toEqual({
+    inset: '0px',
+    radius: '15px',
+    height: { s: '0px', m: '44px' },
+    paddingInline: '0',
+  });
   expectTypeOf(theme.tokens.spacing.s).toEqualTypeOf<'0px'>();
   expectTypeOf(theme.tokens.spacing.m).toEqualTypeOf<'12px'>();
   expectTypeOf(theme.tokens.borderRadius.s).toEqualTypeOf<'0px'>();
@@ -3350,6 +3369,17 @@ describe('segmentedControl tokens', () => {
       // Not computed with, so it stays as it is.
       paddingInline: '0',
     });
+  });
+
+  test('a count font size in % becomes em, as the padding math counts % from the width', () => {
+    const count = (fontSize: string) =>
+      createTheme({ segmentedControl: { count: { fontSize, padding: '0' } } })
+        .tokens.segmentedControl?.count;
+
+    expect(count('75%')).toEqual({ fontSize: '0.75em', padding: '0' });
+    expect(count(' 120.5% ')).toEqual({ fontSize: '1.205em', padding: '0' });
+    expect(count('12px')).toEqual({ fontSize: '12px', padding: '0' });
+    expect(count('calc(50% + 2px)')?.fontSize).toBe('calc(50% + 2px)');
   });
 
   test('automatic dark mode converts color names like the same hex colors', () => {

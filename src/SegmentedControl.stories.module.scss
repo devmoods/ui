@@ -25,3 +25,10 @@
   padding: var(--spacing-m);
   border-radius: var(--border-radius-m);
 }
+
+// Controls right on top of each other, with no gap.
+.stacked {
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+}

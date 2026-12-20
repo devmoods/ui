@@ -200,6 +200,7 @@ type ThemeOptionKey =
   | 'borders'
   | 'typography'
   | 'button'
+  | 'segmentedControl'
   | 'zIndex'
   | 'breakpoints';
 
@@ -213,6 +214,24 @@ type DefinitionValue<
 type WithZeroUnit<Group, Keys extends PropertyKey = keyof Group> = {
   [Key in keyof Group]: Key extends Keys ? ZeroUnit<Group[Key]> : Group[Key];
 };
+// What `normalizeSegmentedControl` gives back: a zero in `inset`, `radius`
+// and `height` gets a unit, and a count font size in `%` becomes `em`.
+type SegmentedControlValue<Tokens> = {
+  [Key in keyof Tokens]: Key extends 'inset' | 'radius'
+    ? ZeroUnit<Tokens[Key]>
+    : Key extends 'height'
+      ? WithZeroUnit<NonNullable<Tokens[Key]>>
+      : Key extends 'count'
+        ? {
+            [
+              CountKey in keyof NonNullable<Tokens[Key]>
+            ]: CountKey extends 'fontSize'
+              ? PercentAsEm<NonNullable<Tokens[Key]>[CountKey]>
+              : NonNullable<Tokens[Key]>[CountKey];
+          }
+        : Tokens[Key];
+};
+type PercentAsEm<Value> = Value extends `${string}%` ? string : Value;
 // A number that can be 0, like `number`, can also come back as '0px'.
 type ZeroUnit<Value> = Value extends 0 | '0'
   ? '0px'
@@ -855,28 +874,9 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     borders,
     typography,
     button,
-    ...tokensWithSegmentedControl
+    segmentedControl,
+    ...customTokens
   } = theme;
-  // SegmentedControl does math with these, like `inset`, so a zero gets a
-  // unit, like the radius and spacing tokens.
-  const segmentedControl = theme.segmentedControl as
-    | SegmentedControlTokens
-    | undefined;
-  const customTokens =
-    segmentedControl == null
-      ? tokensWithSegmentedControl
-      : {
-          ...tokensWithSegmentedControl,
-          segmentedControl: withZeroUnitKeys(
-            {
-              ...segmentedControl,
-              ...(segmentedControl.height != null && {
-                height: withZeroUnitKeys(segmentedControl.height, ['s', 'm']),
-              }),
-            },
-            ['inset', 'radius'],
-          ),
-        };
 
   const {
     primary: primaryOverride,
@@ -968,6 +968,11 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     id,
     tokens: {
       ...customTokens,
+      ...(segmentedControl != null && {
+        segmentedControl: normalizeSegmentedControl(
+          segmentedControl as SegmentedControlTokens,
+        ),
+      }),
       spacing: {
         auto: 'auto',
         none: '0px',
@@ -1187,8 +1192,37 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
           DefinitionValue<Definition, 'typography'>;
         button: typeof result.tokens.button &
           DefinitionValue<Definition, 'button'>;
+        // Not set in a theme without the tokens.
+        segmentedControl?: SegmentedControlValue<
+          DefinitionValue<Definition, 'segmentedControl'>
+        >;
       };
   };
+}
+
+// SegmentedControl does math with these. A zero like `inset: '0'` gets a
+// unit, as `calc(0 - 3px)` is invalid, like the radius and spacing tokens.
+// A count font size in `%` becomes `em`: both count from the font size of
+// the segment, but in the padding math a `%` would count from the width.
+function normalizeSegmentedControl(
+  tokens: SegmentedControlTokens,
+): SegmentedControlTokens {
+  const percent =
+    typeof tokens.count?.fontSize === 'string'
+      ? tokens.count.fontSize.match(/^\s*(-?\d*\.?\d+)%\s*$/)
+      : null;
+  return withZeroUnitKeys(
+    {
+      ...tokens,
+      ...(tokens.height != null && {
+        height: withZeroUnitKeys(tokens.height, ['s', 'm']),
+      }),
+      ...(percent != null && {
+        count: { ...tokens.count, fontSize: `${Number(percent[1]) / 100}em` },
+      }),
+    },
+    ['inset', 'radius'],
+  );
 }
 
 const defaultTheme = createTheme({ id: 'dmk-default' });

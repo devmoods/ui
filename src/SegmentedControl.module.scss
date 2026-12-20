@@ -13,14 +13,21 @@
     --segmented-control-radius,
     calc(var(--colors-forms-border-radius) * 100)
   );
-  // 22px for 16px text, like Input. It grows with the theme's font size,
-  // so large letters are not cut.
-  --SegmentedControl-line-height: calc(
-    var(
-        --segmented-control-font-size-m,
-        calc(16px * var(--typography-scale, 1))
-      ) *
-      1.375
+  // 22px, like Input, or more for large text, so letters are not cut. In
+  // `em`: the font size of the track, which has the theme's font size.
+  // Not the token itself, as `0.75em` or `75%` would count twice there.
+  // An `em` here is the same in the segments and the track's ::before, as
+  // they have the font size of the track.
+  --SegmentedControl-line-height: max(
+    calc(22px * var(--typography-scale, 1)),
+    1.375em
+  );
+  // The taller of the line of the label and the line of the count. The
+  // count is `0.8em` of the segment by default. createTheme makes a `%`
+  // in the token an `em`, as a `%` here would count from the width.
+  --SegmentedControl-content-height: max(
+    var(--SegmentedControl-line-height),
+    calc(1.6 * var(--segmented-control-count-font-size, 0.8em))
   );
   // The height of the control. By default the same as Input and Select
   // next to it: the line, and the forms padding and border.
@@ -38,7 +45,7 @@
     calc(
       (
           var(--SegmentedControl-height) - 2 * var(--SegmentedControl-inset) -
-            var(--SegmentedControl-line-height)
+            var(--SegmentedControl-content-height)
         ) /
         2
     )
@@ -115,13 +122,10 @@
 }
 
 .track[data-size='s'] {
-  // 20px for 14px text.
-  --SegmentedControl-line-height: calc(
-    var(
-        --segmented-control-font-size-s,
-        calc(14px * var(--typography-scale, 1))
-      ) *
-      20 / 14
+  // 20px for 14px text, or more for large text.
+  --SegmentedControl-line-height: max(
+    calc(20px * var(--typography-scale, 1)),
+    calc(1em * 20 / 14)
   );
   // Half the forms padding, but at least the inset, above and below.
   --SegmentedControl-height: var(
@@ -150,12 +154,16 @@
       0px,
       calc(
         (
-            44px - var(--SegmentedControl-line-height) - 2 *
+            44px - var(--SegmentedControl-content-height) - 2 *
               var(--SegmentedControl-padding-block)
           ) /
           2 - var(--SegmentedControl-inset)
       )
     );
+
+    // Never less than the tap area of the segments, also when a token
+    // makes the math above invalid.
+    min-height: 44px;
   }
 
   .segment::before {
@@ -223,7 +231,13 @@
 }
 
 .segment[data-intent][data-checked='true'] {
-  background: var(--SegmentedControl-intent);
+  // Over the surface, as the text color for the intent is picked over the
+  // surface. A see-through intent then looks the same over the track.
+  background: linear-gradient(
+      var(--SegmentedControl-intent),
+      var(--SegmentedControl-intent)
+    )
+    var(--colors-surface);
   color: var(--SegmentedControl-on-intent);
 
   // On the intent fill, as readable as the label.
@@ -335,9 +349,9 @@
   );
   color: var(--segmented-control-count-text);
   font-size: var(--segmented-control-count-font-size, 0.8em);
-  // Never taller than the line of the label, or a large count makes the
-  // segment taller than its height.
-  line-height: min(1.6em, var(--SegmentedControl-line-height));
+  // Its own line, so large digits are not cut. The padding of the segment
+  // makes room for it (see --SegmentedControl-content-height).
+  line-height: 1.6;
   font-weight: var(--segmented-control-count-font-weight, 600);
   text-align: center;
   // Counts change without moving the segments.

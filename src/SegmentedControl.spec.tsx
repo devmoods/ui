@@ -8,6 +8,7 @@ import {
   InAForm,
   Intents,
   Playground,
+  Stacked,
   ThemedLook,
 } from './SegmentedControl.stories';
 
@@ -943,6 +944,16 @@ describe('stories', () => {
     );
     await user.click(screen.getByText('Passing'));
     expect(radio('Passing 12')).toBeChecked();
+  });
+
+  test('Stacked has two controls with their own values', async () => {
+    const user = userEvent.setup();
+    render(<Stacked />);
+
+    await user.click(screen.getByText('Satellite'));
+    await user.click(screen.getByText('Parks'));
+    expect(radio('Satellite')).toBeChecked();
+    expect(radio('Parks')).toBeChecked();
   });
 
   test('InAForm sends the view and resets it', async () => {

@@ -3683,7 +3683,9 @@ export const theme = createTheme({
   you leave out keeps the default look: a gray pill, a raised chosen
   segment and counts in small badges. `height` makes the control taller
   or smaller than a field, and on touch screens taps still get 44px. The
-  line height follows `fontSize`, so large text is not cut. CSS-wide
+  line height follows `fontSize`, so large text is not cut, and a larger
+  `count.fontSize` gets room too. A relative `fontSize`, like `0.75em` or
+  `75%`, counts from the text around the control. CSS-wide
   keywords like `inherit` do not work as values. Automatic dark mode adjusts the colors, but a look
   with its own colors is best made with a `darkTheme` of its own:
 

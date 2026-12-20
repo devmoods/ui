@@ -366,3 +366,41 @@ export function Intents() {
     />
   );
 }
+
+/**
+ * Two controls right on top of each other, like the filters of a map. On
+ * touch screens each segment takes taps 44px tall, and each control keeps
+ * room for that inside its own box. So a tap never picks in the other
+ * control, also when the theme makes the controls small.
+ */
+export function Stacked() {
+  const [layer, setLayer] = useState('map');
+  const [place, setPlace] = useState('cafes');
+
+  return (
+    <div className={styles.stacked}>
+      <SegmentedControl
+        aria-label="Layer"
+        fullWidth
+        value={layer}
+        onChange={setLayer}
+        options={[
+          { value: 'map', label: 'Map' },
+          { value: 'satellite', label: 'Satellite' },
+        ]}
+      />
+      <SegmentedControl
+        aria-label="Places"
+        size="s"
+        fullWidth
+        value={place}
+        onChange={setPlace}
+        options={[
+          { value: 'shops', label: 'Shops' },
+          { value: 'cafes', label: 'Cafés' },
+          { value: 'parks', label: 'Parks' },
+        ]}
+      />
+    </div>
+  );
+}
