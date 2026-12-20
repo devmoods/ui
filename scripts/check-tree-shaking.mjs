@@ -109,10 +109,6 @@ const cases = [
     development: true,
     has: ['needs a name'],
   },
-  {
-    code: "export { Helmet } from '@devmoods/ui/helmet';",
-    uses: 'dist/helmet.js',
-  },
   // With the phone menu that waits for the new page, the full library
   // gzips to ~176.5 KB on Node 26, and about 0.6 KB more on Node 24 in CI.
   { code: "export * from '@devmoods/ui';", maxGzip: 178 },

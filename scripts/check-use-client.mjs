@@ -26,7 +26,7 @@ const isServerFile = (file) =>
 
 const directive = /^['"]use client['"];?/;
 const reactImport =
-  /from\s*['"](react|react-dom|@ariakit\/react|@dr\.pogodin\/react-helmet)(\/[^'"]*)?['"]/;
+  /from\s*['"](react|react-dom|@ariakit\/react)(\/[^'"]*)?['"]/;
 const localImport = /(?:from|import)\s*['"](\.\.?\/[^'"]+)['"]/g;
 
 const read = (file) => fs.readFileSync(path.join(dist, file), 'utf8');

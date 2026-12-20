@@ -83,7 +83,6 @@ try {
 import '@devmoods/ui/styles.css';
 import '@devmoods/ui';
 import '@devmoods/ui/format';
-import '@devmoods/ui/helmet';
 `,
   );
   const readme = fs.readFileSync('README.md', 'utf8');

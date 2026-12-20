@@ -121,18 +121,6 @@ test('a Server Component uses a client LinkButton with as={Link} (#23)', async (
   ).toBeVisible();
 });
 
-test('the Helmet example sets the title in the browser (#23)', async ({
-  page,
-}) => {
-  const example = manifest.find((e) => e.names.includes('InvoicesApp'));
-  await expectCleanHydration(page, example!.path);
-  await expect(page).toHaveTitle('Invoices | Acme');
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
-    'content',
-    'All invoices for Acme',
-  );
-});
-
 test('printing after hydration keeps the page working', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/responsive');

@@ -51,10 +51,6 @@
     "./format": {
       "types": "./dist/format.d.ts",
       "default": "./dist/format.js"
-    },
-    "./helmet": {
-      "types": "./dist/helmet.d.ts",
-      "default": "./dist/helmet.js"
     }
   },
   "sideEffects": [
@@ -116,7 +112,6 @@
   },
   "dependencies": {
     "@ariakit/react": "^0.4.44",
-    "@dr.pogodin/react-helmet": "3.3.3",
     "classnames": "^2.5.1",
     "date-fns": "^4.4.0",
     "react-fast-compare": "^3.2.4",
