@@ -370,9 +370,9 @@ const gap = 8;
 
 // A ref for the popover of the grouped look on larger screens. It is placed
 // below the button it was opened from, or above when there is no room
-// below, like on an iPad. Without that button, or when it is hidden, as
-// an item of a menu that closed, it is centered. The
-// position is written straight to the element, at most once per frame.
+// below, like on an iPad. Without that button, or when it is hidden, like
+// an item of a menu that closed, it is centered. The position is written
+// straight to the element, at most once per frame.
 function placeNextTo(getAnchor: () => Element | null) {
   return (element: HTMLElement | null) => {
     // React 19 calls a ref with a cleanup function only with the element.
