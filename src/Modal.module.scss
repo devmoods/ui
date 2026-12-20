@@ -81,8 +81,13 @@
 }
 
 .description {
-  margin-bottom: var(--spacing-m);
   overflow-wrap: anywhere;
+}
+
+// Only a gap to content after it. The margin joins the top margin of the
+// first child, like Dialog's buttons.
+.description:not(:last-child) {
+  margin-bottom: var(--spacing-m);
 }
 
 .content {
