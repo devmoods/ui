@@ -11,6 +11,7 @@ import {
   use,
   useState,
   useCallback,
+  useEffect,
   useId,
   useRef,
 } from 'react';
@@ -113,6 +114,23 @@ export function Modal({
   const escape = usePopupEscape();
 
   const dialogRef = useRef<HTMLDivElement>(null);
+  // A popup inside the modal gets Escape first. Without a dismiss handler
+  // prevent the browser from closing the surrounding native dialog.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isOpen || onDismiss || !dialog?.closest('dialog[open]')) {
+      return;
+    }
+    const win = dialog.ownerDocument.defaultView!;
+    const preventDismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault();
+      }
+    };
+    win.addEventListener('keydown', preventDismiss);
+    return () => win.removeEventListener('keydown', preventDismiss);
+  }, [isOpen, onDismiss, place.root, place.found]);
+
   // `description={cond && 'Text'}` gives false. It must not leave an empty
   // description and a gap.
   const hasDescription = !isEmptyNode(description);
