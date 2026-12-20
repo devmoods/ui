@@ -130,7 +130,7 @@ describe('themeFonts', () => {
     );
   });
 
-  test('every font used by presetThemes is loaded by index.html or themeFontSpecs', () => {
+  test('every web font used by presetThemes is loaded by index.html or themeFontSpecs', () => {
     const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
     const htmlFamilies = new Set(
       Array.from(html.matchAll(/family=([^:&"]+)/g), (match) =>
@@ -149,7 +149,7 @@ describe('themeFonts', () => {
           .split(',')[0]
           .trim()
           .replace(/^['"]|['"]$/g, '');
-        if (primary.startsWith('var(')) {
+        if (primary === 'system-ui' || primary.startsWith('var(')) {
           continue;
         }
         expect(

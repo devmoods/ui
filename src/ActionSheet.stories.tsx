@@ -6,11 +6,16 @@ import {
   HiOutlineTrash,
 } from 'react-icons/hi2';
 
-import { ActionSheetProvider, useActionSheet } from './ActionSheet';
+import {
+  type ActionSheetAppearance,
+  ActionSheetProvider,
+  useActionSheet,
+} from './ActionSheet';
 import { Button } from './Button';
 import { ConfirmProvider, useConfirm } from './Confirm';
 import { Stack } from './Layout';
 import { Modal, useModal } from './Modal';
+import { SegmentedControl } from './SegmentedControl';
 import { Intro } from './storybook/Playground';
 import { Switch } from './Switch';
 
@@ -21,7 +26,9 @@ function Project({ grouped = false }: { grouped?: boolean }) {
   const confirm = useConfirm();
   const [searchable, setSearchable] = useState(false);
   const [withMessage, setWithMessage] = useState(true);
-  const [isGrouped, setGrouped] = useState(grouped);
+  const [appearance, setAppearance] = useState<ActionSheetAppearance | 'theme'>(
+    grouped ? 'grouped' : 'theme',
+  );
   const [result, setResult] = useState('');
 
   async function more() {
@@ -31,7 +38,7 @@ function Project({ grouped = false }: { grouped?: boolean }) {
         ? 'Shared with 4 people. They see your changes.'
         : undefined,
       searchable,
-      appearance: isGrouped ? 'grouped' : 'list',
+      appearance: appearance === 'theme' ? undefined : appearance,
       actions: [
         { id: 'favorite', label: 'Add to favorites', icon: <HiOutlineStar /> },
         {
@@ -81,12 +88,16 @@ function Project({ grouped = false }: { grouped?: boolean }) {
       >
         Show message
       </Switch>
-      <Switch
-        checked={isGrouped}
-        onChange={(event) => setGrouped(event.currentTarget.checked)}
-      >
-        Grouped look
-      </Switch>
+      <SegmentedControl
+        aria-label="Appearance"
+        value={appearance}
+        onChange={setAppearance}
+        options={[
+          { value: 'theme', label: 'Theme' },
+          { value: 'list', label: 'List' },
+          { value: 'grouped', label: 'Grouped' },
+        ]}
+      />
       <Button onClick={more}>More</Button>
       <div role="status">{result}</div>
     </Stack>
@@ -99,9 +110,10 @@ export function Default() {
       <Intro>
         Put <code>ActionSheetProvider</code> at the root of the app, then call{' '}
         <code>useActionSheet</code> to offer a choice. Try More and pick an
-        action to see its ID. The <code>message</code> under the title says what
-        the choice is about. Delete opens a separate question with{' '}
-        <code>useConfirm</code>. On a phone, swipe down to cancel.
+        action to see its ID. Leave Theme selected to follow the app’s theme.
+        The iOS theme groups the actions. The <code>message</code> under the
+        title says what the choice is about. Delete opens a separate question
+        with <code>useConfirm</code>. On a phone, swipe down to cancel.
       </Intro>
       <ConfirmProvider>
         <ActionSheetProvider>

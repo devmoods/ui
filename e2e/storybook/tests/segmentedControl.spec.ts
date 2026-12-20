@@ -210,26 +210,29 @@ function intentCountContrasts(group: Locator) {
   });
 }
 
-for (const scheme of ['light', 'dark'] as const) {
-  test(`counts with an intent are readable, chosen or not, in default ${scheme}`, async ({
-    page,
-  }) => {
-    await storybookTheme('default', scheme)(page);
-    await settle(page);
-    const group = page.getByRole('radiogroup', { name: 'Builds' });
-    await group.scrollIntoViewIfNeeded();
+// In iOS the count sits directly on the track, without its own tint.
+for (const theme of ['default', 'ios']) {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`counts with an intent are readable, chosen or not, in ${theme} ${scheme}`, async ({
+      page,
+    }) => {
+      await storybookTheme(theme, scheme)(page);
+      await settle(page);
+      const group = page.getByRole('radiogroup', { name: 'Builds' });
+      await group.scrollIntoViewIfNeeded();
 
-    for (const name of ['Failing 2', 'Warnings 5', 'Passing 12', 'All 19']) {
-      await pick(group, name);
-      const contrasts = await intentCountContrasts(group);
-      expect(Object.keys(contrasts)).toHaveLength(3);
-      for (const [intent, { count }] of Object.entries(contrasts)) {
-        expect(count, `${intent} with ${name} chosen`).toBeGreaterThanOrEqual(
-          4.5,
-        );
+      for (const name of ['Failing 2', 'Warnings 5', 'Passing 12', 'All 19']) {
+        await pick(group, name);
+        const contrasts = await intentCountContrasts(group);
+        expect(Object.keys(contrasts)).toHaveLength(3);
+        for (const [intent, { count }] of Object.entries(contrasts)) {
+          expect(count, `${intent} with ${name} chosen`).toBeGreaterThanOrEqual(
+            4.5,
+          );
+        }
       }
-    }
-  });
+    });
+  }
 }
 
 // A theme that sets its own count background, like ThemedLook, keeps the

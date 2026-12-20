@@ -2,6 +2,37 @@ import { expect, test } from '@playwright/test';
 
 import { storybookTheme } from './helpers';
 
+test('choosing iOS in the gallery groups actions unless the caller chooses a list', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/');
+  const gallery = page.getByRole('region', { name: 'Pick a theme' });
+  const ios = gallery.getByRole('button', { name: /iOS/ });
+  await expect(ios).toBeVisible();
+  await ios.click();
+  await expect(ios).toHaveAttribute('aria-pressed', 'true');
+
+  await page.goto('/components/ActionSheet');
+  const more = page.getByRole('button', { name: 'More', exact: true }).first();
+  const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+  const action = sheet.getByRole('button', { name: 'Make a copy' });
+  const cancel = sheet.getByRole('button', { name: 'Cancel' });
+  await more.click();
+  await expect(action).toHaveCSS('text-align', 'center');
+  await expect(cancel).toHaveCount(isMobile ? 1 : 0);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+
+  const appearance = page
+    .getByRole('radiogroup', { name: 'Appearance' })
+    .first();
+  await appearance.getByText('List').click();
+  await more.click();
+  await expect(action).toHaveCSS('text-align', 'start');
+  await expect(cancel).toBeVisible();
+});
+
 for (const theme of ['porcelain', 'melon-soda', 'star-chart']) {
   for (const mode of ['light', 'dark'] as const) {
     test(`${theme} Hero SVG tiles decode in ${mode} mode`, async ({ page }) => {
