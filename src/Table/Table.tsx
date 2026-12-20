@@ -294,8 +294,9 @@ function selectionId<T extends object, Id extends string | number>(
     : undefined;
 }
 
-// Selects or unselects `ids`. Ids are compared as text, so `'1'` from the
-// URL is the same row as `1`. The order of the ids already selected is kept.
+// Selects or unselects `ids`. Ids are compared as text, like in
+// `selectedKeys`, so `'1'` and `1` are one row also when a wrapper mixes
+// them. The order of the ids already selected is kept.
 function changeSelection<Id extends string | number>(
   selected: Id[],
   ids: Id[],
