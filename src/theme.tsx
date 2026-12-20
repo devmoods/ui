@@ -112,6 +112,14 @@ export interface ThemeDefinition {
       l?: string;
     };
   };
+  actionSheet?: {
+    /**
+     * The look of `useActionSheet`. `list` is the default. `grouped` is the
+     * iOS look: centered rows in cards, a separate Cancel card on phones,
+     * and a popover next to the button on larger screens.
+     */
+    appearance?: 'list' | 'grouped';
+  };
   zIndex?: number[];
   /**
    * Media queries for phone, tablet and desktop. The CSS for responsive

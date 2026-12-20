@@ -6,7 +6,10 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
+  use,
+  useCallback,
   useId,
+  useInsertionEffect,
   useMemo,
   useRef,
   useState,
@@ -21,6 +24,8 @@ import {
 import { Modal } from './Modal';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
+import { useTheme } from './theme';
+import { PortalPlaceContext } from './usePortalRoot';
 import { useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
@@ -57,7 +62,18 @@ export interface ActionSheetOptions<Id extends string = string> {
   /** Show a search field. Defaults to true with more than ten actions. */
   searchable?: boolean;
   cancelLabel?: ReactNode;
+  /**
+   * `list` is a sheet with a heading and rows on phones, and a compact
+   * dialog on larger screens. `grouped` is the iOS look: centered rows in
+   * a card and Cancel in a card of its own on phones, and a popover next
+   * to the button that opened it on larger screens, without Cancel. Set it
+   * for the whole app with `actionSheet.appearance` in the theme. Defaults
+   * to that, or `list`.
+   */
+  appearance?: ActionSheetAppearance;
 }
+
+export type ActionSheetAppearance = 'list' | 'grouped';
 
 type Choose = <Id extends string>(
   options: ActionSheetOptions<Id>,
@@ -94,7 +110,25 @@ export function ActionSheetProvider({ children }: { children: ReactNode }) {
  */
 export function useActionSheet(): Choose {
   // Each request can only answer with an ID from its own actions or null.
-  return useDialogRequest(ActionSheetContext, 'ActionSheet') as Choose;
+  const request = useDialogRequest(ActionSheetContext, 'ActionSheet');
+  // Older themes, and themes made without it, have no `actionSheet`.
+  const { actionSheet } = useTheme().theme.tokens as {
+    actionSheet?: { appearance?: ActionSheetAppearance };
+  };
+  // Like the theme in useDialogRequest: the latest when asked, and the
+  // function stays the same when the theme changes.
+  const themeAppearance = useRef(actionSheet?.appearance);
+  useInsertionEffect(() => {
+    themeAppearance.current = actionSheet?.appearance;
+  }, [actionSheet?.appearance]);
+  return useCallback(
+    ((options) =>
+      request({
+        ...options,
+        appearance: options.appearance ?? themeAppearance.current,
+      })) as Choose,
+    [request],
+  );
 }
 
 interface SheetProps extends ActionSheetOptions {
@@ -109,11 +143,25 @@ function ActionSheet({
   actions,
   searchable = actions.length > 10,
   cancelLabel,
+  appearance,
   isOpen,
   answer,
   revision,
 }: SheetProps) {
   const isSheet = useResponsiveValue([true, false, false]);
+  const grouped = appearance === 'grouped';
+  const isPopover = grouped && !isSheet;
+  // What the sheet was opened from. A press on an icon in a button counts
+  // as the button. Not `finalFocus`, which is empty while the open modal
+  // makes the page inert.
+  const field = use(PortalPlaceContext)?.field;
+  const [placeNextToAnchor] = useState(() =>
+    placeNextTo(() =>
+      field?.isConnected
+        ? (field.closest('button, a[href], [role="button"]') ?? field)
+        : null,
+    ),
+  );
   const searchRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   // On phones, leave the keyboard closed until the user taps Search.
@@ -131,31 +179,51 @@ function ActionSheet({
     }
   }, [revision, preferredFocus]);
 
+  // `message={cond && 'Text'}` gives false. It renders nothing, so it
+  // must not leave an empty description and a gap either.
+  const description = message != null &&
+    typeof message !== 'boolean' &&
+    message !== '' && (
+      <Ariakit.DialogDescription render={<div />} className={styles.message}>
+        {message}
+      </Ariakit.DialogDescription>
+    );
+
   return (
     <Modal
-      title={title}
+      // The grouped look shows the title in its card.
+      title={grouped ? undefined : title}
       sheet={isSheet}
-      className={cx(styles.dialog, !isSheet && styles.compact)}
+      ref={isPopover ? placeNextToAnchor : undefined}
+      className={cx(
+        styles.dialog,
+        !isSheet && !grouped && styles.compact,
+        grouped && styles.grouped,
+        isPopover && styles.popover,
+      )}
       initialFocusRef={initialFocusRef}
       isOpen={isOpen}
       onDismiss={() => answer(null)}
       hideCloseButton
     >
-      {/* `message={cond && 'Text'}` gives false. It renders nothing, so it
-          must not leave an empty description and a gap either. */}
-      {message != null && typeof message !== 'boolean' && message !== '' && (
-        <Ariakit.DialogDescription
-          // A new request starts with a new message, like the actions. Not
-          // the same key as Actions, which is next to it.
-          key={`message-${revision}`}
-          render={<div />}
-          className={styles.message}
-        >
-          {message}
-        </Ariakit.DialogDescription>
-      )}
       <Actions
+        // A new request starts with a new message and new actions.
         key={revision}
+        header={
+          grouped ? (
+            <div className={styles.header}>
+              <Ariakit.DialogHeading className={styles.title}>
+                {title}
+              </Ariakit.DialogHeading>
+              {description}
+            </div>
+          ) : (
+            description
+          )
+        }
+        grouped={grouped}
+        // On an iPad, a tap outside closes the popover. Escape does too.
+        hasCancel={!isPopover}
         actions={actions}
         searchable={searchable}
         cancelLabel={cancelLabel}
@@ -167,15 +235,21 @@ function ActionSheet({
   );
 }
 
-interface ActionsProps extends Omit<
+interface ActionsProps extends Pick<
   SheetProps,
-  'title' | 'message' | 'isOpen' | 'revision'
+  'actions' | 'searchable' | 'cancelLabel' | 'answer'
 > {
+  header: ReactNode;
+  grouped: boolean;
+  hasCancel: boolean;
   searchRef: RefObject<HTMLInputElement | null>;
   buttonRef: RefObject<HTMLButtonElement | null>;
 }
 
 function Actions({
+  header,
+  grouped,
+  hasCancel,
   actions,
   searchable,
   cancelLabel,
@@ -232,8 +306,9 @@ function Actions({
     }
   }
 
-  return (
+  const choices = (
     <>
+      {header}
       {searchable && (
         <SearchInput
           ref={searchRef}
@@ -258,18 +333,93 @@ function Actions({
             onClick={() => answer(action.id)}
           />
         ))}
-        {shown.length === 0 && <div role="status">{t('picker.noMatches')}</div>}
+        {shown.length === 0 && (
+          <div role="status" className={styles.empty}>
+            {t('picker.noMatches')}
+          </div>
+        )}
       </div>
-      <Button
-        variant="outlined"
-        className={styles.cancel}
-        ref={first < 0 ? buttonRef : undefined}
-        onClick={() => answer(null)}
-      >
-        {cancelLabel ?? t('dialog.cancel')}
-      </Button>
     </>
   );
+  const cancelProps = {
+    ref: first < 0 ? buttonRef : undefined,
+    onClick: () => answer(null),
+    children: cancelLabel ?? t('dialog.cancel'),
+  };
+
+  if (!grouped) {
+    return (
+      <>
+        {choices}
+        <Button variant="outlined" className={styles.cancel} {...cancelProps} />
+      </>
+    );
+  }
+  return (
+    <>
+      <div className={styles.group}>{choices}</div>
+      {hasCancel && (
+        <button type="button" className={styles.cancelGroup} {...cancelProps} />
+      )}
+    </>
+  );
+}
+
+const margin = 16;
+const gap = 8;
+
+// A ref for the popover of the grouped look on larger screens. It is placed
+// below the button it was opened from, or above when there is no room
+// below, like on an iPad. Without that button, or when it is hidden, as
+// an item of a menu that closed, it is centered. The
+// position is written straight to the element, at most once per frame.
+function placeNextTo(getAnchor: () => Element | null) {
+  return (element: HTMLElement | null) => {
+    // React 19 calls a ref with a cleanup function only with the element.
+    const panel = element!;
+    const win = panel.ownerDocument.defaultView!;
+    let frame: number | null = null;
+    const update = () => {
+      frame = null;
+      const { clientWidth, clientHeight } = panel.ownerDocument.documentElement;
+      const width = panel.offsetWidth;
+      const height = panel.offsetHeight;
+      const anchor = getAnchor()?.getBoundingClientRect();
+      let left = (clientWidth - width) / 2;
+      let top = (clientHeight - height) / 2;
+      if (anchor && (anchor.width > 0 || anchor.height > 0)) {
+        left = anchor.left + anchor.width / 2 - width / 2;
+        const below = clientHeight - margin - anchor.bottom - gap;
+        const above = anchor.top - gap - margin;
+        top =
+          height <= below || below >= above
+            ? anchor.bottom + gap
+            : anchor.top - gap - height;
+      }
+      const clamp = (value: number, max: number) =>
+        Math.max(margin, Math.min(value, max - margin));
+      panel.style.left = `${clamp(left, clientWidth - width)}px`;
+      panel.style.top = `${clamp(top, clientHeight - height)}px`;
+    };
+    const schedule = () => {
+      frame ??= win.requestAnimationFrame(update);
+    };
+    update();
+    // A new request, a search or the panel showing changes its size.
+    const resize = win.ResizeObserver && new win.ResizeObserver(update);
+    resize?.observe(panel);
+    win.addEventListener('resize', schedule);
+    // Capture, so scrolling inside any container moves it too.
+    win.addEventListener('scroll', schedule, { capture: true, passive: true });
+    return () => {
+      resize?.disconnect();
+      win.removeEventListener('resize', schedule);
+      win.removeEventListener('scroll', schedule, { capture: true });
+      if (frame != null) {
+        win.cancelAnimationFrame(frame);
+      }
+    };
+  };
 }
 
 // The label, and the description when it is plain text. A new line keeps

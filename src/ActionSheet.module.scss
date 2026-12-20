@@ -94,3 +94,206 @@
 .cancel {
   min-height: 44px;
 }
+
+.empty {
+  padding: var(--spacing-s);
+}
+
+/**
+ * The grouped look, like iOS. The Modal panel is see-through and only
+ * holds the cards. The selectors are longer than the ones in
+ * Modal.module.scss, which paint the panel, also in dark mode.
+ */
+.dialog.grouped.grouped.grouped {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  // No full-width surface below the sheet when it is pulled up.
+  &::after {
+    display: none;
+  }
+
+  // The title is in the card, and the sheet has no handle.
+  > header {
+    display: none;
+  }
+
+  > section {
+    gap: var(--spacing-xs);
+    padding: var(--spacing-xs);
+    padding-inline: max(var(--spacing-xs), env(safe-area-inset-left, 0px))
+      max(var(--spacing-xs), env(safe-area-inset-right, 0px));
+
+    // Modal's strip of surface at the top of the content.
+    &::before {
+      display: none;
+    }
+  }
+}
+
+.group,
+.cancelGroup {
+  flex-shrink: 0;
+  border-radius: var(--border-radius-m);
+  background-color: var(--colors-surface);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+// Not the `background` shorthand, which would hide the pressed tint of
+// Cancel.
+[data-gray-scale='dark'] .grouped:not([data-mode='light']) .group,
+[data-gray-scale='dark'] .grouped:not([data-mode='light']) .cancelGroup,
+.grouped[data-mode='dark'] .group,
+.grouped[data-mode='dark'] .cancelGroup {
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  background-color: var(--colors-gray-05);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  padding: var(--spacing-s) var(--spacing-m);
+  color: var(--colors-gray-50);
+  font-size: calc(13px * var(--typography-scale, 1));
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.group .search {
+  margin: 0 var(--spacing-s) var(--spacing-s);
+}
+
+.group .list {
+  flex-shrink: 1;
+  gap: 0;
+  padding: 0;
+  margin: 0;
+}
+
+// A thin line above each row, but not at the top of the card.
+.group .list > * {
+  border-top: 1px solid
+    color-mix(in srgb, var(--colors-primary-text) 15%, transparent);
+}
+
+.group > .list:first-child > :first-child {
+  border-top: 0;
+}
+
+.group .empty {
+  text-align: center;
+}
+
+.grouped .action,
+.cancelGroup {
+  justify-content: center;
+  min-height: 56px;
+  padding: var(--spacing-s) var(--spacing-m);
+  color: var(--colors-active-text);
+  font-size: calc(18px * var(--typography-scale, 1));
+  text-align: center;
+}
+
+.grouped .action {
+  border-radius: 0;
+
+  // Inside the card, which cuts off what is outside it.
+  &:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  // On the card, which has its own color.
+  @media (hover: hover) {
+    &:enabled:hover {
+      background: color-mix(in srgb, currentColor 7%, transparent);
+    }
+  }
+
+  &:enabled:active {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+}
+
+.grouped .text {
+  font-weight: 400;
+}
+
+.grouped .danger {
+  color: var(--colors-danger-text);
+}
+
+.grouped .action:disabled {
+  color: var(--colors-gray-50);
+}
+
+.cancelGroup {
+  display: flex;
+  align-items: center;
+  border: 0;
+  font: inherit;
+  font-size: calc(18px * var(--typography-scale, 1));
+  font-weight: 600;
+  cursor: var(--cursor-pointer);
+  touch-action: manipulation;
+  user-select: none;
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background-image: linear-gradient(
+        color-mix(in srgb, currentColor 7%, transparent) 0 0
+      );
+    }
+  }
+
+  &:active {
+    background-image: linear-gradient(
+      color-mix(in srgb, currentColor 14%, transparent) 0 0
+    );
+  }
+}
+
+/**
+ * On larger screens the grouped look is a popover next to its button, like
+ * on an iPad. ActionSheet sets `top` and `left`. The panel is the card.
+ */
+.dialog.grouped.grouped.grouped.popover {
+  inset: auto;
+  margin: 0;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  border-radius: var(--border-radius-m);
+  box-shadow: var(--shadows-elevation2);
+
+  > section {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    padding: 0;
+  }
+}
+
+.popover .group {
+  flex: 1;
+}
+
+// Like on an iPad, the page is not dimmed behind the popover.
+:global([data-backdrop]):has(+ .popover) {
+  background: transparent;
+}

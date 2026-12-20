@@ -14,7 +14,11 @@ import {
 } from 'react';
 import { onTestFinished } from 'vitest';
 
-import { ActionSheetProvider, useActionSheet } from './ActionSheet';
+import {
+  type ActionSheetOptions,
+  ActionSheetProvider,
+  useActionSheet,
+} from './ActionSheet';
 import { Combobox } from './Combobox';
 import { CommandPalette } from './CommandPalette';
 import { ConfirmProvider, useConfirm } from './Confirm';
@@ -97,13 +101,21 @@ function AskButton() {
   );
 }
 
-function ChooseButton() {
+function ChooseButton({
+  appearance,
+}: {
+  appearance?: ActionSheetOptions['appearance'];
+}) {
   const choose = useActionSheet();
   return (
     <button
       type="button"
       onClick={() =>
-        choose({ title: 'Overlay', actions: [{ id: 'edit', label: 'Edit' }] })
+        choose({
+          title: 'Overlay',
+          appearance,
+          actions: [{ id: 'edit', label: 'Edit' }],
+        })
       }
     >
       Open
@@ -259,6 +271,17 @@ const overlays: Overlay[] = [
   {
     name: 'ActionSheet',
     render: () => <ChooseButton />,
+    wrapper: ActionSheetProvider,
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog', 'Overlay');
+    },
+    isOpen: () => visible('dialog', 'Overlay'),
+  },
+  {
+    // A popover by its button on larger screens, like the tests run.
+    name: 'ActionSheet grouped',
+    render: () => <ChooseButton appearance="grouped" />,
     wrapper: ActionSheetProvider,
     open: async (user) => {
       await user.click(trigger());
@@ -443,6 +466,7 @@ test('every popup is checked', () => {
     'ImageLightbox',
     'Confirm',
     'ActionSheet',
+    'ActionSheet grouped',
     'Popover',
     'DropdownMenu',
     'Tooltip',
@@ -599,6 +623,7 @@ const modalOverlays = [
   'ImageLightbox',
   'Confirm',
   'ActionSheet',
+  'ActionSheet grouped',
 ];
 
 describe.each(

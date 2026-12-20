@@ -18,6 +18,7 @@ import {
 import { type ButtonIntent } from './Button';
 import { LocaleProvider, useLocale } from './LocaleProvider';
 import { Modal } from './Modal';
+import { ThemeProvider, createTheme } from './theme';
 
 const actions = [
   { id: 'share', label: 'Share', icon: <span>Decorative</span> },
@@ -535,4 +536,172 @@ test('an action takes any ButtonIntent, so old factories still compile', () => {
     return { id: 'save', label: 'Save', intent };
   }
   expect(action('neutral').intent).toBe('neutral');
+});
+
+// matchMedia only matches the phone breakpoint, so the sheet is a phone
+// sheet. Call the returned function to undo it.
+function asPhone() {
+  const original = window.matchMedia;
+  window.matchMedia = (query) => {
+    const media = original(query);
+    Object.defineProperty(media, 'matches', {
+      value: query.includes('min-width: 0px'),
+    });
+    return media;
+  };
+  return () => {
+    window.matchMedia = original;
+  };
+}
+
+// jsdom has no layout. A window of 1000 by 800, and a popover of 320 by
+// 200.
+function withLayout() {
+  vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(
+    1000,
+  );
+  vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+    800,
+  );
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(320);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(200);
+}
+
+test('grouped on larger screens is a popover by its button, without Cancel', async () => {
+  withLayout();
+  const user = userEvent.setup();
+  render(
+    <ActionSheetProvider>
+      <More
+        title="Summer trip"
+        message="Shared with 4 people."
+        appearance="grouped"
+        actions={actions}
+      />
+    </ActionSheetProvider>,
+  );
+  const trigger = button('More');
+  let anchor = new DOMRect(500, 100, 80, 44);
+  vi.spyOn(trigger, 'getBoundingClientRect').mockImplementation(() => anchor);
+  await user.click(trigger);
+  const dialog = await screen.findByRole('dialog', { name: 'Summer trip' });
+  expect(dialog).toHaveAccessibleDescription('Shared with 4 people.');
+  // The title is in the card, as the heading that names the dialog.
+  expect(
+    screen.getByRole('heading', { name: 'Summer trip' }).closest('header'),
+  ).toBeNull();
+  // Centered below the button.
+  expect(dialog.style.left).toBe(`${540 - 160}px`);
+  expect(dialog.style.top).toBe(`${144 + 8}px`);
+  // Above it when there is no room below, and inside the window.
+  anchor = new DOMRect(980, 700, 20, 44);
+  fireEvent(window, new Event('resize'));
+  await waitFor(() => expect(dialog.style.top).toBe(`${700 - 8 - 200}px`));
+  expect(dialog.style.left).toBe(`${1000 - 16 - 320}px`);
+  // A tap outside or Escape cancels, as on an iPad.
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+  await waitFor(() => expect(button('Share')).toHaveFocus());
+  await user.keyboard('{ArrowDown}');
+  expect(button('Move')).toHaveFocus();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
+  await waitFor(() => expect(trigger).toHaveFocus());
+});
+
+test('grouped without a button to show it by is centered', async () => {
+  withLayout();
+  const cancelFrame = vi.spyOn(window, 'cancelAnimationFrame');
+  const { result, unmount } = renderHook(useActionSheet, {
+    wrapper: ActionSheetProvider,
+  });
+  await act(async () => {
+    void result.current({ title: 'Project', appearance: 'grouped', actions });
+  });
+  const dialog = await screen.findByRole('dialog', { name: 'Project' });
+  expect(dialog.style.left).toBe(`${(1000 - 320) / 2}px`);
+  expect(dialog.style.top).toBe(`${(800 - 200) / 2}px`);
+  // A move that waits for the next frame is dropped when it closes.
+  fireEvent.scroll(window);
+  unmount();
+  expect(cancelFrame).toHaveBeenCalled();
+});
+
+test('grouped on phones has Cancel in a card of its own', async () => {
+  const restore = asPhone();
+  try {
+    const user = userEvent.setup();
+    render(
+      <ActionSheetProvider>
+        <More title="Project" appearance="grouped" actions={actions} />
+      </ActionSheetProvider>,
+    );
+    await user.click(button('More'));
+    const dialog = await screen.findByRole('dialog', { name: 'Project' });
+    // Placed by the sheet, not next to the button.
+    expect(dialog.style.top).toBe('');
+    await user.click(button('Cancel'));
+    await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
+  } finally {
+    restore();
+  }
+});
+
+test('the theme picks the look, and the options win', async () => {
+  const user = userEvent.setup();
+  render(
+    <ThemeProvider
+      theme={createTheme({ actionSheet: { appearance: 'grouped' } })}
+      injectCssCustomProperties={false}
+    >
+      <ActionSheetProvider>
+        <More title="Grouped" actions={actions} />
+        <More title="List" appearance="list" actions={actions} />
+      </ActionSheetProvider>
+    </ThemeProvider>,
+  );
+  const [grouped, list] = screen.getAllByRole('button', { name: 'More' });
+  await user.click(grouped);
+  await screen.findByRole('dialog', { name: 'Grouped' });
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await user.click(list);
+  await screen.findByRole('dialog', { name: 'List' });
+  expect(button('Cancel')).toBeInTheDocument();
+});
+
+test('grouped is shown by a field that is not a button, and centered when it is gone', async () => {
+  withLayout();
+  function Row() {
+    const choose = useActionSheet();
+    return (
+      <div
+        role="row"
+        tabIndex={0}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            void choose({ title: 'Row', appearance: 'grouped', actions });
+          }
+        }}
+      />
+    );
+  }
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <ActionSheetProvider>
+      <Row />
+    </ActionSheetProvider>,
+  );
+  const row = screen.getByRole('row');
+  vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(100, 100, 200, 40),
+  );
+  row.focus();
+  await user.keyboard('{Enter}');
+  const dialog = await screen.findByRole('dialog', { name: 'Row' });
+  expect(dialog.style.left).toBe(`${200 - 160}px`);
+  rerender(<ActionSheetProvider>{null}</ActionSheetProvider>);
+  expect(row).not.toBeInTheDocument();
+  fireEvent(window, new Event('resize'));
+  await waitFor(() => expect(dialog.style.left).toBe(`${(1000 - 320) / 2}px`));
 });
