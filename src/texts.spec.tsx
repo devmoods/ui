@@ -29,6 +29,7 @@ import {
   PaginationControls,
   PaginationControlsRowLimitSelect,
 } from './Table/PaginationControls';
+import { SmartTable } from './Table/Table';
 import { TableFilterPanel } from './Table/TableFilterPanel';
 import {
   type ComponentTexts,
@@ -400,6 +401,32 @@ describe('the Norwegian texts', () => {
       screen.getByRole('combobox', { name: 'Skriv en kommando eller søk' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Ingen treff');
+  });
+
+  test('SmartTable selection, also with a dictionary from before it', () => {
+    // An app's own dictionary from 2.27 has no selection texts, and must
+    // still compile without a cast.
+    const {
+      'tableSelection.selectPage': _page,
+      'tableSelection.selectRow': _row,
+      ...before
+    } = nbTexts;
+    const dictionary: ComponentTexts = before;
+    renderWithTexts(
+      <SmartTable
+        items={[{ id: 1, name: 'Kari' }]}
+        columns={[{ id: 'name', header: 'Navn', renderCell: (x) => x.name }]}
+        selectedIds={[]}
+      />,
+      dictionary,
+    );
+    // The library's texts for the locale fill in.
+    expect(
+      screen.getByRole('checkbox', { name: 'Velg alle rader på denne siden' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'Velg Kari' }),
+    ).toBeInTheDocument();
   });
 
   test('PaginationControls', async () => {

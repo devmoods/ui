@@ -2,8 +2,8 @@
 
 A small Next.js app that uses `@devmoods/ui` the way an app does, and
 Playwright tests that check server rendering (SSR) and hydration in
-Chromium. The hotkeys, Input, Spreadsheet, toast, toast overlay and top layer
-tests also run in Firefox and WebKit.
+Chromium. The hotkeys, Input, Spreadsheet, toast, toast overlay, top layer
+and table selection tests also run in Firefox and WebKit.
 Background: issue #16.
 
 ```sh
@@ -66,6 +66,11 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   `SmartTable` with a search from the start finds the same rows in a
   Turkish browser as on the server, and sort buttons in forced colors and
   in a plain table.
+- `tests/table-selection.spec.ts`: row selection in `SmartTable`, also in
+  Firefox and WebKit. Shift and a click on the box of a row selects or
+  unselects the rows between (Firefox does not pass a click on a label
+  with Shift held on to the checkbox), and selecting a row does not tint
+  the rows of a table inside it.
 - `tests/chips.spec.ts`: the colors of chips with an error and in forced
   colors, and of partly checked chips, which jsdom can not see.
 - `tests/error-styles.spec.ts`: styles that win by the order of their CSS

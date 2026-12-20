@@ -57,6 +57,61 @@ function PlainTable() {
   );
 }
 
+// A table inside a cell of a table with row selection. Selecting the outer
+// row must not tint the rows of the inner table.
+function NestedSelection() {
+  const [selected, setSelected] = useState<number[]>([]);
+  return (
+    <SmartTable
+      id="nested"
+      caption="Nested"
+      items={people}
+      selectedIds={selected}
+      onSelectionChange={setSelected}
+      columns={[
+        ...columns,
+        {
+          id: 'inner',
+          header: 'Inner',
+          renderCell: (person: Person) => (
+            <SmartTable
+              id={`inner-${person.id}`}
+              caption="Inner"
+              items={[{ id: 1, city: 'Oslo' }]}
+            />
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+// Row selection with enough rows for a Shift click range.
+function Selection() {
+  const [selected, setSelected] = useState<number[]>([]);
+  return (
+    <SmartTable
+      id="selection"
+      caption="Selection"
+      items={[
+        { id: 1, name: 'Anna' },
+        { id: 2, name: 'Bo' },
+        { id: 3, name: 'Cato' },
+        { id: 4, name: 'Dina' },
+      ]}
+      columns={[
+        {
+          id: 'name',
+          header: 'Name',
+          renderCell: (person: { name: string }) => person.name,
+        },
+      ]}
+      selectedIds={selected}
+      onSelectionChange={setSelected}
+    />
+  );
+}
+
 export default function TablesPage() {
   return (
     <main>
@@ -93,6 +148,8 @@ export default function TablesPage() {
         ]}
         search="i"
       />
+      <NestedSelection />
+      <Selection />
     </main>
   );
 }

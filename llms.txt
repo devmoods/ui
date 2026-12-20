@@ -2925,6 +2925,88 @@ export function MemberList({ members }: { members: Member[] }) {
   go back to page 1 yourself. "Search as the user types" shows how to
   wait until the user stops typing.
 
+### Select rows
+
+Pass `selectedIds` and `onSelectionChange` to pick rows, for actions like
+Archive or Delete. The table adds a column of checkboxes. Show the
+buttons yourself, above the table.
+
+```tsx
+import { Button, SmartTable, Stack, TableContainer } from '@devmoods/ui';
+import { useState } from 'react';
+
+interface Task {
+  id: number;
+  title: string;
+  owner: string;
+}
+
+export function ArchiveTasks({
+  tasks,
+  onArchive,
+}: {
+  tasks: Task[];
+  onArchive: (ids: number[]) => void;
+}) {
+  const [selected, setSelected] = useState<number[]>([]);
+
+  return (
+    <Stack spacing="s">
+      <Stack horizontal spacing="s" alignItems="center">
+        <Button
+          variant="outlined"
+          disabled={selected.length === 0}
+          onClick={() => {
+            onArchive(selected);
+            setSelected([]);
+          }}
+        >
+          Archive
+        </Button>
+        <span className="dmk-text-muted">{selected.length} selected</span>
+      </Stack>
+      <TableContainer>
+        <SmartTable
+          caption="Tasks"
+          items={tasks}
+          selectedIds={selected}
+          onSelectionChange={setSelected}
+          columns={[
+            {
+              id: 'title',
+              header: 'Title',
+              renderCell: (task) => task.title,
+            },
+            {
+              id: 'owner',
+              header: 'Owner',
+              renderCell: (task) => task.owner,
+            },
+          ]}
+        />
+      </TableContainer>
+    </Stack>
+  );
+}
+```
+
+- The ids come from `getRowId`, or else the row's `id` field, and have
+  its type. A row without one gets no checkbox. For ids as texts, like
+  from the URL, when the rows have numbers, pass
+  `getRowId={(row) => String(row.id)}`.
+- The checkbox in the header selects or unselects the rows on the page,
+  after the search. Shift and click selects or unselects every row on
+  the page between the last click and this one.
+- The table only adds and removes the ids of the rows the user clicks.
+  Ids are kept when the user goes to another page, sorts or searches,
+  also with `manual`, so `selected.length` counts rows that are not on
+  screen. When rows are deleted or archived, take their ids out, like
+  `setSelected([])` above.
+- Screen readers read a row checkbox as "Select" and the text in the
+  first column, like "Select Write report". So put a text that names the
+  row in the first column.
+- Selected rows get a light tint of the theme's primary color.
+
 ### Tables with data from an API
 
 When the server sorts and paginates, pass `manual`. The table shows
