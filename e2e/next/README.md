@@ -85,8 +85,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/table-cards.spec.ts`: `layout` on `Table` and `SmartTable`, also
   in Firefox and WebKit. On a phone each row is a card with a title and
   labeled values, a long row header wraps, the headers are sort buttons
-  (a long one wraps), a button in a header without a sort can be seen and
-  used, and screen readers do not read the labels. A tap on a card does
+  (a long one wraps), a button or field in a header without a sort and a
+  focusable header can be seen and used (also without `:has()`), a long
+  empty state wraps, and screen readers do not read the labels. A tap on a card does
   not sort, and on touch a card with a link keeps its height and is at
   least 44px. On a desktop the same table has normal rows, and sticky
   headers stick with their cells.

@@ -212,11 +212,95 @@ test.describe('on a phone', () => {
     const pickBox = await box(pick);
     expect(pickBox.width).toBeGreaterThan(40);
     expect(pickBox.height).toBeGreaterThan(20);
+    // The column's 10% width does not squeeze the label.
+    expect(
+      await pick.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
 
     await page.keyboard.press('Enter');
     await expect(pick).toHaveText('Pick all (1)');
     await pick.tap();
     await expect(pick).toHaveText('Pick all (2)');
+  });
+
+  test('a field in a header gets the tap, not the next sort button', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/table-cards');
+    const headers = page.locator('#headers');
+    const filter = headers.getByRole('textbox', { name: 'Filter city' });
+    const header = filter.locator('xpath=..');
+    await header.scrollIntoViewIfNeeded();
+    const field = await box(filter);
+    const headerBox = await box(header);
+    // The header holds the whole field, not 30% of the row.
+    expect(headerBox.x + headerBox.width).toBeGreaterThanOrEqual(
+      field.x + field.width - 1,
+    );
+    await page.touchscreen.tap(
+      field.x + field.width - 5,
+      field.y + field.height / 2,
+    );
+    await expect(filter).toBeFocused();
+    const sortTh = headers
+      .getByRole('button', { name: /Amount credited/ })
+      .locator('xpath=..');
+    await expect(sortTh).not.toHaveAttribute('aria-sort');
+  });
+
+  test('a focusable header is not hidden', async ({ page }) => {
+    await expectCleanHydration(page, '/table-cards');
+    const own = page.locator('#own-sortable');
+    const notes = own.getByRole('columnheader', { name: 'Notes' });
+    await own.getByRole('button', { name: 'Name' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(notes).toBeFocused();
+    const notesBox = await box(notes);
+    expect(notesBox.width).toBeGreaterThan(20);
+    expect(await notes.evaluate((el) => getComputedStyle(el).clipPath)).toBe(
+      'none',
+    );
+  });
+
+  test('without :has(), header controls and text show', async ({ page }) => {
+    await expectCleanHydration(page, '/table-cards');
+    // Like a browser without :has(), which drops these rules.
+    await page.evaluate(() => {
+      for (const sheet of document.styleSheets) {
+        const rules = sheet.cssRules;
+        for (let i = rules.length - 1; i >= 0; i--) {
+          const text = (rules[i] as CSSStyleRule).selectorText ?? '';
+          if (text.includes('thead') && text.includes(':has(')) {
+            sheet.deleteRule(i);
+          }
+        }
+      }
+    });
+    const pick = page
+      .locator('#headers')
+      .getByRole('button', { name: /Pick all/ });
+    await pick.focus();
+    expect((await box(pick)).width).toBeGreaterThan(40);
+    expect(
+      await pick
+        .locator('xpath=..')
+        .evaluate((el) => getComputedStyle(el).clipPath),
+    ).toBe('none');
+    const city = page
+      .locator('#own-plain')
+      .getByRole('columnheader', { name: 'City' });
+    expect((await box(city)).width).toBeGreaterThan(20);
+  });
+
+  test('a long empty state wraps', async ({ page }) => {
+    await expectCleanHydration(page, '/table-cards');
+    const empty = page.locator('#empty');
+    const container = empty.locator('xpath=..');
+    expect(
+      await container.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    const message = await box(empty.getByText(/Sorry, no orders/));
+    expect(message.height).toBeGreaterThan(30);
   });
 });
 

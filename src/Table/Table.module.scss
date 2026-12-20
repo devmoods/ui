@@ -360,29 +360,32 @@ $cell-line: var(--colors-border) 0 -1px 0 0 inset;
   }
 }
 
-// Other headers are only for screen readers, which still read the table.
-// Headers with a control, like a button, show it next to the sort buttons,
-// so it is not focused while hidden. Browsers without :has() drop that
-// rule, and hide them too.
+// Headers without a sort show what they hold, like a button or a field,
+// next to the sort buttons, sized to it. `width` from the column is in the
+// style attribute, so min and max set the width.
 $plain: ':not([data-sortable="true"], .selectCell)';
-$controls: 'a, button, input, select, textarea, summary, [tabindex], [contenteditable]';
 
 .cards > thead > tr > th#{$plain} {
-  position: pick($cards, absolute, static);
-  max-width: pick($cards, 1px, none);
-  max-height: pick($cards, 1px, none);
+  min-width: pick($cards, fit-content, auto);
+  max-width: pick($cards, fit-content, none);
   padding: pick($cards, 0, var(--spacing-s));
-  overflow: pick($cards, hidden, visible);
-  clip-path: pick($cards, inset(50%), none);
+  white-space: pick($cards, normal, nowrap);
+  overflow-wrap: pick($cards, anywhere, normal);
 }
 
-.cards > thead > tr > th#{$plain}:has(#{$controls}) {
-  position: static;
-  max-width: pick($cards, 100%, none);
-  max-height: none;
-  padding: pick($cards, 0, var(--spacing-s));
-  overflow: visible;
-  clip-path: none;
+// Headers with only text are for screen readers, which still read the
+// table. Not when the header or something in it can take focus, or it
+// would be focused while hidden. Browsers without :has() drop this rule,
+// and show the text.
+$no-controls: ':not([tabindex], [contenteditable], :has(a, button, input, select, textarea, summary, [tabindex], [contenteditable]))';
+
+.cards > thead > tr > th#{$plain}#{$no-controls} {
+  position: pick($cards, absolute, static);
+  min-width: pick($cards, 0, auto);
+  max-width: pick($cards, 1px, none);
+  max-height: pick($cards, 1px, none);
+  overflow: pick($cards, hidden, visible);
+  clip-path: pick($cards, inset(50%), none);
 }
 
 // Sticky headers stick only in the table layout. These come last, with
@@ -395,11 +398,11 @@ $controls: 'a, button, input, select, textarea, summary, [tabindex], [contentedi
 }
 
 .cards > thead > tr > th[data-sticky='true']#{$plain} {
-  position: pick($cards, absolute, sticky);
+  position: pick($cards, static, sticky);
 }
 
-.cards > thead > tr > th[data-sticky='true']#{$plain}:has(#{$controls}) {
-  position: pick($cards, static, sticky);
+.cards > thead > tr > th[data-sticky='true']#{$plain}#{$no-controls} {
+  position: pick($cards, absolute, sticky);
 }
 
 .cards > tbody > tr {
@@ -501,8 +504,11 @@ $value-cell: '.cards > tbody > tr > #{$cell}:not(.selectCell, :first-child, .sel
   display: pick($cards, block, table-row);
 }
 
+// The empty state and the app's footer rows, like a long message, wrap.
 .cards > tfoot > tr > td {
   display: pick($cards, block, table-cell);
+  white-space: pick($cards, normal, nowrap);
+  overflow-wrap: pick($cards, anywhere, normal);
 }
 
 // Rows with a LinkOverlay are at least 44px high on touch screens. A card

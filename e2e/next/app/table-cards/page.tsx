@@ -120,7 +120,8 @@ function OwnMarkup({ id, sortable }: { id: string; sortable: boolean }) {
               <th data-sticky="true">Name</th>
             )}
             <th>City</th>
-            <th>Notes</th>
+            {/* Focusable itself, so it must not be hidden. */}
+            <th tabIndex={0}>Notes</th>
           </tr>
         )}
         renderRow={(member) => (
@@ -137,7 +138,8 @@ function OwnMarkup({ id, sortable }: { id: string; sortable: boolean }) {
   );
 }
 
-// A long sortable header, and a header with a button and no sort.
+// A long sortable header, and headers with a field or a button and no
+// sort, with widths in percent.
 function Headers() {
   const [picked, setPicked] = useState(0);
   return (
@@ -149,6 +151,13 @@ function Headers() {
         items={people}
         columns={[
           { id: 'name', header: 'Name', renderCell: (person) => person.name },
+          {
+            id: 'city',
+            header: <input aria-label="Filter city" />,
+            sort: false,
+            width: 30,
+            renderCell: (person) => person.city,
+          },
           {
             id: 'age',
             header:
@@ -163,7 +172,8 @@ function Headers() {
               </Button>
             ),
             sort: false,
-            renderCell: (person) => person.city,
+            width: 10,
+            renderCell: () => 'yes',
           },
         ]}
       />
@@ -204,6 +214,25 @@ export default function TableCardsPage() {
       <OwnMarkup id="own-sortable" sortable />
       <OwnMarkup id="own-plain" sortable={false} />
       <Headers />
+      <TableContainer>
+        <SmartTable
+          id="empty"
+          caption="Empty"
+          layout="cards"
+          items={[] as Person[]}
+          columns={[
+            { id: 'name', header: 'Name', renderCell: (person) => person.name },
+          ]}
+          renderEmpty={({ numColumns }) => (
+            <tr>
+              <td colSpan={numColumns}>
+                Sorry, no orders match this filter. Try changing the search
+                terms or clearing filters.
+              </td>
+            </tr>
+          )}
+        />
+      </TableContainer>
       <Links id="links" />
       {/* Only the title left, like after hiding the other columns. */}
       <Links id="links-one" hidden={['city', 'age']} />

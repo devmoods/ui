@@ -3243,7 +3243,8 @@ export function OrderCards() {
   the bottom of the card.
 - The headers become a row of sort buttons above the cards. A long header
   wraps. Headers without a sort are hidden, unless they hold a control,
-  like a button, which then shows next to the sort buttons. Screen readers
+  like a button or a field, which then shows next to the sort buttons.
+  Long empty states and footer rows wrap too. Screen readers
   still read the table, with the header of each value. They do not read
   the labels twice, except in Safari before 17.4 and Firefox before 128.
 - `width` and `data-sticky` only count in the table layout.
