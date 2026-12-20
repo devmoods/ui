@@ -204,26 +204,15 @@ function View({
     ) {
       return;
     }
-    // After a tap or a swipe, hide the focus ring. A key brings it back.
-    const byPointer = lastInput.current === 'pointer';
-    const options = {
-      preventScroll: true,
-      ...(byPointer && { focusVisible: false }),
-    } as FocusOptions;
-    // Also clear a mark left by focus that went away without a blur.
-    content.toggleAttribute('data-pointer-focus', byPointer);
     const target = lastFocus.current;
     if (target && content.contains(target)) {
-      target.focus(options);
+      target.focus({ preventScroll: true });
     }
     // A new view, or the control we came from is gone or disabled.
     if (!content.contains(doc.activeElement)) {
-      content.focus(options);
+      content.focus({ preventScroll: true });
     }
-    if (doc.activeElement !== content) {
-      content.removeAttribute('data-pointer-focus');
-    }
-  }, [inert, mounted, lastInput]);
+  }, [inert, mounted]);
 
   const visible = use(ViewActiveContext) !== false && active;
   const enabled = visible && swipeBack;
@@ -305,8 +294,24 @@ function View({
         // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
         tabIndex={0}
         onFocusCapture={(event) => {
-          if (event.currentTarget.contains(event.target)) {
+          const content = event.currentTarget;
+          if (content.contains(event.target)) {
             lastFocus.current = event.target;
+          }
+          // An outer stack can restore focus here without running this
+          // view's effect. Leave the browser's ring alone on controls.
+          if (event.target === content) {
+            content.toggleAttribute(
+              'data-pointer-focus',
+              lastInput.current === 'pointer',
+            );
+          }
+        }}
+        onPointerDownCapture={(event) => {
+          // An edge swipe can start while the view still has keyboard focus.
+          const content = event.currentTarget;
+          if (content.ownerDocument.activeElement === content) {
+            content.setAttribute('data-pointer-focus', '');
           }
         }}
         onBlur={(event) => {

@@ -31,7 +31,7 @@ async function fingers(page: Page, safeAreaBottom = 0) {
     });
   }
   const touch = (
-    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
     points: Point[],
   ) =>
     cdp.send('Input.dispatchTouchEvent', {
@@ -50,6 +50,12 @@ async function fingers(page: Page, safeAreaBottom = 0) {
       await page.waitForTimeout(1000);
       await touch('touchEnd', []);
     },
+    startSwipe: async ({ x, y }: Point) => {
+      await touch('touchStart', [{ x, y }]);
+      await touch('touchMove', [{ x: x + 20, y }]);
+      await touch('touchMove', [{ x: x + 110, y }]);
+    },
+    cancelSwipe: () => touch('touchCancel', []),
     /** Moves a finger from one point to another in `steps` moves. */
     drag: async (from: Point, to: Point, steps = 12) => {
       await touch('touchStart', [from]);
@@ -1178,25 +1184,31 @@ test('a view focused after a tap or a swipe has no focus ring, after a key it ha
   // that focus. Turn it on without focus, like a tap in Safari on iOS.
   await page
     .getByRole('switch', { name: 'Enable swipe-back' })
-    .evaluate((el) => el.click());
-  const focusedView = () =>
-    page.evaluate(() => {
-      const view = document.activeElement!;
-      return {
-        view: view.matches('[tabindex="0"]:has(> *)'),
-        text: view.textContent!.slice(0, 9),
-        outline: getComputedStyle(view).outlineStyle,
-      };
-    });
+    .evaluate((el: HTMLElement) => el.click());
+  const views = trips.locator(':scope > div > [tabindex]');
+  const editor = views.nth(1);
+  const expectRing = async (view: Locator, outline: 'none' | 'solid') => {
+    await expect(view).toBeFocused();
+    await expect(view).toHaveCSS('outline-style', outline);
+  };
   const rome = trips.getByRole('button', { name: 'Rome' });
   const draft = trips.getByRole('textbox', { name: 'Notes for Rome' });
   await finger.tap(await centerOf(rome));
   await expect(draft).toBeVisible();
-  expect(await focusedView()).toEqual({
-    view: true,
-    text: 'All trips',
-    outline: 'none',
-  });
+  await expectRing(editor, 'none');
+  await page.keyboard.press('ArrowDown');
+  await expectRing(editor, 'solid');
+
+  // A field that gets focus back keeps the browser's own ring.
+  await draft.focus();
+  await finger.tap(
+    await centerOf(trips.getByRole('button', { name: 'Preview' })),
+  );
+  await finger.tap(
+    await centerOf(trips.getByRole('button', { name: 'Back to notes' })),
+  );
+  await expect(draft).toBeFocused();
+  expect(await draft.evaluate((el) => el.matches(':focus-visible'))).toBe(true);
 
   await trips.evaluate((el) =>
     el.scrollIntoView({ block: 'center', behavior: 'instant' }),
@@ -1205,19 +1217,23 @@ test('a view focused after a tap or a swipe has no focus ring, after a key it ha
   const from = { x: box.x + 10, y: box.y + box.height * 0.7 };
   await finger.drag(from, { x: from.x + 180, y: from.y });
   await expect(draft).toHaveCount(0);
-  await expect.poll(focusedView).toEqual({
-    view: true,
-    text: 'Amsterdam',
-    outline: 'none',
-  });
+  await expectRing(views.first(), 'none');
 
   await rome.focus();
   await page.keyboard.press('Enter');
-  await expect.poll(focusedView).toEqual({
-    view: true,
-    text: 'All trips',
-    outline: 'solid',
-  });
+  await expectRing(editor, 'solid');
+
+  // A swipe on a view focused with the keyboard hides its ring.
+  const left = (await editor.boundingBox())!.x;
+  await finger.startSwipe(from);
+  await expect
+    .poll(async () => (await editor.boundingBox())!.x)
+    .toBeCloseTo(left + 110, 0);
+  await expectRing(editor, 'none');
+  await finger.cancelSwipe();
+  await expect(draft).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await expectRing(editor, 'solid');
 });
 
 test('edge swipe previews, cancels and goes back just one view', async ({
@@ -1252,15 +1268,7 @@ test('edge swipe previews, cancels and goes back just one view', async ({
   const box = (await trips.boundingBox())!;
   const from = { x: box.x + 10, y: box.y + box.height * 0.7 };
   const left = await top.evaluate((el) => el.getBoundingClientRect().left);
-  const cdp = await page.context().newCDPSession(page);
-  const move = (dx: number) =>
-    cdp.send('Input.dispatchTouchEvent', {
-      type: dx ? 'touchMove' : 'touchStart',
-      touchPoints: [{ id: 1, x: from.x + dx, y: from.y }],
-    });
-  await move(0);
-  await move(20);
-  await move(110);
+  await finger.startSwipe(from);
   await expect
     .poll(() => top.evaluate((el) => el.getBoundingClientRect().left))
     .toBeCloseTo(left + 110, 0);
@@ -1269,10 +1277,7 @@ test('edge swipe previews, cancels and goes back just one view', async ({
   await expect(covered).toBeVisible();
   await covered.evaluate((el) => el.focus());
   await expect(covered).not.toBeFocused();
-  await cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchCancel',
-    touchPoints: [],
-  });
+  await finger.cancelSwipe();
   await expect
     .poll(() => top.evaluate((el) => el.getBoundingClientRect().left))
     .toBe(left);
