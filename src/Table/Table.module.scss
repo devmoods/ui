@@ -376,6 +376,8 @@ $cell-line: var(--colors-border) 0 -1px 0 0 inset;
 }
 
 .cards > tbody > tr {
+  // The focus ring of a LinkOverlay follows the round corners.
+  --link-overlay-radius: pick($cards, var(--border-radius-m), 0);
   display: pick($cards, grid, table-row);
   grid-template-columns: minmax(0, 1fr) auto;
   height: pick($cards, auto, var(--table-tbody-row-height));
@@ -472,4 +474,20 @@ $value-cell: '.cards > tbody > tr > td:not(.selectCell, :first-child, .selectCel
 
 .cards > tfoot > tr > td {
   display: pick($cards, block, table-cell);
+}
+
+// Rows with a LinkOverlay are at least 44px high on touch screens. A card
+// is higher, and must not be cut to that. The same selector as there, and
+// one more class, so this wins.
+@media (pointer: coarse) {
+  .cards.root
+    > tbody
+    > tr:has(
+      [data-link-overlay]:not(
+        td [data-link-overlay-holder] *,
+        th [data-link-overlay-holder] *
+      )
+    ) {
+    height: pick($cards, auto, max(44px, var(--table-tbody-row-height)));
+  }
 }

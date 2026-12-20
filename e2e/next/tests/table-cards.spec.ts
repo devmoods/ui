@@ -144,6 +144,42 @@ test.describe('on a phone', () => {
   });
 });
 
+test.describe('on a phone with touch', () => {
+  test.skip(
+    ({ browserName }) => browserName === 'firefox',
+    'Firefox has no mobile emulation',
+  );
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test('a card with a link is not cut to the height of a row', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/table-cards');
+    expect(
+      await page.evaluate(() => matchMedia('(pointer: coarse)').matches),
+    ).toBe(true);
+    const zoe = page.locator('#links > tbody > tr').first();
+    const card = await box(zoe);
+    const age = await box(zoe.locator('td').last());
+    expect(card.height).toBeGreaterThan(80);
+    expect(age.y + age.height).toBeLessThanOrEqual(card.y + card.height + 1);
+
+    // A tap on a value opens the link of the card.
+    // At the spot, as the cells let taps through to the link.
+    await zoe.scrollIntoViewIfNeeded();
+    const oslo = await box(zoe.getByRole('cell', { name: 'Oslo' }));
+    await page.touchscreen.tap(
+      oslo.x + oslo.width / 2,
+      oslo.y + oslo.height / 2,
+    );
+    await expect(page).toHaveURL(/#person-1$/);
+  });
+});
+
 test.describe('on a desktop', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 

@@ -3,6 +3,7 @@
 import {
   Button,
   createTableSorting,
+  LinkOverlay,
   SmartTable,
   Table,
   TableContainer,
@@ -105,11 +106,37 @@ function OwnMarkup() {
   );
 }
 
+// Cards where a link in the title opens the whole card.
+function Links() {
+  return (
+    <SmartTable
+      id="links"
+      caption="Links"
+      layout="cards"
+      items={people}
+      columns={[
+        {
+          id: 'name',
+          header: 'Name',
+          renderCell: (person) => (
+            <LinkOverlay href={`#person-${person.id}`}>
+              {person.name}
+            </LinkOverlay>
+          ),
+        },
+        { id: 'city', header: 'City', renderCell: (person) => person.city },
+        { id: 'age', header: 'Age', renderCell: (person) => person.age },
+      ]}
+    />
+  );
+}
+
 export default function TableCardsPage() {
   return (
     <main>
       <Responsive />
       <OwnMarkup />
+      <Links />
     </main>
   );
 }
