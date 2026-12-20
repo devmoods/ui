@@ -273,7 +273,12 @@ function TimePickerContent({
   const change = useCallback(
     (next: string | null) => {
       if (!isDisabledField(inputRef.current)) {
-        onChange?.(next);
+        try {
+          onChange?.(next);
+        } catch (error) {
+          setOpen(false);
+          throw error;
+        }
       }
     },
     [onChange],
@@ -396,6 +401,18 @@ function TimePickerContent({
       focusInput();
     }
   }, [focusInput]);
+
+  const finishChoice = useCallback(
+    (next: string | null) => {
+      setHasUserInput(false);
+      try {
+        change(next);
+      } finally {
+        closeAndFocusInput();
+      }
+    },
+    [change, closeAndFocusInput],
+  );
 
   // A disabled or read-only field can not be changed, so the picker does
   // not open, and closes when the field turns disabled or read-only.
@@ -579,9 +596,7 @@ function TimePickerContent({
       selectedSecond,
       showSeconds,
     );
-    change(timeString);
-    setHasUserInput(false);
-    closeAndFocusInput();
+    finishChoice(timeString);
   }, [
     getActualHour,
     selectedHour,
@@ -591,8 +606,7 @@ function TimePickerContent({
     showSeconds,
     minParsed,
     maxParsed,
-    change,
-    closeAndFocusInput,
+    finishChoice,
   ]);
 
   // Set to current time
@@ -623,29 +637,28 @@ function TimePickerContent({
     setSelectedSecond(seconds);
 
     const timeString = formatTime(hours, minutes, seconds, showSeconds);
-    change(timeString);
-    setHasUserInput(false);
-    closeAndFocusInput();
+    finishChoice(timeString);
   };
 
   // Clear the value
   const clearValue = useCallback(() => {
     // The value can already be null: emptying the field and clicking Clear
     // clears it on blur, before the click.
-    if (value !== null) {
-      change(null);
+    if (value === null) {
+      setHasUserInput(false);
+      closeAndFocusInput();
+      return;
     }
-    setHasUserInput(false);
-    closeAndFocusInput();
-  }, [value, change, closeAndFocusInput]);
+    finishChoice(null);
+  }, [value, finishChoice, closeAndFocusInput]);
 
   // Parse and commit from text input
   const commitFromText = useCallback(() => {
     // An empty field clears the value. Text that is not a time is different:
     // it is thrown away below.
     if (textValue.trim() === '') {
-      change(null);
       setHasUserInput(false);
+      change(null);
       return;
     }
 
@@ -678,8 +691,8 @@ function TimePickerContent({
 
     // Commit the valid time
     const timeString = formatTime(hours, minutes, seconds, showSeconds);
-    change(timeString);
     setHasUserInput(false);
+    change(timeString);
 
     // Update selection state
     setSelectedHour(toPickerHour(hours, use12Hour));
