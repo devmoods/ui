@@ -101,7 +101,7 @@ export function Slider(props: SliderProps) {
         }
       }}
       onTouchEnd={(event) => {
-        setTouching(event.touches.length > 0);
+        setTouching(event.targetTouches.length > 0);
         rest.onTouchEnd?.(event);
       }}
       onTouchCancel={(event) => {

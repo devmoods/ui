@@ -172,4 +172,36 @@ test.describe('touch', () => {
     expect(cancelled).toBe(false);
     await expect(list).toHaveText('Refreshes 0');
   });
+
+  for (const end of ['touchend', 'touchcancel']) {
+    test(`a slider releases on ${end} with another finger elsewhere`, async ({
+      page,
+    }) => {
+      const slider = page.getByRole('slider');
+      await slider.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      const before = await slider.screenshot();
+      await slider.evaluate((el) => {
+        const first = new Touch({ target: el, identifier: 1 });
+        el.dispatchEvent(
+          new TouchEvent('touchstart', {
+            bubbles: true,
+            touches: [first],
+            targetTouches: [first],
+          }),
+        );
+      });
+      await expect.poll(() => slider.screenshot()).not.toEqual(before);
+      await slider.evaluate((el, type) => {
+        const other = new Touch({ target: document.body, identifier: 2 });
+        el.dispatchEvent(
+          new TouchEvent(type, {
+            bubbles: true,
+            touches: [other],
+            targetTouches: [],
+          }),
+        );
+      }, end);
+      await expect.poll(() => slider.screenshot()).toEqual(before);
+    });
+  }
 });
