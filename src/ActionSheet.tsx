@@ -144,7 +144,13 @@ function ActionSheet({
       {/* `message={cond && 'Text'}` gives false. It renders nothing, so it
           must not leave an empty description and a gap either. */}
       {message != null && typeof message !== 'boolean' && message !== '' && (
-        <Ariakit.DialogDescription render={<div />} className={styles.message}>
+        <Ariakit.DialogDescription
+          // A new request starts with a new message, like the actions. Not
+          // the same key as Actions, which is next to it.
+          key={`message-${revision}`}
+          render={<div />}
+          className={styles.message}
+        >
           {message}
         </Ariakit.DialogDescription>
       )}
