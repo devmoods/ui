@@ -69,6 +69,8 @@ export const Card = withAs<CardProps, 'div'>(function Card({
       }}
       data-horizontal={Array.isArray(horizontal) ? undefined : horizontal}
       data-elevation={elevation}
+      // A table row with a card in a cell leaves the card's link to it.
+      data-link-overlay-holder=""
     >
       {media != null && <div className={styles.media}>{media}</div>}
       <div className={styles.body} data-list-group-bleed>

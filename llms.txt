@@ -3066,6 +3066,8 @@ export function OrderList({ orders }: { orders: Order[] }) {
   must be a link, a button, a field or a label, or have a `tabIndex`. A
   `Tooltip` on plain text in the row does not show, as the row takes the
   tap. Put it on a button.
+- A `Card` or `ListGroupItem` with a `LinkOverlay` in a cell keeps its
+  own link, and does not make the rest of its row clickable.
 - On touch screens, rows with a link are at least 44px high.
 - Text in the row can not be selected with the mouse, as the link covers
   it. Leave rows plain when users copy from them.

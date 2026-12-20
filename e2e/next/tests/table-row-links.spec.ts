@@ -173,6 +173,30 @@ test('a linked Card in a linked row opens its own link', async ({ page }) => {
   await expect(page).toHaveURL(/#open-2$/);
 });
 
+test('a row whose only link is in a Card keeps its own clicks', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/tables');
+
+  // The name cell of the first row takes the click itself, so text can be
+  // selected and its own clickable things work.
+  const cell = page
+    .locator('#card-row tbody tr')
+    .first()
+    .getByRole('cell')
+    .first();
+  const hitsCell = await cell.evaluate((el) => {
+    el.scrollIntoView({ block: 'center' });
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      box.x + box.width / 2,
+      box.y + box.height / 2,
+    );
+    return hit === el || el.contains(hit);
+  });
+  expect(hitsCell).toBe(true);
+});
+
 test('a row selects in a table inside a plain Card', async ({ page }) => {
   await expectCleanHydration(page, '/tables');
 

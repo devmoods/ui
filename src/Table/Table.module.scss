@@ -84,7 +84,16 @@
 // fields take them as usual. So nothing in the row needs to be lifted
 // above the overlay, and fields that stack their own parts, like Picker,
 // Select and SegmentedControl, keep their own order.
-.root > tbody > tr:has([data-link-overlay]) {
+// Not a row whose only link is in a Card or ListGroupItem in a cell: that
+// one holds its own link, and the rest of the row works as usual.
+.root
+  > tbody
+  > tr:has(
+    [data-link-overlay]:not(
+      td [data-link-overlay-holder] *,
+      th [data-link-overlay-holder] *
+    )
+  ) {
   --link-overlay-z-index: -1;
   position: relative;
   isolation: isolate;
@@ -134,7 +143,14 @@
 
 // Tap targets on touch screens are at least 44px high.
 @media (pointer: coarse) {
-  .root > tbody > tr:has([data-link-overlay]) {
+  .root
+    > tbody
+    > tr:has(
+      [data-link-overlay]:not(
+        td [data-link-overlay-holder] *,
+        th [data-link-overlay-holder] *
+      )
+    ) {
     height: max(44px, var(--table-tbody-row-height));
   }
 }
@@ -153,7 +169,15 @@
 
 // Feedback while pressed, also on touch where there is no hover. Not when
 // another button or link in the row is pressed.
-.root > tbody > tr:has([data-link-overlay]:active) > :is(td, th) {
+.root
+  > tbody
+  > tr:has(
+    [data-link-overlay]:active:not(
+        td [data-link-overlay-holder] *,
+        th [data-link-overlay-holder] *
+      )
+  )
+  > :is(td, th) {
   background: color-mix(
     in srgb,
     var(--colors-primary) 15%,
