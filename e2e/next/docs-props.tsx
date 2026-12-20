@@ -48,6 +48,24 @@ export const props = {
       { id: 2, customer: 'Bo', status: 'Open' },
     ],
   },
+  OrderTable: {
+    orders: [
+      {
+        id: 1,
+        number: '1001',
+        customer: 'Åse',
+        email: 'ase@example.com',
+        status: 'Sent',
+      },
+      {
+        id: 2,
+        number: '1002',
+        customer: 'Bo',
+        email: 'bo@example.com',
+        status: 'New',
+      },
+    ],
+  },
   Language: { language: 'nb' as const, children: <p>Innhold</p> },
   App: { children: <p>Inside App</p> },
   LinkButton: { href: '/server', children: 'Link button' },

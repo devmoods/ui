@@ -313,9 +313,8 @@ Before each commit:
 Before you push or open a PR, run `pnpm test:e2e:next` when the change
 touches components, hooks, styles, exports, the build or the examples in
 `llms.txt`. CI runs it on every push too, but a run takes many minutes, so
-you find a failure faster on your own machine. Run `pnpm test:e2e:storybook`
-too when the change touches components, styles, themes or stories. CI does
-not run it.
+you find a failure faster on your own machine. NB! This takes a lot of resource so the machine may be severly slowed down. If you experience this kill the e2e test immediately and rely on CI. Do not wait it out. Run `pnpm test:e2e:storybook`
+too when the change touches components, styles, themes or stories.
 
 Commits:
 

@@ -7,7 +7,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   type ActionSheetAction,
@@ -109,6 +109,58 @@ test('the message is the description of the dialog, and false clears it', async 
   expect(
     screen.queryByText('This removes the project and all its files.'),
   ).toBeNull();
+});
+
+test('a replacement in the same dialog starts with a new message', async () => {
+  const user = userEvent.setup();
+  function Details({ name }: { name: string }) {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        {name}{' '}
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+        >
+          Details
+        </button>
+      </>
+    );
+  }
+  let choose!: ReturnType<typeof useActionSheet>;
+  function Keep() {
+    const open = useActionSheet();
+    useEffect(() => {
+      choose = open;
+    }, [open]);
+    return null;
+  }
+  render(
+    <ActionSheetProvider>
+      <Keep />
+      <More
+        title="A"
+        message={<Details name="Project A" />}
+        actions={actions}
+      />
+    </ActionSheetProvider>,
+  );
+  await user.click(button('More'));
+  const dialog = await screen.findByRole('dialog', { name: 'A' });
+  await user.click(button('Details'));
+  expect(button('Details')).toHaveAttribute('aria-expanded', 'true');
+  await act(async () => {
+    void choose({ title: 'B', message: <Details name="Project B" />, actions });
+  });
+  expect(await screen.findByRole('dialog', { name: 'B' })).toBe(dialog);
+  expect(dialog).toHaveAccessibleDescription('Project B Details');
+  expect(button('Details')).toHaveAttribute('aria-expanded', 'false');
+  await act(async () => {
+    void choose({ title: 'C', message: false, actions });
+  });
+  expect(await screen.findByRole('dialog', { name: 'C' })).toBe(dialog);
+  expect(dialog).not.toHaveAttribute('aria-describedby');
 });
 
 test('search finds an action by its description when it is text', async () => {
