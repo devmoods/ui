@@ -71,6 +71,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   unselects the rows between (Firefox does not pass a click on a label
   with Shift held on to the checkbox), and selecting a row does not tint
   the rows of a table inside it.
+- `tests/table-cards.spec.ts`: `layout` on `Table` and `SmartTable`, also
+  in Firefox and WebKit. On a phone each row is a card with a title and
+  labeled values, the headers are sort buttons, and screen readers do not
+  read the labels. On a desktop the same table has normal rows.
 - `tests/chips.spec.ts`: the colors of chips with an error and in forced
   colors, and of partly checked chips, which jsdom can not see.
 - `tests/error-styles.spec.ts`: styles that win by the order of their CSS

@@ -15,6 +15,7 @@ import {
   Table,
   TableContainer,
   type SmartTableDefinition,
+  type TableProps,
 } from './Table';
 import { TableColumnMenu } from './TableColumnMenu';
 import { TableFilterPanel } from './TableFilterPanel';
@@ -514,6 +515,52 @@ export function BulkActions() {
           columns={columns.slice(0, 4)}
           items={items}
           search={query}
+          selectedIds={selected}
+          onSelectionChange={setSelected}
+        />
+      </TableContainer>
+    </Stack>
+  );
+}
+
+const layouts: Record<string, TableProps<Product>['layout']> = {
+  'Cards on phones': ['cards', 'table', 'table'],
+  'Always cards': 'cards',
+  'Always table': 'table',
+};
+
+/**
+ * `layout="cards"` shows each row as a card, so a phone does not scroll
+ * sideways. The first column is the title of the card, and the other
+ * values get their header as a label. A column without a text header,
+ * like the edit button, gets no label. The headers become sort buttons
+ * above the cards, and screen readers still read a table. Give a
+ * responsive value, like `['cards', 'table', 'table']`, for cards on
+ * phones only. Make the window narrow to see it switch.
+ */
+export function Cards() {
+  const [layout, setLayout] = useState('Cards on phones');
+  const [selected, setSelected] = useState<number[]>([]);
+
+  return (
+    <Stack spacing="s">
+      <Select
+        label="Layout"
+        value={layout}
+        onChange={(e) => setLayout(e.currentTarget.value)}
+        style={{ maxWidth: 240 }}
+      >
+        {Object.keys(layouts).map((name) => (
+          <option key={name}>{name}</option>
+        ))}
+      </Select>
+      <TableContainer>
+        <SmartTable
+          caption="Products"
+          layout={layouts[layout]}
+          columns={columns}
+          items={products}
+          limits={[5, 10, 25]}
           selectedIds={selected}
           onSelectionChange={setSelected}
         />

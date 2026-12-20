@@ -1,3 +1,5 @@
+@use '../responsive' as *;
+
 :root {
   --table-thead-row-height: 44px;
   --table-tbody-row-height: 42px;
@@ -174,4 +176,170 @@ thead .selectCheckbox {
 // Wide enough for form fields.
 .filterPanel {
   min-width: 240px;
+}
+
+// Cards: `layout="cards"` on Table. Each row is a card, with the first cell
+// as the title and a label before the other values. The header row becomes
+// a row of sort buttons above the cards. The `table-cards` toggle is true
+// here, or set per screen size in the style attribute by
+// `responsiveToggle` in Table.tsx, so every rule picks both values. Only
+// the table's own cells, not those of a table inside a cell.
+$cards: table-cards;
+$border: var(--borders-width) var(--borders-style) var(--colors-border);
+$cell-line: var(--colors-border) 0 -1px 0 0 inset;
+
+.cards {
+  @include toggle($cards, true);
+  display: pick($cards, block, table);
+}
+
+.cards > thead {
+  display: pick($cards, block, table-header-group);
+}
+
+.cards > tbody {
+  display: pick($cards, grid, table-row-group);
+  gap: var(--spacing-s);
+}
+
+.cards > tfoot {
+  display: pick($cards, block, table-footer-group);
+}
+
+.cards > thead > tr {
+  display: pick($cards, flex, table-row);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+  height: pick($cards, auto, var(--table-thead-row-height));
+  padding-bottom: pick($cards, var(--spacing-s), 0);
+}
+
+.cards > thead > tr > th {
+  display: pick($cards, block, table-cell);
+  box-shadow: pick($cards, none, $cell-line);
+}
+
+// The sort buttons. `width` from the column is in the style attribute, so
+// min and max set the width to the text instead.
+.cards > thead > tr > th[data-sortable='true'] {
+  display: pick($cards, flex, table-cell);
+  align-items: center;
+  min-width: pick($cards, max-content, auto);
+  max-width: pick($cards, max-content, none);
+  padding: pick($cards, var(--spacing-xs) var(--spacing-s), var(--spacing-s));
+  border: pick($cards, $border, none);
+  border-radius: pick($cards, var(--border-radius-m), 0);
+  background: pick($cards, var(--colors-surface), none);
+  overflow: hidden;
+}
+
+@media (pointer: coarse) {
+  .cards > thead > tr > th[data-sortable='true'] {
+    min-height: pick($cards, 44px, 0);
+  }
+}
+
+// Other headers are only for screen readers, which still read the table.
+.cards > thead > tr > th:not([data-sortable='true'], .selectCell) {
+  position: pick($cards, absolute, static);
+  max-width: pick($cards, 1px, none);
+  max-height: pick($cards, 1px, none);
+  padding: pick($cards, 0, var(--spacing-s));
+  overflow: pick($cards, hidden, visible);
+  clip-path: pick($cards, inset(50%), none);
+}
+
+.cards > thead > tr > th[data-sticky='true'] {
+  position: pick($cards, static, sticky);
+}
+
+.cards > tbody > tr {
+  display: pick($cards, grid, table-row);
+  grid-template-columns: minmax(0, 1fr) auto;
+  height: pick($cards, auto, var(--table-tbody-row-height));
+  border: pick($cards, $border, none);
+  border-radius: pick($cards, var(--border-radius-m), 0);
+  background-color: pick($cards, var(--colors-surface), transparent);
+  overflow: pick($cards, hidden, visible);
+}
+
+// The title is the first cell, or the one after the checkbox, which sits
+// next to it. The other cells show a label and a value.
+$title-cell: '.cards > tbody > tr > td:first-child:not(.selectCell), .cards > tbody > tr > .selectCell + td';
+$value-cell: '.cards > tbody > tr > td:not(.selectCell, :first-child, .selectCell + td)';
+
+.cards > tbody > tr > td {
+  display: pick($cards, block, table-cell);
+  grid-column: 1 / -1;
+  box-shadow: pick($cards, none, $cell-line);
+  white-space: pick($cards, normal, nowrap);
+  overflow-wrap: pick($cards, anywhere, normal);
+}
+
+// `width` from the column is in the style attribute. A min width wins over
+// it, so the cell fills the card.
+#{$title-cell},
+#{$value-cell} {
+  min-width: pick($cards, 100%, auto);
+}
+
+#{$title-cell} {
+  font-weight: pick($cards, 600, normal);
+}
+
+.cards > tbody > tr > .selectCell + td {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.cards > tbody > tr > td.selectCell {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+// `.selectCell` is 1px wide, so the table makes it as narrow as the box.
+.cards > * > tr > .selectCell {
+  width: pick($cards, auto, 1px);
+}
+
+#{$value-cell} {
+  padding-top: pick($cards, 0, var(--spacing-s));
+  text-align: pick($cards, end, start);
+
+  &[data-align='right'] {
+    text-align: pick($cards, end, right);
+  }
+
+  &[data-align='center'] {
+    text-align: pick($cards, end, center);
+  }
+
+  // The label goes left of the value, and a long value wraps under it.
+  // The text after `/` is what screen readers read: nothing, as they read
+  // the column header.
+  &[data-label]:not([data-label=''])::before {
+    content: pick($cards, (attr(data-label) / ''), none);
+    float: left;
+    margin-right: var(--spacing-m);
+    color: var(--colors-gray-50);
+    text-align: start;
+  }
+}
+
+.cards > tbody > tr > td[data-sticky='true'] {
+  position: pick($cards, static, sticky);
+  box-shadow: pick(
+    $cards,
+    none,
+    (var(--colors-gray-30) 2px 0px 1px -1px, $cell-line)
+  );
+}
+
+.cards > tfoot > tr {
+  display: pick($cards, block, table-row);
+}
+
+.cards > tfoot > tr > td {
+  display: pick($cards, block, table-cell);
 }
