@@ -82,7 +82,7 @@ export function Playground() {
             ) : undefined
           }
         >
-          {columns ? (
+          {columns && (
             <>
               <FooterColumn title="Product">
                 <a href="#pricing">Pricing</a>
@@ -92,7 +92,7 @@ export function Playground() {
                 <a href="#contact">Contact us</a>
               </FooterColumn>
             </>
-          ) : undefined}
+          )}
         </Footer>
       </PlaygroundLayout>
     </>
@@ -149,7 +149,7 @@ export function WebShop() {
   );
 }
 
-/** A small footer for an app: the name and one line of links. A button can sit next to the links. */
+/** A small app footer. Use a link button for the main action alongside ordinary links. */
 export function AppFooter() {
   return (
     <Footer
@@ -159,10 +159,12 @@ export function AppFooter() {
           <span>Version 4.2.0</span>
           <a href="#status">Status</a>
           <a href="#privacy">Privacy</a>
-          <Button variant="text" size="s">
-            <span className="dmk-text-with-icon">
-              <HiOutlineChatBubbleLeftRight aria-hidden /> Send feedback
-            </span>
+          <Button
+            as="a"
+            href="#feedback"
+            icon={<HiOutlineChatBubbleLeftRight aria-hidden />}
+          >
+            Send feedback
           </Button>
         </>
       }
