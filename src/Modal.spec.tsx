@@ -1118,3 +1118,15 @@ test('a modal without onDismiss protects its native dialog on every Escape', asy
   await user.keyboard('{Escape}{Escape}');
   expect(native.closed).toEqual([false, false]);
 });
+
+test('a fixed modal leaves the final Escape of IME composition alone', async () => {
+  render(
+    <dialog open>
+      <Modal title="Saving">
+        <button type="button">Inside</button>
+      </Modal>
+    </dialog>,
+  );
+  const inside = await screen.findByText('Inside');
+  expect(fireEvent.keyDown(inside, { key: 'Escape', keyCode: 229 })).toBe(true);
+});

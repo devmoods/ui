@@ -121,17 +121,21 @@ export function Modal({
       return;
     }
     const win = place.root?.ownerDocument.defaultView ?? window;
+    const nativeDialog = () => dialogRef.current?.closest('dialog[open]');
     const preventDismiss = (event: KeyboardEvent) => {
       if (
         event.key !== 'Escape' ||
         event.defaultPrevented ||
-        event.isComposing
+        event.isComposing ||
+        // Safari may only report keyCode 229 at the end of composition.
+        // oxlint-disable-next-line typescript/no-deprecated
+        event.keyCode === 229
       ) {
         return;
       }
       // Both the portal and the native dialog can open later. A nested
       // native dialog gets its own Escape, even inside this Modal.
-      const parent = dialogRef.current?.closest('dialog[open]');
+      const parent = nativeDialog();
       if (
         parent &&
         event
@@ -141,8 +145,20 @@ export function Modal({
         event.preventDefault();
       }
     };
+    // If a focused control disappears, Escape goes to the body. The
+    // browser still sends cancel to the actual top native dialog, even
+    // when several dialogs are open in a different order from the DOM.
+    const onCancel = (event: Event) => {
+      if (event.target === nativeDialog()) {
+        event.preventDefault();
+      }
+    };
     win.addEventListener('keydown', preventDismiss);
-    return () => win.removeEventListener('keydown', preventDismiss);
+    win.addEventListener('cancel', onCancel, true);
+    return () => {
+      win.removeEventListener('keydown', preventDismiss);
+      win.removeEventListener('cancel', onCancel, true);
+    };
   }, [isOpen, onDismiss, place.root, place.found]);
 
   // `description={cond && 'Text'}` gives false. It must not leave an empty

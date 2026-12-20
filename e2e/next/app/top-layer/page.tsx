@@ -32,6 +32,7 @@ function Inner({ name }: { name: string }) {
 }
 
 function FixedModal() {
+  const [working, setWorking] = useState(false);
   const [mounted, setMounted] = useState(false);
   return (
     <>
@@ -42,7 +43,13 @@ function FixedModal() {
         )}
         {mounted && (
           <Modal title="Working">
-            <button type="button">Inside</button>
+            {working ? (
+              <span>Processing</span>
+            ) : (
+              <button type="button" onClick={() => setWorking(true)}>
+                Inside
+              </button>
+            )}
             <dialog aria-label="Above">
               <button type="button">Top</button>
             </dialog>
