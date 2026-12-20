@@ -19,8 +19,8 @@ import { useState } from 'react';
 function PullList() {
   const [count, setCount] = useState(0);
   return (
-    <PullToRefresh onRefresh={() => setCount((n) => n + 1)}>
-      <div data-testid="pull">Refreshes {count}</div>
+    <PullToRefresh data-testid="pull" onRefresh={() => setCount((n) => n + 1)}>
+      <div>Refreshes {count}</div>
     </PullToRefresh>
   );
 }

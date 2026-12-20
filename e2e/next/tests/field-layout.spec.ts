@@ -212,6 +212,9 @@ test.describe('touch', () => {
         touchPoints: [],
       });
       await expect(list).toHaveText('Refreshes 1');
+      // A second refresh during the spin must also fail this check.
+      await expect(list).not.toHaveAttribute('aria-busy', 'true');
+      await expect(list).toHaveText('Refreshes 1');
     });
   }
   test('a pull leaves a scroll already claimed by the browser alone', async ({
