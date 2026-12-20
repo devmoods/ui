@@ -30,7 +30,7 @@ import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
-import { useFormReset, wasReset } from './useFormReset';
+import { isResetting, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -245,8 +245,8 @@ function DatePickerContent({
   };
 
   const commitFromText = () => {
-    if (wasReset(resets)) {
-      return false;
+    if (isResetting(resets, finishTyping)) {
+      return true;
     }
     // A custom parser like `(text) => new Date(text)` can give an Invalid Date.
     const nextDate = validDate(parseFromText());
@@ -375,7 +375,9 @@ function DatePickerContent({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? popupId : undefined}
-        value={hasUserInput ? textValue : formattedValue}
+        value={
+          hasUserInput && !isResetting(resets) ? textValue : formattedValue
+        }
         onFocus={(event) => {
           pressInCalendarRef.current = false;
           saveOnCloseRef.current = false;

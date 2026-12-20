@@ -27,7 +27,7 @@ import { Input } from './Input';
 import { LocaleTexts } from './LocaleTexts';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
-import { useFormReset, wasReset } from './useFormReset';
+import { isResetting, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopoverPosition } from './usePopoverPosition';
 import { usePortalRootOf } from './usePortalRoot';
@@ -655,7 +655,7 @@ function TimePickerContent({
 
   // Parse and commit from text input
   const commitFromText = useCallback(() => {
-    if (wasReset(resets)) {
+    if (isResetting(resets, commitFromText)) {
       return;
     }
     // An empty field clears the value. Text that is not a time is different:
@@ -1436,7 +1436,9 @@ function TimePickerContent({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? `${labelId}-popup` : undefined}
-        value={hasUserInput ? textValue : formattedValue}
+        value={
+          hasUserInput && !isResetting(resets) ? textValue : formattedValue
+        }
         onChange={(event) => {
           setHasUserInput(true);
           setTextValue(event.currentTarget.value);

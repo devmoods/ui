@@ -896,9 +896,14 @@ describe.each(controls)('$name', (control) => {
     if (
       ['DatePicker', 'DateRangePicker', 'TimePicker'].includes(control.name)
     ) {
-      test.each([false, true])(
-        'reset followed immediately by blur (cancelled: %s)',
-        async (cancelled) => {
+      test.each([
+        { during: false, cancelled: false },
+        { during: true, cancelled: false },
+        { during: false, cancelled: true },
+        { during: true, cancelled: true },
+      ])(
+        'reset with blur during dispatch: $during, cancelled: $cancelled',
+        async ({ during, cancelled }) => {
           const user = userEvent.setup();
           const change = vi.fn();
           const draft =
@@ -910,25 +915,34 @@ describe.each(controls)('$name', (control) => {
           function ControlledPicker() {
             const [value, setValue] = useState(control.controlled.value);
             return (
-              <form
-                data-testid="form"
+              <div
                 onReset={(event) => {
+                  // This listener runs after the form moved focus.
                   if (cancelled) {
                     event.preventDefault();
                   }
                 }}
               >
-                {control.render({
-                  value,
-                  name: 'it',
-                  'data-testid': 'field',
-                  onChange: (next: unknown) => {
-                    change(next);
-                    setValue(next);
-                  },
-                })}
-                <button type="button">Next</button>
-              </form>
+                <form
+                  data-testid="form"
+                  onReset={() => {
+                    if (during) {
+                      screen.getByText('Next').focus();
+                    }
+                  }}
+                >
+                  {control.render({
+                    value,
+                    name: 'it',
+                    'data-testid': 'field',
+                    onChange: (next: unknown) => {
+                      change(next);
+                      setValue(next);
+                    },
+                  })}
+                  <button type="button">Next</button>
+                </form>
+              </div>
             );
           }
           render(<ControlledPicker />);
@@ -941,8 +955,12 @@ describe.each(controls)('$name', (control) => {
           act(() => {
             form.reset();
             expect(sent()).toBe(cancelled ? draft : before);
-            screen.getByText('Next').focus();
+            if (!during) {
+              screen.getByText('Next').focus();
+            }
           });
+          // React has rendered the blur, but the reset timer has not run.
+          expect(sent() === before).toBe(!cancelled);
           await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
           expect(change).toHaveBeenCalledTimes(cancelled ? 1 : 0);
           expect(sent() === before).toBe(!cancelled);
