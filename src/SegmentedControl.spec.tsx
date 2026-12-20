@@ -3,7 +3,14 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 
 import { Segment, SegmentedControl } from './SegmentedControl';
-import { FilterBar, InAForm, Playground } from './SegmentedControl.stories';
+import {
+  FilterBar,
+  InAForm,
+  Intents,
+  Playground,
+  Stacked,
+  ThemedLook,
+} from './SegmentedControl.stories';
 
 const OPTIONS = [
   { value: 'all', label: 'All', count: 7 },
@@ -422,6 +429,30 @@ test("a Segment's onClick that prevents the default keeps the value", async () =
   expect(sent()).toBe('b');
 });
 
+test('an intent goes to the segment, from options and from a Segment', () => {
+  render(
+    <SegmentedControl
+      aria-label="Show"
+      value="a"
+      options={[
+        { value: 'a', label: 'A', count: 2, intent: 'warning' },
+        { value: 'b', label: 'B' },
+      ]}
+    >
+      <Segment value="c" intent="danger">
+        C
+      </Segment>
+    </SegmentedControl>,
+  );
+
+  const segment = (name: string) => radio(name).closest('label');
+  expect(segment('A 2')).toHaveAttribute('data-intent', 'warning');
+  expect(segment('B')).not.toHaveAttribute('data-intent');
+  expect(segment('C')).toHaveAttribute('data-intent', 'danger');
+  // Not a prop of the radio itself.
+  expect(radio('C')).not.toHaveAttribute('intent');
+});
+
 test('a Segment outside a SegmentedControl says what is wrong', () => {
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
   expect(() => render(<Segment value="a">A</Segment>)).toThrow(
@@ -478,7 +509,10 @@ test('size and fullWidth go to the root, also responsive', () => {
   expect(group.style.getPropertyValue('--SegmentedControl-display')).toBe(
     'flex',
   );
-  expect(group.style.getPropertyValue('--SegmentedControl-flex')).toBe('1 1 0');
+  // The same width, unless the theme's `flex` token says otherwise.
+  expect(group.style.getPropertyValue('--SegmentedControl-flex')).toBe(
+    'var(--segmented-control-flex, 1 1 0)',
+  );
   expect(group.style.getPropertyValue('--SegmentedControl-align')).toBe(
     'stretch',
   );
@@ -879,6 +913,47 @@ describe('stories', () => {
 
     await user.click(screen.getByText('Open'));
     expect(screen.getByText('No tasks here.')).toBeInTheDocument();
+  });
+
+  test('ThemedLook shows one value in the page theme and in two themes of its own', async () => {
+    const user = userEvent.setup();
+    render(<ThemedLook />);
+    const light = screen.getByRole('radiogroup', { name: 'Show work, light' });
+
+    expect(light.closest('[style]')).toHaveStyle({
+      '--segmented-control-background': '#e7eaef',
+      '--segmented-control-flex': 'auto',
+    });
+    await user.click(within(light).getByText('Working'));
+    for (const name of ['Show work', 'Show work, light', 'Show work, dark']) {
+      const group = screen.getByRole('radiogroup', { name });
+      expect(
+        within(group).getByRole('radio', { name: 'Working 5' }),
+      ).toBeChecked();
+    }
+  });
+
+  test('Intents marks each build segment with its intent', async () => {
+    const user = userEvent.setup();
+    render(<Intents />);
+
+    expect(radio('Failing 2')).toBeChecked();
+    expect(radio('Warnings 5').closest('label')).toHaveAttribute(
+      'data-intent',
+      'warning',
+    );
+    await user.click(screen.getByText('Passing'));
+    expect(radio('Passing 12')).toBeChecked();
+  });
+
+  test('Stacked has two controls with their own values', async () => {
+    const user = userEvent.setup();
+    render(<Stacked />);
+
+    await user.click(screen.getByText('Satellite'));
+    await user.click(screen.getByText('Parks'));
+    expect(radio('Satellite')).toBeChecked();
+    expect(radio('Parks')).toBeChecked();
   });
 
   test('InAForm sends the view and resets it', async () => {

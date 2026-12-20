@@ -1,15 +1,55 @@
 // The pill track. The chosen segment sits raised on it.
+//
+// The `--segmented-control-*` variables are the theme's
+// `segmentedControl` tokens. A token that is not set is `initial` (see
+// getThemeVariables), so `var()` gives the default after the comma. Text
+// properties have no default after the comma: without the token they
+// inherit, as an invalid `var()` makes the property `unset`.
 .track {
   // The space between the edge of the track and the segments. Room for the
   // inset bevel of themes like retro-os, which draw it with a box shadow.
-  --SegmentedControl-inset: 3px;
-  // The same height as Input and Select next to it: the forms padding and
-  // border, less the inset of the track.
-  --SegmentedControl-padding-block: calc(
-    var(--colors-forms-padding) + var(--colors-forms-border-width) -
-      var(--SegmentedControl-inset)
+  --SegmentedControl-inset: var(--segmented-control-inset, 3px);
+  --SegmentedControl-radius: var(
+    --segmented-control-radius,
+    calc(var(--colors-forms-border-radius) * 100)
   );
-  --SegmentedControl-line-height: calc(22px * var(--typography-scale, 1));
+  // 22px, like Input, or more for large text, so letters are not cut. In
+  // `em`: the font size of the track, which has the theme's font size.
+  // Not the token itself, as `0.75em` or `75%` would count twice there.
+  // An `em` here is the same in the segments and the track's ::before, as
+  // they have the font size of the track.
+  --SegmentedControl-line-height: max(
+    calc(22px * var(--typography-scale, 1)),
+    1.375em
+  );
+  // The taller of the line of the label and the line of the count. The
+  // count is `0.8em` of the segment by default. createTheme makes a `%`
+  // in the token an `em`, as a `%` here would count from the width.
+  --SegmentedControl-content-height: max(
+    var(--SegmentedControl-line-height),
+    calc(1.6 * var(--segmented-control-count-font-size, 0.8em))
+  );
+  // The height of the control. By default the same as Input and Select
+  // next to it: the line, and the forms padding and border.
+  --SegmentedControl-height: var(
+    --segmented-control-height-m,
+    calc(
+      var(--SegmentedControl-line-height) + 2 *
+        (var(--colors-forms-padding) + var(--colors-forms-border-width))
+    )
+  );
+  // The padding that gives a one-line segment that height, with the inset
+  // above and below it. A label that wraps makes the segment taller.
+  --SegmentedControl-padding-block: max(
+    0px,
+    calc(
+      (
+          var(--SegmentedControl-height) - 2 * var(--SegmentedControl-inset) -
+            var(--SegmentedControl-content-height)
+        ) /
+        2
+    )
+  );
   // Room above and below the pill for the tap area of the segments, on
   // touch screens.
   --SegmentedControl-room: 0px;
@@ -27,6 +67,8 @@
   position: relative;
   isolation: isolate;
   color: var(--colors-primary-text);
+  font-size: var(--segmented-control-font-size-m);
+  letter-spacing: var(--segmented-control-letter-spacing);
   vertical-align: middle;
 
   // The pill. Not the background of the track, as the track also holds the
@@ -37,13 +79,12 @@
     z-index: -1;
     inset: var(--SegmentedControl-room) 0;
     // A pill, but square in themes with square fields.
-    border-radius: calc(var(--colors-forms-border-radius) * 100);
-    background: color-mix(
-      in srgb,
-      var(--colors-primary-text) 8%,
-      var(--colors-surface)
+    border-radius: var(--SegmentedControl-radius);
+    background: var(
+      --segmented-control-background,
+      color-mix(in srgb, var(--colors-primary-text) 8%, var(--colors-surface))
     );
-    box-shadow: var(--colors-forms-shadow);
+    box-shadow: var(--segmented-control-shadow, var(--colors-forms-shadow));
   }
 }
 
@@ -59,10 +100,16 @@
   flex: var(--SegmentedControl-flex, 0 1 auto);
   box-sizing: border-box;
   min-width: 44px;
-  padding: var(--SegmentedControl-padding-block) var(--spacing-s);
+  padding: var(--SegmentedControl-padding-block)
+    var(--segmented-control-padding-inline, var(--spacing-s));
   line-height: var(--SegmentedControl-line-height);
-  border-radius: calc(var(--colors-forms-border-radius) * 100);
-  font-weight: 500;
+  // The corners of the track, less the space between them.
+  border-radius: max(
+    0px,
+    calc(var(--SegmentedControl-radius) - var(--SegmentedControl-inset))
+  );
+  color: var(--segmented-control-text);
+  font-weight: var(--segmented-control-font-weight, 500);
   white-space: nowrap;
   cursor: var(--cursor-pointer);
   position: relative;
@@ -75,13 +122,24 @@
 }
 
 .track[data-size='s'] {
-  --SegmentedControl-padding-block: max(
-    0px,
-    calc(var(--colors-forms-padding) / 2 - var(--SegmentedControl-inset))
+  // 20px for 14px text, or more for large text.
+  --SegmentedControl-line-height: max(
+    calc(20px * var(--typography-scale, 1)),
+    calc(1em * 20 / 14)
   );
-  --SegmentedControl-line-height: calc(20px * var(--typography-scale, 1));
+  // Half the forms padding, but at least the inset, above and below.
+  --SegmentedControl-height: var(
+    --segmented-control-height-s,
+    calc(
+      var(--SegmentedControl-line-height) + 2 *
+        max(var(--SegmentedControl-inset), var(--colors-forms-padding) / 2)
+    )
+  );
 
-  font-size: calc(14px * var(--typography-scale, 1));
+  font-size: var(
+    --segmented-control-font-size-s,
+    calc(14px * var(--typography-scale, 1))
+  );
 }
 
 // A 44px tap target on touch screens, without changing the look. Only up
@@ -96,12 +154,16 @@
       0px,
       calc(
         (
-            44px - var(--SegmentedControl-line-height) - 2 *
+            44px - var(--SegmentedControl-content-height) - 2 *
               var(--SegmentedControl-padding-block)
           ) /
           2 - var(--SegmentedControl-inset)
       )
     );
+
+    // Never less than the tap area of the segments, also when a token
+    // makes the math above invalid.
+    min-height: 44px;
   }
 
   .segment::before {
@@ -117,8 +179,73 @@
 }
 
 .segment[data-checked='true'] {
-  background: var(--colors-surface);
-  box-shadow: var(--shadows-elevation1);
+  background: var(
+    --segmented-control-checked-background,
+    var(--colors-surface)
+  );
+  box-shadow: var(
+    --segmented-control-checked-shadow,
+    var(--shadows-elevation1)
+  );
+  // Without the token, the text color of the track.
+  color: var(--segmented-control-checked-text);
+  font-weight: var(
+    --segmented-control-checked-font-weight,
+    var(--segmented-control-font-weight, 500)
+  );
+}
+
+// A segment with an `intent`: its count has the intent's text color, and
+// when it is chosen, the segment is filled with the intent color.
+.segment[data-intent='warning'] {
+  --SegmentedControl-intent: var(--colors-warning);
+  --SegmentedControl-intent-text: var(--colors-warning-text);
+  --SegmentedControl-on-intent: var(--colors-on-warning);
+}
+
+.segment[data-intent='danger'] {
+  --SegmentedControl-intent: var(--colors-danger);
+  --SegmentedControl-intent-text: var(--colors-danger-text);
+  --SegmentedControl-on-intent: var(--colors-on-danger);
+}
+
+.segment[data-intent='success'] {
+  --SegmentedControl-intent: var(--colors-success);
+  --SegmentedControl-intent-text: var(--colors-success-text);
+  --SegmentedControl-on-intent: var(--colors-on-success);
+}
+
+.segment[data-intent] .count {
+  color: var(--SegmentedControl-intent-text);
+  // An opaque tint of the intent over the surface. The intent's text color
+  // is readable on the surface and on a stronger tint (see statusTextColor
+  // in theme.tsx), not always on a tint of the text over the gray track.
+  // A theme with its own count background checks its intent text colors.
+  background: var(
+    --segmented-control-count-background,
+    color-mix(
+      in srgb,
+      var(--SegmentedControl-intent) 15%,
+      var(--colors-surface)
+    )
+  );
+}
+
+.segment[data-intent][data-checked='true'] {
+  // Over the surface, as the text color for the intent is picked over the
+  // surface. A see-through intent then looks the same over the track.
+  background: linear-gradient(
+      var(--SegmentedControl-intent),
+      var(--SegmentedControl-intent)
+    )
+    var(--colors-surface);
+  color: var(--SegmentedControl-on-intent);
+
+  // On the intent fill, as readable as the label.
+  .count {
+    color: inherit;
+    background: var(--segmented-control-count-background, transparent);
+  }
 }
 
 @media (hover: hover) {
@@ -154,8 +281,18 @@
   color: var(--colors-forms-text-disabled);
   cursor: not-allowed;
 
+  .count {
+    color: inherit;
+  }
+
   &[data-checked='true'] {
+    background: var(
+      --segmented-control-checked-background,
+      var(--colors-surface)
+    );
     box-shadow: none;
+    // Also over the text color of an intent.
+    color: var(--colors-forms-text-disabled);
   }
 }
 
@@ -200,16 +337,23 @@
   // A long count is cut to the width of the segment. Screen readers still
   // read all of it. Not min(…, 100%) here: a percentage counts as 0 when
   // the width of the segment is measured, so a short count wrapped.
-  min-width: 1.75em;
+  min-width: var(--segmented-control-count-min-width, 1.75em);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 0 0.45em;
+  padding: var(--segmented-control-count-padding, 0 0.45em);
   border-radius: calc(var(--colors-forms-border-radius) * 100);
-  background: color-mix(in srgb, var(--colors-primary-text) 10%, transparent);
-  font-size: 0.8em;
+  // A tint of its own text color.
+  background: var(
+    --segmented-control-count-background,
+    color-mix(in srgb, currentColor 10%, transparent)
+  );
+  color: var(--segmented-control-count-text);
+  font-size: var(--segmented-control-count-font-size, 0.8em);
+  // Its own line, so large digits are not cut. The padding of the segment
+  // makes room for it (see --SegmentedControl-content-height).
   line-height: 1.6;
-  font-weight: 600;
+  font-weight: var(--segmented-control-count-font-weight, 600);
   text-align: center;
   // Counts change without moving the segments.
   font-variant-numeric: tabular-nums;

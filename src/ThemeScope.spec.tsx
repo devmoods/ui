@@ -2,9 +2,15 @@ import { render, screen } from '@testing-library/react';
 import { type CSSProperties, use } from 'react';
 
 import { Modal } from './Modal';
-import { convertToDarkTheme, createTheme, ThemeProvider } from './theme';
+import {
+  convertToDarkTheme,
+  createTheme,
+  type SegmentedControlTokens,
+  ThemeProvider,
+} from './theme';
 import { ThemeScope } from './ThemeScope';
 import { ThemeScopeContext } from './themeScopeContext';
+import { getThemeVariables, segmentedControlVariables } from './themeVariables';
 
 test('<ThemeScope /> sets the color scheme from the theme', () => {
   render(
@@ -103,6 +109,77 @@ test('a nested theme without decorations resets the outer hero and button styles
     expect(decorated.getPropertyValue(name)).toBe(value);
     expect(nested.getPropertyValue(name)).toBe(fallback);
   }
+});
+
+test('segmentedControl tokens are variables, and a nested theme without them gets the default look', () => {
+  const outer = createTheme({
+    segmentedControl: {
+      background: '#e7eaef',
+      height: { s: '44px' },
+      checked: { fontWeight: 600 },
+      count: { background: 'transparent' },
+    },
+  });
+  render(
+    <ThemeScope theme={outer}>
+      Outer
+      <ThemeScope theme={createTheme({})}>Plain</ThemeScope>
+    </ThemeScope>,
+  );
+
+  const decorated = screen.getByText('Outer').style;
+  const nested = screen.getByText('Plain').style;
+  for (const [name, value] of [
+    ['--segmented-control-background', '#e7eaef'],
+    ['--segmented-control-height-s', '44px'],
+    ['--segmented-control-checked-font-weight', '600'],
+    ['--segmented-control-count-background', 'transparent'],
+  ]) {
+    expect(decorated.getPropertyValue(name)).toBe(value);
+    // `initial` makes var() in SegmentedControl.module.scss use its default.
+    expect(nested.getPropertyValue(name)).toBe('initial');
+  }
+  expect(decorated.getPropertyValue('--segmented-control-text')).toBe(
+    'initial',
+  );
+});
+
+test('every segmentedControl token is reset in a nested theme', () => {
+  // Every token in SegmentedControlTokens, so a new one fails here until it
+  // is in segmentedControlVariables too.
+  const all: {
+    [Key in keyof SegmentedControlTokens]-?: NonNullable<
+      SegmentedControlTokens[Key]
+    > extends object
+      ? Required<NonNullable<SegmentedControlTokens[Key]>>
+      : NonNullable<SegmentedControlTokens[Key]>;
+  } = {
+    background: 'a',
+    shadow: 'a',
+    radius: 'a',
+    inset: 'a',
+    height: { s: 'a', m: 'a' },
+    fontSize: { s: 'a', m: 'a' },
+    fontWeight: 'a',
+    letterSpacing: 'a',
+    paddingInline: 'a',
+    flex: 'a',
+    text: 'a',
+    checked: { background: 'a', text: 'a', shadow: 'a', fontWeight: 'a' },
+    count: {
+      background: 'a',
+      text: 'a',
+      fontSize: 'a',
+      fontWeight: 'a',
+      padding: 'a',
+      minWidth: 'a',
+    },
+  };
+  const names = Object.keys(
+    getThemeVariables(createTheme({ segmentedControl: all })),
+  ).filter((name) => name.startsWith('segmented-control-'));
+
+  expect(names.sort()).toEqual([...segmentedControlVariables].sort());
 });
 
 // A theme object made by an older version of the library has no

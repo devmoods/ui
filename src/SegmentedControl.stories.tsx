@@ -1,6 +1,6 @@
 import styles from './SegmentedControl.stories.module.scss';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { IoGridOutline, IoListOutline, IoMapOutline } from 'react-icons/io5';
 
 import { Badge } from './Badge';
@@ -18,6 +18,8 @@ import {
   jsx,
 } from './storybook/Playground';
 import { Switch } from './Switch';
+import { createTheme } from './theme';
+import { ThemeScope } from './ThemeScope';
 
 export const category = 'forms';
 
@@ -238,5 +240,167 @@ export function InAForm() {
         {sent && <p className={styles.muted}>Sent: view={sent}</p>}
       </Stack>
     </form>
+  );
+}
+
+type Work = 'all' | 'blocked' | 'working' | 'loops';
+
+/**
+ * The look comes from the theme: `segmentedControl` in `createTheme` sets
+ * the track, the chosen segment and the count. The first control has the
+ * look of the page theme. Below it, the track has round
+ * corners instead of a pill, segments that are not chosen have muted text,
+ * and the count is a plain number. `intent="warning"` on a segment colors
+ * its count, and fills it with the warning color when it is chosen. The
+ * label must say it too, like "Needs you".
+ */
+export function ThemedLook() {
+  const [work, setWork] = useState<Work>('blocked');
+  const themes = useMemo(() => {
+    const fonts = {
+      base: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    };
+    const look = {
+      shadow: 'none',
+      radius: '15px',
+      height: { s: '44px' },
+      fontSize: { s: '13px' },
+      letterSpacing: '-0.01em',
+      paddingInline: '7px',
+      flex: 'auto',
+      count: {
+        background: 'transparent',
+        fontSize: '12px',
+        fontWeight: 500,
+        padding: '0',
+        minWidth: '0',
+      },
+    };
+    return [
+      createTheme({
+        fonts,
+        colors: { surface: '#ffffff', warning: '#ffb61e' },
+        segmentedControl: {
+          ...look,
+          background: '#e7eaef',
+          text: '#555e70',
+          checked: {
+            background: '#ffffff',
+            shadow: '0 1px 3px #16192b1f, 0 1px 1px #16192b0f',
+            fontWeight: 600,
+          },
+        },
+      }),
+      createTheme({
+        fonts,
+        colors: {
+          surface: '#1b1e24',
+          primaryText: '#f5f6f9',
+          warning: '#ffb61e',
+        },
+        segmentedControl: {
+          ...look,
+          background: '#20232b',
+          text: '#b1b7c3',
+          checked: {
+            background: '#3b404a',
+            shadow: '0 1px 3px #0000004d, inset 0 0.5px 0 #ffffff18',
+            fontWeight: 600,
+          },
+        },
+      }),
+    ];
+  }, []);
+
+  const control = (name: string) => (
+    <SegmentedControl<Work>
+      aria-label={name}
+      size="s"
+      fullWidth
+      value={work}
+      onChange={setWork}
+      options={[
+        { value: 'all', label: 'All' },
+        { value: 'blocked', label: 'Needs you', count: 2, intent: 'warning' },
+        { value: 'working', label: 'Working', count: 5 },
+        { value: 'loops', label: 'Loops', count: 3 },
+      ]}
+    />
+  );
+
+  return (
+    <Stack spacing="m" className={styles.narrow}>
+      {control('Show work')}
+      <ThemeScope theme={themes[0]} className={styles.themed}>
+        {control('Show work, light')}
+      </ThemeScope>
+      <ThemeScope theme={themes[1]} className={styles.themed}>
+        {control('Show work, dark')}
+      </ThemeScope>
+    </Stack>
+  );
+}
+
+type Build = 'all' | 'failing' | 'warnings' | 'passing';
+
+/**
+ * `intent` marks a segment that needs attention, or one that is fine. The
+ * count gets the color of the intent, and the chosen segment is filled
+ * with it. Here failing builds are `danger`, builds with warnings are
+ * `warning`, and passing builds are `success`.
+ */
+export function Intents() {
+  const [build, setBuild] = useState<Build>('failing');
+
+  return (
+    <SegmentedControl<Build>
+      aria-label="Builds"
+      value={build}
+      onChange={setBuild}
+      options={[
+        { value: 'all', label: 'All', count: 19 },
+        { value: 'failing', label: 'Failing', count: 2, intent: 'danger' },
+        { value: 'warnings', label: 'Warnings', count: 5, intent: 'warning' },
+        { value: 'passing', label: 'Passing', count: 12, intent: 'success' },
+      ]}
+    />
+  );
+}
+
+/**
+ * Two controls right on top of each other, like the filters of a map. On
+ * touch screens each segment takes taps 44px tall, and each control keeps
+ * room for that inside its own box. So a tap never picks in the other
+ * control, also when the theme makes the controls small.
+ */
+export function Stacked() {
+  const [layer, setLayer] = useState('map');
+  const [place, setPlace] = useState('cafes');
+
+  return (
+    <div className={styles.stacked}>
+      <SegmentedControl
+        aria-label="Layer"
+        fullWidth
+        value={layer}
+        onChange={setLayer}
+        options={[
+          { value: 'map', label: 'Map' },
+          { value: 'satellite', label: 'Satellite' },
+        ]}
+      />
+      <SegmentedControl
+        aria-label="Places"
+        size="s"
+        fullWidth
+        value={place}
+        onChange={setPlace}
+        options={[
+          { value: 'shops', label: 'Shops' },
+          { value: 'cafes', label: 'Cafés' },
+          { value: 'parks', label: 'Parks' },
+        ]}
+      />
+    </div>
   );
 }
