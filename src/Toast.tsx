@@ -15,7 +15,12 @@ import { createPortal } from 'react-dom';
 import { Alert, type AlertProps } from './Alert';
 import { Button } from './Button';
 import { useTokens } from './theme';
-import { showOnTop, TOAST_REGION, topModalDialog } from './toastRegion';
+import {
+  showOnTop,
+  TOAST_REGION,
+  toastRegionListeners,
+  topModalDialog,
+} from './toastRegion';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useTimeout } from './useTimeout';
@@ -99,6 +104,7 @@ function useToastRegion() {
       const target = topModalDialog(doc) ?? home;
       if (element.parentNode !== target) {
         target.append(element);
+        toastRegionListeners.forEach((sync) => sync());
       }
       if (target === home) {
         observer.disconnect();
@@ -131,6 +137,7 @@ function useToastRegion() {
       observer.disconnect();
       placeRef.current = () => {};
       element.remove();
+      toastRegionListeners.forEach((sync) => sync());
     };
   }, []);
 

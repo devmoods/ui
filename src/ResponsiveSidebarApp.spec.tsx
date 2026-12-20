@@ -28,6 +28,7 @@ import {
   useResponsiveSidebarAppLayoutGlobalSidebar,
 } from './ResponsiveSidebarApp';
 import { ThemeProvider } from './theme';
+import { ToastProvider, useToast } from './Toast';
 
 const originalMatchMedia = window.matchMedia;
 let screenWidth = 1000;
@@ -278,6 +279,43 @@ describe('on desktop', () => {
 
 describe('on a phone', () => {
   beforeEach(() => mockScreenWidth(400));
+
+  test('a late toast gets out of the inert page until its provider leaves', async () => {
+    const user = userEvent.setup();
+    function Notice() {
+      const toast = useToast();
+      useEffect(() => {
+        toast({
+          title: 'Saved',
+          duration: Infinity,
+          action: { label: 'Undo', onClick: vi.fn() },
+        });
+      }, [toast]);
+      return null;
+    }
+    const view = render(
+      <App>
+        <button type="button">Other</button>
+      </App>,
+    );
+    await openMobileMenu(user);
+    view.rerender(
+      <App>
+        <button type="button">Other</button>
+        <ToastProvider>
+          <Notice />
+        </ToastProvider>
+      </App>,
+    );
+    expect((await screen.findByText('Undo')).closest('[inert]')).toBeNull();
+    expect(screen.getByText('Other').closest('[inert]')).not.toBeNull();
+    view.rerender(
+      <App>
+        <button type="button">Other</button>
+      </App>,
+    );
+    expect(screen.getByText('Other').closest('[inert]')).not.toBeNull();
+  });
 
   test('<ResponsiveSidebarAppLayout /> starts with the menu closed', () => {
     render(<App />);

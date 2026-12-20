@@ -4,6 +4,9 @@
  * Toast.
  */
 export const TOAST_REGION = 'data-dmk-toasts';
+// A drawer only watches the paths to existing regions. A provider can
+// appear inside an inert branch, or move its region into a native dialog.
+export const toastRegionListeners = new Set<() => void>();
 
 /**
  * The toast regions in the page of `element`. A modal gives them to

@@ -191,3 +191,19 @@ for (const [trigger, action, result] of [
     await expect(menu.getByLabel('Answer')).toHaveText('Cancelled');
   });
 }
+
+test('the drawer keeps a new toast in a blocked page usable', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Menu' }).first().press('Enter');
+  const notify = page.getByRole('button', { name: 'Notify' });
+  await notify.press('Enter');
+  const sent = page.getByRole('button', { name: 'Sent' });
+  const adjacent = page.locator('#adjacent');
+  await adjacent.focus();
+  await expect(sent).toBeFocused();
+  await page.getByRole('button', { name: 'Undo message' }).tap();
+  await expect(notify).toBeVisible();
+  await adjacent.focus();
+  await expect(adjacent).not.toBeFocused();
+});

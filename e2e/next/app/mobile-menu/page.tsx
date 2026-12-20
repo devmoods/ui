@@ -13,7 +13,7 @@ import {
   ThemeScope,
   createTheme,
 } from '@devmoods/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const theme = createTheme({
   focusRing: { width: '4px' },
@@ -104,7 +104,20 @@ function MenuRequests() {
   );
 }
 
+function Notify({ undo }: { undo: () => void }) {
+  const toast = useToast();
+  useEffect(() => {
+    toast({
+      title: 'New message',
+      duration: Infinity,
+      action: { label: 'Undo message', onClick: undo },
+    });
+  }, [toast, undo]);
+  return null;
+}
+
 export default function Page() {
+  const [message, setMessage] = useState(false);
   const [updated, setUpdated] = useState(false);
   return (
     <ThemeScope theme={theme}>
@@ -123,6 +136,9 @@ export default function Page() {
             </ResponsiveSidebarAppSidebarSection>
             <MenuModal />
             <MenuRequests />
+            <button type="button" onClick={() => setMessage(true)}>
+              {message ? 'Sent' : 'Notify'}
+            </button>
             <button type="button" onClick={() => setUpdated(true)}>
               Update page
             </button>
@@ -137,6 +153,16 @@ export default function Page() {
             </button>
           )}
         </ToastProvider>
+        <div>
+          <button type="button" id="adjacent">
+            Adjacent
+          </button>
+          {message && (
+            <ToastProvider>
+              <Notify undo={() => setMessage(false)} />
+            </ToastProvider>
+          )}
+        </div>
       </ResponsiveSidebarAppLayout>
       <button type="button" id="outside" inert={updated}>
         Outside

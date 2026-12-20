@@ -590,8 +590,10 @@ waits for it, with the page out of reach. React shows the transitions
 together.
 
 While the phone menu is open, Tab and Shift+Tab cycle through its controls.
-Toasts remain available, including when `ToastProvider` is inside the page.
-Escape closes the menu and restores focus to its opener.
+Buttons inside the menu can open a confirmation or action sheet with the
+providers at the app root. Closing the prompt returns focus to the button.
+Toasts remain available even when a page mounts its `ToastProvider` while
+the menu is open. Escape closes the menu and restores focus to its opener.
 
 Put buttons like a dark mode switch or a user menu in `actions`. They sit
 at the right end of the header, and on phones they stay on one row with the

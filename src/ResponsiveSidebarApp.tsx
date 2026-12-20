@@ -22,7 +22,7 @@ import { useClientOnly } from './ClientOnly';
 import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
 import { responsiveCss, responsiveToggle } from './responsiveCss';
-import { getToastRegions } from './toastRegion';
+import { getToastRegions, toastRegionListeners } from './toastRegion';
 import { type UseBoolean, useBoolean } from './useBoolean';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -185,8 +185,10 @@ function blockOutsideMenu(
     }
   };
   sync();
+  toastRegionListeners.add(sync);
   doc.addEventListener('focusin', onFocus, true);
   return () => {
+    toastRegionListeners.delete(sync);
     doc.removeEventListener('focusin', onFocus, true);
     observer.disconnect();
     blocked.forEach(restore);
