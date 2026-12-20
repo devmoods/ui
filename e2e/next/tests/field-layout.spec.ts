@@ -94,4 +94,11 @@ test.describe('touch', () => {
       await checkTarget(page.getByRole('button', { name }));
     }
   });
+  test('the dark mode icon has a full tap area', async ({ page }) => {
+    const button = page.getByRole('button', { name: 'Dark mode' });
+    await button.evaluate((e) => {
+      e.style.padding = '0';
+    });
+    await checkTarget(button);
+  });
 });
