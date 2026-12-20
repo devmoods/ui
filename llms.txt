@@ -635,9 +635,12 @@ The stack fills the screen (`100dvh`). Set its height with `style` or
 `className` to fit it under a header. Each view scrolls inside the stack,
 so a header that follows window scrolling won't collapse as you scroll it.
 
-Adding one view slides it in from the trailing edge. If you enable swipe-back,
-it works once the view settles. Removing one view slides it out over its
-parent. Only the exposed part of the parent accepts taps during the slide.
+Adding one view slides it in from the trailing edge. Removing one view
+slides it out over its parent. You can tap exposed controls on the parent
+as it returns. A tap that starts on an inactive view cannot activate a
+control that slides under your finger. If you enable swipe-back, it
+waits for the push or pop to finish.
+
 The first render (including a deep link), replacements and changes of
 several levels are instant. The stack respects reduced motion
 and right-to-left layouts. Set `animate={false}` for browser-managed

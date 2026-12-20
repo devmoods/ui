@@ -183,6 +183,51 @@ test('a late slide cannot remove a reopened view or finish a later pop', async (
   expect(onBack).not.toHaveBeenCalled();
 });
 
+test('only inactive panels cancel touch starts, until reactivated or removed', async () => {
+  const stack = (open: boolean) => (
+    <MobileNavigationStack
+      views={open ? [list, preview] : [list]}
+      onBack={vi.fn()}
+    />
+  );
+  const { rerender } = render(stack(false));
+  const parent = movingPanel(screen.getByText('Open'));
+  const touch = (panel: HTMLElement) =>
+    fireEvent.touchStart(panel, { cancelable: true });
+  expect(touch(parent)).toBe(true);
+  rerender(stack(true));
+  const child = movingPanel(screen.getByText('Back'));
+  expect(fireEvent.touchStart(parent, { cancelable: false })).toBe(true);
+  expect(touch(parent)).toBe(false);
+  expect(touch(child)).toBe(true);
+  const slide = holdSlide(child);
+  rerender(stack(false));
+  expect(touch(parent)).toBe(true);
+  expect(touch(child)).toBe(false);
+  await act(async () => slide.finish());
+  expect(touch(child)).toBe(true);
+});
+
+test('the exposed editor waits for the pop to finish before accepting a swipe', async () => {
+  const onBack = vi.fn();
+  const stack = (open: boolean) => (
+    <MobileNavigationStack
+      views={open ? [list, detail, preview] : [list, detail]}
+      swipeBack
+      onBack={onBack}
+    />
+  );
+  const { rerender } = render(stack(true));
+  const slide = holdSlide(movingPanel(screen.getByText('Back')));
+  const editor = movingPanel(screen.getByRole('textbox', { hidden: true }));
+  rerender(stack(false));
+  drag(editor);
+  expect(onBack).not.toHaveBeenCalled();
+  await act(async () => slide.finish());
+  drag(editor);
+  expect(onBack).toHaveBeenCalledOnce();
+});
+
 test('keeps state and focus by key until the app removes a view', async () => {
   const user = userEvent.setup();
   const onBack = vi.fn();

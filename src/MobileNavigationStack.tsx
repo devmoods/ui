@@ -117,7 +117,8 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
             mounted={mounted}
             lastInput={lastInput}
             active={index === views.length - 1}
-            slide={index === panels.length - 1 ? slide?.direction : undefined}
+            last={index === panels.length - 1}
+            stackSlide={slide?.direction}
             onSlideEnd={finishSlide}
             swipeBack={swipeBack && index > 0}
             onBack={onBack}
@@ -132,7 +133,8 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
 
 function View({
   active,
-  slide,
+  last,
+  stackSlide,
   onSlideEnd,
   mounted,
   lastInput,
@@ -141,7 +143,8 @@ function View({
   children,
 }: {
   active: boolean;
-  slide?: Slide['direction'];
+  last: boolean;
+  stackSlide?: Slide['direction'];
   onSlideEnd: () => void;
   mounted: RefObject<boolean>;
   lastInput: RefObject<'pointer' | 'keyboard' | null>;
@@ -153,6 +156,8 @@ function View({
   const contentRef = useRef<HTMLDivElement>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
   const [parked, setParked] = useState(false);
+  const inert = !active || parked;
+  const slide = last ? stackSlide : undefined;
   const [portals] = useState(() => new Set<HTMLElement>());
   const addPortal = useCallback(
     (node: HTMLElement) => {
@@ -169,8 +174,25 @@ function View({
     addPortal,
   );
 
+  // A touch can end over a different panel as it slides. Cancel it at
+  // the start so the browser cannot click a newly exposed control.
+  // React's touchstart listener is passive.
   useSafeLayoutEffect(() => {
-    if (!active || parked || !mounted.current) {
+    if (!inert) {
+      return;
+    }
+    const panel = panelRef.current!;
+    const preventTap = (event: TouchEvent) => {
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+    };
+    panel.addEventListener('touchstart', preventTap, { passive: false });
+    return () => panel.removeEventListener('touchstart', preventTap);
+  }, [inert]);
+
+  useSafeLayoutEffect(() => {
+    if (inert || !mounted.current) {
       return;
     }
     const content = contentRef.current!;
@@ -201,15 +223,15 @@ function View({
     if (doc.activeElement !== content) {
       content.removeAttribute('data-pointer-focus');
     }
-  }, [active, mounted, lastInput, parked]);
+  }, [inert, mounted, lastInput]);
 
   const visible = use(ViewActiveContext) !== false && active;
   const enabled = visible && swipeBack;
   const swipe = useSwipeToClose({
     enabled,
     panelRef,
-    // A drag starts from rest. Ignore touches on a moving leading edge.
-    directions: (event) => (slide === 'push' ? [] : fromEdge(event, portals)),
+    // Wait for a stationary edge and a visible parent to peek at.
+    directions: (event) => (stackSlide ? [] : fromEdge(event, portals)),
     onParkedChange: setParked,
     onClose: onBack,
   });
@@ -278,7 +300,7 @@ function View({
       <div
         ref={contentRef}
         className={styles.content}
-        inert={!active || parked}
+        inert={inert}
         // A view can scroll even when it contains no controls.
         // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
         tabIndex={0}

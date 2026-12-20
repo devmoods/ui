@@ -88,7 +88,9 @@ runs the tests. Arguments go to `playwright test`, like
   handles interrupted slides, and restores focus, drafts and list scrolling.
   Only exposed rows accept taps during a pop. Reopening the same view
   mid-slide keeps the draft, and reopening after it finishes starts fresh.
-  Swipe-back waits for entry to finish. Escape in the note keeps it open.
+  A tap on an inactive view cannot click a control that slides under
+  the finger. Swipe-back waits for a push or pop to finish. Escape in
+  the note keeps it open.
   Reduced motion and the animation switch skip the slides. A view
   focused after a tap or a swipe has no focus ring, like in Safari on iOS
   where a tap does not focus the button, but after a key it has. A touch

@@ -914,6 +914,15 @@ for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
   });
 }
 
+async function countClicks(button: Locator) {
+  const clicks = await button.evaluateHandle((el) => {
+    const taps = { count: 0 };
+    el.addEventListener('click', () => taps.count++);
+    return taps;
+  });
+  return () => clicks.evaluate((taps) => taps.count);
+}
+
 test('a departing editor blocks taps only where it still covers the list', async ({
   page,
 }) => {
@@ -942,16 +951,12 @@ test('a departing editor blocks taps only where it still covers the list', async
   const edge = (await editor.boundingBox())!.x;
   expect(edge).toBeGreaterThan(exposed.x);
   expect(edge).toBeLessThan(covered.x);
-  const clicks = await city.evaluateHandle((button) => {
-    const taps = { count: 0 };
-    button.addEventListener('click', () => taps.count++);
-    return taps;
-  });
+  const clicks = await countClicks(city);
   await finger.tap(covered);
-  expect(await clicks.jsonValue()).toEqual({ count: 0 });
+  expect(await clicks()).toBe(0);
   await expect(city).toBeFocused();
   await finger.tap(exposed);
-  expect(await clicks.jsonValue()).toEqual({ count: 1 });
+  expect(await clicks()).toBe(1);
   await expect(draft).toHaveValue('Canal walk');
   await finish();
 
@@ -960,48 +965,135 @@ test('a departing editor blocks taps only where it still covers the list', async
   await finish();
   await expect(panels).toHaveCount(1);
   await finger.tap(covered);
-  expect(await clicks.jsonValue()).toEqual({ count: 2 });
+  expect(await clicks()).toBe(2);
   await expect(draft).toHaveValue('');
 });
 
-test('edge swipe waits for the entering view to settle', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  const finger = await fingers(page);
-  const trips = await openNavigationStack(page, 'Trip notes');
-  await finger.tap(
-    await centerOf(page.getByText('Enable swipe-back', { exact: true })),
-  );
-  await trips.evaluate((el) =>
-    el.scrollIntoView({ block: 'center', behavior: 'instant' }),
-  );
-  await holdNavigationSlides(trips);
-  await finger.tap(
-    await centerOf(trips.getByRole('button', { name: 'Amsterdam' })),
-  );
-  const editor = trips.locator(':scope > div').nth(1);
-  const box = (await editor.boundingBox())!;
-  const y = box.y + box.height - 28;
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [{ x: box.x + 8, y }],
+for (const direction of ['push', 'pop']) {
+  test(`a tap starting on an inactive view cannot click through a moving ${direction}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const finger = await fingers(page);
+    const trips = await openNavigationStack(page, 'Trip notes');
+    await trips.evaluate((el) =>
+      el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+    await holdNavigationSlides(trips);
+    const city = trips.getByRole('button', { name: 'Amsterdam' });
+    await finger.tap(await centerOf(city));
+    const panels = trips.locator(':scope > div');
+    const editor = panels.nth(1);
+    const finish = () =>
+      editor.evaluate((el) => el.getAnimations()[0].finish());
+    if (direction === 'pop') {
+      await finish();
+      await finger.tap(
+        await centerOf(trips.getByRole('button', { name: 'All trips' })),
+      );
+    }
+    const button =
+      direction === 'push'
+        ? trips.getByRole('button', { name: 'Preview' })
+        : city;
+    const box = (await trips.boundingBox())!;
+    const target = (await button.boundingBox())!;
+    const point = { x: box.x + box.width / 2, y: target.y + target.height / 2 };
+    // Move the slide across the tap while the finger is down, leaving it
+    // paused so the browser has to hit test the newly exposed control.
+    await editor.evaluate((el) => {
+      const slide = el.getAnimations()[0];
+      const duration = Number(slide.effect!.getTiming().duration);
+      slide.currentTime = duration / 10;
+      document.addEventListener(
+        'touchstart',
+        () => {
+          slide.currentTime = duration * 0.9;
+        },
+        { once: true },
+      );
+    });
+    const inactive = direction === 'push' ? panels.first() : editor;
+    expect(
+      await inactive.evaluate(
+        (el, { x, y }) => document.elementFromPoint(x, y) === el,
+        point,
+      ),
+    ).toBe(true);
+    const clicks = await countClicks(button);
+    await finger.tap(point);
+    expect(await clicks()).toBe(0);
+    expect(
+      await button.evaluate(
+        (el, { x, y }) => el.contains(document.elementFromPoint(x, y)),
+        point,
+      ),
+    ).toBe(true);
+    await finish();
+    await finger.tap(point);
+    expect(await clicks()).toBe(1);
   });
-  await cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchMove',
-    touchPoints: [{ x: box.x + 32, y }],
+
+  test(`edge swipe waits for a ${direction} to settle`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const finger = await fingers(page);
+    const trips = await openNavigationStack(page, 'Trip notes');
+    await finger.tap(
+      await centerOf(page.getByText('Enable swipe-back', { exact: true })),
+    );
+    await trips.evaluate((el) =>
+      el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+    await holdNavigationSlides(trips);
+    await finger.tap(
+      await centerOf(trips.getByRole('button', { name: 'Amsterdam' })),
+    );
+    const panels = trips.locator(':scope > div');
+    const editor = panels.nth(1);
+    const moving = panels.last();
+    const finish = () =>
+      moving.evaluate((el) => el.getAnimations()[0].finish());
+    if (direction === 'pop') {
+      await finish();
+      await finger.tap(
+        await centerOf(trips.getByRole('button', { name: 'Preview' })),
+      );
+      await expect(panels).toHaveCount(3);
+      await finish();
+      await finger.tap(
+        await centerOf(trips.getByRole('button', { name: 'Back to notes' })),
+      );
+      await expect(
+        trips.getByRole('button', { name: 'Preview' }),
+      ).toBeFocused();
+    }
+    const box = (await editor.boundingBox())!;
+    const y = box.y + box.height - 28;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: box.x + 8, y }],
+    });
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: box.x + 32, y }],
+    });
+    expect((await editor.boundingBox())!.x).toBeCloseTo(box.x);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchCancel',
+      touchPoints: [],
+    });
+    await finish();
+    await expect(panels).toHaveCount(2);
+    await expect(editor).toHaveCSS('transform', 'none');
+    const x = (await editor.boundingBox())!.x + 8;
+    await finger.drag({ x, y }, { x: x + 180, y });
+    await expect(editor).toHaveCount(0);
+    await expect(
+      trips.getByRole('button', { name: 'Amsterdam' }),
+    ).toBeFocused();
   });
-  expect((await editor.boundingBox())!.x).toBeCloseTo(box.x);
-  await cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchCancel',
-    touchPoints: [],
-  });
-  await editor.evaluate((el) => el.getAnimations()[0].finish());
-  await expect(editor).toHaveCSS('transform', 'none');
-  const x = (await editor.boundingBox())!.x + 8;
-  await finger.drag({ x, y }, { x: x + 180, y });
-  await expect(editor).toHaveCount(0);
-  await expect(trips.getByRole('button', { name: 'Amsterdam' })).toBeFocused();
-});
+}
 
 test('Escape keeps a draft while typing in Trip Notes', async ({ page }) => {
   const trips = await openNavigationStack(page, 'Trip notes');
