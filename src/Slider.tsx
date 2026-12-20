@@ -23,6 +23,8 @@ export function Slider(props: SliderProps) {
     ref: userRef,
     ...rest
   } = props;
+  // A native range input can capture a touch without matching :active.
+  const [touching, setTouching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const ref = useForkedRef(userRef, inputRef);
 
@@ -91,6 +93,21 @@ export function Slider(props: SliderProps) {
     <input
       type="range"
       {...rest}
+      data-touching={touching || undefined}
+      onTouchStart={(event) => {
+        rest.onTouchStart?.(event);
+        if (!event.defaultPrevented) {
+          setTouching(true);
+        }
+      }}
+      onTouchEnd={(event) => {
+        setTouching(event.touches.length > 0);
+        rest.onTouchEnd?.(event);
+      }}
+      onTouchCancel={(event) => {
+        setTouching(false);
+        rest.onTouchCancel?.(event);
+      }}
       ref={ref}
       min={min}
       max={max}

@@ -122,4 +122,24 @@ test.describe('touch', () => {
       await checkTarget(page.getByRole('textbox', { name }));
     }
   });
+  test('pressing a slider gives visual feedback', async ({ page }) => {
+    const slider = page.getByRole('slider');
+    await slider.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    const box = (await slider.boundingBox())!;
+    const session = await page.context().newCDPSession(page);
+    const before = await slider.screenshot();
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+    });
+    try {
+      await expect.poll(() => slider.screenshot()).not.toEqual(before);
+    } finally {
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      });
+    }
+    await expect.poll(() => slider.screenshot()).toEqual(before);
+  });
 });
