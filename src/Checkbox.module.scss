@@ -123,24 +123,22 @@
   background: var(--colors-forms-background-error);
 }
 
+.hiddenCheckbox:disabled ~ .checkbox {
+  cursor: not-allowed;
+  background: var(--colors-forms-background-disabled);
+  border-color: var(--colors-forms-border-disabled);
+}
+
 // `:checked` does not match an indeterminate checkbox in Chrome.
 .hiddenCheckbox:is(:checked, [data-indeterminate='true']) ~ .checkbox {
   background: var(--Checkbox-color, var(--colors-primary));
   border-color: var(--Checkbox-color, var(--colors-primary));
 }
 
+// Dim both states without filling in the outline of a mixed box.
 .hiddenCheckbox:is(:checked, [data-indeterminate='true']):disabled ~ .checkbox {
-  --Checkbox-checkColor: var(--colors-on-primary);
-  background: var(--Checkbox-color, var(--colors-primary));
-  border-color: var(--Checkbox-color, var(--colors-primary));
   opacity: 0.3;
   filter: grayscale(100%);
-}
-
-.hiddenCheckbox:disabled ~ .checkbox {
-  cursor: not-allowed;
-  background: var(--colors-forms-background-disabled);
-  border-color: var(--colors-forms-border-disabled);
 }
 
 .hiddenCheckbox[data-indeterminate='true'] ~ .checkbox {

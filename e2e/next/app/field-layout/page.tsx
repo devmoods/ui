@@ -19,6 +19,9 @@ export default function Page() {
       <Checkbox indeterminate disabled>
         Some
       </Checkbox>
+      <Checkbox checked disabled>
+        All
+      </Checkbox>
       <Counter compact aria-label="Quantity" defaultValue={3} />
       <div>
         <DarkModeSwitch />

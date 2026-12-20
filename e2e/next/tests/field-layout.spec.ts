@@ -10,17 +10,22 @@ test('compact counter stays small with a mouse', async ({ page }) => {
   await expect(page.getByRole('spinbutton')).toHaveCSS('height', '32px');
 });
 
-test('the disabled mixed mark contrasts with its box', async ({ page }) => {
-  const colors = await page
-    .getByRole('checkbox', { name: 'Some' })
-    .evaluate((input) => {
+test('the disabled mixed mark is visible and distinct from checked', async ({
+  page,
+}) => {
+  const colors = (name: string) =>
+    page.getByRole('checkbox', { name }).evaluate((input) => {
       const box = input.nextElementSibling!;
-      return [
-        getComputedStyle(box).backgroundColor,
-        getComputedStyle(box, '::after').borderBottomColor,
-      ];
+      return {
+        fill: getComputedStyle(box).backgroundColor,
+        mark: getComputedStyle(box, '::after').borderBottomColor,
+      };
     });
-  expect(colors[0]).not.toBe(colors[1]);
+  const mixed = await colors('Some');
+  const checked = await colors('All');
+  expect(mixed.fill).not.toBe(mixed.mark);
+  expect(checked.fill).not.toBe(checked.mark);
+  expect(mixed).not.toEqual(checked);
 });
 
 test('rating inputs do not extend the scroll area in RTL', async ({ page }) => {
