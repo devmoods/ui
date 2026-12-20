@@ -74,39 +74,58 @@
 }
 
 // A LinkOverlay in a cell makes the whole row clickable, like a Card. The
-// row holds the overlay, and the other links and buttons sit above it.
-// Only rows with an overlay are positioned, as a positioned row is drawn
-// over a sticky header without a z-index. Not the hidden input of a
-// Checkbox, which `clip` hides only while it is absolute. Its label is
-// lifted.
+// row holds the overlay. Only rows with an overlay are positioned, as a
+// positioned row is drawn over a sticky header without a z-index. The row
+// is a stacking context of its own, so the overlay can sit above positioned
+// content, like an Avatar, and the links, buttons and fields above the
+// overlay, without covering anything outside the row.
 .root > tbody > tr:has([data-link-overlay]) {
+  --link-overlay-z-index: 1;
   position: relative;
+  isolation: isolate;
+}
 
-  :is(a, button, input, select, textarea, label, [tabindex]):not(
-    [data-link-overlay],
-    :global(.dmk-visually-hidden)
-  ) {
-    position: relative;
-    z-index: 1;
+// Tap targets on touch screens are at least 44px high.
+@media (pointer: coarse) {
+  .root > tbody > tr:has([data-link-overlay]) {
+    height: max(44px, var(--table-tbody-row-height));
   }
+}
+
+// `:where` has no specificity, so a field that places its own parts, like
+// the clear button of a Picker or a hidden input, keeps its own position
+// and z-index.
+:where(
+  .root
+    > tbody
+    > tr:has([data-link-overlay])
+    :is(a, button, input, select, textarea, label, [tabindex]):not(
+      [data-link-overlay]
+    )
+) {
+  position: relative;
+  z-index: 2;
 }
 
 // Firefox before 121 drops rules with :has(). Then every row holds the
 // overlay, or it would cover the page.
 @supports not selector(:has(a)) {
   .root > tbody > tr {
+    --link-overlay-z-index: 1;
     position: relative;
+    isolation: isolate;
   }
 
-  .root
-    > tbody
-    > tr
-    :is(a, button, input, select, textarea, label, [tabindex]):not(
-      [data-link-overlay],
-      :global(.dmk-visually-hidden)
-    ) {
+  :where(
+    .root
+      > tbody
+      > tr
+      :is(a, button, input, select, textarea, label, [tabindex]):not(
+        [data-link-overlay]
+      )
+  ) {
     position: relative;
-    z-index: 1;
+    z-index: 2;
   }
 }
 

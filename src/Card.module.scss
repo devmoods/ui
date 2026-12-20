@@ -1,5 +1,7 @@
 .card {
   --link-overlay-radius: var(--border-radius-m);
+  // Not the value of a table row around the card.
+  --link-overlay-z-index: 0;
   // Set in the style attribute for a responsive `horizontal`.
   --card-direction: column;
   --card-media-flex: 0 1 auto;

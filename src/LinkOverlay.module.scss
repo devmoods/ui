@@ -12,7 +12,8 @@
     content: '';
     position: absolute;
     inset: 0;
-    z-index: 0;
+    // A table row lifts it above positioned content, like an Avatar.
+    z-index: var(--link-overlay-z-index, 0);
     border-radius: var(--link-overlay-radius, 0);
   }
 

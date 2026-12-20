@@ -3062,9 +3062,15 @@ export function OrderList({ orders }: { orders: Order[] }) {
   `Modal` instead of a page.
 - Other links, buttons and fields in the row, and the checkboxes of
   `selectedIds`, keep working, and do not open the link.
+- On touch screens, rows with a link are at least 44px high.
 - Text in the row can not be selected with the mouse, as the link covers
   it. Leave rows plain when users copy from them.
-- The same works in `Table` with your own markup.
+- The same works in `Table` with your own markup, with the `LinkOverlay`
+  in a `<td>` of a row in the table body.
+- The cell with the link, and every element between the link and the
+  row, must not have a `position`. That element would hold the overlay,
+  and only it would be clickable. So do not put the link in a sticky
+  column (`<td data-sticky>`). Put it in a cell that is not sticky.
 
 ### Tables with data from an API
 

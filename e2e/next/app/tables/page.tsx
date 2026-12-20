@@ -1,10 +1,14 @@
 'use client';
 
 import {
+  Avatar,
+  Card,
   createTableSorting,
   LinkOverlay,
   LocaleProvider,
+  Picker,
   SmartTable,
+  Table,
   useSorting,
 } from '@devmoods/ui';
 import { useState } from 'react';
@@ -113,11 +117,33 @@ function Selection() {
   );
 }
 
-// A LinkOverlay in the name cell makes the whole row a link. The checkbox
-// and the button in the row keep working.
+const statuses = [
+  { value: 'new', label: 'New' },
+  { value: 'done', label: 'Done' },
+];
+
+// A Picker with a value and a clear button, which it places itself.
+function StatusPicker({ label, name }: { label: string; name: string }) {
+  const [value, setValue] = useState<string | null>('new');
+  return (
+    <Picker
+      aria-label={label}
+      name={name}
+      options={statuses}
+      value={value}
+      onChange={setValue}
+      clearable
+    />
+  );
+}
+
+// A LinkOverlay in the name cell makes the whole row a link. The checkbox,
+// the buttons and the Picker in the row keep working, and a plain Avatar
+// does not take the click.
 function RowLinks() {
   const [selected, setSelected] = useState<number[]>([]);
-  const [removed, setRemoved] = useState<string[]>([]);
+  const [clicked, setClicked] = useState<string[]>([]);
+  const click = (what: string) => setClicked((list) => [...list, what]);
   return (
     <>
       <SmartTable
@@ -141,24 +167,135 @@ function RowLinks() {
           },
           { id: 'city', header: 'City', renderCell: (person) => person.city },
           {
+            id: 'avatar',
+            header: 'Avatar',
+            sort: false,
+            renderCell: (person) => (
+              <Avatar name={`${person.name} Berg`} data-testid="avatar" />
+            ),
+          },
+          {
             id: 'actions',
             header: 'Actions',
             sort: false,
             renderCell: (person) => (
-              <button
-                type="button"
-                onClick={() => setRemoved((names) => [...names, person.name])}
-              >
-                Remove {person.name}
-              </button>
+              <>
+                <button type="button" onClick={() => click(person.name)}>
+                  Remove {person.name}
+                </button>
+                <Avatar
+                  as="button"
+                  type="button"
+                  name={`${person.name} Berg`}
+                  aria-label={`Message ${person.name}`}
+                  onClick={() => click(`message ${person.name}`)}
+                />
+              </>
+            ),
+          },
+          {
+            id: 'status',
+            header: 'Status',
+            sort: false,
+            renderCell: (person) => (
+              <StatusPicker
+                label={`Status of ${person.name}`}
+                name={`status-${person.id}`}
+              />
             ),
           },
         ]}
       />
       <p>
-        Removed: <output id="row-links-removed">{removed.join(',')}</output>
+        Clicked: <output id="row-links-clicked">{clicked.join(',')}</output>
       </p>
     </>
+  );
+}
+
+// A row with no link of its own, but a Card with one. The Card holds its
+// overlay, and the Picker next to it keeps its clear button in place.
+function CardRow() {
+  return (
+    <SmartTable
+      id="card-row"
+      caption="Card row"
+      items={[{ id: 1, name: 'Card' }]}
+      columns={[
+        {
+          id: 'card',
+          header: 'Card',
+          renderCell: () => (
+            <Card
+              title={<LinkOverlay href="#card-1">Linked card</LinkOverlay>}
+            />
+          ),
+        },
+        {
+          id: 'status',
+          header: 'Status',
+          sort: false,
+          renderCell: () => (
+            <StatusPicker label="Status of the card row" name="status-card" />
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+// Rows with only text and a link, without checkboxes or buttons that make
+// them taller.
+function TextRows() {
+  return (
+    <SmartTable
+      id="text-rows"
+      caption="Text rows"
+      items={[
+        { id: 1, name: 'Gro', city: 'Bodø' },
+        { id: 2, name: 'Hans', city: 'Tromsø' },
+      ]}
+      columns={[
+        {
+          id: 'name',
+          header: 'Name',
+          renderCell: (person) => (
+            <LinkOverlay href={`#text-${person.id}`}>{person.name}</LinkOverlay>
+          ),
+        },
+        { id: 'city', header: 'City', renderCell: (person) => person.city },
+      ]}
+    />
+  );
+}
+
+// A LinkOverlay in a Table with your own markup.
+function OwnMarkup() {
+  const rows = [
+    { id: 1, name: 'Ida', city: 'Molde' },
+    { id: 2, name: 'Jon', city: 'Skien' },
+  ];
+  return (
+    <Table
+      id="own-markup"
+      caption="Own markup"
+      items={rows}
+      numColumns={2}
+      renderHeaderRow={() => (
+        <tr>
+          <th>Name</th>
+          <th>City</th>
+        </tr>
+      )}
+      renderRow={(row) => (
+        <tr key={row.id}>
+          <td>
+            <LinkOverlay href={`#own-${row.id}`}>{row.name}</LinkOverlay>
+          </td>
+          <td>{row.city}</td>
+        </tr>
+      )}
+    />
   );
 }
 
@@ -201,6 +338,9 @@ export default function TablesPage() {
       <NestedSelection />
       <Selection />
       <RowLinks />
+      <CardRow />
+      <TextRows />
+      <OwnMarkup />
     </main>
   );
 }

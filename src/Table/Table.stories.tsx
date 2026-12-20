@@ -112,6 +112,8 @@ const productSorting = createTableSorting<Product>();
  * Shift-click another one to sort by both. On a phone the table scrolls
  * sideways: the name column is `data-sticky`, so it stays in view, and the
  * page controls are under the table, not in it, so they do not scroll away.
+ * A sticky cell holds a `LinkOverlay` in it, so to make the rows clickable,
+ * put the link in a cell that is not sticky.
  */
 export function ProductList() {
   const { sorted, getThProps } = useSorting(productSorting, {

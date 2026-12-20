@@ -48,6 +48,8 @@
 // Panel around the list.
 .listGroupItem {
   --link-overlay-radius: 0;
+  // Not the value of a table row around the list.
+  --link-overlay-z-index: 0;
   position: relative;
   padding: var(--list-group-padding);
   border-top: var(--borders-width) var(--borders-style) var(--colors-border);
