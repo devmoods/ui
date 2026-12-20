@@ -162,7 +162,7 @@ export function AppFooter() {
           <Button
             as="a"
             href="#feedback"
-            icon={<HiOutlineChatBubbleLeftRight aria-hidden />}
+            startIcon={<HiOutlineChatBubbleLeftRight aria-hidden />}
           >
             Send feedback
           </Button>
