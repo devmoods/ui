@@ -430,7 +430,8 @@ test('swiping from an action cancels the sheet without choosing it', async ({
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const finger = await fingers(page);
   await page.goto('/components/ActionSheet');
-  const more = page.getByRole('button', { name: 'More', exact: true });
+  // The first More, in the Default story. Grouped has one too.
+  const more = page.getByRole('button', { name: 'More', exact: true }).first();
   const sheet = page.getByRole('dialog', { name: 'Summer trip' });
   async function open() {
     await finger.tap(await centerOf(more));
@@ -496,12 +497,46 @@ test('the grouped look floats its cards above the safe area and swipes away', as
   await expect(more).toBeFocused();
 });
 
+test('a grouped sheet in a short window keeps Search and Cancel in view', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.setViewportSize({ width: 390, height: 460 });
+  await page.goto('/components/ActionSheet');
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  await finger.tap(
+    await centerOf(page.getByRole('switch', { name: 'Show search' }).nth(1)),
+  );
+  await finger.tap(await centerOf(button('More').nth(1)));
+  const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+  const search = sheet.getByRole('searchbox');
+  const cancel = sheet.getByRole('button', { name: 'Cancel' });
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await expect(cancel).toBeInViewport({ ratio: 1 });
+  // The list scrolls, not the sheet.
+  await sheet.getByRole('button', { name: 'Delete' }).scrollIntoViewIfNeeded();
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await expect(cancel).toBeInViewport({ ratio: 1 });
+  // The keyboard shrinks the visible area and pans it down the page.
+  await finger.tap(await centerOf(search));
+  await setVisualViewport(page, 300, 160);
+  await expect
+    .poll(async () => (await search.boundingBox())!.y)
+    .toBeGreaterThanOrEqual(160);
+  const box = (await cancel.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(460);
+  await finger.tap(await centerOf(cancel));
+  await expect(sheet).toBeHidden();
+});
+
 test('a confirmation after an action returns focus to the original trigger', async ({
   page,
 }) => {
   const finger = await fingers(page);
   await page.goto('/components/ActionSheet');
-  const more = page.getByRole('button', { name: 'More', exact: true });
+  // The first More, in the Default story. Grouped has one too.
+  const more = page.getByRole('button', { name: 'More', exact: true }).first();
   await finger.tap(await centerOf(more));
   const sheet = page.getByRole('dialog', { name: 'Summer trip', exact: true });
   await finger.tap(

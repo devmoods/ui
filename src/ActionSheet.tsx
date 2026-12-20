@@ -29,7 +29,7 @@ import { PortalPlaceContext } from './usePortalRoot';
 import { useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
-import { createNamedContext, cx } from './utils';
+import { createNamedContext, cx, useForkedRef } from './utils';
 
 export interface ActionSheetAction<Id extends string = string> {
   /** Unique within the sheet. Returned as given, also after a search. */
@@ -162,6 +162,7 @@ function ActionSheet({
         : null,
     ),
   );
+  const dialogRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   // On phones, leave the keyboard closed until the user taps Search.
@@ -175,9 +176,18 @@ function ActionSheet({
   useSafeLayoutEffect(() => {
     if (revision !== focusedRevision.current) {
       focusedRevision.current = revision;
-      preferredFocus.current?.focus();
+      // The popover has no Cancel. With no enabled action and no Search,
+      // the dialog takes focus, as Ariakit does on open.
+      (preferredFocus.current ?? dialogRef.current)?.focus();
     }
   }, [revision, preferredFocus]);
+
+  // A closed panel stays in the DOM, hidden. It has no leave animation,
+  // so it stops following the button at once.
+  const panelRef = useForkedRef(
+    dialogRef,
+    isPopover && isOpen ? placeNextToAnchor : undefined,
+  );
 
   // `message={cond && 'Text'}` gives false. It renders nothing, so it
   // must not leave an empty description and a gap either.
@@ -194,9 +204,7 @@ function ActionSheet({
       // The grouped look shows the title in its card.
       title={grouped ? undefined : title}
       sheet={isSheet}
-      // A closed panel stays in the DOM, hidden. It has no leave animation,
-      // so it stops following the button at once.
-      ref={isPopover && isOpen ? placeNextToAnchor : undefined}
+      ref={panelRef}
       className={cx(
         styles.dialog,
         !isSheet && !grouped && styles.compact,
@@ -407,9 +415,15 @@ function placeNextTo(getAnchor: () => Element | null) {
       frame ??= win.requestAnimationFrame(update);
     };
     update();
-    // A new request, a search or the panel showing changes its size.
+    // A new request, a search or the panel showing changes its size. The
+    // button changes its size when it is hidden, removed or moved by a
+    // late font.
     const resize = win.ResizeObserver && new win.ResizeObserver(update);
     resize?.observe(panel);
+    const anchor = getAnchor();
+    if (anchor) {
+      resize?.observe(anchor);
+    }
     // A font that loads late moves the button, with the text around it.
     const fonts = panel.ownerDocument.fonts;
     fonts?.addEventListener('loadingdone', schedule);

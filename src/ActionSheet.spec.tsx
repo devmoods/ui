@@ -747,3 +747,91 @@ test('grouped is shown by a field that is not a button, and centered when it is 
   fireEvent(window, new Event('resize'));
   await waitFor(() => expect(dialog.style.left).toBe(`${(1000 - 320) / 2}px`));
 });
+
+test.each([
+  ['no actions', []],
+  ['only disabled actions', [{ id: 'locked', label: 'Copy', disabled: true }]],
+])(
+  'a grouped popover replaced with %s keeps focus in the dialog',
+  async (_, next) => {
+    let choose: ReturnType<typeof useActionSheet>;
+    function Ask() {
+      choose = useActionSheet();
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            choose({ title: 'First', appearance: 'grouped', actions }).then(
+              answers,
+            )
+          }
+        >
+          Ask
+        </button>
+      );
+    }
+    const user = userEvent.setup();
+    render(
+      <ActionSheetProvider>
+        <Ask />
+      </ActionSheetProvider>,
+    );
+    const trigger = button('Ask');
+    await user.click(trigger);
+    await waitFor(() => expect(button('Share')).toHaveFocus());
+    await act(async () => {
+      void choose({ title: 'Next', appearance: 'grouped', actions: next }).then(
+        answers,
+      );
+    });
+    const dialog = await screen.findByRole('dialog', { name: 'Next' });
+    expect(dialog).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(answers.mock.calls).toEqual([[null], [null]]));
+    await waitFor(() => expect(trigger).toHaveFocus());
+  },
+);
+
+test('a grouped popover is centered when its button is hidden', async () => {
+  withLayout();
+  const original = window.ResizeObserver;
+  const observers: { callback: () => void; elements: Element[] }[] = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      entry: { callback: () => void; elements: Element[] };
+      constructor(callback: () => void) {
+        this.entry = { callback, elements: [] };
+        observers.push(this.entry);
+      }
+      observe(element: Element) {
+        this.entry.elements.push(element);
+      }
+      disconnect() {}
+    },
+  );
+  try {
+    const user = userEvent.setup();
+    render(
+      <ActionSheetProvider>
+        <More title="Project" appearance="grouped" actions={actions} />
+      </ActionSheetProvider>,
+    );
+    const trigger = button('More');
+    let anchor = new DOMRect(500, 100, 80, 44);
+    vi.spyOn(trigger, 'getBoundingClientRect').mockImplementation(() => anchor);
+    await user.click(trigger);
+    const dialog = await screen.findByRole('dialog', { name: 'Project' });
+    expect(dialog.style.left).toBe(`${540 - 160}px`);
+    // Hidden, the button has no size. The observer of the button says so,
+    // without a resize of the window.
+    anchor = new DOMRect(0, 0, 0, 0);
+    const watcher = observers.find(
+      (o) => o.elements.includes(dialog) && o.elements.includes(trigger),
+    )!;
+    act(() => watcher.callback());
+    expect(dialog.style.left).toBe(`${(1000 - 320) / 2}px`);
+  } finally {
+    vi.stubGlobal('ResizeObserver', original);
+  }
+});

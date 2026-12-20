@@ -133,16 +133,24 @@
 
 .group,
 .cancelGroup {
-  flex-shrink: 0;
   border-radius: var(--border-radius-m);
   background-color: var(--colors-surface);
+}
+
+// Cancel keeps its height. The card of actions shrinks, and its list
+// scrolls, so Search and Cancel stay in view. When the title and message
+// leave no room for the list, the whole card scrolls.
+.cancelGroup,
+.group > :not(.list) {
+  flex-shrink: 0;
 }
 
 .group {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 // Not the `background` shorthand, which would hide the pressed tint of
@@ -176,6 +184,9 @@
 
 .group .list {
   flex-shrink: 1;
+  // At its end, a scroll moves the card, which may hide the last pixels.
+  // The card keeps it from the page.
+  overscroll-behavior: auto;
   gap: 0;
   padding: 0;
   margin: 0;

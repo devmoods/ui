@@ -46,3 +46,68 @@ test('the grouped look is a popover next to its button, like on an iPad', async 
   await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
   await expect(more).toBeFocused();
 });
+
+test('a grouped popover is centered when its button is hidden', async ({
+  page,
+}) => {
+  await page.goto('/components/ActionSheet');
+  const more = page.getByRole('button', { name: 'More', exact: true }).nth(1);
+  await more.scrollIntoViewIfNeeded();
+  await more.click();
+  const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+  await expect(sheet).toBeVisible();
+  // No resize of the window: only the button changes.
+  await more.evaluate((el) => {
+    el.style.display = 'none';
+  });
+  await expect
+    .poll(async () => {
+      const box = (await sheet.boundingBox())!;
+      return Math.round(box.x + box.width / 2);
+    })
+    .toBe(640);
+});
+
+test('a grouped popover in a short window lets a pointer reach every action', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 140 });
+  await page.goto('/components/ActionSheet');
+  // The Storybook header covers most of this window, so the story is set
+  // up with the keyboard. The sheet is then used with the pointer.
+  await page.getByRole('switch', { name: 'Show search' }).nth(1).focus();
+  await page.keyboard.press('Space');
+  await page.getByRole('button', { name: 'More', exact: true }).nth(1).focus();
+  await page.keyboard.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+  await expect(sheet).toBeVisible();
+  const box = (await sheet.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(140);
+  // The title, message and Search fill the card, and the list starts below
+  // it, so the card scrolls too. The wheel scrolls the card and the list
+  // until the last action shows, and a click picks it.
+  const remove = sheet.getByRole('button', { name: 'Delete' });
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 10);
+  await expect
+    .poll(async () => {
+      await page.mouse.wheel(0, 200);
+      // The pointer hits it, not something above it or the edge of the card.
+      return remove.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        );
+        return el.contains(hit);
+      });
+    })
+    .toBe(true);
+  const target = (await remove.boundingBox())!;
+  await page.mouse.click(
+    target.x + target.width / 2,
+    target.y + target.height / 2,
+  );
+  await expect(
+    page.getByRole('dialog', { name: 'Delete Summer trip?' }),
+  ).toBeVisible();
+});
