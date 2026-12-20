@@ -22,6 +22,13 @@ test('a conditional column leaves no extra footer divider', async ({
     '0px',
   );
 });
+test('inner descriptions have their own alignment and dividers', async ({
+  page,
+}) => {
+  const value = page.getByText('Lovelace');
+  await expect(value).toHaveCSS('border-top-width', '0px');
+  await expect(value).toHaveCSS('text-align', /^(left|start)$/);
+});
 test('bars remain visible in forced colors', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   const track = page.getByRole('progressbar');

@@ -16,6 +16,8 @@ $border: var(--borders-width) var(--borders-style) var(--colors-border);
 // Horizontal: labels in one column, values in the other. The rows share
 // the columns, so all values start at the same place.
 .list {
+  text-align: start;
+  font-variant-numeric: normal;
   display: grid;
   grid-template-columns: pick(
     $horizontal,
@@ -53,7 +55,7 @@ $border: var(--borders-width) var(--borders-style) var(--colors-border);
   overflow-wrap: anywhere;
 }
 
-.list[data-align='end'] .value {
+.list[data-align='end'] > .item > .value {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -63,25 +65,25 @@ $border: var(--borders-width) var(--borders-style) var(--colors-border);
 .list[data-divided='true'] {
   gap: 0;
 
-  .item {
+  > .item {
     padding: pick($horizontal, 0, var(--spacing-s) 0);
   }
 
-  .label {
+  > .item > .label {
     padding-right: pick($horizontal, var(--spacing-l), 0);
   }
 
-  .label,
-  .value {
+  > .item > .label,
+  > .item > .value {
     padding-top: pick($horizontal, var(--spacing-s), 0);
     padding-bottom: pick($horizontal, var(--spacing-s), 0);
   }
 
-  .item:not(:first-child) {
+  > .item:not(:first-child) {
     border-top: pick($horizontal, 0, $border);
 
-    .label,
-    .value {
+    > .label,
+    > .value {
       border-top: pick($horizontal, $border, 0);
     }
   }
