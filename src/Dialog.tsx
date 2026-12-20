@@ -21,7 +21,12 @@ export interface DialogProps {
   'aria-label'?: string;
   /** The id of the element that names the dialog, when it has no `title`. */
   'aria-labelledby'?: string;
-  children: ReactNode;
+  /**
+   * A short text under the title, like what happens when the user
+   * confirms. Screen readers read it with the title when the dialog opens.
+   */
+  description?: ReactNode;
+  children?: ReactNode;
   onCancel?: () => void;
   /**
    * Called when the user confirms. When it returns a promise, the confirm
@@ -47,6 +52,7 @@ export interface DialogProps {
 export function Dialog({
   intent = 'none',
   title,
+  description,
   isOpen,
   onCancel,
   onConfirm,
@@ -96,6 +102,7 @@ export function Dialog({
     <Modal
       initialFocusRef={cancelRef}
       title={title}
+      description={description}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
       className={isSheet ? undefined : 'tx-fade-in'}

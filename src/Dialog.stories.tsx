@@ -144,7 +144,8 @@ const CUSTOMERS = [
 
 /**
  * Delete from a list. The dialog names the customer and says what goes with
- * it, so the user knows what they confirm. After the delete, a toast says it
+ * it, so the user knows what they confirm. That text is the `description`,
+ * so screen readers read it with the title. After the delete, a toast says it
  * is done. Screen readers read toasts, as they go in a live region that is
  * always on the page.
  */
@@ -183,6 +184,7 @@ export function DeleteCustomer() {
         isOpen={toDelete != null}
         intent="danger"
         title={`Delete ${toDelete?.name}?`}
+        description={`The customer and their ${toDelete?.invoices} invoices will be deleted. Invoices you have sent are not affected. This can not be undone.`}
         confirmLabel="Delete customer"
         onCancel={() => setToDelete(undefined)}
         onConfirm={() => {
@@ -193,12 +195,7 @@ export function DeleteCustomer() {
           });
           setToDelete(undefined);
         }}
-      >
-        <p>
-          The customer and their {toDelete?.invoices} invoices will be deleted.
-          Invoices you have sent are not affected. This can not be undone.
-        </p>
-      </Dialog>
+      />
     </Stack>
   );
 }

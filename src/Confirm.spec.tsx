@@ -288,6 +288,20 @@ test('a question still on screen does not answer the one replacing it', async ()
   );
 });
 
+test('a description of false gives the question no description', async () => {
+  const user = userEvent.setup();
+  render(
+    <ConfirmProvider>
+      <Ask title="Leave the page?" description={false} />
+    </ConfirmProvider>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Leave the page?',
+  });
+  expect(dialog).not.toHaveAttribute('aria-describedby');
+});
+
 test('can ask before a Modal closes, and keep it open', async () => {
   const user = userEvent.setup();
   function Edit() {

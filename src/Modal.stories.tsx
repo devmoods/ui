@@ -264,6 +264,7 @@ export function EditEvent({ action }: StoryProps) {
       />
       <Modal
         title="Edit event"
+        description="Everyone invited gets the changes by email."
         sheet
         isOpen={modal.isOpen}
         onDismiss={modal.dismiss}

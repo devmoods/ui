@@ -80,6 +80,11 @@
   overflow-wrap: anywhere;
 }
 
+.description {
+  margin-bottom: var(--spacing-m);
+  overflow-wrap: anywhere;
+}
+
 .content {
   max-height: 80vh;
   overflow: auto;

@@ -174,6 +174,27 @@ describe('<Dialog />', () => {
     });
   });
 
+  test('the description is read with the title, and children can be left out', async () => {
+    render(
+      <Dialog
+        isOpen
+        title="Delete the customer?"
+        description="Their invoices are deleted too."
+      />,
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete the customer?',
+    });
+    await waitFor(() =>
+      expect(dialog).toHaveAccessibleDescription(
+        'Their invoices are deleted too.',
+      ),
+    );
+    expect(
+      within(dialog).getByRole('button', { name: 'Confirm' }),
+    ).toBeVisible();
+  });
+
   test('calls onCancel and onConfirm', async () => {
     const onCancel = vi.fn();
     const onConfirm = vi.fn();

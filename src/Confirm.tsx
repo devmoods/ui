@@ -1,5 +1,3 @@
-// eslint-disable-next-line no-restricted-imports
-import * as Ariakit from '@ariakit/react';
 import { type ReactNode } from 'react';
 
 import { Dialog, type DialogProps } from './Dialog';
@@ -33,21 +31,16 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     <DialogRequestProvider
       context={ConfirmContext}
       cancelled={false}
-      render={({ description, ...dialogProps }, isOpen, answer) => (
+      // The description is read out when the dialog opens, like the text
+      // of `confirm()`.
+      render={(dialogProps, isOpen, answer) => (
         <Dialog
           {...dialogProps}
           sheet={[true, false, false]}
           isOpen={isOpen}
           onCancel={() => answer(false)}
           onConfirm={() => answer(true)}
-        >
-          {description != null && (
-            // Read out when the dialog opens, like the text of `confirm()`.
-            <Ariakit.DialogDescription render={<div />}>
-              {description}
-            </Ariakit.DialogDescription>
-          )}
-        </Dialog>
+        />
       )}
     >
       {children}

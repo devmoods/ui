@@ -40,6 +40,12 @@ export interface ModalProps extends Omit<ComponentProps<'div'>, 'title'> {
    * content.
    */
   title?: ReactNode;
+  /**
+   * A short text under the title, like what the form is for or what
+   * happens next. Screen readers read it with the title when the modal
+   * opens. It scrolls with the content.
+   */
+  description?: ReactNode;
   isOpen?: boolean;
   onDismiss?: () => void;
   className?: string;
@@ -71,6 +77,7 @@ export interface ModalProps extends Omit<ComponentProps<'div'>, 'title'> {
 
 export function Modal({
   title,
+  description,
   isOpen = true,
   onDismiss,
   initialFocusRef,
@@ -233,7 +240,21 @@ export function Modal({
               {...(isSwipeable ? contentSwipe : {})}
             >
               {/* The place of this modal is not for modals inside it. */}
-              <PortalPlaceContext value={null}>{children}</PortalPlaceContext>
+              <PortalPlaceContext value={null}>
+                {/* `description={cond && 'Text'}` gives false. It must not
+                    leave an empty description and a gap. */}
+                {description != null &&
+                  typeof description !== 'boolean' &&
+                  description !== '' && (
+                    <Ariakit.DialogDescription
+                      render={<div />}
+                      className={styles.description}
+                    >
+                      {description}
+                    </Ariakit.DialogDescription>
+                  )}
+                {children}
+              </PortalPlaceContext>
             </section>
           </Ariakit.Dialog>
         </OverlayPortal>
