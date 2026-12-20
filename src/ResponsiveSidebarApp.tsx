@@ -1,5 +1,7 @@
 import styles from './ResponsiveSidebarApp.module.scss';
 
+// eslint-disable-next-line no-restricted-imports
+import * as Ariakit from '@ariakit/react';
 import {
   createContext,
   type ReactNode,
@@ -20,6 +22,7 @@ import { useClientOnly } from './ClientOnly';
 import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
 import { responsiveCss, responsiveToggle } from './responsiveCss';
+import { getToastRegions } from './toastRegion';
 import { type UseBoolean, useBoolean } from './useBoolean';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -93,6 +96,48 @@ function lockPage() {
     pageLocks -= 1;
     if (pageLocks === 0) {
       document.body.removeAttribute('data-dmk-scroll-lock');
+    }
+  };
+}
+
+// Make siblings along the paths to the drawer and persistent toast regions
+// inert. A provider can live anywhere in main, so disabling main itself would
+// sometimes also disable Undo. Leave elements added later (e.g. a new dialog
+// opened from the drawer) to their own focus management.
+function blockOutsideMenu(panel: HTMLElement, overlay: HTMLElement) {
+  const keep = new Set<Element>([panel, overlay, ...getToastRegions(panel)]);
+  const parents = new Set<Element>();
+  for (const element of keep) {
+    for (
+      let parent = element.parentElement;
+      parent && parent !== panel.ownerDocument.documentElement;
+      parent = parent.parentElement
+    ) {
+      parents.add(parent);
+    }
+  }
+  const blocked: Element[] = [];
+  for (const parent of parents) {
+    if (panel.contains(parent) || keep.has(parent)) {
+      continue;
+    }
+    for (const child of parent.children) {
+      if (
+        parents.has(child) ||
+        keep.has(child) ||
+        child.matches(
+          '[inert], [data-focus-trap], [data-safari-bar], script, style, link',
+        )
+      ) {
+        continue;
+      }
+      child.setAttribute('inert', '');
+      blocked.push(child);
+    }
+  }
+  return () => {
+    for (const element of blocked) {
+      element.removeAttribute('inert');
     }
   };
 }
@@ -295,8 +340,9 @@ export function ResponsiveSidebarAppLayout({
 
     const previousFocus = document.activeElement as HTMLElement | null;
     const unlockPage = lockPage();
-    const menuPanel = sidebarRef.current;
-    menuPanel?.focus({ preventScroll: true });
+    const menuPanel = sidebarRef.current!;
+    menuPanel.focus({ preventScroll: true });
+    const restorePage = blockOutsideMenu(menuPanel, overlayRef.current!);
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -326,6 +372,7 @@ export function ResponsiveSidebarAppLayout({
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
+      restorePage();
       unlockPage();
       window.removeEventListener('keydown', onKeyDown);
       // Only take focus back from the menu, or when it was lost. Focus that
@@ -334,7 +381,7 @@ export function ResponsiveSidebarAppLayout({
       if (
         focused == null ||
         focused === document.body ||
-        menuPanel?.contains(focused)
+        menuPanel.contains(focused)
       ) {
         previousFocus?.focus({ preventScroll: true });
       }
@@ -358,11 +405,7 @@ export function ResponsiveSidebarAppLayout({
         >
           {/* The open mobile menu covers the header and the page. Keep them
             out of reach of the keyboard and screen readers. */}
-          <div
-            ref={headerSlotRef}
-            className={styles.headerSlot}
-            inert={isMobileMenuOpen}
-          >
+          <div ref={headerSlotRef} className={styles.headerSlot}>
             {header}
           </div>
           {isMobile && (
@@ -377,8 +420,9 @@ export function ResponsiveSidebarAppLayout({
               {...swipeHandlers}
             />
           )}
-          <aside
-            ref={sidebarRef}
+          <Ariakit.FocusTrapRegion
+            enabled={isMobileMenuOpen}
+            render={<aside ref={sidebarRef} />}
             className={styles.sidebar}
             role={isMobileMenuOpen ? 'dialog' : undefined}
             aria-modal={isMobileMenuOpen ? true : undefined}
@@ -400,7 +444,7 @@ export function ResponsiveSidebarAppLayout({
             )}
 
             {sidebar}
-          </aside>
+          </Ariakit.FocusTrapRegion>
           {isMobile && (
             // Give iOS Safari the colors for its bars at the top and bottom
             // of the screen while the menu is open: the menu behind the
@@ -422,7 +466,7 @@ export function ResponsiveSidebarAppLayout({
             </>
           )}
 
-          <main className={styles.contentContainer} inert={isMobileMenuOpen}>
+          <main className={styles.contentContainer}>
             <div className={styles.content}>{children}</div>
           </main>
         </div>

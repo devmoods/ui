@@ -189,7 +189,9 @@ test.describe('in WebKit', () => {
       const [top, bottom] =
         document.querySelectorAll<HTMLElement>('[data-safari-bar]');
       const sidebar = document.querySelector('aside')!;
-      const overlay = sidebar.previousElementSibling as HTMLElement;
+      const overlay = sidebar.parentElement!.querySelector<HTMLElement>(
+        ':scope > div[data-open]',
+      )!;
       const headerSlot = top.parentElement!.firstElementChild!;
       let moves = 0;
       new MutationObserver((records) => {
@@ -315,7 +317,9 @@ test.describe('in WebKit', () => {
       const [top, bottom] =
         document.querySelectorAll<HTMLElement>('[data-safari-bar]');
       const sidebar = document.querySelector('aside')!;
-      const overlay = sidebar.previousElementSibling as HTMLElement;
+      const overlay = sidebar.parentElement!.querySelector<HTMLElement>(
+        ':scope > div[data-open]',
+      )!;
       const headerSlot = top.parentElement!.firstElementChild!;
       const frames = (count: number) =>
         new Promise<void>((resolve) => {
