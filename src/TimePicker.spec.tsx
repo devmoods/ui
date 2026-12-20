@@ -2245,3 +2245,22 @@ test.each(['OK', 'Now', 'Clear', 'typed', 'empty'])(
     }
   },
 );
+
+test('does not open when the key handler disables the fieldset', async () => {
+  const user = userEvent.setup();
+  render(
+    <fieldset>
+      <TimePicker
+        label="Start"
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') {
+            event.currentTarget.closest('fieldset')!.disabled = true;
+          }
+        }}
+      />
+    </fieldset>,
+  );
+  await user.click(screen.getByRole('combobox'));
+  await user.keyboard('{Escape}{ArrowDown}');
+  expect(screen.queryByRole('dialog')).toBeNull();
+});

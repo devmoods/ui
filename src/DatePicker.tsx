@@ -82,6 +82,7 @@ function DatePickerContent({
   // row.
   className,
   style,
+  size,
   ...inputProps
 }: DatePickerProps) {
   const t = useText();
@@ -356,7 +357,7 @@ function DatePickerContent({
   return (
     <div
       className={cx(styles.root, className)}
-      style={style}
+      style={{ maxWidth: size, ...style }}
       ref={containerRef}
     >
       <Input

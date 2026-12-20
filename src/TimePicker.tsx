@@ -237,6 +237,7 @@ function TimePickerContent({
   // row.
   className,
   style,
+  size,
   ...inputProps
 }: TimePickerProps) {
   const t = useText();
@@ -425,7 +426,7 @@ function TimePickerContent({
   }
 
   const openPicker = (moveFocus: boolean) => {
-    if (fieldLocked) {
+    if (fieldLocked || isDisabledField(inputRef.current)) {
       return;
     }
     setFocusColumnsOnOpen(moveFocus);
@@ -1416,7 +1417,7 @@ function TimePickerContent({
   return (
     <div
       className={cx(styles.root, className)}
-      style={style}
+      style={{ maxWidth: size, ...style }}
       ref={containerRef}
     >
       <Input

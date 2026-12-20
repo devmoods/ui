@@ -1166,8 +1166,10 @@ export function PriceRange() {
   not submit the form. In `DatePicker`, Enter saves a typed date and does
   not submit the form either. Without typed text it submits as usual.
   A form reset discards unfinished typing and restores the controlled text.
+  `size` limits the width of the whole field, including for `DateRangePicker`.
   Give `DatePicker` a text label or `aria-label` to name its calendar dialog.
-  `isDateDisabled` receives the local day at midnight.
+  `isDateDisabled` receives the local day at midnight. In short windows the
+  time picker scrolls so you can still reach its buttons.
   `className` and `style` go on the outer element of both pickers. They
   are controlled: pass `value`, there is no `defaultValue`. `Calendar`
   and `DateRangeCalendar` put `className`, `style`, `ref` and other HTML

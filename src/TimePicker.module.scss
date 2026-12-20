@@ -9,12 +9,15 @@
   top: 0;
   left: 0;
   z-index: var(--z-index-8);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--border-radius-m);
+  box-shadow: var(--shadows-elevation2);
 }
 
 .popoverInner {
+  width: max-content;
   background-color: var(--colors-surface);
-  border-radius: var(--border-radius-m);
-  box-shadow: var(--shadows-elevation2);
   padding: var(--spacing-s);
   display: flex;
   flex-direction: column;
@@ -126,12 +129,18 @@
   cursor: var(--cursor-pointer);
 
   @media (hover: hover) {
-    &:hover {
+    &:hover:not(:disabled) {
       background-color: var(--colors-gray-20);
     }
   }
 
-  &:active {
+  &:disabled {
+    cursor: not-allowed;
+    color: var(--colors-forms-text-disabled);
+    background: var(--colors-forms-background-disabled);
+  }
+
+  &:active:not(:disabled) {
     background-color: var(--colors-gray-30);
   }
 

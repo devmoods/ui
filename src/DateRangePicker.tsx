@@ -103,6 +103,7 @@ function DateRangePickerContent({
   // row.
   className,
   style,
+  size,
   ...inputProps
 }: DateRangePickerProps) {
   const t = useText();
@@ -426,7 +427,7 @@ function DateRangePickerContent({
   return (
     <div
       className={cx(styles.root, className)}
-      style={style}
+      style={{ maxWidth: size, ...style }}
       ref={containerRef}
     >
       <Input
