@@ -240,6 +240,11 @@ $cell-line: var(--colors-border) 0 -1px 0 0 inset;
   }
 }
 
+// Before the next rule, which hides the headers without a sort.
+.cards > thead > tr > th[data-sticky='true'] {
+  position: pick($cards, static, sticky);
+}
+
 // Other headers are only for screen readers, which still read the table.
 .cards > thead > tr > th:not([data-sortable='true'], .selectCell) {
   position: pick($cards, absolute, static);
@@ -248,10 +253,6 @@ $cell-line: var(--colors-border) 0 -1px 0 0 inset;
   padding: pick($cards, 0, var(--spacing-s));
   overflow: pick($cards, hidden, visible);
   clip-path: pick($cards, inset(50%), none);
-}
-
-.cards > thead > tr > th[data-sticky='true'] {
-  position: pick($cards, static, sticky);
 }
 
 .cards > tbody > tr {
@@ -315,13 +316,13 @@ $value-cell: '.cards > tbody > tr > td:not(.selectCell, :first-child, .selectCel
     text-align: pick($cards, end, center);
   }
 
-  // The label goes left of the value, and a long value wraps under it.
+  // The label goes before the value, and a long value wraps under it.
   // The text after `/` is what screen readers read: nothing, as they read
   // the column header.
   &[data-label]:not([data-label=''])::before {
     content: pick($cards, (attr(data-label) / ''), none);
-    float: left;
-    margin-right: var(--spacing-m);
+    float: inline-start;
+    margin-inline-end: var(--spacing-m);
     color: var(--colors-gray-50);
     text-align: start;
   }

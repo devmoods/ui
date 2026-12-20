@@ -116,6 +116,15 @@ test.describe('on a phone', () => {
       name.y + name.height - 1,
     );
     expect(await label(city)).toContain('City');
+    // A sticky header without a sort is hidden too.
+    const nameHeader = page
+      .locator('#own-markup')
+      .getByRole('columnheader', { name: 'Name' });
+    expect((await box(nameHeader)).width).toBeLessThanOrEqual(1);
+    // Out of the flow, so it takes no room in the row of sort buttons.
+    expect(
+      await nameHeader.evaluate((el) => getComputedStyle(el).position),
+    ).toBe('absolute');
   });
 });
 

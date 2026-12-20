@@ -98,6 +98,16 @@ export interface TableProps<T> extends HTMLProps<HTMLTableElement> {
   layout?: ResponsiveValue<'table' | 'cards'>;
 }
 
+// For each screen size, phone to desktop, whether the rows are cards.
+function cardScreens(
+  layout: TableProps<unknown>['layout'] = 'table',
+): [boolean, boolean, boolean] {
+  const [phone, tablet, desktop] = Array.isArray(layout)
+    ? layout
+    : [layout, layout, layout];
+  return [phone === 'cards', tablet === 'cards', desktop === 'cards'];
+}
+
 // Counts the columns in the header. A cell with `colSpan` counts as more
 // columns, and a cell with `rowSpan` also takes a column in the rows below.
 function countColumns(thead: HTMLTableSectionElement) {
@@ -158,7 +168,7 @@ export function Table<T>({
   items,
   caption,
   numColumns: numColumnsProp,
-  layout = 'table',
+  layout,
   className,
   style,
   ...props
@@ -171,9 +181,7 @@ export function Table<T>({
 
   // The CSS picks the layout for the screen size, so the server HTML is
   // right on every screen. Tables without cards get none of the card CSS.
-  const cards = (Array.isArray(layout) ? layout : [layout, layout, layout]).map(
-    (item) => item === 'cards',
-  ) as [boolean, boolean, boolean];
+  const cards = cardScreens(layout);
   const someCards = cards.some(Boolean);
   const allCards = cards.every(Boolean);
 
@@ -625,9 +633,7 @@ export function SmartTable<T extends object>({
   const selectable = selectedIds != null;
   // Labels for the cells in cards. Only then, so the HTML of other tables
   // stays the same.
-  const hasCards = Array.isArray(layout)
-    ? layout.includes('cards')
-    : layout === 'cards';
+  const hasCards = cardScreens(layout).some(Boolean);
   const selectedKeys = useMemo(
     () => new Set((selectedIds ?? []).map(String)),
     [selectedIds],

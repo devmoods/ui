@@ -71,7 +71,8 @@ export default function TableCardsPage() {
   return (
     <main>
       <Responsive />
-      {/* Table with its own markup: the app sets data-label. */}
+      {/* Table with its own markup: the app sets data-label. The sticky
+          column only sticks in the table layout. */}
       <Table
         id="own-markup"
         caption="Own markup"
@@ -79,13 +80,13 @@ export default function TableCardsPage() {
         items={people}
         renderHeaderRow={() => (
           <tr>
-            <th>Name</th>
+            <th data-sticky="true">Name</th>
             <th>City</th>
           </tr>
         )}
         renderRow={(person) => (
           <tr key={person.id}>
-            <td>{person.name}</td>
+            <td data-sticky="true">{person.name}</td>
             <td data-label="City">{person.city}</td>
           </tr>
         )}
