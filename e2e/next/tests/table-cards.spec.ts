@@ -109,26 +109,51 @@ test.describe('on a phone', () => {
 
   test('a Table with its own markup shows cards', async ({ page }) => {
     await expectCleanHydration(page, '/table-cards');
-    const zoe = page.locator('#own-markup > tbody > tr').first();
-    const name = await box(zoe.locator('td').first());
-    const city = zoe.locator('td').nth(1);
+    const own = page.locator('#own-plain');
+    const zoe = own.locator('tbody > tr').filter({ hasText: 'Zoe' });
+    const name = await box(zoe.getByRole('rowheader'));
+    const city = zoe.locator('td').first();
     expect((await box(city)).y).toBeGreaterThanOrEqual(
       name.y + name.height - 1,
     );
     expect(await label(city)).toContain('City');
-    // A sticky header without a sort is hidden too, out of the flow, so
-    // it takes no room in the row of sort buttons.
-    const own = page.locator('#own-markup');
-    const cityHeader = own.getByRole('columnheader', { name: 'City' });
-    expect((await box(cityHeader)).width).toBeLessThanOrEqual(1);
-    expect(
-      await cityHeader.evaluate((el) => getComputedStyle(el).position),
-    ).toBe('absolute');
+    // Headers without a sort are hidden, also a sticky one, out of the
+    // flow, so they take no room in the row of sort buttons.
+    for (const text of ['Name', 'City']) {
+      const header = own.getByRole('columnheader', { name: text });
+      expect((await box(header)).width).toBeLessThanOrEqual(1);
+      expect(await header.evaluate((el) => getComputedStyle(el).position)).toBe(
+        'absolute',
+      );
+    }
+  });
+
+  test('a long row header wraps in the card', async ({ page }) => {
+    await expectCleanHydration(page, '/table-cards');
+    const long = page
+      .locator('#own-plain tbody > tr')
+      .filter({ hasText: 'Maximiliana' });
+    const card = await box(long);
+    const title = long.getByRole('rowheader');
+    const titleBox = await box(title);
+    expect(titleBox.width).toBeLessThanOrEqual(card.width);
+    // All the text is inside the cell, on more than one line.
+    const text = await title.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const { width, height } = range.getBoundingClientRect();
+      return { width, height, scroll: el.scrollWidth - el.clientWidth };
+    });
+    expect(text.scroll).toBeLessThanOrEqual(0);
+    expect(text.width).toBeLessThanOrEqual(titleBox.width);
+    expect(text.height).toBeGreaterThan(30);
+    const city = await box(long.locator('td').first());
+    expect(city.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 1);
   });
 
   test('a tap on a card does not sort by a sticky header', async ({ page }) => {
     await expectCleanHydration(page, '/table-cards');
-    const own = page.locator('#own-markup');
+    const own = page.locator('#own-sortable');
     const sortName = own.getByRole('button', { name: 'Name' });
     // The sort button covers its header, not the table.
     expect((await box(sortName.locator('xpath=..'))).height).toBeLessThan(60);
@@ -141,6 +166,57 @@ test.describe('on a phone', () => {
       'aria-sort',
       'ascending',
     );
+  });
+
+  test('a long sort header wraps, and fits the screen', async ({ page }) => {
+    await expectCleanHydration(page, '/table-cards');
+    const headers = page.locator('#headers');
+    const sort = headers.getByRole('button', { name: /Amount credited/ });
+    const th = sort.locator('xpath=..');
+    const container = await box(headers.locator('xpath=..'));
+    const thBox = await box(th);
+    expect(thBox.x + thBox.width).toBeLessThanOrEqual(
+      container.x + container.width + 1,
+    );
+    // The label wraps inside the button, nothing is cut.
+    expect(thBox.height).toBeGreaterThan(50);
+    expect(
+      await th.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    expect(
+      await headers
+        .locator('xpath=..')
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+
+    await sort.tap();
+    await expect(th).toHaveAttribute('aria-sort', 'ascending');
+  });
+
+  test('a button in a header without a sort can be seen and used', async ({
+    page,
+    browserName,
+  }) => {
+    await expectCleanHydration(page, '/table-cards');
+    const headers = page.locator('#headers');
+    const pick = headers.getByRole('button', { name: /Pick all/ });
+    // The keyboard reaches it from the sort button before it. Safari does
+    // not Tab to buttons by default.
+    if (browserName === 'webkit') {
+      await pick.focus();
+    } else {
+      await headers.getByRole('button', { name: /Amount credited/ }).focus();
+      await page.keyboard.press('Tab');
+    }
+    await expect(pick).toBeFocused();
+    const pickBox = await box(pick);
+    expect(pickBox.width).toBeGreaterThan(40);
+    expect(pickBox.height).toBeGreaterThan(20);
+
+    await page.keyboard.press('Enter');
+    await expect(pick).toHaveText('Pick all (1)');
+    await pick.tap();
+    await expect(pick).toHaveText('Pick all (2)');
   });
 });
 
@@ -178,10 +254,39 @@ test.describe('on a phone with touch', () => {
     );
     await expect(page).toHaveURL(/#person-1$/);
   });
+
+  test('a card with only a linked title is 44px high', async ({ page }) => {
+    await expectCleanHydration(page, '/table-cards');
+    const card = page.locator('#links-one > tbody > tr').first();
+    expect((await box(card)).height).toBeGreaterThanOrEqual(44);
+  });
 });
 
 test.describe('on a desktop', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('sticky headers stick with their cells in the table layout', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/table-cards');
+    for (const id of ['own-sortable', 'own-plain']) {
+      const table = page.locator(`#${id}`);
+      const container = table.locator('xpath=..');
+      const scrolled = await container.evaluate((el) => {
+        el.scrollLeft = 160;
+        return el.scrollLeft;
+      });
+      expect(scrolled).toBe(160);
+      const header = table.getByRole('columnheader', { name: 'Name' });
+      const cell = table.getByRole('rowheader', { name: 'Zoe' });
+      const headerBox = await box(header);
+      expect(Math.abs(headerBox.x - (await box(cell)).x)).toBeLessThan(1);
+      expect(Math.abs(headerBox.x - (await box(container)).x)).toBeLessThan(1);
+      expect(
+        await header.evaluate((el) => getComputedStyle(el).backgroundColor),
+      ).not.toBe('rgba(0, 0, 0, 0)');
+    }
+  });
 
   test('rows are table rows', async ({ page }) => {
     await expectCleanHydration(page, '/table-cards');

@@ -75,30 +75,61 @@ function Responsive() {
   );
 }
 
-const sorting = createTableSorting<Person>();
+interface Member {
+  id: number;
+  name: string;
+  city: string;
+  notes: string;
+}
 
-// Table with its own markup: the app sets data-label. Both headers are
-// sticky, which only counts in the table layout. The sortable one must
-// hold its sort button's overlay in cards too, or a tap on a card sorts.
-function OwnMarkup() {
+const notes =
+  'Prefers email over phone calls, and wants the invoice on paper as well. Lives near the harbour, so deliveries go to the back door after four.';
+
+const members: Member[] = [
+  { id: 1, name: 'Zoe', city: 'Oslo', notes },
+  { id: 2, name: 'Åse', city: 'Bergen', notes },
+  {
+    id: 3,
+    name: 'Maximiliana Alexandrina Konstantinopoulou-Wilhelmsen',
+    city: 'Tromsø',
+    notes,
+  },
+];
+
+const sorting = createTableSorting<Member>();
+
+// Table with its own markup: the app sets data-label, and the title is a
+// row header. The Name header is sticky, which only counts in the table
+// layout. Sortable, it must hold its sort button's overlay in cards, or a
+// tap on a card sorts. The notes do not wrap in the table, so it scrolls
+// sideways on a desktop.
+function OwnMarkup({ id, sortable }: { id: string; sortable: boolean }) {
   const { getThProps, sorted } = useSorting(sorting);
   return (
     <TableContainer>
       <Table
-        id="own-markup"
-        caption="Own markup"
-        layout="cards"
-        items={sorted(people)}
+        id={id}
+        caption={id}
+        layout={['cards', 'table', 'table']}
+        items={sorted(members)}
         renderHeaderRow={() => (
           <tr>
-            <th data-sticky="true" {...getThProps('name', 'Name')} />
-            <th data-sticky="true">City</th>
+            {sortable ? (
+              <th data-sticky="true" {...getThProps('name', 'Name')} />
+            ) : (
+              <th data-sticky="true">Name</th>
+            )}
+            <th>City</th>
+            <th>Notes</th>
           </tr>
         )}
-        renderRow={(person) => (
-          <tr key={person.id}>
-            <td data-sticky="true">{person.name}</td>
-            <td data-label="City">{person.city}</td>
+        renderRow={(member) => (
+          <tr key={member.id}>
+            <th scope="row" data-sticky="true">
+              {member.name}
+            </th>
+            <td data-label="City">{member.city}</td>
+            <td data-label="Notes">{member.notes}</td>
           </tr>
         )}
       />
@@ -106,14 +137,49 @@ function OwnMarkup() {
   );
 }
 
+// A long sortable header, and a header with a button and no sort.
+function Headers() {
+  const [picked, setPicked] = useState(0);
+  return (
+    <TableContainer>
+      <SmartTable
+        id="headers"
+        caption="Headers"
+        layout={['cards', 'table', 'table']}
+        items={people}
+        columns={[
+          { id: 'name', header: 'Name', renderCell: (person) => person.name },
+          {
+            id: 'age',
+            header:
+              'Amount credited to the customer during the previous calendar month',
+            renderCell: (person) => person.age,
+          },
+          {
+            id: 'pick',
+            header: (
+              <Button size="s" onClick={() => setPicked((count) => count + 1)}>
+                Pick all ({picked})
+              </Button>
+            ),
+            sort: false,
+            renderCell: (person) => person.city,
+          },
+        ]}
+      />
+    </TableContainer>
+  );
+}
+
 // Cards where a link in the title opens the whole card.
-function Links() {
+function Links({ id, hidden }: { id: string; hidden?: string[] }) {
   return (
     <SmartTable
-      id="links"
-      caption="Links"
+      id={id}
+      caption={id}
       layout="cards"
       items={people}
+      hiddenColumns={hidden}
       columns={[
         {
           id: 'name',
@@ -135,8 +201,12 @@ export default function TableCardsPage() {
   return (
     <main>
       <Responsive />
-      <OwnMarkup />
-      <Links />
+      <OwnMarkup id="own-sortable" sortable />
+      <OwnMarkup id="own-plain" sortable={false} />
+      <Headers />
+      <Links id="links" />
+      {/* Only the title left, like after hiding the other columns. */}
+      <Links id="links-one" hidden={['city', 'age']} />
     </main>
   );
 }

@@ -339,17 +339,19 @@ $cell-line: var(--colors-border) 0 -1px 0 0 inset;
 }
 
 // The sort buttons. `width` from the column is in the style attribute, so
-// min and max set the width to the text instead.
+// min and max set the width to the text, and a long text wraps.
 .cards > thead > tr > th[data-sortable='true'] {
   display: pick($cards, flex, table-cell);
   align-items: center;
-  min-width: pick($cards, max-content, auto);
-  max-width: pick($cards, max-content, none);
+  min-width: pick($cards, fit-content, auto);
+  max-width: pick($cards, fit-content, none);
   padding: pick($cards, var(--spacing-xs) var(--spacing-s), var(--spacing-s));
   border: pick($cards, $border, none);
   border-radius: pick($cards, var(--border-radius-m), 0);
   background: pick($cards, var(--colors-surface), none);
   overflow: pick($cards, hidden, visible);
+  white-space: pick($cards, normal, nowrap);
+  overflow-wrap: pick($cards, anywhere, normal);
 }
 
 @media (pointer: coarse) {
@@ -358,21 +360,46 @@ $cell-line: var(--colors-border) 0 -1px 0 0 inset;
   }
 }
 
-// Not sticky in cards. Relative, so a sort button's overlay covers only
-// its header, not the table. Before the next rule, which hides the headers
-// without a sort.
-.cards > thead > tr > th[data-sticky='true'] {
-  position: pick($cards, relative, sticky);
-}
-
 // Other headers are only for screen readers, which still read the table.
-.cards > thead > tr > th:not([data-sortable='true'], .selectCell) {
+// Headers with a control, like a button, show it next to the sort buttons,
+// so it is not focused while hidden. Browsers without :has() drop that
+// rule, and hide them too.
+$plain: ':not([data-sortable="true"], .selectCell)';
+$controls: 'a, button, input, select, textarea, summary, [tabindex], [contenteditable]';
+
+.cards > thead > tr > th#{$plain} {
   position: pick($cards, absolute, static);
   max-width: pick($cards, 1px, none);
   max-height: pick($cards, 1px, none);
   padding: pick($cards, 0, var(--spacing-s));
   overflow: pick($cards, hidden, visible);
   clip-path: pick($cards, inset(50%), none);
+}
+
+.cards > thead > tr > th#{$plain}:has(#{$controls}) {
+  position: static;
+  max-width: pick($cards, 100%, none);
+  max-height: none;
+  padding: pick($cards, 0, var(--spacing-s));
+  overflow: visible;
+  clip-path: none;
+}
+
+// Sticky headers stick only in the table layout. These come last, with
+// one more attribute, so they win over the rules above. A sortable header
+// is relative in cards, so its sort button's overlay covers only the
+// header, not the table.
+.cards > thead > tr > th[data-sticky='true'][data-sortable='true'] {
+  position: pick($cards, relative, sticky);
+  background: var(--colors-surface);
+}
+
+.cards > thead > tr > th[data-sticky='true']#{$plain} {
+  position: pick($cards, absolute, sticky);
+}
+
+.cards > thead > tr > th[data-sticky='true']#{$plain}:has(#{$controls}) {
+  position: pick($cards, static, sticky);
 }
 
 .cards > tbody > tr {
@@ -388,11 +415,13 @@ $cell-line: var(--colors-border) 0 -1px 0 0 inset;
 }
 
 // The title is the first cell, or the one after the checkbox, which sits
-// next to it. The other cells show a label and a value.
-$title-cell: '.cards > tbody > tr > td:first-child:not(.selectCell), .cards > tbody > tr > .selectCell + td';
-$value-cell: '.cards > tbody > tr > td:not(.selectCell, :first-child, .selectCell + td)';
+// next to it. The other cells show a label and a value. Cells can be row
+// headers too, like `<th scope="row">`.
+$cell: ':is(td, th)';
+$title-cell: '.cards > tbody > tr > #{$cell}:first-child:not(.selectCell), .cards > tbody > tr > .selectCell + #{$cell}';
+$value-cell: '.cards > tbody > tr > #{$cell}:not(.selectCell, :first-child, .selectCell + *)';
 
-.cards > tbody > tr > td {
+.cards > tbody > tr > #{$cell} {
   display: pick($cards, block, table-cell);
   grid-column: 1 / -1;
   box-shadow: pick($cards, none, $cell-line);
@@ -411,7 +440,7 @@ $value-cell: '.cards > tbody > tr > td:not(.selectCell, :first-child, .selectCel
   font-weight: pick($cards, 600, normal);
 }
 
-.cards > tbody > tr > .selectCell + td {
+.cards > tbody > tr > .selectCell + #{$cell} {
   grid-row: 1;
   grid-column: 1;
 }
@@ -459,7 +488,7 @@ $value-cell: '.cards > tbody > tr > td:not(.selectCell, :first-child, .selectCel
   }
 }
 
-.cards > tbody > tr > td[data-sticky='true'] {
+.cards > tbody > tr > #{$cell}[data-sticky='true'] {
   position: pick($cards, static, sticky);
   box-shadow: pick(
     $cards,
@@ -477,7 +506,8 @@ $value-cell: '.cards > tbody > tr > td:not(.selectCell, :first-child, .selectCel
 }
 
 // Rows with a LinkOverlay are at least 44px high on touch screens. A card
-// is higher, and must not be cut to that. The same selector as there, and
+// is often higher, and must not be cut to that, but a card with only a
+// short title still gets 44px. The same selector as there, and
 // one more class, so this wins.
 @media (pointer: coarse) {
   .cards.root
@@ -489,5 +519,6 @@ $value-cell: '.cards > tbody > tr > td:not(.selectCell, :first-child, .selectCel
       )
     ) {
     height: pick($cards, auto, max(44px, var(--table-tbody-row-height)));
+    min-height: pick($cards, 44px, auto);
   }
 }
