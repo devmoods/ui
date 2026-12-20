@@ -606,6 +606,13 @@ test('grouped on larger screens is a popover by its button, without Cancel', asy
   await user.keyboard('{Escape}');
   await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
   await waitFor(() => expect(trigger).toHaveFocus());
+  // The closed panel stays, hidden, and no longer follows the button.
+  await waitFor(() => expect(dialog).not.toBeVisible());
+  expect(dialog.style.top).toBe('');
+  anchor = new DOMRect(500, 100, 80, 44);
+  fireEvent(window, new Event('resize'));
+  await new Promise(requestAnimationFrame);
+  expect(dialog.style.top).toBe('');
 });
 
 test('a new request with the list look in the same panel is placed by Modal again', async () => {

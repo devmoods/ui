@@ -194,7 +194,9 @@ function ActionSheet({
       // The grouped look shows the title in its card.
       title={grouped ? undefined : title}
       sheet={isSheet}
-      ref={isPopover ? placeNextToAnchor : undefined}
+      // A closed panel stays in the DOM, hidden. It has no leave animation,
+      // so it stops following the button at once.
+      ref={isPopover && isOpen ? placeNextToAnchor : undefined}
       className={cx(
         styles.dialog,
         !isSheet && !grouped && styles.compact,
