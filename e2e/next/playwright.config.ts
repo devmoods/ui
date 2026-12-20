@@ -39,7 +39,9 @@ export default defineConfig({
     // on a click with Shift held, so row selection runs in all three. A
     // LinkOverlay in a table cell needs a positioned table row, so row
     // links run in all three. Table cards are made in CSS only, so they
-    // run in all three. The other tests run in Chromium only.
+    // run in all three. Safari shows a focus ring when script focuses a
+    // view after a tap, so the navigation stack focus test runs in WebKit
+    // too. The other tests run in Chromium only.
     {
       name: 'firefox',
       testMatch: [
@@ -72,6 +74,7 @@ export default defineConfig({
         'table-selection.spec.ts',
         'table-row-links.spec.ts',
         'table-cards.spec.ts',
+        'navigation-stack-focus.spec.ts',
       ],
       use: { ...devices['Desktop Safari'] },
     },

@@ -30,6 +30,7 @@ const pages = [
   '/mobile-layout',
   '/mobile-layout/long',
   '/navigation-stack',
+  '/navigation-stack-focus',
   '/popup-styles',
   '/relative-time-static',
   '/spreadsheet',

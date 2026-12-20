@@ -91,12 +91,14 @@ runs the tests. Arguments go to `playwright test`, like
   A tap on an inactive view cannot click a control that slides under
   the finger. Swipe-back waits for a push or pop to finish. Escape in
   the note keeps it open.
-  Reduced motion and the animation switch skip the slides. A view
-  focused after a tap or a swipe has no focus ring, like in Safari on iOS
-  where a tap does not focus the button, but after a key it has. A touch
-  at the edge can peek, cancel or go back one view. React Router handles
-  browser Back with no extra slide. With swipe-back enabled the profile
-  stays off screen until the router renders the next location.
+  Reduced motion and the animation switch skip the slides. A tap or swipe
+  hides the view's focus ring until the next key, even when the view
+  already has keyboard focus. The test simulates Safari on iOS, where
+  tapping a button leaves focus in place. A field that gets focus back
+  keeps its ring. A touch at the edge can peek, cancel or go back one view.
+  React Router handles browser Back with no extra slide. With swipe-back
+  enabled the profile stays off screen until the router renders the next
+  location.
   Search and Cancel stay visible in an action sheet over a modal. Swiping
   an action cancels the sheet, which can open again at once. The grouped
   action sheet has two cards on a see-through panel, above a 34px safe

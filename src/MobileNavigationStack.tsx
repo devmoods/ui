@@ -131,6 +131,18 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
   },
 );
 
+// An outer view can restore focus to a nested view, or start a swipe
+// outside it. Hide only the focused view's ring, leaving controls alone.
+function hideViewFocusRing(content: HTMLElement) {
+  const focused = content.ownerDocument.activeElement;
+  if (
+    focused?.hasAttribute('data-dmk-navigation-view') &&
+    content.contains(focused)
+  ) {
+    focused.toggleAttribute('data-pointer-focus', true);
+  }
+}
+
 function View({
   active,
   last,
@@ -204,24 +216,16 @@ function View({
     ) {
       return;
     }
-    // After a tap or a swipe, hide the focus ring. A key brings it back.
-    const byPointer = lastInput.current === 'pointer';
-    const options = {
-      preventScroll: true,
-      ...(byPointer && { focusVisible: false }),
-    } as FocusOptions;
-    // Also clear a mark left by focus that went away without a blur.
-    content.toggleAttribute('data-pointer-focus', byPointer);
     const target = lastFocus.current;
     if (target && content.contains(target)) {
-      target.focus(options);
+      target.focus({ preventScroll: true });
     }
     // A new view, or the control we came from is gone or disabled.
     if (!content.contains(doc.activeElement)) {
-      content.focus(options);
+      content.focus({ preventScroll: true });
     }
-    if (doc.activeElement !== content) {
-      content.removeAttribute('data-pointer-focus');
+    if (lastInput.current === 'pointer') {
+      hideViewFocusRing(content);
     }
   }, [inert, mounted, lastInput]);
 
@@ -295,19 +299,29 @@ function View({
       }
       {...(enabled && swipe)}
     >
-      {/* The handlers only show or hide the view's own focus ring. */}
+      {/* Only navigation views hide their ring on touch. */}
       {/* oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
       <div
         ref={contentRef}
         className={styles.content}
+        data-dmk-navigation-view=""
         inert={inert}
         // A view can scroll even when it contains no controls.
         // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
         tabIndex={0}
         onFocusCapture={(event) => {
-          if (event.currentTarget.contains(event.target)) {
+          const content = event.currentTarget;
+          if (content.contains(event.target)) {
             lastFocus.current = event.target;
           }
+          // Clear any mark left without a blur. Tab can come from an iframe
+          // whose keydown this document never saw.
+          if (event.target === content) {
+            content.removeAttribute('data-pointer-focus');
+          }
+        }}
+        onPointerDownCapture={(event) => {
+          hideViewFocusRing(event.currentTarget);
         }}
         onBlur={(event) => {
           if (event.target === event.currentTarget) {

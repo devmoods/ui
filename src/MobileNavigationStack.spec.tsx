@@ -778,6 +778,22 @@ test('hides the focus ring after a tap when `as` drops the ref', async () => {
   expect(view).toHaveAttribute('data-pointer-focus');
 });
 
+test('ordinary focus entering a view ignores an earlier pointer event', async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <button type="button">Outside</button>
+      <MobileNavigationStack views={[list]} onBack={vi.fn()} />
+    </>,
+  );
+  await user.click(screen.getByText('Outside'));
+  const view = screen.getByText('Open').parentElement!;
+  // Tab from another document brings focus here without a local keydown.
+  act(() => view.focus());
+  expect(view).toHaveFocus();
+  expect(view).not.toHaveAttribute('data-pointer-focus');
+});
+
 test('a keyboard return shows the ring even if an old mark was left', async () => {
   const user = userEvent.setup();
   const stack = (depth: number) => (
@@ -800,4 +816,100 @@ test('a keyboard return shows the ring even if an old mark was left', async () =
   rerender(stack(1));
   expect(listView).toHaveFocus();
   expect(listView).not.toHaveAttribute('data-pointer-focus');
+});
+
+test('a pointer on a view focused with the keyboard hides its ring', async () => {
+  const user = userEvent.setup();
+  render(<MobileNavigationStack views={[list]} onBack={vi.fn()} />);
+  const button = screen.getByRole('button', { name: 'Open' });
+  const view = button.parentElement!;
+  await user.click(button);
+  expect(view).not.toHaveAttribute('data-pointer-focus');
+
+  await user.tab({ shift: true });
+  expect(view).toHaveFocus();
+  expect(view).not.toHaveAttribute('data-pointer-focus');
+  fireEvent.pointerDown(view, pointer);
+  expect(view).toHaveAttribute('data-pointer-focus');
+  await user.keyboard('{ArrowDown}');
+  expect(view).not.toHaveAttribute('data-pointer-focus');
+});
+
+test('touching the outer view hides only a focused navigation view inside it', async () => {
+  const user = userEvent.setup();
+  const outer = {
+    key: 'outer',
+    content: (
+      <>
+        <span>Outer</span>
+        <MobileNavigationStack views={[detail]} onBack={vi.fn()} />
+      </>
+    ),
+  };
+  render(
+    <>
+      <MobileNavigationStack views={[outer]} onBack={vi.fn()} />
+      <MobileNavigationStack views={[list]} onBack={vi.fn()} />
+    </>,
+  );
+  const outside = screen.getByText('Open');
+  const edge = screen.getByText('Outer');
+  const field = screen.getByRole('textbox');
+  const inner = field.parentElement!;
+  await user.tab();
+  await user.tab();
+  expect(inner).toHaveFocus();
+  fireEvent.pointerDown(outside, pointer);
+  expect(inner).not.toHaveAttribute('data-pointer-focus');
+  fireEvent.pointerDown(edge, pointer);
+  expect(inner).toHaveAttribute('data-pointer-focus');
+  expect(edge.parentElement).not.toHaveAttribute('data-pointer-focus');
+
+  await user.tab();
+  expect(field).toHaveFocus();
+  fireEvent.pointerDown(edge, pointer);
+  expect(field).not.toHaveAttribute('data-pointer-focus');
+});
+
+test('a nested view focused again after a tap has no ring until a key', async () => {
+  const user = userEvent.setup();
+  const item = {
+    key: 'item',
+    content: <button type="button">Show preview</button>,
+  };
+  function stack(open: boolean, covered = false) {
+    const inner = {
+      key: 'inner',
+      content: (
+        <MobileNavigationStack
+          views={open ? [list, item] : [list]}
+          onBack={vi.fn()}
+        />
+      ),
+    };
+    return (
+      <MobileNavigationStack
+        // Safari on iOS leaves focus on the view when a button is tapped.
+        onMouseDownCapture={(event) => event.preventDefault()}
+        views={covered ? [inner, preview] : [inner]}
+        onBack={vi.fn()}
+      />
+    );
+  }
+  const { rerender } = render(stack(false));
+  await user.click(screen.getByRole('button', { name: 'Open' }));
+  rerender(stack(true));
+  const show = screen.getByRole('button', { name: 'Show preview' });
+  const itemView = show.parentElement!;
+  expect(itemView).toHaveFocus();
+  await user.click(show);
+  rerender(stack(true, true));
+  const back = screen.getByRole('button', { name: 'Back' });
+  expect(back.parentElement).toHaveFocus();
+  await user.click(back);
+  rerender(stack(true));
+  expect(itemView).toHaveFocus();
+  expect(itemView).toHaveAttribute('data-pointer-focus');
+  await user.keyboard('{ArrowDown}');
+  expect(itemView).not.toHaveAttribute('data-pointer-focus');
 });

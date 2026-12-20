@@ -58,8 +58,8 @@
     outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
-  // Focused by script after a tap or a swipe. Browsers that do not move
-  // focus on a tap would show the ring around the whole page.
+  // A tap or swipe can focus the view or leave it focused. Hide its
+  // page-sized ring until the next key.
   &[data-pointer-focus]:focus-visible {
     outline: none;
   }
