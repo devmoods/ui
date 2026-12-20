@@ -35,6 +35,13 @@ export const props = {
       { id: 2, name: 'Bo', email: 'bo@example.com', role: 'member' as const },
     ],
   },
+  ArchiveTasks: {
+    tasks: [
+      { id: 1, title: 'Write report', owner: 'Åse' },
+      { id: 2, title: 'Send invoice', owner: 'Bo' },
+    ],
+    onArchive: noop,
+  },
   Language: { language: 'nb' as const, children: <p>Innhold</p> },
   App: { children: <p>Inside App</p> },
   LinkButton: { href: '/server', children: 'Link button' },

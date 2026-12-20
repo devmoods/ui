@@ -2941,7 +2941,7 @@ interface Task {
   owner: string;
 }
 
-export function TaskList({
+export function ArchiveTasks({
   tasks,
   onArchive,
 }: {
