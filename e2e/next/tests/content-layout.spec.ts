@@ -6,6 +6,22 @@ test.beforeEach(async ({ page }) => {
 });
 const background = (item: Locator) =>
   item.evaluate((e) => getComputedStyle(e).backgroundColor);
+test('footer link buttons keep their own text color', async ({ page }) => {
+  const color = await page
+    .getByText('Buy')
+    .evaluate((e) => getComputedStyle(e).color);
+  for (const name of ['Pay', 'Order']) {
+    await expect(page.getByRole('link', { name })).toHaveCSS('color', color);
+  }
+});
+test('a conditional column leaves no extra footer divider', async ({
+  page,
+}) => {
+  await expect(page.getByText('Copyright')).toHaveCSS(
+    'border-top-width',
+    '0px',
+  );
+});
 test('bars remain visible in forced colors', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   const track = page.getByRole('progressbar');
