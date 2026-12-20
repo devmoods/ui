@@ -101,4 +101,7 @@ test.describe('touch', () => {
     });
     await checkTarget(button);
   });
+  test('short toggle options keep a full tap area', async ({ page }) => {
+    await checkTarget(page.locator('label').filter({ hasText: /^S$/ }));
+  });
 });
