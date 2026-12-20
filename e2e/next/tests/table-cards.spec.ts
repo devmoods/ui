@@ -116,15 +116,31 @@ test.describe('on a phone', () => {
       name.y + name.height - 1,
     );
     expect(await label(city)).toContain('City');
-    // A sticky header without a sort is hidden too.
-    const nameHeader = page
-      .locator('#own-markup')
-      .getByRole('columnheader', { name: 'Name' });
-    expect((await box(nameHeader)).width).toBeLessThanOrEqual(1);
-    // Out of the flow, so it takes no room in the row of sort buttons.
+    // A sticky header without a sort is hidden too, out of the flow, so
+    // it takes no room in the row of sort buttons.
+    const own = page.locator('#own-markup');
+    const cityHeader = own.getByRole('columnheader', { name: 'City' });
+    expect((await box(cityHeader)).width).toBeLessThanOrEqual(1);
     expect(
-      await nameHeader.evaluate((el) => getComputedStyle(el).position),
+      await cityHeader.evaluate((el) => getComputedStyle(el).position),
     ).toBe('absolute');
+  });
+
+  test('a tap on a card does not sort by a sticky header', async ({ page }) => {
+    await expectCleanHydration(page, '/table-cards');
+    const own = page.locator('#own-markup');
+    const sortName = own.getByRole('button', { name: 'Name' });
+    // The sort button covers its header, not the table.
+    expect((await box(sortName.locator('xpath=..'))).height).toBeLessThan(60);
+
+    await own.getByRole('cell', { name: 'Bergen' }).tap();
+    await expect(sortName.locator('xpath=..')).not.toHaveAttribute('aria-sort');
+
+    await sortName.tap();
+    await expect(sortName.locator('xpath=..')).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    );
   });
 });
 

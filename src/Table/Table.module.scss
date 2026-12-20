@@ -231,7 +231,7 @@ $cell-line: var(--colors-border) 0 -1px 0 0 inset;
   border: pick($cards, $border, none);
   border-radius: pick($cards, var(--border-radius-m), 0);
   background: pick($cards, var(--colors-surface), none);
-  overflow: hidden;
+  overflow: pick($cards, hidden, visible);
 }
 
 @media (pointer: coarse) {
@@ -240,9 +240,11 @@ $cell-line: var(--colors-border) 0 -1px 0 0 inset;
   }
 }
 
-// Before the next rule, which hides the headers without a sort.
+// Not sticky in cards. Relative, so a sort button's overlay covers only
+// its header, not the table. Before the next rule, which hides the headers
+// without a sort.
 .cards > thead > tr > th[data-sticky='true'] {
-  position: pick($cards, static, sticky);
+  position: pick($cards, relative, sticky);
 }
 
 // Other headers are only for screen readers, which still read the table.
@@ -317,14 +319,23 @@ $value-cell: '.cards > tbody > tr > td:not(.selectCell, :first-child, .selectCel
   }
 
   // The label goes before the value, and a long value wraps under it.
-  // The text after `/` is what screen readers read: nothing, as they read
-  // the column header.
+  // `left` for browsers without `inline-start` (Chrome before 118).
   &[data-label]:not([data-label=''])::before {
-    content: pick($cards, (attr(data-label) / ''), none);
+    content: pick($cards, attr(data-label), none);
+    float: left;
     float: inline-start;
     margin-inline-end: var(--spacing-m);
     color: var(--colors-gray-50);
     text-align: start;
+  }
+
+  // The text after `/` is what screen readers read: nothing, as they read
+  // the column header. Older browsers (Safari before 17.4, Firefox before
+  // 128) would drop the whole value, so they read the label twice instead.
+  @supports (content: '' / '') {
+    &[data-label]:not([data-label=''])::before {
+      content: pick($cards, (attr(data-label) / ''), none);
+    }
   }
 }
 

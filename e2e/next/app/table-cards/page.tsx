@@ -1,6 +1,13 @@
 'use client';
 
-import { Button, SmartTable, Table, TableContainer } from '@devmoods/ui';
+import {
+  Button,
+  createTableSorting,
+  SmartTable,
+  Table,
+  TableContainer,
+  useSorting,
+} from '@devmoods/ui';
 import { useState } from 'react';
 
 interface Person {
@@ -67,21 +74,24 @@ function Responsive() {
   );
 }
 
-export default function TableCardsPage() {
+const sorting = createTableSorting<Person>();
+
+// Table with its own markup: the app sets data-label. Both headers are
+// sticky, which only counts in the table layout. The sortable one must
+// hold its sort button's overlay in cards too, or a tap on a card sorts.
+function OwnMarkup() {
+  const { getThProps, sorted } = useSorting(sorting);
   return (
-    <main>
-      <Responsive />
-      {/* Table with its own markup: the app sets data-label. The sticky
-          column only sticks in the table layout. */}
+    <TableContainer>
       <Table
         id="own-markup"
         caption="Own markup"
         layout="cards"
-        items={people}
+        items={sorted(people)}
         renderHeaderRow={() => (
           <tr>
-            <th data-sticky="true">Name</th>
-            <th>City</th>
+            <th data-sticky="true" {...getThProps('name', 'Name')} />
+            <th data-sticky="true">City</th>
           </tr>
         )}
         renderRow={(person) => (
@@ -91,6 +101,15 @@ export default function TableCardsPage() {
           </tr>
         )}
       />
+    </TableContainer>
+  );
+}
+
+export default function TableCardsPage() {
+  return (
+    <main>
+      <Responsive />
+      <OwnMarkup />
     </main>
   );
 }
