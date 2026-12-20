@@ -116,11 +116,12 @@ export function TripNotes() {
     <>
       <Intro>
         Scroll down, pick a trip and write a note. Preview it, then use Back or
-        press Escape twice. The draft and the list keep their place. Turn off
-        animations to try instant navigation. In a host without a native back
-        gesture, enable swipe-back and drag from the leading edge. Drag back to
-        cancel. Finish the swipe to call <code>onBack</code>. If your app needs
-        to wait for a decision, return a promise from it.
+        press Escape twice. Back from the preview keeps your draft. While you
+        type, Escape leaves the editor open. Turn off animations to try instant
+        navigation. In a host without a native back gesture, enable swipe-back
+        and drag from the leading edge. Drag back to cancel. Finish the swipe to
+        call <code>onBack</code>. If your app needs to wait for a decision,
+        return a promise from it.
       </Intro>
       <Stack spacing="m">
         <Switch
@@ -144,7 +145,14 @@ export function TripNotes() {
           onBack={back}
           swipeBack={swipeBack}
           onKeyDown={(event) => {
-            if (event.key === 'Escape' && !event.defaultPrevented && city) {
+            if (
+              event.key === 'Escape' &&
+              !event.defaultPrevented &&
+              city &&
+              !(event.target as HTMLElement).closest(
+                'input, textarea, [contenteditable]',
+              )
+            ) {
               event.preventDefault();
               back();
             }

@@ -624,8 +624,7 @@ previous screen. Give it the `views` to keep, oldest first. Each view has
 a stable, unique `key` and its `content`. Only the last view is interactive.
 Covered views keep their fields, scroll positions and effects. Going back
 restores focus to the last control in that view. A view that gets focus
-after a tap or a swipe shows no focus ring; after a key it does. Remove a
-view from the array to discard its state.
+after a tap or a swipe shows no focus ring; after a key it does.
 
 Library popups in a covered view close or pause. An open `Modal` resumes
 when you return, including its draft. For a custom portal or a dialog
@@ -636,12 +635,20 @@ The stack fills the screen (`100dvh`). Set its height with `style` or
 `className` to fit it under a header. Each view scrolls inside the stack,
 so a header that follows window scrolling won't collapse as you scroll it.
 
-Adding one view slides it in from the trailing edge. Removing one slides it
-out over its parent. The outgoing view stays mounted and inert until the
-slide ends. The first render (including a deep link), replacements and
-changes of several levels are instant. The stack respects reduced motion
+Adding one view slides it in from the trailing edge. If you enable swipe-back,
+it works once the view settles. Removing one view slides it out over its
+parent. Only the exposed part of the parent accepts taps during the slide.
+The first render (including a deep link), replacements and changes of
+several levels are instant. The stack respects reduced motion
 and right-to-left layouts. Set `animate={false}` for browser-managed
 navigation, E Ink displays or any update you want to show immediately.
+
+The outgoing view stays mounted and inert until the slide ends. It can
+still re-render when a context or store changes. If you delete a note and
+pop its editor, handle a missing note in the editor or skip that slide.
+The view loses its state when it unmounts. Pushing the same key before
+then reverses the slide and keeps the draft. Use a fresh key per visit
+when you want a new draft.
 
 Your app owns navigation. Give each detail view a Back button. A Back
 button or Escape handler can pop a view by updating `views`. Changing

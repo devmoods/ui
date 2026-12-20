@@ -32,6 +32,11 @@ const preview = {
   content: <button type="button">Back</button>,
 };
 
+// The moving panel wraps the focusable scroll area.
+function movingPanel(child: HTMLElement) {
+  return child.closest('[tabindex="0"]')!.parentElement!;
+}
+
 function holdSlide(panel: HTMLElement) {
   let finish!: () => void;
   let cancel!: () => void;
@@ -63,13 +68,15 @@ test.each(['finish', 'cancel'] as const)(
     rerender(stack(true));
     const draft = screen.getByRole('textbox');
     await user.click(draft);
-    const panel = draft.parentElement!;
+    const panel = movingPanel(draft);
     const slide = holdSlide(panel);
     rerender(stack(false));
     expect(open).toHaveFocus();
     expect(panel).toBeInTheDocument();
-    expect(panel).toHaveAttribute('inert');
+    expect(panel.firstElementChild).toHaveAttribute('inert');
     expect(draft).toBeInTheDocument();
+    await user.click(panel);
+    expect(open).toHaveFocus();
     rerender(stack(false));
     expect(panel).toBeInTheDocument();
     await act(async () => slide[outcome]());
@@ -84,14 +91,14 @@ test('turning off animation ends a pop immediately and skips future slides', asy
     <MobileNavigationStack views={items} animate={animate} onBack={vi.fn()} />
   );
   const { rerender } = render(stack([list, preview]));
-  const panel = screen.getByText('Back').parentElement!;
+  const panel = movingPanel(screen.getByText('Back'));
   const slide = holdSlide(panel);
   rerender(stack(views));
   expect(panel).toBeInTheDocument();
   rerender(stack(views, false));
   expect(panel).not.toBeInTheDocument();
   rerender(stack([list, preview], false));
-  const next = screen.getByText('Back').parentElement!;
+  const next = movingPanel(screen.getByText('Back'));
   holdSlide(next);
   rerender(stack(views, false));
   expect(next).not.toBeInTheDocument();
@@ -103,12 +110,12 @@ test('replacing the parent or resetting the stack skips the pop', () => {
     <MobileNavigationStack views={views} onBack={vi.fn()} />
   );
   const { rerender } = render(stack([list, detail, preview]));
-  const panel = screen.getByText('Back').parentElement!;
+  const panel = movingPanel(screen.getByText('Back'));
   holdSlide(panel);
   rerender(stack([list, { ...detail, key: 'other' }]));
   expect(panel).not.toBeInTheDocument();
   rerender(stack([list, detail, preview]));
-  const next = screen.getByText('Back').parentElement!;
+  const next = movingPanel(screen.getByText('Back'));
   holdSlide(next);
   rerender(stack([list]));
   expect(next).not.toBeInTheDocument();
@@ -130,13 +137,13 @@ test('a delayed pop after a completed swipe does not start another slide', async
     />
   );
   const { rerender } = render(stack(true));
-  const panel = screen.getByText('Back').parentElement!;
+  const panel = movingPanel(screen.getByText('Back'));
   const slide = holdSlide(panel);
   drag(panel);
   await act(async () => slide.finish());
   expect(onBack).toHaveBeenCalledOnce();
   rerender(stack(true));
-  expect(panel).toHaveAttribute('inert');
+  expect(panel.firstElementChild).toHaveAttribute('inert');
   holdSlide(panel);
   rerender(stack(false));
   expect(panel).not.toBeInTheDocument();
@@ -148,18 +155,22 @@ test('a late slide cannot remove a reopened view or finish a later pop', async (
   const onBack = vi.fn();
   const stack = (open: boolean) => (
     <MobileNavigationStack
+      swipeBack
       views={open ? [list, detail] : [list]}
       onBack={onBack}
     />
   );
   const { rerender } = render(stack(true));
-  const panel = screen.getByRole('textbox').parentElement!;
+  const panel = movingPanel(screen.getByRole('textbox'));
   panel.style.direction = 'rtl';
   const first = holdSlide(panel);
   rerender(stack(false));
   const push = holdSlide(panel);
   rerender(stack(true));
-  expect(panel).not.toHaveAttribute('inert');
+  expect(panel.firstElementChild).not.toHaveAttribute('inert');
+  // The right edge in jsdom is at x = 0.
+  drag(panel, -5, -185);
+  expect(onBack).not.toHaveBeenCalled();
   const second = holdSlide(panel);
   rerender(stack(false));
   await act(async () => {
@@ -521,7 +532,7 @@ test('the leading edge of an RTL view is on the right', () => {
     <MobileNavigationStack swipeBack views={[list, preview]} onBack={onBack} />,
   );
   const target = screen.getByText('Back');
-  const panel = target.parentElement!;
+  const panel = movingPanel(target);
   panel.style.direction = 'rtl';
   vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue(
     new DOMRect(30, 0, 300, 600),
@@ -540,7 +551,7 @@ test.each(['rerender', 'cover', 'disable', 'unmount'])(
     const { rerender, unmount } = render(
       <MobileNavigationStack views={[list, detail]} onBack={first} swipeBack />,
     );
-    const panel = screen.getByRole('textbox').parentElement!;
+    const panel = movingPanel(screen.getByRole('textbox'));
     let finish!: () => void;
     const finished = new Promise<void>((resolve) => {
       finish = resolve;
@@ -593,7 +604,7 @@ test.each(['cancel', 'decline', 'reject', 'throw', 'unmount'])(
           onBack={onBack}
         />,
       );
-      const panel = screen.getByText('Back').parentElement!;
+      const panel = movingPanel(screen.getByText('Back'));
       let returning = false;
       Object.defineProperty(panel, 'getAnimations', {
         value: () =>

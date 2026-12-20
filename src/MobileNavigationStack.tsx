@@ -150,6 +150,7 @@ function View({
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
   const [parked, setParked] = useState(false);
   const [portals] = useState(() => new Set<HTMLElement>());
@@ -172,8 +173,8 @@ function View({
     if (!active || parked || !mounted.current) {
       return;
     }
-    const panel = panelRef.current!;
-    const doc = panel.ownerDocument;
+    const content = contentRef.current!;
+    const doc = content.ownerDocument;
     // Leave focus in an outside control or a field that asked for autoFocus.
     if (
       doc.activeElement !== doc.body &&
@@ -188,17 +189,17 @@ function View({
       ...(byPointer && { focusVisible: false }),
     } as FocusOptions;
     // Also clear a mark left by focus that went away without a blur.
-    panel.toggleAttribute('data-pointer-focus', byPointer);
+    content.toggleAttribute('data-pointer-focus', byPointer);
     const target = lastFocus.current;
-    if (target && panel.contains(target)) {
+    if (target && content.contains(target)) {
       target.focus(options);
     }
     // A new view, or the control we came from is gone or disabled.
-    if (!panel.contains(doc.activeElement)) {
-      panel.focus(options);
+    if (!content.contains(doc.activeElement)) {
+      content.focus(options);
     }
-    if (doc.activeElement !== panel) {
-      panel.removeAttribute('data-pointer-focus');
+    if (doc.activeElement !== content) {
+      content.removeAttribute('data-pointer-focus');
     }
   }, [active, mounted, lastInput, parked]);
 
@@ -207,7 +208,8 @@ function View({
   const swipe = useSwipeToClose({
     enabled,
     panelRef,
-    directions: (event) => fromEdge(event, portals),
+    // A drag starts from rest. Ignore touches on a moving leading edge.
+    directions: (event) => (slide === 'push' ? [] : fromEdge(event, portals)),
     onParkedChange: setParked,
     onClose: onBack,
   });
@@ -257,36 +259,50 @@ function View({
   }, [slide, parked, onSlideEnd]);
 
   return (
-    // The handlers only show or hide the view's own focus ring.
+    // The moving panel catches taps over the inert content. Otherwise
+    // the browser would hit the parent through the departing view.
     // oxlint-disable-next-line jsx_a11y/no-static-element-interactions
     <div
       ref={panelRef}
       className={styles.view}
-      inert={!active || parked}
       data-slide={slide}
       data-swipe-back={enabled || undefined}
-      // A view can scroll even when it contains no controls.
-      // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
-      tabIndex={0}
-      onFocusCapture={(event) => {
-        if (event.currentTarget.contains(event.target)) {
-          lastFocus.current = event.target;
-        }
-      }}
-      onBlur={(event) => {
-        if (event.target === event.currentTarget) {
-          event.currentTarget.removeAttribute('data-pointer-focus');
-        }
-      }}
-      onKeyDown={(event) => {
-        event.currentTarget.removeAttribute('data-pointer-focus');
-      }}
+      // Leave focus on the control we just returned to.
+      onMouseDown={
+        slide === 'pop' ? (event) => event.preventDefault() : undefined
+      }
       {...(enabled && swipe)}
     >
-      {/* Keep a portaled confirmation usable while its panel is off screen. */}
-      <ViewActiveContext value={visible}>
-        <ViewPortalContext value={registerPortal}>{children}</ViewPortalContext>
-      </ViewActiveContext>
+      {/* The handlers only show or hide the view's own focus ring. */}
+      {/* oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
+      <div
+        ref={contentRef}
+        className={styles.content}
+        inert={!active || parked}
+        // A view can scroll even when it contains no controls.
+        // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        onFocusCapture={(event) => {
+          if (event.currentTarget.contains(event.target)) {
+            lastFocus.current = event.target;
+          }
+        }}
+        onBlur={(event) => {
+          if (event.target === event.currentTarget) {
+            event.currentTarget.removeAttribute('data-pointer-focus');
+          }
+        }}
+        onKeyDown={(event) => {
+          event.currentTarget.removeAttribute('data-pointer-focus');
+        }}
+      >
+        {/* Keep a portaled confirmation usable while its panel is off screen. */}
+        <ViewActiveContext value={visible}>
+          <ViewPortalContext value={registerPortal}>
+            {children}
+          </ViewPortalContext>
+        </ViewActiveContext>
+      </div>
     </div>
   );
 }

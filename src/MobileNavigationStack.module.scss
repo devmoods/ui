@@ -9,19 +9,15 @@
 .view {
   position: absolute;
   inset: 0;
-  overflow: auto;
-  // Keep positioned children inside their own view, including during a drag.
-  contain: paint;
-  background: var(--colors-surface);
 
   // Keep just the previous view visible for the peek. The shadow and
   // muted background separate the two surfaces while they overlap.
-  &[inert]:not(:last-child) {
+  &:not(:last-child) > .content[inert] {
     opacity: 0.7;
+  }
 
-    &:not(:nth-last-child(2)) {
-      visibility: hidden;
-    }
+  &:not(:last-child):not(:nth-last-child(2)) {
+    visibility: hidden;
   }
 
   &:last-child {
@@ -45,6 +41,14 @@
       transform: translateX(100%);
     }
   }
+}
+
+.content {
+  height: 100%;
+  overflow: auto;
+  // Keep positioned children inside their own view, including during a drag.
+  contain: paint;
+  background: var(--colors-surface);
 
   &:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
