@@ -11,6 +11,7 @@ import {
   use,
   useState,
   useCallback,
+  useId,
   useRef,
 } from 'react';
 import { IoIosClose } from 'react-icons/io';
@@ -112,6 +113,17 @@ export function Modal({
   const escape = usePopupEscape();
 
   const dialogRef = useRef<HTMLDivElement>(null);
+  // `description={cond && 'Text'}` gives false. It must not leave an empty
+  // description and a gap.
+  const hasDescription =
+    description != null &&
+    typeof description !== 'boolean' &&
+    description !== '';
+  const descriptionId = useId();
+  // Ariakit names the description in `aria-describedby`, but the caller's
+  // value replaces it. Keep both. Without `description`, leave Ariakit's
+  // value alone: ActionSheet has a description of its own.
+  const describedBy = props['aria-describedby'];
   const backdropRef = useRef<HTMLDivElement>(null);
   const keyboardInset = useKeyboardInset(isEdge, isOpen);
   const forkedRef = useForkedRef(dialogRef, ref, keyboardInset.ref);
@@ -160,6 +172,9 @@ export function Modal({
             lang={place.lang}
             data-mode={themeScope?.mode}
             {...props}
+            {...(hasDescription && describedBy
+              ? { 'aria-describedby': `${descriptionId} ${describedBy}` }
+              : {})}
             ref={forkedRef}
             initialFocus={initialFocusRef}
             finalFocus={place.finalFocus}
@@ -241,18 +256,15 @@ export function Modal({
             >
               {/* The place of this modal is not for modals inside it. */}
               <PortalPlaceContext value={null}>
-                {/* `description={cond && 'Text'}` gives false. It must not
-                    leave an empty description and a gap. */}
-                {description != null &&
-                  typeof description !== 'boolean' &&
-                  description !== '' && (
-                    <Ariakit.DialogDescription
-                      render={<div />}
-                      className={styles.description}
-                    >
-                      {description}
-                    </Ariakit.DialogDescription>
-                  )}
+                {hasDescription && (
+                  <Ariakit.DialogDescription
+                    id={descriptionId}
+                    render={<div />}
+                    className={styles.description}
+                  >
+                    {description}
+                  </Ariakit.DialogDescription>
+                )}
                 {children}
               </PortalPlaceContext>
             </section>

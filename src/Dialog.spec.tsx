@@ -22,10 +22,10 @@ describe('<Dialog />', () => {
       <div
         class="_dialog_08ce9f _withTitle_08ce9f tx-fade-in"
         data-dialog=""
-        data-dialog-portal="portal/_r_0_"
+        data-dialog-portal="portal/_r_1_"
         data-dmk-modal=""
         data-open="true"
-        id="_r_0_"
+        id="_r_1_"
         role="dialog"
         style="--transition-opacity: 1; --dialog-viewport-height: 768px;"
         tabindex="-1"

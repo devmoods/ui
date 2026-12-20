@@ -85,6 +85,35 @@ describe('<Modal />', () => {
     }
   });
 
+  test("the description and the caller's aria-describedby are both read", async () => {
+    const { rerender } = render(
+      <Modal
+        title="Delete the file"
+        description="It can not be brought back."
+        aria-describedby="note"
+      >
+        <p id="note">Shared with 4 people.</p>
+      </Modal>,
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete the file',
+    });
+    await waitFor(() =>
+      expect(dialog).toHaveAccessibleDescription(
+        'It can not be brought back. Shared with 4 people.',
+      ),
+    );
+
+    rerender(
+      <Modal title="Delete the file" aria-describedby="note">
+        <p id="note">Shared with 4 people.</p>
+      </Modal>,
+    );
+    await waitFor(() =>
+      expect(dialog).toHaveAccessibleDescription('Shared with 4 people.'),
+    );
+  });
+
   test('takes a name without a title, and other props', async () => {
     const ref = { current: null as HTMLDivElement | null };
     const { rerender } = render(
