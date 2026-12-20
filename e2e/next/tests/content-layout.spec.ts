@@ -69,3 +69,13 @@ test('hover and selection include row headers and leave nested rows alone', asyn
     expect(await background(header)).toBe(color);
   }
 });
+test('long hero words wrap at phone and desktop widths', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(
+      await page
+        .locator('section')
+        .evaluate((e) => e.scrollWidth - e.clientWidth),
+    ).toBe(0);
+  }
+});
