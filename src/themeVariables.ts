@@ -15,6 +15,10 @@ export function getThemeVariables(
         ([, token]) => token != null,
       ),
     );
+  variables['typography-scale'] ??= 1;
+  for (const name of ['link', 'danger', 'warning', 'success', 'info']) {
+    variables[`colors-${name}-text`] ??= 'var(--colors-primary-text)';
+  }
   variables['colors-active-text'] ??= 'var(--colors-primary)';
   variables['colors-selection-background'] ??= 'var(--colors-primary)';
   variables['colors-selection-text'] ??= 'var(--colors-on-primary)';

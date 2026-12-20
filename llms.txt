@@ -3674,6 +3674,10 @@ import `Helmet` and `HelmetProvider` from there instead.
 
 `createTheme` takes only what you want to change. Everything else gets a
 good default, including light and dark variants of your colors.
+For translucent fields it measures placeholder contrast over the page
+surface in the normal, hovered and focused states. Older themes in a
+`ThemeScope` use their own primary text for missing link and status text
+colors and a default type scale of 1.
 
 ```tsx
 import { createTheme } from '@devmoods/ui';

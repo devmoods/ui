@@ -3403,3 +3403,23 @@ describe('segmentedControl tokens', () => {
     expect(named.flex).toBe('auto');
   });
 });
+
+test.each([
+  ['#0f172a', 'rgba(255,255,255,0.08)', '#222a3b'],
+  ['#f1f5f9', 'transparent', '#f1f5f9'],
+])(
+  'createTheme measures placeholder contrast on fields over %s',
+  (surface, field, visible) => {
+    const { colors } = createTheme({
+      colors: {
+        surface,
+        formsBackground: field,
+        formsBackgroundHover: field,
+        formsBackgroundFocus: field,
+      },
+    }).tokens;
+    expect(
+      contrast(colors.formsTextPlaceholder, visible),
+    ).toBeGreaterThanOrEqual(4.5);
+  },
+);

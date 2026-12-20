@@ -243,3 +243,31 @@ test.each([
     );
   },
 );
+
+test('old themes use their own text color and normal type scale', () => {
+  const older = createTheme({ colors: { primaryText: '#112233' } });
+  delete (older.tokens as Record<string, unknown>).typography;
+  for (const name of ['link', 'info', 'danger', 'warning', 'success']) {
+    delete (older.tokens.colors as Record<string, unknown>)[`${name}Text`];
+  }
+  render(
+    <ThemeScope theme={createTheme({ typography: { scale: 2 } })}>
+      <ThemeScope theme={older}>
+        <span style={{ opacity: 'calc(var(--typography-scale) / 2)' }}>
+          Scale
+        </span>
+        {['link', 'info', 'danger', 'warning', 'success'].map((name) => (
+          <span key={name} style={{ color: `var(--colors-${name}-text)` }}>
+            {name}
+          </span>
+        ))}
+      </ThemeScope>
+    </ThemeScope>,
+  );
+  expect(getComputedStyle(screen.getByText('Scale')).opacity).toBe('0.5');
+  for (const name of ['link', 'info', 'danger', 'warning', 'success']) {
+    expect(getComputedStyle(screen.getByText(name)).color).toBe(
+      'rgb(17, 34, 51)',
+    );
+  }
+});
