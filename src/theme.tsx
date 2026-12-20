@@ -68,6 +68,62 @@ export interface ThemeColorsDefinition {
   [key: string]: string | ThemeColorScale | ThemeTokenGroup | undefined;
 }
 
+export interface SegmentedControlTokens {
+  /** The track behind the segments. Default: a gray tint of the surface. */
+  background?: string;
+  /** The `box-shadow` of the track. Default: `colors.formsShadow`. */
+  shadow?: string;
+  /**
+   * The corners of the track. Segments get this less `inset`, so the
+   * corners follow each other. Default: a pill.
+   */
+  radius?: string;
+  /** The space around and between segments. Default: `3px`. */
+  inset?: string;
+  /** The height of the control. Default: as tall as an `Input`. */
+  height?: { s?: string; m?: string };
+  /** Default: `14px` for `s`, and the size of the text around for `m`. */
+  fontSize?: { s?: string; m?: string };
+  /** Default: `500`. */
+  fontWeight?: string | number;
+  letterSpacing?: string;
+  /** The space on the left and right of a label. Default: `spacing.s`. */
+  paddingInline?: string;
+  /**
+   * How segments share the row with `fullWidth`, as CSS `flex`. Default:
+   * `1 1 0`, the same width. `auto` sizes them by their labels.
+   */
+  flex?: string;
+  /** The text of segments that are not chosen. Default: `primaryText`. */
+  text?: string;
+  /** The chosen segment. */
+  checked?: {
+    /** Default: `colors.surface`. */
+    background?: string;
+    /** Default: `colors.primaryText`. */
+    text?: string;
+    /** Default: `shadows.elevation1`. */
+    shadow?: string;
+    /** Default: the `fontWeight` of the other segments. */
+    fontWeight?: string | number;
+  };
+  /** The count after a label. */
+  count?: {
+    /** Default: a tint of the text color. `transparent` shows the number only. */
+    background?: string;
+    /** Default: the text color of the segment. */
+    text?: string;
+    /** Default: `0.8em`. */
+    fontSize?: string;
+    /** Default: `600`. */
+    fontWeight?: string | number;
+    /** Default: `0 0.45em`. */
+    padding?: string;
+    /** Default: `1.75em`. */
+    minWidth?: string;
+  };
+}
+
 export interface ThemeDefinition {
   id?: string;
   colors?: ThemeColorsDefinition;
@@ -112,6 +168,11 @@ export interface ThemeDefinition {
       l?: string;
     };
   };
+  /**
+   * The look of `SegmentedControl`. Every token is a CSS value, and each
+   * one that is not set keeps the default look.
+   */
+  segmentedControl?: SegmentedControlTokens;
   zIndex?: number[];
   /**
    * Media queries for phone, tablet and desktop. The CSS for responsive

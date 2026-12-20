@@ -20,11 +20,19 @@ import { type ResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { createNamedContext, cx, useForkedRef } from './utils';
 
+type SegmentIntent = 'warning' | 'danger' | 'success';
+
 export interface SegmentedControlOption<T extends string = string> {
   value: T;
   label: ReactNode;
   /** A number shown in a small badge after the label, like 12. */
   count?: ReactNode;
+  /**
+   * Colors the count, and fills the segment when it is chosen, like a
+   * "Needs you" filter. The label must say it too: a color alone is not
+   * read by screen readers.
+   */
+  intent?: SegmentIntent;
   disabled?: boolean;
   /** The name for screen readers, when `label` is only an icon. */
   'aria-label'?: string;
@@ -215,8 +223,9 @@ export function SegmentedControl<T extends string = string>({
             '--SegmentedControl-display': responsiveCss(fullWidth, (on) =>
               on ? 'flex' : 'inline-flex',
             ),
+            // Full width shares the row by the theme's `flex` token.
             '--SegmentedControl-flex': responsiveCss(fullWidth, (on) =>
-              on ? '1 1 0' : '0 1 auto',
+              on ? 'var(--segmented-control-flex, 1 1 0)' : '0 1 auto',
             ),
             // Full width also in a row of flex items. Else not stretched by
             // a column parent, like Stack.
@@ -235,6 +244,7 @@ export function SegmentedControl<T extends string = string>({
             key={option.value}
             value={option.value}
             count={option.count}
+            intent={option.intent}
             disabled={option.disabled}
             aria-label={option['aria-label']}
           >
@@ -264,6 +274,8 @@ export interface SegmentProps extends Omit<
   value: string;
   /** A number shown in a small badge after the label, like 12. */
   count?: ReactNode;
+  /** Colors the count, and fills the segment when it is chosen. */
+  intent?: SegmentIntent;
   children?: ReactNode;
 }
 
@@ -275,6 +287,7 @@ export interface SegmentProps extends Omit<
 export function Segment({
   value,
   count,
+  intent,
   children,
   className,
   style,
@@ -305,6 +318,7 @@ export function Segment({
       className={cx(styles.segment, className)}
       data-checked={checked}
       data-disabled={disabled || undefined}
+      data-intent={intent}
       style={style}
     >
       <input

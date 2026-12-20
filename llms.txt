@@ -1113,7 +1113,12 @@ export function PriceRange() {
   So does an `onClick` on a segment that prevents the default. On touch
   screens each segment takes taps 44px tall, and the control keeps room
   for that above and below, inside its own box, so stacked controls do not
-  share taps.
+  share taps. `intent` on an option or a `Segment` (`'warning'`,
+  `'danger'` or `'success'`) colors its count, and fills the segment with
+  that color when it is chosen, like a "Needs you" filter. Say it in the
+  label too: a color alone is not read by screen readers. The look comes
+  from the theme: see `segmentedControl` under "Theming". Do not style the
+  inner elements of the control with your own CSS.
 - `Slider`, `Rating` (`value` and `onChange`, or `defaultValue`; outside a
   `FieldSet` with a `Legend`, name the stars with `aria-label`),
   `FileInput` (drop area or file dialog, `accept`, `multiple`).
@@ -3665,6 +3670,38 @@ export const theme = createTheme({
 - `button.containedShadow` and `button.containedActiveShadow` take CSS
   `box-shadow` values for filled buttons at rest and while pressed.
   Each defaults to `none`. Text and outlined buttons stay flat.
+- `segmentedControl` sets the look of every `SegmentedControl`
+  (`SegmentedControlTokens`): the track (`background`, `shadow`, `radius`
+  and `inset`, the space around and between segments), the segments
+  (`text`, `fontWeight`, `fontSize.s` and `.m`, `height.s` and `.m`,
+  `paddingInline`, `letterSpacing`), the chosen segment (`checked.background`,
+  `checked.text`, `checked.shadow`, `checked.fontWeight`) and the count
+  (`count.background`, `count.text`, `count.fontSize`, `count.fontWeight`,
+  `count.padding`, `count.minWidth`). `flex` sets how segments share the
+  row with `fullWidth`: `1 1 0` (the default) gives them the same width,
+  and `auto` sizes them by their labels. Each value is CSS, and a token
+  you leave out keeps the default look: a gray pill, a raised chosen
+  segment and counts in small badges. CSS-wide keywords like `inherit` do
+  not work as values. Automatic dark mode adjusts the colors, but a look
+  with its own colors is best made with a `darkTheme` of its own:
+
+```tsx
+import { createTheme } from '@devmoods/ui';
+
+export const theme = createTheme({
+  segmentedControl: {
+    background: '#e7eaef',
+    shadow: 'none',
+    radius: '15px',
+    height: { s: '44px' },
+    flex: 'auto',
+    text: '#555e70',
+    checked: { background: '#ffffff', fontWeight: 600 },
+    count: { background: 'transparent', padding: '0', minWidth: '0' },
+  },
+});
+```
+
 - `theme.heroBackground` sets the CSS `background` of a `tinted` Hero.
   The default tint mixes 8% primary color into the surface. Automatic dark
   mode adjusts solid colors and opaque gradient stops for contrast with

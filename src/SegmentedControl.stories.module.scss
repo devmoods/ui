@@ -19,3 +19,9 @@
     flex: 1 1 180px;
   }
 }
+
+// A themed example on its own surface.
+.themed {
+  padding: var(--spacing-m);
+  border-radius: var(--border-radius-m);
+}
