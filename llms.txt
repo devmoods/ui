@@ -2990,9 +2990,10 @@ export function ArchiveTasks({
 }
 ```
 
-- The ids come from `getRowId`, or else the row's `id` field. A row
-  without one gets no checkbox. Ids are compared as text, so `'7'` from
-  the URL is the same row as `7`.
+- The ids come from `getRowId`, or else the row's `id` field, and have
+  its type. A row without one gets no checkbox. For ids as texts, like
+  from the URL, when the rows have numbers, pass
+  `getRowId={(row) => String(row.id)}`.
 - The checkbox in the header selects or unselects the rows on the page,
   after the search. Shift and click selects or unselects every row on
   the page between the last click and this one.

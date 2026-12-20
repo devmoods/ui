@@ -55,6 +55,33 @@ test.describe('in a Turkish browser', () => {
   });
 });
 
+test('selecting a row does not tint the rows of a table inside it', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/tables');
+  const background = (locator: Locator) =>
+    locator.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const outerCell = page.locator(
+    '#nested > tbody > tr:first-child > td:nth-child(2)',
+  );
+  const innerCell = page.locator('#inner-1 > tbody > tr > td').first();
+  const before = await background(innerCell);
+  const outerBefore = await background(outerCell);
+
+  const checkbox = page.getByRole('checkbox', {
+    name: 'Select Zoe',
+    exact: true,
+  });
+  // The input is hidden. Its label is the box the user clicks.
+  await checkbox.locator('xpath=..').click();
+  await expect(checkbox).toBeChecked();
+  // Away from the rows, so no hover color.
+  await page.mouse.move(0, 0);
+
+  await expect.poll(() => background(outerCell)).not.toBe(outerBefore);
+  expect(await background(innerCell)).toBe(before);
+});
+
 async function clickCenter(page: Page, locator: Locator) {
   const box = (await locator.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);

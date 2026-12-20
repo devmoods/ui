@@ -185,16 +185,17 @@ export interface ComponentTexts {
 
   'tableFilter.title': string;
 
+  // Added after 2.27, so optional (see the zoom texts of ImageLightbox).
   /**
    * The checkbox in the header of `SmartTable` that selects all rows on
    * the page.
    */
-  'tableSelection.selectPage': string;
+  'tableSelection.selectPage'?: string;
   /**
    * The checkbox on a row of `SmartTable`. Screen readers read it before
    * the text in the first column, like "Select Anna".
    */
-  'tableSelection.selectRow': string;
+  'tableSelection.selectRow'?: string;
 
   /**
    * Read by screen readers on a sort column after the first. Takes

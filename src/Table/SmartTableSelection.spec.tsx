@@ -2,8 +2,14 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ComponentProps, useState } from 'react';
 
-import { SmartTable, type SmartTableDefinition } from './Table';
+import {
+  SmartTable,
+  type SmartTableDefinition,
+  type SmartTableProps,
+} from './Table';
 
+import { Checkbox } from '../Checkbox';
+import { CheckboxGroup } from '../CheckboxGroup';
 import { LocaleProvider } from '../LocaleProvider';
 
 interface Fruit {
@@ -274,8 +280,67 @@ test('<SmartTable selectedIds /> sees a text id from the URL as the same row as 
     />,
   );
   expect(row('Apple')).toBeChecked();
+  await user.click(row('Banana'));
+  // The row's own id is a number, so the callback must take both.
+  expect(onChange).toHaveBeenLastCalledWith(['2', 1]);
   await user.click(row('Apple'));
   expect(onChange).toHaveBeenLastCalledWith([]);
+});
+
+test('<SmartTable selectedIds /> types the ids like getRowId, or else like the id field', () => {
+  function Typed() {
+    const [numbers, setNumbers] = useState<number[]>([]);
+    const [texts, setTexts] = useState<string[]>([]);
+    return (
+      <>
+        <SmartTable
+          items={fruits}
+          selectedIds={numbers}
+          onSelectionChange={setNumbers}
+        />
+        <SmartTable
+          items={fruits}
+          getRowId={(fruit) => String(fruit.id)}
+          selectedIds={texts}
+          onSelectionChange={setTexts}
+        />
+        <SmartTable
+          items={fruits}
+          getRowId={(fruit) => fruit.name}
+          selectedIds={['Apple']}
+          onSelectionChange={(ids) => ids.map((id) => id.trim())}
+        />
+        <SmartTable
+          items={fruits}
+          selectedIds={[]}
+          onSelectionChange={(ids) => ids.map((id) => id.toFixed())}
+        />
+        {/* The rows' ids are numbers, so texts need a getRowId. */}
+        <SmartTable
+          items={fruits}
+          selectedIds={texts}
+          // @ts-expect-error The table adds numbers.
+          onSelectionChange={setTexts}
+        />
+        <SmartTable
+          items={fruits}
+          selectedIds={['2']}
+          // @ts-expect-error The table adds numbers.
+          onSelectionChange={(ids: string[]) => ids.map((id) => id.trim())}
+        />
+      </>
+    );
+  }
+  render(<Typed />);
+  expect(screen.getAllByRole('table')).toHaveLength(6);
+});
+
+test('<SmartTable /> takes props typed as SmartTableProps, like in a wrapper', () => {
+  function MyTable<T extends object>(props: SmartTableProps<T>) {
+    return <SmartTable {...props} />;
+  }
+  render(<MyTable items={fruits} columns={columns} selectedIds={[1]} />);
+  expect(row('Banana')).toBeChecked();
 });
 
 test('<SmartTable selectedIds /> gives rows without an id no checkbox', async () => {
@@ -361,4 +426,56 @@ test('<SmartTable /> still takes the props of older versions', () => {
     </>,
   );
   expect(screen.getAllByRole('table')).toHaveLength(2);
+});
+
+test('<SmartTable selectedIds /> is not part of a CheckboxGroup around it', async () => {
+  const user = userEvent.setup();
+  const onSelection = vi.fn();
+  const onGroup = vi.fn();
+  function Grouped() {
+    const [organic, setOrganic] = useState<string[]>(['Apple']);
+    return (
+      <CheckboxGroup
+        name="organic"
+        value={organic}
+        onChange={(values: string[]) => {
+          onGroup(values);
+          setOrganic(values);
+        }}
+      >
+        <Selectable
+          initial={[1]}
+          onChange={onSelection}
+          columns={[
+            ...columns,
+            {
+              id: 'organic',
+              header: 'Organic',
+              renderCell: (fruit) => (
+                <Checkbox
+                  value={fruit.name}
+                  aria-label={`Organic ${fruit.name}`}
+                />
+              ),
+            },
+          ]}
+        />
+      </CheckboxGroup>
+    );
+  }
+  render(<Grouped />);
+
+  // The group holds Apple, the table holds Banana.
+  expect(row('Banana')).toBeChecked();
+  expect(row('Apple')).not.toBeChecked();
+  expect(row('Banana')).not.toHaveAttribute('name');
+
+  await user.click(row('Cherry'));
+  await user.click(pageBox());
+  expect(onSelection).toHaveBeenLastCalledWith([1, 3, 2, 4, 5]);
+  expect(onGroup).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole('checkbox', { name: 'Organic Banana' }));
+  expect(onGroup).toHaveBeenLastCalledWith(['Apple', 'Banana']);
+  expect(onSelection).toHaveBeenCalledTimes(2);
 });

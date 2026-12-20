@@ -54,7 +54,8 @@
 }
 
 // Selected rows are tinted, also while hovered.
-.root tbody tr[data-selected='true'] td {
+// Only the table's own rows, not those of a table inside a cell.
+.root > tbody > tr[data-selected='true'] > td {
   background: color-mix(
     in srgb,
     var(--colors-primary) 10%,
@@ -63,7 +64,7 @@
 }
 
 @media (hover: hover) {
-  .root tbody tr[data-selected='true']:hover td {
+  .root > tbody > tr[data-selected='true']:hover > td {
     background: color-mix(
       in srgb,
       var(--colors-primary) 15%,

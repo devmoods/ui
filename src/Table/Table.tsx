@@ -17,7 +17,8 @@ import {
 } from './PaginationControls';
 import { createTableSorting, type SortKey, useSorting } from './sorting';
 
-import { Checkbox } from '../Checkbox';
+import { Checkbox, type CheckboxProps } from '../Checkbox';
+import { CheckboxGroupContext } from '../CheckboxGroup';
 import { CircularProgress } from '../CircularProgress';
 import { intlLocales } from '../languageTag';
 import { Stack } from '../Layout';
@@ -210,6 +211,16 @@ export interface SmartTableDefinition<T extends object> {
   /** Text alignment of the header and the cells. Use `right` for numbers. */
   align?: 'left' | 'center' | 'right';
 }
+
+// The type of a row's `id` field, when it is a text or a number.
+type RowIdField<T> = Extract<
+  T extends { id?: infer I } ? I : never,
+  string | number
+>;
+
+// `T`, but TypeScript does not take a type parameter from it. Like
+// `NoInfer`, which TypeScript before 5.4 does not have.
+type NotInferred<T> = [T][T extends any ? 0 : never];
 
 export interface SmartTableProps<
   T extends object,
@@ -414,10 +425,42 @@ function useSearchedItems<T extends object>(
 const columnWidth = (column: SmartTableDefinition<any>) =>
   column.width != null ? `${column.width}%` : undefined;
 
+// A checkbox of the table's own. A `CheckboxGroup` around the table is for
+// checkboxes in the cells, so it must not take these.
+function SelectionCheckbox(props: CheckboxProps) {
+  return (
+    <CheckboxGroupContext value={null}>
+      <Checkbox {...props} className={styles.selectCheckbox} />
+    </CheckboxGroupContext>
+  );
+}
+
+// The ids in the selection have the type `getRowId` gives, or else the type
+// of the row's `id` field. Without these, TypeScript could take the type
+// from `selectedIds` alone, like texts from the URL, while the table adds
+// the row's own ids, which are numbers.
+export function SmartTable<T extends object, Id extends string | number>(
+  props: SmartTableProps<T, Id> & { getRowId: (row: T) => Id },
+): ReactNode;
 export function SmartTable<
   T extends object,
-  Id extends string | number = string | number,
->({
+  Id extends RowIdField<T> = RowIdField<T>,
+>(
+  props: Omit<
+    SmartTableProps<T, Id>,
+    'getRowId' | 'selectedIds' | 'onSelectionChange'
+  > & {
+    getRowId?: undefined;
+    selectedIds?: NotInferred<Id>[];
+    onSelectionChange?: (selectedIds: NotInferred<Id>[]) => void;
+  },
+): ReactNode;
+// For props typed as `SmartTableProps<T>`, like in a component that wraps
+// the table: `onSelectionChange` must take both texts and numbers.
+export function SmartTable<T extends object>(
+  props: SmartTableProps<T, string | number>,
+): ReactNode;
+export function SmartTable<T extends object>({
   items,
   columns: columnsProp,
   getRowId,
@@ -437,7 +480,9 @@ export function SmartTable<
   renderFooter,
   isPending,
   ...tableProps
-}: SmartTableProps<T, Id>) {
+  // `any`, so the signatures above fit it. The ids are texts and numbers.
+}: SmartTableProps<T, any>) {
+  type Id = string | number;
   const t = useText();
   const baseId = useId();
   const getKey = getRowId ?? defaultGetRowId;
@@ -557,8 +602,7 @@ export function SmartTable<
         <tr>
           {selectable && (
             <th className={styles.selectCell}>
-              <Checkbox
-                className={styles.selectCheckbox}
+              <SelectionCheckbox
                 aria-label={t('tableSelection.selectPage')}
                 checked={allOnPageSelected}
                 indeterminate={selectedOnPage > 0 && !allOnPageSelected}
@@ -613,9 +657,8 @@ export function SmartTable<
                 }}
               >
                 {id != null && (
-                  <Checkbox
+                  <SelectionCheckbox
                     id={checkboxId}
-                    className={styles.selectCheckbox}
                     aria-label={t('tableSelection.selectRow')}
                     // "Select" and the text in the first column.
                     aria-labelledby={
