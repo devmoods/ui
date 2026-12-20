@@ -178,8 +178,8 @@ const overlays: Overlay[] = [
     },
     isOpen: () => visible('dialog', 'Overlay'),
   },
-  {
-    name: 'Modal drawer',
+  ...(['right', 'bottom'] as const).map((placement): Overlay => ({
+    name: placement === 'right' ? 'Modal drawer' : 'Modal sheet',
     render: () => (
       <WithButton>
         {(open, close) => (
@@ -187,7 +187,7 @@ const overlays: Overlay[] = [
             isOpen={open}
             onDismiss={close}
             title="Overlay"
-            placement="right"
+            placement={placement}
           >
             <p>Content</p>
           </Modal>
@@ -199,7 +199,7 @@ const overlays: Overlay[] = [
       return findPopup('dialog', 'Overlay');
     },
     isOpen: () => visible('dialog', 'Overlay'),
-  },
+  })),
   {
     name: 'CommandPalette',
     render: () => (
@@ -369,12 +369,12 @@ const overlays: Overlay[] = [
     },
     isOpen: () => visible('dialog'),
   },
-  {
-    name: 'Picker',
+  ...[false, true].map((sheet): Overlay => ({
+    name: sheet ? 'Picker sheet' : 'Picker',
     render: () => (
       <Picker
         label="Open"
-        sheet={false}
+        sheet={sheet}
         options={[
           { value: 'apple', label: 'Apple' },
           { value: 'banana', label: 'Banana' },
@@ -388,7 +388,7 @@ const overlays: Overlay[] = [
       )!;
     },
     isOpen: () => visible('listbox'),
-  },
+  })),
   {
     name: 'Combobox',
     render: () => <ControlledCombobox />,
@@ -461,6 +461,7 @@ test('every popup is checked', () => {
   expect(overlays.map((overlay) => overlay.name)).toEqual([
     'Modal',
     'Modal drawer',
+    'Modal sheet',
     'CommandPalette',
     'Dialog',
     'ImageLightbox',
@@ -474,6 +475,7 @@ test('every popup is checked', () => {
     'DateRangePicker',
     'TimePicker',
     'Picker',
+    'Picker sheet',
     'Combobox',
     'ResponsiveSidebarAppLayout',
   ]);
@@ -618,6 +620,9 @@ describe.each(overlays)('$name', (overlay) => {
 const modalOverlays = [
   'Modal',
   'Modal drawer',
+  'Modal sheet',
+  'Picker sheet',
+  'ResponsiveSidebarAppLayout',
   'CommandPalette',
   'Dialog',
   'ImageLightbox',
