@@ -117,13 +117,27 @@ export function Modal({
   // A popup inside the modal gets Escape first. Without a dismiss handler
   // prevent the browser from closing the surrounding native dialog.
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!isOpen || onDismiss || !dialog?.closest('dialog[open]')) {
+    if (!isOpen || onDismiss || !place.found) {
       return;
     }
-    const win = dialog.ownerDocument.defaultView!;
+    const win = place.root?.ownerDocument.defaultView ?? window;
     const preventDismiss = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) {
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        event.isComposing
+      ) {
+        return;
+      }
+      // Both the portal and the native dialog can open later. A nested
+      // native dialog gets its own Escape, even inside this Modal.
+      const parent = dialogRef.current?.closest('dialog[open]');
+      if (
+        parent &&
+        event
+          .composedPath()
+          .find((node) => (node as Element).localName === 'dialog') === parent
+      ) {
         event.preventDefault();
       }
     };

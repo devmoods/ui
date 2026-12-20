@@ -132,3 +132,33 @@ test('typing in Search continues when the dialog becomes a phone sheet', async (
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Chosen action')).toHaveText('relocate');
 });
+
+for (const late of [false, true]) {
+  test(`fixed Modal protects only its native parent opened ${late ? 'after' : 'before'} mount`, async ({
+    page,
+  }) => {
+    const parent = page.locator('dialog[aria-label="Parent"]');
+    const mount = page.getByRole('button', { name: 'Mount fixed' });
+    if (late) {
+      await mount.click();
+      await parent
+        .getByText('Inside', { exact: true })
+        .waitFor({ state: 'attached' });
+    }
+    await parent.evaluate((d: HTMLDialogElement) => d.showModal());
+    if (!late) {
+      await parent.getByRole('button', { name: 'Start work' }).click();
+    }
+    const inside = parent.getByRole('button', { name: 'Inside' });
+    await inside.focus();
+    await expect(inside).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(parent).toBeVisible();
+    const above = parent.locator('dialog[aria-label="Above"]');
+    await above.evaluate((d: HTMLDialogElement) => d.showModal());
+    await above.getByRole('button', { name: 'Top' }).focus();
+    await page.keyboard.press('Escape');
+    await expect(above).toBeHidden();
+    await expect(parent).toBeVisible();
+  });
+}
