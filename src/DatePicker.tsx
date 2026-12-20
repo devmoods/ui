@@ -347,6 +347,12 @@ function DatePickerContent({
     }
   };
 
+  const calendarLabel =
+    inputProps['aria-label'] ??
+    (typeof inputProps.label === 'string' && inputProps.label.trim()
+      ? inputProps.label
+      : t('datePicker.choose'));
+
   return (
     <div
       className={cx(styles.root, className)}
@@ -431,6 +437,7 @@ function DatePickerContent({
           Inside a Modal or a <dialog> it goes into it (see usePortalRoot). */}
       <OverlayPortal value={portalRoot.root}>
         <Ariakit.Popover
+          aria-label={calendarLabel}
           id={popupId}
           store={popover}
           portal={portalRoot.portal}
@@ -524,7 +531,7 @@ function DatePickerContent({
               isDateDisabled={isDateDisabled}
               locale={locale}
               weekStartsOn={weekStartsOn}
-              aria-label={inputProps['aria-label'] ?? t('datePicker.choose')}
+              aria-label={calendarLabel}
             />
           </CalendarPopupContext>
         </Ariakit.Popover>

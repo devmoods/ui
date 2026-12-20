@@ -256,7 +256,8 @@ describe('the Norwegian texts', () => {
   test('DatePicker', async () => {
     renderWithTexts(<DatePicker label="Dato" value={new Date()} />);
     await userEvent.click(button('Velg dato'));
-    expect(screen.getByRole('group', { name: 'Velg dato' })).toBeVisible();
+    expect(screen.getByRole('dialog', { name: 'Dato' })).toBeVisible();
+    expect(screen.getByRole('group', { name: 'Dato' })).toBeVisible();
   });
 
   test('Dialog', async () => {
