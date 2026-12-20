@@ -819,6 +819,42 @@ test('a pointer on a view focused with the keyboard hides its ring', async () =>
   expect(view).not.toHaveAttribute('data-pointer-focus');
 });
 
+test('touching the outer view hides only a focused navigation view inside it', async () => {
+  const user = userEvent.setup();
+  const outer = {
+    key: 'outer',
+    content: (
+      <>
+        <span>Outer</span>
+        <MobileNavigationStack views={[detail]} onBack={vi.fn()} />
+      </>
+    ),
+  };
+  render(
+    <>
+      <MobileNavigationStack views={[outer]} onBack={vi.fn()} />
+      <MobileNavigationStack views={[list]} onBack={vi.fn()} />
+    </>,
+  );
+  const outside = screen.getByText('Open');
+  const edge = screen.getByText('Outer');
+  const field = screen.getByRole('textbox');
+  const inner = field.parentElement!;
+  await user.tab();
+  await user.tab();
+  expect(inner).toHaveFocus();
+  fireEvent.pointerDown(outside, pointer);
+  expect(inner).not.toHaveAttribute('data-pointer-focus');
+  fireEvent.pointerDown(edge, pointer);
+  expect(inner).toHaveAttribute('data-pointer-focus');
+  expect(edge.parentElement).not.toHaveAttribute('data-pointer-focus');
+
+  await user.tab();
+  expect(field).toHaveFocus();
+  fireEvent.pointerDown(edge, pointer);
+  expect(field).not.toHaveAttribute('data-pointer-focus');
+});
+
 test('a nested view focused again after a tap has no ring until a key', async () => {
   const user = userEvent.setup();
   const item = {

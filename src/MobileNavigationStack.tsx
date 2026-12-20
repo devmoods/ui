@@ -284,11 +284,12 @@ function View({
       }
       {...(enabled && swipe)}
     >
-      {/* The handlers only show or hide the view's own focus ring. */}
+      {/* Only navigation views hide their ring on touch. */}
       {/* oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
       <div
         ref={contentRef}
         className={styles.content}
+        data-dmk-navigation-view=""
         inert={inert}
         // A view can scroll even when it contains no controls.
         // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
@@ -308,10 +309,14 @@ function View({
           }
         }}
         onPointerDownCapture={(event) => {
-          // An edge swipe can start while the view still has keyboard focus.
+          // A swipe can start outside the nested view that has keyboard focus.
           const content = event.currentTarget;
-          if (content.ownerDocument.activeElement === content) {
-            content.setAttribute('data-pointer-focus', '');
+          const focused = content.ownerDocument.activeElement;
+          if (
+            focused?.hasAttribute('data-dmk-navigation-view') &&
+            content.contains(focused)
+          ) {
+            focused.toggleAttribute('data-pointer-focus', true);
           }
         }}
         onBlur={(event) => {

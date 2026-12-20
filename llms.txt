@@ -624,7 +624,8 @@ previous screen. Give it the `views` to keep, oldest first. Each view has
 a stable, unique `key` and its `content`. Only the last view is interactive.
 Covered views keep their fields, scroll positions and effects. Going back
 restores focus to the last control in that view. A tap or swipe hides the
-view's focus ring until you press a key. This also works in nested stacks.
+view's focus ring until you press a key. Swiping an outer view also hides
+the ring on a focused view in a nested stack.
 Controls such as text fields keep their own focus rings.
 
 Library popups in a covered view close or pause. An open `Modal` resumes

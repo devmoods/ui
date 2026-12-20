@@ -234,6 +234,30 @@ test('a wide direct child can be panned to the far end', async ({ page }) => {
   await expect(page.locator('output')).toHaveText('Outer 0, inner 0');
 });
 
+test('swiping the outer view hides the inner focus ring until the next key', async ({
+  page,
+}) => {
+  const inner = page.getByTestId('inner');
+  const item = inner.getByText('Nested item');
+  await page.getByRole('combobox', { name: 'Fruit' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(item).toBeFocused();
+  await expect(item).toHaveCSS('outline-style', 'solid');
+
+  // Start below the inner stack, so only the outer view sees the touch.
+  const finger = await drag(page, 440, 10, 120);
+  await finger.move();
+  await expect.poll(() => left(inner)).toBeCloseTo(110, 0);
+  await expect(item).toBeFocused();
+  await expect(item).toHaveCSS('outline-style', 'none');
+  await finger.cancel();
+  await expect.poll(() => left(inner)).toBe(0);
+  await expect(item).toBeFocused();
+  await expect(item).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('ArrowDown');
+  await expect(item).toHaveCSS('outline-style', 'solid');
+});
+
 test('only the inner stack handles a drag and both panels settle after cancellation or a declined pop', async ({
   page,
 }) => {

@@ -49,6 +49,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/navigation-stack.spec.ts` covers edge swipes on a phone, including
   nested stacks, chart scrubbing, wide content, pending Back requests
   with and without motion, portaled dialogs and sheets covered mid-drag.
+  Swiping the outer view hides the inner view's focus ring until the
+  next key, even if the swipe is cancelled.
 - `tests/navigation-stack-focus.spec.ts` checks focus in nested stacks in
   Chromium and WebKit. After tapping Back, the inner view shows a focus
   ring only when you press a key. Tapping the view hides the ring again.
