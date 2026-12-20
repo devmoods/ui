@@ -2488,8 +2488,8 @@ export function MessageList({ onSave }: { onSave: () => void }) {
 }
 ```
 
-- `useHotkeys(keys, callback, options)`. `keys` is one hotkey or an
-  array. `callback(event, hotkey)` gets the hotkey that matched, as you
+- `useHotkeys(keys, callback, options)`. Pass one hotkey or an array.
+  An empty list turns the shortcut off. `callback(event, hotkey)` gets the hotkey that matched, as you
   wrote it.
 - Write a hotkey as modifiers and a key with `+`: `mod+k`,
   `ctrl+shift+p`, `alt+enter`, `escape`, `?`. Case does not matter.

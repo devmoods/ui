@@ -284,11 +284,11 @@ export function useHotkeys(
 ): void {
   const list = typeof keys === 'string' ? [keys] : keys;
   // By content, so an inline array does not start a new listener.
-  const keysKey = list.join('\n');
+  const keysKey = list.length ? list.join('\n') : null;
 
   // A view covered by another in a MobileNavigationStack waits.
   const viewActive = use(ViewActiveContext);
-  const listening = enabled && viewActive !== false;
+  const listening = enabled && viewActive !== false && keysKey != null;
   const scoped = target != null;
 
   const getTarget = useEffectEvent(() => target?.current ?? undefined);
@@ -340,7 +340,7 @@ export function useHotkeys(
   );
 
   useEffect(() => {
-    if (process.env.NODE_ENV !== 'production') {
+    if (process.env.NODE_ENV !== 'production' && keysKey != null) {
       for (const text of keysKey.split('\n')) {
         if (!parse(text)) {
           // oxlint-disable-next-line no-console
