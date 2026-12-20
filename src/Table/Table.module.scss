@@ -1,3 +1,5 @@
+@use '../responsive' as *;
+
 :root {
   --table-thead-row-height: 44px;
   --table-tbody-row-height: 42px;
@@ -292,4 +294,237 @@ thead .selectCheckbox {
 // Wide enough for form fields.
 .filterPanel {
   min-width: 240px;
+}
+
+// Cards: `layout="cards"` on Table. Each row is a card, with the first cell
+// as the title and a label before the other values. The header row becomes
+// a row of sort buttons above the cards. The `table-cards` toggle is true
+// here, or set per screen size in the style attribute by
+// `responsiveToggle` in Table.tsx, so every rule picks both values. Only
+// the table's own cells, not those of a table inside a cell.
+$cards: table-cards;
+$border: var(--borders-width) var(--borders-style) var(--colors-border);
+$cell-line: var(--colors-border) 0 -1px 0 0 inset;
+
+.cards {
+  @include toggle($cards, true);
+  display: pick($cards, block, table);
+}
+
+.cards > thead {
+  display: pick($cards, block, table-header-group);
+}
+
+.cards > tbody {
+  display: pick($cards, grid, table-row-group);
+  gap: var(--spacing-s);
+}
+
+.cards > tfoot {
+  display: pick($cards, block, table-footer-group);
+}
+
+.cards > thead > tr {
+  display: pick($cards, flex, table-row);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+  height: pick($cards, auto, var(--table-thead-row-height));
+  padding-bottom: pick($cards, var(--spacing-s), 0);
+}
+
+.cards > thead > tr > th {
+  display: pick($cards, block, table-cell);
+  box-shadow: pick($cards, none, $cell-line);
+}
+
+// The sort buttons. `width` from the column is in the style attribute, so
+// min and max set the width to the text, and a long text wraps.
+.cards > thead > tr > th[data-sortable='true'] {
+  display: pick($cards, flex, table-cell);
+  align-items: center;
+  min-width: pick($cards, fit-content, auto);
+  max-width: pick($cards, fit-content, none);
+  padding: pick($cards, var(--spacing-xs) var(--spacing-s), var(--spacing-s));
+  border: pick($cards, $border, none);
+  border-radius: pick($cards, var(--border-radius-m), 0);
+  background: pick($cards, var(--colors-surface), none);
+  overflow: pick($cards, hidden, visible);
+  white-space: pick($cards, normal, nowrap);
+  overflow-wrap: pick($cards, anywhere, normal);
+}
+
+@media (pointer: coarse) {
+  .cards > thead > tr > th[data-sortable='true'] {
+    min-height: pick($cards, 44px, 0);
+  }
+}
+
+// Headers without a sort show what they hold, like a button or a field,
+// next to the sort buttons, sized to it. `width` from the column is in the
+// style attribute, so min and max set the width.
+$plain: ':not([data-sortable="true"], .selectCell)';
+
+.cards > thead > tr > th#{$plain} {
+  min-width: pick($cards, fit-content, auto);
+  max-width: pick($cards, fit-content, none);
+  padding: pick($cards, 0, var(--spacing-s));
+  white-space: pick($cards, normal, nowrap);
+  overflow-wrap: pick($cards, anywhere, normal);
+}
+
+// Headers with only text are for screen readers, which still read the
+// table. Not when the header or something in it can take focus, or it
+// would be focused while hidden. Browsers without :has() drop this rule,
+// and show the text.
+$no-controls: ':not([tabindex], [contenteditable], :has(a, button, input, select, textarea, summary, [tabindex], [contenteditable]))';
+
+.cards > thead > tr > th#{$plain}#{$no-controls} {
+  position: pick($cards, absolute, static);
+  min-width: pick($cards, 0, auto);
+  max-width: pick($cards, 1px, none);
+  max-height: pick($cards, 1px, none);
+  overflow: pick($cards, hidden, visible);
+  clip-path: pick($cards, inset(50%), none);
+}
+
+// Sticky headers stick only in the table layout. These come last, with
+// one more attribute, so they win over the rules above. A sortable header
+// is relative in cards, so its sort button's overlay covers only the
+// header, not the table.
+.cards > thead > tr > th[data-sticky='true'][data-sortable='true'] {
+  position: pick($cards, relative, sticky);
+  background: var(--colors-surface);
+}
+
+.cards > thead > tr > th[data-sticky='true']#{$plain} {
+  position: pick($cards, static, sticky);
+}
+
+.cards > thead > tr > th[data-sticky='true']#{$plain}#{$no-controls} {
+  position: pick($cards, absolute, sticky);
+}
+
+.cards > tbody > tr {
+  // The focus ring of a LinkOverlay follows the round corners.
+  --link-overlay-radius: pick($cards, var(--border-radius-m), 0);
+  display: pick($cards, grid, table-row);
+  grid-template-columns: minmax(0, 1fr) auto;
+  height: pick($cards, auto, var(--table-tbody-row-height));
+  border: pick($cards, $border, none);
+  border-radius: pick($cards, var(--border-radius-m), 0);
+  background-color: pick($cards, var(--colors-surface), transparent);
+  overflow: pick($cards, hidden, visible);
+}
+
+// The title is the first cell, or the one after the checkbox, which sits
+// next to it. The other cells show a label and a value. Cells can be row
+// headers too, like `<th scope="row">`.
+$cell: ':is(td, th)';
+$title-cell: '.cards > tbody > tr > #{$cell}:first-child:not(.selectCell), .cards > tbody > tr > .selectCell + #{$cell}';
+$value-cell: '.cards > tbody > tr > #{$cell}:not(.selectCell, :first-child, .selectCell + *)';
+
+.cards > tbody > tr > #{$cell} {
+  display: pick($cards, block, table-cell);
+  grid-column: 1 / -1;
+  box-shadow: pick($cards, none, $cell-line);
+  white-space: pick($cards, normal, nowrap);
+  overflow-wrap: pick($cards, anywhere, normal);
+}
+
+// `width` from the column is in the style attribute. A min width wins over
+// it, so the cell fills the card.
+#{$title-cell},
+#{$value-cell} {
+  min-width: pick($cards, 100%, auto);
+}
+
+#{$title-cell} {
+  font-weight: pick($cards, 600, normal);
+}
+
+.cards > tbody > tr > .selectCell + #{$cell} {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.cards > tbody > tr > td.selectCell {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+// `.selectCell` is 1px wide, so the table makes it as narrow as the box.
+.cards > * > tr > .selectCell {
+  width: pick($cards, auto, 1px);
+}
+
+#{$value-cell} {
+  padding-top: pick($cards, 0, var(--spacing-s));
+  text-align: pick($cards, end, start);
+
+  &[data-align='right'] {
+    text-align: pick($cards, end, right);
+  }
+
+  &[data-align='center'] {
+    text-align: pick($cards, end, center);
+  }
+
+  // The label goes before the value, and a long value wraps under it.
+  // `left` for browsers without `inline-start` (Chrome before 118).
+  &[data-label]:not([data-label=''])::before {
+    content: pick($cards, attr(data-label), none);
+    float: left;
+    float: inline-start;
+    margin-inline-end: var(--spacing-m);
+    color: var(--colors-gray-50);
+    text-align: start;
+  }
+
+  // The text after `/` is what screen readers read: nothing, as they read
+  // the column header. Older browsers (Safari before 17.4, Firefox before
+  // 128) would drop the whole value, so they read the label twice instead.
+  @supports (content: '' / '') {
+    &[data-label]:not([data-label=''])::before {
+      content: pick($cards, (attr(data-label) / ''), none);
+    }
+  }
+}
+
+.cards > tbody > tr > #{$cell}[data-sticky='true'] {
+  position: pick($cards, static, sticky);
+  box-shadow: pick(
+    $cards,
+    none,
+    (var(--colors-gray-30) 2px 0px 1px -1px, $cell-line)
+  );
+}
+
+.cards > tfoot > tr {
+  display: pick($cards, block, table-row);
+}
+
+// The empty state and the app's footer rows, like a long message, wrap.
+.cards > tfoot > tr > td {
+  display: pick($cards, block, table-cell);
+  white-space: pick($cards, normal, nowrap);
+  overflow-wrap: pick($cards, anywhere, normal);
+}
+
+// Rows with a LinkOverlay are at least 44px high on touch screens. A card
+// is often higher, and must not be cut to that, but a card with only a
+// short title still gets 44px. The same selector as there, and
+// one more class, so this wins.
+@media (pointer: coarse) {
+  .cards.root
+    > tbody
+    > tr:has(
+      [data-link-overlay]:not(
+        td [data-link-overlay-holder] *,
+        th [data-link-overlay-holder] *
+      )
+    ) {
+    height: pick($cards, auto, max(44px, var(--table-tbody-row-height)));
+    min-height: pick($cards, 44px, auto);
+  }
 }

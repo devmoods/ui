@@ -11,6 +11,7 @@ import {
   useMemo,
 } from 'react';
 
+import { columnLabel } from './columnLabel';
 import {
   PaginationControls,
   usePaginationControls,
@@ -24,7 +25,9 @@ import { CircularProgress } from '../CircularProgress';
 import { intlLocales } from '../languageTag';
 import { Stack } from '../Layout';
 import { useLocale } from '../LocaleProvider';
+import { responsiveToggle } from '../responsiveCss';
 import { searchText } from '../searchText';
+import { type ResponsiveValue } from '../useResponsiveValue';
 import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
 import { useText } from '../useText';
 import { cx, useForkedRef } from '../utils';
@@ -85,6 +88,24 @@ export interface TableProps<T> extends HTMLProps<HTMLTableElement> {
    * `colSpan` right in the server HTML.
    */
   numColumns?: number;
+  /**
+   * `cards` shows each row as a card: the first cell is the title, and the
+   * other cells show their `data-label` before the value. The headers
+   * become a row of sort buttons above the cards. Responsive, like
+   * `['cards', 'table', 'table']` for cards on phones only. `SmartTable`
+   * sets `data-label` from the column headers.
+   */
+  layout?: ResponsiveValue<'table' | 'cards'>;
+}
+
+// For each screen size, phone to desktop, whether the rows are cards.
+function cardScreens(
+  layout: TableProps<unknown>['layout'] = 'table',
+): [boolean, boolean, boolean] {
+  const [phone, tablet, desktop] = Array.isArray(layout)
+    ? layout
+    : [layout, layout, layout];
+  return [phone === 'cards', tablet === 'cards', desktop === 'cards'];
 }
 
 // Counts the columns in the header. A cell with `colSpan` counts as more
@@ -147,6 +168,9 @@ export function Table<T>({
   items,
   caption,
   numColumns: numColumnsProp,
+  layout,
+  className,
+  style,
   ...props
 }: TableProps<T>) {
   const tableRef = useRef<HTMLTableElement>(null);
@@ -155,11 +179,22 @@ export function Table<T>({
   const headerCellCount = useHeaderCellCount(tableRef, numColumnsProp == null);
   const numColumns = numColumnsProp ?? headerCellCount;
 
+  // The CSS picks the layout for the screen size, so the server HTML is
+  // right on every screen. Tables without cards get none of the card CSS.
+  const cards = cardScreens(layout);
+  const someCards = cards.some(Boolean);
+  const allCards = cards.every(Boolean);
+
   return (
     <table
       ref={forkedRef}
       {...props}
-      className={cx(styles.root, props.className)}
+      className={cx(styles.root, someCards && styles.cards, className)}
+      style={
+        someCards && !allCards
+          ? { ...responsiveToggle('table-cards', cards), ...style }
+          : style
+      }
     >
       {caption && <VisuallyHidden as="caption">{caption}</VisuallyHidden>}
       <thead>{renderHeaderRow()}</thead>
@@ -514,6 +549,7 @@ export function SmartTable<T extends object>({
   onSelectionChange,
   renderFooter,
   isPending,
+  layout,
   ...tableProps
   // `any`, so the signatures above fit it. The ids are texts and numbers.
 }: SmartTableProps<T, any>) {
@@ -595,6 +631,9 @@ export function SmartTable<T extends object>({
   const pageItems = manual ? shownItems : pagination.paginate(shownItems);
 
   const selectable = selectedIds != null;
+  // Labels for the cells in cards. Only then, so the HTML of other tables
+  // stays the same.
+  const hasCards = cardScreens(layout).some(Boolean);
   const selectedKeys = useMemo(
     () => new Set((selectedIds ?? []).map(String)),
     [selectedIds],
@@ -637,6 +676,7 @@ export function SmartTable<T extends object>({
   return (
     <Table
       {...tableProps}
+      layout={layout}
       isPending={isPending}
       items={items == null ? null : pageItems}
       numColumns={columns.length + (selectable ? 1 : 0)}
@@ -744,6 +784,7 @@ export function SmartTable<T extends object>({
                 key={column.id}
                 id={selectable && columnIndex === 0 ? firstCellId : undefined}
                 data-align={column.align}
+                data-label={hasCards ? columnLabel(column) : undefined}
                 style={{ width: columnWidth(column) }}
               >
                 {column.renderCell(row)}

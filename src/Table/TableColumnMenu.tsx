@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 
+import { columnLabel } from './columnLabel';
 import { type SmartTableDefinition } from './Table';
 import { visibleColumns } from './visibleColumns';
 
@@ -29,23 +30,6 @@ export interface TableColumnMenuProps {
   buttonProps?: DropdownMenuProps['buttonProps'];
 }
 
-// The name of a column in the menu, as plain text. The header is shown
-// again only when it is a text or a number: an element could be hidden
-// text, an icon or a control, which must not be in the menu twice.
-function columnLabel(column: MenuColumn) {
-  const { label, header } = column;
-  if (label != null && label.trim() !== '') {
-    return label;
-  }
-  if (
-    (typeof header === 'string' && header.trim() !== '') ||
-    typeof header === 'number'
-  ) {
-    return String(header);
-  }
-  return column.id;
-}
-
 /**
  * A menu where the user shows and hides the columns of a `SmartTable`. The
  * menu stays open while the user picks, and the last column on screen can
@@ -72,7 +56,8 @@ export function TableColumnMenu({
     .map((column) => {
       const isShown = shownIds.has(column.id);
       return {
-        label: columnLabel(column),
+        // An element header is not shown again, so the id names it.
+        label: columnLabel(column) ?? column.id,
         selected: isShown,
         keepOpen: true,
         disabled: isShown && shown.length <= 1,

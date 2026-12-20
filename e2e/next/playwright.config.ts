@@ -38,7 +38,8 @@ export default defineConfig({
     // Picker test runs in WebKit too. Firefox skips the label of a checkbox
     // on a click with Shift held, so row selection runs in all three. A
     // LinkOverlay in a table cell needs a positioned table row, so row
-    // links run in all three. The other tests run in Chromium only.
+    // links run in all three. Table cards are made in CSS only, so they
+    // run in all three. The other tests run in Chromium only.
     {
       name: 'firefox',
       testMatch: [
@@ -51,6 +52,7 @@ export default defineConfig({
         'element-size.spec.ts',
         'table-selection.spec.ts',
         'table-row-links.spec.ts',
+        'table-cards.spec.ts',
       ],
       use: { ...devices['Desktop Firefox'] },
     },
@@ -69,6 +71,7 @@ export default defineConfig({
         'picker.spec.ts',
         'table-selection.spec.ts',
         'table-row-links.spec.ts',
+        'table-cards.spec.ts',
       ],
       use: { ...devices['Desktop Safari'] },
     },

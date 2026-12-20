@@ -1419,3 +1419,111 @@ test('<TableContainer /> adds tabIndex={0} only when horizontally scrollable, un
     clientWidth.mockRestore();
   }
 });
+
+describe('layout', () => {
+  const cardColumns: SmartTableDefinition<Fruit>[] = [
+    { id: 'name', header: 'Name', renderCell: (fruit) => fruit.name },
+    { id: 'price', header: 2026, renderCell: (fruit) => fruit.price },
+    {
+      id: 'icon',
+      header: <span aria-label="Icon">★</span>,
+      label: 'Favorite',
+      renderCell: () => 'yes',
+    },
+    {
+      id: 'actions',
+      header: <span className="dmk-visually-hidden">Actions</span>,
+      sort: false,
+      renderCell: (fruit) => <button>Edit {fruit.name}</button>,
+    },
+  ];
+  const labels = () =>
+    Array.from(screen.getAllByRole('row')[1].querySelectorAll('td'), (cell) =>
+      cell.getAttribute('data-label'),
+    );
+
+  it('labels the cells of cards with the text of the header', () => {
+    render(
+      <SmartTable
+        caption="Fruits"
+        layout="cards"
+        items={fruits}
+        columns={cardColumns}
+      />,
+    );
+    // An element header gets its `label`, or no label at all.
+    expect(labels()).toEqual(['Name', '2026', 'Favorite', null]);
+  });
+
+  it('labels the cells when some screen sizes show cards', () => {
+    render(
+      <SmartTable
+        caption="Fruits"
+        layout={['table', 'cards', 'table']}
+        items={fruits}
+        columns={cardColumns}
+      />,
+    );
+    expect(labels()).toEqual(['Name', '2026', 'Favorite', null]);
+  });
+
+  it('leaves the HTML of a table without cards as it was', () => {
+    const { container } = render(
+      <SmartTable
+        caption="Fruits"
+        layout={['table', 'table', 'table']}
+        items={fruits}
+        columns={cardColumns}
+      />,
+    );
+    expect(labels()).toEqual([null, null, null, null]);
+    const table = container.querySelector('table')!;
+    expect(table.getAttribute('style')).toBeNull();
+    // Only the table's own class, so none of the card CSS.
+    expect(table.classList).toHaveLength(1);
+  });
+
+  it('switches per screen size in CSS, and keeps the style of the app', () => {
+    const { container } = render(
+      <Table
+        caption="Fruits"
+        layout={['cards', 'table', 'table']}
+        style={{ color: 'red' }}
+        className="mine"
+        items={fruits}
+        renderHeaderRow={header}
+        renderRow={(fruit) => (
+          <tr key={fruit.id}>
+            <td>{fruit.name}</td>
+          </tr>
+        )}
+      />,
+    );
+    const table = container.querySelector('table')!;
+    expect(table.style.color).toBe('red');
+    expect(table.style.getPropertyValue('--dmk-table-cards-if-true')).toBe(
+      'var(--dmk-bp-0, var(--dmk-invalid)) var(--dmk-bp-1,) var(--dmk-bp-2,)',
+    );
+    expect(table).toHaveClass('mine');
+    expect(table.classList).toHaveLength(3);
+  });
+
+  it('needs no style for cards on every screen', () => {
+    const { container } = render(
+      <Table
+        caption="Fruits"
+        layout={['cards', 'cards', 'cards']}
+        items={fruits}
+        renderHeaderRow={header}
+        renderRow={(fruit) => (
+          <tr key={fruit.id}>
+            <td>{fruit.name}</td>
+          </tr>
+        )}
+      />,
+    );
+    const table = container.querySelector('table')!;
+    expect(table.getAttribute('style')).toBeNull();
+    expect(table.classList).toHaveLength(2);
+  });
+});

@@ -82,6 +82,15 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   On a phone (not in Firefox), rows with only text are 44px high.
   The focus ring goes around the row (not in WebKit, which does not Tab
   to links).
+- `tests/table-cards.spec.ts`: `layout` on `Table` and `SmartTable`, also
+  in Firefox and WebKit. On a phone each row is a card with a title and
+  labeled values, a long row header wraps, the headers are sort buttons
+  (a long one wraps), a button or field in a header without a sort and a
+  focusable header can be seen and used (also without `:has()`), a long
+  empty state wraps, and screen readers do not read the labels. A tap on a card does
+  not sort, and on touch a card with a link keeps its height and is at
+  least 44px. On a desktop the same table has normal rows, and sticky
+  headers stick with their cells.
 - `tests/chips.spec.ts`: the colors of chips with an error and in forced
   colors, and of partly checked chips, which jsdom can not see.
 - `tests/error-styles.spec.ts`: styles that win by the order of their CSS
