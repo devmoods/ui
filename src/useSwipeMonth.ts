@@ -164,15 +164,18 @@ export function useSwipeMonth(options: UseSwipeMonthOptions) {
 
   const finish = (step: MonthStep | null) => {
     settling.current = null;
-    if (step) {
-      // The track is cleared after the new month has rendered, so the old
-      // month does not flash back for a frame.
-      resetOnRender.current = true;
-      latest.current.onSwipe(step);
-    } else {
-      setTransform(null);
+    try {
+      if (step) {
+        // The track is cleared after the new month has rendered, so the old
+        // month does not flash back for a frame.
+        resetOnRender.current = true;
+        latest.current.onSwipe(step);
+      } else {
+        setTransform(null);
+      }
+    } finally {
+      setSwiping(false);
     }
-    setSwiping(false);
   };
 
   // Animates the track to `target`, starting at the speed of the finger.
