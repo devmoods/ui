@@ -127,9 +127,8 @@
 @supports not selector(:has(a)) {
   .listGroupItem
     :is(a, button, input, select, textarea, label, [tabindex]):not(
-      [data-link-overlay],
-      .listGroupItem td *
-    ) {
+      [data-link-overlay]
+    ):not(.listGroupItem td *):not(.listGroupItem th *) {
     position: relative;
     z-index: 1;
   }
@@ -141,8 +140,9 @@
 // that table still has its own link.
 .listGroupItem:has(
   [data-link-overlay]:is(
-    :not(.listGroupItem td *),
-    .listGroupItem td .listGroupItem *
+    :not(.listGroupItem td *):not(.listGroupItem th *),
+    .listGroupItem td .listGroupItem *,
+    .listGroupItem th .listGroupItem *
   )
 ) {
   :is(a, button, input, select, textarea, label, [tabindex]):not(
@@ -166,8 +166,9 @@
   // another button or link in the row is pressed.
   &:has(
     [data-link-overlay]:active:is(
-        :not(.listGroupItem td *),
-        .listGroupItem td .listGroupItem *
+        :not(.listGroupItem td *):not(.listGroupItem th *),
+        .listGroupItem td .listGroupItem *,
+        .listGroupItem th .listGroupItem *
       )
   ) {
     background: color-mix(

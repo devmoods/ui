@@ -320,8 +320,9 @@ function TextRows() {
   );
 }
 
-// A LinkOverlay in a Table with your own markup. The first column is
-// sticky, and the table scrolls sideways, so the link is in the second.
+// A LinkOverlay in a Table with your own markup. The first column is a
+// sticky row header, and the table scrolls sideways, so the link is in the
+// second.
 function OwnMarkup() {
   const rows = [
     { id: 1, name: 'Ida', city: 'Molde' },
@@ -345,7 +346,9 @@ function OwnMarkup() {
         )}
         renderRow={(row) => (
           <tr key={row.id}>
-            <td data-sticky>No. {row.id}</td>
+            <th scope="row" data-sticky>
+              No. {row.id}
+            </th>
             <td>
               <LinkOverlay href={`#own-${row.id}`}>{row.name}</LinkOverlay>
             </td>

@@ -632,7 +632,7 @@ test.each([
   });
   // Not the fields of a table inside: its rows hold their own links.
   expect(lifted).toEqual([
-    `${root} :is(a, button, input, select, textarea, label, [tabindex]):not([data-link-overlay], ${root} td *)`,
+    `${root} :is(a, button, input, select, textarea, label, [tabindex]):not([data-link-overlay]):not(${root} td *):not(${root} th *)`,
   ]);
 });
 

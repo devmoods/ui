@@ -89,7 +89,8 @@
   position: relative;
   isolation: isolate;
 
-  > td {
+  // Row headers too, like `<th scope="row">`.
+  > :is(td, th) {
     pointer-events: none;
   }
 
@@ -152,7 +153,7 @@
 
 // Feedback while pressed, also on touch where there is no hover. Not when
 // another button or link in the row is pressed.
-.root > tbody > tr:has([data-link-overlay]:active) > td {
+.root > tbody > tr:has([data-link-overlay]:active) > :is(td, th) {
   background: color-mix(
     in srgb,
     var(--colors-primary) 15%,

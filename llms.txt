@@ -3063,12 +3063,14 @@ export function OrderList({ orders }: { orders: Order[] }) {
 - Other links, buttons and fields in the row, and the checkboxes of
   `selectedIds`, keep working, and do not open the link. The rest of the
   row passes clicks on to the link, so anything else that can be clicked
-  must be a link, a button, a field or a label, or have a `tabIndex`.
+  must be a link, a button, a field or a label, or have a `tabIndex`. A
+  `Tooltip` on plain text in the row does not show, as the row takes the
+  tap. Put it on a button.
 - On touch screens, rows with a link are at least 44px high.
 - Text in the row can not be selected with the mouse, as the link covers
   it. Leave rows plain when users copy from them.
 - The same works in `Table` with your own markup, with the `LinkOverlay`
-  in a `<td>` of a row in the table body.
+  in a cell (`<td>` or `<th scope="row">`) of a row in the table body.
 - The cell with the link, and every element between the link and the
   row, must not have a `position`. That element would hold the overlay,
   and only it would be clickable. So do not put the link in a sticky

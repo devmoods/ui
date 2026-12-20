@@ -185,15 +185,12 @@ test('a row selects in a table inside a plain Card', async ({ page }) => {
   expect(hash(page)).toBe('');
 });
 
-test('a tap on a sticky cell opens the row link, also when scrolled', async ({
+test('a tap on a sticky row header opens the row link, also when scrolled', async ({
   page,
 }) => {
   await expectCleanHydration(page, '/tables');
-  const sticky = page
-    .locator('#own-markup tbody tr')
-    .first()
-    .locator('td')
-    .first();
+  // A sticky row header, `<th scope="row">`.
+  const sticky = page.locator('#own-markup tbody tr').first().locator('th');
 
   await clickCenter(sticky);
   await expect(page).toHaveURL(/#own-1$/);
