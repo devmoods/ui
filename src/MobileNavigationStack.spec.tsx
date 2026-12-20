@@ -778,6 +778,22 @@ test('hides the focus ring after a tap when `as` drops the ref', async () => {
   expect(view).toHaveAttribute('data-pointer-focus');
 });
 
+test('ordinary focus entering a view ignores an earlier pointer event', async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <button type="button">Outside</button>
+      <MobileNavigationStack views={[list]} onBack={vi.fn()} />
+    </>,
+  );
+  await user.click(screen.getByText('Outside'));
+  const view = screen.getByText('Open').parentElement!;
+  // Tab from another document brings focus here without a local keydown.
+  act(() => view.focus());
+  expect(view).toHaveFocus();
+  expect(view).not.toHaveAttribute('data-pointer-focus');
+});
+
 test('a keyboard return shows the ring even if an old mark was left', async () => {
   const user = userEvent.setup();
   const stack = (depth: number) => (

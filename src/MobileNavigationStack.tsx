@@ -131,6 +131,18 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
   },
 );
 
+// An outer view can restore focus to a nested view, or start a swipe
+// outside it. Hide only the focused view's ring, leaving controls alone.
+function hideViewFocusRing(content: HTMLElement) {
+  const focused = content.ownerDocument.activeElement;
+  if (
+    focused?.hasAttribute('data-dmk-navigation-view') &&
+    content.contains(focused)
+  ) {
+    focused.toggleAttribute('data-pointer-focus', true);
+  }
+}
+
 function View({
   active,
   last,
@@ -212,7 +224,10 @@ function View({
     if (!content.contains(doc.activeElement)) {
       content.focus({ preventScroll: true });
     }
-  }, [inert, mounted]);
+    if (lastInput.current === 'pointer') {
+      hideViewFocusRing(content);
+    }
+  }, [inert, mounted, lastInput]);
 
   const visible = use(ViewActiveContext) !== false && active;
   const enabled = visible && swipeBack;
@@ -299,25 +314,14 @@ function View({
           if (content.contains(event.target)) {
             lastFocus.current = event.target;
           }
-          // An outer stack can restore focus here without running this
-          // view's effect. Leave the browser's ring alone on controls.
+          // Clear any mark left without a blur. Tab can come from an iframe
+          // whose keydown this document never saw.
           if (event.target === content) {
-            content.toggleAttribute(
-              'data-pointer-focus',
-              lastInput.current === 'pointer',
-            );
+            content.removeAttribute('data-pointer-focus');
           }
         }}
         onPointerDownCapture={(event) => {
-          // A swipe can start outside the nested view that has keyboard focus.
-          const content = event.currentTarget;
-          const focused = content.ownerDocument.activeElement;
-          if (
-            focused?.hasAttribute('data-dmk-navigation-view') &&
-            content.contains(focused)
-          ) {
-            focused.toggleAttribute('data-pointer-focus', true);
-          }
+          hideViewFocusRing(event.currentTarget);
         }}
         onBlur={(event) => {
           if (event.target === event.currentTarget) {
