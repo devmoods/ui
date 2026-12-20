@@ -27,7 +27,7 @@ import { Input } from './Input';
 import { LocaleTexts } from './LocaleTexts';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
-import { useFormReset } from './useFormReset';
+import { useFormReset, wasReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopoverPosition } from './usePopoverPosition';
 import { usePortalRootOf } from './usePortalRoot';
@@ -326,7 +326,7 @@ function TimePickerContent({
   const [hasUserInput, setHasUserInput] = useState(false);
   const [textValue, setTextValue] = useState(formattedValue);
 
-  useFormReset(
+  const resets = useFormReset(
     inputRef,
     () => {
       setHasUserInput(false);
@@ -655,6 +655,9 @@ function TimePickerContent({
 
   // Parse and commit from text input
   const commitFromText = useCallback(() => {
+    if (wasReset(resets)) {
+      return;
+    }
     // An empty field clears the value. Text that is not a time is different:
     // it is thrown away below.
     if (textValue.trim() === '') {
@@ -701,6 +704,7 @@ function TimePickerContent({
     setSelectedMinute(minutes);
     setSelectedSecond(seconds);
   }, [
+    resets,
     textValue,
     dayPeriods,
     formattedValue,

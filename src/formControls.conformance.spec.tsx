@@ -896,31 +896,59 @@ describe.each(controls)('$name', (control) => {
     if (
       ['DatePicker', 'DateRangePicker', 'TimePicker'].includes(control.name)
     ) {
-      test('reset discards a draft before blur, also in immediate FormData', async () => {
-        const user = userEvent.setup();
-        const change = vi.fn();
-        render(
-          <form data-testid="form">
-            {control.render({
-              ...control.controlled,
-              name: 'it',
-              'data-testid': 'field',
-              onChange: change,
-            })}
-          </form>,
-        );
-        const form = screen.getByTestId<HTMLFormElement>('form');
-        const before = new FormData(form).get('it');
-        await user.clear(field());
-        await user.keyboard('12');
-        expect(new FormData(form).get('it')).toBe('12');
-        act(() => form.reset());
-        expect(new FormData(form).get('it')).toBe(before);
-        await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
-        await user.tab();
-        expect(control.shown(field())).toBe(before);
-        expect(change).not.toHaveBeenCalled();
-      });
+      test.each([false, true])(
+        'reset followed immediately by blur (cancelled: %s)',
+        async (cancelled) => {
+          const user = userEvent.setup();
+          const change = vi.fn();
+          const draft =
+            control.name === 'TimePicker'
+              ? '12:30'
+              : control.name === 'DatePicker'
+                ? '2026-01-01'
+                : '2026-01-01 - 2026-01-05';
+          function ControlledPicker() {
+            const [value, setValue] = useState(control.controlled.value);
+            return (
+              <form
+                data-testid="form"
+                onReset={(event) => {
+                  if (cancelled) {
+                    event.preventDefault();
+                  }
+                }}
+              >
+                {control.render({
+                  value,
+                  name: 'it',
+                  'data-testid': 'field',
+                  onChange: (next: unknown) => {
+                    change(next);
+                    setValue(next);
+                  },
+                })}
+                <button type="button">Next</button>
+              </form>
+            );
+          }
+          render(<ControlledPicker />);
+          const form = screen.getByTestId<HTMLFormElement>('form');
+          const sent = () => new FormData(form).get('it');
+          const before = sent();
+          await user.clear(field());
+          await user.keyboard(draft);
+          expect(sent()).toBe(draft);
+          act(() => {
+            form.reset();
+            expect(sent()).toBe(cancelled ? draft : before);
+            screen.getByText('Next').focus();
+          });
+          await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+          expect(change).toHaveBeenCalledTimes(cancelled ? 1 : 0);
+          expect(sent() === before).toBe(!cancelled);
+          expect(control.shown(field())).toBe(sent());
+        },
+      );
     }
 
     if (control.uncontrolled) {

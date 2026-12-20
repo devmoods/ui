@@ -30,7 +30,7 @@ import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
-import { useFormReset } from './useFormReset';
+import { useFormReset, wasReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -156,7 +156,7 @@ function DatePickerContent({
   const pressInCalendarRef = useRef(false);
   // Typed text that the blur did not save, as focus went into the calendar.
   const saveOnCloseRef = useRef(false);
-  useFormReset(
+  const resets = useFormReset(
     inputRef,
     () => {
       saveOnCloseRef.current = false;
@@ -245,6 +245,9 @@ function DatePickerContent({
   };
 
   const commitFromText = () => {
+    if (wasReset(resets)) {
+      return false;
+    }
     // A custom parser like `(text) => new Date(text)` can give an Invalid Date.
     const nextDate = validDate(parseFromText());
     if (!nextDate) {

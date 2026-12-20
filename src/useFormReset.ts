@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useEffectEvent, useRef } from 'react';
+import { type RefObject, useState, useEffect, useEffectEvent } from 'react';
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
@@ -26,10 +26,12 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
 ) {
   const handleReset = useEffectEvent(onReset);
   const getDefaultText = useEffectEvent(() => defaultText);
-  const resetting = useRef(false);
+  const [timeouts] = useState(
+    () => new Map<Event, ReturnType<typeof setTimeout>>(),
+  );
 
   useSafeLayoutEffect(() => {
-    if (resetting.current && defaultText !== undefined && inputRef.current) {
+    if (timeouts.size && defaultText !== undefined && inputRef.current) {
       setDefaultText(inputRef.current, defaultText);
     }
   });
@@ -45,7 +47,6 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
     const root = input.getRootNode();
     // One timer per reset, so a stopped reset does not drop the work of an
     // earlier one that went through.
-    const timeouts = new Set<ReturnType<typeof setTimeout>>();
     const listener = (event: Event) => {
       // The current field: React puts a new element in the ref when the
       // component switches to another one, like an input to a textarea.
@@ -55,12 +56,10 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
       }
       const text = getDefaultText();
       if (text !== undefined) {
-        resetting.current = true;
         setDefaultText(field, text);
       }
       const timeoutId = setTimeout(() => {
-        timeouts.delete(timeoutId);
-        resetting.current = timeouts.size > 0;
+        timeouts.delete(event);
         if (event.defaultPrevented) {
           return;
         }
@@ -73,15 +72,25 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
         }
         handleReset(field);
       });
-      timeouts.add(timeoutId);
+      timeouts.set(event, timeoutId);
     };
     root.addEventListener('reset', listener, true);
     return () => {
       timeouts.forEach(clearTimeout);
-      resetting.current = false;
+      timeouts.clear();
       root.removeEventListener('reset', listener, true);
     };
-  }, [inputRef, enabled]);
+  }, [inputRef, enabled, timeouts]);
+  return timeouts;
+}
+
+// A blur or popup close can happen immediately after form.reset(), before
+// the timer has discarded the draft. During dispatch a later handler could
+// still cancel the reset.
+export function wasReset(resets: ReadonlyMap<Event, unknown>) {
+  return [...resets.keys()].some(
+    (event) => event.eventPhase === Event.NONE && !event.defaultPrevented,
+  );
 }
 
 function setDefaultText(

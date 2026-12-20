@@ -34,7 +34,7 @@ import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
-import { useFormReset } from './useFormReset';
+import { useFormReset, wasReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -231,12 +231,13 @@ function DateRangePickerContent({
   // `value`, the field shows the parent's value again. The browser shows
   // the text at once, so a form read right after the reset gets it.
   const resetValue = controlled ? value : validRange(defaultValue);
-  useFormReset(
+  const resets = useFormReset(
     inputRef,
     () => {
       if (!controlled) {
         setOwnValue(resetValue);
       }
+      saveOnCloseRef.current = false;
       setHasUserInput(false);
       setTextValue(formatter(resetValue));
       setDraft(null);
@@ -310,6 +311,9 @@ function DateRangePickerContent({
     );
 
   const commitFromText = () => {
+    if (wasReset(resets)) {
+      return false;
+    }
     if (textValue.trim() === '') {
       setHasUserInput(false);
       setTextValue(formatter(null));
