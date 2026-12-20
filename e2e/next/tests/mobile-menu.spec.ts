@@ -71,3 +71,51 @@ test('menu items and sections use the theme focus ring and cursor', async ({
     '4px',
   );
 });
+test('a palette resize tolerates the highlighted option disappearing', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.getByRole('button', { name: 'Commands' }).tap();
+  const list = page.getByRole('listbox');
+  const active = list.locator('[data-default-active]');
+  await expect(active).toBeVisible();
+  await list.evaluate(async (el) => {
+    const resized = new Promise<void>((resolve) => {
+      const observer = new ResizeObserver(() => {
+        if (el.clientHeight <= 20) {
+          observer.disconnect();
+          resolve();
+        }
+      });
+      observer.observe(el);
+    });
+    el.querySelector('[data-default-active]')?.removeAttribute(
+      'data-default-active',
+    );
+    el.style.maxHeight = '20px';
+    await resized;
+  });
+  expect(errors).toEqual([]);
+});
+test('a disabled command does not highlight on press', async ({ page }) => {
+  await page.getByRole('button', { name: 'Commands' }).tap();
+  const disabled = page.getByRole('option', { name: 'Edit' });
+  await expect(disabled).toHaveAttribute('aria-disabled', 'true');
+  const before = await disabled.evaluate(
+    (e) => getComputedStyle(e).backgroundColor,
+  );
+  const session = await page.context().newCDPSession(page);
+  await session.send('DOM.enable');
+  await session.send('CSS.enable');
+  const { root } = await session.send('DOM.getDocument');
+  const { nodeId } = await session.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: '[role=option][aria-disabled=true]',
+  });
+  await session.send('CSS.forcePseudoState', {
+    nodeId,
+    forcedPseudoClasses: ['active'],
+  });
+  await expect(disabled).toHaveCSS('background-color', before);
+});
