@@ -219,7 +219,8 @@
   color: var(--SegmentedControl-intent-text);
   // An opaque tint of the intent over the surface. The intent's text color
   // is readable on the surface and on a stronger tint (see statusTextColor
-  // in theme.tsx). A tint of the text over the gray track is not.
+  // in theme.tsx), not always on a tint of the text over the gray track.
+  // A theme with its own count background checks its intent text colors.
   background: var(
     --segmented-control-count-background,
     color-mix(

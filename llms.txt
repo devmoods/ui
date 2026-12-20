@@ -3685,7 +3685,11 @@ export const theme = createTheme({
   or smaller than a field, and on touch screens taps still get 44px. The
   line height follows `fontSize`, so large text is not cut, and a larger
   `count.fontSize` gets room too. A relative `fontSize`, like `0.75em` or
-  `75%`, counts from the text around the control. CSS-wide keywords like
+  `75%`, counts from the text around the control. With your own
+  `count.background`, a count with an intent keeps the intent's text color
+  (`colors.warningText`, `dangerText`, `successText`), which is made
+  readable on the surface: check it on your background, and set that color
+  in the theme when it is not. CSS-wide keywords like
   `inherit` do not work as values. Automatic dark mode adjusts the
   colors, but a look with its own colors is best made with a `darkTheme`
   of its own:

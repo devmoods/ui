@@ -47,7 +47,21 @@ function look(group: Locator) {
 
 async function open(page: Page) {
   await storybookTheme('default', 'light')(page);
-  await page.goto('/components/SegmentedControl');
+  await settle(page);
+}
+
+// Opens the page and waits until nothing above the controls loads and
+// moves them, so a click at a measured point lands there.
+async function settle(page: Page) {
+  await page.goto('/components/SegmentedControl', { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+}
+
+// Picks an option by a click on its segment, as a user does.
+async function pick(group: Locator, name: string) {
+  const radio = group.getByRole('radio', { name });
+  await radio.locator('xpath=ancestor::label[1]').click();
+  await expect(radio).toBeChecked();
 }
 
 test('a theme sets the look of SegmentedControl, and intent fills the chosen segment', async ({
@@ -201,13 +215,12 @@ for (const scheme of ['light', 'dark'] as const) {
     page,
   }) => {
     await storybookTheme('default', scheme)(page);
-    await page.goto('/components/SegmentedControl');
+    await settle(page);
     const group = page.getByRole('radiogroup', { name: 'Builds' });
     await group.scrollIntoViewIfNeeded();
 
     for (const name of ['Failing 2', 'Warnings 5', 'Passing 12', 'All 19']) {
-      await group.getByRole('radio', { name }).check({ force: true });
-      await expect(group.getByRole('radio', { name })).toBeChecked();
+      await pick(group, name);
       const contrasts = await intentCountContrasts(group);
       expect(Object.keys(contrasts)).toHaveLength(3);
       for (const [intent, { count }] of Object.entries(contrasts)) {
@@ -218,6 +231,28 @@ for (const scheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+// A theme that sets its own count background, like ThemedLook, keeps the
+// intent's text color on it. These themes are checked to be readable.
+test('counts with an intent are readable in the themed looks, chosen or not', async ({
+  page,
+}) => {
+  await open(page);
+  for (const name of ['Show work, light', 'Show work, dark']) {
+    const group = page.getByRole('radiogroup', { name });
+    await group.scrollIntoViewIfNeeded();
+    for (const option of ['All', 'Needs you 2']) {
+      await pick(group, option);
+      const { warning } = await intentCountContrasts(group);
+      expect(warning.count, `${name}, ${option} chosen`).toBeGreaterThanOrEqual(
+        4.5,
+      );
+      expect(warning.label, `${name}, ${option} chosen`).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    }
+  }
+});
 
 // createTheme picks `onDanger` for a see-through danger over the surface,
 // so the fill must be seen over the surface too, not over the gray track.
@@ -232,7 +267,7 @@ test('a see-through intent fill keeps its text readable over the track', async (
     node.style.setProperty('--colors-danger', '#99000099');
     node.style.setProperty('--colors-on-danger', '#111827');
   });
-  await group.getByRole('radio', { name: 'Failing 2' }).check({ force: true });
+  await pick(group, 'Failing 2');
 
   const { danger } = await intentCountContrasts(group);
   expect(danger.label).toBeGreaterThanOrEqual(4.5);
@@ -414,8 +449,8 @@ test('stacked controls with a relative font size keep their own taps', async ({
       await checked(layer, 'Map');
     }
 
-    await layer.getByRole('radio', { name: 'Map' }).check({ force: true });
-    await places.getByRole('radio', { name: 'Cafés' }).check({ force: true });
+    await pick(layer, 'Map');
+    await pick(places, 'Cafés');
   }
 
   expect(heights['0.75em']).toEqual(heights['12px']);

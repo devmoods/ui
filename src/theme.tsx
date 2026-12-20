@@ -117,7 +117,10 @@ export interface SegmentedControlTokens {
   count?: {
     /**
      * Default: a tint of the text color, or of the intent on a segment
-     * with `intent`. `transparent` shows the number only.
+     * with `intent`. `transparent` shows the number only. A count with an
+     * intent keeps the intent's text color (`colors.warningText` and so
+     * on), which is made readable on the surface: check it on your own
+     * background, and set that color in the theme when it is not.
      */
     background?: string;
     /** Default: the text color of the segment. */
