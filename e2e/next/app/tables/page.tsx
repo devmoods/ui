@@ -7,8 +7,11 @@ import {
   LinkOverlay,
   LocaleProvider,
   Picker,
+  SegmentedControl,
+  Select,
   SmartTable,
   Table,
+  TableContainer,
   useSorting,
 } from '@devmoods/ui';
 import { useState } from 'react';
@@ -204,6 +207,32 @@ function RowLinks() {
               />
             ),
           },
+          {
+            id: 'view',
+            header: 'View',
+            sort: false,
+            renderCell: (person) => (
+              <SegmentedControl
+                aria-label={`View of ${person.name}`}
+                defaultValue="list"
+                options={[
+                  { value: 'list', label: 'List' },
+                  { value: 'grid', label: 'Grid' },
+                ]}
+              />
+            ),
+          },
+          {
+            id: 'size',
+            header: 'Size',
+            sort: false,
+            renderCell: (person) => (
+              <Select aria-label={`Size of ${person.name}`} defaultValue="s">
+                <option value="s">Small</option>
+                <option value="l">Large</option>
+              </Select>
+            ),
+          },
         ]}
       />
       <p>
@@ -214,20 +243,41 @@ function RowLinks() {
 }
 
 // A row with no link of its own, but a Card with one. The Card holds its
-// overlay, and the Picker next to it keeps its clear button in place.
+// overlay, and the Picker next to it keeps its clear button in place. The
+// second row has a link of its own too, and the Card's link still wins on
+// the Card.
 function CardRow() {
   return (
     <SmartTable
       id="card-row"
       caption="Card row"
-      items={[{ id: 1, name: 'Card' }]}
+      items={[
+        { id: 1, name: 'Card' },
+        { id: 2, name: 'Open' },
+      ]}
       columns={[
+        {
+          id: 'name',
+          header: 'Name',
+          // Only the second row has a link of its own.
+          renderCell: (row) =>
+            row.id === 2 ? (
+              <LinkOverlay href="#open-2">{row.name}</LinkOverlay>
+            ) : (
+              row.name
+            ),
+        },
         {
           id: 'card',
           header: 'Card',
-          renderCell: () => (
+          renderCell: (row) => (
             <Card
-              title={<LinkOverlay href="#card-1">Linked card</LinkOverlay>}
+              title={
+                <LinkOverlay href={`#card-${row.id}`}>
+                  Linked card {row.id}
+                </LinkOverlay>
+              }
+              description={`Card body ${row.id}`}
             />
           ),
         },
@@ -235,9 +285,10 @@ function CardRow() {
           id: 'status',
           header: 'Status',
           sort: false,
-          renderCell: () => (
-            <StatusPicker label="Status of the card row" name="status-card" />
-          ),
+          renderCell: (row) =>
+            row.id === 1 && (
+              <StatusPicker label="Status of the card row" name="status-card" />
+            ),
         },
       ]}
     />
@@ -269,33 +320,82 @@ function TextRows() {
   );
 }
 
-// A LinkOverlay in a Table with your own markup.
+// A LinkOverlay in a Table with your own markup. The first column is
+// sticky, and the table scrolls sideways, so the link is in the second.
 function OwnMarkup() {
   const rows = [
     { id: 1, name: 'Ida', city: 'Molde' },
     { id: 2, name: 'Jon', city: 'Skien' },
   ];
   return (
-    <Table
-      id="own-markup"
-      caption="Own markup"
-      items={rows}
-      numColumns={2}
-      renderHeaderRow={() => (
-        <tr>
-          <th>Name</th>
-          <th>City</th>
-        </tr>
-      )}
-      renderRow={(row) => (
-        <tr key={row.id}>
-          <td>
-            <LinkOverlay href={`#own-${row.id}`}>{row.name}</LinkOverlay>
-          </td>
-          <td>{row.city}</td>
-        </tr>
-      )}
-    />
+    <TableContainer id="own-markup-scroll" style={{ width: 360 }}>
+      <Table
+        id="own-markup"
+        caption="Own markup"
+        items={rows}
+        numColumns={3}
+        renderHeaderRow={() => (
+          <tr>
+            <th data-sticky style={{ minWidth: 120 }}>
+              Id
+            </th>
+            <th style={{ minWidth: 200 }}>Name</th>
+            <th style={{ minWidth: 300 }}>City</th>
+          </tr>
+        )}
+        renderRow={(row) => (
+          <tr key={row.id}>
+            <td data-sticky>No. {row.id}</td>
+            <td>
+              <LinkOverlay href={`#own-${row.id}`}>{row.name}</LinkOverlay>
+            </td>
+            <td>{row.city}</td>
+          </tr>
+        )}
+      />
+    </TableContainer>
+  );
+}
+
+// A plain Card around a table with row links and row selection. The Card
+// has no link, so it leaves the fields in the table alone.
+function TableInCard() {
+  const [selected, setSelected] = useState<number[]>([]);
+  return (
+    <Card title="Team">
+      <SmartTable
+        id="in-card"
+        caption="In a card"
+        items={[
+          { id: 1, name: 'Kim' },
+          { id: 2, name: 'Lea' },
+        ]}
+        selectedIds={selected}
+        onSelectionChange={setSelected}
+        columns={[
+          {
+            id: 'name',
+            header: 'Name',
+            renderCell: (person) => (
+              <LinkOverlay href={`#team-${person.id}`}>
+                {person.name}
+              </LinkOverlay>
+            ),
+          },
+          {
+            id: 'status',
+            header: 'Status',
+            sort: false,
+            renderCell: (person) => (
+              <StatusPicker
+                label={`Status of ${person.name}`}
+                name={`status-team-${person.id}`}
+              />
+            ),
+          },
+        ]}
+      />
+    </Card>
   );
 }
 
@@ -341,6 +441,7 @@ export default function TablesPage() {
       <CardRow />
       <TextRows />
       <OwnMarkup />
+      <TableInCard />
     </main>
   );
 }

@@ -100,6 +100,7 @@ test('the checkbox and the buttons in a row keep working', async ({ page }) => {
 for (const [where, label, name] of [
   ['a row with a link', 'Status of Eva', 'status-1'],
   ['a row with a linked Card', 'Status of the card row', 'status-card'],
+  ['a table inside a Card', 'Status of Kim', 'status-team-1'],
 ]) {
   test(`the clear button of a Picker in ${where} stays in the field`, async ({
     page,
@@ -123,6 +124,89 @@ for (const [where, label, name] of [
   });
 }
 
+test('a SegmentedControl and a Select in a row keep working', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/tables');
+
+  // Playwright's click waits until nothing covers the segment.
+  await row(page, 'Eva').getByText('Grid').click();
+  await expect(
+    row(page, 'Eva').getByRole('radio', { name: 'Grid' }),
+  ).toBeChecked();
+
+  const select = page.getByRole('combobox', { name: 'Size of Eva' });
+  await select.focus();
+  await clickCenter(select);
+  await expect(select).toBeFocused();
+  await page.keyboard.press('Escape');
+  expect(hash(page)).toBe('');
+
+  // The arrow of the Select is drawn above the select.
+  const arrowOnTop = await select.evaluate((el) => {
+    const arrow = el.parentElement!.querySelector<HTMLElement>(
+      '[role="presentation"]',
+    )!;
+    arrow.style.pointerEvents = 'auto';
+    const box = arrow.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      box.x + box.width / 2,
+      box.y + box.height / 2,
+    );
+    arrow.style.pointerEvents = '';
+    return arrow.contains(hit);
+  });
+  expect(arrowOnTop).toBe(true);
+});
+
+test('a linked Card in a linked row opens its own link', async ({ page }) => {
+  await expectCleanHydration(page, '/tables');
+  const cardRow = page.locator('#card-row tbody tr').nth(1);
+
+  await clickCenter(cardRow.getByText('Linked card 2'));
+  await expect(page).toHaveURL(/#card-2$/);
+  await clickCenter(cardRow.getByText('Card body 2'));
+  await expect(page).toHaveURL(/#card-2$/);
+
+  // The empty cell after the Card opens the row's link.
+  await clickCenter(cardRow.getByRole('cell').nth(2));
+  await expect(page).toHaveURL(/#open-2$/);
+});
+
+test('a row selects in a table inside a plain Card', async ({ page }) => {
+  await expectCleanHydration(page, '/tables');
+
+  const checkbox = page.getByRole('checkbox', {
+    name: 'Select Kim',
+    exact: true,
+  });
+  await checkbox.locator('xpath=..').click();
+  await expect(checkbox).toBeChecked();
+  expect(hash(page)).toBe('');
+});
+
+test('a tap on a sticky cell opens the row link, also when scrolled', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/tables');
+  const sticky = page
+    .locator('#own-markup tbody tr')
+    .first()
+    .locator('td')
+    .first();
+
+  await clickCenter(sticky);
+  await expect(page).toHaveURL(/#own-1$/);
+
+  await page.evaluate(() => {
+    history.replaceState(null, '', location.pathname);
+    document.getElementById('own-markup-scroll')!.scrollLeft = 400;
+  });
+  expect(hash(page)).toBe('');
+  await clickCenter(sticky);
+  await expect(page).toHaveURL(/#own-1$/);
+});
+
 test('the link is one tab stop per row, with a focus ring', async ({
   page,
   browserName,
@@ -137,10 +221,13 @@ test('the link is one tab stop per row, with a focus ring', async ({
   await page.getByRole('checkbox', { name: 'Select Eva', exact: true }).focus();
   await page.keyboard.press('Tab');
   await expect(link).toBeFocused();
-  const ring = await link.evaluate(
-    (el) => getComputedStyle(el, '::after').boxShadow,
-  );
-  expect(ring).not.toBe('none');
+  // On ::before, above the cells: the overlay on ::after is below them.
+  const ring = await link.evaluate((el) => {
+    const before = getComputedStyle(el, '::before');
+    return { shadow: before.boxShadow, position: before.position };
+  });
+  expect(ring.shadow).not.toBe('none');
+  expect(ring.position).toBe('absolute');
 
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Remove Eva' })).toBeFocused();

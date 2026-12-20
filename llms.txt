@@ -3061,7 +3061,9 @@ export function OrderList({ orders }: { orders: Order[] }) {
 - Use `as` for a router link, or `as="button"` with `onClick` to open a
   `Modal` instead of a page.
 - Other links, buttons and fields in the row, and the checkboxes of
-  `selectedIds`, keep working, and do not open the link.
+  `selectedIds`, keep working, and do not open the link. The rest of the
+  row passes clicks on to the link, so anything else that can be clicked
+  must be a link, a button, a field or a label, or have a `tabIndex`.
 - On touch screens, rows with a link are at least 44px high.
 - Text in the row can not be selected with the mouse, as the link covers
   it. Leave rows plain when users copy from them.
@@ -3070,7 +3072,8 @@ export function OrderList({ orders }: { orders: Order[] }) {
 - The cell with the link, and every element between the link and the
   row, must not have a `position`. That element would hold the overlay,
   and only it would be clickable. So do not put the link in a sticky
-  column (`<td data-sticky>`). Put it in a cell that is not sticky.
+  column (`<td data-sticky>`). Put it in a cell that is not sticky. A tap
+  on the sticky cell still opens the link.
 
 ### Tables with data from an API
 

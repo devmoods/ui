@@ -113,7 +113,8 @@ const productSorting = createTableSorting<Product>();
  * sideways: the name column is `data-sticky`, so it stays in view, and the
  * page controls are under the table, not in it, so they do not scroll away.
  * A sticky cell holds a `LinkOverlay` in it, so to make the rows clickable,
- * put the link in a cell that is not sticky.
+ * put the link in a cell that is not sticky. A tap on the sticky cell still
+ * opens it.
  */
 export function ProductList() {
   const { sorted, getThProps } = useSorting(productSorting, {
@@ -633,8 +634,7 @@ const recentOrders = makeOrders(24);
  * Put a `LinkOverlay` in the cell that names the row, and a click or tap
  * anywhere on the row opens it. Here it is a button that opens the order
  * in a drawer. With `href` it is a link to a page. The checkboxes and the
- * Refund button sit above it and keep working. Tab to a row to see the
- * focus ring around it.
+ * Refund button keep working. Tab to a row to see the focus ring around it.
  */
 export function ClickableRows() {
   const [open, setOpen] = useState(false);

@@ -34,7 +34,8 @@
 @supports not selector(:has(a)) {
   .card
     :is(a, button, input, select, textarea, label, [tabindex]):not(
-      [data-link-overlay]
+      [data-link-overlay],
+      .card td *
     ) {
     position: relative;
     z-index: 1;
@@ -42,7 +43,10 @@
 }
 
 // Only the overlay link covers the card. Other links and buttons sit above it.
-.card:has([data-link-overlay]) {
+// Not for the link of a row in a table inside the card: the table holds
+// that one, and its fields keep their own positions. A card in a cell of
+// that table still has its own link.
+.card:has([data-link-overlay]:is(:not(.card td *), .card td .card *)) {
   :is(a, button, input, select, textarea, label, [tabindex]):not(
     [data-link-overlay]
   ) {
@@ -63,7 +67,7 @@
 
   // Feedback while pressed, also on touch where there is no hover. Not when
   // another button or link in the card is pressed.
-  &:has([data-link-overlay]:active) {
+  &:has([data-link-overlay]:active:is(:not(.card td *), .card td .card *)) {
     background: color-mix(
       in srgb,
       var(--colors-primary) 10%,

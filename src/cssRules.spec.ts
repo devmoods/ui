@@ -630,15 +630,15 @@ test.each([
       lifted.push(rule.selector.replace(/\s+/g, ' '));
     }
   });
+  // Not the fields of a table inside: its rows hold their own links.
   expect(lifted).toEqual([
-    `${root} :is(a, button, input, select, textarea, label, [tabindex]):not([data-link-overlay])`,
+    `${root} :is(a, button, input, select, textarea, label, [tabindex]):not([data-link-overlay], ${root} td *)`,
   ]);
 });
 
-// The table row holds the overlay of a LinkOverlay in a cell, and the
-// controls sit above it. Without :has(), every row must, or the overlay
-// covers the page. The lift has no specificity, so a field keeps the
-// position of its own parts, like the clear button of a Picker.
+// The table row holds the overlay of a LinkOverlay in a cell. Without
+// :has(), every row must, or the overlay covers the page. The cells keep
+// their clicks there, so nothing else in the row changes.
 test('every table row holds a LinkOverlay without :has()', () => {
   const found: string[] = [];
   getSheet('Table/Table.module.scss').root.walkDecls((decl) => {
@@ -654,14 +654,10 @@ test('every table row holds a LinkOverlay without :has()', () => {
       );
     }
   });
-  const lift =
-    ':where(.root > tbody > tr :is(a, button, input, select, textarea, label, [tabindex]):not([data-link-overlay]))';
   expect(found).toEqual([
-    '.root > tbody > tr { --link-overlay-z-index: 1 }',
+    '.root > tbody > tr { --link-overlay-z-index: -1 }',
     '.root > tbody > tr { position: relative }',
     '.root > tbody > tr { isolation: isolate }',
-    `${lift} { position: relative }`,
-    `${lift} { z-index: 2 }`,
   ]);
 });
 

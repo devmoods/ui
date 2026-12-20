@@ -74,15 +74,61 @@
 }
 
 // A LinkOverlay in a cell makes the whole row clickable, like a Card. The
-// row holds the overlay. Only rows with an overlay are positioned, as a
-// positioned row is drawn over a sticky header without a z-index. The row
-// is a stacking context of its own, so the overlay can sit above positioned
-// content, like an Avatar, and the links, buttons and fields above the
-// overlay, without covering anything outside the row.
+// row holds the overlay, and is a stacking context of its own, so the
+// overlay can sit below the content of the row without going below the
+// table. Only rows with an overlay are positioned, as a positioned row is
+// drawn over a sticky header without a z-index.
+//
+// The cells pass clicks and taps through to the overlay, also on sticky
+// cells and on positioned content like an Avatar. Links, buttons and
+// fields take them as usual. So nothing in the row needs to be lifted
+// above the overlay, and fields that stack their own parts, like Picker,
+// Select and SegmentedControl, keep their own order.
 .root > tbody > tr:has([data-link-overlay]) {
-  --link-overlay-z-index: 1;
+  --link-overlay-z-index: -1;
   position: relative;
   isolation: isolate;
+
+  > td {
+    pointer-events: none;
+  }
+
+  :is(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    label,
+    summary,
+    iframe,
+    audio,
+    video,
+    [tabindex],
+    [contenteditable]
+  ) {
+    pointer-events: auto;
+  }
+}
+
+// The overlay is below the cells, so a cell with a background would cover
+// its focus ring. The ring is drawn above them, also above sticky cells.
+.root > tbody > tr [data-link-overlay]:focus-visible::after {
+  box-shadow: none;
+  outline: none;
+}
+
+.root > tbody > tr [data-link-overlay]:focus-visible::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--z-index-1) + 1);
+  pointer-events: none;
+  border-radius: var(--link-overlay-radius, 0);
+  box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  // Forced colors mode removes the shadow, but draws this outline.
+  outline: var(--focus-ring-width) solid transparent;
+  outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 // Tap targets on touch screens are at least 44px high.
@@ -92,40 +138,15 @@
   }
 }
 
-// `:where` has no specificity, so a field that places its own parts, like
-// the clear button of a Picker or a hidden input, keeps its own position
-// and z-index.
-:where(
-  .root
-    > tbody
-    > tr:has([data-link-overlay])
-    :is(a, button, input, select, textarea, label, [tabindex]):not(
-      [data-link-overlay]
-    )
-) {
-  position: relative;
-  z-index: 2;
-}
-
 // Firefox before 121 drops rules with :has(). Then every row holds the
-// overlay, or it would cover the page.
+// overlay, or it would cover the page. The cells keep their clicks, so only
+// the link itself opens it, and the rest of the row works as without a
+// link.
 @supports not selector(:has(a)) {
   .root > tbody > tr {
-    --link-overlay-z-index: 1;
+    --link-overlay-z-index: -1;
     position: relative;
     isolation: isolate;
-  }
-
-  :where(
-    .root
-      > tbody
-      > tr
-      :is(a, button, input, select, textarea, label, [tabindex]):not(
-        [data-link-overlay]
-      )
-  ) {
-    position: relative;
-    z-index: 2;
   }
 }
 
