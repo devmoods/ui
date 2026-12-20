@@ -117,6 +117,7 @@ function Notify({ undo }: { undo: () => void }) {
 }
 
 export default function Page() {
+  const [released, setReleased] = useState(false);
   const [message, setMessage] = useState(false);
   const [updated, setUpdated] = useState(false);
   return (
@@ -136,6 +137,9 @@ export default function Page() {
             </ResponsiveSidebarAppSidebarSection>
             <MenuModal />
             <MenuRequests />
+            <button type="button" onClick={() => setReleased(true)}>
+              Release control
+            </button>
             <button type="button" onClick={() => setMessage(true)}>
               {message ? 'Sent' : 'Notify'}
             </button>
@@ -164,6 +168,9 @@ export default function Page() {
           )}
         </div>
       </ResponsiveSidebarAppLayout>
+      <button type="button" id="released" inert={!released}>
+        Released
+      </button>
       <button type="button" id="outside" inert={updated}>
         Outside
       </button>

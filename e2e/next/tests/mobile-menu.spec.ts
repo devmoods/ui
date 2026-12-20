@@ -10,6 +10,7 @@ test.use({
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'platform', { get: () => 'iPhone' });
+    Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
     Object.defineProperty(navigator, 'vendor', {
       get: () => 'Apple Computer, Inc.',
     });
@@ -20,7 +21,7 @@ test('Tab cycles in the mobile menu and outside controls are inert until Escape'
   page,
 }) => {
   const opener = page.getByRole('button', { name: 'Menu' }).first();
-  await opener.click();
+  await opener.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Menu' });
   const first = dialog.getByRole('button', { name: 'Menu' });
   const last = dialog.getByRole('button', { name: 'Update page' });
@@ -54,6 +55,7 @@ test('toasts in main stay usable while the drawer covers the page', async ({
 });
 test('menu items and sections use the theme focus ring and cursor', async ({
   page,
+  browserName,
 }) => {
   await page.getByRole('button', { name: 'Menu' }).first().click();
   const section = page.getByRole('button', { name: 'Shop' });
@@ -62,14 +64,19 @@ test('menu items and sections use the theme focus ring and cursor', async ({
     .getByRole('button', { name: 'Menu' })
     .focus();
   await page.keyboard.press('Tab');
+  // WebKit skips buttons and links when tabbing by default.
+  if (browserName === 'webkit') {
+    await section.focus();
+  }
   await expect(section).toBeFocused();
   await expect.soft(section).toHaveCSS('cursor', 'default');
   await expect.soft(section).toHaveCSS('outline-width', '4px');
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Orders' })).toHaveCSS(
-    'outline-width',
-    '4px',
-  );
+  const orders = page.getByRole('link', { name: 'Orders' });
+  if (browserName === 'webkit') {
+    await orders.focus();
+  }
+  await expect(orders).toHaveCSS('outline-width', '4px');
 });
 test('a palette resize tolerates the highlighted option disappearing', async ({
   page,
@@ -98,7 +105,14 @@ test('a palette resize tolerates the highlighted option disappearing', async ({
   });
   expect(errors).toEqual([]);
 });
-test('a disabled command does not highlight on press', async ({ page }) => {
+test('a disabled command does not highlight on press', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== 'chromium',
+    'Forcing :active needs the Chrome DevTools Protocol',
+  );
   await page.getByRole('button', { name: 'Commands' }).tap();
   const disabled = page.getByRole('option', { name: 'Edit' });
   await expect(disabled).toHaveAttribute('aria-disabled', 'true');
@@ -206,4 +220,31 @@ test('the drawer keeps a new toast in a blocked page usable', async ({
   await expect(notify).toBeVisible();
   await adjacent.focus();
   await expect(adjacent).not.toBeFocused();
+});
+
+test('the inert fallback follows page controls in both directions', async ({
+  page,
+}) => {
+  // Also exercise the fallback on browsers with CSS interactivity.
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    Object.defineProperty(root, 'style', {
+      value: new Proxy(root.style, {
+        has: (style, key) => key !== 'interactivity' && key in style,
+      }),
+    });
+  });
+  await page.getByRole('button', { name: 'Menu' }).first().press('Enter');
+  const release = page.getByRole('button', { name: 'Release control' });
+  await release.press('Enter');
+  const released = page.locator('#released');
+  await released.focus();
+  await expect(release).toBeFocused();
+  const update = page.getByRole('button', { name: 'Update page' });
+  await update.press('Enter');
+  await update.press('Escape');
+  await released.focus();
+  await expect(released).toBeFocused();
+  await page.locator('#outside').focus();
+  await expect(released).toBeFocused();
 });

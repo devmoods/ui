@@ -172,6 +172,11 @@ function blockOutsideMenu(
         child.setAttribute(attribute, 'inert');
         blocked.add(child);
       }
+      if (!css) {
+        // The page can release its own inert attribute without adding
+        // or removing any children. Keep the drawer's block until close.
+        observer.observe(child, { attributeFilter: ['inert'] });
+      }
     }
   }
   // React can autofocus a new sibling before MutationObserver runs.
