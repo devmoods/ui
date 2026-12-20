@@ -33,6 +33,7 @@ const pages = [
   '/popup-styles',
   '/relative-time-static',
   '/spreadsheet',
+  '/table-cards',
   '/tables',
   '/times',
   '/toast-overlays',
