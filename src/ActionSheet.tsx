@@ -31,7 +31,10 @@ export interface ActionSheetAction<Id extends string = string> {
   id: Id;
   /** The name of the action. Search matches this text. */
   label: string;
-  /** A note under the label. Search matches it too when it is a string. */
+  /**
+   * A note under the label. Search matches it too when it is a string or a
+   * number.
+   */
   description?: ReactNode;
   icon?: ReactNode;
   disabled?: boolean;

@@ -1527,8 +1527,8 @@ export function TaskList() {
   project and all its files". Screen readers read it with the title.
   Cancel, Escape, clicking outside, swiping down, a new request and
   provider unmount all give `null`. Search matches labels, and
-  descriptions that are strings, without case or accents. It appears with more
-  than ten actions unless you set `searchable`. Enter in Search leaves
+  descriptions that are strings or numbers, without case or accents. It
+  appears with more than ten actions unless you set `searchable`. Enter in Search leaves
   the surrounding form alone. Use the up and down arrows to move between
   enabled actions and Enter or Space to choose. Like `useConfirm`, it
   uses the caller's theme and translations when you ask. The `choose`
