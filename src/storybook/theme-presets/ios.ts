@@ -51,7 +51,8 @@ export const ios = createTheme({
     secondary: '#5856d6',
     danger: '#c42b25',
     dangerLight: '#d32f28',
-    warning: '#ffb61e',
+    // The same amber is a foreground on rating stars and a segment fill.
+    warning: '#b87400',
     success: '#08794a',
     info: '#0062ce',
     // Plain counts need contrast even on the darker pressed track.

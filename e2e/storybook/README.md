@@ -23,7 +23,9 @@ runs the tests. Arguments go to `playwright test`, like
   with the system in Brutalist, Comic and Aurora. It checks contrast for
   the current page's focus outline and the pressed TimePicker Clear button,
   which share a background color, for the Steps progress ring in Brutalist,
-  and for category labels in Enterprise and Solarized.
+  and for category labels in Enterprise and Solarized. It also checks that
+  the selected rating star has at least 3:1 contrast against the review
+  card in both iOS modes.
 - `tests/storySource.spec.ts` checks that a text fragment link opens a
   "View source" block and its marked text stays (the code stays plain),
   and that Enter on the summary shows highlighted code. The test holds the

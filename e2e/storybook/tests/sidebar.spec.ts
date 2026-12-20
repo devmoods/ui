@@ -26,7 +26,7 @@ async function openSidebar(page: Page, theme: string, mode: 'light' | 'dark') {
 // over the background so a translucent outline is measured as it appears.
 function colors(
   element: Locator,
-  foreground: 'color' | 'outlineColor' | 'ring',
+  foreground: 'color' | 'outlineColor' | 'ring' | 'star',
 ) {
   return element.evaluate(async (node, property) => {
     // Reduced motion still gives color transitions a short duration.
@@ -48,6 +48,11 @@ function colors(
       return { background, foreground: paint(getComputedStyle(arc).stroke) };
     }
     const style = getComputedStyle(node);
+    if (property === 'star') {
+      const card = node.closest('form')!;
+      const background = paint(getComputedStyle(card).backgroundColor);
+      return { background, foreground: paint(style.color) };
+    }
     const background = paint(style.backgroundColor);
     return { background, foreground: paint(style[property]) };
   }, foreground);
@@ -113,6 +118,19 @@ for (const theme of themes) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`iOS selected rating star stands out against the review card in ${mode} mode`, async ({
+    page,
+  }) => {
+    await storybookTheme('ios', mode)(page);
+    await page.goto('/components/Rating');
+    await expect(page.locator('body')).toHaveAttribute('data-mode', mode);
+    const card = page.locator('form').filter({ hasText: 'Your review' });
+    const star = card.locator('label:has(+ input[type="radio"]:checked)');
+    await expect(star).toBeVisible();
+    const { background, foreground } = await colors(star, 'star');
+    expect(contrast(background, foreground)).toBeGreaterThanOrEqual(3);
+  });
+
   test(`Brutalist Steps ring stands out against its track in ${mode} mode`, async ({
     page,
   }) => {
