@@ -40,7 +40,7 @@
 }
 
 @media (hover: hover) {
-  .root tbody tr:hover td {
+  .root > tbody > tr:hover > :is(td, th[scope='row']) {
     background: var(--colors-gray-05);
   }
 }
@@ -57,7 +57,7 @@
 
 // Selected rows are tinted, also while hovered.
 // Only the table's own rows, not those of a table inside a cell.
-.root > tbody > tr[data-selected='true'] > td {
+.root > tbody > tr[data-selected='true'] > :is(td, th[scope='row']) {
   background: color-mix(
     in srgb,
     var(--colors-primary) 10%,
@@ -66,7 +66,7 @@
 }
 
 @media (hover: hover) {
-  .root > tbody > tr[data-selected='true']:hover > td {
+  .root > tbody > tr[data-selected='true']:hover > :is(td, th[scope='row']) {
     background: color-mix(
       in srgb,
       var(--colors-primary) 15%,

@@ -54,3 +54,18 @@ test('bars remain visible in forced colors', async ({ page }) => {
     expect(await background(bar)).not.toBe(canvas);
   }
 });
+test('hover and selection include row headers and leave nested rows alone', async ({
+  page,
+}) => {
+  const normal = page.getByText('Normal', { exact: true });
+  const detail = page.getByText('Normal detail');
+  const before = await background(detail);
+  await normal.hover();
+  expect(await background(detail)).toBe(before);
+  for (const name of ['Normal', 'Selected']) {
+    const header = page.getByText(name, { exact: true });
+    const color = await background(header.locator('..').locator(':scope > td'));
+    expect(color).not.toBe(before);
+    expect(await background(header)).toBe(color);
+  }
+});
