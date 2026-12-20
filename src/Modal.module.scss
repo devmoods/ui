@@ -80,6 +80,16 @@
   overflow-wrap: anywhere;
 }
 
+.description {
+  overflow-wrap: anywhere;
+}
+
+// Only a gap to content after it (Modal.tsx sets the class). The margin
+// joins the top margin of the first child, like Dialog's buttons.
+.description.beforeContent {
+  margin-bottom: var(--spacing-m);
+}
+
 .content {
   max-height: 80vh;
   overflow: auto;

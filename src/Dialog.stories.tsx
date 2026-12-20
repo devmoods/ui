@@ -144,14 +144,17 @@ const CUSTOMERS = [
 
 /**
  * Delete from a list. The dialog names the customer and says what goes with
- * it, so the user knows what they confirm. After the delete, a toast says it
+ * it, so the user knows what they confirm. That text is the `description`,
+ * so screen readers read it with the title. After the delete, a toast says it
  * is done. Screen readers read toasts, as they go in a live region that is
  * always on the page.
  */
 export function DeleteCustomer() {
   const toast = useToast();
   const [customers, setCustomers] = useState(CUSTOMERS);
-  const [toDelete, setToDelete] = useState<(typeof CUSTOMERS)[number]>();
+  // Kept while the dialog fades out, so its text stays the same.
+  const [toDelete, setToDelete] = useState(CUSTOMERS[0]);
+  const [isOpen, setOpen] = useState(false);
 
   return (
     <Stack spacing="m" style={{ maxWidth: 520 }}>
@@ -167,7 +170,10 @@ export function DeleteCustomer() {
                 intent="danger"
                 icon={<HiOutlineTrash />}
                 aria-label={`Delete ${customer.name}`}
-                onClick={() => setToDelete(customer)}
+                onClick={() => {
+                  setToDelete(customer);
+                  setOpen(true);
+                }}
               />
             }
           />
@@ -180,25 +186,21 @@ export function DeleteCustomer() {
       )}
 
       <Dialog
-        isOpen={toDelete != null}
+        isOpen={isOpen}
         intent="danger"
-        title={`Delete ${toDelete?.name}?`}
+        title={`Delete ${toDelete.name}?`}
+        description={`The customer and their ${toDelete.invoices} invoices will be deleted. Invoices you have sent are not affected. This can not be undone.`}
         confirmLabel="Delete customer"
-        onCancel={() => setToDelete(undefined)}
+        onCancel={() => setOpen(false)}
         onConfirm={() => {
-          setCustomers((list) => list.filter((c) => c.id !== toDelete?.id));
+          setCustomers((list) => list.filter((c) => c.id !== toDelete.id));
           toast({
-            title: `${toDelete?.name} was deleted`,
+            title: `${toDelete.name} was deleted`,
             description: null,
           });
-          setToDelete(undefined);
+          setOpen(false);
         }}
-      >
-        <p>
-          The customer and their {toDelete?.invoices} invoices will be deleted.
-          Invoices you have sent are not affected. This can not be undone.
-        </p>
-      </Dialog>
+      />
     </Stack>
   );
 }

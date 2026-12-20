@@ -1497,7 +1497,10 @@ export function TaskList() {
   Opened inside a native `<dialog>` or `[popover]`, it goes into it, so it
   stays on top, and Escape closes only the modal. The `title` is also its name
   for screen readers. Without a `title`, give it `aria-label`. Other
-  props go to the dialog element.
+  props go to the dialog element. `description` is a short text under the
+  title, like what a form is for. Screen readers read it with the title
+  when the modal opens, which they do not do for text in the content. It
+  scrolls with the content.
 - `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,
   `intent="danger"` for destructive actions. `confirmLabel` and
   `cancelLabel` set the button text; let the confirm button say what it
@@ -1509,6 +1512,9 @@ export function TaskList() {
   `sheet` works as on `Modal`, and like `Modal` it keeps the colors of a `ThemeScope`.
   The `title` is its name for screen readers. Without a `title`, give it
   `aria-label`, or `aria-labelledby` with the id of a heading in it.
+  Put what happens in `description` ("This can not be undone."), not in
+  the children: screen readers read it with the title when the dialog
+  opens. Children are for more content, like a field.
 - `useConfirm()`: asks in one line, in place of `window.confirm()`.
   `await confirm({ title, description, intent, confirmLabel, cancelLabel })`
   is `true` when the user confirms, and `false` when they cancel, press
@@ -1684,13 +1690,12 @@ export function Overlays() {
         isOpen={confirming}
         confirmLabel="Delete project"
         onCancel={() => setConfirming(false)}
+        description="This cannot be undone."
         onConfirm={() => {
           setConfirming(false);
           toast({ title: 'Deleted', description: 'The project is gone.' });
         }}
-      >
-        This cannot be undone.
-      </Dialog>
+      />
 
       <Popover title="Shortcuts" content="Press ? to see all shortcuts.">
         <Button variant="text">Help</Button>

@@ -11,6 +11,7 @@ import {
   use,
   useState,
   useCallback,
+  useId,
   useRef,
 } from 'react';
 import { IoIosClose } from 'react-icons/io';
@@ -40,6 +41,12 @@ export interface ModalProps extends Omit<ComponentProps<'div'>, 'title'> {
    * content.
    */
   title?: ReactNode;
+  /**
+   * A short text under the title, like what the form is for or what
+   * happens next. Screen readers read it with the title when the modal
+   * opens. It scrolls with the content.
+   */
+  description?: ReactNode;
   isOpen?: boolean;
   onDismiss?: () => void;
   className?: string;
@@ -71,6 +78,7 @@ export interface ModalProps extends Omit<ComponentProps<'div'>, 'title'> {
 
 export function Modal({
   title,
+  description,
   isOpen = true,
   onDismiss,
   initialFocusRef,
@@ -105,6 +113,15 @@ export function Modal({
   const escape = usePopupEscape();
 
   const dialogRef = useRef<HTMLDivElement>(null);
+  // `description={cond && 'Text'}` gives false. It must not leave an empty
+  // description and a gap.
+  const hasDescription = !isEmptyNode(description);
+  const descriptionId = useId();
+  // Ariakit names the description in `aria-describedby`, but the caller's
+  // value replaces it, also an empty one. Keep both. Without
+  // `description`, leave Ariakit's value alone: ActionSheet has a
+  // description of its own.
+  const describedBy = props['aria-describedby'];
   const backdropRef = useRef<HTMLDivElement>(null);
   const keyboardInset = useKeyboardInset(isEdge, isOpen);
   const forkedRef = useForkedRef(dialogRef, ref, keyboardInset.ref);
@@ -153,6 +170,9 @@ export function Modal({
             lang={place.lang}
             data-mode={themeScope?.mode}
             {...props}
+            {...(hasDescription
+              ? { 'aria-describedby': cx(descriptionId, describedBy) }
+              : {})}
             ref={forkedRef}
             initialFocus={initialFocusRef}
             finalFocus={place.finalFocus}
@@ -233,13 +253,33 @@ export function Modal({
               {...(isSwipeable ? contentSwipe : {})}
             >
               {/* The place of this modal is not for modals inside it. */}
-              <PortalPlaceContext value={null}>{children}</PortalPlaceContext>
+              <PortalPlaceContext value={null}>
+                {hasDescription && (
+                  <Ariakit.DialogDescription
+                    id={descriptionId}
+                    render={<div />}
+                    // A gap only when content follows. CSS can not tell:
+                    // `:last-child` does not see text.
+                    className={cx(
+                      styles.description,
+                      !isEmptyNode(children) && styles.beforeContent,
+                    )}
+                  >
+                    {description}
+                  </Ariakit.DialogDescription>
+                )}
+                {children}
+              </PortalPlaceContext>
             </section>
           </Ariakit.Dialog>
         </OverlayPortal>
       )}
     </>
   );
+}
+
+function isEmptyNode(node: ReactNode) {
+  return node == null || typeof node === 'boolean' || node === '';
 }
 
 // A keyboard can shorten the scroll area after the browser has already
