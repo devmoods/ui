@@ -407,3 +407,34 @@ test('<DropdownMenu buttonProps={{ disabled }} /> has a disabled button', () => 
   );
   expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
 });
+
+test('<DropdownMenu /> stays open after an item with keepOpen', async () => {
+  const user = userEvent.setup();
+  const onToggle = vi.fn();
+  const onEdit = vi.fn();
+  render(
+    <DropdownMenu
+      items={[
+        { label: 'Wrap', selected: true, keepOpen: true, action: onToggle },
+        { label: 'Edit', action: onEdit },
+      ]}
+    />,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Menu' }));
+  await user.click(
+    await screen.findByRole('menuitemcheckbox', { name: 'Wrap' }),
+  );
+  expect(onToggle).toHaveBeenCalledTimes(1);
+  // Ariakit hides a menu after the click, not at once.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(screen.getByRole('menu')).toBeVisible();
+  await user.keyboard('{Enter}');
+  expect(onToggle).toHaveBeenCalledTimes(2);
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(screen.getByRole('menu')).toBeVisible();
+
+  await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
+  expect(onEdit).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+});

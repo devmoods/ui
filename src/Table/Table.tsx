@@ -16,6 +16,7 @@ import {
   usePaginationControls,
 } from './PaginationControls';
 import { createTableSorting, type SortKey, useSorting } from './sorting';
+import { visibleColumns } from './visibleColumns';
 
 import { Checkbox, type CheckboxProps } from '../Checkbox';
 import { CheckboxGroupContext } from '../CheckboxGroup';
@@ -210,6 +211,18 @@ export interface SmartTableDefinition<T extends object> {
   width?: number;
   /** Text alignment of the header and the cells. Use `right` for numbers. */
   align?: 'left' | 'center' | 'right';
+  /**
+   * The name of the column in `TableColumnMenu`. By default the header,
+   * when it is a text or a number, or else the `id`. Set it when the
+   * header is an element, like an icon or a visually hidden text.
+   */
+  label?: string;
+  /**
+   * `false` keeps the column on screen: `hiddenColumns` does not hide it,
+   * and `TableColumnMenu` leaves it out. Use it for the column that names
+   * the row, and for a column without a header.
+   */
+  hideable?: boolean;
 }
 
 // The type of a row's `id` field, when it is a text or a number.
@@ -269,6 +282,13 @@ export interface SmartTableProps<
    * shows the items as they are: send the text to the server.
    */
   search?: string;
+  /**
+   * The ids of the columns to leave out, for example from a
+   * `TableColumnMenu`. A hidden column is not searched, but the rows stay
+   * sorted by it. Columns with `hideable: false`, and ids that are not a
+   * column, are left alone.
+   */
+  hiddenColumns?: string[];
   /**
    * The ids of the selected rows, from `getRowId` or the row's `id`. Turns
    * on a column of checkboxes, with one in the header for all rows on the
@@ -330,6 +350,19 @@ function useColumns<T extends object>(
       sort: (row) => (row as any)[key],
     }));
   }, [columns, item]);
+}
+
+// The columns that show (see `visibleColumns`). The hidden ids come as
+// one JSON text, so a new array with the same ids each render does not
+// make a new list of columns, and search the rows again.
+function useVisibleColumns<T extends object>(
+  columns: SmartTableDefinition<T>[],
+  hiddenKey: string,
+): SmartTableDefinition<T>[] {
+  return useMemo(
+    () => visibleColumns(columns, JSON.parse(hiddenKey) as string[]),
+    [columns, hiddenKey],
+  );
 }
 
 // Rows without an id, or with a null or undefined id (like a draft row that
@@ -476,6 +509,7 @@ export function SmartTable<T extends object>({
   defaultSortColumns,
   onSortChange,
   search,
+  hiddenColumns,
   selectedIds,
   onSelectionChange,
   renderFooter,
@@ -487,11 +521,16 @@ export function SmartTable<T extends object>({
   const t = useText();
   const baseId = useId();
   const getKey = getRowId ?? defaultGetRowId;
-  const columns = useColumns(columnsProp, items?.[0]);
+  const allColumns = useColumns(columnsProp, items?.[0]);
+  // The hidden ids as one text, compared by value.
+  const hiddenIds = JSON.stringify(hiddenColumns ?? []);
+  const columns = useVisibleColumns(allColumns, hiddenIds);
+  // Hidden columns sort too, so a sort the user picked is kept when its
+  // column is hidden.
   const tableSorting = useMemo(
     () =>
       createTableSorting<T>({
-        keys: columns.reduce(
+        keys: allColumns.reduce(
           (acc, column) => {
             if (typeof column.sort === 'function') {
               acc[column.id] = column.sort;
@@ -502,7 +541,7 @@ export function SmartTable<T extends object>({
           Object.create(null) as Record<string, (value: T) => unknown>,
         ),
       }),
-    [columns],
+    [allColumns],
   );
 
   const {
@@ -546,8 +585,12 @@ export function SmartTable<T extends object>({
     onLimitChange,
     defaultLimit: limits?.[0],
     // With `manual` the app searches, and goes back to page 1 itself. The
-    // table must not ask for page 1 when it turns on `manual`.
-    resetPageOn: manual ? undefined : [query],
+    // table must not ask for page 1 when it turns on `manual`. Hiding or
+    // showing a column changes what a search finds, so it is a new search
+    // too, but only while one is on. The hidden ids, not the columns that
+    // show: columns made from the items come and go while they load, and
+    // that is not a new search.
+    resetPageOn: manual ? undefined : [query, query === '' ? '' : hiddenIds],
   });
   const pageItems = manual ? shownItems : pagination.paginate(shownItems);
 

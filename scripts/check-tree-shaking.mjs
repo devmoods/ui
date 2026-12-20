@@ -109,9 +109,9 @@ const cases = [
     development: true,
     has: ['needs a name'],
   },
-  // With row selection in SmartTable, the full library gzips to ~178 KB
-  // on Node 26, and about 0.6 KB more on Node 24 in CI.
-  { code: "export * from '@devmoods/ui';", maxGzip: 179 },
+  // With row selection and the column menu in SmartTable, the full library
+  // gzips to ~178.6 KB on Node 26, and about 0.6 KB more on Node 24 in CI.
+  { code: "export * from '@devmoods/ui';", maxGzip: 180 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

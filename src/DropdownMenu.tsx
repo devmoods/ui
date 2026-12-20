@@ -26,6 +26,9 @@ export interface DropdownMenuItem {
    * default) when each can be turned on and off.
    */
   type?: 'checkbox' | 'radio';
+  /** The menu stays open when the item is chosen, so the user can turn
+   * on and off more choices in a row. */
+  keepOpen?: boolean;
   /** An icon in front of the label. It is hidden from screen readers. */
   icon?: ReactNode;
   /** `danger` for actions that delete or can not be undone. */
@@ -107,6 +110,7 @@ export function DropdownMenu({
                 label: itemLabel,
                 selected,
                 type = 'checkbox',
+                keepOpen = false,
                 separator,
                 icon,
                 intent: itemIntent = 'none',
@@ -126,6 +130,7 @@ export function DropdownMenu({
                   // oxlint-disable-next-line react/no-array-index-key
                   key={index}
                   onClick={action}
+                  hideOnClick={!keepOpen}
                   className={styles.listItem}
                   data-intent={itemIntent}
                   disabled={disabled || !action}
