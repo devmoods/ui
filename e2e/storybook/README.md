@@ -53,6 +53,13 @@ runs the tests. Arguments go to `playwright test`, like
   light and GitHub dark), that pressed text stays at least 4.5:1 in Blueprint
   light, and that keyboard focus on a checked option uses `CanvasText` in
   Windows forced colors mode (Wall Street).
+- `tests/actionSheet.spec.ts` checks that the grouped action sheet on a
+  laptop is a popover centered next to its button, also after a late font
+  moves the button or content moves it, and centered when the button is
+  hidden. The page is
+  not dimmed, and a click outside cancels and gives focus back to the
+  button. In a window too short for its title and Search, the wheel
+  scrolls the card until a pointer can pick the last action.
 - `tests/touch.spec.ts` checks that the shop sheets keep their height while
   closing on a phone. The price sheet focuses the field on each open and
   shows USD to the right of the amount. The tests resize and pan the visual
@@ -78,7 +85,12 @@ runs the tests. Arguments go to `playwright test`, like
   browser Back with no extra slide. With swipe-back enabled the profile
   stays off screen until the router renders the next location.
   Search and Cancel stay visible in an action sheet over a modal. Swiping
-  an action cancels the sheet, which can open again at once. A
+  an action cancels the sheet, which can open again at once. The grouped
+  action sheet has two cards on a see-through panel, above a 34px safe
+  area, and a swipe cancels it. In a short window its list scrolls and
+  keeps Search and Cancel in view, also with the keyboard open. On a
+  tablet the grouped popover stays above the keyboard, and the last
+  action can be picked. A
   CommandPalette moves down with the visible area when the keyboard pans
   it, goes back to the top when the keyboard closes, highlights the first
   enabled match and keeps focus in the search field on Backspace in touch

@@ -430,7 +430,8 @@ test('swiping from an action cancels the sheet without choosing it', async ({
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const finger = await fingers(page);
   await page.goto('/components/ActionSheet');
-  const more = page.getByRole('button', { name: 'More', exact: true });
+  // The first More, in the Default story. Grouped has one too.
+  const more = page.getByRole('button', { name: 'More', exact: true }).first();
   const sheet = page.getByRole('dialog', { name: 'Summer trip' });
   async function open() {
     await finger.tap(await centerOf(more));
@@ -458,12 +459,129 @@ test('swiping from an action cancels the sheet without choosing it', async ({
   await expect(page.getByText('Selected “duplicate”')).toBeVisible();
 });
 
+test('the grouped look floats its cards above the safe area and swipes away', async ({
+  page,
+}) => {
+  const finger = await fingers(page, 34);
+  await page.goto('/components/ActionSheet');
+  const more = page.getByRole('button', { name: 'More', exact: true }).nth(1);
+  await finger.tap(await centerOf(more));
+  const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+  await expect(sheet).toHaveAttribute('data-enter');
+  await sheet.evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((a) => a.finished));
+  });
+  // The panel is see-through. The rows and Cancel are separate cards, with
+  // a gap between them and at the sides, above the home indicator.
+  expect(
+    await sheet.evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).toBe('rgba(0, 0, 0, 0)');
+  const group = (await sheet
+    .getByRole('button', { name: 'Delete' })
+    .evaluate((el) => {
+      const { x, y, width, height } =
+        el.parentElement!.parentElement!.getBoundingClientRect();
+      return { x, y, width, height };
+    }))!;
+  const cancel = (await sheet
+    .getByRole('button', { name: 'Cancel' })
+    .boundingBox())!;
+  expect(cancel.y).toBeGreaterThan(group.y + group.height);
+  expect(group.x).toBeGreaterThan(0);
+  expect(cancel.y + cancel.height).toBeLessThanOrEqual(844 - 34);
+
+  const start = await centerOf(sheet.getByRole('button', { name: 'Archive' }));
+  await finger.drag(start, { x: start.x, y: start.y + 150 });
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
+  await expect(more).toBeFocused();
+});
+
+test('a grouped sheet in a short window keeps Search and Cancel in view', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.setViewportSize({ width: 390, height: 460 });
+  await page.goto('/components/ActionSheet');
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  await finger.tap(
+    await centerOf(page.getByRole('switch', { name: 'Show search' }).nth(1)),
+  );
+  await finger.tap(await centerOf(button('More').nth(1)));
+  const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+  const search = sheet.getByRole('searchbox');
+  const cancel = sheet.getByRole('button', { name: 'Cancel' });
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await expect(cancel).toBeInViewport({ ratio: 1 });
+  // The list scrolls, not the sheet.
+  await sheet.getByRole('button', { name: 'Delete' }).scrollIntoViewIfNeeded();
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await expect(cancel).toBeInViewport({ ratio: 1 });
+  // The keyboard shrinks the visible area and pans it down the page.
+  await finger.tap(await centerOf(search));
+  await setVisualViewport(page, 300, 160);
+  await expect
+    .poll(async () => (await search.boundingBox())!.y)
+    .toBeGreaterThanOrEqual(160);
+  const box = (await cancel.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(460);
+  await finger.tap(await centerOf(cancel));
+  await expect(sheet).toBeHidden();
+});
+
+test('a grouped popover on a tablet stays above the keyboard', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/components/ActionSheet');
+  await finger.tap(
+    await centerOf(page.getByRole('switch', { name: 'Show search' }).nth(1)),
+  );
+  const more = page.getByRole('button', { name: 'More', exact: true }).nth(1);
+  await finger.tap(await centerOf(more));
+  const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+  const search = sheet.getByRole('searchbox');
+  await finger.tap(await centerOf(search));
+  // The keyboard leaves 380px, and pans the visible area 120px down.
+  await setVisualViewport(page, 380, 120);
+  await expect
+    .poll(async () => {
+      const box = (await sheet.boundingBox())!;
+      return box.y >= 120 && box.y + box.height <= 500;
+    })
+    .toBe(true);
+  // The last action can be reached and picked with the keyboard open.
+  const remove = sheet.getByRole('button', { name: 'Delete' });
+  await remove.scrollIntoViewIfNeeded();
+  const target = (await remove.boundingBox())!;
+  expect(target.y).toBeGreaterThanOrEqual(120);
+  expect(target.y + target.height).toBeLessThanOrEqual(500);
+  // With the keyboard closed it is next to More again.
+  await setVisualViewport(page, 768, 0);
+  await expect
+    .poll(async () => {
+      const button = (await more.boundingBox())!;
+      const box = (await sheet.boundingBox())!;
+      return (
+        box.y >= button.y + button.height || box.y + box.height <= button.y
+      );
+    })
+    .toBe(true);
+  await finger.tap(await centerOf(remove));
+  await expect(
+    page.getByRole('dialog', { name: 'Delete Summer trip?' }),
+  ).toBeVisible();
+});
+
 test('a confirmation after an action returns focus to the original trigger', async ({
   page,
 }) => {
   const finger = await fingers(page);
   await page.goto('/components/ActionSheet');
-  const more = page.getByRole('button', { name: 'More', exact: true });
+  // The first More, in the Default story. Grouped has one too.
+  const more = page.getByRole('button', { name: 'More', exact: true }).first();
   await finger.tap(await centerOf(more));
   const sheet = page.getByRole('dialog', { name: 'Summer trip', exact: true });
   await finger.tap(

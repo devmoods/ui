@@ -1544,6 +1544,17 @@ export function TaskList() {
   trigger on close, including inside a shadow root. It works inside a
   `Modal` or native `<dialog>`. If a new request comes from another
   native dialog, the new actions open there.
+  `appearance: 'grouped'` gives the iOS look: a small centered title and
+  message, centered rows with thin lines between them, and Cancel in a
+  card of its own on phones. On larger screens it is a popover next to
+  the button that opened it, like on an iPad, without Cancel: clicking
+  outside and Escape cancel. Without such a button it is centered. Pick
+  it for apps that should feel like iOS. The default, `list`, fits forms
+  and dashboards. Set it once for the whole app with
+  `createTheme({ actionSheet: { appearance: 'grouped' } })`, and use
+  `appearance` in `choose` to change it for one sheet. A `ThemeScope`
+  does not change it. Icons and other marks on an action, like a
+  chevron, are up to the app, through `icon`.
 - `CommandPalette`: a search field with a list of commands, in a dialog
   near the top of the screen. Good for "jump to a page" and quick actions
   in dashboards. `isOpen`, `onDismiss` and `items`. An item has a unique

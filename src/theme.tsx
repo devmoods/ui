@@ -180,6 +180,14 @@ export interface ThemeDefinition {
       l?: string;
     };
   };
+  actionSheet?: {
+    /**
+     * The look of `useActionSheet`. `list` is the default. `grouped` is the
+     * iOS look: centered rows in cards, a separate Cancel card on phones,
+     * and a popover next to the button on larger screens.
+     */
+    appearance?: 'list' | 'grouped';
+  };
   /**
    * The look of `SegmentedControl`. Every token is a CSS value, and each
    * one that is not set keeps the default look.

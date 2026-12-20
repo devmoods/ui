@@ -16,11 +16,12 @@ import { Switch } from './Switch';
 
 export const category = 'layout';
 
-function Project() {
+function Project({ grouped = false }: { grouped?: boolean }) {
   const choose = useActionSheet();
   const confirm = useConfirm();
   const [searchable, setSearchable] = useState(false);
   const [withMessage, setWithMessage] = useState(true);
+  const [isGrouped, setGrouped] = useState(grouped);
   const [result, setResult] = useState('');
 
   async function more() {
@@ -30,6 +31,7 @@ function Project() {
         ? 'Shared with 4 people. They see your changes.'
         : undefined,
       searchable,
+      appearance: isGrouped ? 'grouped' : 'list',
       actions: [
         { id: 'favorite', label: 'Add to favorites', icon: <HiOutlineStar /> },
         {
@@ -79,6 +81,12 @@ function Project() {
       >
         Show message
       </Switch>
+      <Switch
+        checked={isGrouped}
+        onChange={(event) => setGrouped(event.currentTarget.checked)}
+      >
+        Grouped look
+      </Switch>
       <Button onClick={more}>More</Button>
       <div role="status">{result}</div>
     </Stack>
@@ -98,6 +106,33 @@ export function Default() {
       <ConfirmProvider>
         <ActionSheetProvider>
           <Project />
+        </ActionSheetProvider>
+      </ConfirmProvider>
+    </>
+  );
+}
+
+/**
+ * The grouped look, like iOS. On a phone the actions are in a card, with
+ * Cancel in its own card below. On a larger screen it is a popover next to
+ * More, like on an iPad: click outside or press Escape to cancel. The
+ * danger action keeps its red color.
+ */
+export function Grouped() {
+  return (
+    <>
+      <Intro>
+        Set <code>appearance: 'grouped'</code> for one sheet, or for the whole
+        app in the theme:{' '}
+        <code>
+          createTheme({'{'} actionSheet: {'{'} appearance: 'grouped' {'}'} {'}'}
+          )
+        </code>
+        .
+      </Intro>
+      <ConfirmProvider>
+        <ActionSheetProvider>
+          <Project grouped />
         </ActionSheetProvider>
       </ConfirmProvider>
     </>
