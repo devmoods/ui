@@ -3172,7 +3172,8 @@ export function OrderCards() {
   the bottom of the card.
 - The headers become a row of sort buttons above the cards. Headers
   without a sort are hidden, but screen readers still read the table, with
-  the header of each value. They do not read the labels twice.
+  the header of each value. They do not read the labels twice, except
+  in Safari before 17.4 and Firefox before 128.
 - `width` and `data-sticky` only count in the table layout.
 - On `Table` with your own markup, `layout` works the same way. Put
   `data-label="Status"` on each `<td>` that needs a label.
