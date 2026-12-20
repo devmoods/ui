@@ -1,6 +1,6 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ReactElement } from 'react';
+import { type ReactElement, useLayoutEffect } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
@@ -353,4 +353,29 @@ describe('dark mode', () => {
     expect(screen.getByRole('button')).toHaveTextContent('dark');
     expect(window.localStorage.getItem('dmk-dark-mode')).toBe('true');
   });
+});
+
+test('a child layout effect saves with the new key and default', () => {
+  function Child({
+    save,
+    enabled,
+  }: {
+    save: (fn: (prev: string) => string) => void;
+    enabled: boolean;
+  }) {
+    useLayoutEffect(() => {
+      if (enabled) {
+        save((prev) => `${prev}!`);
+      }
+    }, [enabled, save]);
+    return null;
+  }
+  function Parent({ name }: { name: string }) {
+    const [, save] = useStorageState(name, name);
+    return <Child enabled={name === 'new'} save={save} />;
+  }
+  const { rerender } = render(<Parent name="old" />);
+  rerender(<Parent name="new" />);
+  expect(localStorage.getItem('old')).toBeNull();
+  expect(localStorage.getItem('new')).toBe('"new!"');
 });
