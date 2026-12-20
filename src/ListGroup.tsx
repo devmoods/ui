@@ -62,7 +62,12 @@ export const ListGroupItem = withAs<ListGroupItemProps, 'li'>(
   }) {
     if (start == null && title == null && description == null && end == null) {
       return (
-        <Component {...props} className={cx(styles.listGroupItem, className)}>
+        <Component
+          {...props}
+          className={cx(styles.listGroupItem, className)}
+          // A table row with a list in a cell leaves the row's link to it.
+          data-link-overlay-holder=""
+        >
           {children}
         </Component>
       );
@@ -72,6 +77,7 @@ export const ListGroupItem = withAs<ListGroupItemProps, 'li'>(
       <Component
         {...props}
         className={cx(styles.listGroupItem, styles.rich, className)}
+        data-link-overlay-holder=""
       >
         {start != null && <div className={styles.start}>{start}</div>}
         <div className={styles.content}>

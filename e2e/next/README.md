@@ -71,6 +71,17 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   unselects the rows between (Firefox does not pass a click on a label
   with Shift held on to the checkbox), and selecting a row does not tint
   the rows of a table inside it.
+- `tests/table-row-links.spec.ts`: a `LinkOverlay` in a table cell, in
+  Chromium, Firefox and WebKit. A click anywhere on the row opens the
+  link, also on a plain `Avatar` and on a sticky row header after a
+  sideways scroll, and in a `Table` with your own markup. Checkboxes,
+  buttons, an `Avatar` button, a `SegmentedControl`, a focused `Select`
+  and a `Picker` keep their clicks and their own layout, also in a table
+  inside a plain `Card`. A linked `Card` in a linked row opens its own
+  link, and a row whose only link is in a `Card` keeps its own clicks.
+  On a phone (not in Firefox), rows with only text are 44px high.
+  The focus ring goes around the row (not in WebKit, which does not Tab
+  to links).
 - `tests/chips.spec.ts`: the colors of chips with an error and in forced
   colors, and of partly checked chips, which jsdom can not see.
 - `tests/error-styles.spec.ts`: styles that win by the order of their CSS

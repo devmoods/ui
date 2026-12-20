@@ -48,6 +48,8 @@
 // Panel around the list.
 .listGroupItem {
   --link-overlay-radius: 0;
+  // Not the value of a table row around the list.
+  --link-overlay-z-index: 0;
   position: relative;
   padding: var(--list-group-padding);
   border-top: var(--borders-width) var(--borders-style) var(--colors-border);
@@ -126,14 +128,23 @@
   .listGroupItem
     :is(a, button, input, select, textarea, label, [tabindex]):not(
       [data-link-overlay]
-    ) {
+    ):not(.listGroupItem td *):not(.listGroupItem th *) {
     position: relative;
     z-index: 1;
   }
 }
 
 // Only the overlay link covers the row. Other links and buttons sit above it.
-.listGroupItem:has([data-link-overlay]) {
+// Not for the link of a row in a table inside the row: the table holds
+// that one, and its fields keep their own positions. A list in a cell of
+// that table still has its own link.
+.listGroupItem:has(
+  [data-link-overlay]:is(
+    :not(.listGroupItem td *):not(.listGroupItem th *),
+    .listGroupItem td .listGroupItem *,
+    .listGroupItem th .listGroupItem *
+  )
+) {
   :is(a, button, input, select, textarea, label, [tabindex]):not(
     [data-link-overlay]
   ) {
@@ -153,7 +164,13 @@
 
   // Feedback while pressed, also on touch where there is no hover. Not when
   // another button or link in the row is pressed.
-  &:has([data-link-overlay]:active) {
+  &:has(
+    [data-link-overlay]:active:is(
+        :not(.listGroupItem td *):not(.listGroupItem th *),
+        .listGroupItem td .listGroupItem *,
+        .listGroupItem th .listGroupItem *
+      )
+  ) {
     background: color-mix(
       in srgb,
       var(--colors-primary) 12%,

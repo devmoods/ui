@@ -23,9 +23,12 @@ import { useTableRowSelection } from './useTableRowSelection';
 import { Badge, type BadgeIntent } from '../Badge';
 import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
+import { DescriptionItem, DescriptionList } from '../DescriptionList';
 import { formatCurrency, formatDate, formatDateTime } from '../format';
 import { useInputState } from '../Input';
 import { Stack } from '../Layout';
+import { LinkOverlay } from '../LinkOverlay';
+import { Modal } from '../Modal';
 import { SearchInput } from '../SearchInput';
 import { Select } from '../Select';
 import { Switch } from '../Switch';
@@ -111,6 +114,9 @@ const productSorting = createTableSorting<Product>();
  * Shift-click another one to sort by both. On a phone the table scrolls
  * sideways: the name column is `data-sticky`, so it stays in view, and the
  * page controls are under the table, not in it, so they do not scroll away.
+ * A sticky cell holds a `LinkOverlay` in it, so to make the rows clickable,
+ * put the link in a cell that is not sticky. A tap on the sticky cell still
+ * opens it.
  */
 export function ProductList() {
   const { sorted, getThProps } = useSorting(productSorting, {
@@ -694,5 +700,108 @@ export function HundredThousandRows() {
         />
       </TableContainer>
     </Stack>
+  );
+}
+
+const recentOrders = makeOrders(24);
+
+/**
+ * Put a `LinkOverlay` in the cell that names the row, and a click or tap
+ * anywhere on the row opens it. Here it is a button that opens the order
+ * in a drawer. With `href` it is a link to a page. The checkboxes and the
+ * Refund button keep working. Tab to a row to see the focus ring around it.
+ */
+export function ClickableRows() {
+  const [open, setOpen] = useState(false);
+  // Kept after close, so the drawer shows the order while it slides out.
+  const [order, setOrder] = useState<Order | null>(null);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [refunded, setRefunded] = useState<number[]>([]);
+  const statusOf = (row: Order) =>
+    refunded.includes(row.id) ? 'refunded' : row.status;
+
+  return (
+    <>
+      <TableContainer>
+        <SmartTable
+          caption="Recent orders"
+          items={recentOrders}
+          selectedIds={selected}
+          onSelectionChange={setSelected}
+          limits={[10, 25]}
+          columns={[
+            {
+              id: 'customer',
+              header: 'Customer',
+              renderCell: (row) => (
+                <LinkOverlay
+                  as="button"
+                  onClick={() => {
+                    setOrder(row);
+                    setOpen(true);
+                  }}
+                >
+                  {row.customer}
+                </LinkOverlay>
+              ),
+            },
+            {
+              id: 'status',
+              header: 'Status',
+              renderCell: (row) => {
+                const status = ORDER_STATUS[statusOf(row)];
+                return <Badge intent={status.intent}>{status.label}</Badge>;
+              },
+              sort: statusOf,
+            },
+            {
+              id: 'amount',
+              header: 'Amount',
+              renderCell: (row) => formatCurrency(row.amount),
+              align: 'right',
+            },
+            {
+              id: 'actions',
+              header: <span className="dmk-visually-hidden">Actions</span>,
+              renderCell: (row) => (
+                <Button
+                  size="s"
+                  variant="outlined"
+                  aria-label={`Refund ${row.customer}`}
+                  disabled={statusOf(row) === 'refunded'}
+                  onClick={() => setRefunded((ids) => [...ids, row.id])}
+                >
+                  Refund
+                </Button>
+              ),
+              sort: false,
+              align: 'right',
+            },
+          ]}
+        />
+      </TableContainer>
+      <Modal
+        title={order ? `Order ${order.id}` : undefined}
+        aria-label={order ? undefined : 'Order'}
+        placement={['bottom', 'right', 'right']}
+        isOpen={open}
+        onDismiss={() => setOpen(false)}
+      >
+        {order && (
+          <DescriptionList>
+            <DescriptionItem label="Customer">{order.customer}</DescriptionItem>
+            <DescriptionItem label="Status">
+              {ORDER_STATUS[statusOf(order)].label}
+            </DescriptionItem>
+            <DescriptionItem label="Amount">
+              {formatCurrency(order.amount)}
+            </DescriptionItem>
+            <DescriptionItem label="Created">
+              {formatDateTime(order.createdAt)}
+            </DescriptionItem>
+          </DescriptionList>
+        )}
+      </Modal>
+    </>
   );
 }
