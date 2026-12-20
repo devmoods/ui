@@ -115,11 +115,14 @@ export interface SegmentedControlTokens {
   };
   /** The count after a label. */
   count?: {
-    /** Default: a tint of the text color. `transparent` shows the number only. */
+    /**
+     * Default: a tint of the text color, or of the intent on a segment
+     * with `intent`. `transparent` shows the number only.
+     */
     background?: string;
     /** Default: the text color of the segment. */
     text?: string;
-    /** Default: `0.8em`. */
+    /** Default: `0.8em`. A `%` or `em` counts from the segment's text. */
     fontSize?: string;
     /** Default: `600`. */
     fontWeight?: string | number;
