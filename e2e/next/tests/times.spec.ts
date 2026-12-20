@@ -86,4 +86,22 @@ test.describe('phone pickers', () => {
     await expect(now).toBeDisabled();
     await expect(now).toHaveCSS('cursor', 'not-allowed');
   });
+  test('the close target stays above search without a visible title', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/times');
+    await page.getByLabel('Zone', { exact: true }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Zone' });
+    const close = dialog.getByRole('button', { name: 'Close' });
+    await expect(close).toBeVisible();
+    expect(
+      await close.evaluate((button) => {
+        const box = button.getBoundingClientRect();
+        return (
+          button.parentElement!.getBoundingClientRect().bottom -
+          (box.y + box.height / 2 + 22)
+        );
+      }),
+    ).toBeGreaterThanOrEqual(0);
+  });
 });

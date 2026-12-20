@@ -428,7 +428,8 @@
   touch-action: none;
   text-align: center;
   font-weight: 600;
-  min-height: 28px;
+  // The close target ends 47px from the top, even without a title.
+  min-height: 48px;
 }
 
 .handle {
