@@ -366,9 +366,11 @@ export function Toast({
   // Swipe sideways or up to dismiss. It is on its own element, as the swipe
   // resets inline styles that the fade out below relies on.
   const swipeRef = useRef<HTMLDivElement>(null);
+  const [parked, setParked] = useState(false);
   const swipe = useSwipeToClose({
     enabled: !isExiting,
     onClose: closeOnce,
+    onParkedChange: setParked,
     panelRef: swipeRef,
     overlayRef: swipeRef,
     directions: ['left', 'right', 'up'],
@@ -387,6 +389,7 @@ export function Toast({
     >
       <div
         ref={swipeRef}
+        inert={parked}
         style={{
           // The shadow is here and not on the fading element, so a border
           // drawn with it moves with the finger.
