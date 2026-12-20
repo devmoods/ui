@@ -657,12 +657,16 @@ export function SmartTable<T extends object>({
                 // Firefox does not pass a click on the label with Shift
                 // held on to the checkbox, so the table handles it here, the
                 // same in every browser. A click on the checkbox itself,
-                // like Shift and Space, goes to its own handlers.
+                // like Shift and Space, goes to its own handlers, and a
+                // click in the cell outside the label, in a tall row, does
+                // nothing, like without Shift.
                 onClick={(e) => {
+                  const target = e.target as Element;
                   if (
                     id != null &&
                     e.shiftKey &&
-                    (e.target as Element).localName !== 'input'
+                    target.localName !== 'input' &&
+                    target.closest('label') != null
                   ) {
                     e.preventDefault();
                     toggleRow(id, !selected, true);

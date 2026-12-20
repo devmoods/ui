@@ -207,6 +207,14 @@ test('<SmartTable selectedIds /> selects a range with Shift and a click on the l
   await user.click(label('Cherry'));
   await user.keyboard('{/Shift}');
   expect(onChange).toHaveBeenLastCalledWith([2]);
+
+  // The cell outside the label, like in a tall row, does nothing, also
+  // with Shift.
+  await user.click(row('Elderberry').closest('td')!);
+  await user.keyboard('{Shift>}');
+  await user.click(row('Elderberry').closest('td')!);
+  await user.keyboard('{/Shift}');
+  expect(onChange).toHaveBeenCalledTimes(3);
 });
 
 test('<SmartTable selectedIds /> selects one row with Shift when the last click was on another page', async () => {
