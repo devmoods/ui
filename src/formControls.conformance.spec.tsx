@@ -893,6 +893,36 @@ describe.each(controls)('$name', (control) => {
       expect(control.shown(field())).toBe(shown);
     };
 
+    if (
+      ['DatePicker', 'DateRangePicker', 'TimePicker'].includes(control.name)
+    ) {
+      test('reset discards a draft before blur, also in immediate FormData', async () => {
+        const user = userEvent.setup();
+        const change = vi.fn();
+        render(
+          <form data-testid="form">
+            {control.render({
+              ...control.controlled,
+              name: 'it',
+              'data-testid': 'field',
+              onChange: change,
+            })}
+          </form>,
+        );
+        const form = screen.getByTestId<HTMLFormElement>('form');
+        const before = new FormData(form).get('it');
+        await user.clear(field());
+        await user.keyboard('12');
+        expect(new FormData(form).get('it')).toBe('12');
+        act(() => form.reset());
+        expect(new FormData(form).get('it')).toBe(before);
+        await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+        await user.tab();
+        expect(control.shown(field())).toBe(before);
+        expect(change).not.toHaveBeenCalled();
+      });
+    }
+
     if (control.uncontrolled) {
       test('a form reset sends the same value with a default value', async () => {
         render(

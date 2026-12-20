@@ -27,6 +27,7 @@ import { Input } from './Input';
 import { LocaleTexts } from './LocaleTexts';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
+import { useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopoverPosition } from './usePopoverPosition';
 import { usePortalRootOf } from './usePortalRoot';
@@ -318,6 +319,17 @@ function TimePickerContent({
   // Track user text input state
   const [hasUserInput, setHasUserInput] = useState(false);
   const [textValue, setTextValue] = useState(formattedValue);
+
+  useFormReset(
+    inputRef,
+    () => {
+      setHasUserInput(false);
+      setTextValue(formattedValue);
+      setOpen(false);
+    },
+    true,
+    formattedValue,
+  );
 
   // Track the previous value string to detect external changes
   const [prevValue, setPrevValue] = useState(value);
