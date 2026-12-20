@@ -1521,10 +1521,13 @@ export function TaskList() {
   `id` and a `label`. An action can also have an `icon`, a `description`,
   `disabled` and `intent: 'danger'`. Danger changes the color. Call
   `useConfirm` separately if the action needs confirmation.
-  `await choose({ title, actions, searchable, cancelLabel })` gives the
-  selected ID, even after filtering. Cancel, Escape, clicking outside,
-  swiping down, a new request and provider unmount all give `null`.
-  Search matches labels without case or accents. It appears with more
+  `await choose({ title, message, actions, searchable, cancelLabel })`
+  gives the selected ID, even after filtering. `message` is a short text
+  under the title that explains the choice, like "This removes the
+  project and all its files". Screen readers read it with the title.
+  Cancel, Escape, clicking outside, swiping down, a new request and
+  provider unmount all give `null`. Search matches labels, and
+  descriptions that are strings, without case or accents. It appears with more
   than ten actions unless you set `searchable`. Enter in Search leaves
   the surrounding form alone. Use the up and down arrows to move between
   enabled actions and Enter or Space to choose. Like `useConfirm`, it
@@ -1786,6 +1789,7 @@ export function SortProjects() {
   async function sort() {
     const action = await choose({
       title: 'Sort projects',
+      message: 'Everyone in the team sees the same order.',
       actions: [
         { id: 'name', label: 'Name', description: 'A to Z' },
         { id: 'recent', label: 'Last edited', description: 'Newest first' },

@@ -1,5 +1,7 @@
 import styles from './ActionSheet.module.scss';
 
+// eslint-disable-next-line no-restricted-imports
+import * as Ariakit from '@ariakit/react';
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -29,6 +31,7 @@ export interface ActionSheetAction<Id extends string = string> {
   id: Id;
   /** The name of the action. Search matches this text. */
   label: string;
+  /** A note under the label. Search matches it too when it is a string. */
   description?: ReactNode;
   icon?: ReactNode;
   disabled?: boolean;
@@ -42,6 +45,11 @@ export interface ActionSheetAction<Id extends string = string> {
 export interface ActionSheetOptions<Id extends string = string> {
   /** The heading and accessible name of the dialog. */
   title: ReactNode;
+  /**
+   * A short text under the title that explains the choice. Screen readers
+   * read it with the title when the sheet opens.
+   */
+  message?: ReactNode;
   actions: readonly ActionSheetAction<Id>[];
   /** Show a search field. Defaults to true with more than ten actions. */
   searchable?: boolean;
@@ -94,6 +102,7 @@ interface SheetProps extends ActionSheetOptions {
 
 function ActionSheet({
   title,
+  message,
   actions,
   searchable = actions.length > 10,
   cancelLabel,
@@ -129,6 +138,13 @@ function ActionSheet({
       onDismiss={() => answer(null)}
       hideCloseButton
     >
+      {/* `message={cond && 'Text'}` gives false. It renders nothing, so it
+          must not leave an empty description and a gap either. */}
+      {message != null && typeof message !== 'boolean' && message !== '' && (
+        <Ariakit.DialogDescription render={<div />} className={styles.message}>
+          {message}
+        </Ariakit.DialogDescription>
+      )}
       <Actions
         key={revision}
         actions={actions}
@@ -144,7 +160,7 @@ function ActionSheet({
 
 interface ActionsProps extends Omit<
   SheetProps,
-  'title' | 'isOpen' | 'revision'
+  'title' | 'message' | 'isOpen' | 'revision'
 > {
   searchRef: RefObject<HTMLInputElement | null>;
   buttonRef: RefObject<HTMLButtonElement | null>;
@@ -161,13 +177,13 @@ function Actions({
   const t = useText();
   const [search, setSearch] = useState('');
   const list = useRef<HTMLDivElement>(null);
-  const labels = useMemo(
-    () => (searchable ? actions.map((action) => searchText(action.label)) : []),
+  const texts = useMemo(
+    () => (searchable ? actions.map(actionText) : []),
     [actions, searchable],
   );
   const query = searchText(search.trim());
   const shown = query
-    ? actions.filter((_, i) => labels[i].includes(query))
+    ? actions.filter((_, i) => texts[i].includes(query))
     : actions;
   const first = shown.findIndex((action) => !action.disabled);
 
@@ -244,6 +260,17 @@ function Actions({
         {cancelLabel ?? t('dialog.cancel')}
       </Button>
     </>
+  );
+}
+
+// The label, and the description when it is plain text. A new line keeps
+// a search from matching the end of one and the start of the other, as
+// Search can not hold one.
+function actionText({ label, description }: ActionSheetAction) {
+  return searchText(
+    typeof description === 'string' || typeof description === 'number'
+      ? `${label}\n${description}`
+      : label,
   );
 }
 

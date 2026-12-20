@@ -20,11 +20,15 @@ function Project() {
   const choose = useActionSheet();
   const confirm = useConfirm();
   const [searchable, setSearchable] = useState(false);
+  const [withMessage, setWithMessage] = useState(true);
   const [result, setResult] = useState('');
 
   async function more() {
     const action = await choose({
       title: 'Summer trip',
+      message: withMessage
+        ? 'Shared with 4 people. They see your changes.'
+        : undefined,
       searchable,
       actions: [
         { id: 'favorite', label: 'Add to favorites', icon: <HiOutlineStar /> },
@@ -69,6 +73,12 @@ function Project() {
       >
         Show search
       </Switch>
+      <Switch
+        checked={withMessage}
+        onChange={(event) => setWithMessage(event.currentTarget.checked)}
+      >
+        Show message
+      </Switch>
       <Button onClick={more}>More</Button>
       <div role="status">{result}</div>
     </Stack>
@@ -81,7 +91,8 @@ export function Default() {
       <Intro>
         Put <code>ActionSheetProvider</code> at the root of the app, then call{' '}
         <code>useActionSheet</code> to offer a choice. Try More and pick an
-        action to see its ID. Delete opens a separate question with{' '}
+        action to see its ID. The <code>message</code> under the title says what
+        the choice is about. Delete opens a separate question with{' '}
         <code>useConfirm</code>. On a phone, swipe down to cancel.
       </Intro>
       <ConfirmProvider>
@@ -102,24 +113,25 @@ function MoveProject() {
     const destination = await choose({
       title: 'Move to workspace',
       actions: [
-        'Personal',
-        'Design',
-        'Engineering',
-        'Finance',
-        'Marketing',
-        'Operations',
-        'Partnerships',
-        'Planning',
-        'Product',
-        'Publishing',
-        'Research',
-        'Sales',
-        'Studio',
-        'Support',
-        'Travel',
-      ].map((name) => ({
+        ['Personal', 'You'],
+        ['Design', 'Kari Nordmann'],
+        ['Engineering', 'Ola Hansen'],
+        ['Finance', 'Ingrid Berg'],
+        ['Marketing', 'Kari Nordmann'],
+        ['Operations', 'Lars Dahl'],
+        ['Partnerships', 'Ingrid Berg'],
+        ['Planning', 'Lars Dahl'],
+        ['Product', 'Ola Hansen'],
+        ['Publishing', 'Åse Lie'],
+        ['Research', 'Åse Lie'],
+        ['Sales', 'Ingrid Berg'],
+        ['Studio', 'Kari Nordmann'],
+        ['Support', 'Lars Dahl'],
+        ['Travel', 'You'],
+      ].map(([name, owner]) => ({
         id: name,
         label: name,
+        description: `Owner: ${owner}`,
         disabled: name === workspace,
       })),
     });
@@ -146,7 +158,8 @@ function MoveProject() {
 }
 
 /**
- * More than ten actions turn on search. Try resizing the window while
+ * More than ten actions turn on search. It finds a workspace by its name or
+ * by its owner in the description: try `kari`. Try resizing the window while
  * typing a workspace name. Escape returns focus to Move project in the editor.
  */
 export function OverModal() {

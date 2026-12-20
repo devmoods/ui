@@ -83,6 +83,65 @@ test('filtering keeps the original ID, including with repeated labels', async ()
   await waitFor(() => expect(trigger).toHaveFocus());
 });
 
+test('the message is the description of the dialog, and false clears it', async () => {
+  const { result } = renderHook(useActionSheet, {
+    wrapper: ActionSheetProvider,
+  });
+  await act(async () => {
+    void result.current({
+      title: 'Delete Summer trip?',
+      message: 'This removes the project and all its files.',
+      actions,
+    });
+  });
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Delete Summer trip?',
+  });
+  expect(dialog).toHaveAccessibleDescription(
+    'This removes the project and all its files.',
+  );
+  await act(async () => {
+    void result.current({ title: 'Project', message: false, actions });
+  });
+  const next = await screen.findByRole('dialog', { name: 'Project' });
+  // False from `cond && 'Text'` leaves no empty description.
+  expect(next).not.toHaveAttribute('aria-describedby');
+  expect(
+    screen.queryByText('This removes the project and all its files.'),
+  ).toBeNull();
+});
+
+test('search finds an action by its description when it is text', async () => {
+  const user = userEvent.setup();
+  render(
+    <ActionSheetProvider>
+      <More
+        title="Move to workspace"
+        searchable
+        actions={[
+          { id: 'design', label: 'Design', description: 'Owner: Åse' },
+          { id: 'sales', label: 'Sales', description: 42 },
+          { id: 'studio', label: 'Studio', description: <b>Owner: Ase</b> },
+        ]}
+      />
+    </ActionSheetProvider>,
+  );
+  await user.click(button('More'));
+  const search = await screen.findByRole('searchbox');
+  await user.type(search, 'owner: ase');
+  expect(button('Design')).toBeVisible();
+  // An element has no text to search before it renders.
+  expect(screen.queryByRole('button', { name: 'Studio' })).toBeNull();
+  await user.clear(search);
+  await user.type(search, '42');
+  expect(button('Sales')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Design' })).toBeNull();
+  // The end of the label and the start of the description are not one text.
+  await user.clear(search);
+  await user.type(search, 'signowner');
+  expect(screen.getByRole('status')).toHaveTextContent('No matches');
+});
+
 test('Escape during composition leaves the filter and the sheet alone', async () => {
   const user = userEvent.setup();
   render(
