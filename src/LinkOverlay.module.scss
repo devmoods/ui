@@ -12,7 +12,8 @@
     content: '';
     position: absolute;
     inset: 0;
-    z-index: 0;
+    // A table row puts it below the content of its cells.
+    z-index: var(--link-overlay-z-index, 0);
     border-radius: var(--link-overlay-radius, 0);
   }
 

@@ -75,6 +75,124 @@
   }
 }
 
+// A LinkOverlay in a cell makes the whole row clickable, like a Card. The
+// row holds the overlay, and is a stacking context of its own, so the
+// overlay can sit below the content of the row without going below the
+// table. Every row with a link holds it, so an overlay never covers more
+// than its row. Only rows with an overlay are positioned, as a positioned
+// row is drawn over a sticky header without a z-index.
+.root > tbody > tr:has([data-link-overlay]) {
+  --link-overlay-z-index: -1;
+  position: relative;
+  isolation: isolate;
+}
+
+// The cells pass clicks and taps through to the overlay, also on sticky
+// cells and on positioned content like an Avatar. Links, buttons and
+// fields take them as usual. So nothing in the row needs to be lifted
+// above the overlay, and fields that stack their own parts, like Picker,
+// Select and SegmentedControl, keep their own order.
+//
+// Not when the link is in a Card or ListGroupItem in a cell: that one holds
+// its own link, and the rest of the row works as usual. A selector can not
+// tell which cell is nearest, so the rows of a table inside a Card in a
+// cell of another table are left out too. There the cells keep their
+// clicks, and the link opens from its text.
+.root
+  > tbody
+  > tr:has(
+    [data-link-overlay]:not(
+      td [data-link-overlay-holder] *,
+      th [data-link-overlay-holder] *
+    )
+  ) {
+  // Row headers too, like `<th scope="row">`.
+  > :is(td, th) {
+    pointer-events: none;
+  }
+
+  :is(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    label,
+    summary,
+    iframe,
+    audio,
+    video,
+    [tabindex],
+    [contenteditable]
+  ) {
+    pointer-events: auto;
+  }
+}
+
+// The overlay is below the cells, so a cell with a background would cover
+// its focus ring. The ring is drawn above them, also above sticky cells.
+.root > tbody > tr [data-link-overlay]:focus-visible::after {
+  box-shadow: none;
+  outline: none;
+}
+
+.root > tbody > tr [data-link-overlay]:focus-visible::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--z-index-1) + 1);
+  pointer-events: none;
+  border-radius: var(--link-overlay-radius, 0);
+  box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  // Forced colors mode removes the shadow, but draws this outline.
+  outline: var(--focus-ring-width) solid transparent;
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+// Tap targets on touch screens are at least 44px high.
+@media (pointer: coarse) {
+  .root
+    > tbody
+    > tr:has(
+      [data-link-overlay]:not(
+        td [data-link-overlay-holder] *,
+        th [data-link-overlay-holder] *
+      )
+    ) {
+    height: max(44px, var(--table-tbody-row-height));
+  }
+}
+
+// Firefox before 121 drops rules with :has(). Then every row holds the
+// overlay, or it would cover the page. The cells keep their clicks, so the
+// link opens from its text, and the rest of the row works as without a
+// link.
+@supports not selector(:has(a)) {
+  .root > tbody > tr {
+    --link-overlay-z-index: -1;
+    position: relative;
+    isolation: isolate;
+  }
+}
+
+// Feedback while pressed, also on touch where there is no hover. Not when
+// another button or link in the row is pressed.
+.root
+  > tbody
+  > tr:has(
+    [data-link-overlay]:active:not(
+        td [data-link-overlay-holder] *,
+        th [data-link-overlay-holder] *
+      )
+  )
+  > :is(td, th) {
+  background: color-mix(
+    in srgb,
+    var(--colors-primary) 15%,
+    var(--colors-surface)
+  );
+}
+
 // The checkbox column of SmartTable. The label fills the cell, so the whole
 // cell takes the click, and on touch screens it is at least 44px.
 .root .selectCell {

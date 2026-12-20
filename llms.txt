@@ -442,7 +442,8 @@ export function Features() {
   goes.
   The same goes for `EmptyState`.
 - `LinkOverlay`: put it around the title of a `Card` or `ListGroupItem` to
-  make the whole box clickable. Use `as` for a router link or a button.
+  make the whole box clickable. In a table, put it in the cell that names
+  the row (see "Clickable rows"). Use `as` for a router link or a button.
   For a checklist row, use `as="label"` with `htmlFor` set to the
   checkbox `id`, so a tap anywhere on the row checks it.
   Other buttons and links in the box keep working. Do not wrap a whole card
@@ -3016,6 +3017,76 @@ export function ArchiveTasks({
   first column, like "Select Write report". So put a text that names the
   row in the first column.
 - Selected rows get a light tint of the theme's primary color.
+
+### Clickable rows
+
+To open a record from a list, put a `LinkOverlay` in the cell that names
+the row. A click or tap anywhere on the row opens the link, like with a
+`Card`. Do not put an `onClick` on the row, and do not add an "Open"
+button to every row.
+
+```tsx
+import { LinkOverlay, SmartTable, TableContainer } from '@devmoods/ui';
+
+interface Order {
+  id: number;
+  customer: string;
+  status: string;
+}
+
+export function OrderList({ orders }: { orders: Order[] }) {
+  return (
+    <TableContainer>
+      <SmartTable
+        caption="Orders"
+        items={orders}
+        columns={[
+          {
+            id: 'customer',
+            header: 'Customer',
+            renderCell: (order) => (
+              <LinkOverlay href={`/orders/${order.id}`}>
+                {order.customer}
+              </LinkOverlay>
+            ),
+          },
+          {
+            id: 'status',
+            header: 'Status',
+            renderCell: (order) => order.status,
+          },
+        ]}
+      />
+    </TableContainer>
+  );
+}
+```
+
+- The link is one tab stop per row, and screen readers read it once,
+  with the text of its cell. Keyboard focus draws a ring around the row.
+- Use `as` for a router link, or `as="button"` with `onClick` to open a
+  `Modal` instead of a page.
+- Other links, buttons and fields in the row, and the checkboxes of
+  `selectedIds`, keep working, and do not open the link. The rest of the
+  row passes clicks on to the link, so anything else that can be clicked
+  must be a link, a button, a field or a label, or have a `tabIndex`. A
+  `Tooltip` on plain text in the row does not show, as the row takes the
+  tap. Put it on a button.
+- A `Card` or `ListGroupItem` with a `LinkOverlay` in a cell keeps its
+  own link, and does not make the rest of its row clickable.
+- In a table inside a `Card` or `ListGroupItem` that sits in a cell of
+  another table, the link works from its text, but the rest of the row
+  may not open it, and the row is not made 44px high on touch screens.
+- On touch screens, rows with a link are at least 44px high.
+- Text in the row can not be selected with the mouse, as the link covers
+  it. Leave rows plain when users copy from them.
+- The same works in `Table` with your own markup, with the `LinkOverlay`
+  in a cell (`<td>` or `<th scope="row">`) of a row in the table body.
+- The cell with the link, and every element between the link and the
+  row, must not have a `position`. That element would hold the overlay,
+  and only it would be clickable. So do not put the link in a sticky
+  column (`<td data-sticky>`). Put it in a cell that is not sticky. A tap
+  on the sticky cell still opens the link.
 
 ### Show and hide columns
 
