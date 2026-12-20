@@ -25,5 +25,40 @@ export function getThemeVariables(
   variables['theme-hero-title-weight'] ??= 'initial';
   variables['button-contained-shadow'] ??= 'none';
   variables['button-contained-active-shadow'] ??= 'none';
+  // A nested theme without a SegmentedControl look gets the default look,
+  // not the one of the theme around it.
+  for (const name of segmentedControlVariables) {
+    variables[name] ??= 'initial';
+  }
   return variables;
 }
+
+/**
+ * Every token of `SegmentedControlTokens` as a variable name. `initial`
+ * makes `var()` in SegmentedControl.module.scss use its default.
+ */
+export const segmentedControlVariables = [
+  'background',
+  'shadow',
+  'radius',
+  'inset',
+  'height-s',
+  'height-m',
+  'font-size-s',
+  'font-size-m',
+  'font-weight',
+  'letter-spacing',
+  'padding-inline',
+  'flex',
+  'text',
+  'checked-background',
+  'checked-text',
+  'checked-shadow',
+  'checked-font-weight',
+  'count-background',
+  'count-text',
+  'count-font-size',
+  'count-font-weight',
+  'count-padding',
+  'count-min-width',
+].map((name) => `segmented-control-${name}`);

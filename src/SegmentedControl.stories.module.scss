@@ -19,3 +19,16 @@
     flex: 1 1 180px;
   }
 }
+
+// A themed example on its own surface.
+.themed {
+  padding: var(--spacing-m);
+  border-radius: var(--border-radius-m);
+}
+
+// Controls right on top of each other, with no gap.
+.stacked {
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+}

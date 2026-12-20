@@ -28,6 +28,15 @@ runs the tests. Arguments go to `playwright test`, like
   and that Enter on the summary shows highlighted code. The test holds the
   page load until the story chunk is there: Chromium looks for the text at
   load, so a chunk that comes after load is not searched.
+- `tests/segmentedControl.spec.ts` checks the `segmentedControl` theme
+  tokens in the browser: the look they set, and that a control without
+  them keeps the default look. It checks 4.5:1 contrast for counts with an
+  intent, chosen or not, in the `Intents` story (default light and dark,
+  and with a see-through `danger`) and in the themed `ThemedLook` controls.
+  It checks that `height` can make a control smaller with a 44px tap area
+  on a phone, that large text and large counts are not cut, and that taps
+  on two stacked controls with a `12px`, `0.75em` or `75%` font size land
+  in their own control.
 - `tests/shop.spec.ts` captures the shop's Copy code action and compiles
   the app against the freshly packed library, which has its own CSS types.
   It also compiles and runs the app with the published release pinned in

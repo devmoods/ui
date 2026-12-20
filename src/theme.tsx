@@ -68,6 +68,74 @@ export interface ThemeColorsDefinition {
   [key: string]: string | ThemeColorScale | ThemeTokenGroup | undefined;
 }
 
+export interface SegmentedControlTokens {
+  /** The track behind the segments. Default: a gray tint of the surface. */
+  background?: string;
+  /** The `box-shadow` of the track. Default: `colors.formsShadow`. */
+  shadow?: string;
+  /**
+   * The corners of the track. Segments get this less `inset`, so the
+   * corners follow each other. Default: a pill.
+   */
+  radius?: string;
+  /** The space around and between segments. Default: `3px`. */
+  inset?: string;
+  /**
+   * The height of the control, also smaller than the default. On touch
+   * screens taps still get 44px. Default: as tall as an `Input`.
+   */
+  height?: { s?: string; m?: string };
+  /**
+   * The line height follows it. Default: `14px` for `s`, and the size of
+   * the text around for `m`.
+   */
+  fontSize?: { s?: string; m?: string };
+  /** Default: `500`. */
+  fontWeight?: string | number;
+  letterSpacing?: string;
+  /** The space on the left and right of a label. Default: `spacing.s`. */
+  paddingInline?: string;
+  /**
+   * How segments share the row with `fullWidth`, as CSS `flex`. Default:
+   * `1 1 0`, the same width. `auto` sizes them by their labels.
+   */
+  flex?: string;
+  /** The text of segments that are not chosen. Default: `primaryText`. */
+  text?: string;
+  /** The chosen segment. */
+  checked?: {
+    /** Default: `colors.surface`. */
+    background?: string;
+    /** Default: `colors.primaryText`. */
+    text?: string;
+    /** Default: `shadows.elevation1`. */
+    shadow?: string;
+    /** Default: the `fontWeight` of the other segments. */
+    fontWeight?: string | number;
+  };
+  /** The count after a label. */
+  count?: {
+    /**
+     * Default: a tint of the text color, or of the intent on a segment
+     * with `intent`. `transparent` shows the number only. A count with an
+     * intent keeps the intent's text color (`colors.warningText` and so
+     * on), which is made readable on the surface: check it on your own
+     * background, and set that color in the theme when it is not.
+     */
+    background?: string;
+    /** Default: the text color of the segment. */
+    text?: string;
+    /** Default: `0.8em`. A `%` or `em` counts from the segment's text. */
+    fontSize?: string;
+    /** Default: `600`. */
+    fontWeight?: string | number;
+    /** Default: `0 0.45em`. */
+    padding?: string;
+    /** Default: `1.75em`. */
+    minWidth?: string;
+  };
+}
+
 export interface ThemeDefinition {
   id?: string;
   colors?: ThemeColorsDefinition;
@@ -120,6 +188,11 @@ export interface ThemeDefinition {
      */
     appearance?: 'list' | 'grouped';
   };
+  /**
+   * The look of `SegmentedControl`. Every token is a CSS value, and each
+   * one that is not set keeps the default look.
+   */
+  segmentedControl?: SegmentedControlTokens;
   zIndex?: number[];
   /**
    * Media queries for phone, tablet and desktop. The CSS for responsive
@@ -141,6 +214,7 @@ type ThemeOptionKey =
   | 'borders'
   | 'typography'
   | 'button'
+  | 'segmentedControl'
   | 'zIndex'
   | 'breakpoints';
 
@@ -154,6 +228,24 @@ type DefinitionValue<
 type WithZeroUnit<Group, Keys extends PropertyKey = keyof Group> = {
   [Key in keyof Group]: Key extends Keys ? ZeroUnit<Group[Key]> : Group[Key];
 };
+// What `normalizeSegmentedControl` gives back: a zero in `inset`, `radius`
+// and `height` gets a unit, and a count font size in `%` becomes `em`.
+type SegmentedControlValue<Tokens> = {
+  [Key in keyof Tokens]: Key extends 'inset' | 'radius'
+    ? ZeroUnit<Tokens[Key]>
+    : Key extends 'height'
+      ? WithZeroUnit<NonNullable<Tokens[Key]>>
+      : Key extends 'count'
+        ? {
+            [
+              CountKey in keyof NonNullable<Tokens[Key]>
+            ]: CountKey extends 'fontSize'
+              ? PercentAsEm<NonNullable<Tokens[Key]>[CountKey]>
+              : NonNullable<Tokens[Key]>[CountKey];
+          }
+        : Tokens[Key];
+};
+type PercentAsEm<Value> = Value extends `${string}%` ? string : Value;
 // A number that can be 0, like `number`, can also come back as '0px'.
 type ZeroUnit<Value> = Value extends 0 | '0'
   ? '0px'
@@ -314,6 +406,14 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
     JSON.stringify(theme.tokens.colors),
     convert(true),
   );
+  // The SegmentedControl tokens are colors too, or words like `auto` and
+  // `none` that are no color names.
+  const segmentedControl = (theme.tokens as { segmentedControl?: unknown })
+    .segmentedControl;
+  if (segmentedControl != null) {
+    (darkTheme.tokens as { segmentedControl?: unknown }).segmentedControl =
+      JSON.parse(JSON.stringify(segmentedControl), convert(true));
+  }
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
   liftFieldsOffSurface(colors, lightColors);
@@ -788,6 +888,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     borders,
     typography,
     button,
+    segmentedControl,
     ...customTokens
   } = theme;
 
@@ -881,6 +982,11 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     id,
     tokens: {
       ...customTokens,
+      ...(segmentedControl != null && {
+        segmentedControl: normalizeSegmentedControl(
+          segmentedControl as SegmentedControlTokens,
+        ),
+      }),
       spacing: {
         auto: 'auto',
         none: '0px',
@@ -1100,8 +1206,37 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
           DefinitionValue<Definition, 'typography'>;
         button: typeof result.tokens.button &
           DefinitionValue<Definition, 'button'>;
+        // Not set in a theme without the tokens.
+        segmentedControl?: SegmentedControlValue<
+          DefinitionValue<Definition, 'segmentedControl'>
+        >;
       };
   };
+}
+
+// SegmentedControl does math with these. A zero like `inset: '0'` gets a
+// unit, as `calc(0 - 3px)` is invalid, like the radius and spacing tokens.
+// A count font size in `%` becomes `em`: both count from the font size of
+// the segment, but in the padding math a `%` would count from the width.
+function normalizeSegmentedControl(
+  tokens: SegmentedControlTokens,
+): SegmentedControlTokens {
+  const percent =
+    typeof tokens.count?.fontSize === 'string'
+      ? tokens.count.fontSize.match(/^\s*(-?\d*\.?\d+)%\s*$/)
+      : null;
+  return withZeroUnitKeys(
+    {
+      ...tokens,
+      ...(tokens.height != null && {
+        height: withZeroUnitKeys(tokens.height, ['s', 'm']),
+      }),
+      ...(percent != null && {
+        count: { ...tokens.count, fontSize: `${Number(percent[1]) / 100}em` },
+      }),
+    },
+    ['inset', 'radius'],
+  );
 }
 
 const defaultTheme = createTheme({ id: 'dmk-default' });
