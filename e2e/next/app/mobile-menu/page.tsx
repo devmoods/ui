@@ -1,6 +1,7 @@
 'use client';
 import {
   CommandPalette,
+  Modal,
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
   ResponsiveSidebarAppSidebarMenuItem,
@@ -49,7 +50,25 @@ function PageActions() {
     </>
   );
 }
+function MenuModal() {
+  const [open, setOpen] = useState(false);
+  const [applied, setApplied] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Settings
+      </button>
+      <Modal title="Preferences" isOpen={open} onDismiss={() => setOpen(false)}>
+        <button type="button" onClick={() => setApplied(true)}>
+          {applied ? 'Applied' : 'Apply'}
+        </button>
+      </Modal>
+    </>
+  );
+}
+
 export default function Page() {
+  const [updated, setUpdated] = useState(false);
   return (
     <ThemeScope theme={theme}>
       <ResponsiveSidebarAppLayout
@@ -59,18 +78,29 @@ export default function Page() {
           </ResponsiveSidebarAppHeader>
         }
         sidebar={
-          <ResponsiveSidebarAppSidebarSection title="Shop">
-            <ResponsiveSidebarAppSidebarMenuItem href="#orders">
-              Orders
-            </ResponsiveSidebarAppSidebarMenuItem>
-          </ResponsiveSidebarAppSidebarSection>
+          <>
+            <ResponsiveSidebarAppSidebarSection title="Shop">
+              <ResponsiveSidebarAppSidebarMenuItem href="#orders">
+                Orders
+              </ResponsiveSidebarAppSidebarMenuItem>
+            </ResponsiveSidebarAppSidebarSection>
+            <MenuModal />
+            <button type="button" onClick={() => setUpdated(true)}>
+              Update page
+            </button>
+          </>
         }
       >
         <ToastProvider>
           <PageActions />
+          {updated && (
+            <button type="button" autoFocus id="added">
+              New control
+            </button>
+          )}
         </ToastProvider>
       </ResponsiveSidebarAppLayout>
-      <button type="button" id="outside">
+      <button type="button" id="outside" inert={updated}>
         Outside
       </button>
     </ThemeScope>

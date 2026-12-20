@@ -17,7 +17,11 @@ import {
   useSwipeToClose,
 } from './useSwipeToClose';
 import { cx, useForkedRef, withAs } from './utils';
-import { ViewActiveContext, ViewPortalContext } from './viewActiveContext';
+import {
+  ViewActiveContext,
+  ViewPortalContext,
+  useViewPortals,
+} from './viewActiveContext';
 
 export interface MobileNavigationStackProps {
   /** In order from the root to the current view. Use a stable, unique key per visit. */
@@ -158,21 +162,7 @@ function View({
   const [parked, setParked] = useState(false);
   const inert = !active || parked;
   const slide = last ? stackSlide : undefined;
-  const [portals] = useState(() => new Set<HTMLElement>());
-  const addPortal = useCallback(
-    (node: HTMLElement) => {
-      portals.add(node);
-      return () => {
-        portals.delete(node);
-      };
-    },
-    [portals],
-  );
-  // A dialog in a nested stack belongs to the enclosing view too.
-  const registerPortal = useForkedRef<HTMLElement>(
-    use(ViewPortalContext),
-    addPortal,
-  );
+  const { portals, registerPortal } = useViewPortals();
 
   // A touch can end over a different panel as it slides. Cancel it at
   // the start so the browser cannot click a newly exposed control.

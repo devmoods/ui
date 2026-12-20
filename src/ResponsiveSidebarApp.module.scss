@@ -459,3 +459,8 @@ $overlay-dim: 50%;
     }
   }
 }
+
+// May be outside the layout, for example an app-level navigation link.
+:global([data-dmk-menu-blocked]) {
+  interactivity: inert;
+}

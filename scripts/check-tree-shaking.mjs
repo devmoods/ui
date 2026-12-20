@@ -109,9 +109,9 @@ const cases = [
     development: true,
     has: ['needs a name'],
   },
-  // With MobileNavigationStack slides, the full library gzips to
-  // ~180.7 KB on Node 26 and ~181.3 KB on Node 24 in CI.
-  { code: "export * from '@devmoods/ui';", maxGzip: 182 },
+  // With the mobile menu focus and portal guards, the full library gzips
+  // to ~182.1 KB on Node 26 and ~182.7 KB on Node 24 in CI.
+  { code: "export * from '@devmoods/ui';", maxGzip: 183 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

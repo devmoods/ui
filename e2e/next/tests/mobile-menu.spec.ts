@@ -23,7 +23,7 @@ test('Tab cycles in the mobile menu and outside controls are inert until Escape'
   await opener.click();
   const dialog = page.getByRole('dialog', { name: 'Menu' });
   const first = dialog.getByRole('button', { name: 'Menu' });
-  const last = dialog.getByRole('link');
+  const last = dialog.getByRole('button', { name: 'Update page' });
   await last.focus();
   await page.keyboard.press('Tab');
   await expect(first).toBeFocused();
@@ -118,4 +118,53 @@ test('a disabled command does not highlight on press', async ({ page }) => {
     forcedPseudoClasses: ['active'],
   });
   await expect(disabled).toHaveCSS('background-color', before);
+});
+
+test('a mounted modal opens from the menu and gives focus back on Escape', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Menu' }).first().click();
+  const settings = page.getByRole('button', { name: 'Settings' });
+  await settings.press('Enter');
+  const modal = page.getByRole('dialog', { name: 'Preferences' });
+  const apply = modal.getByRole('button', { name: 'Apply' });
+  await apply.focus();
+  await expect(apply).toBeFocused();
+  await apply.tap();
+  await expect(modal.getByRole('button', { name: 'Applied' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+  await expect(settings).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
+});
+
+test('updates behind the drawer cannot take focus or lose their own inert state', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Menu' }).first().click();
+  const update = page.getByRole('button', { name: 'Update page' });
+  await update.press('Enter');
+  const added = page.locator('#added');
+  await expect(added).toBeAttached();
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toContainText(
+    'Update page',
+  );
+  expect(
+    await page
+      .locator('aside')
+      .evaluate((e) => e.contains(document.activeElement)),
+  ).toBe(true);
+  await added.focus();
+  await expect(added).not.toBeFocused();
+  await page.getByRole('button', { name: 'Undo' }).tap();
+  await update.press('Escape');
+  await expect(
+    page.getByRole('button', { name: 'Save', exact: true }),
+  ).toBeVisible();
+  await added.focus();
+  await expect(added).toBeFocused();
+  await page.locator('#outside').focus();
+  await expect(added).toBeFocused();
 });

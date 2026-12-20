@@ -35,7 +35,11 @@ export function OverlayPortal({
   return (
     <Ariakit.PortalContext value={value}>
       {active === null ? (
-        children
+        portalRef ? (
+          cloneElement(children, { portalRef })
+        ) : (
+          children
+        )
       ) : (
         <Activity mode={active ? 'visible' : 'hidden'}>
           {cloneElement(children, { portalElement, portalRef })}
