@@ -613,6 +613,13 @@ content. The header is `120px` high, and on phones a header with only
 the header needs room for two rows on phones:
 `headerHeight={['136px', '120px', '120px']}`.
 
+When the app runs from the home screen (see `useIsStandalone`), the
+browser has no reload button, and no pull to refresh of its own. There the
+user can pull down at the top of the page to reload it. Pass `onRefresh` to
+load the data again instead, and return a promise to keep the spinner until
+it is done. `pullToRefresh={false}` turns it off. In a browser tab it is
+always off. A `PullToRefresh` in the page takes the pull first.
+
 `ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
 layout with only a header, made for phone-style apps.
 
@@ -2802,6 +2809,8 @@ export function Inbox() {
   the spinner.
 - `disabled` turns pulling off. Leave it out to enable the gesture in
   browser tabs too.
+- `ResponsiveSidebarAppLayout` already reloads the page on a pull in
+  standalone mode. A `PullToRefresh` in it takes the pull first.
 - Pulling only works with touch. Also give mouse and keyboard users a
   refresh button.
 - It ticks (haptic feedback) when the pull is far enough. See Haptics.

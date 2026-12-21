@@ -1,3 +1,4 @@
+import { type EventEmitter } from 'node:events';
 import path from 'node:path';
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -19,6 +20,7 @@ import { onTestFinished } from 'vitest';
 
 import { Dialog } from './Dialog';
 import { Modal } from './Modal';
+import { PullToRefresh } from './PullToRefresh';
 import {
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
@@ -1878,4 +1880,152 @@ test('<ResponsiveSidebarAppLayout /> ignores Escape during IME composition', asy
   fireEvent.keyDown(sidebar, { key: 'Escape', isComposing: false });
 
   expect(sidebar).toHaveAttribute('data-open', 'false');
+});
+
+describe('pull to refresh', () => {
+  function setStandalone(standalone: boolean) {
+    Object.defineProperty(navigator, 'standalone', {
+      value: standalone,
+      configurable: true,
+    });
+    onTestFinished(() => {
+      delete (navigator as { standalone?: boolean }).standalone;
+    });
+  }
+
+  function PullApp(
+    props: Partial<Parameters<typeof ResponsiveSidebarAppLayout>[0]>,
+  ) {
+    return (
+      <ThemeProvider injectCssCustomProperties={false}>
+        <ResponsiveSidebarAppLayout
+          header="Header"
+          sidebar="Sidebar"
+          {...props}
+        >
+          {props.children ?? <a href="#item">Item</a>}
+        </ResponsiveSidebarAppLayout>
+      </ThemeProvider>
+    );
+  }
+
+  // Returns false when the move was stopped with preventDefault.
+  function pull(element: Element) {
+    fireEvent.touchStart(element, {
+      touches: [{ clientX: 100, clientY: 100 }],
+    });
+    const moved = fireEvent.touchMove(element, {
+      touches: [{ clientX: 100, clientY: 200 }],
+    });
+    fireEvent.touchEnd(element, { touches: [] });
+    return moved;
+  }
+
+  beforeEach(() => {
+    mockScreenWidth(400);
+  });
+
+  test('refreshes when the app runs from the home screen', () => {
+    setStandalone(true);
+    const onRefresh = vi.fn(() => new Promise(() => {}));
+    render(<PullApp onRefresh={onRefresh} />);
+
+    const moved = pull(screen.getByText('Item'));
+
+    expect(moved).toBe(false);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+  });
+
+  test('reloads the page when onRefresh is left out', () => {
+    setStandalone(true);
+    // `location.reload` can not be replaced in jsdom. jsdom reports the
+    // reload it can not do on its own console instead. Take those reports
+    // here, so they are not printed.
+    const { virtualConsole } = (
+      globalThis as unknown as { jsdom: { virtualConsole: EventEmitter } }
+    ).jsdom;
+    const printers = virtualConsole.listeners('jsdomError');
+    const reports: string[] = [];
+    virtualConsole.removeAllListeners('jsdomError');
+    virtualConsole.on('jsdomError', (error) => reports.push(error.message));
+    onTestFinished(() => {
+      virtualConsole.removeAllListeners('jsdomError');
+      printers.forEach((printer) =>
+        virtualConsole.on('jsdomError', printer as (error: Error) => void),
+      );
+    });
+    render(<PullApp />);
+
+    pull(screen.getByText('Item'));
+
+    expect(reports).toEqual([
+      'Not implemented: navigation to another Document',
+    ]);
+  });
+
+  test('leaves the pull to the browser in a tab', () => {
+    setStandalone(false);
+    const onRefresh = vi.fn();
+    render(<PullApp onRefresh={onRefresh} />);
+
+    const moved = pull(screen.getByText('Item'));
+
+    expect(moved).toBe(true);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+
+  test('pullToRefresh={false} turns it off', () => {
+    setStandalone(true);
+    const onRefresh = vi.fn();
+    render(<PullApp onRefresh={onRefresh} pullToRefresh={false} />);
+
+    const moved = pull(screen.getByText('Item'));
+
+    expect(moved).toBe(true);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+
+  test('a PullToRefresh in the page takes the pull first', () => {
+    setStandalone(true);
+    const onRefresh = vi.fn();
+    const onPageRefresh = vi.fn();
+    render(
+      <PullApp onRefresh={onRefresh}>
+        <PullToRefresh onRefresh={onPageRefresh}>
+          <a href="#item">Item</a>
+        </PullToRefresh>
+      </PullApp>,
+    );
+
+    pull(screen.getByText('Item'));
+
+    expect(onPageRefresh).toHaveBeenCalledTimes(1);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+
+  test('keeps the page mounted when standalone mode is known after hydration', async () => {
+    setStandalone(true);
+    const onRefresh = vi.fn();
+    const app = (
+      <PullApp onRefresh={onRefresh}>
+        <input aria-label="Name" />
+      </PullApp>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(app);
+    document.body.appendChild(container);
+    onTestFinished(() => container.remove());
+    const field = screen.getByRole('textbox', { name: 'Name' });
+
+    const onRecoverableError = vi.fn();
+    await act(async () => {
+      hydrateRoot(container, app, { onRecoverableError });
+    });
+    pull(field);
+
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBe(field);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
 });

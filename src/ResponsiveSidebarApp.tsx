@@ -21,9 +21,11 @@ import { IoIosArrowDown } from 'react-icons/io';
 import { useClientOnly } from './ClientOnly';
 import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
+import { PullToRefresh } from './PullToRefresh';
 import { responsiveCss, responsiveToggle } from './responsiveCss';
 import { getToastRegions, toastRegionListeners } from './toastRegion';
 import { type UseBoolean, useBoolean } from './useBoolean';
+import { useIsStandalone } from './useIsStandalone';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
@@ -220,7 +222,21 @@ export interface ResponsiveSidebarAppLayoutProps {
   /** The header height. Takes one value per screen size, like `['260px', '120px', '120px']`. */
   headerHeight?: ResponsiveValue<NonNullable<CSSProperties['height']>>;
   style?: CSSProperties;
+  /**
+   * Lets the user pull down at the top of the page to refresh it, when the
+   * app runs from the home screen (see `useIsStandalone`). There the
+   * browser has no reload button and no pull to refresh of its own. In a
+   * browser tab it is always off. Defaults to `true`.
+   */
+  pullToRefresh?: boolean;
+  /**
+   * Called when the user pulls to refresh. Return a promise to keep the
+   * spinner until it settles. Reloads the page when left out.
+   */
+  onRefresh?: () => unknown;
 }
+
+const reloadPage = () => window.location.reload();
 
 export function ResponsiveSidebarAppLayout({
   header,
@@ -230,8 +246,11 @@ export function ResponsiveSidebarAppLayout({
   maxWidth,
   headerHeight,
   style,
+  pullToRefresh = true,
+  onRefresh = reloadPage,
 }: ResponsiveSidebarAppLayoutProps) {
   const isMobile = useResponsiveValue(MOBILE);
+  const isStandalone = useIsStandalone();
   const t = useText();
   // Before hydration the screen size is not known. The menu state is left
   // out, and the CSS shows the sidebar on large screens only.
@@ -540,9 +559,17 @@ export function ResponsiveSidebarAppLayout({
             </>
           )}
 
-          <main className={styles.contentContainer}>
+          {/* Always rendered, also while off, so the page is not mounted
+            again when standalone mode is known after hydration. A
+            PullToRefresh in the page takes the pull first. */}
+          <PullToRefresh
+            as="main"
+            className={styles.contentContainer}
+            onRefresh={onRefresh}
+            disabled={!pullToRefresh || !isStandalone}
+          >
             <div className={styles.content}>{children}</div>
-          </main>
+          </PullToRefresh>
         </div>
       </MenuItemContext>
     </GlobalMenuContext>
