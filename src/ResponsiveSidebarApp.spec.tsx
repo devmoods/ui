@@ -1922,6 +1922,27 @@ describe('pull to refresh', () => {
     return moved;
   }
 
+  // `location.reload` can not be replaced in jsdom. jsdom reports the
+  // reload it can not do on its own console instead. Takes those reports
+  // until the test ends, so they are not printed, and gives them back.
+  function captureJsdomReports() {
+    const { virtualConsole } = (
+      globalThis as unknown as { jsdom: { virtualConsole: EventEmitter } }
+    ).jsdom;
+    const printers = virtualConsole.listeners('jsdomError');
+    const reports: string[] = [];
+
+    virtualConsole.removeAllListeners('jsdomError');
+    virtualConsole.on('jsdomError', (error) => reports.push(error.message));
+    onTestFinished(() => {
+      virtualConsole.removeAllListeners('jsdomError');
+      printers.forEach((printer) =>
+        virtualConsole.on('jsdomError', printer as (error: Error) => void),
+      );
+    });
+    return reports;
+  }
+
   beforeEach(() => {
     mockScreenWidth(400);
   });
@@ -1940,22 +1961,8 @@ describe('pull to refresh', () => {
 
   test('reloads the page when onRefresh is left out', () => {
     setStandalone(true);
-    // `location.reload` can not be replaced in jsdom. jsdom reports the
-    // reload it can not do on its own console instead. Take those reports
-    // here, so they are not printed.
-    const { virtualConsole } = (
-      globalThis as unknown as { jsdom: { virtualConsole: EventEmitter } }
-    ).jsdom;
-    const printers = virtualConsole.listeners('jsdomError');
-    const reports: string[] = [];
-    virtualConsole.removeAllListeners('jsdomError');
-    virtualConsole.on('jsdomError', (error) => reports.push(error.message));
-    onTestFinished(() => {
-      virtualConsole.removeAllListeners('jsdomError');
-      printers.forEach((printer) =>
-        virtualConsole.on('jsdomError', printer as (error: Error) => void),
-      );
-    });
+    const reports = captureJsdomReports();
+
     render(<PullApp />);
 
     pull(screen.getByText('Item'));
@@ -2070,28 +2077,29 @@ describe('pull to refresh', () => {
         <input aria-label="Name" />
       </PullApp>
     );
-    const container = document.createElement('div');
-    container.innerHTML = renderToString(app);
-    document.body.appendChild(container);
-    // Testing Library does not know this root. Unmount it, also when an
-    // expect fails, so the spinner timer does not update a removed page.
-    let root: Root | undefined;
-    onTestFinished(() => {
-      act(() => root?.unmount());
-      container.remove();
-    });
-    const field = screen.getByRole('textbox', { name: 'Name' });
     vi.useFakeTimers();
     onTestFinished(() => {
       vi.useRealTimers();
     });
 
+    // Testing Library does not know this root. Unmount it, also when an
+    // expect fails, so the spinner timer does not update a removed page.
+    const container = document.createElement('div');
+    let root: Root | undefined;
+    container.innerHTML = renderToString(app);
+    document.body.appendChild(container);
+    onTestFinished(() => {
+      act(() => root?.unmount());
+      container.remove();
+    });
+
+    const field = screen.getByRole('textbox', { name: 'Name' });
     const onRecoverableError = vi.fn();
     await act(async () => {
       root = hydrateRoot(container, app, { onRecoverableError });
     });
 
-    pull(field);
+    pull(screen.getByRole('main'));
 
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox', { name: 'Name' })).toBe(field);
