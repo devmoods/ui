@@ -9,7 +9,7 @@ import {
 } from '@devmoods/ui';
 import { useState } from 'react';
 
-// A long page in the sidebar layout. On a phone the header slides away
+// A long page in the sidebar layout. On a phone the header moves away
 // while the page scrolls down, and comes back when it scrolls up. The
 // button at the bottom of the screen opens a Modal from anywhere on the
 // page.
@@ -17,6 +17,8 @@ export default function Page() {
   const [open, setOpen] = useState(false);
   return (
     <ResponsiveSidebarAppLayout
+      // No slide, so the tests see where the header ends up.
+      style={{ ['--sidebar-duration' as string]: '0s' }}
       header={
         <ResponsiveSidebarAppHeader
           className="test-header"
