@@ -19,6 +19,8 @@ describe('exportedComponents', () => {
           '  p: { id: string },',
           ') {}',
           'export function Generic<T>(p: { items: T[] }) {}',
+          'export function SaveButton<T extends () => void>({ onSave }: { onSave: T }) {}',
+          'export default function DefaultPage() {}',
           'export function useNotAComponent(a: number) {}',
           'function NotExported(a: number) {}',
         ].join('\n'),
@@ -28,6 +30,7 @@ describe('exportedComponents', () => {
       { name: 'OneLine', hasProps: true },
       { name: 'NextLine', hasProps: true },
       { name: 'Generic', hasProps: true },
+      { name: 'SaveButton', hasProps: true },
     ]);
   });
 

@@ -1,7 +1,10 @@
 // Finds the code examples in llms.txt and the components they export.
 // Shared by scripts/check-docs.mjs and e2e/next/scripts/gen-docs.mjs, so
-// the check and the pages see the same components. No dependencies, as
-// gen-docs.mjs runs from the e2e/next project.
+// the check and the pages see the same components. The TypeScript parser
+// comes from the library's node_modules, also when gen-docs.mjs runs from
+// the e2e/next project.
+
+import ts from '@typescript/typescript6';
 
 /** The code of every ```tsx block. */
 export function exampleBlocks(text) {
@@ -19,11 +22,33 @@ export function hasDefaultExport(code) {
 }
 
 /**
- * The exported function components, and if they take parameters. The
- * parameters can start on the next line, and the function can be generic.
+ * The exported function components, and if they take parameters. Read
+ * with the TypeScript parser, so parameters on the next line and generics
+ * like `<T extends () => void>` do not hide a component.
  */
 export function exportedComponents(code) {
-  return [
-    ...code.matchAll(/^export function ([A-Z]\w*)\s*(?:<[^(]*>)?\(\s*(\S)/gm),
-  ].map(([, name, next]) => ({ name, hasProps: next !== ')' }));
+  const source = ts.createSourceFile(
+    'example.tsx',
+    code,
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.TSX,
+  );
+  return source.statements
+    .filter(
+      (statement) =>
+        ts.isFunctionDeclaration(statement) &&
+        statement.name &&
+        /^[A-Z]/.test(statement.name.text) &&
+        ts
+          .getModifiers(statement)
+          ?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) &&
+        !ts
+          .getModifiers(statement)
+          ?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword),
+    )
+    .map((statement) => ({
+      name: statement.name.text,
+      hasProps: statement.parameters.length > 0,
+    }));
 }
